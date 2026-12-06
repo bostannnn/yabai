@@ -14,10 +14,10 @@ public enum LibrarySortMode: String, CaseIterable, Sendable, Hashable {
 }
 
 public struct LibraryFilterState: Hashable, Sendable, ModelCopying {
-  public var formats: Set<FormatType>
+  public var formats: ModelOrderedSet<FormatType>
   public var libraries: ModelStringSet
-  public var fileLocations: Set<LibraryFileLocation>
-  public var readingStatuses: Set<LibraryReadingStatus>
+  public var fileLocations: ModelOrderedSet<LibraryFileLocation>
+  public var readingStatuses: ModelOrderedSet<LibraryReadingStatus>
   public var pages: LibraryPageRange?
   public var authors: ModelStringSet
   public var series: ModelStringSet
@@ -30,10 +30,10 @@ public struct LibraryFilterState: Hashable, Sendable, ModelCopying {
   public var moods: ModelStringSet
 
   public init(
-    formats: Set<FormatType> = [],
+    formats: ModelOrderedSet<FormatType> = [],
     libraries: ModelStringSet = [],
-    fileLocations: Set<LibraryFileLocation> = [],
-    readingStatuses: Set<LibraryReadingStatus> = [],
+    fileLocations: ModelOrderedSet<LibraryFileLocation> = [],
+    readingStatuses: ModelOrderedSet<LibraryReadingStatus> = [],
     pages: LibraryPageRange? = nil,
     authors: ModelStringSet = [],
     series: ModelStringSet = [],
@@ -195,7 +195,7 @@ extension LibraryBrowseChip {
     }
   }
 }
-private func matches<T>(_ set: Set<T>, _ value: T?) -> Bool {
+private func matches<T>(_ set: ModelOrderedSet<T>, _ value: T?) -> Bool {
   set.isEmpty || value.map { set.contains($0) } ?? false
 }
 private func matchesAny(_ set: ModelStringSet, _ values: [String]) -> Bool {

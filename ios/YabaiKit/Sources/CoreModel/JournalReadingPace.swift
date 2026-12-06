@@ -21,6 +21,8 @@ extension JournalSnapshot {
     guard !result.isNaN else { throw JournalPaceError.notANumber }
     if result >= Double(Int64.max) { return Int64.max }
     if result <= Double(Int64.min) { return Int64.min }
-    return Int64(floor(result + 0.5))
+    // Adding 0.5 first changes odd integers at 2^52. Compare the fractional part instead.
+    let integral = floor(result)
+    return Int64(result - integral >= 0.5 ? integral + 1 : integral)
   }
 }

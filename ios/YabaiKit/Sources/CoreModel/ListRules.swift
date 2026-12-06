@@ -371,7 +371,10 @@ extension ListRuleField {
       default: return value
       }
     }
-    if self == .Source { return SourceType(rawValue: value)?.displayName() ?? value }
+    if self == .Source {
+      return SourceType.allCases.first(where: { textEquals($0.rawValue, value) })?.displayName()
+        ?? value
+    }
     return value
   }
 }
@@ -425,18 +428,22 @@ public func decodeListRules(_ text: String?) throws -> ListRules? {
   let lines = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(
     of: "\r", with: "\n"
   ).components(separatedBy: "\n").filter { !trimmed($0).isEmpty }
-  guard lines.first?.hasPrefix("rules=") == true else { return nil }
+  guard let first = lines.first, literalPrefix(first, "rules=") else { return nil }
   var result = ListRules()
   var group: ListRuleGroup?
   for line in lines.dropFirst() {
-    if line.hasPrefix("match=") {
-      result.matchAll = String(line.dropFirst(6)) != "any"
-    } else if line.hasPrefix("group=") {
-      group = ListRuleGroup(matchAll: String(line.dropFirst(6)) == "all")
-    } else if line == "end" {
+    if literalPrefix(line, "match=") {
+      result.matchAll = !textEquals(
+        String(decoding: line.utf16.dropFirst(6), as: UTF16.self), "any")
+    } else if literalPrefix(line, "group=") {
+      group = ListRuleGroup(
+        matchAll: textEquals(String(decoding: line.utf16.dropFirst(6), as: UTF16.self), "all"))
+    } else if textEquals(line, "end") {
       if let g = group { result.groups.append(g) }
       group = nil
-    } else if line.hasPrefix("rule="), let rule = try decodeRuleLine(String(line.dropFirst(5))) {
+    } else if literalPrefix(line, "rule="),
+      let rule = try decodeRuleLine(String(decoding: line.utf16.dropFirst(5), as: UTF16.self))
+    {
       if group != nil { group?.rules.append(rule) } else { result.rules.append(rule) }
     }
   }
@@ -445,13 +452,15 @@ public func decodeListRules(_ text: String?) throws -> ListRules? {
 }
 private func decodeRuleLine(_ line: String) throws -> ListRule? {
   let p = line.components(separatedBy: "|")
-  guard p.count >= 6, let field = ListRuleField(rawValue: p[0]),
-    let op = ListRuleOperator(rawValue: p[1])
+  guard p.count >= 6,
+    let field = ListRuleField.allCases.first(where: { textEquals($0.rawValue, p[0]) }),
+    let op = ListRuleOperator.allCases.first(where: { textEquals($0.rawValue, p[1]) })
   else { return nil }
   return ListRule(
     field: field, operator: op,
     values: try p[2].components(separatedBy: ",").filter { !$0.isEmpty }.map(formDecode),
-    low: kotlinIntOrNull(p[3]), high: kotlinIntOrNull(p[4]), unit: ListRuleTimeUnit(rawValue: p[5]))
+    low: kotlinIntOrNull(p[3]), high: kotlinIntOrNull(p[4]),
+    unit: ListRuleTimeUnit.allCases.first(where: { textEquals($0.rawValue, p[5]) }))
 }
 extension LibraryFilterState {
   public func toListRules(

@@ -232,18 +232,22 @@ extension ReadableItem {
   }
 }
 
-/// Like Kotlin first(), an empty issue list is a caller precondition failure.
-public func buildKavitaSeriesContainer(seriesKey: String, issues: [ReadableItem]) -> ReadableItem {
-  buildSeriesContainer(seriesKey: seriesKey, issues: issues, source: .KAVITA)
-}
-public func buildStumpSeriesContainer(seriesKey: String, issues: [ReadableItem]) -> ReadableItem {
-  buildSeriesContainer(seriesKey: seriesKey, issues: issues, source: .STUMP)
-}
-private func buildSeriesContainer(seriesKey: String, issues: [ReadableItem], source: SourceType)
+/// Kotlin first() throws NoSuchElementException for an empty issue list.
+public enum SeriesContainerError: Error { case emptyIssues }
+public func buildKavitaSeriesContainer(seriesKey: String, issues: [ReadableItem]) throws
   -> ReadableItem
 {
-  precondition(!issues.isEmpty, "A series must have at least one issue")
-  let first = issues[0]
+  try buildSeriesContainer(seriesKey: seriesKey, issues: issues, source: .KAVITA)
+}
+public func buildStumpSeriesContainer(seriesKey: String, issues: [ReadableItem]) throws
+  -> ReadableItem
+{
+  try buildSeriesContainer(seriesKey: seriesKey, issues: issues, source: .STUMP)
+}
+private func buildSeriesContainer(seriesKey: String, issues: [ReadableItem], source: SourceType)
+  throws -> ReadableItem
+{
+  guard let first = issues.first else { throw SeriesContainerError.emptyIssues }
   let metadata = issues.aggregateFacetMetadata()
   let title = issues.compactMap { nonblank($0.comicMetadata?.series) }.first ?? first.title
   let kavita = source == .KAVITA

@@ -41,8 +41,10 @@ public struct LibrarySearchTagSuggestion: Hashable, Sendable, ModelCopying {
   }
 }
 
+public enum LibrarySearchError: Error { case negativeLimit }
+
 private func searchKey(_ text: String) -> String {
-  rootLower(text).replacingOccurrences(of: "ё", with: "е")
+  rootLower(text).replacingOccurrences(of: "ё", with: "е", options: .literal)
 }
 private func searchMatchTokens(_ query: String) -> [String] {
   words(searchKey(query)).map(trimmed).filter { !$0.isEmpty }
@@ -77,10 +79,10 @@ public func librarySearchSnippet(_ item: ReadableItem, _ query: String) -> Libra
 }
 public func librarySearchTagSuggestions(
   _ items: [ReadableItem], _ query: String, _ sorting: LibraryTagSorting, limit: Int = 6
-) -> [LibrarySearchTagSuggestion] {
+) throws -> [LibrarySearchTagSuggestion] {
   let phrase = searchMatchTokens(query).joined(separator: " ")
   if phrase.utf16.count < 2 { return [] }
-  precondition(limit >= 0, "Requested element count is less than zero")
+  guard limit >= 0 else { throw LibrarySearchError.negativeLimit }
   struct Key: Hashable {
     let row: LibraryBrowseRow
     let name: [UInt16]

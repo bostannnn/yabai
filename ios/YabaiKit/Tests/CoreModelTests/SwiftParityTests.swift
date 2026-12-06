@@ -237,7 +237,7 @@ struct SwiftParityTests {
       $0.publishedYear = 2001
       $0.description = "Description"
     }
-    let container = buildKavitaSeriesContainer(seriesKey: "l::12", issues: [a, b])
+    let container = try buildKavitaSeriesContainer(seriesKey: "l::12", issues: [a, b])
     #expect(container.coverUrl == "https://server/api/Image/series-cover?seriesId=12&apiKey=key")
     #expect(container.description == "Description")
     #expect(container.addedAtEpochMillis == 300)
@@ -249,7 +249,7 @@ struct SwiftParityTests {
       $0.sourceType = .STUMP
       $0.seriesCoverUrl = " https://series "
     }
-    let stumpContainer = buildStumpSeriesContainer(seriesKey: "l::12", issues: [stump])
+    let stumpContainer = try buildStumpSeriesContainer(seriesKey: "l::12", issues: [stump])
     #expect(stumpContainer.coverUrl == " https://series ")
     #expect(stumpContainer.remoteFileId == "12")
     #expect(stumpContainer.comicMetadata?.locations == [])
@@ -262,7 +262,7 @@ struct SwiftParityTests {
     let a = ReadableItem(
       id: "a", sourceType: .KAVITA, libraryId: "l", remoteFileType: "s", title: "A", format: .CBZ)
     let b = a.copy { $0.id = "b" }
-    let roots = deriveGridRootsWithMembers(sourceType: .KAVITA, sourceItems: [a, b])
+    let roots = try deriveGridRootsWithMembers(sourceType: .KAVITA, sourceItems: [a, b])
     let root = try #require(roots.first)
     #expect(root.memberItemIds == ["a", "b"])
     #expect(resolveRemoteDownloadActionItems(selectedItem: root.root, items: [a, b]) == [a, b])
@@ -273,7 +273,7 @@ struct SwiftParityTests {
         "a", "b", "kavita:series:l::s",
       ])
     #expect(
-      deriveGridRootsWithMembers(sourceType: .LOCAL, sourceItems: [a]).first?.memberItemIds == ["a"]
+      try deriveGridRootsWithMembers(sourceType: .LOCAL, sourceItems: [a]).first?.memberItemIds == ["a"]
     )
     let entries = a.libraryRootFacetEntries()
     #expect(

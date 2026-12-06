@@ -2,9 +2,9 @@
 import Foundation
 
 public struct LibraryFilterFacetCounts: Hashable, Sendable, ModelCopying {
-  public var formats: [FormatType: Int]
-  public var fileLocations: [LibraryFileLocation: Int]
-  public var readingStatuses: [LibraryReadingStatus: Int]
+  public var formats: ModelOrderedMap<FormatType, Int>
+  public var fileLocations: ModelOrderedMap<LibraryFileLocation, Int>
+  public var readingStatuses: ModelOrderedMap<LibraryReadingStatus, Int>
   public var libraries: ModelStringMap<Int>
   public var authors: ModelStringMap<Int>
   public var series: ModelStringMap<Int>
@@ -17,9 +17,9 @@ public struct LibraryFilterFacetCounts: Hashable, Sendable, ModelCopying {
   public var moods: ModelStringMap<Int>
 
   public init(
-    formats: [FormatType: Int] = [:],
-    fileLocations: [LibraryFileLocation: Int] = [:],
-    readingStatuses: [LibraryReadingStatus: Int] = [:],
+    formats: ModelOrderedMap<FormatType, Int> = [:],
+    fileLocations: ModelOrderedMap<LibraryFileLocation, Int> = [:],
+    readingStatuses: ModelOrderedMap<LibraryReadingStatus, Int> = [:],
     libraries: ModelStringMap<Int> = [:],
     authors: ModelStringMap<Int> = [:],
     series: ModelStringMap<Int> = [:],
@@ -88,11 +88,12 @@ func tallyTextFacet(_ items: [ReadableItem], valuesOf: (ReadableItem) -> [String
   }
   return TextFacetTally(values: values, counts: counts)
 }
-func tallyEnumFacet<T: Hashable>(
+func tallyEnumFacet<T: Hashable & Sendable & CaseIterable>(
   _ items: [ReadableItem], domain: [T], valueOf: (ReadableItem) -> T?
-) -> [T: Int] {
-  var counts: [T: Int] = [:]
-  for value in domain { counts[value] = 0 }
+) -> ModelOrderedMap<T, Int> {
+  var counts: ModelOrderedMap<T, Int> = [:]
+  let present = Set(domain)
+  for value in T.allCases where present.contains(value) { counts[value] = 0 }
   for item in items { if let value = valueOf(item) { counts[value, default: 0] += 1 } }
   return counts
 }

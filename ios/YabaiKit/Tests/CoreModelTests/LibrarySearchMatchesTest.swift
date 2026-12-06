@@ -54,11 +54,11 @@ struct LibrarySearchMatchesTest {
         field: .TAG, name: "Japan", choice: LibraryTagChoice(kind: .PLACE, region: .ASIA))
     ])
     #expect(
-      librarySearchTagSuggestions(items, "japan", sorting) == [
+      try librarySearchTagSuggestions(items, "japan", sorting) == [
         LibrarySearchTagSuggestion(chip: LibraryBrowseChip(row: .SET_IN, value: "Japan"), count: 2),
         LibrarySearchTagSuggestion(
           chip: LibraryBrowseChip(row: .ABOUT, value: "Japanese art"), count: 1),
       ])
-    #expect(librarySearchTagSuggestions(items, "j", sorting).isEmpty)
+    #expect(try librarySearchTagSuggestions(items, "j", sorting).isEmpty)
   }
 }

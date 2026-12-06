@@ -20,24 +20,25 @@ change, and the reviewer applies it.
 
 ## Status
 
-**2026-12-06 (branch `claude/funny-jang-2e7e67`, nothing committed yet)**
+**2026-12-06, session 2 (branch `claude/ios-coremodel-findings-6134db`, cut from `claude/funny-jang-2e7e67`)**
 
-- Done: the approach and scope are decided (see Decisions). `ios/AGENTS.md`, the Swift package skeleton
-  (`ios/YabaiKit`, target `CoreModel`), `ios/scripts/kit-test.sh`, the iOS section in `CLAUDE.md`, and the first
-  pass of the parity checklist are written.
-- Done: Codex works from the command line through its own provider (see "How a slice runs"). Swift builds and
-  tests run inside its sandbox through `ios/scripts/kit-test.sh`.
-- Done: four Codex models each ported `core:model`; GPT-6-Astra was chosen (see "Model comparison"). Its port is
-  in `ios/YabaiKit` and passes its 103 tests, but it is **not accepted yet**: `ios/reviews/core-model.md` lists
-  the open findings. The lessons from all four ports are in `ios/AGENTS.md` ("Known traps").
+- Done: `CoreModel` fix round 2. All ten "To fix" findings in `ios/reviews/core-model.md` are fixed, with 15
+  regression tests (`ReviewFindingsTest.swift`); 118 tests pass (2 disabled stubs). A second Codex session
+  verified each fix and found no new problem (`ios/reviews/core-model-round-2.md`). `CoreModel` is accepted for
+  now, with two items still in "To decide" and no Kotlin-generated fixtures yet (no Java runtime outside Android
+  Studio on this Mac; see Open questions).
+- This round was also the trial of Claude Opus as orchestrator; measurements in the discussion log.
 - Next, in this order:
-  1. Send the open findings back to Codex and review the result. This is also the first test of the
-     follow-up loop. The comparison run's session id is `01a24c7b-b74d-7493-a1a2-05adb6a21516`, but that session
-     worked in `/tmp/yabai-bakeoff/gpt-6-astra/ios`; a fresh session from the repo's `ios/` with
-     `ios/reviews/core-model.md` as the brief is simpler. Waiting for the user's go-ahead.
-  2. Design the phone layout with the user (phase 1).
-  3. The rest of the foundation (phase 2).
+  1. Design the phone layout with the user (phase 1).
+  2. The rest of the foundation (phase 2), starting with `CoreNetwork`; settle how the Kotlin side of fixtures
+     runs in that slice.
 - The comparison's working copies are in `/tmp/yabai-bakeoff/` and `/tmp/yabai-review/` and can be deleted.
+
+**2026-12-06, session 1 (branch `claude/funny-jang-2e7e67`)**
+
+- The approach and scope were decided, the docs, package skeleton, `kit-test.sh` and parity checklist written,
+  Codex set up from the command line, and four models compared on `core:model`; GPT-6-Astra's port went in with
+  the findings in `ios/reviews/core-model.md`.
 
 ## Decisions
 
@@ -108,7 +109,8 @@ could be noise. Reviewers derived most Kotlin results by reading, not by running
 3. **Review (a second Codex session).** Passing tests are not evidence of parity: in the model comparison all
    four ports passed their own tests and still differed from the Kotlin. So a fresh Codex session, which did not
    write the code, reviews the slice against the Kotlin by the "Reviewing" rules in `ios/AGENTS.md` and writes
-   `ios/reviews/<target>.md`. Same command as step 2 with a review brief. For logic modules the main check is
+   `ios/reviews/<target>.md` (a fix round writes `ios/reviews/<target>-round-N.md`, scoped to `git diff HEAD`
+   and the coder's report, so the open findings are not overwritten). Same command as step 2 with a review brief. For logic modules the main check is
    fixtures (see `ios/AGENTS.md`), and the review covers what fixtures cannot.
 4. **Check (Claude).** Run `ios/scripts/kit-test.sh` outside the sandbox, and later `xcodebuild` and the
    simulator, which Codex's sandbox most likely cannot run. Read the coder's report and the review, spot-check a
@@ -127,7 +129,7 @@ A long Codex run goes in the background; never guess its result before it report
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
 | 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Next |
-| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings open |
+| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported and its findings fixed (round 2) |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
 | 5 | Library depth: home shelves, filters, sort, search, series and book pages, covers, paging. | |
@@ -207,6 +209,9 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   import wanted?
 - **Minimum iOS 26** needs the user's confirmation (see Decisions).
 - **Commits and branches** for `ios/` work: per slice on a working branch, or another rhythm.
+- **How the Kotlin side of fixtures runs.** `java_home` finds no runtime; Android Studio's JDK 21 (see `CLAUDE.md`)
+  can run a Gradle test that writes JSON. Codex's sandbox likely cannot run Gradle, so Claude runs it and Codex
+  writes the Swift side. To settle in the next logic slice.
 - **Disk space.** 12.2 GB was free on 2026-12-06, which is tight for Xcode builds and simulators beside the
   Android build.
 
@@ -251,3 +256,28 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
     and have the Swift tests read the same files;
   - a tolerance for exotic Unicode input, set by the user, so reviews do not hunt for it;
   - one slice per session, started fresh from this file; routine review turns on a cheaper Claude model.
+
+**2026-12-06, session 2: CoreModel fix round, and the trial of Opus as orchestrator**
+
+- The user wanted to know whether Claude Opus is enough to orchestrate a slice under the cost rules. One slice was
+  run exactly by "How a slice runs": fix `ios/reviews/core-model.md` items 1 to 10.
+- Coder (Codex `gpt-6-astra`, high effort, fresh session from `ios/`): 10 of 10 fixed, 15 tests added, 118 pass;
+  9 minutes, 164k tokens. It left logs in `ios/test-results/`, which were deleted.
+- Reviewer (fresh Codex session, same model, brief scoped to the fix round): 0 problems, 2 test-coverage notes
+  (the `periodBounds` fallback has no test; the finding 4 order tests can pass by chance against the old code),
+  neither a bug; 5 minutes, 103k tokens. It ran 9 scratch tests and deleted them.
+- Claude checked: `kit-test.sh` outside the sandbox (118 pass) and read findings 6, 7 and 9 against the Kotlin
+  (whole-input regex; `java.util.Calendar` field-set-then-add for the daylight-saving gap; the lazy index keeps
+  the last entry like `associateBy` and stays out of equality). All agree. Fix rounds needed: 0.
+- Claude cost: about 20 tool calls over 4 turns, no subagents; context ended near 120k tokens, of which about
+  45k is fixed overhead (system prompt, skills, MCP tools). Total billed tokens are not visible to the session.
+- Process notes: the briefs were short because `ios/AGENTS.md` carries the rules; the reviewer brief pointed at
+  `git diff HEAD` and the coder's report, which kept it scoped. Unclear: "How a slice runs" step 3 said the
+  reviewer writes `ios/reviews/<target>.md`, which would overwrite the open findings in a fix round; a round
+  file (`<target>-round-N.md`) was used and step 3 now says so. `CODEX_PROMPT_TEMPLATE.md` is named in step 1 but a fix-round
+  brief does not need its shape. Fixtures could not be used: no Java runtime is found by `java_home`.
+- Judgment: comfortable for Opus. A fix round on a pure-logic target with a precise finding list is mostly
+  waiting for Codex and reading two reports. Harder slices for the orchestrator: SwiftUI screens (judging
+  against the design system and the phone needs screenshots and the simulator), readers with Readium or Metal,
+  and anything where the reviewer and coder disagree and Claude has to settle it by reading a lot of Kotlin.
+

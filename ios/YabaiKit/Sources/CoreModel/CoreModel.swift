@@ -38,7 +38,8 @@ func nonblank(_ text: String?) -> String? { text.flatMap { trimmed($0).isEmpty ?
 func nonempty(_ text: String?) -> String? { text.flatMap { $0.isEmpty ? nil : $0 } }
 func regexGroups(_ pattern: String, _ text: String) -> [String]? {
   guard let regex = try? NSRegularExpression(pattern: pattern),
-    let match = regex.firstMatch(in: text, range: NSRange(location: 0, length: text.utf16.count))
+    let match = regex.firstMatch(in: text, range: NSRange(location: 0, length: text.utf16.count)),
+    match.range == NSRange(location: 0, length: text.utf16.count)
   else { return nil }
   let ns = text as NSString
   return (0..<match.numberOfRanges).map {
@@ -52,8 +53,10 @@ func words(_ text: String) -> [String] {
   }
 }
 func normalizedSearchText(_ text: String) -> String {
-  rootLower(trimmed(text).precomposedStringWithCompatibilityMapping).replacingOccurrences(
-    of: "ё", with: "е")
+  rootLower(
+    trimmed(text).precomposedStringWithCompatibilityMapping.precomposedStringWithCanonicalMapping
+  ).replacingOccurrences(
+    of: "ё", with: "е", options: .literal)
 }
 func literalContains(_ text: String, _ part: String) -> Bool {
   (text as NSString).range(of: part, options: .literal).location != NSNotFound

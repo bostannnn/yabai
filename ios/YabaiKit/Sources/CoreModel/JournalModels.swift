@@ -243,9 +243,9 @@ public struct JournalStats: Hashable, Sendable, ModelCopying {
   public var activeDays: Int
   public var bookActiveDays: Int
   public var comicActiveDays: Int
-  public var sourceCounts: [SourceType: Int]
-  public var formatCounts: [FormatType: Int]
-  public var ratingCountsByMediaType: [JournalMediaType: [Int: Int]]
+  public var sourceCounts: ModelOrderedMap<SourceType, Int>
+  public var formatCounts: ModelOrderedMap<FormatType, Int>
+  public var ratingCountsByMediaType: ModelOrderedMap<JournalMediaType, ModelOrderedMap<Int, Int>>
 
   public init(
     booksFinished: Int = 0,
@@ -259,9 +259,9 @@ public struct JournalStats: Hashable, Sendable, ModelCopying {
     activeDays: Int = 0,
     bookActiveDays: Int = 0,
     comicActiveDays: Int = 0,
-    sourceCounts: [SourceType: Int] = [:],
-    formatCounts: [FormatType: Int] = [:],
-    ratingCountsByMediaType: [JournalMediaType: [Int: Int]] = [:]
+    sourceCounts: ModelOrderedMap<SourceType, Int> = [:],
+    formatCounts: ModelOrderedMap<FormatType, Int> = [:],
+    ratingCountsByMediaType: ModelOrderedMap<JournalMediaType, ModelOrderedMap<Int, Int>> = [:]
   ) {
     self.booksFinished = booksFinished
     self.comicsFinished = comicsFinished
@@ -424,7 +424,10 @@ public struct JournalFacetRow: Hashable, Sendable, ModelCopying {
 public struct JournalSnapshot: Hashable, Sendable, ModelCopying {
   public var events: [JournalReadingEvent]
   public var sessions: [JournalReadingSession]
-  public var entries: [ItemJournalEntry]
+  public var entries: [ItemJournalEntry] {
+    didSet { entryIndex = JournalEntryIndex() }
+  }
+  private var entryIndex = JournalEntryIndex()
   public var itemSummaries: [JournalItemSummary]
   public var monthStats: JournalStats
   public var yearStats: JournalStats
@@ -585,7 +588,7 @@ extension JournalItemSummary {
 extension JournalFacetRow { public var count: Int { itemIds.count } }
 extension JournalSnapshot {
   public var entryByItemId: ModelStringMap<ItemJournalEntry> {
-    ModelStringMap(entries.map { ($0.itemId, $0) }, uniquingKeysWith: { _, last in last })
+    entryIndex.value(for: entries)
   }
 }
 private func journalCalendar() -> Calendar {
@@ -600,18 +603,40 @@ private func localDateKey(_ epochMillis: Int64) -> Int {
   return (c.year ?? 0) * 10000 + (c.month ?? 0) * 100 + (c.day ?? 0)
 }
 public func periodBounds(period: JournalPeriod, nowEpochMillis: Int64) -> (Int64, Int64) {
-  let calendar = journalCalendar()
-  let date = Date(timeIntervalSince1970: Double(nowEpochMillis) / 1000)
-  let component: Calendar.Component = period == .MONTH ? .month : .year
-  // Gregorian month/year boundaries always exist for a representable Date.
-  guard let interval = calendar.dateInterval(of: component, for: date) else {
-    preconditionFailure("Date is outside the Gregorian calendar range")
-  }
-  return (
-    Int64((interval.start.timeIntervalSince1970 * 1000).rounded()),
-    Int64((interval.end.timeIntervalSince1970 * 1000).rounded())
-  )
+  periodBounds(period: period, nowEpochMillis: nowEpochMillis, timeZone: .current)
 }
+
+// Explicit zone for deterministic parity tests; the public API uses the device zone like Kotlin.
+func periodBounds(period: JournalPeriod, nowEpochMillis: Int64, timeZone: TimeZone) -> (
+  Int64, Int64
+) {
+  var calendar = journalCalendar()
+  calendar.timeZone = timeZone
+  let date = Date(timeIntervalSince1970: Double(nowEpochMillis) / 1000)
+  var fields = calendar.dateComponents([.era, .year, .month], from: date)
+  fields.day = 1
+  fields.hour = 0
+  fields.minute = 0
+  fields.second = 0
+  fields.nanosecond = 0
+  if period == .YEAR { fields.month = 1 }
+  // Calendar.set normalizes a missing midnight to 01:00. Calendar.add then retains that
+  // hour at the next boundary; dateInterval would independently reset it to midnight.
+  guard let start = calendar.date(from: fields),
+    let end = calendar.date(byAdding: period == .MONTH ? .month : .year, value: 1, to: start)
+  else {
+    // Foundation can refuse dates outside its representable calendar range. Never trap.
+    return (nowEpochMillis, nowEpochMillis)
+  }
+  func millis(_ date: Date) -> Int64 {
+    let value = (date.timeIntervalSince1970 * 1000).rounded()
+    if value >= Double(Int64.max) { return Int64.max }
+    if value <= Double(Int64.min) { return Int64.min }
+    return value.isNaN ? nowEpochMillis : Int64(value)
+  }
+  return (millis(start), millis(end))
+}
+
 extension JournalReadingEvent {
   public func toItemRef() -> JournalItemRef {
     JournalItemRef(

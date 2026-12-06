@@ -27,11 +27,11 @@ public struct LibraryGridRoot: Hashable, Sendable, ModelCopying {
   }
 }
 public func deriveGridRootsWithMembers(sourceType: SourceType, sourceItems: [ReadableItem])
-  -> [LibraryGridRoot]
+  throws -> [LibraryGridRoot]
 {
   switch sourceType {
-  case .KAVITA: deriveKavitaSeriesGrouping(sourceItems).toGridRoots()
-  case .STUMP: deriveStumpSeriesGrouping(sourceItems).toGridRoots()
+  case .KAVITA: try deriveKavitaSeriesGrouping(sourceItems).toGridRoots()
+  case .STUMP: try deriveStumpSeriesGrouping(sourceItems).toGridRoots()
   case .GRIMMORY, .LOCAL: sourceItems.map { LibraryGridRoot(root: $0, memberItemIds: [$0.id]) }
   }
 }
@@ -45,18 +45,21 @@ extension LibrarySeriesGrouping {
     }
   }
 }
-public func deriveKavitaSeriesGrouping(_ kavitaItems: [ReadableItem]) -> LibrarySeriesGrouping {
-  deriveSeriesGrouping(
+public func deriveKavitaSeriesGrouping(_ kavitaItems: [ReadableItem]) throws
+  -> LibrarySeriesGrouping
+{
+  try deriveSeriesGrouping(
     kavitaItems, keyOf: { $0.kavitaSeriesGroupKey() }, factory: buildKavitaSeriesContainer)
 }
-public func deriveStumpSeriesGrouping(_ stumpItems: [ReadableItem]) -> LibrarySeriesGrouping {
-  deriveSeriesGrouping(
+public func deriveStumpSeriesGrouping(_ stumpItems: [ReadableItem]) throws -> LibrarySeriesGrouping
+{
+  try deriveSeriesGrouping(
     stumpItems, keyOf: { $0.stumpSeriesGroupKey() }, factory: buildStumpSeriesContainer)
 }
 private func deriveSeriesGrouping(
   _ items: [ReadableItem], keyOf: (ReadableItem) -> String?,
-  factory: (String, [ReadableItem]) -> ReadableItem
-) -> LibrarySeriesGrouping {
+  factory: (String, [ReadableItem]) throws -> ReadableItem
+) throws -> LibrarySeriesGrouping {
   var groups: ModelStringMap<[ReadableItem]> = [:]
   var order: [String] = []
   for item in items {
@@ -67,7 +70,8 @@ private func deriveSeriesGrouping(
   }
   let direct = items.filter { keyOf($0) == nil }
   return LibrarySeriesGrouping(
-    rootItems: direct + order.compactMap { key in groups[key].map { factory(key, $0) } },
+    rootItems: direct
+      + (try order.compactMap { key in try groups[key].map { try factory(key, $0) } }),
     issuesBySeriesKey: groups)
 }
 

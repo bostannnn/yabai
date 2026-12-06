@@ -1,8 +1,8 @@
 // Port of ReadableFormatSupport.kt. Keep behavior aligned with Android.
 import Foundation
 
-public let BookReaderFormats: Set<FormatType> = [.EPUB, .PDF]
-public let ComicReaderFormats: Set<FormatType> = [.CBZ, .CBR]
+public let BookReaderFormats: ModelOrderedSet<FormatType> = [.EPUB, .PDF]
+public let ComicReaderFormats: ModelOrderedSet<FormatType> = [.CBZ, .CBR]
 public let AppReadableFormats = BookReaderFormats.union(ComicReaderFormats)
 extension FormatType {
   public func isBookReaderFormat() -> Bool { BookReaderFormats.contains(self) }

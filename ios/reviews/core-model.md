@@ -1,14 +1,20 @@
 # CoreModel: open review findings
 
 The port in `ios/YabaiKit/Sources/CoreModel` is the GPT-6-Astra run of the 2026-12-06 model comparison. It
-passes its own suite (103 tests, 2 of them disabled stubs for the Kotlin source-scan rule) but is **not accepted
-yet**: the findings below are open. They come from a blind review against the Kotlin and from 16 probes run on
+passed its own suite (103 tests, 2 of them disabled stubs for the Kotlin source-scan rule) but was not accepted:
+the findings below were open. **All ten "To fix" items were fixed in round 2 (2026-12-06)**: 15 regression tests
+in `ReviewFindingsTest.swift`, 118 tests pass, and a second Codex session verified each fix
+(`core-model-round-2.md`). Only "To decide" is still open. They come from a blind review against the Kotlin and from 16 probes run on
 all four candidate ports. Kotlin results were derived by reading the Kotlin and, for JDK calls, partly by running
 JDK 21; the Kotlin module itself was not run. Swift results were run.
 
 Kotlin paths are under `core/model/src/main/kotlin/com/example/unifiedreader/`.
 
-## To fix
+## To fix (all fixed in round 2)
+
+Kept for the record. Each item has a test named `findingN…` in `Tests/CoreModelTests/ReviewFindingsTest.swift`.
+Finding 3 changed APIs: the Kavita and Stump series container builders, the series-root grouping and the search
+suggestions now `throw`; `periodBounds` returns `(now, now)` if Foundation cannot build a date.
 
 1. **Decomposed "ё" shifts search highlights.** `LibrarySearchMatches.swift:44-46` and `CoreModel.swift:54-57`
    use `replacingOccurrences(of: "ё", with: "е")` without `.literal`, so "е" + U+0308 is also replaced and the
@@ -47,6 +53,15 @@ Kotlin paths are under `core/model/src/main/kotlin/com/example/unifiedreader/`.
   may compare UTF-16 units. Check on Android before changing.
 - **A Swift stand-in for `SuspendRunCatchingRuleTest`.** The two Kotlin tests scan Kotlin sources. A Swift source
   scan for `catch` blocks that swallow `CancellationError` would keep the rule alive on iOS.
+
+## Left from round 2 (not bugs)
+
+- The `periodBounds` fallback (`(now, now)`) has no test; it replaced a trap and is only reachable outside
+  Foundation's date range.
+- The finding 4 order tests can pass by chance against an unordered collection; they still catch a regression
+  most runs.
+- No Kotlin was run: this Mac has no Java runtime outside Android Studio's JDK, so Kotlin results still come from
+  reading (and, for finding 7, the first review's value). Fixtures generated from the Kotlin are still to come.
 
 ## Checked and fine
 
