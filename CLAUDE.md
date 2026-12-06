@@ -69,6 +69,9 @@ the Swift; the Claude session writes the brief, builds, tests, reviews against t
   - One slice per session, started fresh from `IOS_PORT_PLAN.md`. Do not carry a long chat forward.
   - Do not hunt for differences on exotic input; the tolerance is in `IOS_PORT_PLAN.md` (Decisions).
   - Batch findings into one fix round per slice.
+- The port lives on the branch `ios-port`, not on `main`. A session starts with `git merge --ff-only ios-port`,
+  takes the first open line of the slice queue in `IOS_PORT_PLAN.md`, and ends by moving `ios-port` forward
+  ("How a slice runs" there has the steps and the standing prompt).
 - `ios/AGENTS.md` holds the rules Codex reads (it does not read this file): boundaries, the module-to-target
   table, the Kotlin-to-Swift porting rules, and the report format. Change a rule there, not in a prompt.
 - Codex runs from the command line with its own provider, from `ios/` so it can write nowhere else; the exact

@@ -28,10 +28,10 @@ change, and the reviewer applies it.
   now, with two items still in "To decide" and no Kotlin-generated fixtures yet (no Java runtime outside Android
   Studio on this Mac; see Open questions).
 - This round was also the trial of Claude Opus as orchestrator; measurements in the discussion log.
-- Next, in this order:
-  1. Design the phone layout with the user (phase 1).
-  2. The rest of the foundation (phase 2), starting with `CoreNetwork`; settle how the Kotlin side of fixtures
-     runs in that slice.
+- Next: the first open line of the slice queue (see "Order of work"). The phone layout (phase 1) is designed
+  with the user in its own session and blocks only the UI slices, not the logic ones.
+- The port lives on the branch `ios-port`; every session starts from it and ends by moving it forward (see
+  "How a slice runs", steps 0 and 5).
 - The comparison's working copies are in `/tmp/yabai-bakeoff/` and `/tmp/yabai-review/` and can be deleted.
 
 **2026-12-06, session 1 (branch `claude/funny-jang-2e7e67`)**
@@ -54,6 +54,9 @@ change, and the reviewer applies it.
 | 2026-12-06 | Codex model: `gpt-6-astra` at high reasoning effort. Compare again (against `gpt-6.2-astra`) at the first SwiftUI slice, because the comparison only covered pure logic. | It was the most faithful to the Kotlin on one module, one run each; see "Model comparison". The margin over GPT-6.2-Astra is small. |
 | 2026-12-06 | Cost rules: no Claude subagents without a stated cost and the user's yes; review by a second Codex session; fixtures for logic parity; one slice per session; one fix round per slice; a cheaper Claude model for routine review turns. The binding text is in `CLAUDE.md` ("iOS port"). | The first session used up the user's 5-hour limit, mostly on 12 Claude subagents. The user chose Codex to save Claude limits. Adopted by the user. |
 | 2026-12-06 | Tolerance: parity is required on realistic library data. A difference that needs exotic input (decomposed accents, halfwidth forms, characters above U+FFFF, dates before 1582) is fixed when the fix is cheap and is not hunted for. | Most findings in the first review were of this kind and cost the most to find. Taken from the user's "adopt it"; the user can tighten it. |
+| 2026-12-06 | Home branch `ios-port`. A session's worktree fast-forwards to it first, and fast-forwards it to the session's commit at the end. Nothing goes to `main` until the repository plumbing below is done. | A new session's worktree is cut from `main`, which has no plan. iOS commit subjects on `main` would appear in the Android app's "What's new". |
+| 2026-12-06 | Routine slices are orchestrated by Claude Opus with the standing prompt in "How a slice runs". The phone layout, architecture decisions and a stuck slice go to a Fable session with the user. | The Opus trial (discussion log, session 2). One easy slice is the only evidence; look again after the first SwiftUI slice. |
+| 2026-12-06 | Fixtures, Kotlin side: one test class per module, `IosFixtureWriterTest` in that module's test folder, writes JSON into the directory named by the environment variable `YABAI_IOS_FIXTURES_DIR` and does nothing when it is unset. Codex writes it in a separate run from the repository root, with a brief that allows that one file; Claude checks `git status` shows nothing else outside `ios/`, then runs it with Android Studio's JDK (`CLAUDE.md`, "Build and test") pointing at `ios/YabaiKit/Tests/<Target>Tests/Fixtures/`. Codex's Swift tests read the files. | Codex's sandbox cannot run Gradle and may not write outside `ios/` in a normal run. This is the one allowed addition to the Android tree. Proposed by the session and untried: the first queue slice tries it on `CoreModel` and records what had to change. |
 | 2026-12-06 | One Swift package (`ios/YabaiKit`), one target per Android module, a thin app target (`ios/Yabai`). Tests use Swift Testing and every Kotlin test is ported. | Mirrors the Android module ownership, so `ARCHITECTURE_RULES.md` applies unchanged and a reviewer can put Kotlin and Swift side by side. |
 | 2026-12-06 | The logic in the Android `app` module (sync services, auth helpers, coordinators, stores; about 30k lines with as many lines of tests) goes into a kit target `AppCore`, or into the per-server `Data…` target when it is server-specific. The Xcode app target only wires things. | The survey found most sync and orchestration code in `app`. In a package target it is tested on the Mac with `kit-test.sh`; in the app target it would need a simulator. Proposed by the session. |
 | 2026-12-06 | The database starts at the shape of Room schema v37 with its own version counter from 1. The 37 Android migrations are not ported. | There is no older iOS install to migrate. |
@@ -94,6 +97,8 @@ could be noise. Reviewers derived most Kotlin results by reading, not by running
 
 ## How a slice runs
 
+0. **Start (Claude).** In the session's worktree: `git merge --ff-only ios-port`. Take the first slice in the
+   queue ("Order of work") that is not done and not blocked. If it waits on the user, stop and say what is needed.
 1. **Brief (Claude).** Names the owning Kotlin module, the Swift target, the files to create, what must not be
    touched, the tests to port, and what done means. The shape follows `CODEX_PROMPT_TEMPLATE.md`. Rules that
    apply to every slice live in `ios/AGENTS.md`, not in the brief.
@@ -116,19 +121,42 @@ could be noise. Reviewers derived most Kotlin results by reading, not by running
    simulator, which Codex's sandbox most likely cannot run. Read the coder's report and the review, spot-check a
    few findings, and send all findings back in one fix round. No Claude subagents for this (see the cost rule in
    `CLAUDE.md`).
-5. **Record (Claude).** Update Status, the parity lines and anything decided. Commit when the user has asked for
-   commits.
+5. **Record (Claude).** Update Status, the queue line, the parity lines and anything decided, with the Codex
+   minutes and tokens in the discussion log. Commit on the session's branch, then move the home branch forward:
+   `git fetch . HEAD:ios-port` (it refuses anything but a fast-forward; if it refuses, another session got there
+   first: merge `ios-port` in, rerun the tests, try again). Never push.
 6. **Phone (user).** Anything about feel, speed or layout is judged on the iPhone. The simulator is for
    correctness only.
 
 A long Codex run goes in the background; never guess its result before it reports.
+
+The standing prompt for a slice session (Claude Opus):
+
+```text
+Run the next slice of the iOS port.
+
+First run `git merge --ff-only ios-port` in your worktree. Then read `CLAUDE.md` ("iOS port") and
+`IOS_PORT_PLAN.md`: Status, Decisions, "How a slice runs" and the slice queue. Read `ios/AGENTS.md` only as far
+as you need to write briefs. Read nothing else up front.
+
+Take the first slice in the queue that is not done and not blocked. If it is blocked on a decision of mine, or
+it is a UI slice and the phone layout is not decided, stop and tell me what you need; do not pick other work.
+
+Run it exactly by "How a slice runs". At most one fix round.
+
+Limits: no Claude subagents. No model comparisons. No hunting for exotic-input differences. One slice, then
+stop. Touch only `ios/`, `IOS_PORT_PLAN.md` and, for fixtures, the one Kotlin test file the plan allows.
+
+Before you finish: do step 5 of "How a slice runs" in full. End with a short report: what is done, what is
+open, what you need from me.
+```
 
 ## Order of work
 
 | Phase | What | State |
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
-| 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Next |
+| 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Not started. Its own session with the user (Fable). Blocks UI slices only. |
 | 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported and its findings fixed (round 2) |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
@@ -136,6 +164,25 @@ A long Codex run goes in the background; never guess its result before it report
 | 6 | Downloads and offline reading, Grimmory, Stump, local files. | |
 | 7 | Journal, lists, translation, settings, first launch. | |
 | 8 | Polish and speed on the phone; whatever the checklist still shows open. | |
+
+### Slice queue
+
+One line is one session. Take the first line that is not done and not blocked. The session that finishes a line
+marks it with the date and commit; the session that takes the last open line also adds the next lines from the
+phases above, splitting anything over about 4,000 Kotlin lines into several.
+
+| # | Slice | Kotlin | Needs | State |
+|---|---|---|---|---|
+| 1 | `CoreModel` fixtures: try the fixture route (Decisions) on the ported target; fold in the two reviewer notes (a test for the `periodBounds` fallback, order tests that cannot pass by chance). | `core:model` | | Open |
+| 2 | `CoreNetwork` | `core:network` | | Open |
+| 3 | `DataKavita`, with its tests | `data:kavita` | 2 | Open |
+| 4 | `CoreDatabase`: schema v37 shape through GRDB, the DAOs and their queries. Check GRDB's version and licence first. | `core:database` | | Open |
+| 5 | `DataGrimmory` | `data:grimmory` | 2 | Open |
+| 6 | `DataStump` | `data:stump` | 2 | Open |
+| 7 | `DataRepository` | `data:repository` | 3, 4 | Open |
+| 8 | `AppCore`, survey only: Codex lists the logic in the Android `app` module by area with line counts and proposes the split; the session writes the resulting lines into this queue. | `app` | | Open |
+| 9 | Design tokens generated into Swift from `docs/design/system/project/tokens.json` | | | Open |
+| 10 | `YabaiUI` kit and everything with a screen | | Phone layout (phase 1) | Blocked |
 
 Repository plumbing, to do before iOS commits reach `main`:
 
@@ -208,10 +255,6 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   lists and reader settings are local to the Android app. Does the iPhone start empty, or is an export and
   import wanted?
 - **Minimum iOS 26** needs the user's confirmation (see Decisions).
-- **Commits and branches** for `ios/` work: per slice on a working branch, or another rhythm.
-- **How the Kotlin side of fixtures runs.** `java_home` finds no runtime; Android Studio's JDK 21 (see `CLAUDE.md`)
-  can run a Gradle test that writes JSON. Codex's sandbox likely cannot run Gradle, so Claude runs it and Codex
-  writes the Swift side. To settle in the next logic slice.
 - **Disk space.** 12.2 GB was free on 2026-12-06, which is tight for Xcode builds and simulators beside the
   Android build.
 
@@ -280,4 +323,20 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   waiting for Codex and reading two reports. Harder slices for the orchestrator: SwiftUI screens (judging
   against the design system and the phone needs screenshots and the simulator), readers with Readium or Metal,
   and anything where the reviewer and coder disagree and Claude has to settle it by reading a lot of Kotlin.
+- Checked from session 1 (Fable) before merging: reran `kit-test.sh` (118 pass) and read the diff of the three
+  edited existing tests (they only gained `try`). The branch was fast-forwarded into `claude/funny-jang-2e7e67`.
+- Conclusion on the orchestrator model, from the user's question "Fable or Opus": Opus runs routine slices
+  (logic targets, fix rounds, doc upkeep). Fable is kept for the phone layout design, architecture decisions and
+  a slice that is stuck. One easy slice is the only evidence so far; look again after the first SwiftUI slice.
+- Still open from the reviewer: the `periodBounds` fallback has no test, and the finding 4 order tests can pass
+  by chance against the old code. Fold both into the next `CoreModel` touch.
+
+**2026-12-06 to 07, session 1 again: making the plan runnable by Opus sessions**
+
+- The user asked for a prompt to start each Opus session with, and whether the plan needed changes first. It
+  did: the plan was not on `main`, there was no list of slices, the layout stood in front of the logic work, and
+  the fixture route was undecided. The user agreed to the changes.
+- Added: the home branch `ios-port`, the slice queue, the fixture route (untried, slice 1 tries it), the
+  standing prompt, and the rule that the layout blocks only UI slices. The layout talk with the user comes
+  later, in its own session.
 
