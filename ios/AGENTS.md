@@ -1,0 +1,152 @@
+# yabai for iOS: rules for coding agents
+
+This folder holds the native iOS port of the Android reader in the same repository. The Android app is the
+specification: the port must behave the same. Read these before writing code:
+
+- `../IOS_PORT_PLAN.md`: decisions, the order of work, the parity checklist and where work stopped.
+- `../ARCHITECTURE_RULES.md`: the ownership rules apply here unchanged (thin app shell, behaviour in the module
+  that owns it, source-specific logic in per-source code, no side effects in dependency wiring).
+- `../docs/design/system/`: binding for every screen. When the app and the system disagree, the app is wrong.
+
+## Boundaries
+
+- Write only inside `ios/`. Never change the Android code, the Gradle build, `docs/`, or any Markdown file
+  outside `ios/`. If the plan or the design system needs a change, say so in your report.
+- Do not commit, push, create branches, or touch signing settings.
+- Do not add a third-party dependency unless the brief names it.
+- Do not port `feature:updates` (the APK updater); it has no meaning on iOS.
+
+## Layout
+
+- `ios/YabaiKit/`: one Swift package, one target per Android module, each with its own test target.
+- `ios/Yabai/`: the app target. It only assembles the kit targets, like the Android `app` module should.
+
+| Android module | Swift target |
+|---|---|
+| `core:model` | `CoreModel` |
+| `core:network` | `CoreNetwork` |
+| `core:database` | `CoreDatabase` |
+| `data:kavita`, `data:grimmory`, `data:stump` | `DataKavita`, `DataGrimmory`, `DataStump` |
+| `data:repository` | `DataRepository` |
+| `core:ui-theme` + `core:ui-components` | `YabaiUI` |
+| `feature:library`, `feature:library-covers`, `feature:library-shelves` | `FeatureLibrary`, `FeatureLibraryCovers`, `FeatureLibraryShelves` |
+| `feature:navigation` | `FeatureNavigation` |
+| `feature:reader-core`, `-comics`, `-pdf`, `-epub`, `-preferences` | `FeatureReaderCore`, `FeatureReaderComics`, `FeatureReaderPDF`, `FeatureReaderEPUB`, `FeatureReaderPreferences` |
+| `feature:downloads`, `feature:journal`, `feature:lists`, `feature:settings`, `feature:translation` | `FeatureDownloads`, `FeatureJournal`, `FeatureLists`, `FeatureSettings`, `FeatureTranslation` |
+| `app`: sync services, auth helpers, coordinators, stores | `AppCore` (logic, tested on the Mac) |
+| `app`: screens wiring, navigation, dependency wiring | `ios/Yabai` app target |
+
+The Android `app` module holds about 30k lines, much of it sync and coordination logic that the architecture
+rules say belongs elsewhere. On iOS none of that goes into the app target: logic goes to `AppCore` or, when it
+is specific to one server, to that server's `Data…` target.
+
+Keep one Swift file per Kotlin file where that is practical, with the same name, so a reviewer can put them side
+by side.
+
+## Porting rules
+
+1. Read the whole Kotlin module you are porting and all of its tests before writing Swift.
+2. Same inputs give the same outputs. Do not improve, simplify or extend behaviour. If Kotlin behaviour looks
+   like a bug, port it as it is and list it under "Questions" in your report.
+3. Port every test of the module, with the same cases and names in Swift form. A test that cannot be ported
+   (it tests a JVM or Android mechanism) is listed in the report with the reason. Add tests where a Swift
+   detail could diverge from Kotlin (string case mapping, Unicode normalisation, sorting, dates, hashing).
+4. Kotlin to Swift:
+   - `data class` becomes a `struct` that is `Equatable`, `Hashable` and `Sendable`; `Codable` where Kotlin is
+     `@Serializable`, with the same JSON field names.
+   - `sealed` types become an `enum` with associated values; `object` becomes an `enum` namespace or a `static let`.
+   - `suspend` becomes `async`; `Flow` becomes `AsyncSequence` in logic and `@Observable` state in UI.
+   - `runSuspendCatching` becomes `do`/`catch` that rethrows `CancellationError`. Never swallow cancellation.
+   - Kotlin string operations are locale-independent unless a `Locale` is passed. Match that: no
+     `localizedLowercase` or locale-sensitive compare where Kotlin has none, and `Locale.ROOT` means a fixed locale.
+   - `java.time` becomes Foundation dates with an explicit time zone and calendar, never the device default
+     unless Kotlin uses the device default at the same place.
+   - `Int` in Kotlin is 32 bit and `Long` is 64 bit: use `Int32`/`Int64` where overflow, hashing or a stored
+     format depends on the width, `Int` elsewhere.
+5. Swift 6 language mode with strict concurrency. No `try!`, force unwrap, `fatalError` or `@unchecked Sendable`
+   outside tests.
+6. Work that outlives a screen takes its task scope from the caller; a type never starts detached work by itself.
+
+## Known traps
+
+Every candidate port of `core:model` fell into some of these. Check your work against the list.
+
+- **Reuse the Kotlin-compatibility helpers in `CoreModel`** (`CoreModel.swift`, `ModelStringCollections.swift`):
+  UTF-16 equality and ordering, Kotlin `trim`, root-locale case mapping, `toIntOrNull`, ordered string maps and
+  sets. Do not write a second copy in another target; extend these and make them `public` when needed.
+- **Swift `String ==`, `hasPrefix`, `Set<String>` and `[String: …]` treat canonically equivalent text as equal**
+  ("é" as one code point or as "e" plus an accent). Kotlin compares UTF-16 units. Use the UTF-16 helpers and the
+  ordered, literal-keyed collections for anything Kotlin keys or compares by string.
+- **`replacingOccurrences`, `range(of:)` and `contains` need `options: .literal`**, or they match across
+  combining marks and change offsets.
+- **Kotlin `setOf`, `mapOf`, `buildSet`, `groupBy` and `LinkedHashMap` keep insertion order.** A Swift
+  `Dictionary` or `Set` does not, and the order changes on every launch. That goes for enum keys too.
+- **`matches` and `matchEntire` match the whole input.** With `NSRegularExpression`, require the match range to
+  cover the whole string, and remember alternation does not backtrack past a `firstMatch`.
+- **Java lowercases a word-final Σ to ς.** `lowercased(with:)` with a fixed locale does; plain `lowercased()`
+  does not.
+- **`precomposedStringWithCompatibilityMapping` is not a full NFKC.** Follow it with a canonical composition.
+- **Kotlin `trim()` and `trimEnd()` are different calls with a specific whitespace set.** Port the one that is
+  written.
+- **Lengths, prefixes and ranges in Kotlin are UTF-16 units**, not Swift `Character` counts.
+- **Never trap.** Where Kotlin throws, the Swift function `throws`. `precondition`, `preconditionFailure` and an
+  unchecked subscript count as `fatalError`.
+- **Two Kotlin functions that look alike may differ on purpose** (the Kavita and Stump series containers do).
+  Do not merge them into one helper without checking every field.
+- **`by lazy` is computed once.** A computed property is not.
+- **Defaulted interface methods:** defaults go on an overload that forwards to the protocol requirement, never on
+  an extension method with the same signature and an empty body.
+
+## Build and test
+
+Pure-logic targets also build for macOS, so their tests run on the Mac without a simulator:
+
+```bash
+ios/scripts/kit-test.sh                          # everything
+ios/scripts/kit-test.sh --filter CoreModelTests  # one test target
+```
+
+Use the script, not a bare `swift test`: it keeps the compiler caches inside `YabaiKit/.build`, which is what
+lets it run inside an agent sandbox. Tests use Swift Testing (`import Testing`), not XCTest. The work is not
+done until the script passes; paste its last lines in the report.
+
+## Fixtures (logic targets)
+
+Parity of logic is proven by data, not by reading. For a logic target, the Kotlin side writes inputs and the
+outputs it produced to JSON files, and the Swift tests read the same files from
+`YabaiKit/Tests/<Target>Tests/Fixtures/` and compare. Cover every public function with ordinary inputs and its
+edge cases. How the Kotlin side is run is given in the brief; do not change Android code to do it unless the
+brief names the file.
+
+## Reviewing (when the brief says you are the reviewer)
+
+You did not write the code under review. Compare the Swift target with its Kotlin module and report only what
+you can show.
+
+- Look for: a concrete input where Swift and Kotlin differ, missing functions or branches, tests that were
+  dropped or weakened, and broken rules from this file. No style remarks.
+- Stay on realistic data. Do not hunt for differences that need exotic input (decomposed accents, halfwidth
+  forms, characters above U+FFFF, dates before 1582); mention one only if you trip over it.
+- Check each claim by running a scratch test in the target's test folder, then delete it. Say for each finding
+  whether you ran it or only read it.
+- Write the result to `ios/reviews/<target>.md`: findings most severe first, each with the Kotlin and Swift
+  file and line, the input, both results; then the count of tests ported faithfully, weakened and missing;
+  then what you did not check. Change nothing else.
+
+## UI rules (apply once screens start)
+
+- Build screens from `YabaiUI` only; a missing piece goes into `YabaiUI` and the design system, not a feature.
+- Spacing, radii, colours and type come from the generated tokens. No literal numbers for these in a feature.
+- No screen-name titles: follow `../docs/design/system/project/titles.md`.
+- The phone layout is the Compact class in `../docs/design/system/project/layout.md`.
+
+## Report
+
+End every session with:
+
+1. Files created or changed.
+2. Kotlin files covered, and any left out with the reason.
+3. Tests: how many Kotlin tests the module has, how many were ported, which were skipped and why, which were added.
+4. Deviations from Kotlin behaviour, and questions.
+5. Commands run and their final output lines.
+6. What `../IOS_PORT_PLAN.md` should now say (you do not edit it; the reviewer does).

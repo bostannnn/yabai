@@ -1,0 +1,270 @@
+# Parity checklist: library, shelves, covers and navigation
+
+First pass from a read-only survey of the Android code on 2026-12-06. It may be wrong or incomplete in places:
+the slice that ports an area re-reads the owning Kotlin module and corrects this file. Tick a line only when it
+is verified on the phone. `(inferred)` marks what the survey did not read directly.
+
+I read the four modules, the library classes in `app/`, the core model they rely on (`core/model/.../LibraryFilters.kt`, `LibraryFilterPanels.kt`, `LibrarySeriesRoots.kt`, `LibrarySearchMatches.kt`, `DomainModels.kt`), the plan docs, the design READMEs and the test names. Nothing was run or changed. Paths are relative to the repo root. Abbreviations: `FL` = `feature/library/src/main/java/com/example/unifiedreader/feature/library/`, `FS` = `feature/library-shelves/src/main/.../feature/library/shelves/`, `FC` = `feature/library-covers/src/main/.../feature/library/covers/`, `FN` = `feature/navigation/src/main/.../feature/navigation/`, `APP` = `app/src/main/java/com/example/unifiedreader/`, `CM` = `core/model/src/main/kotlin/com/example/unifiedreader/core/model/`.
+
+**HOME_SHELVES_PLAN.md is out of date.** The app does not call Kavita On Deck or Stump keepReading/onDeck. Its shelves are worked out on the device from local progress. Grimmory shelves and magic shelves are used only by the Lists feature (`APP/GrimmoryShelfClientAdapter.kt`, `APP/GrimmoryMagicShelfClientAdapter.kt`).
+
+## Library structure per source
+- [ ] **Kavita and Stump top level:** the grid shows standalone items plus one series tile per series, built from the issues by series key. Grimmory and Local show their books flat. — `CM/LibrarySeriesRoots.kt`, `FL/LibrarySourceIndex.kt`
+- [ ] **Tapping a tile:** a Kavita/Stump series tile opens the series screen (it sets the selected series key). Any other item opens the reader: a local file directly, a downloaded server file after a progress sync when online, otherwise streamed. — `APP/AppReaderCoordinator.kt` (`onItemSelected`)
+- [ ] **Switching source** clears the open series, the selected item and the reader. — `APP/AppReaderCoordinator.kt` (`onLibrarySourceSelected`)
+- [ ] **Back order:** close the reader first, then leave the series (Kavita, then Stump), then clear the selected item. — `APP/AppReaderCoordinator.kt` (`onBackPressed`)
+
+## Home: reading card and shelves
+- [ ] **Three shelves**, computed from the selected source's items and their progress:
+  - In progress (`continueReading`): unfinished items that are not "just started", newest last-read first, ties by higher progress.
+  - Up next (`nextInSeries`): comics only. The first issue with no progress record after an issue you have touched, one entry per series, newest activity first.
+  - Finished (`recentlyFinished`): complete items with a last-read time above 0, newest first.
+  - No caps on the shelf lists themselves (tests check this). — `FS/LibraryShelvesStateComputer.kt`
+- [ ] **"Complete"** means finished, or progress ≥ 0.999. **"Just started"** means not finished and under 1%, or on page 1 of more than one page. **"Activity"** means a last-read time above 0, any progress, or finished. — `FL/LibrarySupport.kt` (`ItemProgressSummary`), `FL/LibraryProgress.kt`
+- [ ] **Series keys for Up next:** Kavita and Stump use their own series group key. Grimmory and Local use `libraryId::lowercased comic series`. — `FS/LibraryShelvesStateComputer.kt`, `FL/LibrarySeriesContinuationResolver.kt`
+- [ ] **Reading card** for the most recent In-progress item: overline "Continue reading · yesterday", title, then "author · Chapter 4 of 6" (or "Page 5 of 8"), a bar split at chapter starts or short-comic pages (drawn whole past 30 pieces), and "47% · 25 min left". The time left comes from journal reading pace. Tapping the card continues; its ••• opens the book page. — `FL/LibraryReadingCard.kt`, `FL/LibraryReadingCardModel.kt`, `FL/LibraryReadingCardText.kt`, `APP/LibraryRoute.kt`
+- [ ] **Reading-order card:** when a reading order is under way, the card shows its next book instead, e.g. "Next in X · 7 of 14", "Then …", with a Read/Continue label. — `FL/LibraryItemActionContext.kt` (`LibraryReadingOrderCard`), `FS/LibraryShelvesZone.kt`
+- [ ] **Tabs:** pill tabs In progress / Up next / Finished with whole-shelf counts.
+  - A tab with 0 items is hidden.
+  - In progress is hidden when the reading card holds its only book; its strip leaves out the card's book.
+  - The selected tab is remembered per browse context.
+  - "See all" sits at the end of the tab row.
+  - — `FS/LibraryShelvesSections.kt`
+- [ ] **Strip:** up to 12 cards, scrolling sideways. Covers for the first 4 of each shelf are prefetched. Every strip has the same height, so switching tabs never moves the grid. Each card: cover with a progress bar, title, a second line, and a meta line ("47%" / "Just started", "After <current issue>", or "3 days ago" within a week, then "17 Oct", with the year if it isn't this year). — `FS/LibraryShelvesSections.kt`, `FS/LibraryShelvesText.kt`, `FS/LibraryShelvesCards.kt`
+- [ ] **Layout:** at 6+ grid columns the card sits beside the tabs (2 of 6 columns, bottoms aligned) and the strip's covers are always Small (96). Below that, the card spans the full width above the tabs, 24 apart. — `FS/LibraryShelvesZone.kt`, `FL/LibraryReadingCard.kt` (`readingCardBesideWidth`)
+- [ ] **When the shelves show:** only on a source's home, with no search and not inside a series, and only if there is content or a load in progress. While loading, a placeholder of the same size keeps the space. The shelves also hide while Filters is docked open. — `APP/AppUiState.kt` (`shouldShowLibraryShelves`, `shouldReserveLibraryShelvesSlot`), `FS/LibraryShelvesTopSlot.kt`, `FS/LibraryShelvesPlaceholders.kt`, `FL/LibraryScreen.kt`
+- [ ] **Stale shelves:** each server's last root shelves are kept and shown as "loading" while recomputing, but only if all their books are still in the catalog. — `APP/AppLibraryRetainedPresentations.kt`
+- [ ] **Kavita cold start:** shelves can be computed from the database (progressed items plus their series siblings) before the full catalog loads. — `APP/AppLibraryShelvesInputResolver.kt`
+
+## "See all" shelf browser
+- [ ] One screen for all shelves; tabs switch shelves in place. The tabs are the shelves with books, plus the open one even when it has emptied. The back arrow and Back work as usual. — `FS/LibraryShelfItemsSheet.kt`
+- [ ] **Sort, per shelf:**
+  - ShelfOrder, labelled "Last read" / "Shelf order" / "Recently finished" depending on the shelf.
+  - Recent activity.
+  - Progress (In progress only).
+  - Title.
+  - Series, Author (author falls back to writer) and Date added, each offered only if some book has that data.
+  - Ties go to the original order. — `FS/LibraryShelfBrowserEntries.kt`
+- [ ] **Layout, per shelf:** grid or list, plus the shared cover-size slider. Each shelf's sort and layout survive configuration changes. On a phone the options sit in the top bar; on wider windows, at the end of the tab row. — `FS/LibraryShelfBrowserOptions.kt`
+- [ ] **Search** ("Search shelves") uses the library search ranking. The query stays while tabs switch and clears when See all closes; Back clears a query before leaving. — `FS/LibraryShelfBrowserTopBar.kt`, `FS/LibraryShelfBrowserEntries.kt` (`searchedBy`)
+- [ ] **Empty states:**
+  - Search: "Nothing matches "q"" with Clear search.
+  - Per shelf: "Nothing in progress" / "Up next is empty" / "Nothing finished yet", with "Back to library". — `FS/LibraryShelfItemsSheet.kt`
+- [ ] **Scrolling:** changing tab, query, sort, layout or size scrolls to the top. The bar shows its glass only once the content scrolls under it. Tiles slide in after a tab switch. — `FS/LibraryShelfItemsSheet.kt`
+
+## Library grid
+- [ ] **Order from the top:** optional large header (series name plus "3 issues · 1 read · 1 in progress"), then the shelves slot, then the filter row, then the grid. The summary line keeps its space while unknown. — `FL/LibraryHeader.kt`, `FL/LibraryScreen.kt`, `APP/LibraryRoute.kt` (`libraryHeader`)
+- [ ] **Heading by the filter chips:**
+  - "All books 1,474" / "All comics" / "All titles", by what the catalog holds.
+  - With filters: "Books 304 of 1,474".
+  - With a search: "Results 2".
+  - No count until the catalog has loaded.
+  - No heading inside a series. — `FL/LibraryGridHeading.kt`
+- [ ] **Cover sizes:** Tiny 70 / Small 96 / Medium 140 / Large 176 (default) / Huge 240 dp minimum width, adaptive columns. Old saved values 160 and 200 read as Large. Tiny hides titles. The size is one global setting (also used by See all). — `FL/LibraryGridConfiguration.kt`
+- [ ] **Docked filters:** columns drop to keep cover width close to the undocked width, instead of stretching. — `FL/LibraryGridConfiguration.kt` (`libraryGridPresentation`)
+- [ ] **Grid card:**
+  - Cover with a progress bar (4 dp pill, 7 dp inset).
+  - Read check badge; downloaded state.
+  - Rating badge: "4.5" on finished items; on Kavita/Stump series tiles, "Avg 4.2" from rated issues (scale 1–10, halved).
+  - Series tile: the issue count drives a stack — a pile for comics, two raised edges for books — and the line "22 issues".
+  - "Fade read items" option (alpha 0.42).
+  - Long titles marquee once.
+  - ••• opens the book page. — `FL/LibraryGridCoverCard.kt`, `FL/LibraryCoverActionCard.kt`, `FL/LibraryRatingBadgeState.kt`, `FL/LibrarySeriesStack.kt`, `FL/LibraryReadStatusBadge.kt`
+- [ ] **Series progress on root tiles:** a series tile shows Finished only when every issue is complete; otherwise no combined progress. Its reading status (for filters): Finished if all issues complete, In progress if any started, else Not started. — `FL/LibraryDerivedStateComputer.kt`
+- [ ] **Tile titles inside a series:** "Issue 3 - Title", with a Kavita volume as "Volume 1"; mixed views include the series name; repeated series/number prefixes are dropped. — `FL/LibrarySupport.kt`
+- [ ] **Placeholder cover** when there is no art: EPUB/PDF get a title cover (colour from the title, title plus author); CBZ/CBR with series and number get a series cover (one colour per series, large "#52" or "Vol. 4"); otherwise the title cover. Underscores become spaces. — `FL/LibraryCoverPlaceholder.kt`
+- [ ] **Comics vs books:** comics have square corners, no spine and the app font; books have a bound look and a serif title. — `FL/LibraryCover.kt`
+- [ ] **Cover shape setting:** "All the same" (crop to 2:3) or "As printed" (own aspect, clamped 0.5–1.0, bottom of the 2:3 slot). Global, used everywhere covers are drawn. — `FL/LibraryCover.kt`, `FL/LibraryBrowsePreferencesStore.kt`
+- [ ] **Back to top button:** appears after 2 rows, or more than 240 px of offset. It animates up when within 80 items, otherwise jumps. — `FL/LibraryNavigationControls.kt`
+- [ ] **Animations:** sort and filter changes animate covers to their new places, as long as the grid's identity (source/series) stays the same. The empty state fades in where the covers were. — `FL/LibraryScreen.kt` (`gridIdentityKey`)
+- [ ] **Date added:** when the newest item changes, the grid scrolls to the top. — `FL/LibraryScreen.kt`
+
+## Sort
+- [ ] **Modes:** Date added, Last read (default, not stored when default), Author, Title, Series, Number of issues, Pages. Stored per source. — `CM/LibraryFilters.kt`, `FL/LibrarySupport.kt`, `FL/LibraryBrowsePreferencesStore.kt`
+- [ ] **What the menu offers:** every mode, except Number of issues only if some item has an issue count and Pages only if some item has a length — unless that mode is already selected. In practice this means Issues shows for Kavita/Stump and Pages where lengths are known (inferred from the data). — `FL/LibraryScreen.kt` (`librarySortModesAvailableFor`)
+- [ ] **Comparators:**
+  - Date added: newest first, unknown dates last.
+  - Last read: newest first, then title. A series tile uses its newest issue's read time.
+  - Issues: most first, then title.
+  - Pages: shortest first, unknown last, then title.
+  - Author: by surname, keeping particles van/von/de/da/del/der/di/du/la/le.
+  - Title, Series: case-insensitive.
+  - Stable on input order. — `CM/LibraryFilters.kt`, `FL/LibraryDerivedStateComputer.kt`
+- [ ] **Pages sort caption:** the line under each cover becomes "212 pages", or "212 pages · 8 issues" for a series. A series' length is the sum of its issues' lengths (also used by the filter). An EPUB's length is never taken from its reader, which counts screens, not printed pages. — `FL/LibraryPageSort.kt`, `FL/LibraryPageCounts.kt`
+- [ ] **Inside a series:** no sort control. Issues are always in natural volume+issue-number order (numbers compare as numbers), falling back to title. In a search there, relevance comes first with issue order as the tie-break. — `FL/LibraryBrowseItems.kt`, `APP/UnifiedReaderScaffold.kt` (`showSortControl`)
+- [ ] **A–Z jump rail** for Title, Author and Series only, hidden while searching. Only letters present show; "#" (non-letters) comes first. Tap or drag; the current letter is highlighted. — `FL/LibraryNavigationControls.kt`, `FL/LibraryScreen.kt`
+- [ ] **Options menu sections:** "Sort by", then View: cover-size slider (the grid follows live and the menu stays open), Fade read items, Cover shape. — `FL/LibrarySortControls.kt`, `FL/LibraryBrowseControls.kt`
+
+## Filters
+- [ ] **Panels per source (default order):**
+  - Kavita/Stump: Library, Reading status, Language, Format, Location, Genre, About(Tag), Series, Set in, When, Publisher, Pages.
+  - Grimmory: the same plus Mood and Author.
+  - Local: Library, Reading status, Format, Location, Author, Series, Pages.
+  - Users can reorder or hide panels per source (Settings › Filter chips). Hiding a panel clears its picks. Newly added panels get merged into a saved order. — `CM/LibraryFilterPanels.kt`, `FL/LibraryBrowsePreferencesCodec.kt` (`libraryFilterPanelsWithNew`), `FL/LibraryBrowseStateCoordinator.kt`
+- [ ] **Matching logic:** within a section, OR; across sections, AND. Set in: a country matches its cities. When: a pile ("1800s") matches its era tags. Location is Local if the item was imported or downloaded, else Server. — `CM/LibraryFilters.kt` (`applyLibraryFilters`)
+- [ ] **Counts:** each section's values and counts come from the items every other section's picks leave. A picked value the data no longer has still shows, at 0. — `CM/LibraryFilters.kt` (`buildContextualLibraryFilterFacets`), `FL/LibraryFilterSheetModel.kt`
+- [ ] **Filter row:** a Filters chip with a badge of how many values are applied, one chip per value (its × removes only that value), then the sort chip. Tapping a value chip opens Filters at that section. — `FL/LibraryFilterRow.kt`, `FL/LibraryAppliedFilters.kt`
+- [ ] **Sheet vs dock:**
+  - Below Expanded width: side sheet, or bottom sheet on phones, with "Show N books", Save as list and Clear all.
+  - Expanded: a 400 dp docked panel, with no Show button. The Filters chip toggles it, and docked-open is remembered across launches. — `FL/LibraryFilterSheet.kt`, `FL/LibraryFilterDock.kt`
+- [ ] **Header:** "Filters", "Showing 72 of 1,474". **Find** field ("Find a place, tag, mood or author") matches word starts across sections, picked first. — `FL/LibraryFilterSheet.kt`, `FL/LibraryFilterSectionsModel.kt`
+- [ ] **Section forms:**
+  - Library / Reading status / Mood: tiles. Past 6 libraries: the top 5 plus "N more".
+  - Language / Format / Location: check rows.
+  - Genre (10) / About (8): top chips plus "All N".
+  - Author / Publisher: letter grid (Cyrillic first) opening a full page at that letter.
+  - Series: cover stacks, top 8, "41 · 12 read".
+  - Set in: top 6 places with share bars; a picked country lists its cities.
+  - When: a timeline of piles plus named periods placed by year.
+  - Pages: Short <150, Medium 150–299, Long 300–499, Very long 500+. Tapping builds a span with no holes. "Exact pages" opens a range slider on uneven stops 0/100/300/1,000+ with a histogram, From/To digits (max 5) and "Include unknown length".
+  - — `FL/LibraryFilterSheetModel.kt`, `FL/LibraryFilterOverviewModel.kt`, `FL/LibraryFilterOverviewSections.kt`, `FL/LibraryFilterFacetPage.kt`, `FL/LibraryPageRangeModel.kt`, `FL/LibraryPagesFilterSection.kt`
+- [ ] **Which sections appear:** a section with no values is hidden. Library, Format, Location and Language are hidden with only one value unless something is picked. Library is hidden when no library titles are known. Group headings ("Which books", "What kind", "Who, where, when", "Length") show only where a group has 2+ sections, and disappear entirely if a custom order splits a group. — `FL/LibraryFilterDefinitions.kt`, `FL/LibraryFilterSheetModel.kt`
+- [ ] **Tags settings (Settings › Tags):** per source, each tag can be routed to Set in (place, with a region) or When (era), otherwise About.
+  - The app guesses and never applies a guess itself; there is "Accept all".
+  - Server "Locations" are always places.
+  - The Tags row says "N tags to check" / "N new tags". — `FL/tags/*`, `APP/AppLibraryTags.kt`
+- [ ] **Save as list** turns the picks into a smart list.
+  - List modes give Filters a custom title and buttons ("New smart list", "Save changes" / "Discard"), plus "12 match now · 8 before".
+  - The library's own filters are restored after a list mode ends.
+  - — `FL/LibraryFilterSheet.kt`, `APP/AppListLibraryModes.kt`, `APP/AppLibraryBrowseController.kt`
+
+## Search
+- [ ] **The bar's field:** "Search <source>" or "Search <series>", centred. A tap opens a search panel growing out of the field. — `APP/LibraryTopBar.kt`, `APP/LibrarySearchPanelHost.kt`, `FL/LibrarySearchPanel.kt`
+- [ ] **Panel contents:** a hint, tag suggestions, up to 50 "Books" rows (cover, author, the description/tag snippet with matches marked, read state "Finished"/"12%"), "Show all N in All books", and "No books match "q"". — `FL/LibrarySearchPanel.kt`, `FL/LibrarySearchResults.kt`
+- [ ] **How the panel is left:** Cancel/outside/Back restores the query from when it opened. Picking a book opens it and restores the query. Show all keeps the query on the grid ("Results N"). Picking a tag applies that filter and clears the query. — `FL/LibrarySearchPanel.kt`, `APP/LibrarySearchPanelHost.kt`
+- [ ] **Ranking:**
+  - Text is NFKC-normalised, lowercased, and ё is treated as е.
+  - Tiers: 0 = exact phrase in title/series; 1 = word-prefix sequence; 2 = all tokens in primary fields; 3 = in author/secondary; 4 = in description, format, volume/issue, publishers/genres/tags/languages.
+  - Ties by label, then input order.
+  - Search results ignore the sort. — `CM/LibraryFilters.kt` (`applyLibrarySearch`), `FL/LibraryBrowseItems.kt`
+- [ ] **Tag suggestions** ("Filter by" strip, e.g. "Set in Japan 96"):
+  - Only from 2 characters on.
+  - Rows: Set in / When / About / Genre / Mood / Your shelves.
+  - Exact match first, then prefix, then most books; at most 6.
+  - Computed off the main thread.
+  - Not offered inside a series. — `CM/LibrarySearchMatches.kt`, `FL/LibraryScreen.kt`, `APP/LibraryRoute.kt`
+- [ ] **Search state:** the query is kept per source in memory and not persisted (inferred: only filters and sort reach the store). Back clears a query before leaving the screen. — `FL/LibraryBrowseStateCoordinator.kt`, `APP/LibraryTopBar.kt`
+
+## Book page (detail sheet)
+- [ ] **Container:** a side sheet, or bottom sheet on phones. It has a back stack: tapping a related cover pushes that book, Back steps back, × closes all. It closes if the item disappears. The top takes colours from the cover. — `FL/LibraryBookPage.kt`, `APP/LibraryBookPageHost.kt`, `APP/LibraryRoute.kt`
+- [ ] **Text:**
+  - Title: an issue's own title, else "Series #2"; a Kavita volume reads as its series.
+  - Series line: "Neon Ronin · 2 of 3", or "N issues" for a series.
+  - Creators.
+  - Primary action: Show issues / Read again / "Continue · chapter 4 of 6" / "Start reading".
+  - Progress line: "38% · read yesterday".
+  - Description with HTML/Markdown stripped.
+  - Genres and tags (tapping one filters the library).
+  - Facts: Format, Pages, Chapters (EPUB), Language (as a name), Publisher, Published, Added.
+  - — `FL/LibraryBookPageModel.kt`, `FL/LibraryBookPageAbout.kt`, `FL/LibraryBookDescription.kt`
+- [ ] **Action tiles:**
+  - Mark finished / Mark unread, plus a separate "Mark unread" under the bar when the book is started but not finished.
+  - Download / Downloading.
+  - Add to list.
+  - At the bottom: "Remove from library" (imported files, with a confirm dialog) or "Remove download" (toast with Undo).
+  - A partly downloaded series offers both Download and Remove download.
+  - — `FL/LibraryBookPage.kt`, `FL/LibraryDeleteImportedItemDialog.kt`
+- [ ] **Series reading settings:** Direction and "Open as" (reader mode), plus "In your lists". — `FL/LibraryBookPage.kt`, `FL/LibraryBookPageLists.kt`
+- [ ] **Related rows:**
+  - More in series: issue order, up to 12, with See all.
+  - More by author (first author or writer): one per other series, by name, up to 12.
+  - Similar: shares at least 2 genres/tags, most shared first, one per series, up to 8.
+  - A book appears in only one row. Series tiles are compared only with series tiles.
+  - — `FL/LibraryBookPageModel.kt` (`libraryBookPageRelated`)
+
+## Reading status actions
+- [ ] **Where manual mark read/unread is allowed:** Kavita (not series tiles), Grimmory, Local (device only). **Not Stump** (deliberately disabled). — `CM/DomainModels.kt` (`supportsManualReadStatusAction`), `FL/LibraryBookPageModel.kt`
+- [ ] Bulk "Mark finished" / "Mark unread" from the selection bar's •••, with one toast (e.g. "5 books marked as unread"). — `FL/LibraryTopBarControls.kt`, `APP/AppLibraryReadStatusController.kt`
+
+## Multi-select and bulk actions
+- [ ] **Entering and using selection:** long-press a cover to select. Only downloadable, not-currently-downloading items can be picked (in list mode, any item). The bar becomes: Close, "N selected", Select all, Add to list, "Download N", ••• (Mark finished/unread). Each action ends selection. — `FL/LibraryTopBarControls.kt` (`LibrarySelectionTopBar`), `FL/LibraryScreen.kt`
+- [ ] **List-adding mode:** "Adding to "X"", "N picked", Done. A picked series goes in as its issues, in issue order. Done adds new picks and removes shown-but-unpicked list books. — `APP/AppListLibraryModes.kt`
+- [ ] **Picks in the paged grid** survive their page being unloaded, and Select all covers the whole view. In the in-memory grid, picks no longer shown are dropped. — `FL/LibraryDownloadSelection.kt`
+- [ ] **One-time tip** in the top bar's •••: "Long-press a cover to select books for download", shown until the first selection. — `FL/LibraryTopBarControls.kt` (`LibrarySelectionTip`)
+
+## Top bar, refresh, connection
+- [ ] **Bar:** menu button (or back inside a series), the centred field, Downloads (with downloading/failed states), and •••: "Import a file" plus, on a connected server, "Refresh library". ••• shows a progress ring during any sync. The bar's glass appears only when scrolled. — `APP/LibraryTopBar.kt`, `FL/LibraryTopBarControls.kt`, `APP/AppLibraryRefreshState.kt`
+- [ ] **Connection badge** in the field: "Offline" (neutral; a tap retries) or "Checking". Nothing when online or on Local. — `APP/LibraryTopBar.kt`
+- [ ] **Auto refresh:** each time the library shows, Kavita and Grimmory refresh if their last sync was ≥ 15 minutes ago (also after a failed try). Stump and Local don't auto-refresh. Offline, unconnected or busy servers are skipped. Each server keeps its own timer. — `APP/AppLibraryAutoRefreshCoordinator.kt`
+
+## Empty, loading and error states
+- [ ] **Priority:**
+  - Search: "No books match this search".
+  - Filters: "No books match these filters" + Clear filters.
+  - Not connected: "<Source> isn't connected" + Connect.
+  - Unreachable: "Can't reach <Source>" + Try again.
+  - Empty: "Nothing here yet". On Local this offers Import a file and Connect a server; on a server, "Books added to X show up here after the next sync".
+  - — `FL/LibraryEmptyState.kt`
+- [ ] **Loading:** a pulsing 2-row skeleton while the source isn't loaded or local availability is pending. Unloaded paged rows get stand-in cells of the right size. — `FL/LibraryLoadingPlaceholders.kt`, `FL/LibraryGridPlaceholderCard.kt`
+
+## State retention and navigation back
+- [ ] **Browse context key:** source + series/scope + query + sort + filters. Each key has its own saved scroll position, in memory, last 64 kept (LRU). — `FL/LibraryDerivedStateComputer.kt` (`buildLibraryBrowseContextKey`), `APP/AppReaderCoordinator.kt`
+- [ ] **Restoring scroll:** wait while loading, load more pages until the saved index exists, give up if the view shrank. After a change of filter picks, a saved position above the "All books" row opens at that row instead. A drag cancels a pending restore. — `FL/LibraryScrollRestore.kt`, `FL/LibraryScreen.kt`
+- [ ] **Instant re-show:** the last finished presentation of each view is shown at once when you return to it (another server, back from a series or the reader, back from Journal) while the recompute runs. It is not used if its shelves reference books no longer in the catalog. — `APP/AppLibraryRetainedPresentations.kt`
+- [ ] **Cold start:** the last landing grid order is saved per source (up to 240 ids, debounced 750 ms) and imposed until the catalog loads, so nothing reshuffles. — `APP/ColdStartLibraryOrderStore.kt`, `APP/AppColdStartLibraryViewCoordinator.kt`
+- [ ] **Screen transitions:** opening a series or See all slides forward, going back slides back, changing source fades through. — `APP/LibraryRoute.kt` (`libraryScreenTransition`)
+
+## Paging behaviour
+- [ ] **Only the Kavita root view pages from SQL**, with no search, and either:
+  - Last read / Date added sort, with content filters only (no reading status, location, pages, places, times or moods); or
+  - Title / Author / Series sort with no filters at all, using an SQL-computed A–Z rail.
+  - Everything else is sorted and filtered in memory.
+  - — `APP/LibraryPagingFeature.kt`, `APP/LibraryGridPagingCache.kt`, `APP/RemoteCatalogRepositories.kt`, `LIBRARY_DB_PAGING_PLAN.md`
+- [ ] **Early badges:** visible cards' read, rating and download badges are worked out from a bounded early lookup and layered under the full recompute (the recompute wins). — `FL/LibraryWindowBadges.kt`
+
+## Covers
+- [ ] **Disk cache for server covers**, per source (`kavita-covers`, `stump-covers`, `grimmory-covers`):
+  - The original is downloaded once.
+  - A thumbnail is made per size: Grid 480×720, GridLarge 720×1080, GridExtraLarge 960×1440, Shelf 432×648, Detail 960×1440.
+  - Thumbnails are scaled to fit, never cropped or enlarged, JPEG quality 95.
+  - Thumbnail folders from an old version key ("-v3") are deleted on warm-up; legacy files are migrated.
+  - — `FC/*`
+- [ ] **Grid size → thumbnail:** larger grid cells use larger thumbnails. — `FL/LibraryGridConfiguration.kt` (`libraryGridCoverImageVariant`), `FL/LibraryCoverImageRequests.kt`
+- [ ] **No pop-in while scrolling:** a resolved high-quality cover replaces the fallback only once scrolling stops (the latest one wins), unless promoted immediately. — `FC/VisibleLibraryCoverRegistry.kt`
+- [ ] **Prefetch:** visible covers are prefetched, trailing items only when scrolling forward, 2 or 4 targets while scrolling, with 48/16 ms delays (96/32 ms while scrolling). A "cover generation" number restarts prefetch after a sync or a cache clear. — `FL/LibraryVisibleCoverPrefetcher.kt`, `FS/LibraryShelvesPreviewCoverPrefetcher.kt`, `FS/LibraryShelfBrowserCoverPrefetcher.kt`
+- [ ] **Cover colours** for the reading card, book page and reader: decoded at 60×90, cached in memory (256 entries) and on disk (`cover_palettes`). The accent is the most saturated cluster with lightness between 0.22 and 0.78; a grey cover has no accent. — `FL/LibraryCoverPalette.kt`
+
+## Navigation frame
+- [ ] **Rail vs drawer:** the rail is used when the window is Expanded and not short in height; otherwise a floating drawer. Content keeps its state across the switch, and an open drawer closes when the rail appears. — `FN/SourceNavigationFrame.kt`, `FN/SourceNavigationRail.kt`, `FN/SourceNavigationDrawer.kt`
+- [ ] **Destinations:** "Sources" lists the connected servers plus Local, in the user's order. "Add a server" shows while any server is unconnected. Then Lists, Journal, Settings (with an update badge). — `FN/SourceNavigationDrawer.kt`, `FN/SourceNavigationSources.kt`
+- [ ] **Source order:** drag to reorder in Settings, persisted; missing sources are normalised back in. — `FN/DrawerOrderSettingsGroup.kt`, `FN/SourceNavigationPreferencesStore.kt`, `FN/SourceNavigationStateCoordinator.kt`
+- [ ] **Connected servers at launch:** the last known set is recorded. Before sessions load, unknown servers count as connected if nothing was recorded. The startup source is the first in order that was connected last time, else Local. — `FN/SourceNavigationSources.kt`, `FN/SourceNavigationStateCoordinator.kt`, `APP/AppNavigationStateBridge.kt`
+
+## Settings that affect the library (persisted)
+- [ ] Per source: filters, sort and filter panel order. Global: grid cell size, fade read items, cover shape. Defaults are not written. All stored in DataStore with a SharedPreferences snapshot for instant startup. — `FL/LibraryBrowsePreferencesStore.kt`, `FL/LibraryBrowsePreferencesCodec.kt`
+- [ ] Docked-filters open state (`library_filters/docked_open`); selection tip (`library_tips/has_selected_books`); tag routing per source (database). — `FL/LibraryFilterDock.kt`, `FL/LibraryTopBarControls.kt`, `FL/tags/LibraryTagChoiceStore.kt`
+
+---
+## (a) Android-specific pieces that need a different mechanism on iOS
+- Room + Paging 3 for the Kavita root grid, including the SQL alphabet-rail offsets and the placeholder slots. Needs a Core Data/GRDB fetch-in-batches equivalent.
+- DataStore plus a SharedPreferences startup snapshot (synchronous first read) → UserDefaults or a file.
+- Coil image loading; Bitmap scaling and JPEG thumbnail writing; the app's cache directory.
+- `rememberSaveable` / `listSaver` state (shelf tab, See all sort and layout, filter panel) → `@SceneStorage` or a view model.
+- `BackHandler` and predictive back (clear query, then leave; See all; book page stack) → swipe-back and NavigationStack.
+- Window size classes (Compact/Expanded, short height) for rail vs drawer, docked vs sheet filters, and phone vs tablet options placement → horizontal/vertical size classes.
+- LazyVerticalGrid `animateItem` cover moves, a custom prefetch strategy (disabled), `snapshotFlow` scroll tracking → LazyVGrid / ScrollViewReader / onScrollGeometryChange.
+- `DateUtils.getRelativeTimeSpanString` → RelativeDateTimeFormatter. `NumberFormat`, `Locale.forLanguageTag` language names → Locale APIs.
+- Long-press to select; the vertical-drag A–Z rail gesture.
+- Hilt DI; the cache-key identity boxes; Base64 context keys (an implementation detail).
+
+## (b) Non-obvious rules found only in tests or comments
+- In progress leaves out "just started" books (under 1%, or a comic on page 1).
+- Up next counts an issue as "unstarted" only if it has no progress record at all (`isContinuationCandidate`).
+- Finished items with no last-read time are left out of the Finished shelf.
+- The tab counts are the whole shelf, even though the In-progress strip drops the reading card's book.
+- A root series tile shows Finished progress only when every issue is complete. A partially read series counts as In progress for the reading-status filter. A series average rating appears only from rated issues.
+- Recompute caches are keyed so that a progress-only change reuses the filter facets (performance; the port should keep facets cheap).
+- Kavita EPUB length: chapters only. Grimmory EPUB: printed pages.
+- Old grid sizes 160/200 map to Large.
+- A picked series added to a list expands into its issues.
+- A cover "palette" is never applied to the reading card box (it could match the background).
+- Stump manual read status is deliberately disabled.
+- Auto refresh is skipped for Stump because its sync reloads every series.
+
+## (c) Could not determine
+- Exact window-size breakpoints in dp (they live in `core/ui-components`, which I didn't read).
+- Exact Downloads screen behaviour (out of scope).
+- How Kavita reading lists and collections (`orderedItemScope`, "Kavita list" header) are opened. The Lists feature wasn't surveyed; within the library, an ordered scope keeps its own order and hides the sort.
+- Whether the search query survives process death (inferred: it doesn't).
+- Shelf ordering when last-read times are equal on the Up next and Finished shelves. Ties fall back to the catalog's input order (inferred from stable sorting).
+- What drives "Number of issues" availability for Grimmory/Local (likely never offered there, inferred).
