@@ -21,7 +21,13 @@ The iOS app runs only on iPhones, so it is always Compact: the 16 gutter, bottom
 - **Covers.** All books starts at Small (three columns); the shelf strip is always Small. See Library home.
 - **Bottom.** Content scrolls under the tab bar, and the last content ends `content-bottom` 24 above it. The tab bar shrinks on a scroll down.
 - **Sheets** are the system's bottom sheets with the kit's `AppPanelHeader` under the handle. The book page opens at full height only; the height of each other sheet is settled with its screen. A sheet with a primary action pins it to the sheet's bottom edge.
-- **Back** is the system's swipe from the left edge on every page you opened, beside the bar's Back button. Nothing else in the app claims that edge outside the readers.
+- **Back** is the system's swipe from the left edge on every page you opened, beside the bar's Back button, and in the readers too.
+- **The readers** keep the Compact reader frame as written (the app's own glass bars 8 from the window, the dock, a quarter of the width at each side to turn the page, the middle for the bars, panels as bottom sheets up to 70% of the height), with these additions:
+  - **Leaving.** A swipe that starts at the screen's left edge leaves the book, as it leaves any page; so does Back in the reader's bar. A tap in the left zone, or a swipe that starts inside the page, turns the page. The reader is a page pushed over the tab bar, which hides.
+  - **Status bar and home indicator** hide while reading; the status bar returns with the bars.
+  - **The Dynamic Island.** In portrait a comic or PDF page fits below it, the canvas colour filling around it; nothing is drawn under it. In landscape the bars and the page stay clear of its side.
+  - **Landscape.** A panel is a 360 wide sheet on the right edge, from the top bar down, not a bottom sheet; the dock slides away while it is open, as in portrait.
+  - **No swipe down to close**: it would fight the continuous modes' scrolling.
 - **Rotation.** Every screen is portrait only, except the three readers, which follow the phone into landscape (852 by 393 on the iPhone 16). A reader opened in landscape stays so; closing it returns to portrait. The comics reader's Auto spread and wide PDF pages are what landscape is for.
 
 ## The frame
