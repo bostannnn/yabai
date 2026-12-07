@@ -20,6 +20,21 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-07, phone layout session (branch `claude/ios-phone-layout-0ed146`, Fable, with the user)**
+
+- Phase 1 is done: every screen has a phone layout decided by the user and written into `docs/design/system/`.
+  The frame is `project/layout.md` ("The iPhone": navigation, sheets, rotation, the three readers, first launch,
+  file import) and `project/components/AppTabBar/`; each screen has an "On the iPhone" entry in its own guideline
+  (`LibraryHome`, `LibraryFilters`, `LibraryTags`, `AppSearchPanel`, `AppTopBar`, `JournalScreen`, `ListsScreen`,
+  `SettingsScreen`) and `project/titles.md` has the bar rule. The edits went through `tools/gen_components.py`
+  and `tools/gen_screens.py`.
+- Not done: the external Design System artifact is not republished (ask the user first), and there are no
+  iPhone screen mocks in the system beyond `AppTabBar`; the drawings shown to the user lived in the chat. A UI
+  slice that needs a mock adds it through the generators.
+- Slice 10 is unblocked. The Android app is unchanged: everything above is marked as iPhone-only.
+- To judge on the phone, not to reopen before: the left-edge swipe leaving a book (accidental exits), and
+  whether the "continue reading" strip above the tab bar is missed.
+
 **2026-12-07, slice 1 (branch `claude/ios-slice-2f54c0`): `CoreModel` fixtures, done**
 
 - The fixture route works end to end. The Kotlin writer
@@ -72,6 +87,21 @@ change, and the reviewer applies it.
 | 2026-12-06 | Routine slices are orchestrated by Claude Opus with the standing prompt in "How a slice runs". The phone layout, architecture decisions and a stuck slice go to a Fable session with the user. | The Opus trial (discussion log, session 2). One easy slice is the only evidence; look again after the first SwiftUI slice. |
 | 2026-12-06 | Fixtures, Kotlin side: one test class per module, `IosFixtureWriterTest` in that module's test folder, writes JSON into the directory named by the environment variable `YABAI_IOS_FIXTURES_DIR` and does nothing when it is unset. Codex writes it in a separate run from the repository root, with a brief that allows that one file; Claude checks `git status` shows nothing else outside `ios/`, then runs it with Android Studio's JDK (`CLAUDE.md`, "Build and test") pointing at `ios/YabaiKit/Tests/<Target>Tests/Fixtures/`. Codex's Swift tests read the files. | Codex's sandbox cannot run Gradle and may not write outside `ios/` in a normal run. This is the one allowed addition to the Android tree. Proposed by the session; partly tried on 2026-12-07 (slice 1), see the next row. |
 | 2026-12-07 | Fixture route, what slice 1 learned. (1) Codex writes the Kotlin file from the repository root with `codex exec -C . -s workspace-write` and the brief naming the one file: it worked, `git status` showed only that file. (2) The run needs a JDK the Gradle daemon accepts: `gradle/gradle-daemon-jvm.properties` pins the daemon to a **JetBrains** JDK 21, so a Homebrew `openjdk@21` is not enough by itself, and Gradle's own download of that JDK from foojay timed out twice on this Mac. A manual download by hand was stopped as the user's decision. (3) After the user's go-ahead, Gradle downloaded the JetBrains JDK itself on the third try (about 5 minutes) into `~/.gradle/jdks`; with `JAVA_HOME` set to Homebrew's `openjdk@21` (`/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`) to start the wrapper, `./gradlew :core:model:test` and `:core:model:detekt` run with **no Android SDK** (`core:model` is a plain JVM module). The environment variable reaches the test JVM with no build change. The generate command is in `ios/YabaiKit/Tests/CoreModelTests/Fixtures/README.md`; regenerate after any change to the Kotlin module and commit the JSON. (4) Fixture JSON shape (from the writer): `{"functions":{"<name>":[{"name","input","output"}]}}`, records tagged `type`, enums `{"type","name"}`, maps as ordered `entries`. Maps with no defined order in Kotlin (`HashMap`) are written sorted by key on both sides; the only one is the text counts of `LibraryFilterFacetCounts`. | The review of slice 1 found that a `HashMap`'s order would fail the comparison although the counts agree. |
+| 2026-12-07 | Phone navigation: the system's floating tab bar (Library, Lists, Journal, Settings) with search as the round button beside it, opening at the bottom. Sources are a menu on the Library tab's top bar. No drawer and no "continue reading" strip above the bar. Written in `docs/design/system/project/components/AppTabBar/` and `layout.md` ("The iPhone"). | The user's choice ("like Apple Music"), confirmed on a drawn preview. One tap within thumb reach, the left edge stays free for the system's Back, and it is the phone's form of the tablet rail. The strip was left out because the reading card on the library home does the job, it would sit on all four tabs, and it can be added later without touching anything else. The Android app keeps its drawer. |
+| 2026-12-07 | Library home on the phone: All books starts at Small covers (three columns); the shelf strip is always Small (96); the top is the system's separate glass buttons (source button at the start, Downloads and ••• grouped at the end) instead of one glass bar; the reading card stays 160 tall with an 80 cover. | The user's choices, on a drawing of three against two columns. Large, the tablet default, gives one column at 393 points and a strip about 330 tall. With search in the bottom bar a full-width top bar would be mostly empty, and separate buttons match the tab bar. |
+| 2026-12-07 | Library grid on the phone: a long press on a cover opens the book's context menu (with Select at its end) and tiles lose their •••; selection mode puts its actions where the tab bar is; applied filter chips get their own row; the A–Z strip stays; pull down refreshes. | The user chose the menu over Android's long-press-to-select after asking how selecting then starts (Select in the menu, or in the top ••• menu). The other four were proposed with a drawing and not objected to. At 110 wide a ••• under every cover is a small target. |
+| 2026-12-07 | Book page on the phone: a full-height sheet with its own back stack and the primary button pinned to its bottom edge. A series is a page pushed inside the Library tab, its name moving into the top bar on scroll; the search button searches the series there. | The user chose the sheet over a pushed page: one close returns to where you were, however many related books were opened, and it matches the design system. The layout inside, the pinned button and the series page were proposed with a drawing and not objected to. |
+| 2026-12-07 | On the phone, Filters is a full-height sheet with "Show N books" pinned at the bottom; Sort and view is a half-height sheet instead of a menu, the grid following the cover-size slider above it; search opens on the whole screen with the field at the bottom and searches the source, the series, the lists, or (on Journal and Settings) the source's library. | Proposed with a drawing; the user answered "Yes, as drawn". A system menu cannot hold a slider and closes on each tap. The system shows the search button on every tab, so it needs a meaning on Journal and Settings. |
+| 2026-12-07 | Reader frame on the phone: the Compact frame as written, and the system's left-edge swipe leaves the book (the reader is a pushed page, not a full-screen cover). Status bar and home indicator hide while reading; pages stay clear of the Dynamic Island; in landscape a panel is a 360 wide sheet on the right edge; no swipe down to close. | The user chose to keep the edge swipe against the session's recommendation (Back button only, as Apple Books does), so leaving works as everywhere else in the app. Known risk, to judge on the phone: a page swipe started too close to the left edge leaves the book, and in a right-to-left comic that edge is "next page". The rest was proposed with a drawing and not objected to. |
+| 2026-12-07 | Comics reader on the phone: Auto is one page in portrait and a spread in landscape; the dock's thumbnail strip shows only in portrait; settings and Pages are bottom sheets (right-edge sheets in landscape); scroll mode runs edge to edge; Slide stays the default page turn. | Proposed with a drawing; the user answered "Yes, as proposed". In landscape the strip and the bars together would cover about half of a 393-point-tall page. |
+| 2026-12-07 | EPUB reader on the phone: settings as a bottom sheet in tabs, Contents as a bottom sheet that drags to full height, footnotes as a bottom card, the system's selection menu with Copy and Translate, translation as a card (1 to 3 words) or a bottom sheet, a two-column spread in landscape. | The user's "Yes, as proposed". A single column 852 points wide makes lines too long. |
+| 2026-12-07 | PDF reader on the phone goes beyond the Android app in two places: a swipe turns the page when not zoomed, and in landscape the page fits the width and scrolls down. | The user's choices. Android turns PDF pages by taps only and always fits the whole page, which at 393 points of height is unreadable. Noted in `ios/parity/readers.md` as iPhone-only. |
+| 2026-12-07 | On the phone, Downloads is a sheet at half height that drags to full; the Journal tab has no top buttons and a day opens as a half-height sheet; Lists has New list and ••• at the top, a list's page pushed inside the tab, long-press menus as in the library, and Add to list as a bottom sheet. | Proposed with a drawing; the user answered "Yes, as proposed". A list's long-press menu is the Android one (Pin, Hide, Select several, Edit), checked against `ios/parity/` after the session first guessed Pin, Rename, Delete. |
+| 2026-12-07 | Settings and first launch on the phone: the hub then pushed pages; a one-column sign-in form with the system's saved passwords; drag handles for reordering; Source order orders the source menu; first launch is a full screen without the tab bar. | The user's "Yes, as proposed". |
+| 2026-12-07 | Theme: one "System" entry replaces System Dynamic and follows the phone's appearance, Paper in light and Graphite in dark. | The user's choice over dropping the entry. iOS has no dynamic colour. |
+| 2026-12-07 | Settings › About keeps Version (no update check) and Open-source licenses; "Check for updates daily" goes. | The user's choice over licenses only. |
+| 2026-12-07 | Imported files are copied into the app and show in the Files app under yabai. | The user's choice over a bookmark to the original, as Android keeps: the book survives the original being moved or deleted. |
+| 2026-12-07 | Rotation: every screen is portrait only except the three readers, which rotate. | The user's choice. Landscape on the iPhone 16 is 852 by 393 points, which would need a second layout for every screen; in the readers it is what makes the comics spread and wide PDF pages useful. |
 | 2026-12-06 | One Swift package (`ios/YabaiKit`), one target per Android module, a thin app target (`ios/Yabai`). Tests use Swift Testing and every Kotlin test is ported. | Mirrors the Android module ownership, so `ARCHITECTURE_RULES.md` applies unchanged and a reviewer can put Kotlin and Swift side by side. |
 | 2026-12-06 | The logic in the Android `app` module (sync services, auth helpers, coordinators, stores; about 30k lines with as many lines of tests) goes into a kit target `AppCore`, or into the per-server `Data…` target when it is server-specific. The Xcode app target only wires things. | The survey found most sync and orchestration code in `app`. In a package target it is tested on the Mac with `kit-test.sh`; in the app target it would need a simulator. Proposed by the session. |
 | 2026-12-06 | The database starts at the shape of Room schema v37 with its own version counter from 1. The 37 Android migrations are not ported. | There is no older iOS install to migrate. |
@@ -171,7 +201,7 @@ open, what you need from me.
 | Phase | What | State |
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
-| 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Not started. Its own session with the user (Fable). Blocks UI slices only. |
+| 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Done 2026-12-07 (Fable, with the user). `docs/design/system/project/layout.md`, "The iPhone", is the entry point. |
 | 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07) |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
@@ -197,7 +227,7 @@ phases above, splitting anything over about 4,000 Kotlin lines into several.
 | 7 | `DataRepository` | `data:repository` | 3, 4 | Open |
 | 8 | `AppCore`, survey only: Codex lists the logic in the Android `app` module by area with line counts and proposes the split; the session writes the resulting lines into this queue. | `app` | | Open |
 | 9 | Design tokens generated into Swift from `docs/design/system/project/tokens.json` | | | Open |
-| 10 | `YabaiUI` kit and everything with a screen | | Phone layout (phase 1) | Blocked |
+| 10 | `YabaiUI` kit and everything with a screen. The session that takes it reads `docs/design/system/project/layout.md` ("The iPhone") and `components/AppTabBar/`, and splits this line into slices: the kit and the tab bar frame first, then screens in the order of phases 3 to 7. | | 9 | Open (the phone layout was decided 2026-12-07) |
 
 Repository plumbing, to do before iOS commits reach `main`:
 
@@ -220,9 +250,9 @@ Repository plumbing, to do before iOS commits reach `main`:
 | DataStore and SharedPreferences | UserDefaults |
 | Android Keystore (DeepL key), stored sessions | Keychain |
 | ML Kit translation, DeepL | Apple's Translation framework, DeepL |
-| File picker with a kept permission | the Files picker; copy or bookmark is an open question |
+| File picker with a kept permission | the Files picker; the file is copied into the app |
 | Haze blur | SwiftUI materials |
-| System Dynamic theme (Android dynamic colour) | no equivalent; an open question |
+| System Dynamic theme (Android dynamic colour) | a "System" entry: Paper in light, Graphite in dark |
 | Per-theme launch splash | a static launch screen plus a first view in the theme's colours |
 | Predictive back, process-death restore | the system back swipe, state restoration |
 | APK updater | not ported |
@@ -261,13 +291,6 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - **Android Studio and the Android SDK are not on this Mac** (found 2026-12-07), so `CLAUDE.md` ("Build and test")
   is out of date here. The fixture route does not need them (Decisions); Android builds and the emulator do.
 - **Bundle identifier and display name.** A free account needs an identifier nobody else uses.
-- **Rotation.** Portrait only, or landscape too? The comics reader's Auto setting turns to two-page spreads in
-  landscape; this belongs to the phone layout discussion.
-- **System Dynamic theme.** iOS has no dynamic colour. Proposal: keep the entry and map it to Paper or Graphite
-  by the system's light or dark appearance.
-- **Imported files.** Copy them into the app (visible in the Files app, survives the original being moved) or
-  keep a bookmark to the original, as Android does. Proposal: copy.
-- **What stays of the updater.** Proposal: only the Version row in Settings › About.
 - **Moving data from the tablet.** The servers hold the library and progress, but the journal history, own
   lists and reader settings are local to the Android app. Does the iPhone start empty, or is an export and
   import wanted?
@@ -377,3 +400,46 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   standing prompt, and the rule that the layout blocks only UI slices. The layout talk with the user comes
   later, in its own session.
 
+**2026-12-07, phone layout session: the navigation frame and rotation**
+
+- The session laid out what the design system already says for Compact, where it is silent (series and book
+  pages, search, downloads, first launch, all reader controls) and the order of 15 screen groups (in Status).
+- Navigation. Offered: A, the drawer the system defines for Compact (the library keeps the full height and the
+  docs stay as they are, but the menu button sits in the top-left corner and every switch is two taps), or B, a
+  tab bar with the sources in a menu. The user asked for "the new one, like in Apple Music": the floating glass
+  bar with a separate round search button. Confirmed on a drawing of three states (at rest, shrunk while
+  scrolling, search open at the bottom). The session knows this bar as of iOS 26 and could not confirm what
+  iOS 27 changed; the slice that builds it checks the API names.
+- The "continue reading" strip above the bar (Apple Music's mini player slot): the user was unsure; the session
+  recommended leaving it out and the user moved on without objecting. Reopen it if the user misses it on the phone.
+- Search moves from the top bar to the bottom with this bar; the user accepted that with the drawing. What the
+  search button does on Journal and Settings is left for the search group.
+- Rotation: the user chose "readers rotate and the rest stays portrait" over portrait only and rotation
+  everywhere.
+- Library home (group 2). The user picked three columns (Small) over two (Medium) for All books, Small covers
+  for the shelf strip over the tablet's Large, and the system's separate glass buttons over Android's one glass
+  bar. Where the Offline pill goes (between the source button and the end group) was the session's placement,
+  not asked.
+- Library grid (group 3). Long press: menu or select. The user asked how selection starts if the long press
+  opens a menu; answer: Select at the menu's end, or in the top ••• menu, one tap more than on Android. A hidden
+  gesture (two-finger tap, drag across covers) was offered and not recommended. The user chose the menu.
+- Series and book pages (group 4). Book page as a full-height sheet or a pushed page: the user chose the sheet.
+  A half-height first stop was not offered: the page is reached deliberately (the menu's Book page, the reading
+  card's •••), so it opens whole.
+- Filters, sort and view, tags, search (groups 5 and 6) were taken together because the design system already
+  says most of it. The user accepted all of it as drawn, without changes.
+- Reader frame (group 7). Leaving the book: Back button only (recommended) or the system's edge swipe. The user
+  chose the edge swipe. If accidental exits turn up on the phone, the fallbacks are a narrower exit strip or the
+  Back button only; do not reopen it before then.
+- Comics reader (group 8): accepted as proposed, no changes.
+- EPUB and PDF readers (groups 9 and 10), asked as three direct questions without a drawing. EPUB accepted as
+  proposed. PDF: the user chose to add swipe page turns over exact parity (taps only), and fit-width with
+  scrolling in landscape over fitting the whole page.
+- Downloads, journal, lists (groups 11 to 13): accepted as proposed, no changes.
+- Settings and first launch (groups 14 and 15), asked without a drawing together with three open questions.
+  All four answers were the recommended ones: as proposed; System maps to Paper or Graphite; About keeps Version
+  and licenses; imported files are copied in.
+- How the session ran, for the next design talk: one group per turn with a small drawing and one question in
+  the next-step box worked; from group 9 on, direct multiple-choice questions were faster where the design
+  system already covered the phone. The user changed two recommendations (the Apple Music style bar instead of
+  a plain tab bar; the edge swipe in readers) and accepted the rest.

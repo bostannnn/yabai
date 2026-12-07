@@ -12,6 +12,41 @@ Every screen is built on the same frame. The numbers are dp in the app (px in th
 
 The emulator's 800 dp portrait is Medium; the tablet's 914 dp portrait and its landscape are Expanded.
 
+## The iPhone
+
+The iOS app runs only on iPhones, so it is always Compact: the 16 gutter, bottom sheets, and everything a screen's guideline says for Compact or "phones". Points are the dp of this document. Where the iPhone differs from Compact on Android, this section and `AppTabBar` say so; the Android app is unchanged.
+
+- **Navigation is the tab bar, not the drawer** (`AppTabBar`): Library, Lists, Journal, Settings in the system's floating bar, with search as the round button beside it. The sources are a menu on the Library tab's top bar. No screen shows a menu button.
+- **Search opens from the bottom.** The top of a top-level screen holds no search field and no single glass bar: its controls are the system's separate glass buttons, the source button at the start on Library and the screen's actions grouped at the end. Content top stays `content-top` 8 below them.
+- **Covers.** All books starts at Small (three columns); the shelf strip is always Small. See Library home.
+- **Bottom.** Content scrolls under the tab bar, and the last content ends `content-bottom` 24 above it. The tab bar shrinks on a scroll down.
+- **Sheets** are the system's bottom sheets with the kit's `AppPanelHeader` under the handle. The book page and Filters open at full height only. Downloads and a journal day open at half height and drag to full. Sort and view is half height. Add to list and a tag's sheet are as tall as their content. Downloads opens from the Library tab's Downloads button, with its sections and row buttons as written, and a row opens the book page over it. A sheet with a primary action pins it to the sheet's bottom edge.
+- **Back** is the system's swipe from the left edge on every page you opened, beside the bar's Back button, and in the readers too.
+- **The readers** keep the Compact reader frame as written (the app's own glass bars 8 from the window, the dock, a quarter of the width at each side to turn the page, the middle for the bars, panels as bottom sheets up to 70% of the height), with these additions:
+  - **Leaving.** A swipe that starts at the screen's left edge leaves the book, as it leaves any page; so does Back in the reader's bar. A tap in the left zone, or a swipe that starts inside the page, turns the page. The reader is a page pushed over the tab bar, which hides.
+  - **Status bar and home indicator** hide while reading; the status bar returns with the bars.
+  - **The Dynamic Island.** In portrait a comic or PDF page fits below it, the canvas colour filling around it; nothing is drawn under it. In landscape the bars and the page stay clear of its side.
+  - **Landscape.** A panel is a 360 wide sheet on the right edge, from the top bar down, not a bottom sheet; the dock slides away while it is open, as in portrait.
+  - **No swipe down to close**: it would fight the continuous modes' scrolling.
+- **First launch** is a full screen without the tab bar: "Where are your books?" in `display-title`, the servers, Files on this device, Not now, in one column on the gutter. The Connect page has its form in one column and Connect at full width, then the first sync's progress and Open library. The tab bar shows once the library opens. Add a server, from the source menu, is the same flow with Back.
+- **Importing a file** uses the system's Files picker and copies the book into the app, where the Files app shows it under yabai; the original can be moved or deleted.
+- **The comics reader** (decided 2026-12-07):
+  - **Spreads.** Auto is one page in portrait and two in landscape, by the spread rules as written (the cover and wide pages alone); Single and Spread force either.
+  - **The dock's page strip** shows in portrait at 70 and is left out in landscape, where the dock is its one row. The top bar's title is two lines in portrait (the issue over its place) and one in landscape.
+  - **Reading settings** is a bottom sheet with its six rows (Layout, Direction, Pages, Page turn, Fit, Page number), the page in view above it; **Pages** is a bottom sheet with three columns of thumbnails. In landscape both are the right-edge sheet.
+  - **Scroll mode** runs edge to edge: the 16 at each side that Compact leaves is dropped on the iPhone.
+  - **Page turn.** Slide is the default and Curl the option. A curl starts anywhere on the page but the left-edge strip that leaves the book. Zoom is as written.
+- **The EPUB reader** (decided 2026-12-07) keeps what is written for Compact (the 40 strips, "6 left", the settings sheet in tabs), and:
+  - **Pages.** Auto is one page in portrait and a two-column spread in landscape.
+  - **Settings (Aa)** is a bottom sheet in tabs with the page in view above it. **Contents** is a bottom sheet that drags up to full height. In landscape both are the right-edge sheet.
+  - **A footnote** is a card at the bottom, closed by a tap or a swipe down.
+  - **Selecting text** shows the system's selection menu with the app's actions (Copy, Translate). **Translation** of one to three words is the card at the words; anything longer, or Open full, is a bottom sheet.
+- **The PDF reader** (decided 2026-12-07) has two things the Android app does not:
+  - **A swipe turns the page** while it is not zoomed, as in comics; the side taps and the Previous and Next buttons stay.
+  - **In landscape the page fits the width** and scrolls down; a side tap or a swipe turns to the next page's top (the previous page's top going back). Portrait fits the whole page.
+  - The dock's page strip follows the comics reader: 70 in portrait, none in landscape.
+- **Rotation.** Every screen is portrait only, except the three readers, which follow the phone into landscape (852 by 393 on the iPhone 16). A reader opened in landscape stays so; closing it returns to portrait. The comics reader's Auto spread and wide PDF pages are what landscape is for.
+
 ## The frame
 
 1. **Gutter.** Content starts `gutter` from the window edge, or from the rail's hairline when the rail shows, and ends `gutter` from the other edge. This holds for the library grid, the reading card, the shelf strip, settings, the journal, the shelf browser and first launch. A centred column with a maximum width (settings 800, journal 1140, first launch 560) keeps the gutter as its minimum. Large covers, the default size, are 176 wide at least (not 180), so the library grid keeps its columns with the 24 gutter: 4 at 800 portrait, 6 beside the rail in landscape, where the reading card sits beside the shelves.

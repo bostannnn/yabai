@@ -11,4 +11,5 @@ The journal's month or year: the period with its arrows and Month / Year, then i
 - **A panel with nothing in it steps aside**, and what is left in its row widens to fill it; a row with nothing goes, and so does a group. A period with nothing at all shows one empty state.
 - **The summary's rows end flush:** every figure in one row where they fit (all five on Expanded), else rows of three, two on phones, the cells of a shorter last row widening to fill it.
 - **Charts** are 72 tall at least and grow with their panel; **the month's calendar fills its panel**, its days as wide as a seventh of it; its days never taller than 64; the year's months go four to a row, three on phones.
+- **On the iPhone** (decided 2026-12-07) the Journal tab has no buttons at the top: the period and Month · Year are the first thing on the screen, under the status bar at content top. A day opens as a bottom sheet at half height that drags to full. The rest is as written for phones.
 - What you read shows the longest six, then Show all; "Opened for a minute or two" closes the panel. Book rows are `AppBookRow`; Finished and Needs rating are rows of covers that scroll sideways.
