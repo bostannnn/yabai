@@ -14,7 +14,10 @@ let package = Package(
     ],
     targets: [
         .target(name: "CoreModel"),
-        .testTarget(name: "CoreModelTests", dependencies: ["CoreModel"]),
+        .testTarget(
+            name: "CoreModelTests", dependencies: ["CoreModel"],
+            resources: [.copy("Fixtures")]
+        ),
     ],
     swiftLanguageModes: [.v6]
 )
