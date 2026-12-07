@@ -191,6 +191,7 @@ Paths are relative to the repo root. Short prefixes used below:
   - Next on the last page saves finished, flushes, and requests completion.
   - `pdf/PdfReaderEntry.kt`
 - [ ] Page-number pill while the chrome is hidden. Opening is held until the first page renders. Failures: no pages / unreadable or locked / file gone. `pdf/PdfReaderEntry.kt`
+- [ ] iPhone only, not in the Android app (decided 2026-12-07, `docs/design/system/project/layout.md` "The iPhone"): a swipe turns the page while not zoomed; in landscape the page fits the width and scrolls down, a turn landing on the next page's top.
 
 ## 4. EPUB reader (Readium)
 - [ ] Opening:

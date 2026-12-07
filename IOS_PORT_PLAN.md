@@ -24,14 +24,14 @@ change, and the reviewer applies it.
 
 - Phase 1 is under way, one screen group at a time. Decided and written into `docs/design/system/`: group 1,
   the navigation frame and rotation (`project/layout.md` "The iPhone", `project/titles.md`,
-  `project/components/AppTabBar/`), groups 2 to 6, library home, grid, series page, book page, filters, sort and view, tags and search ("On the iPhone" in `LibraryHome`, `AppTopBar`, `LibraryFilters`, `LibraryTags`, `AppSearchPanel`), and groups 7 and 8, the reader frame and the comics reader (`layout.md`, "The iPhone").
+  `project/components/AppTabBar/`), groups 2 to 6, library home, grid, series page, book page, filters, sort and view, tags and search ("On the iPhone" in `LibraryHome`, `AppTopBar`, `LibraryFilters`, `LibraryTags`, `AppSearchPanel`), and groups 7 to 10, the reader frame and the comics, EPUB and PDF readers (`layout.md`, "The iPhone").
   Not republished to the external artifact (ask the user first). The user allowed commits on the session's
   branch after each decided group, without asking again.
 - The order of the remaining groups: 2 library home (bar, reading card, shelves); 3 library grid (cover size,
   A–Z strip, selection); 4 series and book pages; 5 filters, sort and view menu, tags; 6 search; 7 the reader
   frame (bars, tap zones, back swipe, home indicator); 8 comics (spread, page curl, settings); 9 EPUB and its
   settings, translation; 10 PDF; 11 downloads; 12 journal; 13 lists; 14 settings; 15 first launch.
-- Next: groups 9 and 10, the EPUB reader with translation, and the PDF reader.
+- Next: groups 11 to 13, downloads, journal and lists.
 
 **2026-12-06, session 2 (branch `claude/ios-coremodel-findings-6134db`, cut from `claude/funny-jang-2e7e67`)**
 
@@ -77,6 +77,8 @@ change, and the reviewer applies it.
 | 2026-12-07 | On the phone, Filters is a full-height sheet with "Show N books" pinned at the bottom; Sort and view is a half-height sheet instead of a menu, the grid following the cover-size slider above it; search opens on the whole screen with the field at the bottom and searches the source, the series, the lists, or (on Journal and Settings) the source's library. | Proposed with a drawing; the user answered "Yes, as drawn". A system menu cannot hold a slider and closes on each tap. The system shows the search button on every tab, so it needs a meaning on Journal and Settings. |
 | 2026-12-07 | Reader frame on the phone: the Compact frame as written, and the system's left-edge swipe leaves the book (the reader is a pushed page, not a full-screen cover). Status bar and home indicator hide while reading; pages stay clear of the Dynamic Island; in landscape a panel is a 360 wide sheet on the right edge; no swipe down to close. | The user chose to keep the edge swipe against the session's recommendation (Back button only, as Apple Books does), so leaving works as everywhere else in the app. Known risk, to judge on the phone: a page swipe started too close to the left edge leaves the book, and in a right-to-left comic that edge is "next page". The rest was proposed with a drawing and not objected to. |
 | 2026-12-07 | Comics reader on the phone: Auto is one page in portrait and a spread in landscape; the dock's thumbnail strip shows only in portrait; settings and Pages are bottom sheets (right-edge sheets in landscape); scroll mode runs edge to edge; Slide stays the default page turn. | Proposed with a drawing; the user answered "Yes, as proposed". In landscape the strip and the bars together would cover about half of a 393-point-tall page. |
+| 2026-12-07 | EPUB reader on the phone: settings as a bottom sheet in tabs, Contents as a bottom sheet that drags to full height, footnotes as a bottom card, the system's selection menu with Copy and Translate, translation as a card (1 to 3 words) or a bottom sheet, a two-column spread in landscape. | The user's "Yes, as proposed". A single column 852 points wide makes lines too long. |
+| 2026-12-07 | PDF reader on the phone goes beyond the Android app in two places: a swipe turns the page when not zoomed, and in landscape the page fits the width and scrolls down. | The user's choices. Android turns PDF pages by taps only and always fits the whole page, which at 393 points of height is unreadable. Noted in `ios/parity/readers.md` as iPhone-only. |
 | 2026-12-07 | Rotation: every screen is portrait only except the three readers, which rotate. | The user's choice. Landscape on the iPhone 16 is 852 by 393 points, which would need a second layout for every screen; in the readers it is what makes the comics spread and wide PDF pages useful. |
 | 2026-12-06 | One Swift package (`ios/YabaiKit`), one target per Android module, a thin app target (`ios/Yabai`). Tests use Swift Testing and every Kotlin test is ported. | Mirrors the Android module ownership, so `ARCHITECTURE_RULES.md` applies unchanged and a reviewer can put Kotlin and Swift side by side. |
 | 2026-12-06 | The logic in the Android `app` module (sync services, auth helpers, coordinators, stores; about 30k lines with as many lines of tests) goes into a kit target `AppCore`, or into the per-server `Data…` target when it is server-specific. The Xcode app target only wires things. | The survey found most sync and orchestration code in `app`. In a package target it is tested on the Mac with `kit-test.sh`; in the app target it would need a simulator. Proposed by the session. |
@@ -177,7 +179,7 @@ open, what you need from me.
 | Phase | What | State |
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
-| 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Under way since 2026-12-07 (Fable, with the user): groups 1 to 8 of 15 decided (the library, the reader frame and the comics reader; EPUB, PDF, downloads, journal, lists, settings and first launch are left). Status has the order. Blocks UI slices only. |
+| 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Under way since 2026-12-07 (Fable, with the user): groups 1 to 10 of 15 decided (the library and the three readers; downloads, journal, lists, settings and first launch are left). Status has the order. Blocks UI slices only. |
 | 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported and its findings fixed (round 2) |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
@@ -391,3 +393,6 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   chose the edge swipe. If accidental exits turn up on the phone, the fallbacks are a narrower exit strip or the
   Back button only; do not reopen it before then.
 - Comics reader (group 8): accepted as proposed, no changes.
+- EPUB and PDF readers (groups 9 and 10), asked as three direct questions without a drawing. EPUB accepted as
+  proposed. PDF: the user chose to add swipe page turns over exact parity (taps only), and fit-width with
+  scrolling in landscape over fitting the whole page.

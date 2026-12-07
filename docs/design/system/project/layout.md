@@ -34,6 +34,15 @@ The iOS app runs only on iPhones, so it is always Compact: the 16 gutter, bottom
   - **Reading settings** is a bottom sheet with its six rows (Layout, Direction, Pages, Page turn, Fit, Page number), the page in view above it; **Pages** is a bottom sheet with three columns of thumbnails. In landscape both are the right-edge sheet.
   - **Scroll mode** runs edge to edge: the 16 at each side that Compact leaves is dropped on the iPhone.
   - **Page turn.** Slide is the default and Curl the option. A curl starts anywhere on the page but the left-edge strip that leaves the book. Zoom is as written.
+- **The EPUB reader** (decided 2026-12-07) keeps what is written for Compact (the 40 strips, "6 left", the settings sheet in tabs), and:
+  - **Pages.** Auto is one page in portrait and a two-column spread in landscape.
+  - **Settings (Aa)** is a bottom sheet in tabs with the page in view above it. **Contents** is a bottom sheet that drags up to full height. In landscape both are the right-edge sheet.
+  - **A footnote** is a card at the bottom, closed by a tap or a swipe down.
+  - **Selecting text** shows the system's selection menu with the app's actions (Copy, Translate). **Translation** of one to three words is the card at the words; anything longer, or Open full, is a bottom sheet.
+- **The PDF reader** (decided 2026-12-07) has two things the Android app does not:
+  - **A swipe turns the page** while it is not zoomed, as in comics; the side taps and the Previous and Next buttons stay.
+  - **In landscape the page fits the width** and scrolls down; a side tap or a swipe turns to the next page's top (the previous page's top going back). Portrait fits the whole page.
+  - The dock's page strip follows the comics reader: 70 in portrait, none in landscape.
 - **Rotation.** Every screen is portrait only, except the three readers, which follow the phone into landscape (852 by 393 on the iPhone 16). A reader opened in landscape stays so; closing it returns to portrait. The comics reader's Auto spread and wide PDF pages are what landscape is for.
 
 ## The frame
