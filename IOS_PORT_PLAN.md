@@ -24,14 +24,14 @@ change, and the reviewer applies it.
 
 - Phase 1 is under way, one screen group at a time. Decided and written into `docs/design/system/`: group 1,
   the navigation frame and rotation (`project/layout.md` "The iPhone", `project/titles.md`,
-  `project/components/AppTabBar/`), groups 2 to 6, library home, grid, series page, book page, filters, sort and view, tags and search ("On the iPhone" in `LibraryHome`, `AppTopBar`, `LibraryFilters`, `LibraryTags`, `AppSearchPanel`), and groups 7 to 10, the reader frame and the comics, EPUB and PDF readers (`layout.md`, "The iPhone").
+  `project/components/AppTabBar/`), groups 2 to 6, library home, grid, series page, book page, filters, sort and view, tags and search ("On the iPhone" in `LibraryHome`, `AppTopBar`, `LibraryFilters`, `LibraryTags`, `AppSearchPanel`), and groups 7 to 10, the reader frame and the comics, EPUB and PDF readers (`layout.md`, "The iPhone"), and groups 11 to 13, downloads, journal and lists (`layout.md`, `JournalScreen`, `ListsScreen`).
   Not republished to the external artifact (ask the user first). The user allowed commits on the session's
   branch after each decided group, without asking again.
 - The order of the remaining groups: 2 library home (bar, reading card, shelves); 3 library grid (cover size,
   A–Z strip, selection); 4 series and book pages; 5 filters, sort and view menu, tags; 6 search; 7 the reader
   frame (bars, tap zones, back swipe, home indicator); 8 comics (spread, page curl, settings); 9 EPUB and its
   settings, translation; 10 PDF; 11 downloads; 12 journal; 13 lists; 14 settings; 15 first launch.
-- Next: groups 11 to 13, downloads, journal and lists.
+- Next: groups 14 and 15, settings and first launch, which are the last.
 
 **2026-12-06, session 2 (branch `claude/ios-coremodel-findings-6134db`, cut from `claude/funny-jang-2e7e67`)**
 
@@ -79,6 +79,7 @@ change, and the reviewer applies it.
 | 2026-12-07 | Comics reader on the phone: Auto is one page in portrait and a spread in landscape; the dock's thumbnail strip shows only in portrait; settings and Pages are bottom sheets (right-edge sheets in landscape); scroll mode runs edge to edge; Slide stays the default page turn. | Proposed with a drawing; the user answered "Yes, as proposed". In landscape the strip and the bars together would cover about half of a 393-point-tall page. |
 | 2026-12-07 | EPUB reader on the phone: settings as a bottom sheet in tabs, Contents as a bottom sheet that drags to full height, footnotes as a bottom card, the system's selection menu with Copy and Translate, translation as a card (1 to 3 words) or a bottom sheet, a two-column spread in landscape. | The user's "Yes, as proposed". A single column 852 points wide makes lines too long. |
 | 2026-12-07 | PDF reader on the phone goes beyond the Android app in two places: a swipe turns the page when not zoomed, and in landscape the page fits the width and scrolls down. | The user's choices. Android turns PDF pages by taps only and always fits the whole page, which at 393 points of height is unreadable. Noted in `ios/parity/readers.md` as iPhone-only. |
+| 2026-12-07 | On the phone, Downloads is a sheet at half height that drags to full; the Journal tab has no top buttons and a day opens as a half-height sheet; Lists has New list and ••• at the top, a list's page pushed inside the tab, long-press menus as in the library, and Add to list as a bottom sheet. | Proposed with a drawing; the user answered "Yes, as proposed". A list's long-press menu is the Android one (Pin, Hide, Select several, Edit), checked against `ios/parity/` after the session first guessed Pin, Rename, Delete. |
 | 2026-12-07 | Rotation: every screen is portrait only except the three readers, which rotate. | The user's choice. Landscape on the iPhone 16 is 852 by 393 points, which would need a second layout for every screen; in the readers it is what makes the comics spread and wide PDF pages useful. |
 | 2026-12-06 | One Swift package (`ios/YabaiKit`), one target per Android module, a thin app target (`ios/Yabai`). Tests use Swift Testing and every Kotlin test is ported. | Mirrors the Android module ownership, so `ARCHITECTURE_RULES.md` applies unchanged and a reviewer can put Kotlin and Swift side by side. |
 | 2026-12-06 | The logic in the Android `app` module (sync services, auth helpers, coordinators, stores; about 30k lines with as many lines of tests) goes into a kit target `AppCore`, or into the per-server `Data…` target when it is server-specific. The Xcode app target only wires things. | The survey found most sync and orchestration code in `app`. In a package target it is tested on the Mac with `kit-test.sh`; in the app target it would need a simulator. Proposed by the session. |
@@ -179,7 +180,7 @@ open, what you need from me.
 | Phase | What | State |
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
-| 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Under way since 2026-12-07 (Fable, with the user): groups 1 to 10 of 15 decided (the library and the three readers; downloads, journal, lists, settings and first launch are left). Status has the order. Blocks UI slices only. |
+| 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Under way since 2026-12-07 (Fable, with the user): groups 1 to 13 of 15 decided (settings and first launch are left). Status has the order. Blocks UI slices only. |
 | 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported and its findings fixed (round 2) |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
@@ -396,3 +397,4 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - EPUB and PDF readers (groups 9 and 10), asked as three direct questions without a drawing. EPUB accepted as
   proposed. PDF: the user chose to add swipe page turns over exact parity (taps only), and fit-width with
   scrolling in landscape over fitting the whole page.
+- Downloads, journal, lists (groups 11 to 13): accepted as proposed, no changes.
