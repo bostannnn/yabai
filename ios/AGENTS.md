@@ -98,6 +98,12 @@ Every candidate port of `core:model` fell into some of these. Check your work ag
   nullable field with a non-null default, `encodeDefaults = false`, `@SerialName` and enum or sealed wire
   formats all need a hand-written `init(from:)`, `encode(to:)` or `CodingKeys`. Use `LenientJson` from
   `CoreNetwork` for every body; URLSession has no content negotiation.
+- **Ktor `timeout { requestTimeoutMillis }` is an overall deadline; `URLRequest.timeoutInterval` is an idle
+  interval.** Port the first as a deadline over the whole call, body included (see `KavitaRequestDeadline` in
+  `DataKavita`), and the socket timeout as `timeoutInterval`.
+- **A status check before the body is read stays before it.** Where Kotlin throws on 401 from the headers
+  (`throwIfKavitaError` and the like), a streamed Swift response must not read the error body first: a body that
+  fails then hides the 401.
 - **Defaulted interface methods:** defaults go on an overload that forwards to the protocol requirement, never on
   an extension method with the same signature and an empty body.
 

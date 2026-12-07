@@ -12,10 +12,16 @@ let package = Package(
     products: [
         .library(name: "CoreModel", targets: ["CoreModel"]),
         .library(name: "CoreNetwork", targets: ["CoreNetwork"]),
+        .library(name: "DataKavita", targets: ["DataKavita"]),
     ],
     targets: [
         .target(name: "CoreModel"),
         .target(name: "CoreNetwork"),
+        .target(name: "DataKavita", dependencies: ["CoreModel", "CoreNetwork"]),
+        .testTarget(
+            name: "DataKavitaTests", dependencies: ["DataKavita"],
+            resources: [.copy("Fixtures")]
+        ),
         .testTarget(
             name: "CoreNetworkTests", dependencies: ["CoreNetwork"],
             resources: [.copy("Fixtures")]

@@ -13,10 +13,10 @@ extension ModelCopying {
 public func currentEpochMillis() -> Int64 { Int64(floor(Date().timeIntervalSince1970 * 1000)) }
 
 // Kotlin compares UTF-16 code units, not Swift's canonically equivalent grapheme clusters.
-func textKey(_ text: String) -> [UInt16] { Array(text.utf16) }
-func textEquals(_ a: String, _ b: String) -> Bool { a.utf16.elementsEqual(b.utf16) }
+public func textKey(_ text: String) -> [UInt16] { Array(text.utf16) }
+public func textEquals(_ a: String, _ b: String) -> Bool { a.utf16.elementsEqual(b.utf16) }
 func textLess(_ a: String, _ b: String) -> Bool { a.utf16.lexicographicallyPrecedes(b.utf16) }
-func rootLower(_ text: String) -> String {
+public func rootLower(_ text: String) -> String {
   text.lowercased(with: Locale(identifier: "en_US_POSIX"))
 }
 func rootUpper(_ text: String) -> String {
@@ -28,15 +28,15 @@ func kotlinWhitespace(_ unit: UInt16) -> Bool {
     || (0x2000...0x200A).contains(unit) || unit == 0x2028 || unit == 0x2029 || unit == 0x202F
     || unit == 0x205F || unit == 0x3000
 }
-func trimmed(_ text: String) -> String {
+public func trimmed(_ text: String) -> String {
   let units = Array(text.utf16)
   let start = units.firstIndex(where: { !kotlinWhitespace($0) }) ?? units.count
   let end = units.lastIndex(where: { !kotlinWhitespace($0) }).map { $0 + 1 } ?? start
   return String(decoding: units[start..<end], as: UTF16.self)
 }
-func nonblank(_ text: String?) -> String? { text.flatMap { trimmed($0).isEmpty ? nil : $0 } }
+public func nonblank(_ text: String?) -> String? { text.flatMap { trimmed($0).isEmpty ? nil : $0 } }
 func nonempty(_ text: String?) -> String? { text.flatMap { $0.isEmpty ? nil : $0 } }
-func regexGroups(_ pattern: String, _ text: String) -> [String]? {
+public func regexGroups(_ pattern: String, _ text: String) -> [String]? {
   guard let regex = try? NSRegularExpression(pattern: pattern),
     let match = regex.firstMatch(in: text, range: NSRange(location: 0, length: text.utf16.count)),
     match.range == NSRange(location: 0, length: text.utf16.count)
@@ -61,14 +61,14 @@ func normalizedSearchText(_ text: String) -> String {
 func literalContains(_ text: String, _ part: String) -> Bool {
   (text as NSString).range(of: part, options: .literal).location != NSNotFound
 }
-func literalPrefix(_ text: String, _ prefix: String) -> Bool {
+public func literalPrefix(_ text: String, _ prefix: String) -> Bool {
   Array(text.utf16.prefix(prefix.utf16.count)) == textKey(prefix)
 }
-func distinctBy<T, K: Hashable>(_ values: [T], _ key: (T) -> K) -> [T] {
+public func distinctBy<T, K: Hashable>(_ values: [T], _ key: (T) -> K) -> [T] {
   var seen = Set<K>()
   return values.filter { seen.insert(key($0)).inserted }
 }
-func distinctText(_ values: [String]) -> [String] { distinctBy(values, textKey) }
+public func distinctText(_ values: [String]) -> [String] { distinctBy(values, textKey) }
 func distinctTextOrder(_ values: [String]) -> [String] {
   distinctBy(values) { textKey(rootLower($0)) }.sorted { caseInsensitiveCompare($0, $1) < 0 }
 }
@@ -83,13 +83,13 @@ func simpleCaseFold(_ unit: UInt32) -> UInt32 {
   let down = Array(rootLower(String(upper)).unicodeScalars)
   return down.count == 1 ? down[0].value : upper.value
 }
-func caseInsensitiveCompare(_ a: String, _ b: String) -> Int {
+public func caseInsensitiveCompare(_ a: String, _ b: String) -> Int {
   let left = a.unicodeScalars.map { simpleCaseFold($0.value) }
   let right = b.unicodeScalars.map { simpleCaseFold($0.value) }
   if left == right { return 0 }
   return left.lexicographicallyPrecedes(right) ? -1 : 1
 }
-func clamped<T: Comparable>(_ value: T, _ low: T, _ high: T) -> T {
+public func clamped<T: Comparable>(_ value: T, _ low: T, _ high: T) -> T {
   if value < low { return low }
   if value > high { return high }
   return value
@@ -106,7 +106,7 @@ func doubleValueKey(_ value: Double) -> UInt64 {
 }
 
 /// Kotlin toIntOrNull accepts BMP decimal digits and enforces the signed 32-bit range.
-func kotlinIntOrNull(_ text: String) -> Int? {
+public func kotlinIntOrNull(_ text: String) -> Int? {
   let units = Array(text.utf16)
   guard !units.isEmpty else { return nil }
   let sign: Int64 = units[0] == 45 ? -1 : 1

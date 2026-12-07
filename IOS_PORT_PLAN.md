@@ -20,6 +20,31 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-08, slice 3 (lane A, branch `claude/ios-slice-lane-a-a68f4a`, Opus): `DataKavita`, done**
+
+- `ios/YabaiKit/Sources/DataKavita/` ports all ten Kotlin files of `data:kavita` (one Swift file each) plus
+  `KavitaRequestDeadline.swift` (fix round). `DataKavitaTests` has 100 tests: the 80 Kotlin tests all ported
+  faithfully (the review checked inputs and assertions, not only names), 5 fixture consumers, 15 added platform and
+  regression tests. `kit-test.sh`: 100 + 41 + 149 pass.
+- Parity of the pure mapping is proven by Kotlin fixtures: the writer
+  `data/kavita/src/test/kotlin/com/example/unifiedreader/data/kavita/IosFixtureWriterTest.kt` writes 372 cases over
+  40 functions to `ios/YabaiKit/Tests/DataKavitaTests/Fixtures/` (`dtos`, `progress`, `titles`, `session`,
+  `requests`; 208 KB), byte-identical across two runs; all pass in Swift, and a changed expected value was checked
+  to fail. `requests.json` compares the encoded request bodies byte for byte. Generate as for `CoreNetwork`, with
+  `:data:kavita:test --tests '*IosFixtureWriterTest*'`; `:data:kavita:test` and `:data:kavita:detekt` pass.
+- The API clients take an injected `URLSession`; tests stub it with a `URLProtocol`. `KtorKavitaApi` is an actor
+  (its API key is mutable state). Twelve `CoreModel` helpers became `public` (`textKey`, `textEquals`,
+  `rootLower`, `trimmed`, `nonblank`, `regexGroups`, ...); their code is unchanged.
+- Review `ios/reviews/data-kavita.md` (2 findings, both fixed in the one fix round, see
+  `ios/reviews/data-kavita-swift.md`, "Fix round 1"): a chapter download now throws the unauthorized error on a 401
+  before reading the body, and the four reader calls (chapter info 30 s, image and thumbnail 45 s, download 120 s)
+  have an overall deadline over the whole call, as Ktor's `requestTimeoutMillis` has, besides the idle interval.
+  Not re-reviewed after the fix round; Claude ran the tests and read the deadline code.
+- Two Kotlin quirks kept on purpose (coder's "Questions"): an archive title without a backslash keeps its forward-
+  slash path (`/comics/Saga 001.cbz` → `/comics/Saga 001`), and a chapter with no ID uses up one of the 50
+  supplemental chapter-info requests.
+- Next in lane A: slice 5 (`DataGrimmory`).
+
 **2026-12-08, slice 8 (lane B, branch `claude/ios-slice-lane-b-091d77`): `AppCore` survey, done; its split waits for a decision**
 
 - The survey is `ios/reviews/app-core-survey.md` (Codex): every one of the 198 main files (29,974 lines) and 93
@@ -149,6 +174,7 @@ change, and the reviewer applies it.
 | 2026-12-06 | Docs: this file, `ios/AGENTS.md` (rules Codex reads), `ios/parity/` (the checklist), `ios/reviews/` (open findings per target), and the iOS section of `CLAUDE.md`. Every session records decisions and discussions here. | The user's rule, so new agents do not forget or reopen anything. |
 
 | 2026-12-08 | `CoreNetwork`: URLSession has no separate connect timeout, so `buildHttpClient` keeps `connectTimeoutMillis` unused and maps only the socket timeout (to `timeoutIntervalForRequest`). Accepted deviation. | Only Network.framework could time the connect apart, which is out of proportion for this slice. Cost: a stalled connect waits the socket timeout, not 2 s, before address failover; the `AppCore` failover slice must not assume 2 s. Decided by the slice session (Opus); the user can reopen it. |
+| 2026-12-08 | Ktor's per-request `requestTimeoutMillis` is an overall deadline and `URLRequest.timeoutInterval` only an idle interval, so a Swift port maps the first to a task-group deadline that throws `URLError(.timedOut)` (retryable, as `HttpRequestTimeoutException` is) and the second to `timeoutInterval`. The helper is `KavitaRequestDeadline` in `DataKavita`; only `data:kavita` sets `requestTimeoutMillis` today, so it stays there until a second module needs it, then moves to `CoreNetwork`. | Found by the slice 3 review: a body that keeps trickling ran 34 s past a 30 s limit. Decided by the slice session (Opus). |
 | 2026-12-08 | `LenientJson`: Swift's `JSONDecoder` rejects a quoted number (`"7"`) for an `Int` and accepts `7.0`, where kotlinx.serialization does the opposite. Accepted deviation, pinned by a test. | Kavita (.NET), Stump (Rust) and Grimmory (Java) emit plain JSON numbers. A data slice that meets a quoted number on real data adds a decoding helper then. Decided by the slice session (Opus). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
@@ -281,7 +307,7 @@ session per lane, never use subagents, never push.
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
 | 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Done 2026-12-07 (Fable, with the user). `docs/design/system/project/layout.md`, "The iPhone", is the entry point. |
-| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `app` surveyed (2026-12-08); its split waits for queue line 11 |
+| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed (2026-12-08); its split waits for queue line 11 |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
 | 5 | Library depth: home shelves, filters, sort, search, series and book pages, covers, paging. | |
@@ -302,7 +328,7 @@ phases above, splitting anything over about 4,000 Kotlin lines into several.
 |---|---|---|---|---|---|
 | 1 | A | `CoreModel` fixtures: try the fixture route (Decisions) on the ported target; fold in the two reviewer notes (a test for the `periodBounds` fallback, order tests that cannot pass by chance). | `core:model` | | Done 2026-12-07: 2,780 Kotlin cases pass in Swift; the `periodBounds` fallback stays untested |
 | 2 | A | `CoreNetwork` | `core:network` | | Done 2026-12-08: 384 Kotlin URL cases pass in Swift; two accepted platform deviations (Decisions) |
-| 3 | A | `DataKavita`, with its tests | `data:kavita` | 2 | Open |
+| 3 | A | `DataKavita`, with its tests | `data:kavita` | 2 | Done 2026-12-08: 80 Kotlin tests ported, 372 Kotlin fixture cases pass in Swift; two transport findings fixed |
 | 4 | B | `CoreDatabase`: schema v37 shape through GRDB, the DAOs and their queries. Check GRDB's version and licence first, and stop for the user's yes before adding the dependency. | `core:database` | | Open |
 | 5 | A | `DataGrimmory` | `data:grimmory` | 2 | Open |
 | 6 | A | `DataStump` | `data:stump` | 2 | Open |
@@ -573,3 +599,17 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   review ("Corrected queue lines") as the starting point for line 11.
 - Lanes: the survey put all its lines in lane B; the server adapters (its §20 to §22, the `App…Coordinator`
   files and their helpers) are a natural fit for lane A once line 11 has rewritten them. Left to line 11.
+
+**2026-12-08, slice 3: `DataKavita` (Opus orchestrator, lane A, no user turns)**
+
+- Codex runs, all `gpt-6-astra` at high effort: the Kotlin writer from the repository root, 9 minutes, 128k
+  tokens (only the one test file changed; it compiled and passed detekt as written); the Swift port from `ios/`,
+  21 minutes, 201k tokens; the review (fresh session), 9 minutes, 199k tokens; the fix round (fresh session, as
+  slice 2 found that resuming with the `openai` provider fails), 4 minutes, 83k tokens. About 43 minutes and 611k
+  tokens of Codex in all.
+- Gradle used the cached JetBrains JDK and Homebrew `openjdk@21`; nothing was downloaded or installed.
+- The review found nothing in the mapping (fixtures) or the tests; both findings were transport timing, which
+  fixtures cannot reach. Claude read both against the Kotlin before the fix round, and checked that a mutated
+  fixture value fails. Claude cost: about 30 tool calls, no subagents.
+- Lane A note for slices 5 and 6: the same two traps (401 before reading an error body, overall request deadline)
+  are now in `ios/AGENTS.md`, "Known traps", so the Grimmory and Stump coders see them.
