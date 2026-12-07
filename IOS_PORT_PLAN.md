@@ -41,6 +41,25 @@ change, and the reviewer applies it.
   state from `LibraryTopBar.kt`, `appCount` in `KavitaSyncSteps`): all true. No Swift was written, so no tests ran.
 - Next in lane B: slice 9 (design tokens).
 
+**2026-12-08, slice 2 (branch `claude/ios-slice-eb25dc`, Opus): `CoreNetwork`, done**
+
+- `ios/YabaiKit/Sources/CoreNetwork/` ports all five Kotlin files (one Swift file each); `CoreNetworkTests` has
+  41 tests (the 5 Kotlin tests faithful, 1 opt-in 256 MiB benchmark disabled). `kit-test.sh`: 41 + 149 pass.
+- Parity of `resolveSameOriginUrl` is proven by Kotlin fixtures: the writer
+  `core/network/src/test/kotlin/com/example/unifiedreader/core/network/IosFixtureWriterTest.kt` writes 384 cases
+  (8 bases by 48 URLs) to `ios/YabaiKit/Tests/CoreNetworkTests/Fixtures/same-origin-urls.json`, byte-identical
+  across two runs; all pass in Swift. Generate as for `CoreModel`, with `:core:network:test` (Homebrew
+  `openjdk@21` starts the wrapper; the JetBrains JDK in `~/.gradle/jdks` runs the daemon; no Android SDK).
+- The other four files are platform mappings, not fixture-checkable: see the two new Decisions rows (connect
+  timeout, JSON numbers), the retry decision table in `NetworkFailureClassification.swift`, and the JSON DTO
+  duties in `ios/reviews/core-network-swift.md` (now also a known trap in `ios/AGENTS.md`).
+- Review `ios/reviews/core-network.md` (4 findings): `badServerResponse` made retryable and `writeBody` made
+  chunked (256 MiB in 0.9 s instead of 19.5 s on the Mac) in the fix round; the other two accepted as deviations.
+  Not re-reviewed after the fix round; Claude ran the tests and read the changed code.
+- Open for later slices: the reviewer's three extra URL cases (a Kavita cover with `+`/`=` in the key, a Stump
+  subpath download, a scoped IPv6 base) matched Kotlin when run by hand but are not in the writer; add them when
+  the writer is next touched. The address failover port (`AppCore`) must not count on a 2 s connect limit.
+
 **2026-12-07, phone layout session (branch `claude/ios-phone-layout-0ed146`, Fable, with the user)**
 
 - Phase 1 is done: every screen has a phone layout decided by the user and written into `docs/design/system/`.
@@ -128,6 +147,9 @@ change, and the reviewer applies it.
 | 2026-12-06 | The logic in the Android `app` module (sync services, auth helpers, coordinators, stores; about 30k lines with as many lines of tests) goes into a kit target `AppCore`, or into the per-server `Data…` target when it is server-specific. The Xcode app target only wires things. | The survey found most sync and orchestration code in `app`. In a package target it is tested on the Mac with `kit-test.sh`; in the app target it would need a simulator. Proposed by the session. |
 | 2026-12-06 | The database starts at the shape of Room schema v37 with its own version counter from 1. The 37 Android migrations are not ported. | There is no older iOS install to migrate. |
 | 2026-12-06 | Docs: this file, `ios/AGENTS.md` (rules Codex reads), `ios/parity/` (the checklist), `ios/reviews/` (open findings per target), and the iOS section of `CLAUDE.md`. Every session records decisions and discussions here. | The user's rule, so new agents do not forget or reopen anything. |
+
+| 2026-12-08 | `CoreNetwork`: URLSession has no separate connect timeout, so `buildHttpClient` keeps `connectTimeoutMillis` unused and maps only the socket timeout (to `timeoutIntervalForRequest`). Accepted deviation. | Only Network.framework could time the connect apart, which is out of proportion for this slice. Cost: a stalled connect waits the socket timeout, not 2 s, before address failover; the `AppCore` failover slice must not assume 2 s. Decided by the slice session (Opus); the user can reopen it. |
+| 2026-12-08 | `LenientJson`: Swift's `JSONDecoder` rejects a quoted number (`"7"`) for an `Int` and accepts `7.0`, where kotlinx.serialization does the opposite. Accepted deviation, pinned by a test. | Kavita (.NET), Stump (Rust) and Grimmory (Java) emit plain JSON numbers. A data slice that meets a quoted number on real data adds a decoding helper then. Decided by the slice session (Opus). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB), PDFKit (PDF), GRDB (SQLite), a zip library and a RAR library (comics), URLSession
@@ -259,7 +281,7 @@ session per lane, never use subagents, never push.
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
 | 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Done 2026-12-07 (Fable, with the user). `docs/design/system/project/layout.md`, "The iPhone", is the entry point. |
-| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `app` surveyed (2026-12-08); its split waits for queue line 11 |
+| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `app` surveyed (2026-12-08); its split waits for queue line 11 |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
 | 5 | Library depth: home shelves, filters, sort, search, series and book pages, covers, paging. | |
@@ -279,7 +301,7 @@ phases above, splitting anything over about 4,000 Kotlin lines into several.
 | # | Lane | Slice | Kotlin | Needs | State |
 |---|---|---|---|---|---|
 | 1 | A | `CoreModel` fixtures: try the fixture route (Decisions) on the ported target; fold in the two reviewer notes (a test for the `periodBounds` fallback, order tests that cannot pass by chance). | `core:model` | | Done 2026-12-07: 2,780 Kotlin cases pass in Swift; the `periodBounds` fallback stays untested |
-| 2 | A | `CoreNetwork` | `core:network` | | Open |
+| 2 | A | `CoreNetwork` | `core:network` | | Done 2026-12-08: 384 Kotlin URL cases pass in Swift; two accepted platform deviations (Decisions) |
 | 3 | A | `DataKavita`, with its tests | `data:kavita` | 2 | Open |
 | 4 | B | `CoreDatabase`: schema v37 shape through GRDB, the DAOs and their queries. Check GRDB's version and licence first, and stop for the user's yes before adding the dependency. | `core:database` | | Open |
 | 5 | A | `DataGrimmory` | `data:grimmory` | 2 | Open |
@@ -522,6 +544,19 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - A session downloading a JDK from a bare CDN address was stopped on 2026-12-07; a runtime is the user's to
   install. The dispatcher stops the chain if a session reports an install it was not told to do.
 
+**2026-12-08, slice 2 (`CoreNetwork`, Opus, no user turns)**
+
+- Codex runs, all `gpt-6-astra` at high effort: the Kotlin writer from the repository root (47k tokens; only the
+  one test file changed); the Swift port from `ios/` (103k tokens); the review, fresh session (124k tokens, ran
+  JVM probes and a 256 MiB release benchmark); the fix round (72k tokens). About 50 minutes of Codex in all.
+- `codex exec resume <id> -c model_provider=openai` failed: Codex refused to change the thread's provider from
+  the Mac's default on resume, although the thread was started with the `openai` override. The fix round went to
+  a fresh session with the same brief plus a line naming the files. Until that is understood, send fix rounds to
+  a fresh session; never resume through the default provider.
+- Gradle needed the Ktor and kotlinx.serialization jars from Maven for `core:network` (not cached; `--offline`
+  failed). That is ordinary dependency resolution, not a runtime install.
+- Of the four review findings, two were fixed and two accepted (Decisions). Claude cost: about 25 tool calls, no
+  subagents.
 
 **2026-12-08, slice 8: `AppCore` survey (Opus orchestrator, lane B)**
 
