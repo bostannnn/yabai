@@ -20,6 +20,19 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-08, slice 4 (lane B, branch `claude/ios-slice-lane-b-d3802c`): `CoreDatabase`, blocked on the user's yes for GRDB**
+
+- GRDB checked (GitHub API, nothing downloaded): latest release **v7.12.1** (2026-11-30; 7.12.0 on 2026-11-01),
+  licence **MIT**, not archived, last push 2026-12-07. Its `Package.swift` at that tag needs swift-tools 6.1 (this
+  Mac has Swift 6.4.2, the package is on 6.2), supports iOS and macOS, and has **no dependencies** (the DocC plugin
+  is added only under `SPI_BUILDER=1`). It builds against the system SQLite, so it adds no SQLite copy.
+- Size: `core:database` is 3,713 main lines and 3,556 test lines, so one slice.
+- No brief written, no Codex run, no code. The slice runs once the user says yes to adding
+  `.package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.1")` (SwiftPM then downloads it on the first
+  `kit-test.sh`). The alternative without a dependency is the system `SQLite3` C API by hand: more code and more
+  to review for the DAOs, no reason seen to prefer it.
+- Next in lane B: slice 4 again after the yes; 10 needs only 9 but comes after 4 in the lane's order.
+
 **2026-12-08, slice 9 (lane B, branch `claude/ios-slice-lane-b-4ccd67`): design tokens in Swift, done**
 
 - `ios/scripts/gen-tokens.py` (Python standard library) reads `docs/design/system/project/tokens.json` and writes
@@ -328,7 +341,7 @@ phases above, splitting anything over about 4,000 Kotlin lines into several.
 | 1 | A | `CoreModel` fixtures: try the fixture route (Decisions) on the ported target; fold in the two reviewer notes (a test for the `periodBounds` fallback, order tests that cannot pass by chance). | `core:model` | | Done 2026-12-07: 2,780 Kotlin cases pass in Swift; the `periodBounds` fallback stays untested |
 | 2 | A | `CoreNetwork` | `core:network` | | Done 2026-12-08: 384 Kotlin URL cases pass in Swift; two accepted platform deviations (Decisions) |
 | 3 | A | `DataKavita`, with its tests | `data:kavita` | 2 | Open |
-| 4 | B | `CoreDatabase`: schema v37 shape through GRDB, the DAOs and their queries. Check GRDB's version and licence first, and stop for the user's yes before adding the dependency. | `core:database` | | Open |
+| 4 | B | `CoreDatabase`: schema v37 shape through GRDB, the DAOs and their queries. Check GRDB's version and licence first, and stop for the user's yes before adding the dependency. | `core:database` | | Blocked 2026-12-08: waits for the user's yes on GRDB v7.12.1 (MIT, no dependencies) |
 | 5 | A | `DataGrimmory` | `data:grimmory` | 2 | Open |
 | 6 | A | `DataStump` | `data:stump` | 2 | Open |
 | 7 | A | `DataRepository` | `data:repository` | 3, 4 | Open |
@@ -396,6 +409,8 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **GRDB for `CoreDatabase`** (2026-12-08, slice 4): yes or no to adding GRDB v7.12.1 (MIT, no dependencies) as
+  the package's first third-party dependency. Queue line 4 waits for it; details under Status.
 - **Three themes are missing from the design system** (found 2026-12-08, slice 9). The Android app has Terminal 95,
   Crimson Court and VHS Night (`feature/settings/.../ThemeMode.kt`); `tokens.json` has only the other 8. They have
   to be added to the system first (its generators, then the artifact) before the theme picker or the kit's theme
@@ -622,3 +637,11 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   review ("Corrected queue lines") as the starting point for line 11.
 - Lanes: the survey put all its lines in lane B; the server adapters (its §20 to §22, the `App…Coordinator`
   files and their helpers) are a natural fit for lane A once line 11 has rewritten them. Left to line 11.
+
+**2026-12-08, slice 4: `CoreDatabase` stopped at the GRDB gate (Opus orchestrator, lane B)**
+
+- The queue line asks for GRDB's version and licence and the user's yes before the dependency is added, so the
+  session checked both through the GitHub API (no package fetched), recorded them, and stopped. No Codex run, so
+  no minutes or tokens. The dispatcher should not restart lane B until the user answers; once the yes is here, the
+  next lane B session runs slice 4 with `exact: "7.12.1"` and does not need to re-check unless a newer release
+  is out.
