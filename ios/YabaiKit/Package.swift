@@ -12,10 +12,13 @@ let package = Package(
     products: [
         .library(name: "CoreModel", targets: ["CoreModel"]),
         .library(name: "CoreNetwork", targets: ["CoreNetwork"]),
+        .library(name: "YabaiUI", targets: ["YabaiUI"]),
     ],
     targets: [
         .target(name: "CoreModel"),
         .target(name: "CoreNetwork"),
+        .target(name: "YabaiUI"),
+        .testTarget(name: "YabaiUITests", dependencies: ["YabaiUI"]),
         .testTarget(
             name: "CoreNetworkTests", dependencies: ["CoreNetwork"],
             resources: [.copy("Fixtures")]

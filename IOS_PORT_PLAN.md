@@ -20,6 +20,30 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-08, slice 9 (lane B, branch `claude/ios-slice-lane-b-4ccd67`): design tokens in Swift, done**
+
+- `ios/scripts/gen-tokens.py` (Python standard library) reads `docs/design/system/project/tokens.json` and writes
+  `ios/YabaiKit/Sources/YabaiUI/Generated/DesignTokens.swift`: the 8 themes, 33 colours per theme with aliases,
+  `at N%` and `rgba()` resolved, the ground pattern as its own type, 20 spacing values, 6 radii, both font families,
+  the Manrope face and the 16 text styles, each with its `usage` as a doc comment. It fails on any value form it
+  does not know, and `--check` says whether the file is stale. The new target `YabaiUI` holds it plus three small
+  hand-written files (`AppRGBA`, its SwiftUI `Color` conversion, the value types); the generated file has no SwiftUI.
+- Tests: 5 Swift tests in `YabaiUITests` decode tokens.json themselves and compare every name, order and value; one
+  compares a digest of the whole JSON, so **any edit to tokens.json, prose included, fails the iOS tests until the
+  generator is rerun**. 15 Python tests cover the generator (`ios/scripts/test-gen-tokens.py`). `kit-test.sh`:
+  5 + 41 + 149 pass (3 old skips).
+- Review `ios/reviews/design-tokens.md` (second Codex session): no findings. It compared all 264 colours, every
+  spacing, radius and text style by its own script, made the generator fail on five malformed inputs, and showed a
+  wrong alias is caught even with the digest updated. No fix round.
+- Parity with the Kotlin (coder's report `ios/reviews/design-tokens-swift.md`, two claims checked by the reviewer
+  and Claude): all 200 base colours (25 by 8 themes) match `UnifiedReaderTheme.kt`. Differences: Kotlin's character
+  alphas are 8-bit (89/255 for 0.35), stale fallback values in `UnifiedReaderThemeTokens.kt` that the active theme
+  overrides, and the shelf book row (14/12 padding, 12 gap) against `inset` 20 and `grid-gap` 16. Two new open
+  questions: three themes missing from the system, and the shelf row.
+- Not generated, for line 10: the phone sizes that live only in `usage` prose (`display-title` 32/36,
+  `period-title` 26, `section-heading` 18/24) and the font file itself.
+- Next in lane B: slice 4 (`CoreDatabase`), which stops for the user's yes on GRDB.
+
 **2026-12-08, slice 8 (lane B, branch `claude/ios-slice-lane-b-091d77`): `AppCore` survey, done; its split waits for a decision**
 
 - The survey is `ios/reviews/app-core-survey.md` (Codex): every one of the 198 main files (29,974 lines) and 93
@@ -143,6 +167,7 @@ change, and the reviewer applies it.
 | 2026-12-07 | Imported files are copied into the app and show in the Files app under yabai. | The user's choice over a bookmark to the original, as Android keeps: the book survives the original being moved or deleted. |
 | 2026-12-07 | Rotation: every screen is portrait only except the three readers, which rotate. | The user's choice. Landscape on the iPhone 16 is 852 by 393 points, which would need a second layout for every screen; in the readers it is what makes the comics spread and wide PDF pages useful. |
 | 2026-12-08 | The chain: a dispatcher session starts the next slice by itself, in two lanes (see "The chain"). "One slice per session" and "no Claude subagents" stay. | The user's choice, after seeing that the port is about 45 to 60 slices: starting each by hand is the cost that matters. Given up: nobody looks at a slice before the next builds on it; the Codex review and tests still run each time. |
+| 2026-12-08 | Design tokens reach Swift only through `ios/scripts/gen-tokens.py`; `DesignTokens.swift` is never edited by hand. After any change to `tokens.json`, run `python3 -I ios/scripts/gen-tokens.py` and commit both. The Swift values follow the system's exact numbers (alpha 0.35, not Kotlin's 89/255). | The system is binding (`CLAUDE.md`, "UI work"); the iOS test fails on a stale file, so the two cannot drift silently. Decided by the slice session (Opus). |
 | 2026-12-06 | One Swift package (`ios/YabaiKit`), one target per Android module, a thin app target (`ios/Yabai`). Tests use Swift Testing and every Kotlin test is ported. | Mirrors the Android module ownership, so `ARCHITECTURE_RULES.md` applies unchanged and a reviewer can put Kotlin and Swift side by side. |
 | 2026-12-06 | The logic in the Android `app` module (sync services, auth helpers, coordinators, stores; about 30k lines with as many lines of tests) goes into a kit target `AppCore`, or into the per-server `Data…` target when it is server-specific. The Xcode app target only wires things. | The survey found most sync and orchestration code in `app`. In a package target it is tested on the Mac with `kit-test.sh`; in the app target it would need a simulator. Proposed by the session. |
 | 2026-12-06 | The database starts at the shape of Room schema v37 with its own version counter from 1. The 37 Android migrations are not ported. | There is no older iOS install to migrate. |
@@ -281,7 +306,7 @@ session per lane, never use subagents, never push.
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
 | 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Done 2026-12-07 (Fable, with the user). `docs/design/system/project/layout.md`, "The iPhone", is the entry point. |
-| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `app` surveyed (2026-12-08); its split waits for queue line 11 |
+| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `app` surveyed (2026-12-08); its split waits for queue line 11. Design tokens generated into `YabaiUI` (2026-12-08) |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
 | 5 | Library depth: home shelves, filters, sort, search, series and book pages, covers, paging. | |
@@ -308,7 +333,7 @@ phases above, splitting anything over about 4,000 Kotlin lines into several.
 | 6 | A | `DataStump` | `data:stump` | 2 | Open |
 | 7 | A | `DataRepository` | `data:repository` | 3, 4 | Open |
 | 8 | B | `AppCore`, survey only: Codex lists the logic in the Android `app` module by area with line counts and proposes the split; the session writes the resulting lines into this queue. | `app` | | Done 2026-12-08: `ios/reviews/app-core-survey.md` and `-review.md`; the split is a dependency cycle, so line 11 replaces the 26 proposed lines |
-| 9 | B | Design tokens generated into Swift from `docs/design/system/project/tokens.json` | | | Open |
+| 9 | B | Design tokens generated into Swift from `docs/design/system/project/tokens.json` | | | Done 2026-12-08: `ios/scripts/gen-tokens.py` into `YabaiUI`; every value checked against the JSON; review found nothing |
 | 10 | B | `YabaiUI` kit and everything with a screen. The session that takes it reads `docs/design/system/project/layout.md` ("The iPhone") and `components/AppTabBar/`, and splits this line into slices: the kit and the tab bar frame first, then screens in the order of phases 3 to 7. | | 9 | Open (the phone layout was decided 2026-12-07) |
 | 11 | B | `app` split decision, **not a slice session**: a Fable session with the user. Starting from the survey's gates G1 and G2 and review findings 1 to 4, decide the owner of each shared contract (stored sessions and the credential cipher, startup tasks, archive inputs, description and page sources, sync results and app-state types, local availability, the library top-bar state), where `core:common` (dispatchers, application scope) goes, and that the non-UI parts of the feature modules (`feature:reader-core`, `-comics`, `downloads`, `journal`, `lists`, `settings`, `library`, ...) get their own queue lines. Then rewrite the survey's 26 slices as contracts first, wiring last, with no cycle, and write them here. | `app` | the user | Open: waits for the user |
 
@@ -371,6 +396,15 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **Three themes are missing from the design system** (found 2026-12-08, slice 9). The Android app has Terminal 95,
+  Crimson Court and VHS Night (`feature/settings/.../ThemeMode.kt`); `tokens.json` has only the other 8. They have
+  to be added to the system first (its generators, then the artifact) before the theme picker or the kit's theme
+  type is built; the Swift tokens follow on the next regeneration. For the user, or the session that takes line 10.
+- **The shelf book row disagrees with the system** (found 2026-12-08, slice 9). Android pads `ShelfBookRow` 14 by 12
+  (10 on Compact) and spaces placeholder covers 12 (`UnifiedReaderThemeTokens.kt:67-69`, used in
+  `LibraryShelvesCards.kt` and `LibraryShelvesPlaceholders.kt`); the system says `inset` 20 and `grid-gap` 16. By
+  the rule the system wins, so the iPhone would look different from the tablet there. Settle it before the shelves
+  screen is built: change the system or the Android app.
 - **Who owns the shared contracts of the `app` module** (found 2026-12-08, slice 8). Ported file by file, the
   `app` code cannot be split into slices without a cycle; the contracts need owners first. Queue line 11 holds the
   list; it is an architecture decision, so it is for the user in a Fable session. Two smaller questions ride with
@@ -557,6 +591,21 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   failed). That is ordinary dependency resolution, not a runtime install.
 - Of the four review findings, two were fixed and two accepted (Decisions). Claude cost: about 25 tool calls, no
   subagents.
+
+**2026-12-08, slice 9: design tokens (Opus orchestrator, lane B, no user turns)**
+
+- Codex runs, both `gpt-6-astra` at high effort from `ios/`: the coder, 13 minutes, 113k tokens; the review (fresh
+  session), 6 minutes, 104k tokens. No fix round. Claude cost: about 20 tool calls, no subagents.
+- Scope chosen in the brief: tokens only. `core:ui-theme`'s logic (`AppCoverColors`, `CardStepColor`,
+  `ReaderPageColors`, `AppMotion`, the theme character) and its 9 Kotlin tests go with line 10, the kit; the brief
+  said so and the reviewer counted them as deferred, not dropped.
+- The generator is Python, not a Swift plugin: the system's own generators are Python, it needs no build step, and
+  the sandbox runs it. A Swift test reads tokens.json directly instead of trusting the generator.
+- The coder went past the brief usefully in the parity note: it traced the shelf row's padding to its use in
+  `feature:library-shelves` and found the fallback values in `UnifiedReaderThemeTokens.kt` stale. Both are noted,
+  neither changed; the shelf row is an open question.
+- Claude found the three missing themes by setting the coder's remark against `ios/parity/` ("13 selectable themes")
+  and `ThemeMode.kt`.
 
 **2026-12-08, slice 8: `AppCore` survey (Opus orchestrator, lane B)**
 
