@@ -1,0 +1,204 @@
+{
+  "functions": {
+    "publishedYearOf": [
+      {
+        "name": "date-0",
+        "input": {
+          "date": null
+        },
+        "output": null
+      },
+      {
+        "name": "date-1",
+        "input": {
+          "date": ""
+        },
+        "output": null
+      },
+      {
+        "name": "date-2",
+        "input": {
+          "date": " "
+        },
+        "output": null
+      },
+      {
+        "name": "date-3",
+        "input": {
+          "date": "0001-01-01"
+        },
+        "output": null
+      },
+      {
+        "name": "date-4",
+        "input": {
+          "date": "0999"
+        },
+        "output": null
+      },
+      {
+        "name": "date-5",
+        "input": {
+          "date": "1000"
+        },
+        "output": 1000
+      },
+      {
+        "name": "date-6",
+        "input": {
+          "date": "9999-12-31"
+        },
+        "output": 9999
+      },
+      {
+        "name": "date-7",
+        "input": {
+          "date": "10000"
+        },
+        "output": 1000
+      },
+      {
+        "name": "date-8",
+        "input": {
+          "date": "1965-08-01"
+        },
+        "output": 1965
+      },
+      {
+        "name": "date-9",
+        "input": {
+          "date": " 2021-05-04 "
+        },
+        "output": 2021
+      },
+      {
+        "name": "date-10",
+        "input": {
+          "date": "2026-11-05T13:42:00+03:00"
+        },
+        "output": 2026
+      },
+      {
+        "name": "date-11",
+        "input": {
+          "date": "2026-11-05T10:42:00.1234567Z"
+        },
+        "output": 2026
+      },
+      {
+        "name": "date-12",
+        "input": {
+          "date": "202"
+        },
+        "output": null
+      },
+      {
+        "name": "date-13",
+        "input": {
+          "date": "abcd"
+        },
+        "output": null
+      },
+      {
+        "name": "date-14",
+        "input": {
+          "date": "-001"
+        },
+        "output": null
+      },
+      {
+        "name": "date-15",
+        "input": {
+          "date": "2021garbage"
+        },
+        "output": 2021
+      }
+    ],
+    "isPlausiblePublishedYear": [
+      {
+        "name": "year--2147483648",
+        "input": {
+          "year": -2147483648
+        },
+        "output": false
+      },
+      {
+        "name": "year--1",
+        "input": {
+          "year": -1
+        },
+        "output": false
+      },
+      {
+        "name": "year-0",
+        "input": {
+          "year": 0
+        },
+        "output": false
+      },
+      {
+        "name": "year-1",
+        "input": {
+          "year": 1
+        },
+        "output": false
+      },
+      {
+        "name": "year-999",
+        "input": {
+          "year": 999
+        },
+        "output": false
+      },
+      {
+        "name": "year-1000",
+        "input": {
+          "year": 1000
+        },
+        "output": true
+      },
+      {
+        "name": "year-1869",
+        "input": {
+          "year": 1869
+        },
+        "output": true
+      },
+      {
+        "name": "year-1965",
+        "input": {
+          "year": 1965
+        },
+        "output": true
+      },
+      {
+        "name": "year-2026",
+        "input": {
+          "year": 2026
+        },
+        "output": true
+      },
+      {
+        "name": "year-9999",
+        "input": {
+          "year": 9999
+        },
+        "output": true
+      },
+      {
+        "name": "year-10000",
+        "input": {
+          "year": 10000
+        },
+        "output": false
+      },
+      {
+        "name": "year-2147483647",
+        "input": {
+          "year": 2147483647
+        },
+        "output": false
+      }
+    ]
+  }
+}

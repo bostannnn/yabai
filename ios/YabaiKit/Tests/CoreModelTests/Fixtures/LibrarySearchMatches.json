@@ -1,0 +1,4379 @@
+{
+  "functions": {
+    "librarySearchSnippet": [
+      {
+        "name": "description-0",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "query": ""
+        },
+        "output": null
+      },
+      {
+        "name": "description-1",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "query": " "
+        },
+        "output": null
+      },
+      {
+        "name": "description-2",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "query": "Tokyo"
+        },
+        "output": {
+          "type": "LibrarySearchSnippet",
+          "matches": [
+            {
+              "first": 17,
+              "last": 21
+            }
+          ],
+          "source": {
+            "type": "LibrarySearchMatchSource",
+            "name": "DESCRIPTION"
+          },
+          "text": "Dr. Smith visits Tokyo."
+        }
+      },
+      {
+        "name": "description-3",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Mr. Jones vs. the world? Tokyo awaits.",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "query": "WAR"
+        },
+        "output": null
+      },
+      {
+        "name": "description-4",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "В лесу живёт ёжик. Он читает книги.",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "query": "ежик"
+        },
+        "output": {
+          "type": "LibrarySearchSnippet",
+          "matches": [
+            {
+              "first": 13,
+              "last": 16
+            }
+          ],
+          "source": {
+            "type": "LibrarySearchMatchSource",
+            "name": "DESCRIPTION"
+          },
+          "text": "В лесу живёт ёжик."
+        }
+      },
+      {
+        "name": "description-5",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "東京の物語。 新しい世界。",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "query": "東京"
+        },
+        "output": {
+          "type": "LibrarySearchSnippet",
+          "matches": [
+            {
+              "first": 0,
+              "last": 1
+            }
+          ],
+          "source": {
+            "type": "LibrarySearchMatchSource",
+            "name": "DESCRIPTION"
+          },
+          "text": "東京の物語。 新しい世界。"
+        }
+      },
+      {
+        "name": "description-6",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "War warsaw war. Next!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "query": "war warsaw"
+        },
+        "output": {
+          "type": "LibrarySearchSnippet",
+          "matches": [
+            {
+              "first": 0,
+              "last": 2
+            },
+            {
+              "first": 4,
+              "last": 9
+            },
+            {
+              "first": 11,
+              "last": 13
+            }
+          ],
+          "source": {
+            "type": "LibrarySearchMatchSource",
+            "name": "DESCRIPTION"
+          },
+          "text": "War warsaw war."
+        }
+      },
+      {
+        "name": "description-7",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "First line\nTokyo and war.",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "query": "Tokyo missing"
+        },
+        "output": {
+          "type": "LibrarySearchSnippet",
+          "matches": [
+            {
+              "first": 11,
+              "last": 15
+            }
+          ],
+          "source": {
+            "type": "LibrarySearchMatchSource",
+            "name": "DESCRIPTION"
+          },
+          "text": "First line\nTokyo and war."
+        }
+      },
+      {
+        "name": "description-8",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "A quiet road A quiet road A quiet road A quiet road A quiet road A quiet road A quiet road A quiet road A quiet road A quiet road A quiet road A quiet road Tokyo war continues along the river continues along the river continues along the river continues along the river continues along the river continues along the river continues along the river continues along the river continues along the river continues along the river continues along the river continues along the river continues along the river continues along the river continues along the river ",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "query": "Tokyo war"
+        },
+        "output": {
+          "type": "LibrarySearchSnippet",
+          "matches": [
+            {
+              "first": 66,
+              "last": 70
+            },
+            {
+              "first": 72,
+              "last": 74
+            }
+          ],
+          "source": {
+            "type": "LibrarySearchMatchSource",
+            "name": "DESCRIPTION"
+          },
+          "text": "…A quiet road A quiet road A quiet road A quiet road A quiet road Tokyo war continues along the river continues along the river continues along the river continues along the river continues along the river continues…"
+        }
+      },
+      {
+        "name": "description-9",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Tokyo a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road ",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "query": "Tokyo"
+        },
+        "output": {
+          "type": "LibrarySearchSnippet",
+          "matches": [
+            {
+              "first": 0,
+              "last": 4
+            }
+          ],
+          "source": {
+            "type": "LibrarySearchMatchSource",
+            "name": "DESCRIPTION"
+          },
+          "text": "Tokyo a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long road a long…"
+        }
+      },
+      {
+        "name": "description-10",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Nothing to find here.",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "query": "missing"
+        },
+        "output": null
+      },
+      {
+        "name": "description-11",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "A \"Tokyo\" story\\file\twith control\u0001.",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "query": "Tokyo"
+        },
+        "output": {
+          "type": "LibrarySearchSnippet",
+          "matches": [
+            {
+              "first": 3,
+              "last": 7
+            }
+          ],
+          "source": {
+            "type": "LibrarySearchMatchSource",
+            "name": "DESCRIPTION"
+          },
+          "text": "A \"Tokyo\" story\\file\twith control\u0001."
+        }
+      },
+      {
+        "name": "precedence-0",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [],
+              "genres": [
+                "Tokyo"
+              ],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": [
+                "Tokyo War"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": null,
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": "Tokyo war.",
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": "Dune"
+          },
+          "query": "Tokyo"
+        },
+        "output": {
+          "type": "LibrarySearchSnippet",
+          "matches": [
+            {
+              "first": 0,
+              "last": 4
+            }
+          ],
+          "source": {
+            "type": "LibrarySearchMatchSource",
+            "name": "TAG"
+          },
+          "text": "Tokyo War"
+        }
+      },
+      {
+        "name": "precedence-1",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [],
+              "genres": [
+                "Tokyo"
+              ],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": null,
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": "Tokyo war.",
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": "Dune"
+          },
+          "query": "Tokyo"
+        },
+        "output": {
+          "type": "LibrarySearchSnippet",
+          "matches": [
+            {
+              "first": 0,
+              "last": 4
+            }
+          ],
+          "source": {
+            "type": "LibrarySearchMatchSource",
+            "name": "GENRE"
+          },
+          "text": "Tokyo"
+        }
+      },
+      {
+        "name": "precedence-2",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Tokyo",
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": null,
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": "Tokyo war.",
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": "Dune"
+          },
+          "query": "Tokyo"
+        },
+        "output": null
+      },
+      {
+        "name": "precedence-3",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": "Tokyo",
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": null,
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": "Tokyo war.",
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": "Dune"
+          },
+          "query": "Tokyo"
+        },
+        "output": null
+      },
+      {
+        "name": "precedence-4",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": [
+                "WAR Warsaw"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": null,
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": "Tokyo war.",
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": "Dune"
+          },
+          "query": "war warsaw"
+        },
+        "output": {
+          "type": "LibrarySearchSnippet",
+          "matches": [
+            {
+              "first": 0,
+              "last": 2
+            },
+            {
+              "first": 4,
+              "last": 9
+            }
+          ],
+          "source": {
+            "type": "LibrarySearchMatchSource",
+            "name": "TAG"
+          },
+          "text": "WAR Warsaw"
+        }
+      }
+    ],
+    "librarySearchTagSuggestions": [
+      {
+        "name": "query-0",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "limit": -1
+        },
+        "output": []
+      },
+      {
+        "name": "query-1",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": " ",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "limit": 0
+        },
+        "output": []
+      },
+      {
+        "name": "query-2",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "w",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "limit": 1
+        },
+        "output": []
+      },
+      {
+        "name": "query-3",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "war",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "limit": 6
+        },
+        "output": [
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "War"
+            },
+            "count": 2
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "GENRE"
+              },
+              "value": "War"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "SHELF"
+              },
+              "value": "War"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "War stories"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "MOOD"
+              },
+              "value": "War weary"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "World War"
+            },
+            "count": 2
+          }
+        ]
+      },
+      {
+        "name": "query-4",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "WAR",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "limit": 20
+        },
+        "output": [
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "War"
+            },
+            "count": 2
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "GENRE"
+              },
+              "value": "War"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "SHELF"
+              },
+              "value": "War"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "War stories"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "MOOD"
+              },
+              "value": "War weary"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "World War"
+            },
+            "count": 2
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "Cold-war"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "SHELF"
+              },
+              "value": "World War"
+            },
+            "count": 1
+          }
+        ]
+      },
+      {
+        "name": "query-5",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "world",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "limit": -1
+        },
+        "output": {
+          "throws": "IllegalArgumentException"
+        }
+      },
+      {
+        "name": "query-6",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "cold",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "limit": 0
+        },
+        "output": []
+      },
+      {
+        "name": "query-7",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "ar",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "limit": 1
+        },
+        "output": []
+      },
+      {
+        "name": "query-8",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "missing",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "limit": 6
+        },
+        "output": []
+      },
+      {
+        "name": "query-9",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "Tokyo",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "limit": 20
+        },
+        "output": []
+      },
+      {
+        "name": "query-10",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "1930",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "limit": -1
+        },
+        "output": {
+          "throws": "IllegalArgumentException"
+        }
+      },
+      {
+        "name": "query-11",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "東京",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "limit": 0
+        },
+        "output": []
+      },
+      {
+        "name": "ties--1",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "war",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "limit": -1
+        },
+        "output": {
+          "throws": "IllegalArgumentException"
+        }
+      },
+      {
+        "name": "ties-0",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "war",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "limit": 0
+        },
+        "output": []
+      },
+      {
+        "name": "ties-1",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "war",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "limit": 1
+        },
+        "output": [
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "War"
+            },
+            "count": 2
+          }
+        ]
+      },
+      {
+        "name": "ties-2",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "war",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "limit": 2
+        },
+        "output": [
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "War"
+            },
+            "count": 2
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "GENRE"
+              },
+              "value": "War"
+            },
+            "count": 1
+          }
+        ]
+      },
+      {
+        "name": "ties-6",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "war",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "limit": 6
+        },
+        "output": [
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "War"
+            },
+            "count": 2
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "GENRE"
+              },
+              "value": "War"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "SHELF"
+              },
+              "value": "War"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "War stories"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "MOOD"
+              },
+              "value": "War weary"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "World War"
+            },
+            "count": 2
+          }
+        ]
+      },
+      {
+        "name": "ties-20",
+        "input": {
+          "items": [
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": [
+                  "World War",
+                  "War"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "second",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": 1796601600000,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [
+                  "War"
+                ],
+                "languages": [],
+                "moods": [
+                  "War weary"
+                ],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [
+                  "War",
+                  "World War"
+                ],
+                "tags": [
+                  "War",
+                  "War stories",
+                  "Cold-war",
+                  "World War",
+                  "war"
+                ]
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": "1",
+                "issueTitle": "Dune",
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": "Dune",
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+              "description": "Dr. Smith visits Tokyo. War follows!",
+              "format": {
+                "type": "FormatType",
+                "name": "PDF"
+              },
+              "id": "item:2",
+              "isLocalImport": false,
+              "issueCount": 2,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "BOOK"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": -1,
+              "publishedYear": 1965,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "2",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "GRIMMORY"
+              },
+              "title": "Dune"
+            }
+          ],
+          "query": "war",
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "limit": 20
+        },
+        "output": [
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "War"
+            },
+            "count": 2
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "GENRE"
+              },
+              "value": "War"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "SHELF"
+              },
+              "value": "War"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "War stories"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "MOOD"
+              },
+              "value": "War weary"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "World War"
+            },
+            "count": 2
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "ABOUT"
+              },
+              "value": "Cold-war"
+            },
+            "count": 1
+          },
+          {
+            "type": "LibrarySearchTagSuggestion",
+            "chip": {
+              "type": "LibraryBrowseChip",
+              "row": {
+                "type": "LibraryBrowseRow",
+                "name": "SHELF"
+              },
+              "value": "World War"
+            },
+            "count": 1
+          }
+        ]
+      }
+    ]
+  }
+}

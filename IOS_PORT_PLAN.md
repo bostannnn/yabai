@@ -20,23 +20,19 @@ change, and the reviewer applies it.
 
 ## Status
 
-**2026-12-07, slice 1 (branch `claude/ios-slice-2f54c0`): `CoreModel` fixtures, partly done, blocked on a JDK**
+**2026-12-07, slice 1 (branch `claude/ios-slice-2f54c0`): `CoreModel` fixtures, done**
 
-- Done without a JVM: the Kotlin writer `core/model/src/test/kotlin/com/example/unifiedreader/core/model/IosFixtureWriterTest.kt`
-  (27 opt-in tests, about 2,780 cases, one JSON file per Kotlin source file), the Swift side (27
-  `<Name>FixtureTest.swift` files mapping all 144 function keys, `FixtureSupport.swift`,
-  `FixtureModelAdapters.swift`, `Fixtures/README.md`, `.copy("Fixtures")` in `Package.swift`), and the
-  stronger finding 4 order tests. `kit-test.sh`: 149 tests, 120 run, 29 skipped (the 27 fixture tests skip while
-  their JSON is missing, plus the 2 old scanner stubs).
-- **Blocked:** the fixtures cannot be generated. This Mac has no Android Studio and no Android SDK, so the JDK
-  `CLAUDE.md` names is gone (see Open questions). So the Kotlin writer has never been compiled, run or put
-  through detekt, and no Swift fixture test has run against data.
-- Next on this slice, once a JDK is in place: generate (command in `ios/YabaiKit/Tests/CoreModelTests/Fixtures/README.md`),
-  fix compile or detekt errors in the writer, run `kit-test.sh`, and send every mismatch to Codex as one fix round.
-- Not done: a test for the `periodBounds` fallback. Codex found no input that makes Foundation's date
-  construction fail (it probed `Int64.min`/`max` for MONTH and YEAR); a test needs a seam in the source. Left as
-  inspected, not tested.
-- Next session: slice 2 (`CoreNetwork`); slice 1 stays open until the JDK question is answered.
+- The fixture route works end to end. The Kotlin writer
+  `core/model/src/test/kotlin/com/example/unifiedreader/core/model/IosFixtureWriterTest.kt` (27 opt-in tests,
+  about 2,780 cases) writes 27 JSON files to `ios/YabaiKit/Tests/CoreModelTests/Fixtures/` (13 MB on disk, about
+  300 KB compressed, committed; byte-identical across two runs). It compiles, passes detekt, and the 80 existing
+  Kotlin tests still pass.
+- The 27 Swift fixture tests (all 144 function keys) pass against it: `kit-test.sh` 149 tests, 147 run, 2 old
+  scanner stubs skipped. A wrong expected value was checked to fail the test. So the Swift `CoreModel` matches
+  the Kotlin on every recorded case, with no fix round.
+- The finding 4 order tests can no longer pass by chance. Not done: a test for the `periodBounds` fallback (no
+  input reaches it without a seam in the source; left as inspected).
+- Next: slice 2 (`CoreNetwork`).
 
 **2026-12-06, session 2 (branch `claude/ios-coremodel-findings-6134db`, cut from `claude/funny-jang-2e7e67`)**
 
@@ -75,7 +71,7 @@ change, and the reviewer applies it.
 | 2026-12-06 | Home branch `ios-port`. A session's worktree fast-forwards to it first, and fast-forwards it to the session's commit at the end. Nothing goes to `main` until the repository plumbing below is done. | A new session's worktree is cut from `main`, which has no plan. iOS commit subjects on `main` would appear in the Android app's "What's new". |
 | 2026-12-06 | Routine slices are orchestrated by Claude Opus with the standing prompt in "How a slice runs". The phone layout, architecture decisions and a stuck slice go to a Fable session with the user. | The Opus trial (discussion log, session 2). One easy slice is the only evidence; look again after the first SwiftUI slice. |
 | 2026-12-06 | Fixtures, Kotlin side: one test class per module, `IosFixtureWriterTest` in that module's test folder, writes JSON into the directory named by the environment variable `YABAI_IOS_FIXTURES_DIR` and does nothing when it is unset. Codex writes it in a separate run from the repository root, with a brief that allows that one file; Claude checks `git status` shows nothing else outside `ios/`, then runs it with Android Studio's JDK (`CLAUDE.md`, "Build and test") pointing at `ios/YabaiKit/Tests/<Target>Tests/Fixtures/`. Codex's Swift tests read the files. | Codex's sandbox cannot run Gradle and may not write outside `ios/` in a normal run. This is the one allowed addition to the Android tree. Proposed by the session; partly tried on 2026-12-07 (slice 1), see the next row. |
-| 2026-12-07 | Fixture route, what slice 1 learned. (1) Codex writes the Kotlin file from the repository root with `codex exec -C . -s workspace-write` and the brief naming the one file: it worked, `git status` showed only that file. (2) The run needs a JDK the Gradle daemon accepts: `gradle/gradle-daemon-jvm.properties` pins the daemon to a **JetBrains** JDK 21, so a Homebrew `openjdk@21` is not enough by itself, and Gradle's own download of that JDK from foojay timed out twice on this Mac. A manual download was stopped as the user's decision (Open questions). (3) Not tried yet: the environment variable reaching the test JVM, and detekt on the new file. (4) Fixture JSON shape (from the writer): `{"functions":{"<name>":[{"name","input","output"}]}}`, records tagged `type`, enums `{"type","name"}`, maps as ordered `entries`. Maps with no defined order in Kotlin (`HashMap`) are written sorted by key on both sides; the only one is the text counts of `LibraryFilterFacetCounts`. | The review of slice 1 found that a `HashMap`'s order would fail the comparison although the counts agree. |
+| 2026-12-07 | Fixture route, what slice 1 learned. (1) Codex writes the Kotlin file from the repository root with `codex exec -C . -s workspace-write` and the brief naming the one file: it worked, `git status` showed only that file. (2) The run needs a JDK the Gradle daemon accepts: `gradle/gradle-daemon-jvm.properties` pins the daemon to a **JetBrains** JDK 21, so a Homebrew `openjdk@21` is not enough by itself, and Gradle's own download of that JDK from foojay timed out twice on this Mac. A manual download by hand was stopped as the user's decision. (3) After the user's go-ahead, Gradle downloaded the JetBrains JDK itself on the third try (about 5 minutes) into `~/.gradle/jdks`; with `JAVA_HOME` set to Homebrew's `openjdk@21` (`/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`) to start the wrapper, `./gradlew :core:model:test` and `:core:model:detekt` run with **no Android SDK** (`core:model` is a plain JVM module). The environment variable reaches the test JVM with no build change. The generate command is in `ios/YabaiKit/Tests/CoreModelTests/Fixtures/README.md`; regenerate after any change to the Kotlin module and commit the JSON. (4) Fixture JSON shape (from the writer): `{"functions":{"<name>":[{"name","input","output"}]}}`, records tagged `type`, enums `{"type","name"}`, maps as ordered `entries`. Maps with no defined order in Kotlin (`HashMap`) are written sorted by key on both sides; the only one is the text counts of `LibraryFilterFacetCounts`. | The review of slice 1 found that a `HashMap`'s order would fail the comparison although the counts agree. |
 | 2026-12-06 | One Swift package (`ios/YabaiKit`), one target per Android module, a thin app target (`ios/Yabai`). Tests use Swift Testing and every Kotlin test is ported. | Mirrors the Android module ownership, so `ARCHITECTURE_RULES.md` applies unchanged and a reviewer can put Kotlin and Swift side by side. |
 | 2026-12-06 | The logic in the Android `app` module (sync services, auth helpers, coordinators, stores; about 30k lines with as many lines of tests) goes into a kit target `AppCore`, or into the per-server `Data…` target when it is server-specific. The Xcode app target only wires things. | The survey found most sync and orchestration code in `app`. In a package target it is tested on the Mac with `kit-test.sh`; in the app target it would need a simulator. Proposed by the session. |
 | 2026-12-06 | The database starts at the shape of Room schema v37 with its own version counter from 1. The 37 Android migrations are not ported. | There is no older iOS install to migrate. |
@@ -176,7 +172,7 @@ open, what you need from me.
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
 | 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Not started. Its own session with the user (Fable). Blocks UI slices only. |
-| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported and its findings fixed (round 2) |
+| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07) |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
 | 5 | Library depth: home shelves, filters, sort, search, series and book pages, covers, paging. | |
@@ -192,7 +188,7 @@ phases above, splitting anything over about 4,000 Kotlin lines into several.
 
 | # | Slice | Kotlin | Needs | State |
 |---|---|---|---|---|
-| 1 | `CoreModel` fixtures: try the fixture route (Decisions) on the ported target; fold in the two reviewer notes (a test for the `periodBounds` fallback, order tests that cannot pass by chance). | `core:model` | A JDK (Open questions) | Writer and Swift tests written, order tests done 2026-12-07; generating and running the fixtures blocked on a JDK |
+| 1 | `CoreModel` fixtures: try the fixture route (Decisions) on the ported target; fold in the two reviewer notes (a test for the `periodBounds` fallback, order tests that cannot pass by chance). | `core:model` | | Done 2026-12-07: 2,780 Kotlin cases pass in Swift; the `periodBounds` fallback stays untested |
 | 2 | `CoreNetwork` | `core:network` | | Open |
 | 3 | `DataKavita`, with its tests | `data:kavita` | 2 | Open |
 | 4 | `CoreDatabase`: schema v37 shape through GRDB, the DAOs and their queries. Check GRDB's version and licence first. | `core:database` | | Open |
@@ -262,12 +258,8 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
-- **A JDK for the Kotlin side (blocks slice 1, and every later fixture run).** Asked 2026-12-07. Android Studio
-  and the Android SDK are not on this Mac any more, so the JDK and `ANDROID_HOME` in `CLAUDE.md` ("Build and
-  test") do not exist. Homebrew `openjdk@21` is installed, but the Gradle daemon is pinned to a JetBrains JDK 21
-  (`gradle/gradle-daemon-jvm.properties`). The user chooses how a JDK is installed: reinstall Android Studio
-  (its bundled JDK is the one `CLAUDE.md` expects), let Gradle download the JetBrains JDK itself on a better
-  connection, or another route. `core:model` is a plain JVM module, so it may not need the Android SDK; untried.
+- **Android Studio and the Android SDK are not on this Mac** (found 2026-12-07), so `CLAUDE.md` ("Build and test")
+  is out of date here. The fixture route does not need them (Decisions); Android builds and the emulator do.
 - **Bundle identifier and display name.** A free account needs an identifier nobody else uses.
 - **Rotation.** Portrait only, or landscape too? The comics reader's Auto setting turns to two-page spreads in
   landscape; this belongs to the phone layout discussion.
@@ -370,6 +362,9 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   the Homebrew JDK because the daemon is pinned to a JetBrains JDK, and its own download timed out twice. The
   session started fetching the JetBrains JDK by hand; the coordinating session stopped that as the user's call,
   and the partial file was deleted unopened. Recorded as an open question.
+- The user then chose to let Gradle download the JDK. It worked on the third try overall; the writer compiled
+  and passed detekt as written, the fixtures came out deterministic, and all 27 Swift fixture tests passed on the
+  first run, so no fix round was needed. Claude checked that a changed expected value fails the test.
 - The `periodBounds` fallback stays untested: no input reaches it without a seam in the source. Worth a decision
   only if the fallback ever matters; it returns `(now, now)` when Foundation cannot build a date.
 

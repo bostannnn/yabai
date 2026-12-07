@@ -1,0 +1,1882 @@
+{
+  "functions": {
+    "LibraryFilterPanel.group": [
+      {
+        "name": "Format",
+        "input": {
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterGroup",
+          "name": "WhichBooks"
+        }
+      },
+      {
+        "name": "Library",
+        "input": {
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterGroup",
+          "name": "WhichBooks"
+        }
+      },
+      {
+        "name": "Location",
+        "input": {
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterGroup",
+          "name": "WhichBooks"
+        }
+      },
+      {
+        "name": "ReadingStatus",
+        "input": {
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterGroup",
+          "name": "WhichBooks"
+        }
+      },
+      {
+        "name": "Pages",
+        "input": {
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterGroup",
+          "name": "Length"
+        }
+      },
+      {
+        "name": "Author",
+        "input": {
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterGroup",
+          "name": "WhoWhereWhen"
+        }
+      },
+      {
+        "name": "Series",
+        "input": {
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterGroup",
+          "name": "WhoWhereWhen"
+        }
+      },
+      {
+        "name": "Publisher",
+        "input": {
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterGroup",
+          "name": "WhoWhereWhen"
+        }
+      },
+      {
+        "name": "Genre",
+        "input": {
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterGroup",
+          "name": "WhatKind"
+        }
+      },
+      {
+        "name": "Tag",
+        "input": {
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterGroup",
+          "name": "WhatKind"
+        }
+      },
+      {
+        "name": "Language",
+        "input": {
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterGroup",
+          "name": "WhichBooks"
+        }
+      },
+      {
+        "name": "SetIn",
+        "input": {
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterGroup",
+          "name": "WhoWhereWhen"
+        }
+      },
+      {
+        "name": "When",
+        "input": {
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterGroup",
+          "name": "WhoWhereWhen"
+        }
+      },
+      {
+        "name": "Mood",
+        "input": {
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Mood"
+          }
+        },
+        "output": {
+          "type": "LibraryFilterGroup",
+          "name": "WhatKind"
+        }
+      }
+    ],
+    "availableLibraryFilterPanels": [
+      {
+        "name": "KAVITA",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "STUMP",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "STUMP"
+          }
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "GRIMMORY",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Mood"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "LOCAL",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      }
+    ],
+    "defaultVisibleLibraryFilterPanels": [
+      {
+        "name": "KAVITA",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "STUMP",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "STUMP"
+          }
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "GRIMMORY",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Mood"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "LOCAL",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      }
+    ],
+    "resolveLibraryFilterPanels": [
+      {
+        "name": "KAVITA-0",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "preferredPanels": null
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "KAVITA-1",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "preferredPanels": []
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "KAVITA-2",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "preferredPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Mood"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "When"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "SetIn"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Language"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Tag"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Genre"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Publisher"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Series"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Author"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "ReadingStatus"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Location"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Library"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Format"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          }
+        ]
+      },
+      {
+        "name": "KAVITA-3",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "preferredPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Mood"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "KAVITA-4",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "preferredPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Format"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          }
+        ]
+      },
+      {
+        "name": "STUMP-0",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "STUMP"
+          },
+          "preferredPanels": null
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "STUMP-1",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "STUMP"
+          },
+          "preferredPanels": []
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "STUMP-2",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "STUMP"
+          },
+          "preferredPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Mood"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "When"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "SetIn"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Language"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Tag"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Genre"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Publisher"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Series"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Author"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "ReadingStatus"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Location"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Library"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Format"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          }
+        ]
+      },
+      {
+        "name": "STUMP-3",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "STUMP"
+          },
+          "preferredPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Mood"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "STUMP-4",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "STUMP"
+          },
+          "preferredPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Format"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          }
+        ]
+      },
+      {
+        "name": "GRIMMORY-0",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          "preferredPanels": null
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Mood"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "GRIMMORY-1",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          "preferredPanels": []
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Mood"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "GRIMMORY-2",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          "preferredPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Mood"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "When"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "SetIn"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Language"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Tag"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Genre"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Publisher"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Series"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Author"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "ReadingStatus"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Location"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Library"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Format"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Mood"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          }
+        ]
+      },
+      {
+        "name": "GRIMMORY-3",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          "preferredPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Mood"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Mood"
+          }
+        ]
+      },
+      {
+        "name": "GRIMMORY-4",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          "preferredPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Format"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          }
+        ]
+      },
+      {
+        "name": "LOCAL-0",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          "preferredPanels": null
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "LOCAL-1",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          "preferredPanels": []
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "LOCAL-2",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          "preferredPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Mood"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "When"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "SetIn"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Language"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Tag"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Genre"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Publisher"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Series"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Author"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "ReadingStatus"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Location"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Library"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Format"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          }
+        ]
+      },
+      {
+        "name": "LOCAL-3",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          "preferredPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Mood"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      },
+      {
+        "name": "LOCAL-4",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          "preferredPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Format"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          }
+        ]
+      }
+    ]
+  }
+}

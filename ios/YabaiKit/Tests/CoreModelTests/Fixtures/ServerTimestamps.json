@@ -1,0 +1,139 @@
+{
+  "functions": {
+    "String?.toServerEpochMillisOrNull": [
+      {
+        "name": "timestamp-0",
+        "input": {
+          "text": null
+        },
+        "output": null
+      },
+      {
+        "name": "timestamp-1",
+        "input": {
+          "text": ""
+        },
+        "output": null
+      },
+      {
+        "name": "timestamp-2",
+        "input": {
+          "text": " "
+        },
+        "output": null
+      },
+      {
+        "name": "timestamp-3",
+        "input": {
+          "text": "2026-11-05T10:42:00Z"
+        },
+        "output": 1793875320000
+      },
+      {
+        "name": "timestamp-4",
+        "input": {
+          "text": "2026-11-05T10:42:00.1234567Z"
+        },
+        "output": 1793875320123
+      },
+      {
+        "name": "timestamp-5",
+        "input": {
+          "text": "2026-11-05T13:42:00+03:00"
+        },
+        "output": 1793875320000
+      },
+      {
+        "name": "timestamp-6",
+        "input": {
+          "text": "2026-11-05T05:42:00-05:00"
+        },
+        "output": 1793875320000
+      },
+      {
+        "name": "timestamp-7",
+        "input": {
+          "text": "2026-11-05T10:42:00"
+        },
+        "output": 1793875320000
+      },
+      {
+        "name": "timestamp-8",
+        "input": {
+          "text": "2026-11-05T10:42:00.123456"
+        },
+        "output": 1793875320123
+      },
+      {
+        "name": "timestamp-9",
+        "input": {
+          "text": " 2026-11-05T10:42:00Z "
+        },
+        "output": 1793875320000
+      },
+      {
+        "name": "timestamp-10",
+        "input": {
+          "text": "2024-02-29T23:59:59.999Z"
+        },
+        "output": 1709251199999
+      },
+      {
+        "name": "timestamp-11",
+        "input": {
+          "text": "2025-02-29T12:00:00Z"
+        },
+        "output": null
+      },
+      {
+        "name": "timestamp-12",
+        "input": {
+          "text": "2026-12-31T23:59:59Z"
+        },
+        "output": 1798761599000
+      },
+      {
+        "name": "timestamp-13",
+        "input": {
+          "text": "1970-01-01T00:00:00Z"
+        },
+        "output": 0
+      },
+      {
+        "name": "timestamp-14",
+        "input": {
+          "text": "1969-12-31T23:59:59.999Z"
+        },
+        "output": -1
+      },
+      {
+        "name": "timestamp-15",
+        "input": {
+          "text": "2026-11-05"
+        },
+        "output": null
+      },
+      {
+        "name": "timestamp-16",
+        "input": {
+          "text": "2026-11-05 10:42:00"
+        },
+        "output": null
+      },
+      {
+        "name": "timestamp-17",
+        "input": {
+          "text": "not a timestamp"
+        },
+        "output": null
+      },
+      {
+        "name": "timestamp-18",
+        "input": {
+          "text": "2026-13-01T00:00:00Z"
+        },
+        "output": null
+      }
+    ]
+  }
+}
