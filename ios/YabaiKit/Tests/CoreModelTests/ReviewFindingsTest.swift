@@ -44,6 +44,24 @@ struct ReviewFindingsTest {
     #expect(try librarySearchTagSuggestions([], "j", LibraryTagSorting(), limit: -1).isEmpty)
   }
 
+  // review finding 4. Typed assertions reject the former Dictionary/Set API at compile
+  // time; permutations and long full sequences also exercise the collection implementation.
+  private func orderedKeys<K, V>(_ map: ModelOrderedMap<K, V>, _ expected: [K]) {
+    #expect(map.keys == expected)
+    #expect(map.map(\.key) == expected)
+  }
+  private func orderedElements<T>(_ set: ModelOrderedSet<T>, _ expected: [T]) {
+    #expect(Array(set) == expected)
+  }
+  private func permutations<T>(_ values: [T]) -> [[T]] {
+    if values.isEmpty { return [[]] }
+    return values.indices.flatMap { index in
+      var remaining = values
+      let first = remaining.remove(at: index)
+      return permutations(remaining).map { [first] + $0 }
+    }
+  }
+
   // review finding 4
   @Test func finding4FacetMapsUseEnumOrdinal() {
     let items = [FormatType.EPUB, .CBR, .PDF, .CBZ].enumerated().map { index, format in
@@ -54,34 +72,78 @@ struct ReviewFindingsTest {
     }
     let counts = buildContextualLibraryFilterFacets(items: items, filters: LibraryFilterState())
       .counts
-    #expect(Array(counts.formats.keys) == [.CBZ, .CBR, .PDF, .EPUB])
-    #expect(Array(counts.fileLocations.keys) == [.SERVER, .LOCAL])
-    #expect(Array(counts.readingStatuses.keys) == [.NOT_STARTED, .IN_PROGRESS, .FINISHED])
+    orderedKeys(counts.formats, [.CBZ, .CBR, .PDF, .EPUB])
+    orderedKeys(counts.fileLocations, [.SERVER, .LOCAL])
+    orderedKeys(counts.readingStatuses, [.NOT_STARTED, .IN_PROGRESS, .FINISHED])
     let direct = tallyEnumFacet([], domain: [FormatType.EPUB, .CBR, .EPUB, .CBZ]) { $0.format }
-    #expect(Array(direct.keys) == [.CBZ, .CBR, .EPUB])
+    orderedKeys(direct, [.CBZ, .CBR, .EPUB])
     #expect(Array(direct.values) == [0, 0, 0])
+    // All insertion permutations must still tally in enum declaration order.
+    for order in permutations(FormatType.allCases) {
+      let tally = tallyEnumFacet([], domain: order) { $0.format }
+      orderedKeys(tally, FormatType.allCases)
+      #expect(tally.map(\.value) == [0, 0, 0, 0])
+    }
   }
   @Test func finding4SelectionsAndReaderFormatsKeepInsertionOrder() {
-    #expect(Array(BookReaderFormats) == [.EPUB, .PDF])
-    #expect(Array(ComicReaderFormats) == [.CBZ, .CBR])
-    #expect(Array(AppReadableFormats) == [.EPUB, .PDF, .CBZ, .CBR])
+    orderedElements(BookReaderFormats, [.EPUB, .PDF])
+    orderedElements(ComicReaderFormats, [.CBZ, .CBR])
+    orderedElements(AppReadableFormats, [.EPUB, .PDF, .CBZ, .CBR])
     let filters = LibraryFilterState(
       formats: [.EPUB, .CBZ, .PDF, .CBR, .EPUB],
       fileLocations: [.LOCAL, .SERVER], readingStatuses: [.FINISHED, .NOT_STARTED, .IN_PROGRESS])
     #expect(Array(filters.formats) == [.EPUB, .CBZ, .PDF, .CBR])
     #expect(Array(filters.fileLocations) == [.LOCAL, .SERVER])
     #expect(Array(filters.readingStatuses) == [.FINISHED, .NOT_STARTED, .IN_PROGRESS])
-    #expect(Array(filters.visibleInPanels([.Format]).formats) == [.EPUB, .CBZ, .PDF, .CBR])
+    orderedElements(filters.visibleInPanels([.Format]).formats, [.EPUB, .CBZ, .PDF, .CBR])
+    for order in permutations(FormatType.allCases) {
+      let selections = LibraryFilterState(formats: ModelOrderedSet(order + order.reversed()))
+      orderedElements(selections.formats, order)
+      orderedElements(selections.visibleInPanels([.Format]).formats, order)
+    }
+    // A non-sorted permutation of 64 keys, with duplicates, followed by delete/reinsert.
+    let keys = (0..<64).map { ($0 * 37 + 19) % 64 }
+    var many = ModelOrderedSet(keys + keys.reversed())
+    orderedElements(many, keys)
+    for key in keys.prefix(16) { many.remove(key) }
+    for key in keys.prefix(16) { many.insert(key) }
+    orderedElements(many, Array(keys.dropFirst(16)) + keys.prefix(16))
   }
   @Test func finding4JournalMapsKeepInsertionOrder() {
     let stats = JournalStats(
       sourceCounts: [.LOCAL: 1, .STUMP: 2, .KAVITA: 3, .GRIMMORY: 4],
       formatCounts: [.PDF: 1, .CBZ: 2, .EPUB: 3, .CBR: 4],
       ratingCountsByMediaType: [.COMIC: [10: 1, 2: 2, 7: 3], .BOOK: [4: 1, 1: 2]])
-    #expect(Array(stats.sourceCounts.keys) == [.LOCAL, .STUMP, .KAVITA, .GRIMMORY])
-    #expect(Array(stats.formatCounts.keys) == [.PDF, .CBZ, .EPUB, .CBR])
-    #expect(Array(stats.ratingCountsByMediaType.keys) == [.COMIC, .BOOK])
+    orderedKeys(stats.sourceCounts, [.LOCAL, .STUMP, .KAVITA, .GRIMMORY])
+    orderedKeys(stats.formatCounts, [.PDF, .CBZ, .EPUB, .CBR])
+    orderedKeys(stats.ratingCountsByMediaType, [.COMIC, .BOOK])
     #expect(stats.ratingCountsByMediaType[.COMIC].map { Array($0.keys) } == [10, 2, 7])
+    for sources in permutations(SourceType.allCases) {
+      for formats in permutations(FormatType.allCases) {
+        let ratings = [7, 2, 10, 4, 1, 9, 3, 8, 5, 6]
+        let counts = ModelOrderedMap(ratings.map { ($0, $0 * 3) })
+        let permuted = JournalStats(
+          sourceCounts: ModelOrderedMap(sources.enumerated().map { ($0.element, $0.offset) }),
+          formatCounts: ModelOrderedMap(formats.enumerated().map { ($0.element, $0.offset) }),
+          ratingCountsByMediaType: [.COMIC: counts, .BOOK: counts])
+        orderedKeys(permuted.sourceCounts, sources)
+        orderedKeys(permuted.formatCounts, formats)
+        orderedKeys(permuted.ratingCountsByMediaType, [.COMIC, .BOOK])
+        if let nested = permuted.ratingCountsByMediaType[.COMIC] {
+          orderedKeys(nested, ratings)
+          #expect(nested.map(\.value) == ratings.map { $0 * 3 })
+        } else { Issue.record("Missing nested comic ratings") }
+      }
+    }
+    let keys = (0..<64).map { ($0 * 37 + 19) % 64 }
+    var many = ModelOrderedMap(keys.map { ($0, $0 * 3) })
+    for key in keys.reversed() { many[key] = key * 5 }
+    orderedKeys(many, keys)
+    #expect(many.map(\.value) == keys.map { $0 * 5 })
+    for key in keys.prefix(16) { many[key] = nil }
+    for key in keys.prefix(16) { many[key] = key * 7 }
+    orderedKeys(many, Array(keys.dropFirst(16)) + keys.prefix(16))
+    #expect(many.map(\.value) == keys.dropFirst(16).map { $0 * 5 } + keys.prefix(16).map { $0 * 7 })
   }
 
   // review finding 5
