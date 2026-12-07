@@ -20,6 +20,7 @@ The iOS app runs only on iPhones, so it is always Compact: the 16 gutter, bottom
 - **Search opens from the bottom.** The top of a top-level screen holds no search field and no single glass bar: its controls are the system's separate glass buttons, the source button at the start on Library and the screen's actions grouped at the end. Content top stays `content-top` 8 below them.
 - **Covers.** All books starts at Small (three columns); the shelf strip is always Small. See Library home.
 - **Bottom.** Content scrolls under the tab bar, and the last content ends `content-bottom` 24 above it. The tab bar shrinks on a scroll down.
+- **Sheets** are the system's bottom sheets with the kit's `AppPanelHeader` under the handle. The book page opens at full height only; the height of each other sheet is settled with its screen. A sheet with a primary action pins it to the sheet's bottom edge.
 - **Back** is the system's swipe from the left edge on every page you opened, beside the bar's Back button. Nothing else in the app claims that edge outside the readers.
 - **Rotation.** Every screen is portrait only, except the three readers, which follow the phone into landscape (852 by 393 on the iPhone 16). A reader opened in landscape stays so; closing it returns to portrait. The comics reader's Auto spread and wide PDF pages are what landscape is for.
 
