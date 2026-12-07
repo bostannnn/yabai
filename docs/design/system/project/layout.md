@@ -28,6 +28,12 @@ The iOS app runs only on iPhones, so it is always Compact: the 16 gutter, bottom
   - **The Dynamic Island.** In portrait a comic or PDF page fits below it, the canvas colour filling around it; nothing is drawn under it. In landscape the bars and the page stay clear of its side.
   - **Landscape.** A panel is a 360 wide sheet on the right edge, from the top bar down, not a bottom sheet; the dock slides away while it is open, as in portrait.
   - **No swipe down to close**: it would fight the continuous modes' scrolling.
+- **The comics reader** (decided 2026-12-07):
+  - **Spreads.** Auto is one page in portrait and two in landscape, by the spread rules as written (the cover and wide pages alone); Single and Spread force either.
+  - **The dock's page strip** shows in portrait at 70 and is left out in landscape, where the dock is its one row. The top bar's title is two lines in portrait (the issue over its place) and one in landscape.
+  - **Reading settings** is a bottom sheet with its six rows (Layout, Direction, Pages, Page turn, Fit, Page number), the page in view above it; **Pages** is a bottom sheet with three columns of thumbnails. In landscape both are the right-edge sheet.
+  - **Scroll mode** runs edge to edge: the 16 at each side that Compact leaves is dropped on the iPhone.
+  - **Page turn.** Slide is the default and Curl the option. A curl starts anywhere on the page but the left-edge strip that leaves the book. Zoom is as written.
 - **Rotation.** Every screen is portrait only, except the three readers, which follow the phone into landscape (852 by 393 on the iPhone 16). A reader opened in landscape stays so; closing it returns to portrait. The comics reader's Auto spread and wide PDF pages are what landscape is for.
 
 ## The frame
