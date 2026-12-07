@@ -188,6 +188,12 @@ The settings hub and its pages, on the frame in Layout and spacing.
 - **Expanded: two panes on one top line.** The hub is the 320 list pane on the gutter; the open page follows 24 later and is at most 800 wide. Both start at content top, so the hub's first group label and the page's first line share a top edge.
 - **Gutter 24** from Medium, 16 on phones; the panes are a gutter apart. Group labels sit on the panel's edge, and so does a page's one-line intro.
 - A page opened on Compact or Medium shows Back and its name in the bar, and the bar has no glass until something scrolls under it.
+- **On the iPhone** (decided 2026-12-07):
+  - The Settings tab is the hub, with no buttons at the top; a page is pushed with Back and its name, and the system's back swipe leaves it.
+  - **Theme:** the Device group holds one entry, System, which follows the phone's appearance: Paper in light, Graphite in dark. There is no dynamic colour.
+  - **About** holds Version (a plain row, no update check) and Open-source licenses. Check for updates daily is gone, with the updater.
+  - **Source order** orders the Library tab's source menu. It and Filter chips reorder by the drag handle.
+  - **The sign-in form** is one column; the password field offers the system's saved passwords.
 - The open page is marked by the selected hub row (`primary-container`); the page itself carries no title.
 
 ## The hub

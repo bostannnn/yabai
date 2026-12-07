@@ -28,6 +28,8 @@ The iOS app runs only on iPhones, so it is always Compact: the 16 gutter, bottom
   - **The Dynamic Island.** In portrait a comic or PDF page fits below it, the canvas colour filling around it; nothing is drawn under it. In landscape the bars and the page stay clear of its side.
   - **Landscape.** A panel is a 360 wide sheet on the right edge, from the top bar down, not a bottom sheet; the dock slides away while it is open, as in portrait.
   - **No swipe down to close**: it would fight the continuous modes' scrolling.
+- **First launch** is a full screen without the tab bar: "Where are your books?" in `display-title`, the servers, Files on this device, Not now, in one column on the gutter. The Connect page has its form in one column and Connect at full width, then the first sync's progress and Open library. The tab bar shows once the library opens. Add a server, from the source menu, is the same flow with Back.
+- **Importing a file** uses the system's Files picker and copies the book into the app, where the Files app shows it under yabai; the original can be moved or deleted.
 - **The comics reader** (decided 2026-12-07):
   - **Spreads.** Auto is one page in portrait and two in landscape, by the spread rules as written (the cover and wide pages alone); Single and Spread force either.
   - **The dock's page strip** shows in portrait at 70 and is left out in landscape, where the dock is its one row. The top bar's title is two lines in portrait (the issue over its place) and one in landscape.
