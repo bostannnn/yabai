@@ -11,9 +11,15 @@ let package = Package(
     ],
     products: [
         .library(name: "CoreModel", targets: ["CoreModel"]),
+        .library(name: "CoreNetwork", targets: ["CoreNetwork"]),
     ],
     targets: [
         .target(name: "CoreModel"),
+        .target(name: "CoreNetwork"),
+        .testTarget(
+            name: "CoreNetworkTests", dependencies: ["CoreNetwork"],
+            resources: [.copy("Fixtures")]
+        ),
         .testTarget(
             name: "CoreModelTests", dependencies: ["CoreModel"],
             resources: [.copy("Fixtures")]

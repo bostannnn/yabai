@@ -94,6 +94,10 @@ Every candidate port of `core:model` fell into some of these. Check your work ag
 - **Two Kotlin functions that look alike may differ on purpose** (the Kavita and Stump series containers do).
   Do not merge them into one helper without checking every field.
 - **`by lazy` is computed once.** A computed property is not.
+- **Synthesized `Codable` is not kotlinx.serialization.** A missing non-null field with a Kotlin default, a
+  nullable field with a non-null default, `encodeDefaults = false`, `@SerialName` and enum or sealed wire
+  formats all need a hand-written `init(from:)`, `encode(to:)` or `CodingKeys`. Use `LenientJson` from
+  `CoreNetwork` for every body; URLSession has no content negotiation.
 - **Defaulted interface methods:** defaults go on an overload that forwards to the protocol requirement, never on
   an extension method with the same signature and an empty body.
 

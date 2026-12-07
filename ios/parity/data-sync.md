@@ -10,12 +10,15 @@ Paths are relative to the repo root. `app/…` is short for `app/src/main/java/c
 
 **Shared plumbing (all three)**
 - **HTTP client:** `core/network/.../NetworkModule.kt`. Ktor on OkHttp, connect timeout 2 s, socket timeout 5 s (sized for LAN). Per-request overrides: Kavita reader metadata 30 s, page images 45 s, chapter download 120 s.
+  iOS (2026-12-08): `CoreNetwork.buildHttpClient` maps the socket timeout only; URLSession has no connect timeout (accepted deviation, `IOS_PORT_PLAN.md` Decisions). The per-request overrides belong to the data slices.
 - **JSON:** `LenientJson` ignores unknown keys, and a missing field decodes as null.
 - **Timestamps:** `core/model/.../ServerTimestamps.kt` is the one parser for all servers. It accepts an ISO instant, an offset time, or a zoneless local time (read as UTC).
 - **Same-origin guard:** `core/network/SameOriginUrls.kt`. Credentials are only sent to URLs with the same scheme, host and port as the base URL.
+  iOS (2026-12-08): ported; 384 Kotlin-generated cases pass.
 - **Address failover:** `app/RemoteServerAddressFailover.kt`.
   - Candidates, in order: `activeBaseUrl`, then `baseUrl`, then `backupBaseUrl`.
   - It moves to the next address only on a retryable network failure (IOException or a timeout in the cause chain; `core/network/NetworkFailureClassification.kt`).
+    iOS (2026-12-08): the IOException test maps to an explicit URLError/POSIX/Cocoa table in `NetworkFailureClassification.swift`.
   - The address that answered is saved back as `activeBaseUrl`.
   - Push loops rethrow an "unreachable" error so the whole loop moves to the next address.
   - Known asset URLs are rewritten to the active address. Patterns: Kavita `/api/Image/series-cover|chapter-cover`, Stump `/(media|series)/{id}/thumbnail`, Grimmory `/api/v1/media/book/{id}/thumbnail`.
