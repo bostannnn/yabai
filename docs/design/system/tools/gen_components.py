@@ -196,7 +196,7 @@ comp("AppTabBar", "Navigation", 760, """
 The navigation on the iPhone: the system's floating tab bar, in place of the drawer. Decided 2026-12-07 for the iOS port; the Android app keeps the drawer on Compact.
 
 - **Tabs:** Library, Lists, Journal, Settings, in that order. The app opens on Library.
-- **Search** is the round button beside the capsule (the system's search tab). A tap turns the bar into the search field at the bottom, above the keyboard, and searches the tab you were on: the current source's library, or the lists. What it does on Journal and Settings is settled with the search screen.
+- **Search** is the round button beside the capsule (the system's search tab). A tap turns the bar into the search field at the bottom, above the keyboard, and searches the tab you were on: the current source's library, or the lists. On a series page it searches the series; on Journal and Settings, the current source's library.
 - **Sources** are not tabs. The Library tab's top bar starts with the source button (the source's icon and name, `keyboard_arrow_down`); its menu lists the connected sources in the user's order, then "Add a server" while one is unconnected. The Library tab remembers its source.
 - **It shrinks while you scroll down** to the current tab's icon, and comes back on a scroll up or a tap. It is hidden in the readers and on first launch.
 - **No "continue reading" strip above it** (the system's accessory slot stays empty). The reading card on the library home does that job; adding the strip later touches nothing else.
@@ -636,6 +636,7 @@ Search in the middle of the screen, like Spotlight: the library bar's field grow
   - **The first row is highlighted** (`surface-selected`, `radius-control`): the keyboard's search key opens it.
   - **Footer**: "Show all 446 in All books" with a chevron, in `primary`: closes the panel and leaves the search on All books, as covers. The bar's field then shows the words; tapping it opens the panel again.
   - Nothing typed: one quiet line saying what search looks in. No match: "No books match “…”".
+- **On the iPhone** (decided 2026-12-07) there is no floating panel: the tab bar's round button (`AppTabBar`) opens search on the whole screen, the field at the bottom above the keyboard. The content is the same and in the same order: Filter by, Books, then "Show all 446 in All books" as the last row. Close in the field, or the tab's icon beside it, puts the search back as it was. It searches the current source on Library, the series on a series page, the lists on Lists, and the current source's library on Journal and Settings.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:560px;background:color-mix(in srgb, var(--background) 60%, black)">
   <div class="yb-search-panel">

@@ -24,14 +24,14 @@ change, and the reviewer applies it.
 
 - Phase 1 is under way, one screen group at a time. Decided and written into `docs/design/system/`: group 1,
   the navigation frame and rotation (`project/layout.md` "The iPhone", `project/titles.md`,
-  `project/components/AppTabBar/`), groups 2 to 4, library home, grid, series page and book page (`LibraryHome` and `AppTopBar`, "On the iPhone").
+  `project/components/AppTabBar/`), groups 2 to 6, library home, grid, series page, book page, filters, sort and view, tags and search ("On the iPhone" in `LibraryHome`, `AppTopBar`, `LibraryFilters`, `LibraryTags`, `AppSearchPanel`).
   Not republished to the external artifact (ask the user first). The user allowed commits on the session's
   branch after each decided group, without asking again.
 - The order of the remaining groups: 2 library home (bar, reading card, shelves); 3 library grid (cover size,
   A–Z strip, selection); 4 series and book pages; 5 filters, sort and view menu, tags; 6 search; 7 the reader
   frame (bars, tap zones, back swipe, home indicator); 8 comics (spread, page curl, settings); 9 EPUB and its
   settings, translation; 10 PDF; 11 downloads; 12 journal; 13 lists; 14 settings; 15 first launch.
-- Next: group 5, filters, sort and view menu, tags.
+- Next: group 7, the reader frame shared by the three readers.
 
 **2026-12-06, session 2 (branch `claude/ios-coremodel-findings-6134db`, cut from `claude/funny-jang-2e7e67`)**
 
@@ -74,6 +74,7 @@ change, and the reviewer applies it.
 | 2026-12-07 | Library home on the phone: All books starts at Small covers (three columns); the shelf strip is always Small (96); the top is the system's separate glass buttons (source button at the start, Downloads and ••• grouped at the end) instead of one glass bar; the reading card stays 160 tall with an 80 cover. | The user's choices, on a drawing of three against two columns. Large, the tablet default, gives one column at 393 points and a strip about 330 tall. With search in the bottom bar a full-width top bar would be mostly empty, and separate buttons match the tab bar. |
 | 2026-12-07 | Library grid on the phone: a long press on a cover opens the book's context menu (with Select at its end) and tiles lose their •••; selection mode puts its actions where the tab bar is; applied filter chips get their own row; the A–Z strip stays; pull down refreshes. | The user chose the menu over Android's long-press-to-select after asking how selecting then starts (Select in the menu, or in the top ••• menu). The other four were proposed with a drawing and not objected to. At 110 wide a ••• under every cover is a small target. |
 | 2026-12-07 | Book page on the phone: a full-height sheet with its own back stack and the primary button pinned to its bottom edge. A series is a page pushed inside the Library tab, its name moving into the top bar on scroll; the search button searches the series there. | The user chose the sheet over a pushed page: one close returns to where you were, however many related books were opened, and it matches the design system. The layout inside, the pinned button and the series page were proposed with a drawing and not objected to. |
+| 2026-12-07 | On the phone, Filters is a full-height sheet with "Show N books" pinned at the bottom; Sort and view is a half-height sheet instead of a menu, the grid following the cover-size slider above it; search opens on the whole screen with the field at the bottom and searches the source, the series, the lists, or (on Journal and Settings) the source's library. | Proposed with a drawing; the user answered "Yes, as drawn". A system menu cannot hold a slider and closes on each tap. The system shows the search button on every tab, so it needs a meaning on Journal and Settings. |
 | 2026-12-07 | Rotation: every screen is portrait only except the three readers, which rotate. | The user's choice. Landscape on the iPhone 16 is 852 by 393 points, which would need a second layout for every screen; in the readers it is what makes the comics spread and wide PDF pages useful. |
 | 2026-12-06 | One Swift package (`ios/YabaiKit`), one target per Android module, a thin app target (`ios/Yabai`). Tests use Swift Testing and every Kotlin test is ported. | Mirrors the Android module ownership, so `ARCHITECTURE_RULES.md` applies unchanged and a reviewer can put Kotlin and Swift side by side. |
 | 2026-12-06 | The logic in the Android `app` module (sync services, auth helpers, coordinators, stores; about 30k lines with as many lines of tests) goes into a kit target `AppCore`, or into the per-server `Data…` target when it is server-specific. The Xcode app target only wires things. | The survey found most sync and orchestration code in `app`. In a package target it is tested on the Mac with `kit-test.sh`; in the app target it would need a simulator. Proposed by the session. |
@@ -174,7 +175,7 @@ open, what you need from me.
 | Phase | What | State |
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
-| 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Under way since 2026-12-07 (Fable, with the user): groups 1 to 4 of 15 decided (navigation frame and rotation; library home; library grid; series and book pages). Status has the order. Blocks UI slices only. |
+| 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Under way since 2026-12-07 (Fable, with the user): groups 1 to 6 of 15 decided (everything in the library; the readers, downloads, journal, lists, settings and first launch are left). Status has the order. Blocks UI slices only. |
 | 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported and its findings fixed (round 2) |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
@@ -382,3 +383,5 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Series and book pages (group 4). Book page as a full-height sheet or a pushed page: the user chose the sheet.
   A half-height first stop was not offered: the page is reached deliberately (the menu's Book page, the reading
   card's •••), so it opens whole.
+- Filters, sort and view, tags, search (groups 5 and 6) were taken together because the design system already
+  says most of it. The user accepted all of it as drawn, without changes.
