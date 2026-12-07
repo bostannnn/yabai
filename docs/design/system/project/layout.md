@@ -12,6 +12,17 @@ Every screen is built on the same frame. The numbers are dp in the app (px in th
 
 The emulator's 800 dp portrait is Medium; the tablet's 914 dp portrait and its landscape are Expanded.
 
+## The iPhone
+
+The iOS app runs only on iPhones, so it is always Compact: the 16 gutter, bottom sheets, and everything a screen's guideline says for Compact or "phones". Points are the dp of this document. Where the iPhone differs from Compact on Android, this section and `AppTabBar` say so; the Android app is unchanged.
+
+- **Navigation is the tab bar, not the drawer** (`AppTabBar`): Library, Lists, Journal, Settings in the system's floating bar, with search as the round button beside it. The sources are a menu on the Library tab's top bar. No screen shows a menu button.
+- **Search opens from the bottom.** The top of a top-level screen holds no search field and no single glass bar: its controls are the system's separate glass buttons, the source button at the start on Library and the screen's actions grouped at the end. Content top stays `content-top` 8 below them.
+- **Covers.** All books starts at Small (three columns); the shelf strip is always Small. See Library home.
+- **Bottom.** Content scrolls under the tab bar, and the last content ends `content-bottom` 24 above it. The tab bar shrinks on a scroll down.
+- **Back** is the system's swipe from the left edge on every page you opened, beside the bar's Back button. Nothing else in the app claims that edge outside the readers.
+- **Rotation.** Every screen is portrait only, except the three readers, which follow the phone into landscape (852 by 393 on the iPhone 16). A reader opened in landscape stays so; closing it returns to portrait. The comics reader's Auto spread and wide PDF pages are what landscape is for.
+
 ## The frame
 
 1. **Gutter.** Content starts `gutter` from the window edge, or from the rail's hairline when the rail shows, and ends `gutter` from the other edge. This holds for the library grid, the reading card, the shelf strip, settings, the journal, the shelf browser and first launch. A centred column with a maximum width (settings 800, journal 1140, first launch 560) keeps the gutter as its minimum. Large covers, the default size, are 176 wide at least (not 180), so the library grid keeps its columns with the 24 gutter: 4 at 800 portrait, 6 beside the rail in landscape, where the reading card sits beside the shelves.
