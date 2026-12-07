@@ -102,6 +102,7 @@ change, and the reviewer applies it.
 | 2026-12-07 | Settings › About keeps Version (no update check) and Open-source licenses; "Check for updates daily" goes. | The user's choice over licenses only. |
 | 2026-12-07 | Imported files are copied into the app and show in the Files app under yabai. | The user's choice over a bookmark to the original, as Android keeps: the book survives the original being moved or deleted. |
 | 2026-12-07 | Rotation: every screen is portrait only except the three readers, which rotate. | The user's choice. Landscape on the iPhone 16 is 852 by 393 points, which would need a second layout for every screen; in the readers it is what makes the comics spread and wide PDF pages useful. |
+| 2026-12-08 | The chain: a dispatcher session starts the next slice by itself, in two lanes (see "The chain"). "One slice per session" and "no Claude subagents" stay. | The user's choice, after seeing that the port is about 45 to 60 slices: starting each by hand is the cost that matters. Given up: nobody looks at a slice before the next builds on it; the Codex review and tests still run each time. |
 | 2026-12-06 | One Swift package (`ios/YabaiKit`), one target per Android module, a thin app target (`ios/Yabai`). Tests use Swift Testing and every Kotlin test is ported. | Mirrors the Android module ownership, so `ARCHITECTURE_RULES.md` applies unchanged and a reviewer can put Kotlin and Swift side by side. |
 | 2026-12-06 | The logic in the Android `app` module (sync services, auth helpers, coordinators, stores; about 30k lines with as many lines of tests) goes into a kit target `AppCore`, or into the per-server `Data…` target when it is server-specific. The Xcode app target only wires things. | The survey found most sync and orchestration code in `app`. In a package target it is tested on the Mac with `kit-test.sh`; in the app target it would need a simulator. Proposed by the session. |
 | 2026-12-06 | The database starts at the shape of Room schema v37 with its own version counter from 1. The 37 Android migrations are not ported. | There is no older iOS install to migrate. |
@@ -184,16 +185,51 @@ First run `git merge --ff-only ios-port` in your worktree. Then read `CLAUDE.md`
 `IOS_PORT_PLAN.md`: Status, Decisions, "How a slice runs" and the slice queue. Read `ios/AGENTS.md` only as far
 as you need to write briefs. Read nothing else up front.
 
-Take the first slice in the queue that is not done and not blocked. If it is blocked on a decision of mine, or
-it is a UI slice and the phone layout is not decided, stop and tell me what you need; do not pick other work.
+Your lane is <A or B>. Take the first slice of your lane, in the lane's order, that is not done and whose
+"Needs" are done. If it is blocked on a decision of mine, stop and tell me what you need; do not pick other
+work and do not take a line from the other lane.
 
 Run it exactly by "How a slice runs". At most one fix round.
 
 Limits: no Claude subagents. No model comparisons. No hunting for exotic-input differences. One slice, then
 stop. Touch only `ios/`, `IOS_PORT_PLAN.md` and, for fixtures, the one Kotlin test file the plan allows.
 
-Before you finish: do step 5 of "How a slice runs" in full. End with a short report: what is done, what is
-open, what you need from me.
+Before you finish: do step 5 of "How a slice runs" in full. End with a short report whose first line is one
+of `SLICE DONE <number>`, `SLICE BLOCKED <number>: <what is needed>` or `SLICE FAILED <number>: <why>`, then
+what is done, what is open, what you need from me.
+```
+
+### The chain
+
+Adopted 2026-12-08: the user does not start each slice by hand. One dispatcher session (Claude Opus, started by
+the user with the prompt below) keeps one slice session running per lane. A slice session still does exactly one
+slice in a fresh context; only the dispatcher lives long, and it reads nothing but the queue and the first line
+of each report. Two lanes at most: each worktree needs about 5.4 GB of disk, each lane spends Claude and ChatGPT
+usage at the same time, and both lanes edit `Package.swift` and this file, so step 5's merge-and-retest is
+expected, not an accident.
+
+The dispatcher prompt:
+
+```text
+You are the dispatcher for the iOS port. You write no code and run no Codex; you only start slice sessions
+and read their reports.
+
+Read `IOS_PORT_PLAN.md` on the branch `ios-port` (`git show ios-port:IOS_PORT_PLAN.md`): "How a slice runs",
+"The chain" and the slice queue. Nothing else.
+
+For each lane (A and B) that has no slice session running: find the lane's first line that is not done and
+whose "Needs" are done, and start a fresh session for it on Claude Opus, in its own worktree cut from
+`ios-port`, with the standing prompt from the plan and the lane filled in. Then end your turn; you are woken
+when a session reports.
+
+When a session reports: if its first line is `SLICE DONE`, check that `ios-port` contains its commit and that
+the queue line is marked done, then start that lane's next slice. If it is `SLICE BLOCKED` or `SLICE FAILED`,
+or the check fails, do not start anything for that lane; tell me in two lines what is needed and keep the
+other lane going. If a lane has no eligible line, say so once and leave it.
+
+Stop the whole chain and tell me if: the same slice fails twice, free disk drops under 8 GB (`df -h`), or a
+session reports that it downloaded or installed something it was not told to. Never start more than one
+session per lane, never use subagents, never push.
 ```
 
 ## Order of work
@@ -212,22 +248,25 @@ open, what you need from me.
 
 ### Slice queue
 
-One line is one session. Take the first line that is not done and not blocked. The session that finishes a line
-marks it with the date and commit; the session that takes the last open line also adds the next lines from the
+One line is one session. Two lanes run side by side (see "The chain"): a session is given its lane and takes the
+first line of that lane, in the order the lane lists, that is not done and whose "Needs" are done. Lane A (the
+servers): 2, 3, 5, 6, 7. Lane B (everything else): 8, 9, 4, 10, then the lines 8 and 10 add. New lines get a lane
+when they are added; a line that needs work from the other lane names it under "Needs". The session that
+finishes a line marks it with the date and commit; the session that takes the last open line also adds the next lines from the
 phases above, splitting anything over about 4,000 Kotlin lines into several.
 
-| # | Slice | Kotlin | Needs | State |
-|---|---|---|---|---|
-| 1 | `CoreModel` fixtures: try the fixture route (Decisions) on the ported target; fold in the two reviewer notes (a test for the `periodBounds` fallback, order tests that cannot pass by chance). | `core:model` | | Done 2026-12-07: 2,780 Kotlin cases pass in Swift; the `periodBounds` fallback stays untested |
-| 2 | `CoreNetwork` | `core:network` | | Open |
-| 3 | `DataKavita`, with its tests | `data:kavita` | 2 | Open |
-| 4 | `CoreDatabase`: schema v37 shape through GRDB, the DAOs and their queries. Check GRDB's version and licence first. | `core:database` | | Open |
-| 5 | `DataGrimmory` | `data:grimmory` | 2 | Open |
-| 6 | `DataStump` | `data:stump` | 2 | Open |
-| 7 | `DataRepository` | `data:repository` | 3, 4 | Open |
-| 8 | `AppCore`, survey only: Codex lists the logic in the Android `app` module by area with line counts and proposes the split; the session writes the resulting lines into this queue. | `app` | | Open |
-| 9 | Design tokens generated into Swift from `docs/design/system/project/tokens.json` | | | Open |
-| 10 | `YabaiUI` kit and everything with a screen. The session that takes it reads `docs/design/system/project/layout.md` ("The iPhone") and `components/AppTabBar/`, and splits this line into slices: the kit and the tab bar frame first, then screens in the order of phases 3 to 7. | | 9 | Open (the phone layout was decided 2026-12-07) |
+| # | Lane | Slice | Kotlin | Needs | State |
+|---|---|---|---|---|---|
+| 1 | A | `CoreModel` fixtures: try the fixture route (Decisions) on the ported target; fold in the two reviewer notes (a test for the `periodBounds` fallback, order tests that cannot pass by chance). | `core:model` | | Done 2026-12-07: 2,780 Kotlin cases pass in Swift; the `periodBounds` fallback stays untested |
+| 2 | A | `CoreNetwork` | `core:network` | | Open |
+| 3 | A | `DataKavita`, with its tests | `data:kavita` | 2 | Open |
+| 4 | B | `CoreDatabase`: schema v37 shape through GRDB, the DAOs and their queries. Check GRDB's version and licence first, and stop for the user's yes before adding the dependency. | `core:database` | | Open |
+| 5 | A | `DataGrimmory` | `data:grimmory` | 2 | Open |
+| 6 | A | `DataStump` | `data:stump` | 2 | Open |
+| 7 | A | `DataRepository` | `data:repository` | 3, 4 | Open |
+| 8 | B | `AppCore`, survey only: Codex lists the logic in the Android `app` module by area with line counts and proposes the split; the session writes the resulting lines into this queue. | `app` | | Open |
+| 9 | B | Design tokens generated into Swift from `docs/design/system/project/tokens.json` | | | Open |
+| 10 | B | `YabaiUI` kit and everything with a screen. The session that takes it reads `docs/design/system/project/layout.md` ("The iPhone") and `components/AppTabBar/`, and splits this line into slices: the kit and the tab bar frame first, then screens in the order of phases 3 to 7. | | 9 | Open (the phone layout was decided 2026-12-07) |
 
 Repository plumbing, to do before iOS commits reach `main`:
 
@@ -443,3 +482,16 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   the next-step box worked; from group 9 on, direct multiple-choice questions were faster where the design
   system already covered the phone. The user changed two recommendations (the Apple Music style bar instead of
   a plain tab bar; the edge swipe in readers) and accepted the rest.
+
+**2026-12-08, session 1: how many slices, and the chain**
+
+- The user asked how many slices there are and when the phone can be tested. Answer given: 10 written, all
+  foundation; about 45 to 60 for the whole port (an estimate from 110k Kotlin lines at about 4,000 per slice
+  plus the work with no Kotlin counterpart); first device test at phase 3, after about 15.
+- Offered and not yet answered: an early "on the phone" slice right after `DataKavita` (Xcode project, signing,
+  a bare screen that logs in and lists the library), and ordering the work so a Kavita-only reader lands first.
+- The user asked to stop limiting Opus. Settled: keep one slice per session and no subagents; lift "then stop"
+  by adding the dispatcher, and run two lanes.
+- A session downloading a JDK from a bare CDN address was stopped on 2026-12-07; a runtime is the user's to
+  install. The dispatcher stops the chain if a session reports an install it was not told to do.
+

@@ -67,6 +67,7 @@ the Swift; the Claude session writes the brief, builds, tests, reviews against t
     reports, runs the tests and spot-checks a few findings.
   - Parity of logic is checked with fixtures generated from the Kotlin, not by reading both sides.
   - One slice per session, started fresh from `IOS_PORT_PLAN.md`. Do not carry a long chat forward.
+    Slices are started by a dispatcher session in two lanes, not by hand (`IOS_PORT_PLAN.md`, "The chain").
   - Do not hunt for differences on exotic input; the tolerance is in `IOS_PORT_PLAN.md` (Decisions).
   - Batch findings into one fix round per slice.
 - The port lives on the branch `ios-port`, not on `main`. A session starts with `git merge --ff-only ios-port`,
