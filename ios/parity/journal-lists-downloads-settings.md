@@ -351,6 +351,7 @@ Path shorthands, all relative to the repo root:
 
 ## Theme system
 - [ ] 13 selectable themes plus 2 hidden legacy ones (Light → Paper, Dark → Graphite). Storage values must never be renamed. File: `S/ThemeMode.kt`.
+  - 2026-12-08 (slice 9): `tokens.json` holds 8 of the 11 concrete themes; Terminal 95, Crimson Court and VHS Night are missing from the system (open question in `IOS_PORT_PLAN.md`). The 8 are generated into `YabaiUI` and their 25 base colours match `UnifiedReaderTheme.kt`.
   - System Dynamic (Android dynamic colour; falls back to Paper/Graphite by device mode);
   - Paper, Graphite, High Contrast, OLED Reader, Sepia Reading, Terminal 95, Crimson Court, Panel Pop, Blueprint, VHS Night, Detective File.
 - [ ] Each theme is a Material 3 colour scheme mapped to semantic colours: reader = primary, sync = secondary, source = tertiary, plus surfaces and reader chrome/scrim/canvas; `surfaceCard` is computed at 1.2:1 contrast. Files: `A/ui/theme/UnifiedReaderTheme.kt`, `T/UnifiedReaderThemeTokens.kt`, `T/CardStepColor.kt`.

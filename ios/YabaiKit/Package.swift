@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "CoreModel", targets: ["CoreModel"]),
         .library(name: "CoreNetwork", targets: ["CoreNetwork"]),
         .library(name: "DataKavita", targets: ["DataKavita"]),
+        .library(name: "YabaiUI", targets: ["YabaiUI"]),
     ],
     targets: [
         .target(name: "CoreModel"),
@@ -22,6 +23,8 @@ let package = Package(
             name: "DataKavitaTests", dependencies: ["DataKavita"],
             resources: [.copy("Fixtures")]
         ),
+        .target(name: "YabaiUI"),
+        .testTarget(name: "YabaiUITests", dependencies: ["YabaiUI"]),
         .testTarget(
             name: "CoreNetworkTests", dependencies: ["CoreNetwork"],
             resources: [.copy("Fixtures")]

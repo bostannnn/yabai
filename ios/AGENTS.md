@@ -147,6 +147,8 @@ you can show.
 
 - Build screens from `YabaiUI` only; a missing piece goes into `YabaiUI` and the design system, not a feature.
 - Spacing, radii, colours and type come from the generated tokens. No literal numbers for these in a feature.
+- The tokens are `YabaiKit/Sources/YabaiUI/Generated/DesignTokens.swift`, written by `scripts/gen-tokens.py` from
+  `../docs/design/system/project/tokens.json`. Never edit the generated file; a missing value goes into the system first.
 - No screen-name titles: follow `../docs/design/system/project/titles.md`.
 - The phone layout is the Compact class in `../docs/design/system/project/layout.md`.
 
