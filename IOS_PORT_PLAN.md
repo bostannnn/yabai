@@ -20,6 +20,27 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-08, slice 8 (lane B, branch `claude/ios-slice-lane-b-091d77`): `AppCore` survey, done; its split waits for a decision**
+
+- The survey is `ios/reviews/app-core-survey.md` (Codex): every one of the 198 main files (29,974 lines) and 93
+  test files has a row with its `wc -l` count and a destination; areas; 26 proposed slices (its §11 to §36, with
+  exact file sets and sizes); ownership questions; totals that add up. By destination, main lines: `AppCore`
+  10,494; the three server targets 5,245 (Kavita 2,385, Grimmory 1,723, Stump 1,137); `DataRepository` 1,884;
+  feature targets 7,298 (most in `FeatureReaderComics` 3,430 and `FeatureLists` 2,138); `YabaiUI` 804; the app
+  target 3,836; not ported 413.
+- The independent review is `ios/reviews/app-core-survey-review.md` (second Codex session). Coverage, line counts,
+  slice sizes, totals and a sample of test classifications pass. But the proposed slices, taken as whole Kotlin
+  files, form **one dependency cycle (slices 11 to 34 and 36)**: shared session and cipher code sits in the
+  Grimmory credential store, server coordinators call app-state and progress-notice helpers, local import and
+  the archive engines use each other, library state uses a top-bar type from a screen file, and so on (review
+  finding 1 lists each edge with file and line). It also moves two library hosts (181 lines) from the app target
+  to `FeatureLibrary` and adds missing needs (queue 7 for progress contracts, `YabaiUI` for `appCount`).
+- So the 26 lines were **not** written into the queue: none could run. One line was added instead (11): the
+  decision on contract owners, made with the user. Lane B goes on with 9, 4, 10 meanwhile; they do not depend on it.
+- Claude checked three review claims against the Kotlin (the cipher in `EncryptedSourceSessionStore`, the top-bar
+  state from `LibraryTopBar.kt`, `appCount` in `KavitaSyncSteps`): all true. No Swift was written, so no tests ran.
+- Next in lane B: slice 9 (design tokens).
+
 **2026-12-07, phone layout session (branch `claude/ios-phone-layout-0ed146`, Fable, with the user)**
 
 - Phase 1 is done: every screen has a phone layout decided by the user and written into `docs/design/system/`.
@@ -238,7 +259,7 @@ session per lane, never use subagents, never push.
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
 | 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Done 2026-12-07 (Fable, with the user). `docs/design/system/project/layout.md`, "The iPhone", is the entry point. |
-| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07) |
+| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `app` surveyed (2026-12-08); its split waits for queue line 11 |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
 | 5 | Library depth: home shelves, filters, sort, search, series and book pages, covers, paging. | |
@@ -264,9 +285,10 @@ phases above, splitting anything over about 4,000 Kotlin lines into several.
 | 5 | A | `DataGrimmory` | `data:grimmory` | 2 | Open |
 | 6 | A | `DataStump` | `data:stump` | 2 | Open |
 | 7 | A | `DataRepository` | `data:repository` | 3, 4 | Open |
-| 8 | B | `AppCore`, survey only: Codex lists the logic in the Android `app` module by area with line counts and proposes the split; the session writes the resulting lines into this queue. | `app` | | Open |
+| 8 | B | `AppCore`, survey only: Codex lists the logic in the Android `app` module by area with line counts and proposes the split; the session writes the resulting lines into this queue. | `app` | | Done 2026-12-08: `ios/reviews/app-core-survey.md` and `-review.md`; the split is a dependency cycle, so line 11 replaces the 26 proposed lines |
 | 9 | B | Design tokens generated into Swift from `docs/design/system/project/tokens.json` | | | Open |
 | 10 | B | `YabaiUI` kit and everything with a screen. The session that takes it reads `docs/design/system/project/layout.md` ("The iPhone") and `components/AppTabBar/`, and splits this line into slices: the kit and the tab bar frame first, then screens in the order of phases 3 to 7. | | 9 | Open (the phone layout was decided 2026-12-07) |
+| 11 | B | `app` split decision, **not a slice session**: a Fable session with the user. Starting from the survey's gates G1 and G2 and review findings 1 to 4, decide the owner of each shared contract (stored sessions and the credential cipher, startup tasks, archive inputs, description and page sources, sync results and app-state types, local availability, the library top-bar state), where `core:common` (dispatchers, application scope) goes, and that the non-UI parts of the feature modules (`feature:reader-core`, `-comics`, `downloads`, `journal`, `lists`, `settings`, `library`, ...) get their own queue lines. Then rewrite the survey's 26 slices as contracts first, wiring last, with no cycle, and write them here. | `app` | the user | Open: waits for the user |
 
 Repository plumbing, to do before iOS commits reach `main`:
 
@@ -327,6 +349,11 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **Who owns the shared contracts of the `app` module** (found 2026-12-08, slice 8). Ported file by file, the
+  `app` code cannot be split into slices without a cycle; the contracts need owners first. Queue line 11 holds the
+  list; it is an architecture decision, so it is for the user in a Fable session. Two smaller questions ride with
+  it: `core:common` has no Swift target in `ios/AGENTS.md`, and the local-files source has no target of its own
+  (the survey sends it to `DataRepository`).
 - **Android Studio and the Android SDK are not on this Mac** (found 2026-12-07), so `CLAUDE.md` ("Build and test")
   is out of date here. The fixture route does not need them (Decisions); Android builds and the emulator do.
 - **Bundle identifier and display name.** A free account needs an identifier nobody else uses.
@@ -495,3 +522,19 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - A session downloading a JDK from a bare CDN address was stopped on 2026-12-07; a runtime is the user's to
   install. The dispatcher stops the chain if a session reports an install it was not told to do.
 
+
+**2026-12-08, slice 8: `AppCore` survey (Opus orchestrator, lane B)**
+
+- Codex runs, both `gpt-6-astra` at high effort from `ios/`: the survey, 7 minutes, 125k tokens; the review
+  (fresh session), about 25 minutes, 162k tokens. The survey's own report is at its end; the review's handoff is
+  its last section. No fix round: what the review found is not a mistake in the survey to correct but a choice
+  of owners, which the survey had already flagged as gates G1 and G2.
+- The survey went beyond its brief usefully: it found `core:common` with no Swift target, an `AppStartupInitializer`
+  that is mostly old Android migrations but also restarts the download queue (keep that part), five coordinators
+  over the 250-line limit in `ARCHITECTURE_RULES.md`, and reader-access policy inside `AppModule.kt` providers.
+  These are listed in its "Findings and unresolved ownership" and should not be copied into Swift as they are.
+- Why the 26 proposed lines were left out of the queue: every one of them was blocked, the review showed they
+  form one cycle, and a dispatcher reading them would only stop. They stay in the survey (§11 to §36) and the
+  review ("Corrected queue lines") as the starting point for line 11.
+- Lanes: the survey put all its lines in lane B; the server adapters (its §20 to §22, the `App…Coordinator`
+  files and their helpers) are a natural fit for lane A once line 11 has rewritten them. Left to line 11.
