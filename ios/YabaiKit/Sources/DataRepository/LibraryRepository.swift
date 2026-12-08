@@ -35,7 +35,9 @@ public final class SampleCatalogRepository: LibraryRepository, ReadableItemRepos
 // StateFlow is hot, conflated, equality-deduplicated and never completes. Each subscriber first
 // receives the current value; registration and publication share a lock so changes cannot be lost.
 // SampleCatalogRepository has no mutation API in Kotlin either.
-final class RepositoryStateFlow<Value: Equatable & Sendable>: Sendable {
+public final class RepositoryStateFlow<Value: Equatable & Sendable>: AsyncSequence, Sendable {
+  public typealias Element = Value
+  public typealias AsyncIterator = ModelFlow<Value>.AsyncIterator
   private struct State {
     var value: Value
     var nextID = 0
@@ -43,14 +45,17 @@ final class RepositoryStateFlow<Value: Equatable & Sendable>: Sendable {
   }
   private let state: Mutex<State>
   init(_ value: Value) { state = Mutex(State(value: value)) }
-  var value: Value { state.withLock { $0.value } }
-  func set(_ value: Value) {
-    state.withLock {
-      guard $0.value != value else { return }
-      $0.value = value
-      for continuation in $0.subscribers.values { continuation.yield(value) }
+  public var value: Value { state.withLock { $0.value } }
+  func set(_ value: Value) { update { $0 = value } }
+  func update(_ transform: (inout Value) -> Void) {
+    state.withLock { state in
+      let old = state.value
+      transform(&state.value)
+      guard old != state.value else { return }
+      for continuation in state.subscribers.values { continuation.yield(state.value) }
     }
   }
+  public func makeAsyncIterator() -> AsyncIterator { flow.makeAsyncIterator() }
   var flow: ModelFlow<Value> {
     ModelFlow { [self] in
       AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
