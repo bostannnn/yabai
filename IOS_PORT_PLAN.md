@@ -20,6 +20,22 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-08, line 11 (branch `claude/ios-app-split-c5a3a8`, with the user): the `app` split is decided; queue lines 12 to 46 are written**
+
+- Five decisions, all the user's (Decisions, 2026-12-08): the server code of `app` goes to three new targets
+  `AppKavita`, `AppGrimmory`, `AppStump` **above** a source-neutral `AppCore`; the shared server-access code goes
+  to `DataRepository`; `core:common` becomes a small `CoreCommon`; local files get `DataLocal`; the lanes are
+  balanced. The other contract owners follow one rule and are in the table under "The `app` split".
+- The survey's 26 slices are replaced by queue lines 12 to 46 (35 lines: 11 for the non-UI parts of the feature
+  modules, 21 for the `app` code, 3 for the theme and the app target). Every line needs only lower-numbered lines, so
+  the queue has no cycle. "The `app` split" maps each survey section to its line.
+- Nothing was built or run: no Swift, no Codex. The owners were checked against the Kotlin imports, not by a
+  compiler, so a slice may still find an edge nobody listed; the rule for that case is in "The `app` split".
+- Corrected on the way: line 7 (`DataRepository`) needed 3 and 4; `data:repository` depends on `data:stump`, not
+  `data:kavita`, so it now needs 4 and 6.
+- New open question: the zip and RAR libraries (line 25) need the user's yes, as GRDB did.
+- Next: the dispatcher goes on. Lane A: 5, 6, 7, then 22. Lane B: 4, 10, then 12.
+
 **2026-12-08, slice 3 (lane A, branch `claude/ios-slice-lane-a-a68f4a`, Opus): `DataKavita`, done**
 
 - `ios/YabaiKit/Sources/DataKavita/` ports all ten Kotlin files of `data:kavita` (one Swift file each) plus
@@ -222,7 +238,7 @@ change, and the reviewer applies it.
 | 2026-12-08 | The chain: a dispatcher session starts the next slice by itself, in two lanes (see "The chain"). "One slice per session" and "no Claude subagents" stay. | The user's choice, after seeing that the port is about 45 to 60 slices: starting each by hand is the cost that matters. Given up: nobody looks at a slice before the next builds on it; the Codex review and tests still run each time. |
 | 2026-12-08 | Design tokens reach Swift only through `ios/scripts/gen-tokens.py`; `DesignTokens.swift` is never edited by hand. After any change to `tokens.json`, run `python3 -I ios/scripts/gen-tokens.py` and commit both. The Swift values follow the system's exact numbers (alpha 0.35, not Kotlin's 89/255). | The system is binding (`CLAUDE.md`, "UI work"); the iOS test fails on a stale file, so the two cannot drift silently. Decided by the slice session (Opus). |
 | 2026-12-06 | One Swift package (`ios/YabaiKit`), one target per Android module, a thin app target (`ios/Yabai`). Tests use Swift Testing and every Kotlin test is ported. | Mirrors the Android module ownership, so `ARCHITECTURE_RULES.md` applies unchanged and a reviewer can put Kotlin and Swift side by side. |
-| 2026-12-06 | The logic in the Android `app` module (sync services, auth helpers, coordinators, stores; about 30k lines with as many lines of tests) goes into a kit target `AppCore`, or into the per-server `Data…` target when it is server-specific. The Xcode app target only wires things. | The survey found most sync and orchestration code in `app`. In a package target it is tested on the Mac with `kit-test.sh`; in the app target it would need a simulator. Proposed by the session. |
+| 2026-12-06 | The logic in the Android `app` module (sync services, auth helpers, coordinators, stores; about 30k lines with as many lines of tests) goes into a kit target `AppCore`, or into the per-server `Data…` target when it is server-specific. The Xcode app target only wires things. **Changed 2026-12-08:** server-specific code goes to `AppKavita`, `AppGrimmory`, `AppStump`, not to the `Data…` targets (see that row). | The survey found most sync and orchestration code in `app`. In a package target it is tested on the Mac with `kit-test.sh`; in the app target it would need a simulator. Proposed by the session. |
 | 2026-12-06 | The database starts at the shape of Room schema v37 with its own version counter from 1. The 37 Android migrations are not ported. | There is no older iOS install to migrate. |
 | 2026-12-06 | Docs: this file, `ios/AGENTS.md` (rules Codex reads), `ios/parity/` (the checklist), `ios/reviews/` (open findings per target), and the iOS section of `CLAUDE.md`. Every session records decisions and discussions here. | The user's rule, so new agents do not forget or reopen anything. |
 
@@ -230,6 +246,13 @@ change, and the reviewer applies it.
 | 2026-12-08 | Ktor's per-request `requestTimeoutMillis` is an overall deadline and `URLRequest.timeoutInterval` only an idle interval, so a Swift port maps the first to a task-group deadline that throws `URLError(.timedOut)` (retryable, as `HttpRequestTimeoutException` is) and the second to `timeoutInterval`. The helper is `KavitaRequestDeadline` in `DataKavita`; only `data:kavita` sets `requestTimeoutMillis` today, so it stays there until a second module needs it, then moves to `CoreNetwork`. | Found by the slice 3 review: a body that keeps trickling ran 34 s past a 30 s limit. Decided by the slice session (Opus). |
 | 2026-12-08 | GRDB v7.12.1 (MIT) is the SQLite layer for `CoreDatabase`, pinned `exact:` in `Package.swift`, with `Package.resolved` committed. The first third-party dependency of `YabaiKit`. | The user's yes, after the slice 4 session checked the version, licence and that it has no dependencies of its own. Rejected: the system `SQLite3` C API by hand (more code to write and review for the DAOs). The pinned revision `ba709ef3` was checked against the tag on GitHub. |
 | 2026-12-08 | `LenientJson`: Swift's `JSONDecoder` rejects a quoted number (`"7"`) for an `Int` and accepts `7.0`, where kotlinx.serialization does the opposite. Accepted deviation, pinned by a test. | Kavita (.NET), Stump (Rust) and Grimmory (Java) emit plain JSON numbers. A data slice that meets a quoted number on real data adds a decoding helper then. Decided by the slice session (Opus). |
+| 2026-12-08 | The server code of the Android `app` module (sync services, auth helpers, page sources, coordinators; 5,245 lines) goes to three new targets, `AppKavita`, `AppGrimmory`, `AppStump`, which sit **above** `AppCore`. `AppCore` holds source-neutral protocols and cannot name a server; the app target builds the concrete classes. `DataKavita`, `DataGrimmory`, `DataStump` stay plain API clients, as their Android modules are. | The user's choice. Putting it into the `Data…` targets makes a cycle (`DataStump` → `FeatureDownloads` → `DataRepository` → `DataStump`; `data:repository` depends on `data:stump` on Android too). Above `AppCore`, the rule against Kavita/Stump/Grimmory branches in app code is enforced by the compiler. Rejected: the same targets below `AppCore` (needs one more shared target and lets the branches back in), and per-server files inside `AppCore` (about 15,700 lines in one target, the boundary only a convention). |
+| 2026-12-08 | The shared server-access code (stored sessions and their store, address failover, token renewal, URL validation, the connectivity policy and monitor; survey §11 and §12) goes to `DataRepository`. The session store is the Keychain; `GrimmoryCredentialCipher` and the encrypted-preferences stores are not ported as such. | The user's choice. The page engines, covers and downloads use the session contracts, so the owner must sit below the features; `data:repository` already shares the app's package and holds the progress-sync contracts the connectivity policy uses. On iOS the Keychain does what the cipher plus SharedPreferences do, which removes the Grimmory-owns-the-cipher cycle. Rejected: a new `CoreSources` target (a type would have to move down with it) and `CoreNetwork` (a Keychain store is not HTTP). |
+| 2026-12-08 | `core:common` becomes the target `CoreCommon`: a `TaskScope` (the application scope a class takes from its caller) and the `AppStartupTasks` protocol. `AppDispatchers` is not ported. | The user's choice. Keeps one target per Android module. Swift concurrency has no dispatchers to pick; the startup protocol needs a home below the reader and local stores that await it. Rejected: folding into `CoreModel`, and dropping the scope and the startup wait. |
+| 2026-12-08 | Local files get their own target, `DataLocal`: import, the local document store, the local cover cache, imported-item deletion (survey §15). The archive record type and the image-name helpers move down into `FeatureReaderComics`. | The user's choice. `DataRepository` cannot hold it: the code uses the archive engine in `FeatureReaderComics`, and a data target below the features cannot use a feature (`LibraryItemActions.kt` also uses `FeatureDownloads`, which depends on `DataRepository`). Moving the record type down removes the engine-and-import cycle. Rejected: inside `AppCore` (local-source code in the coordination target) and inside `FeatureReaderComics` (import also covers EPUB and PDF and writes the database). |
+| 2026-12-08 | Contract owners: a protocol lives in the lowest target that owns the idea, the per-server class lives in its server target, and the app target wires them. The owners are listed under "The `app` split". | The user accepted the list as a whole. Each entry removes one back-edge from review finding 1. |
+| 2026-12-08 | A file from `app` goes into a feature target only if that adds no dependency on a sibling feature that the Android module does not have. Otherwise it is a cross-feature adapter and goes to `AppCore`. So reader persistence (survey §13), the journal reader hooks (§30), the cover adapters and backfill (§18) and the downloaded and composite comic page sources (part of §17) go to `AppCore`, not to the feature the survey named. | Decided by the session while writing the queue, as an application of the user's rule; the user can reopen it. The Android module graph has no cycle, so a Swift graph that adds no feature-to-feature edge cannot gain one. The survey's destinations would have made `FeatureReaderCore` depend on `FeatureReaderComics` (the reverse of Android) and `FeatureLibraryCovers` on the comics codecs and downloads. |
+| 2026-12-08 | The non-UI part of each feature module gets its own queue line (12 to 21, 24); the screens stay with line 10. Lanes are balanced: lane A takes the servers, the data targets and the pieces the servers stand on; lane B takes reader and library logic, journal, lists, the rest of `AppCore` and the UI. | The user's choice. With a strict split lane A would wait while lane B did ten lines. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), a zip library and a RAR library (comics), URLSession
@@ -361,7 +384,7 @@ session per lane, never use subagents, never push.
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
 | 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Done 2026-12-07 (Fable, with the user). `docs/design/system/project/layout.md`, "The iPhone", is the entry point. |
-| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed (2026-12-08); its split waits for queue line 11. Design tokens generated into `YabaiUI` (2026-12-08). `CoreDatabase` ported on GRDB (2026-12-08) |
+| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed and its split decided (2026-12-08): queue lines 12 to 46. Design tokens generated into `YabaiUI` (2026-12-08). `CoreDatabase` ported on GRDB (2026-12-08) |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
 | 5 | Library depth: home shelves, filters, sort, search, series and book pages, covers, paging. | |
@@ -372,11 +395,20 @@ session per lane, never use subagents, never push.
 ### Slice queue
 
 One line is one session. Two lanes run side by side (see "The chain"): a session is given its lane and takes the
-first line of that lane, in the order the lane lists, that is not done and whose "Needs" are done. Lane A (the
-servers): 2, 3, 5, 6, 7. Lane B (everything else): 8, 9, 4, 10, then the lines 8 and 10 add. New lines get a lane
-when they are added; a line that needs work from the other lane names it under "Needs". The session that
-finishes a line marks it with the date and commit; the session that takes the last open line also adds the next lines from the
-phases above, splitting anything over about 4,000 Kotlin lines into several.
+first line of that lane, in the order the lane lists, that is not done and whose "Needs" are done. A line whose
+"Needs" are open is skipped, not waited for. Lane A (the servers, the data targets and what the servers stand
+on): 5, 6, 7, 22, 23, 18, 19, 28, 24, 26, 27, 39, 40, 41, 42, 43. Lane B (reader and library logic, journal,
+lists, the rest of `AppCore`, the UI): 4, 10, 12, 13, 14, 15, 16, 17, 20, 21, 25, 29, 30, 31, 32, 33, 34, 35, 36,
+37, 38, 44, 45, 46. The session that splits line 10 gives its new lines numbers from 47 and says where they go in
+lane B's order (a screen after the logic line of its feature). New lines get a lane when they are added; a line
+that needs work from the other lane names it under "Needs". The session that finishes a line marks it with the
+date and commit; the session that takes the last open line also adds the next lines from the phases above,
+splitting anything over about 4,000 Kotlin lines into several.
+
+Lines 12 to 46 come from the `app` split (line 11); read "The `app` split" below before taking one. In those
+lines "§N" is a section of `ios/reviews/app-core-survey.md`, which has the exact file list; "logic" of a feature
+module means its Kotlin files with no `@Composable` plus the state holders the screens need, with their tests.
+Sizes are Kotlin main lines.
 
 | # | Lane | Slice | Kotlin | Needs | State |
 |---|---|---|---|---|---|
@@ -386,11 +418,141 @@ phases above, splitting anything over about 4,000 Kotlin lines into several.
 | 4 | B | `CoreDatabase`: schema v37 shape through GRDB, the DAOs and their queries. Check GRDB's version and licence first, and stop for the user's yes before adding the dependency. | `core:database` | | Done 2026-12-08: GRDB 7.12.1; 121 queries identical, 48 Kotlin tests plus a schema parity test; review found nothing |
 | 5 | A | `DataGrimmory` | `data:grimmory` | 2 | Open |
 | 6 | A | `DataStump` | `data:stump` | 2 | Open |
-| 7 | A | `DataRepository` | `data:repository` | 3, 4 | Open |
+| 7 | A | `DataRepository` | `data:repository` | 4, 6 | Open (needs corrected 2026-12-08: the module depends on `data:stump`, not `data:kavita`) |
 | 8 | B | `AppCore`, survey only: Codex lists the logic in the Android `app` module by area with line counts and proposes the split; the session writes the resulting lines into this queue. | `app` | | Done 2026-12-08: `ios/reviews/app-core-survey.md` and `-review.md`; the split is a dependency cycle, so line 11 replaces the 26 proposed lines |
 | 9 | B | Design tokens generated into Swift from `docs/design/system/project/tokens.json` | | | Done 2026-12-08: `ios/scripts/gen-tokens.py` into `YabaiUI`; every value checked against the JSON; review found nothing |
 | 10 | B | `YabaiUI` kit and everything with a screen. The session that takes it reads `docs/design/system/project/layout.md` ("The iPhone") and `components/AppTabBar/`, and splits this line into slices: the kit and the tab bar frame first, then screens in the order of phases 3 to 7. | | 9 | Open (the phone layout was decided 2026-12-07) |
-| 11 | B | `app` split decision, **not a slice session**: a Fable session with the user. Starting from the survey's gates G1 and G2 and review findings 1 to 4, decide the owner of each shared contract (stored sessions and the credential cipher, startup tasks, archive inputs, description and page sources, sync results and app-state types, local availability, the library top-bar state), where `core:common` (dispatchers, application scope) goes, and that the non-UI parts of the feature modules (`feature:reader-core`, `-comics`, `downloads`, `journal`, `lists`, `settings`, `library`, ...) get their own queue lines. Then rewrite the survey's 26 slices as contracts first, wiring last, with no cycle, and write them here. | `app` | the user | Open: waits for the user |
+| 11 | B | `app` split decision, **not a slice session**: the owners of the shared contracts, `core:common`, local files, the feature logic lines and the lanes, decided with the user; the survey's 26 slices rewritten as lines 12 to 46. | `app` | the user | Done 2026-12-08: five decisions (Decisions), the owners and the mapping under "The `app` split" |
+| 12 | B | `FeatureReaderPreferences` (all of it), `FeatureNavigation` logic, and the new `CoreCommon` (`TaskScope`, `AppStartupTasks`; no dispatchers) | `feature:reader-preferences` 694, `feature:navigation` about 350, `core:common` 22 | | Open |
+| 13 | B | `FeatureReaderCore` logic | `feature:reader-core`, about 1,800 | 12 | Open |
+| 14 | B | `FeatureReaderComics` logic | `feature:reader-comics`, about 3,400 | 13 | Open |
+| 15 | B | `FeatureLibrary` logic, part 1: the session lists the module's non-UI files (about 4,950 lines), takes the half the other half builds on (models, filters, sort, search, tags), and writes the exact rest into line 16 | `feature:library` | 4, 12 | Open |
+| 16 | B | `FeatureLibrary` logic, part 2: the rest of the module's logic, plus from `app`: `BookDescriptionRepository.kt` with `RemoteBookDescriptionSource` (source-neutral constructor only), `LibraryRefreshTopBarState` (`LibraryTopBar.kt:178`), and the rules inside `LibraryBookPageHost.kt` and `LibrarySearchPanelHost.kt` as functions over library types | `feature:library`; `app` about 280 | 15 | Open |
+| 17 | B | `FeatureLibraryCovers` (all of it) and `FeatureLibraryShelves` logic | `feature:library-covers` 814, `feature:library-shelves` about 500 | 12, 16 | Open |
+| 18 | A | `FeatureTranslation` logic: Apple's Translation framework and DeepL, the DeepL key in the Keychain | `feature:translation`, about 1,160 | 2 | Open |
+| 19 | A | `FeatureSettings` logic (no `feature:updates`) | `feature:settings`, about 760 | 12, 18 | Open |
+| 20 | B | `FeatureJournal` logic | `feature:journal`, about 2,050 | 4, 16 | Open |
+| 21 | B | `FeatureLists` logic | `feature:lists`, about 2,400 | 4, 16 | Open |
+| 22 | A | `DataRepository`, shared server access: sessions and the Keychain session store, address failover, token renewal, URL validation, the connectivity policy and monitor, and the shared cache-name helpers | `app` §11 (659) and §12 (262); `GrimmoryCacheHelpers.kt:9-65` | 2, 7 | Open |
+| 23 | A | `DataRepository`, catalog repositories | `app`: `RemoteCatalogRepositories.kt` (585; its test has 835) | 4, 7 | Open |
+| 24 | A | `FeatureDownloads` logic, with the download store and queue bridge and `RemoteItemLocalAvailability` (its Grimmory read cache behind a protocol declared here) | `feature:downloads` about 1,230; `app` §19 (233), `RemoteItemLocalAvailability.kt` (26) | 4, 7, 16, 22 | Open |
+| 25 | B | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14 | Open |
+| 26 | A | `FeatureReaderComics`, the remote page-source base | `app`: `RemoteComicPageSource.kt` (956) | 14, 22 | Open |
+| 27 | A | `DataLocal` (new target): import, the local document store, the local cover cache, imported-item deletion. `LibraryItemActions.kt` (it uses downloads and the library state assembler) is left for line 33 | `app` §15 (1,201) less `LibraryItemActions.kt` (68) | 4, 12, 25 | Open |
+| 28 | A | `AppCore`, source contracts: sync requests, preparations and results, the connect and refresh helpers, the shared session-to-connection helper and error text, the progress-push warning text, the sync-time store | `app`: `SourceSyncResults.kt`, `RemoteCoordinatorSupport.kt`, `AppViewModelSupport.kt:14-39,90-100`, `progressPushWarningMessage` (`AppProgressSyncNoticeController.kt:75`), `SourceSyncTimes.kt`; about 500 | 19, 22 | Open |
+| 29 | B | `AppCore`, reader persistence, progress-push planning and the journal reader hooks (the two unused constructor parameters of `RemoteAwareJournalReadingSessionRecorder` are dropped) | `app` §13 (707) and §30 (164) | 4, 7, 14, 20, 22 | Open |
+| 30 | B | `AppCore`, app state: `AppUiState` and its helpers, the notice and pending-summary types split from their controllers, the toasts (the kit's toast value types go into `YabaiUI`) | `app`: `AppUiState.kt`, `AppToasts.kt`, the types at `AppProgressSyncNoticeController.kt:7` and `AppPendingRemoteSync.kt:64`; about 450 | 9, 13, 16, 17, 19, 20, 28 | Open |
+| 31 | B | `AppCore`, covers: the cover contracts and shared server-cover cache, the backfill from downloaded files (per-server cover information behind a protocol, not three credential stores), preload coordination | `app` §18 (512) and §26 (1,006) | 17, 22, 24, 25, 30 | Open |
+| 32 | B | `AppCore`, navigation, preferences and tag sorting | `app` §25 (754) and §33 (114) | 7, 14, 19, 29, 30 | Open |
+| 33 | B | `AppCore`, library state and paging, with the library item actions (`DeleteRemoteLocalFileUseCase`) | `app` §24 (2,657), `LibraryItemActions.kt` (68) | 23, 24, 27, 29, 30, 31, 32 | Open |
+| 34 | B | `AppCore`, pending progress and journal uploads | `app` §27 (1,019) less what lines 28 and 30 took | 20, 22, 23, 24, 29, 30, 33 | Open |
+| 35 | B | `AppCore`, source lifecycle and startup: the controller protocol and the shared sequencing. The three `App…RemoteSourceController` files and the three health checks in `RemoteSourceConnectivityStartupCoordinator.kt` are left for lines 40 to 42. Of `AppStartupInitializer` only the download recovery is ported | `app` §28 (1,101) less 200 | 22, 23, 24, 27, 30, 31, 33, 34 | Open |
+| 36 | B | `AppCore`, comic source composition and reader and download actions: the downloaded page source, the composite source over a list of page sources, reader open, close and completion, download actions, and the local, downloaded, remote-cache access choice now inside `AppModule.kt:820-882` | `app` §29 (962) less `RemoteItemLocalAvailability.kt`; `DownloadedRemoteComicPageSource.kt` (318), `ComicPageSourceCacheController.kt` (210) | 24, 25, 26, 27, 29, 30, 32, 33, 34, 35 | Open |
+| 37 | B | `AppCore`, lists integration: the list state, server mirroring, CBL import and keep-downloaded behind protocols, not `AppViewModel`. Pure list rules that need nothing beyond `FeatureLists`' own dependencies go into `FeatureLists`. The Compose routes and hosts are left for line 46 | `app` §31 (2,138), non-UI part | 20, 21, 30, 32, 33, 36 | Open |
+| 38 | B | `AppCore`, the state owner: the `AppViewModel` counterpart, split so no type passes 250 lines of coordination, with the tests that need no real server code | `app` §32 (1,271) less `AppToasts.kt` | 30, 31, 32, 33, 34, 35, 36, 37 | Open |
+| 39 | A | `AppKavita` (new target), part 1: session, auth and catalog sync. Adds `appCount` to `YabaiUI` if it is not there | `app`: `KavitaSessionContracts`, `SharedPreferencesKavitaCredentialStore`, `KavitaSessionSaving`, `KavitaAuthHelpers`, `KavitaCatalogFetch`, `KavitaCatalogSyncService`, `KavitaSeriesMetadataFetch`, `KavitaSyncSteps`; 1,230 | 3, 4, 7, 9, 13, 20, 22, 23, 28, 29 | Open |
+| 40 | A | `AppKavita`, part 2: progress, content, pages, covers, descriptions, the list and journal adapters, the coordinator, the source controller and the health check. Creates `FeatureReaderEPUB` with `epubReadingOrderIndexOf` only (no Readium) | `app`: the other 11 files of §20, `AppKavitaRemoteSourceController.kt`, `AppViewModelSupport.kt:57-72`; 1,233 | 16, 21, 24, 26, 31, 35, 39 | Open |
+| 41 | A | `AppGrimmory` (new target): §22 without the cipher and the shared cache helpers, plus the source controller and the health check | `app` §22 (1,723), `AppGrimmoryRemoteSourceController.kt`, `AppViewModelSupport.kt:41-55`; about 1,700 | 4, 5, 7, 9, 13, 16, 20, 21, 22, 23, 24, 28, 29, 31, 35 | Open |
+| 42 | A | `AppStump` (new target): §21, plus the source controller and the health check | `app` §21 (1,137), `AppStumpRemoteSourceController.kt`, `AppViewModelSupport.kt:74-88`; about 1,220 | 4, 6, 7, 13, 22, 23, 24, 26, 28, 29, 31, 35 | Open |
+| 43 | A | App integration tests: a test target over `AppCore` and the three server targets, for the tests built on `AppViewModelTestSupport` and any test lines 29 to 38 set aside because it builds real server code. Tests only; split in two if it passes about 4,000 test lines | `app` tests of §32 (6,750 with the 1,746 of shared support) | 38, 40, 41, 42 | Open |
+| 44 | B | `YabaiUI`, the theme from the app's `ui/theme` (the generated tokens stay the authority; System maps to Paper and Graphite) | `app` §35 (804) | 9, 19 | Open |
+| 45 | B | Yabai app, dependency assembly: builds every kit object, no root screen. Construction only, no policy | `app` §34 (1,126) less `MainActivity.kt` | 10, 38, 40, 41, 42 | Open; also waits for the reader, translation and screen lines that line 10 adds (the session that splits line 10 adds their numbers here) |
+| 46 | B | Yabai app, screen hosts, navigation frame and the root hookup, on the phone layout. The sync-settings projection in `UnifiedReaderScaffold.kt:861-920` goes to `FeatureSettings` | `app` §36 (2,529 without the two library hosts), `MainActivity.kt`, the Compose part of §31 | 10, 44, 45 | Open; also waits for the screen lines that line 10 adds |
+
+### The `app` split (line 11, decided 2026-12-08)
+
+The Android `app` module (198 files, 29,974 lines) is surveyed in `ios/reviews/app-core-survey.md` and reviewed in
+`ios/reviews/app-core-survey-review.md`. Their file lists, line counts and test classifications stand. Their
+slices (§11 to §36), "Needs" and "Corrected queue lines" do **not**: ported as whole files they are one cycle.
+Lines 12 to 46 replace them. A session that takes one of those lines reads this section first.
+
+**The targets, lowest first.** A target may depend only on targets above it in this list.
+
+1. `CoreModel`, `CoreCommon` (new), `CoreNetwork`, `YabaiUI`
+2. `CoreDatabase`
+3. `DataKavita`, `DataGrimmory`, `DataStump`: the API clients, nothing from `app`
+4. `DataRepository`: `data:repository`, the shared server access, the catalog repositories
+5. The feature targets, with exactly the feature-to-feature dependencies their Android modules have (read
+   "is used by": `ReaderPreferences` → `ReaderCore` → `ReaderComics`, `ReaderEPUB`, `ReaderPDF`;
+   `ReaderPreferences` → `Library` → `LibraryShelves`, `Downloads`, `Journal`, `Lists`; `ReaderPreferences`,
+   `Navigation`, `Translation` → `Settings`; `LibraryCovers` uses no other feature). One addition, on a data
+   target: `FeatureReaderComics` may use `DataRepository`, for the session protocol.
+6. `DataLocal` (new): local files, over `FeatureReaderComics`
+7. `AppCore`: source-neutral coordination and every adapter that joins two features
+8. `AppKavita`, `AppGrimmory`, `AppStump` (new): one server each, over `AppCore`
+9. The app target `ios/Yabai`: builds the concrete objects and the screens
+
+**Rules for the slices.**
+
+- `AppCore` names no server. Where the Kotlin takes a concrete Kavita, Stump or Grimmory class, the Swift takes
+  a protocol (or a list of them) declared in the lowest target that owns the idea; the class that conforms lives
+  in its server target and the app target passes it in. A Hilt constructor that picks concrete sources is app
+  wiring, not part of the ported type.
+- A file from `app` goes into a feature target only if that adds no dependency on a sibling feature the Android
+  module does not have. Otherwise it goes to `AppCore`.
+- A logic slice that needs a plain value type or pure function from the kit (`appCount`, the toast message types)
+  adds just that to `YabaiUI`, with no view. Line 10's kit slices build the views around it.
+- A slice that finds an edge nobody listed (the owners were checked against imports, not compiled) applies the
+  first two rules, says so in its report, and the session adds a row to the table below. If the rules do not
+  settle it, the slice stops as blocked; it does not invent a target.
+- Not to be copied into Swift as they are (survey, "Findings"): the five coordinators over 250 lines get split
+  by the slice that ports them; `AppViewModel` is not rebuilt as one 1,150-line type; `AppStartupInitializer`
+  keeps only the download recovery (`ensureScheduled`); `RemoteDocumentReadCache` is Grimmory's.
+- A Kotlin test that builds real server coordinators (through `AppViewModelTestSupport` or directly) is not
+  ported into an `AppCore` test target; it is set aside for line 43.
+
+**Contract owners.** Each row removes one back-edge of review finding 1.
+
+| Contract | In Kotlin today | Swift owner | Concrete side |
+|---|---|---|---|
+| Stored sessions, session store | `SourceSessionContracts.kt`, `EncryptedSourceSessionStore.kt`, `EncryptedCredentialStore.kt` | `DataRepository` (line 22), one Keychain-backed store | each server target keeps its own session type and field mapping |
+| Credential cipher | `GrimmoryCredentialCipher` in `GrimmoryCredentialStore.kt:58` | none: the Keychain replaces it | |
+| Address failover, token renewal, URL validation | `RemoteServerAddressFailover.kt`, `TokenRefresh.kt`, `RemoteAccessSessionSupport.kt`, `ServerBaseUrlValidation.kt` | `DataRepository` (22) | |
+| Connectivity policy and monitor | `RemoteSourceConnectivityPolicy.kt`, `AppNetworkConnectivityMonitor.kt` | `DataRepository` (22); the monitor behind a protocol over the system's path monitor | |
+| Shared cache-name helpers | `GrimmoryCacheHelpers.kt:9-65` | `DataRepository` (22) | the Grimmory names stay in `AppGrimmory` |
+| Application scope | `@ApplicationScope` in `core:common` | `CoreCommon` (12) as `TaskScope` | the app target makes the one scope |
+| Startup tasks | `AppStartupTasks` in `AppStartupInitializer.kt:11` | `CoreCommon` (12) | `AppStartupInitializer` in `AppCore` (35) |
+| Archive inputs | `LocalDocumentRecord`, the image-name predicate and natural comparator in `LocalDocumentSupport.kt` | `FeatureReaderComics` (25) | the database mapping stays in `DataLocal` (27) |
+| Description source | `RemoteBookDescriptionSource` in `BookDescriptionRepository.kt:19` | `FeatureLibrary` (16), with the repository | Kavita and Grimmory sources in their targets (40, 41) |
+| Remote page source | `RemoteComicPageSource.kt` | `FeatureReaderComics` (26) | Kavita and Stump page sources (40, 42); the composite over a list in `AppCore` (36) |
+| Sync requests, preparations, results | `SourceSyncResults.kt`, `RemoteCoordinatorSupport.kt` | `AppCore` (28) | the three coordinators (40, 41, 42) |
+| Progress-push warning text | `progressPushWarningMessage`, `AppProgressSyncNoticeController.kt:75` | `AppCore` (28) | |
+| Sync-time store | `SourceSyncTimeStore` in `SourceSyncTimes.kt:23` | `AppCore` (28) | |
+| App-state types | `AppUiState.kt`, `AppProgressSyncNotice`, `AppPendingRemoteSyncSummary`, `AppToasts.kt` | `AppCore` (30), before any controller that uses them | |
+| Session-to-connection conversions | `AppViewModelSupport.kt` | the shared one in `AppCore` (28); `toStoredSession` per server (40, 41, 42) | |
+| Local availability | `RemoteItemLocalAvailability.kt` | `FeatureDownloads` (24), with a read-cache protocol | `RemoteDocumentReadCache` in `AppGrimmory` (41) |
+| Cover information for backfill | three credential stores in `DownloadedRemoteCoverCacheBackfillSideEffect.kt:48-50` | a protocol in `AppCore` (31), beside the backfill | each server target |
+| Source controller, health check | `App…RemoteSourceController.kt`, `RemoteSourceConnectivityStartupCoordinator.kt` | protocols in `AppCore` (35) | each server target |
+| Library top-bar state | `LibraryRefreshTopBarState`, `LibraryTopBar.kt:178` | `FeatureLibrary` (16) | drawn by the app target (46) |
+| Book-page and search rules | `LibraryBookPageHost.kt`, `LibrarySearchPanelHost.kt` | `FeatureLibrary` (16) | thin hosts in the app target (46) |
+| Reader access choice | provider closures in `AppModule.kt:820-882` | `AppCore` (36) | |
+| Lists hosts' use of `AppViewModel` | `AppHomeReadingOrder.kt`, `AppReaderListContextSaver.kt`, `ListsRoute.kt` | protocols and callbacks in `AppCore` (37) | hosts in the app target (46) |
+| Top-bar pieces used by Lists | `ThemedTopBarContainer`, `DrawerMenuButton` in `UnifiedReaderTopBars.kt` | `YabaiUI`, with line 10's kit (the phone has no drawer) | |
+| Count formatting | `appCount` in `core:ui-components` | `YabaiUI` (39 adds it if the kit has not) | |
+
+Two places differ from the list the user accepted, both because of the sibling-feature rule: the cover
+information protocol sits in `AppCore` beside the backfill (the cover adapters need `FeatureLibrary` and the
+comics codecs, which `feature:library-covers` does not depend on), and of the page-source cache controller only
+the protocol stays in `FeatureReaderComics`; the composite class is in `AppCore`.
+
+**Where each survey section went.**
+
+| Survey | Line | Survey | Line |
+|---|---|---|---|
+| §11, §12 | 22 | §24 | 33 |
+| §13 | 29 | §25, §33 | 32 |
+| §14 | 25 | §26 | 31 |
+| §15 | 27 (`LibraryItemActions.kt`: 33) | §27 | 34 (types: 30; warning text: 28) |
+| §16 | 23 (catalog), 16 (descriptions) | §28 | 35 (sync times: 28; controllers and health checks: 40 to 42) |
+| §17 | 26 (base), 36 (downloaded, composite) | §29 | 36 (local availability: 24) |
+| §18 | 31 | §30 | 29 |
+| §19 | 24 | §31 | 37 (screens: 46) |
+| §20 | 39, 40 | §32 | 38 (toasts: 30; server-built tests: 43) |
+| §21 | 42 | §34 | 45 (access choice: 36; root hookup: 46) |
+| §22 | 41 (cipher and shared helpers: 22) | §35 | 44 |
+| §23 | 28, 30 (per-server conversions: 40 to 42) | §36 | 46 (library rules and top-bar state: 16) |
+
+§37 (413 lines) is not ported.
 
 Repository plumbing, to do before iOS commits reach `main`:
 
@@ -460,11 +622,12 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   `LibraryShelvesCards.kt` and `LibraryShelvesPlaceholders.kt`); the system says `inset` 20 and `grid-gap` 16. By
   the rule the system wins, so the iPhone would look different from the tablet there. Settle it before the shelves
   screen is built: change the system or the Android app.
-- **Who owns the shared contracts of the `app` module** (found 2026-12-08, slice 8). Ported file by file, the
-  `app` code cannot be split into slices without a cycle; the contracts need owners first. Queue line 11 holds the
-  list; it is an architecture decision, so it is for the user in a Fable session. Two smaller questions ride with
-  it: `core:common` has no Swift target in `ios/AGENTS.md`, and the local-files source has no target of its own
-  (the survey sends it to `DataRepository`).
+- **The zip and RAR libraries for comics** (2026-12-08, line 11): queue line 25 checks version and licence of one
+  zip and one RAR library and stops for the user's yes, as line 4 did for GRDB. Until then `DataLocal` (27), the
+  cover backfill (31) and everything after them in `AppCore` wait.
+- **Where the UI lines go in lane B's order** (2026-12-08, line 11). Line 10 sits before the feature logic in
+  lane B, as before. If the phone should show something early, the session that splits line 10 can place a
+  Kavita-only path first; nothing in lines 12 to 46 assumes an order for the screens.
 - **Android Studio and the Android SDK are not on this Mac** (found 2026-12-07), so `CLAUDE.md` ("Build and test")
   is out of date here. The fixture route does not need them (Decisions); Android builds and the emulator do.
 - **Bundle identifier and display name.** A free account needs an identifier nobody else uses.
@@ -702,3 +865,29 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   `PRAGMA`), since the Kotlin fixture route cannot run Room without the Android SDK. Worth keeping for any later
   slice that changes the schema: change Android's Room schema first, then copy the new `createSql` into a new
   GRDB migration and the fixture.
+
+**2026-12-08, line 11: the `app` split (with the user; no Codex, no subagents)**
+
+- Read: the plan, the survey's gates, slices and totals, the review's findings 1 to 4, `ARCHITECTURE_RULES.md`,
+  `ios/AGENTS.md`. Checked in the Kotlin: every module's Gradle dependencies, the imports of the files of §11 to
+  §22, §26 and §30, and nine files in full or in part. Sized the feature modules by counting files without
+  `@Composable` (a floor for "logic": a state holder in a screen file is not counted).
+- What turned the problem: `data:repository` depends on `data:stump`, and the Stump adapters need downloads,
+  which needs `data:repository`. So the plan's own rule (server-specific `app` code into the `Data…` target) was
+  a cycle before any file was looked at. And the three coordinators never touch `AppUiState`; they need only the
+  sync-result and preparation helpers. So `AppCore` can sit under the servers and stay source-neutral.
+- Asked one at a time, each with a recommendation; the user took the recommended answer all five times:
+  server code in own targets above `AppCore` (over: below `AppCore`; inside `AppCore`); shared server access in
+  `DataRepository` (over: a new `CoreSources`; `CoreNetwork`); a `CoreCommon` target (over: folding into
+  `CoreModel`; dropping it); a `DataLocal` target (over: inside `AppCore`; inside `FeatureReaderComics`); the
+  remaining owners accepted as one list (offered: one by one; or local availability in `AppCore`); balanced lanes
+  (over: strict; one lane).
+- Decided by the session afterwards, while writing the queue, and reported to the user: the sibling-feature rule
+  (Decisions). It moved §13, §30, §18 and two files of §17 from the feature the survey named to `AppCore`. The
+  survey and its review both named the features; neither had checked the Android module graph for those edges.
+- `feature:reader-epub`: `AppKavita` needs one function of it (`epubReadingOrderIndexOf`, pure JSON, in a file
+  that otherwise uses Readium). A line of its own was dropped; line 40 creates the target with that function.
+- Not asked, left as they were: GRDB (line 4, another session), the position of line 10 in lane B (open
+  question), the three missing themes (already an open question; it bears on line 44).
+- Line 7's "Needs" corrected from 3, 4 to 4, 6 (the Gradle file and `StumpPartialCatalogFetchSupport.kt`).
+- Cost: about 45 tool calls in one session, no subagents, no Codex.

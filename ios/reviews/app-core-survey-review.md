@@ -1,5 +1,10 @@
 # Slice 8 — independent review of the app-core survey
 
+> **Superseded in part, 2026-12-08.** The findings and the coverage checks below stand. "Corrected queue lines" does not: queue line 11 replaced
+> the survey's slices with lines 12 to 46, and every back-edge of finding 1 has an owner there. Destinations changed too (server code goes to `AppKavita`, `AppGrimmory`, `AppStump`; local
+> files to `DataLocal`; §13, §18, §30 and part of §17 to `AppCore`). See `../../IOS_PORT_PLAN.md`, "The `app`
+> split", for the owners and the map from each section to its line.
+
 Reviewed 2026-12-08 against `../app/src`, `AGENTS.md` (Layout and Reviewing), `../ARCHITECTURE_RULES.md`, and `../IOS_PORT_PLAN.md` (Slice queue). I did not write the survey or the Android code. Only this review is changed.
 
 **Result: inventory, line counts, sizes and sampled test classifications pass; revise the dependency graph and mixed-file ownership before treating the proposed queue as implementable.** The survey already says G1/G2 are blockers and does not claim an unconditional topological order. The findings below make those blockers concrete and identify dependencies and ownership splits missing from its rows. They are not claims of a runtime defect in a Swift implementation.
