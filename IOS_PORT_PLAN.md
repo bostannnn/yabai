@@ -703,6 +703,61 @@ session reports that it downloaded or installed something it was not told to. Ne
 session per lane, never use subagents, never push.
 ```
 
+### Chain progress
+
+Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's detail; this is the overview.
+
+**Where it stands**
+
+- Queue: 16 of 59 lines done (lane A 8 of 19, lane B 8 of 40; line 10, split into 47 to 60, is not counted).
+  Done: lane A 1, 2, 3, 5, 6, 7, 22, 23; lane B 4, 8, 9, 11, 12, 13, 47, 48.
+- Ported: about 27,000 of the Android app's 110,300 Kotlin main lines, roughly a quarter. In full: `core:model`,
+  `core:network`, `core:database`, `core:common`, `data:kavita`, `data:grimmory`, `data:stump`, `data:repository`,
+  the `core:ui-components` kit (bar the five pieces left out on purpose) and `feature:reader-preferences`. The logic
+  only: `feature:navigation`, `feature:reader-core`, and from `app` §11, §12 and `RemoteCatalogRepositories.kt`.
+- `ios/` holds about 31,100 Swift lines and 25,400 lines of tests. The full `kit-test.sh` passes (915 tests, 5 of
+  them disabled).
+- Nothing has run in the simulator or on the iPhone: there is no app target before lines 45 and 46, and no Xcode
+  project or signing yet (phase 3).
+
+**Running**
+
+- Lane A: slice 18 (`FeatureTranslation` logic), in its fix round. Its line lists only 2 under Needs, but it also
+  needed `CoreCommon` from line 12 and waited for it.
+- Lane B: slice 49 (`FeatureReaderCore` screens), started 2026-12-08 23:00.
+
+**Next, in lane order**
+
+- Lane A: 19, 28, 24, 26, 27, 39, 40, 41, 42, 43. Line 27 waits for line 25 in lane B.
+- Lane B: 14, 50, 51, 52, 53, 15, 16, 17, 54, 55, 56, 20, 58, 21, 59, 25, 29 to 38, 44, 57, 60, 45, 46.
+- Two slices will stop for the user's yes on a dependency: 52 (Readium) and 25 (a zip and a RAR library).
+
+**Waiting on the user** (detail in Open questions)
+
+- The Readium and zip/RAR yeses above, when those slices ask.
+- Gaps in the design system, to fill before the screens that use them: three themes, five palette roles,
+  `inverse-primary`, and the shelf row's padding.
+- Manrope's licence text, before line 60.
+- Run the skipped model comparison on a later UI line, or drop it.
+- Two Android behaviours that look like bugs (the zoom fling, the journal's start page): check on the tablet.
+- The network-identity deviation (Decisions, slice 22), if it matters.
+
+**How the chain runs in practice** (learned 2026-12-08)
+
+- The app refuses to start a session from a turn that another session's report woke. The dispatcher then
+  proposes the next slice as a card, and the user clicks it; if the user writes to the dispatcher, it starts the
+  slice itself. So each slice needs one action from the user.
+- A card's worktree is cut from `main`, not `ios-port`. That works while `main` is an ancestor of `ios-port`,
+  because the slice's first step fast-forwards.
+- A slice worktree takes 0.2 to 1.6 GB, not 5.4, yet free disk fell by up to 5 GB per slice. The dispatcher
+  removes the worktrees of finished slices once they are clean and merged into `ios-port`; the branches stay.
+  34 GB were free at 23:00.
+- Codex's sandbox cannot fetch GRDB. Slices copy the pinned 7.12.1 checkout from another worktree's
+  `ios/YabaiKit/.build/checkouts/`, so one live worktree must keep it.
+- `codex exec resume` fails with codex-cli 0.171, so fix rounds run as fresh Codex sessions.
+- At about 22:30 both slice sessions stopped on an account-side API error. Told to resume, both went on without
+  redoing finished work.
+
 ## Order of work
 
 | Phase | What | State |
