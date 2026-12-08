@@ -20,6 +20,36 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-08, slice 6 (lane A, branch `claude/ios-slice-lane-a-19d6ec`, Opus): `DataStump`, done**
+
+- `ios/YabaiKit/Sources/DataStump/` ports all three Kotlin files of `data:stump` (one Swift file each).
+  `DataStumpTests` has 33 tests: the 12 Kotlin tests all ported faithfully (the review checked inputs and
+  assertions), 4 fixture consumers, 17 added platform, transport and concurrency tests. `kit-test.sh`: 5 + 33 + 100
+  + 99 + 41 + 149 + 61 pass.
+- Parity is proven by Kotlin fixtures: the writer
+  `data/stump/src/test/kotlin/com/example/unifiedreader/data/stump/IosFixtureWriterTest.kt` writes 610 cases over
+  27 functions to `ios/YabaiKit/Tests/DataStumpTests/Fixtures/` (`dtos`, `progress`, `graphql`, `requests`; 472 KB),
+  byte-identical across two runs. New over the earlier writers: `requests.json` drives every `KtorStumpApi` method
+  through a small fake Ktor engine written inside the test file (the module has no mock engine on its test
+  classpath), so the GraphQL query text, variables, URLs for six base-URL shapes and headers are compared byte for
+  byte in Swift; and Kotlin `JsonNull` is tagged apart from `null`. `:data:stump:test` (12 + 4) and
+  `:data:stump:detekt` pass.
+- Review `ios/reviews/data-stump.md`: one P3, fixed by Claude directly (`ios/reviews/data-stump-swift.md`, "Fix
+  round 1"): a non-2xx response with a blank body takes Ktor's status description, and the Swift table lacked
+  300–308 and 425, read from Ktor 3.0.3's `HttpStatusCode`. The review ran 28 deliberate wrong-value probes, one per
+  fixture function group, and all failed as they should; it also showed the fixture adapter that turns Swift
+  `DecodingError`s into kotlinx wording cannot read the expected output.
+- Open, not this slice's: `DataKavita` and `DataGrimmory` have the same status table with the same gap (300–308,
+  425). The three copies should become one helper in `CoreNetwork`; do it when one of them is next touched.
+- Review clarification, nothing to change: header-first 401 rejection holds for the streamed `downloadMediaFile`.
+  Buffered calls read their whole body before the status check in Kotlin too (Ktor saves the body first), so a
+  401 whose body fails mid-transfer gives a network error on both sides.
+- Kotlin quirks kept on purpose (coder's "Questions"): a percentage of `1` means 1% unless on the final page;
+  active progress uses the passed `pageCount`, not the DTO's `pages`; a completion with an equal or missing
+  timestamp beats active progress; EPUB and PDF media map to no catalog entry; a GraphQL auth error with a blank
+  message is not counted.
+- Next in lane A: slice 7 (`DataRepository`), which needs 4 and 6, both done.
+
 **2026-12-08, slice 5 (lane A, branch `claude/ios-slice-lane-a-ac14d8`, Opus): `DataGrimmory`, done**
 
 - `ios/YabaiKit/Sources/DataGrimmory/` ports all eleven Kotlin files of `data:grimmory` (one Swift file each).
@@ -410,7 +440,7 @@ session per lane, never use subagents, never push.
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
 | 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Done 2026-12-07 (Fable, with the user). `docs/design/system/project/layout.md`, "The iPhone", is the entry point. |
-| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed and its split decided (2026-12-08): queue lines 12 to 46. Design tokens generated into `YabaiUI` (2026-12-08). `CoreDatabase` ported on GRDB (2026-12-08). `DataGrimmory` ported, mapping parity proven by fixtures (2026-12-08) |
+| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed and its split decided (2026-12-08): queue lines 12 to 46. Design tokens generated into `YabaiUI` (2026-12-08). `CoreDatabase` ported on GRDB (2026-12-08). `DataGrimmory` ported, mapping parity proven by fixtures (2026-12-08). `DataStump` ported, mapping and request parity proven by fixtures (2026-12-08) |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
 | 5 | Library depth: home shelves, filters, sort, search, series and book pages, covers, paging. | |
@@ -443,7 +473,7 @@ Sizes are Kotlin main lines.
 | 3 | A | `DataKavita`, with its tests | `data:kavita` | 2 | Done 2026-12-08: 80 Kotlin tests ported, 372 Kotlin fixture cases pass in Swift; two transport findings fixed |
 | 4 | B | `CoreDatabase`: schema v37 shape through GRDB, the DAOs and their queries. Check GRDB's version and licence first, and stop for the user's yes before adding the dependency. | `core:database` | | Done 2026-12-08: GRDB 7.12.1; 121 queries identical, 48 Kotlin tests plus a schema parity test; review found nothing |
 | 5 | A | `DataGrimmory` | `data:grimmory` | 2 | Done 2026-12-08: 73 Kotlin tests ported, 673 Kotlin fixture cases pass in Swift; review found nothing; one transport speed fix |
-| 6 | A | `DataStump` | `data:stump` | 2 | Open |
+| 6 | A | `DataStump` | `data:stump` | 2 | Done 2026-12-08: 12 Kotlin tests ported, 610 Kotlin fixture cases (every request byte for byte) pass in Swift; one status-text finding fixed |
 | 7 | A | `DataRepository` | `data:repository` | 4, 6 | Open (needs corrected 2026-12-08: the module depends on `data:stump`, not `data:kavita`) |
 | 8 | B | `AppCore`, survey only: Codex lists the logic in the Android `app` module by area with line counts and proposes the split; the session writes the resulting lines into this queue. | `app` | | Done 2026-12-08: `ios/reviews/app-core-survey.md` and `-review.md`; the split is a dependency cycle, so line 11 replaces the 26 proposed lines |
 | 9 | B | Design tokens generated into Swift from `docs/design/system/project/tokens.json` | | | Done 2026-12-08: `ios/scripts/gen-tokens.py` into `YabaiUI`; every value checked against the JSON; review found nothing |
@@ -936,3 +966,21 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   measured it with a scratch test (deleted). Claude cost: about 40 tool calls, no subagents.
 - `git commit` needed an identity in this worktree; the session passed the repository owner's noreply identity
   through `GIT_AUTHOR_*`/`GIT_COMMITTER_*` for its commands, as earlier slice commits show, and changed no config.
+
+**2026-12-08, slice 6: `DataStump` (Opus orchestrator, lane A, no user turns)**
+
+- Codex runs, all `gpt-6-astra` at high effort: the Kotlin writer from the repository root, 9.5 minutes, 106k
+  tokens (only the one test file changed; it compiled and passed detekt as written); the Swift port from `ios/`,
+  12.5 minutes, 148k tokens; the review (fresh session), 8 minutes, 135k tokens. No Codex fix round: the one finding
+  was a table of strings, cheaper for Claude to fix. About 30 minutes and 390k tokens of Codex in all; no network
+  hang this time.
+- Gradle used `--offline` with Homebrew `openjdk@21` and the cached JetBrains JDK: 5 s per run, nothing downloaded.
+- SwiftPM in the coder's sandbox could not reach GitHub through the local proxy to resolve GRDB, so the coder
+  copied the already pinned GRDB 7.12.1 checkout from the previous lane A worktree's ignored `.build/` into this
+  one. Nothing was downloaded and `Package.resolved` is unchanged; Claude's own `kit-test.sh` run outside the
+  sandbox passed the same way.
+- The brief let the writer build a fake `HttpClientEngine` in the one allowed file instead of adding the Ktor mock
+  engine to the Gradle build; it worked and gave request fixtures without touching the build. Worth reusing for
+  `data:repository` if its tests lack a mock engine.
+- A hang monitor that greps the Codex log for "Reconnecting" fires on Codex reading this file; match `^ERROR: `.
+- Claude cost: about 45 tool calls, no subagents.

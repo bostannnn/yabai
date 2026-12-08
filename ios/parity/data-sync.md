@@ -143,6 +143,8 @@ Lists (`KavitaListsApi.kt`, `KavitaCollectionsApi.kt`):
   - `POST api/v2/auth/login?create_session=false&generate_token=true`.
   - Refresh: `POST api/v2/auth/refresh-token` with `Authorization: Bearer {refreshToken}`.
   - A 401, or an error body containing "unauthorized", counts as unauthorized.
+  - A GraphQL error counts as unauthorized by its message (several phrases) or its extension code, but only if
+    its message is not blank (corrected 2026-12-08, slice 6).
 - **GraphQL:**
   - `libraries(pagination:{none:{unpaginated:true}})`.
   - `series(filter:{libraryId:{eq}})`.
@@ -150,6 +152,8 @@ Lists (`KavitaListsApi.kt`, `KavitaCollectionsApi.kt`):
   - `mediaById` for progress.
   - Mutations `updateMediaProgress(input:{paged:{page}})` (one-based) and `markMediaAsComplete`.
 - **REST:** `media/{id}/page/{n}` (one-based), `media/{id}/thumbnail`, `series/{id}/thumbnail`, `media/{id}/file`.
+- **iOS:** the API client is ported (`DataStump`, 2026-12-08; every request checked byte for byte against
+  Kotlin fixtures). Catalog sync, progress push and auth helpers are queue lines 7, 22 and 42.
 - **Catalog sync:** always full (all series, series-detail concurrency 6).
   - Keeps only CBZ/CBR.
   - Partial recovery: if a series fails or is incomplete, its cached items are preserved, explicit-unread resets are dropped for incomplete series, and a warning is returned.
