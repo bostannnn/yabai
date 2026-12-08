@@ -1,5 +1,6 @@
 import CoreModel
 import Observation
+import YabaiUI
 
 public enum ReaderOpeningStep: String, Hashable, Sendable { case Fetching, Opening, FindingPage }
 public enum ReaderOpenFailure: Hashable, Sendable, CustomStringConvertible {
@@ -51,6 +52,7 @@ public enum ReaderOpenStatus: Hashable, Sendable {
   case Failed(ReaderOpenFailure)
 }
 @MainActor @Observable public final class ReaderOpeningState {
+  public var colors: ReaderPageColors?
   public var status: ReaderOpenStatus
   public var retry: (@MainActor @Sendable () -> Void)?
   public init(initialStatus: ReaderOpenStatus = .Opening(.Opening)) { status = initialStatus }

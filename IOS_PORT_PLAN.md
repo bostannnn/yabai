@@ -37,13 +37,43 @@ change, and the reviewer applies it.
   the sync-settings projection from `UnifiedReaderScaffold.kt`. `settingsUsesSidePane` is not ported.
 - Tests: of the module's 52 Kotlin tests, 49 ported faithfully and 3 kept by name as disabled (the legacy migration;
   the two side-pane cases); 22 added. `FeatureSettingsTests` 74. Full `kit-test.sh` (outside the sandbox): 1,060
-  registered, all executable pass, no warnings. `FeatureSettings` builds for the iOS 26 simulator. **No Kotlin
+  registered, all executable pass, no warnings; after merging lane B's slice 49, 1,092, all pass. `FeatureSettings` builds for the iOS 26 simulator. **No Kotlin
   fixtures** (Android module, no SDK).
 - Review `ios/reviews/feature-settings.md` (second Codex session): no findings; it compared every `ThemeMode` entry
   against a table taken from the Kotlin and ran seven scratch tests (store retry and cancellation, a cancel-storm for
   the lock trap, daylight saving and leap day). No fix round. Claude spot-checked the store, the date rule and the
   gone-row grouping against the Kotlin.
 - Next in lane A: line 28 (`AppCore` source contracts), whose needs 19 and 22 are now done.
+
+**2026-12-08, slice 49 (lane B, branch `claude/ios-slice-lane-b-a1b2f4`, Opus): `FeatureReaderCore` and `FeatureNavigation` screens, done**
+
+- `FeatureReaderCore` gains the reader's views: `ReaderChrome` (top bar, dock, bar button, panel slot, frame, panel,
+  `ReaderChromeDefaults`), `ReaderOverlayTokens`, `ReaderPanelFooter`, `ReaderFactorySupport`,
+  `ReaderSessionLifecycle`, `ReaderZoomGestures`, `ReaderOpeningLayer`, the view halves of the six mixed files
+  (`…+Views.swift`), a native touch source (`ReaderTouchSource`) and a `CADisplayLink` frame clock; in `Curl/` the
+  shader, surface, drag gesture and drag session. `FeatureNavigation` gains `SourceNavigationFrame` (over
+  `AppTabBar`), `SourceNavigationMenu` (the drawer's sources as the Library tab's source button and menu, with
+  `navigationIcon()`) and `SourceOrderSettingsGroup`. `YabaiUI` gains `ReaderPageColors`, `AppReaderProgressTrack`
+  (with `AppMovingLine`), a public `coverShadow`, and two optional `AppFloatingPanel` parameters (`windowHeight`,
+  `showsScrim`; defaults unchanged). Both feature targets now depend on `YabaiUI`, as their Android modules do.
+  How the frame, gestures, curl and leaving map is in Decisions (2026-12-08, slice 49).
+- Not ported, by decision: the rail, the drawer's layout, the settings badge (it only carried the updater's version),
+  `AndroidContextExt.kt`.
+- Tests: `ReaderChromeDefaultsTest` (1) and `PageCurlDragSessionTest` (5) ported faithfully; the disabled API 33
+  shader gate is now the Metal gate. All 52 Kotlin tests of `feature:reader-core` and the 13 of `feature:navigation`
+  run in Swift. 26 added, among them a Metal test that compiles the shader and checks rendered pixels (it runs only
+  outside Codex's sandbox, which has no GPU). Full `kit-test.sh` after merging lane A's slice 18: 1,018 registered,
+  1,014 pass, 4 skipped (none new), no warnings in the changed targets. `FeatureReaderCore` and `FeatureNavigation`
+  build for the iOS 26 simulator with `swift build` and with `xcodebuild` (the plan's check for the shader).
+- Review `ios/reviews/reader-core-screens.md` (second Codex session): one P2, reproduced by its scratch render: a
+  reader panel stayed glass when the reader turns glass off (the bars did not). Claude found one more: the shader
+  read the turn's geometry as texture pixels, so frames rendered at the screen's scale (3× on the iPhone) would curl
+  in the wrong place. Both fixed by Claude directly, each with a regression test seen failing first. No Codex fix
+  round. The reviewer's own AGSL-worked pixel test could not run in its sandbox (no GPU) and was deleted with its
+  scratch file; Claude's Metal runs cover the flat, outside and roll cases at 1× and 3×.
+- Not checked, needs the phone (no app target yet): status bar and home indicator, the edge swipe against page
+  swipes, the content swipe switched off, touch arbitration, pinch and fling feel, display-link pacing, rotation.
+- Next in lane B: 14 (`FeatureReaderComics` logic), which needs 13, done.
 
 **2026-12-08, slice 18 (lane A, branch `claude/brave-jang-d74b37`, Opus): `FeatureTranslation` logic, done**
 
@@ -602,6 +632,10 @@ change, and the reviewer applies it.
 | 2026-12-08 | `FeatureSettings` mappings. `ThemeMode` keeps all fourteen Kotlin entries; the first is the case `system` (storage value still `"system"`, label "System", "Follow the phone's appearance: Paper in light, Graphite in dark.", no dynamic colour). The settings store is built like `FeatureNavigation`'s over `CoreCommon` (suites `unified_reader_app_preferences` and `unified_reader_startup_preferences`, key `theme_mode`) with **no legacy SharedPreferences and no migration**. The date labels use a Gregorian calendar in the device's zone, with the zone as a defaulted parameter. `settingsUsesSidePane` (window size classes) is not ported. | The System entry is the 2026-12-07 theme decision as written in `SettingsScreen/README.md`. There is no older iOS install to migrate, as with the database. The phone always pushes a page over the hub. Decided by the slice 19 session (Opus) in the brief; the review found no reason to reopen them. |
 | 2026-12-08 | `FeatureReaderCore` mappings. Kotlin's `CoroutineScope` parameters become `TaskScope`. The zoom state is a `@MainActor @Observable` class whose animations run on frames from an injected `ReaderFrameClock` (`nextFrameNanos()`, the `withFrameNanos` counterpart; the default sleeps 1/60 s, line 49 gives a display link): the zoom is a 220 ms cubic Bezier (0.4, 0, 0.2, 1), the fling Compose's spline decay at density 1 written out in Swift (friction 0.015, Android's fling spline), so points stand in for dp and the fling distance in points equals Android's in dp. `ReaderWorkCoordinator` takes an injectable sleep for its timeout. Java exceptions map to error families: file not found is `CocoaError` no-such-file or `ENOENT`, security is a no-permission `CocoaError` or `EACCES`/`EPERM`, other `IOException` is any `URLError`, other `POSIXError` or file `CocoaError`. Compose geometry becomes Float value types in the target. | iOS has no Compose animation clock or decay; a frame source the screen supplies keeps the logic testable on the Mac. Compose's decay source was not on this Mac, so the brief wrote the formula out; the fling's feel is judged on the phone. Decided by the slice 13 session (Opus) in the brief. |
 | 2026-12-08 | Line 13 took the pure curl geometry (`PageCurlMath`, `PageCurlTurn`, `PageTurnStyle`, 17 Kotlin tests) from line 49. The drag session stays in line 49 because it drives the surface's state. | By the plan's own rule a file with no `@Composable` is logic; it makes line 49 smaller. Decided by the slice 13 session (Opus). |
+| 2026-12-08 | The page curl's shader is Metal Shading Language kept as a Swift string and compiled at runtime (`makeLibrary(source:)`, once, cached), drawn by an `MTKView` in a representable. Its uniforms are in the surface's canvas units (points, as the turn's geometry); the renderer maps drawable pixels to canvas units and canvas units to the frames' pixels, so the frames (`CGImage`s) may be rendered at any scale. No Metal device or a failed compile draws `outside`, as Android below API 33. | One source builds under `swift build` and Xcode with no resource rule, and a Mac test compiles it and checks rendered pixels. Decided by the slice 49 session (Opus) in the brief; the units rule after Claude found the shader mixing points and pixels. |
+| 2026-12-08 | Reader gestures: Compose's pointer loops (`detectReaderZoomGestures`, the curl drag) become pure state machines over pointer samples, tested on the Mac, fed on iOS by one `UIGestureRecognizer` that forwards every touch. Android's touch slop 8, fling limits 50 and 8000 per second, points for dp. Velocity is a least-squares fit over the last 100 ms, not Compose's tracker. A drag from the left screen edge (20 points) yields to the system's Back swipe, a tap there still turns the page; iOS 26's swipe back from anywhere in the content (`interactiveContentPopGestureRecognizer`) is switched off while a reader shows and restored when it leaves. | Keeps the Kotlin decisions testable and the left-edge leave the user chose (2026-12-07). Feel and the edge width are judged on the phone. Decided by the slice 49 session (Opus). |
+| 2026-12-08 | Leaving a reader on the iPhone: Back gives `Close` then `onBack`; the system's edge swipe (no back handler on iOS) gives `Close` then `Dispose` when the view disappears without a close, and no `onBack`; background and foreground give `Stop` and `Start` from `scenePhase`. The status bar shows only with the bars; the home indicator auto-hides; the navigation and tab bars are hidden in the reader. | On Android the back gesture runs the same close as the button, so the journal records the same leave. Decided by the slice 49 session (Opus) in the brief. |
+| 2026-12-08 | `FeatureNavigation` on the iPhone: `SourceNavigationFrame` is `AppTabBar` (`.source` is the Library tab, which keeps its last source; `.addSource` comes from the source menu); the drawer becomes `SourceNavigationMenu`, the source button and its menu, placed on the library home by line 54; the order group says "The source menu lists your sources in this order." No settings badge. | The tab bar decision (2026-12-07); the badge only carried the updater's version. The sentence is the session's wording of the `SettingsScreen` README; the user can reword it. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), a zip library and a RAR library (comics), URLSession
@@ -866,7 +900,7 @@ Sizes are Kotlin main lines.
 | 46 | B | Yabai app, screen hosts, navigation frame and the root hookup, on the phone layout. The sync-settings projection in `UnifiedReaderScaffold.kt:861-920` goes to `FeatureSettings` | `app` §36 (2,529 without the two library hosts), `MainActivity.kt`, the Compose part of §31 | 44, 45, 47 to 60 | Open |
 | 47 | B | `YabaiUI` kit, part 1: theme in the environment, Manrope, text styles, `AppLayout`, icons (generated from the Android drawables), ground, glass, press, buttons, controls, fields, chips, pill, progress, panels, panel header, sheets, top bar, screen host, segmented row, menu, dialog, `appCount`; and the `AppTabBar` frame. Rail, drawer, window size, insets and the splash hold are not ported | `core:ui-components` about 3,660 of 7,616; `core:ui-theme` about 270 | 9 | Done 2026-12-08: 70 `YabaiUI` tests, icons generated, builds for the iOS simulator; 9 review findings fixed |
 | 48 | B | `YabaiUI` kit, part 2: rows (settings, form, check, list, book), covers (list cover, cover stack, cover colours), tile and letter grids, the A–Z strip, timeline, anchored card, range slider, reorder, empty state, tab pill, search panel, the reader panel (`AppFloatingPanel` as the phone's bottom sheet and landscape right-edge sheet), toast, snackbar | `core:ui-components` about 3,510; `AppCoverColors.kt` 217 | 47 | Done 2026-12-08: 20 Kotlin tests ported, 125 `YabaiUI` tests, builds for the iOS simulator; 7 review findings fixed; the flaky spine test fixed |
-| 49 | B | `FeatureReaderCore` screens: the reader frame on the phone (glass bars, dock and page strip, tap zones, panels, status bar and Dynamic Island, the left-edge leave, landscape), `ReaderPageColors`, the page curl as a Metal shader over the geometry and commit rules already in `FeatureReaderCore` (`PageCurlMath`, `PageCurlTurn`; this line ports the shader, surface, drag gesture and drag session with `PageCurlDragSessionTest`; check that both `kit-test.sh` and `xcodebuild` compile it), the rest slice 13 left (its report lists it: `ReaderChromeDefaults` and its test, `ReaderOpeningState.colors`, a display-link `ReaderFrameClock`); and `FeatureNavigation` screens | `feature:reader-core` UI about 1,700 (the curl folder 570 of it), `feature:navigation` UI 428 | 13, 48 | Open |
+| 49 | B | `FeatureReaderCore` screens: the reader frame on the phone (glass bars, dock and page strip, tap zones, panels, status bar and Dynamic Island, the left-edge leave, landscape), `ReaderPageColors`, the page curl as a Metal shader over the geometry and commit rules already in `FeatureReaderCore` (`PageCurlMath`, `PageCurlTurn`; this line ports the shader, surface, drag gesture and drag session with `PageCurlDragSessionTest`; check that both `kit-test.sh` and `xcodebuild` compile it), the rest slice 13 left (its report lists it: `ReaderChromeDefaults` and its test, `ReaderOpeningState.colors`, a display-link `ReaderFrameClock`); and `FeatureNavigation` screens | `feature:reader-core` UI about 1,700 (the curl folder 570 of it), `feature:navigation` UI 428 | 13, 48 | Done 2026-12-08: all 52 + 13 Kotlin tests of both modules run in Swift, 26 added; the curl in Metal compiled at runtime, checked on the Mac GPU; builds with `xcodebuild` for the simulator; two findings fixed |
 | 50 | B | `FeatureReaderComics` screens on the phone: spreads, the dock strip, settings and Pages sheets, scroll mode, zoom | `feature:reader-comics` UI 3,503 | 14, 49 | Open |
 | 51 | B | `FeatureReaderPDF`, all of it: PDFKit behind the one-page reader with tap zones, plus the two iPhone additions (swipe turns the page; landscape fits the width) | `feature:reader-pdf` 1,112 | 49 | Open |
 | 52 | B | `FeatureReaderEPUB` logic on the Readium Swift toolkit. Check its version and licence and stop for the user's yes before adding it. Line 40 (lane A) creates the target with `epubReadingOrderIndexOf`; whichever line runs second adds to the existing target | `feature:reader-epub` logic about 1,870 | 13 | Open |
@@ -1061,6 +1095,12 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - **The model comparison at the first SwiftUI slice** (Decisions, 2026-12-06) was not run: the standing prompt
   forbids comparisons. Slice 47 used `gpt-6-astra` and its review found nine fixable findings, no plain-data
   surprises. For the user: run it once on a later UI line, or drop it.
+- **The reader kit pieces are not in the design system yet** (found 2026-12-08, slice 49). The coder added to
+  `YabaiUI` what the reader frame needed and the kit lacked: `ReaderPageColors` (the five page palettes, from
+  `core:ui-theme`), `AppReaderProgressTrack` (the dock's track, ticks and knob) with `AppMovingLine` (the opening
+  layer's line), `AppFloatingPanel`'s optional `windowHeight` and `showsScrim` (the reader keeps its top bar above a
+  panel without a scrim), and the cover shadow made public. By the rule the system comes first; a session allowed to
+  edit `docs/design/system/` writes them there (the Android app already draws them).
 - **Two Android behaviours that look like bugs** (found 2026-12-08, slice 13; ported as they are). (1) The zoom fling
   (`ReaderZoomViewportState.launchFling`, used by comics and PDF): Compose runs the decay's block on the first frame at
   time 0, where the pan consumed is zero, and the block cancels the animation when a frame consumes at most 0.5 px, so
@@ -1500,6 +1540,24 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   under the "small fixes" rule. A first stress test did not reach the race; the version that waits until every
   collector is suspended before cancelling during an update storm hung every time on the old code.
 
+**2026-12-08, slice 49: `FeatureReaderCore` and `FeatureNavigation` screens (Opus, lane B, no user turns)**
+
+- Line 49's needs (13, 48) were done. Calls made in the brief, not asked of the user (Decisions, four rows): Metal
+  compiled at runtime instead of a `.metal` resource (SwiftPM's command line and Xcode treat those differently);
+  gestures as state machines plus one native touch source; the leave sequence for the system's edge swipe; the
+  drawer as the source menu and no settings badge.
+- Codex (`gpt-6-astra`, high): the coder 30 minutes, 295k tokens; the review 9 minutes, 140k tokens. About 39 minutes
+  and 435k tokens. No hang. Neither sandbox has a GPU, so the Metal tests ran only in Claude's runs.
+- Both findings fixed by Claude directly (a parameter for the P2; a units fix of about 20 lines in the shader and
+  renderer for the scale bug), as in slices 12 and 13; each regression seen failing, then the full suite, the
+  simulator build and `xcodebuild` again. Not re-reviewed.
+- `xcodebuild -list` resolved GRDB into Xcode's DerivedData from GitHub on its first run, although the brief's
+  `swift` commands never fetch: the same pinned 7.12.1 (`ba709ef3`, checked), `Package.resolved` unchanged. The
+  `kit-test.sh` runs used the checkout copied from lane B's slice 13 worktree.
+- Lane A's slice 18 landed on `ios-port` during the slice; merged in (one conflict in `Package.swift`, both sides
+  kept), full suite rerun.
+- Claude cost: about 50 tool calls, no subagents.
+
 **2026-12-08, slice 19: `FeatureSettings` logic (Opus orchestrator, lane A, no user turns)**
 
 - The scope of a "logic" line in a module whose tests mostly test functions inside Compose files: the brief named
@@ -1509,4 +1567,6 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   About 18 minutes and 310k tokens. No fix round (no findings).
 - GRDB: the pinned checkout copied from the slice 18 worktree's `.build`, `--disable-automatic-resolution`; nothing
   fetched. Claude ran the full suite before the review and the iOS build in a separate scratch path.
-- Claude cost: about 35 tool calls, no subagents.
+- Lane B's slice 49 landed on `ios-port` during the slice; merged in (the plan's two new entries conflicted, both
+  kept; `Package.swift` merged by itself), full suite rerun.
+- Claude cost: about 40 tool calls, no subagents.

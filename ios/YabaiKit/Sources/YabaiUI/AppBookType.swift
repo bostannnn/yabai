@@ -2,7 +2,7 @@ import SwiftUI
 
 public enum AppBookType {
     // Cover art's shading does not follow the theme (AppBookType.kt black/white stops).
-    static let coverShadow = Color.black
+    public static let coverShadow = Color.black
     static let coverHighlight = Color.white
     public static func title(_ style: AppTextStyle) -> AppTextStyle {
         style.adjusted(weight: style.weight == 400 ? 400 : 500, family: .book)
