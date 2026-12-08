@@ -12,12 +12,18 @@ let package = Package(
     products: [
         .library(name: "CoreModel", targets: ["CoreModel"]),
         .library(name: "CoreNetwork", targets: ["CoreNetwork"]),
+        .library(name: "DataGrimmory", targets: ["DataGrimmory"]),
         .library(name: "DataKavita", targets: ["DataKavita"]),
         .library(name: "YabaiUI", targets: ["YabaiUI"]),
     ],
     targets: [
         .target(name: "CoreModel"),
         .target(name: "CoreNetwork"),
+        .target(name: "DataGrimmory", dependencies: ["CoreModel", "CoreNetwork"]),
+        .testTarget(
+            name: "DataGrimmoryTests", dependencies: ["DataGrimmory"],
+            resources: [.copy("Fixtures")]
+        ),
         .target(name: "DataKavita", dependencies: ["CoreModel", "CoreNetwork"]),
         .testTarget(
             name: "DataKavitaTests", dependencies: ["DataKavita"],
