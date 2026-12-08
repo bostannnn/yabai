@@ -130,6 +130,10 @@ Every candidate port of `core:model` fell into some of these. Check your work ag
   catalog took 0.15 s in that loop on the Mac against under 1 ms buffered (slice 5).
 - **Defaulted interface methods:** defaults go on an overload that forwards to the protocol requirement, never on
   an extension method with the same signature and an empty body.
+- **`coroutineScope { … awaitAll() }` throws once its parent is cancelled, even when every child returned
+  normally; a Swift task group does not.** Call `try Task.checkCancellation()` after the group drains and before
+  returning, and on early returns that skip the group. `awaitAll` returns results in input order; a task group in
+  completion order, so reassemble by index (slice 7).
 
 ## Build and test
 

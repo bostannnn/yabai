@@ -20,6 +20,31 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-08, slice 7 (lane A, branch `claude/interesting-ramanujan-5bf0d9`, Opus): `DataRepository`, done**
+
+- `ios/YabaiKit/Sources/DataRepository/` ports all 14 Kotlin files of `data:repository` (one Swift file each; the
+  two Kotlin packages are one Swift module). Dependencies exactly as the Android module: `CoreModel`, `CoreDatabase`,
+  `DataStump`. Only `CoreModel.textLess` became `public`. Nothing from `app` yet: that is lines 22 and 23.
+- `DataRepositoryTests` has 62 tests: the 31 Kotlin tests all ported (28 with identical assertions; 3 cancellation
+  tests check the thrown type instead of Kotlin's `"cancelled"` message, which Swift's `CancellationError` has no
+  room for), 31 added (result order under out-of-order completion, the concurrency bound of 3 and 6, progress
+  counts, sibling and parent cancellation, insertion order, the protocol defaults). Merged with lane B,
+  `kit-test.sh`: 70 + 33 + 62 + 100 + 99 + 41 + 149 + 61; all pass except one lane B test (next point).
+- **No Kotlin fixtures**: `data:repository` is an Android library module and this Mac has no Android SDK, so, as
+  for `CoreDatabase`, parity rests on the ported tests and the review's line-by-line comparison.
+- Review `ios/reviews/data-repository.md` (second Codex session): one P2, one P3, both fixed in the one fix round
+  (`ios/reviews/data-repository-swift.md`, "Fix round 1"; a fresh Codex session, resume refused as in Decisions).
+  P2: a Swift task group drains normally after its parent is cancelled, so a cancelled catalog fetch whose last
+  detail requests returned normally gave back a full catalog; Kotlin's `coroutineScope` throws. Now the bounded
+  fetch, the empty-series path and the Stump fetch after its cache recovery check cancellation before returning;
+  five regression tests failed on the old code. P3: the ported Stump test's fake returned series for any library
+  ID; restored to the Kotlin's keyed lookup. Not re-reviewed; Claude ran the tests and read the fix.
+- **Open, lane B's:** `YabaiUITests` `FixRoundOneRenderTest.coverShadingIsNeutralAndThemeIndependent` fails
+  deterministically on this Mac (the Graphite spine bytes differ from Paper and Sepia, line 139), also on a clean
+  checkout of `ios-port` at `f52addbb`, so it came in with slice 47, not this slice. Slice 47 reported it passing;
+  perhaps it depends on the Mac's appearance or display. For lane B's next session.
+- Next in lane A: line 22 (`DataRepository`, shared server access), which needs 2 and 7, both done.
+
 **2026-12-08, line 10 split and slice 47 (lane B, branch `claude/sharp-heisenberg-85ff0f`, Opus): `YabaiUI` kit part 1, done**
 
 - Line 10 is split into lines 47 to 60 (queue): two kit slices (the Android kit is 7,616 lines, about 7,170 of them
@@ -474,7 +499,7 @@ session per lane, never use subagents, never push.
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
 | 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Done 2026-12-07 (Fable, with the user). `docs/design/system/project/layout.md`, "The iPhone", is the entry point. |
-| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed and its split decided (2026-12-08): queue lines 12 to 46. Design tokens generated into `YabaiUI` (2026-12-08). `CoreDatabase` ported on GRDB (2026-12-08). `DataGrimmory` ported, mapping parity proven by fixtures (2026-12-08). `DataStump` ported, mapping and request parity proven by fixtures (2026-12-08). `YabaiUI` kit part 1 with the tab bar frame (2026-12-08); line 10 split into 47 to 60 |
+| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed and its split decided (2026-12-08): queue lines 12 to 46. Design tokens generated into `YabaiUI` (2026-12-08). `CoreDatabase` ported on GRDB (2026-12-08). `DataGrimmory` ported, mapping parity proven by fixtures (2026-12-08). `DataStump` ported, mapping and request parity proven by fixtures (2026-12-08). `DataRepository` (the Android module) ported, its tests faithful (2026-12-08). `YabaiUI` kit part 1 with the tab bar frame (2026-12-08); line 10 split into 47 to 60 |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
 | 5 | Library depth: home shelves, filters, sort, search, series and book pages, covers, paging. | |
@@ -508,7 +533,7 @@ Sizes are Kotlin main lines.
 | 4 | B | `CoreDatabase`: schema v37 shape through GRDB, the DAOs and their queries. Check GRDB's version and licence first, and stop for the user's yes before adding the dependency. | `core:database` | | Done 2026-12-08: GRDB 7.12.1; 121 queries identical, 48 Kotlin tests plus a schema parity test; review found nothing |
 | 5 | A | `DataGrimmory` | `data:grimmory` | 2 | Done 2026-12-08: 73 Kotlin tests ported, 673 Kotlin fixture cases pass in Swift; review found nothing; one transport speed fix |
 | 6 | A | `DataStump` | `data:stump` | 2 | Done 2026-12-08: 12 Kotlin tests ported, 610 Kotlin fixture cases (every request byte for byte) pass in Swift; one status-text finding fixed |
-| 7 | A | `DataRepository` | `data:repository` | 4, 6 | Open (needs corrected 2026-12-08: the module depends on `data:stump`, not `data:kavita`) |
+| 7 | A | `DataRepository` | `data:repository` | 4, 6 | Done 2026-12-08: 31 Kotlin tests ported (no fixtures: Android module, no SDK); parent-cancellation finding fixed |
 | 8 | B | `AppCore`, survey only: Codex lists the logic in the Android `app` module by area with line counts and proposes the split; the session writes the resulting lines into this queue. | `app` | | Done 2026-12-08: `ios/reviews/app-core-survey.md` and `-review.md`; the split is a dependency cycle, so line 11 replaces the 26 proposed lines |
 | 9 | B | Design tokens generated into Swift from `docs/design/system/project/tokens.json` | | | Done 2026-12-08: `ios/scripts/gen-tokens.py` into `YabaiUI`; every value checked against the JSON; review found nothing |
 | 10 | B | `YabaiUI` kit and everything with a screen. The session that takes it reads `docs/design/system/project/layout.md` ("The iPhone") and `components/AppTabBar/`, and splits this line into slices: the kit and the tab bar frame first, then screens in the order of phases 3 to 7. | | 9 | Split 2026-12-08 into lines 47 to 60 (sizes are Kotlin lines in files with a `@Composable`) |
@@ -1055,3 +1080,22 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   swipe, long press) is unchecked until the app target exists (lines 45, 46) and the phone.
 - Choices made in the fix brief: caller colours are `Color?` overrides (the book page's cover tint is computed, not a
   token), and the cover art's shading is neutral black and white as named constants, as in the Kotlin, not a token.
+
+**2026-12-08, slice 7: `DataRepository` (Opus orchestrator, lane A, no user turns)**
+
+- Codex runs, all `gpt-6-astra` at high effort: the Swift port, 18 minutes, 169k tokens; the review (fresh
+  session), 4 minutes, 129k tokens; the fix round, 2 minutes, 98k tokens, as a fresh session after `codex exec
+  resume` was refused (the provider problem in Decisions). About 24 minutes and 400k tokens of Codex. No hang.
+- No Kotlin writer this time: `data:repository` is an Android library module, and its Gradle build needs the
+  Android SDK this Mac lacks. The brief asked the coder instead for added tests where Swift could diverge and a
+  table of every public function with the tests that cover it; the review then compared each of the 31 Kotlin tests
+  and each public function line by line.
+- GRDB: the session copied the pinned checkout (`checkouts`, `repositories`, `workspace-state.json`) from the
+  previous lane A worktree's `.build` before the first build and ran `kit-test.sh --disable-automatic-resolution`
+  throughout, so neither Claude nor Codex fetched anything.
+- The review's P2 is a new known trap (`ios/AGENTS.md`): a Swift task group does not throw when its parent is
+  cancelled and its children return normally.
+- The lane B render-test failure was checked in a throwaway worktree of `ios-port` (removed after), with
+  `--filter YabaiUITests` only.
+- The shell had no git identity; the commits pass the owner's noreply identity through `GIT_AUTHOR_*`/
+  `GIT_COMMITTER_*`, config untouched. Claude cost: about 50 tool calls, no subagents.
