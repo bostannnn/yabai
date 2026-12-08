@@ -28,14 +28,14 @@ let package = Package(
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.1"),
     ],
     targets: [
-        .target(name: "FeatureReaderCore", dependencies: ["CoreModel", "CoreCommon", "FeatureReaderPreferences"]),
-        .testTarget(name: "FeatureReaderCoreTests", dependencies: ["FeatureReaderCore"]),
+        .target(name: "FeatureReaderCore", dependencies: ["CoreModel", "CoreCommon", "FeatureReaderPreferences", "YabaiUI"]),
+        .testTarget(name: "FeatureReaderCoreTests", dependencies: ["FeatureReaderCore", "YabaiUI"]),
         .target(name: "CoreCommon", dependencies: ["CoreModel"]),
         .testTarget(name: "CoreCommonTests", dependencies: ["CoreCommon"]),
         .target(name: "FeatureReaderPreferences", dependencies: ["CoreModel", "CoreCommon"]),
         .testTarget(name: "FeatureReaderPreferencesTests", dependencies: ["FeatureReaderPreferences"]),
-        .target(name: "FeatureNavigation", dependencies: ["CoreModel", "CoreCommon"]),
-        .testTarget(name: "FeatureNavigationTests", dependencies: ["FeatureNavigation"]),
+        .target(name: "FeatureNavigation", dependencies: ["CoreModel", "CoreCommon", "YabaiUI"]),
+        .testTarget(name: "FeatureNavigationTests", dependencies: ["FeatureNavigation", "YabaiUI"]),
         .target(name: "CoreModel"),
         .target(
             name: "CoreDatabase",

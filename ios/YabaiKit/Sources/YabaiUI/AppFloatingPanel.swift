@@ -23,7 +23,7 @@ public func resolveAppFloatingPanelLayout(container: CGSize) -> AppFloatingPanel
         ? .init(mode: .edgePanel, alignment: .centerEnd, width: 360, fillHeight: true)
         : .init(mode: .bottomSheet, alignment: .bottomCenter, width: nil, fillHeight: false)
 }
-public func appFloatingPanelFrame(container: CGSize, contentHeight: CGFloat, topBarInset: CGFloat = 0, maxHeight: CGFloat? = nil) -> CGRect {
+public func appFloatingPanelFrame(container: CGSize, contentHeight: CGFloat, topBarInset: CGFloat = 0, maxHeight: CGFloat? = nil, windowHeight: CGFloat? = nil) -> CGRect {
     let layout = resolveAppFloatingPanelLayout(container: container)
     let available = max(0, container.height - topBarInset)
     if layout.mode == .edgePanel {
@@ -31,7 +31,7 @@ public func appFloatingPanelFrame(container: CGSize, contentHeight: CGFloat, top
         let height = min(available, maxHeight ?? available)
         return CGRect(x: container.width - width, y: topBarInset, width: width, height: height)
     }
-    let height = min(max(0, contentHeight), available, container.height * 0.7, maxHeight ?? .infinity)
+    let height = min(max(0, contentHeight), available, (windowHeight ?? container.height) * 0.7, maxHeight ?? .infinity)
     return CGRect(x: 0, y: container.height - height, width: container.width, height: height)
 }
 public enum AppFloatingPanelDefaults {
@@ -50,11 +50,13 @@ public struct AppFloatingPanel<Content: View>: View {
     let title: String?; let subtitle: String?; let onBack: (() -> Void)?
     let topBarInset: CGFloat; let maxHeight: CGFloat?; let glass: Bool; let containerColor: AppColorToken; let scrimColor: Color?; let testTag: String?
     let content: Content
+    let showsScrim: Bool
+    let windowHeight: CGFloat?
     public init(visible: Bool, placement: AppFloatingPanelPlacement = .end, title: String? = nil, subtitle: String? = nil,
                 onBack: (() -> Void)? = nil, onDismissRequest: @escaping () -> Void, topBarInset: CGFloat = 0,
                 maxHeight: CGFloat? = nil, glass: Bool = true, containerColor: AppColorToken = .surfaceRaised,
-                scrimColor: Color? = nil, testTag: String? = nil, @ViewBuilder content: () -> Content) {
-        self.visible = visible; self.placement = placement; self.title = title; self.subtitle = subtitle; self.onBack = onBack
+                scrimColor: Color? = nil, windowHeight: CGFloat? = nil, showsScrim: Bool = true, testTag: String? = nil, @ViewBuilder content: () -> Content) {
+        self.windowHeight = windowHeight; self.showsScrim = showsScrim; self.visible = visible; self.placement = placement; self.title = title; self.subtitle = subtitle; self.onBack = onBack
         self.onDismissRequest = onDismissRequest; self.topBarInset = topBarInset; self.maxHeight = maxHeight
         self.glass = glass; self.containerColor = containerColor; self.scrimColor = scrimColor; self.testTag = testTag; self.content = content()
     }
@@ -63,8 +65,8 @@ public struct AppFloatingPanel<Content: View>: View {
             let layout = resolveAppFloatingPanelLayout(container: proxy.size)
             let bottom = layout.mode == .bottomSheet
             ZStack(alignment: .topLeading) {
-                AppFloatingPanelScrim(visible: visible, color: scrimColor, onDismissRequest: onDismissRequest)
-                PhoneFloatingPanelLayout(container: proxy.size, topBarInset: topBarInset, maxHeight: maxHeight) {
+                if showsScrim { AppFloatingPanelScrim(visible: visible, color: scrimColor, onDismissRequest: onDismissRequest) }
+                PhoneFloatingPanelLayout(container: proxy.size, topBarInset: topBarInset, maxHeight: maxHeight, windowHeight: windowHeight) {
                     if visible {
                         panel(bottom: bottom)
                             .transition(reduceMotion ? .opacity : appFloatingPanelTransition(bottom: bottom))
@@ -119,13 +121,13 @@ public struct AppFloatingPanelScrim: View {
 
 /// Measures the same panel it places; ViewThatFits uses a scrolling body only when it exceeds the cap.
 private struct PhoneFloatingPanelLayout: Layout {
-    let container: CGSize; let topBarInset: CGFloat; let maxHeight: CGFloat?
+    let container: CGSize; let topBarInset: CGFloat; let maxHeight: CGFloat?; let windowHeight: CGFloat?
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { container }
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard let panel = subviews.first else { return }
         let width = min(container.width, resolveAppFloatingPanelLayout(container: container).width ?? container.width)
         let natural = panel.sizeThatFits(.init(width: width, height: nil))
-        let frame = appFloatingPanelFrame(container: container, contentHeight: natural.height, topBarInset: topBarInset, maxHeight: maxHeight)
+        let frame = appFloatingPanelFrame(container: container, contentHeight: natural.height, topBarInset: topBarInset, maxHeight: maxHeight, windowHeight: windowHeight)
         panel.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: .init(frame.size))
     }
 }

@@ -4,10 +4,14 @@ import Testing
 @testable import FeatureReaderCore
 
 struct PageCurlMathTest {
-  @Test(
-    "shader surface is gated to api 33 and newer",
-    .disabled("Android API 33 gate is in PageCurlSurface.kt, explicitly deferred to line 49"))
-  func shaderGate() {}
+  @Test("shader surface is gated to a Metal device and compiled library") @MainActor
+  func shaderGate() {
+    switch PageCurlMetalRenderer.shared {
+    case .success: #expect(isPageCurlShaderSupported())
+    case .failure: #expect(!isPageCurlShaderSupported())
+    }
+    #expect(throws: PageCurlMetalError.self) { try PageCurlMetalRenderer(device: nil) }
+  }
   @Test("curl commit threshold commits past threshold and cancels at or below it") func threshold()
   {
     #expect(!shouldCommitPageCurl(progress: 0.25))

@@ -231,13 +231,17 @@ private func normalized(_ offset: ReaderOffset, _ bounds: ReaderOffset) -> Reade
     .init(x: bounds.x > 0.5 ? offset.x / bounds.x : 0, y: bounds.y > 0.5 ? offset.y / bounds.y : 0))
 }
 func readerFastOutSlowIn(_ fraction: Float) -> Float {
+  readerCubicBezier(fraction, firstX: 0.4, secondX: 0.2)
+}
+// Both curves have y control points 0 and 1. The existing zoom curve is unchanged.
+func readerCubicBezier(_ fraction: Float, firstX: Float, secondX: Float) -> Float {
   if fraction <= 0 || fraction >= 1 { return fraction }
   var low: Float = 0
   var high: Float = 1
   for _ in 0..<24 {
     let t = (low + high) / 2
     let u = 1 - t
-    let x = 3 * u * u * t * 0.4 + 3 * u * t * t * 0.2 + t * t * t
+    let x = 3 * u * u * t * firstX + 3 * u * t * t * secondX + t * t * t
     if x < fraction { low = t } else { high = t }
   }
   let t = (low + high) / 2
