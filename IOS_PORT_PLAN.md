@@ -44,18 +44,34 @@ change, and the reviewer applies it.
   slash path (`/comics/Saga 001.cbz` → `/comics/Saga 001`), and a chapter with no ID uses up one of the 50
   supplemental chapter-info requests.
 - Next in lane A: slice 5 (`DataGrimmory`).
-**2026-12-08, slice 4 (lane B, branch `claude/ios-slice-lane-b-d3802c`): `CoreDatabase`, blocked on the user's yes for GRDB**
+**2026-12-08, slice 4 (lane B, branch `claude/ios-slice-lane-b-d3802c`): `CoreDatabase`, done**
 
-- GRDB checked (GitHub API, nothing downloaded): latest release **v7.12.1** (2026-11-30; 7.12.0 on 2026-11-01),
-  licence **MIT**, not archived, last push 2026-12-07. Its `Package.swift` at that tag needs swift-tools 6.1 (this
-  Mac has Swift 6.4.2, the package is on 6.2), supports iOS and macOS, and has **no dependencies** (the DocC plugin
-  is added only under `SPI_BUILDER=1`). It builds against the system SQLite, so it adds no SQLite copy.
-- Size: `core:database` is 3,713 main lines and 3,556 test lines, so one slice.
-- No brief written, no Codex run, no code. The slice runs once the user says yes to adding
-  `.package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.1")` (SwiftPM then downloads it on the first
-  `kit-test.sh`). The alternative without a dependency is the system `SQLite3` C API by hand: more code and more
-  to review for the DAOs, no reason seen to prefer it.
-- Next in lane B: slice 4 again after the yes; 10 needs only 9 but comes after 4 in the lane's order.
+- GRDB 7.12.1 (MIT, no dependencies of its own) added after the user's yes (Decisions); `Package.resolved` is
+  committed, its revision `ba709ef3` checked against the tag. Claude added the dependency and the empty target
+  outside the sandbox, so Codex never fetched anything (it builds with `--disable-automatic-resolution`).
+- `ios/YabaiKit/Sources/CoreDatabase/` ports all of `core:database` except the migrations: the v37 shape as iOS
+  migration `v1` (the 47 `createSql` statements of Room's export, verbatim: 23 tables, 24 indices), the 25
+  entity and projection structs as GRDB records, all 11 DAOs (169 methods, 121 `@Query` strings byte-identical),
+  `LibraryFilteredGridRootsQuery`, both mapper files on the Swift `CoreModel` types (no `CoreModel` changes), and
+  an opener (`UnifiedReaderDatabaseFactory.create(at:)`, a WAL `DatabasePool`; `inMemory()` for tests). Where the
+  file lives is left to the app target.
+- Room mechanisms by hand: `Flow` is a GRDB `ValueObservation` over whole tables, no deduplication; `PagingSource`
+  is `LibraryGridPagingSource`, Room's limit/offset subset only (refresh from no key, keyed append, the keys and
+  counts Room reports) plus an `invalidations()` sequence; the caller reloads. Prepend, anchor refresh, jumping and
+  Pager/PagingData are not ported: the library UI slice decides what it needs.
+- Tests: 61 in `CoreDatabaseTests`, the 48 Kotlin DAO and mapper tests faithful, 13 added (a schema parity test
+  against `Fixtures/room-schema-37.json` through `PRAGMA`, NOCASE order, 1,805-element `IN` lists, Bool 0/1, paging
+  keys, observation timing, rollback, WAL reopen). The 35 migration tests and 3 Room schema tests are not ported
+  (Decisions: no migrations). `kit-test.sh`: 5 + 100 + 41 + 149 + 61 = 356 pass, no warnings.
+- Review `ios/reviews/core-database.md` (second Codex session): **no findings**. It extracted the SQL by its own
+  script, ran 154 scratch probes (every query against Kotlin's SQL, every insert path, 40-commit observation on a
+  queue and a pool) and showed the schema test fails on a wrong affinity, index column and default. No fix round.
+  Claude ran the whole package and compared two ports and the `IGNORE` path with the Kotlin.
+- Parity is checked by the ported tests and the probes, not by Kotlin fixtures: `core:database` is an Android
+  module (Room under Robolectric) and needs the Android SDK, which this Mac lacks.
+- Known limit, not a bug today: `DatabaseQuery` expands a list parameter by text replacement of `:name`, so a list
+  name that is a prefix of another parameter in the same query would break. No current query has one.
+- Next in lane B: slice 10 (`YabaiUI` kit and screens; split it first).
 
 **2026-12-08, slice 9 (lane B, branch `claude/ios-slice-lane-b-4ccd67`): design tokens in Swift, done**
 
@@ -212,10 +228,11 @@ change, and the reviewer applies it.
 
 | 2026-12-08 | `CoreNetwork`: URLSession has no separate connect timeout, so `buildHttpClient` keeps `connectTimeoutMillis` unused and maps only the socket timeout (to `timeoutIntervalForRequest`). Accepted deviation. | Only Network.framework could time the connect apart, which is out of proportion for this slice. Cost: a stalled connect waits the socket timeout, not 2 s, before address failover; the `AppCore` failover slice must not assume 2 s. Decided by the slice session (Opus); the user can reopen it. |
 | 2026-12-08 | Ktor's per-request `requestTimeoutMillis` is an overall deadline and `URLRequest.timeoutInterval` only an idle interval, so a Swift port maps the first to a task-group deadline that throws `URLError(.timedOut)` (retryable, as `HttpRequestTimeoutException` is) and the second to `timeoutInterval`. The helper is `KavitaRequestDeadline` in `DataKavita`; only `data:kavita` sets `requestTimeoutMillis` today, so it stays there until a second module needs it, then moves to `CoreNetwork`. | Found by the slice 3 review: a body that keeps trickling ran 34 s past a 30 s limit. Decided by the slice session (Opus). |
+| 2026-12-08 | GRDB v7.12.1 (MIT) is the SQLite layer for `CoreDatabase`, pinned `exact:` in `Package.swift`, with `Package.resolved` committed. The first third-party dependency of `YabaiKit`. | The user's yes, after the slice 4 session checked the version, licence and that it has no dependencies of its own. Rejected: the system `SQLite3` C API by hand (more code to write and review for the DAOs). The pinned revision `ba709ef3` was checked against the tag on GitHub. |
 | 2026-12-08 | `LenientJson`: Swift's `JSONDecoder` rejects a quoted number (`"7"`) for an `Int` and accepts `7.0`, where kotlinx.serialization does the opposite. Accepted deviation, pinned by a test. | Kavita (.NET), Stump (Rust) and Grimmory (Java) emit plain JSON numbers. A data slice that meets a quoted number on real data adds a decoding helper then. Decided by the slice session (Opus). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
-Readium Swift toolkit (EPUB), PDFKit (PDF), GRDB (SQLite), a zip library and a RAR library (comics), URLSession
+Readium Swift toolkit (EPUB), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), a zip library and a RAR library (comics), URLSession
 (network), Apple's Translation framework plus DeepL (translation). Pure-logic targets take no third-party code.
 
 ## Model comparison (2026-12-06)
@@ -344,7 +361,7 @@ session per lane, never use subagents, never push.
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
 | 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Done 2026-12-07 (Fable, with the user). `docs/design/system/project/layout.md`, "The iPhone", is the entry point. |
-| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed (2026-12-08); its split waits for queue line 11. Design tokens generated into `YabaiUI` (2026-12-08) |
+| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed (2026-12-08); its split waits for queue line 11. Design tokens generated into `YabaiUI` (2026-12-08). `CoreDatabase` ported on GRDB (2026-12-08) |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
 | 5 | Library depth: home shelves, filters, sort, search, series and book pages, covers, paging. | |
@@ -366,7 +383,7 @@ phases above, splitting anything over about 4,000 Kotlin lines into several.
 | 1 | A | `CoreModel` fixtures: try the fixture route (Decisions) on the ported target; fold in the two reviewer notes (a test for the `periodBounds` fallback, order tests that cannot pass by chance). | `core:model` | | Done 2026-12-07: 2,780 Kotlin cases pass in Swift; the `periodBounds` fallback stays untested |
 | 2 | A | `CoreNetwork` | `core:network` | | Done 2026-12-08: 384 Kotlin URL cases pass in Swift; two accepted platform deviations (Decisions) |
 | 3 | A | `DataKavita`, with its tests | `data:kavita` | 2 | Done 2026-12-08: 80 Kotlin tests ported, 372 Kotlin fixture cases pass in Swift; two transport findings fixed |
-| 4 | B | `CoreDatabase`: schema v37 shape through GRDB, the DAOs and their queries. Check GRDB's version and licence first, and stop for the user's yes before adding the dependency. | `core:database` | | Blocked 2026-12-08: waits for the user's yes on GRDB v7.12.1 (MIT, no dependencies) |
+| 4 | B | `CoreDatabase`: schema v37 shape through GRDB, the DAOs and their queries. Check GRDB's version and licence first, and stop for the user's yes before adding the dependency. | `core:database` | | Done 2026-12-08: GRDB 7.12.1; 121 queries identical, 48 Kotlin tests plus a schema parity test; review found nothing |
 | 5 | A | `DataGrimmory` | `data:grimmory` | 2 | Open |
 | 6 | A | `DataStump` | `data:stump` | 2 | Open |
 | 7 | A | `DataRepository` | `data:repository` | 3, 4 | Open |
@@ -434,8 +451,6 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
-- **GRDB for `CoreDatabase`** (2026-12-08, slice 4): yes or no to adding GRDB v7.12.1 (MIT, no dependencies) as
-  the package's first third-party dependency. Queue line 4 waits for it; details under Status.
 - **Three themes are missing from the design system** (found 2026-12-08, slice 9). The Android app has Terminal 95,
   Crimson Court and VHS Night (`feature/settings/.../ThemeMode.kt`); `tokens.json` has only the other 8. They have
   to be added to the system first (its generators, then the artifact) before the theme picker or the kit's theme
@@ -677,10 +692,13 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Lane A note for slices 5 and 6: the same two traps (401 before reading an error body, overall request deadline)
   are now in `ios/AGENTS.md`, "Known traps", so the Grimmory and Stump coders see them.
 
-**2026-12-08, slice 4: `CoreDatabase` stopped at the GRDB gate (Opus orchestrator, lane B)**
+**2026-12-08, slice 4: `CoreDatabase` (Opus orchestrator, lane B)**
 
-- The queue line asks for GRDB's version and licence and the user's yes before the dependency is added, so the
-  session checked both through the GitHub API (no package fetched), recorded them, and stopped. No Codex run, so
-  no minutes or tokens. The dispatcher should not restart lane B until the user answers; once the yes is here, the
-  next lane B session runs slice 4 with `exact: "7.12.1"` and does not need to re-check unless a newer release
-  is out.
+- The first run stopped at the GRDB gate as the queue line asks (version and licence checked through the GitHub
+  API, nothing fetched). The user said "Yes, add GRDB"; the same session then ran the slice.
+- Codex runs, both `gpt-6-astra` at high effort from `ios/`: the port, 16 minutes, 216k tokens; the review (fresh
+  session), 10 minutes, 169k tokens. No fix round.
+- The brief made the Room export the specification (statements copied from `37.json`, checked back through
+  `PRAGMA`), since the Kotlin fixture route cannot run Room without the Android SDK. Worth keeping for any later
+  slice that changes the schema: change Android's Room schema first, then copy the new `createSql` into a new
+  GRDB migration and the fixture.

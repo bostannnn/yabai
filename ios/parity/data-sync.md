@@ -174,6 +174,10 @@ Lists (`KavitaListsApi.kt`, `KavitaCollectionsApi.kt`):
 
 ## 3. Database (Room v37, `core/database/.../UnifiedReaderDatabase.kt`, schema `core/database/schemas/.../37.json`, file `unified-reader.db`)
 
+Ported 2026-12-08 (slice 4) into `CoreDatabase` on GRDB 7.12.1: every table, index and query below, the rebuilds and
+the 900 chunking, checked by the ported Kotlin tests, a schema parity test and the review's probes. Not yet wired:
+the file location (`unified-reader.db` on Android) and the full Paging 3 behaviour beyond limit/offset pages.
+
 **Tables**
 
 | Table | Purpose |
@@ -210,7 +214,7 @@ Lists (`KavitaListsApi.kt`, `KavitaCollectionsApi.kt`):
   - Filtered paging: one `EXISTS` on facets per active dimension (`LibraryFilteredGridRootsQuery.kt`).
   - Shelves input: items sharing a root with any progressed item.
   - Window badge projection by rootIds.
-  - Room re-runs queries when their observed tables change; GRDB `ValueObservation` would play that role (inferred).
+  - Room re-runs queries when their observed tables change; GRDB `ValueObservation` over whole tables plays that role (ported).
 
 ## 4. Domain model (`core/model/…`)
 

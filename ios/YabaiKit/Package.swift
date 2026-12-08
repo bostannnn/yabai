@@ -10,13 +10,26 @@ let package = Package(
         .macOS("26.0"),
     ],
     products: [
+        .library(name: "CoreDatabase", targets: ["CoreDatabase"]),
         .library(name: "CoreModel", targets: ["CoreModel"]),
         .library(name: "CoreNetwork", targets: ["CoreNetwork"]),
         .library(name: "DataKavita", targets: ["DataKavita"]),
         .library(name: "YabaiUI", targets: ["YabaiUI"]),
     ],
+    dependencies: [
+        // The only third-party dependency so far; approved by the user on 2026-12-08 (IOS_PORT_PLAN.md).
+        .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.1"),
+    ],
     targets: [
         .target(name: "CoreModel"),
+        .target(
+            name: "CoreDatabase",
+            dependencies: ["CoreModel", .product(name: "GRDB", package: "GRDB.swift")]
+        ),
+        .testTarget(
+            name: "CoreDatabaseTests", dependencies: ["CoreDatabase"],
+            resources: [.copy("Fixtures")]
+        ),
         .target(name: "CoreNetwork"),
         .target(name: "DataKavita", dependencies: ["CoreModel", "CoreNetwork"]),
         .testTarget(
