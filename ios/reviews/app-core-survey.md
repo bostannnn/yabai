@@ -1,5 +1,10 @@
 # Android app → iOS ownership survey
 
+> **Superseded in part, 2026-12-08.** The findings and the coverage checks below stand. "Corrected queue lines" does not: queue line 11 replaced
+> the survey's slices with lines 12 to 46, and every back-edge of finding 1 has an owner there. Destinations changed too (server code goes to `AppKavita`, `AppGrimmory`, `AppStump`; local
+> files to `DataLocal`; §13, §18, §30 and part of §17 to `AppCore`). See `../../IOS_PORT_PLAN.md`, "The `app`
+> split", for the owners and the map from each section to its line.
+
 Slice 8 · 2026-12-08 · survey only. No Swift or Android code was changed.
 
 ## Scope and accounting

@@ -24,21 +24,41 @@ specification: the port must behave the same. Read these before writing code:
 | Android module | Swift target |
 |---|---|
 | `core:model` | `CoreModel` |
+| `core:common` | `CoreCommon`: `TaskScope` (the application scope) and `AppStartupTasks`; no dispatchers |
 | `core:network` | `CoreNetwork` |
 | `core:database` | `CoreDatabase` |
 | `data:kavita`, `data:grimmory`, `data:stump` | `DataKavita`, `DataGrimmory`, `DataStump` |
-| `data:repository` | `DataRepository` |
+| `data:repository` | `DataRepository`, which also takes the shared server access from `app` (sessions, the Keychain session store, address failover, token renewal, the connectivity policy) and the catalog repositories |
 | `core:ui-theme` + `core:ui-components` | `YabaiUI` |
 | `feature:library`, `feature:library-covers`, `feature:library-shelves` | `FeatureLibrary`, `FeatureLibraryCovers`, `FeatureLibraryShelves` |
 | `feature:navigation` | `FeatureNavigation` |
 | `feature:reader-core`, `-comics`, `-pdf`, `-epub`, `-preferences` | `FeatureReaderCore`, `FeatureReaderComics`, `FeatureReaderPDF`, `FeatureReaderEPUB`, `FeatureReaderPreferences` |
 | `feature:downloads`, `feature:journal`, `feature:lists`, `feature:settings`, `feature:translation` | `FeatureDownloads`, `FeatureJournal`, `FeatureLists`, `FeatureSettings`, `FeatureTranslation` |
-| `app`: sync services, auth helpers, coordinators, stores | `AppCore` (logic, tested on the Mac) |
+| `app`: local import, local document store, local cover cache | `DataLocal` |
+| `app`: source-neutral coordination, app state, adapters that join two features | `AppCore` (logic, tested on the Mac) |
+| `app`: code for one server (sync services, auth helpers, page sources, coordinators) | `AppKavita`, `AppGrimmory`, `AppStump` |
 | `app`: screens wiring, navigation, dependency wiring | `ios/Yabai` app target |
 
 The Android `app` module holds about 30k lines, much of it sync and coordination logic that the architecture
-rules say belongs elsewhere. On iOS none of that goes into the app target: logic goes to `AppCore` or, when it
-is specific to one server, to that server's `Data…` target.
+rules say belongs elsewhere. On iOS none of that goes into the app target. Where each file goes is decided in
+`../IOS_PORT_PLAN.md` ("The `app` split": the target order, the contract owners, the map from the survey to the
+queue lines); the brief names the files. The rules that hold for every slice of it:
+
+- A target depends only on targets below it: `CoreModel`, `CoreCommon`, `CoreNetwork`, `YabaiUI`; then
+  `CoreDatabase`; the three `Data…` API clients; `DataRepository`; the feature targets; `DataLocal`; `AppCore`;
+  `AppKavita`, `AppGrimmory`, `AppStump`; the app target. The `Data…` API clients take nothing from `app`.
+- `AppCore` never names a server. Where the Kotlin takes a concrete Kavita, Stump or Grimmory class, take a
+  protocol (or a list of them) declared in the lowest target that owns the idea. The conforming class lives in
+  its server target, and only the app target constructs it. A Hilt constructor that picks concrete sources is
+  wiring: do not port it into the type.
+- A feature target gets no dependency on a sibling feature that its Android module does not have (see the
+  module's `build.gradle.kts`). A file from `app` that would need one goes to `AppCore`.
+- If the files you were given need something from a target above yours, do not import it and do not add a
+  target: stop and report the file, the line and what it needs.
+- Sessions and credentials are stored in the Keychain through the one session store in `DataRepository`. Do not
+  port `GrimmoryCredentialCipher` or the encrypted-preferences stores.
+- A logic target that needs a plain value type or pure function from the kit (`appCount`, the toast message
+  types) adds only that to `YabaiUI`, with no view.
 
 Keep one Swift file per Kotlin file where that is practical, with the same name, so a reviewer can put them side
 by side.
