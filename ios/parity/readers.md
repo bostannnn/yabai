@@ -104,6 +104,14 @@ Paths are relative to the repo root. Short prefixes used below:
   - Long presses and text selection stay with the content.
   - `core/curl/*.kt`
 - [ ] Page turn style is Slide or Curl, saved by name; the default is Slide. `core/curl/PageTurnStyle.kt`
+- 2026-12-08 (slice 13): the logic of section 1 is ported into `FeatureReaderCore`: tap sides, page-number placement,
+  dock progress direction, the opening steps, failures, words, reasons and error actions, the document loader and its
+  error mapping, the journal tracker, background-work gating, the session store contract with the chapter keys, open
+  modes, the zoom viewport state (focal zoom, pan hand-off, normalized restore, the 220 ms tween and the spline fling),
+  `PageCurlMath`, `PageCurlTurn` and the turn style; 45 Kotlin tests faithful. Not ticked: nothing ran on the phone.
+  The screens, the gestures, the session lifecycle hooks, the curl shader, surface, drag gesture and drag session are
+  line 49. Correction to the zoom bullet: Android's fling block also runs on the first frame at time 0, consumes
+  nothing and cancels itself, so the fling may never move on Android (ported as is; Open questions).
 
 ## 2. Comics reader (CBZ/CBR, Kavita/Stump/Grimmory pages)
 - [ ] Modes: Paged (horizontal pager) or Scroll (vertical webtoon list). Switching re-anchors on the current page and clears paged resume state. `comics/ComicsReaderState.kt`, `comics/ComicsPagedReaderSurface.kt`, `comics/ComicsContinuousReaderSurface.kt`
