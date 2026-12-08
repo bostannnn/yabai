@@ -20,6 +20,31 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-08, slice 19 (lane A, branch `claude/suspicious-cray-63fbc7`, Opus): `FeatureSettings` logic, done**
+
+- New target `FeatureSettings` (depends on `CoreModel`, `CoreCommon`, `YabaiUI` for `AppStatusTone`,
+  `FeatureReaderPreferences`; the ported code uses nothing from `FeatureNavigation` or `FeatureTranslation`, so they
+  are not dependencies yet): 24 Swift files. Whole files: `ThemeMode`, `SettingsPreferencesStore`,
+  `SettingsStateCoordinator`, `SettingsFormatting`, `SourceSettingsEntry`, `SourceStartModel`, `CoverPreloadUiState`,
+  `SyncProgressFill`, `direction/` and `mode/`. The logic parts of twelve Compose files: `SettingsPage` (key, title,
+  `fromKey`, parent; the saver is key plus `fromKey`), the form and action state, the sync-status values, labels and
+  rows, the notice parsers, `themeTileGroups`, the reading-defaults rows, the hub summaries, the failed-covers lines,
+  the server status and account lines, `SourceStartMode` and the choice blurbs, the six default URLs, and
+  `resolveSettingsAdaptiveLayout`. How the theme, the store and the dates map is in Decisions (2026-12-08, slice 19).
+- Left for line 60: every composable, `SettingsTagsPage` (holds a composable), loading the bundled
+  `THIRD_PARTY_NOTICES.md` (the parser is here), the phone's appearance wiring of `system`, and the tokens of
+  Terminal 95, Crimson Court and VHS Night (the design-system gap; `ThemeMode` already has the three). Line 46 keeps
+  the sync-settings projection from `UnifiedReaderScaffold.kt`. `settingsUsesSidePane` is not ported.
+- Tests: of the module's 52 Kotlin tests, 49 ported faithfully and 3 kept by name as disabled (the legacy migration;
+  the two side-pane cases); 22 added. `FeatureSettingsTests` 74. Full `kit-test.sh` (outside the sandbox): 1,060
+  registered, all executable pass, no warnings. `FeatureSettings` builds for the iOS 26 simulator. **No Kotlin
+  fixtures** (Android module, no SDK).
+- Review `ios/reviews/feature-settings.md` (second Codex session): no findings; it compared every `ThemeMode` entry
+  against a table taken from the Kotlin and ran seven scratch tests (store retry and cancellation, a cancel-storm for
+  the lock trap, daylight saving and leap day). No fix round. Claude spot-checked the store, the date rule and the
+  gone-row grouping against the Kotlin.
+- Next in lane A: line 28 (`AppCore` source contracts), whose needs 19 and 22 are now done.
+
 **2026-12-08, slice 18 (lane A, branch `claude/brave-jang-d74b37`, Opus): `FeatureTranslation` logic, done**
 
 - New target `FeatureTranslation` (depends on `CoreModel`, `CoreCommon`, `CoreNetwork`): the ten non-Compose files
@@ -574,6 +599,7 @@ change, and the reviewer applies it.
 | 2026-12-08 | The DeepL key: `SecureDeepLKeyStore` over a `DeepLSecretStorage` protocol with exactly the shape of `DataRepository.SessionSecureStorage` (account `deepl_key`, the trimmed key as UTF-8; a failed or non-UTF-8 read is no key). The app target passes the existing Keychain storage through a one-line conformance; `FeatureTranslation` calls no `SecItem` and does not import `DataRepository`. | `feature:translation` does not depend on `data:repository` on Android, and a second Keychain wrapper would be a copy. Decided by the slice 18 session (Opus). |
 | 2026-12-08 | A flow helper that yields to `AsyncThrowingStream` continuations under its own lock never blocks on that lock in `onTermination`: it removes the observer with `withLockIfAvailable`, and the publisher drops every continuation whose `yield` returns `.terminated`. Applied to `CurrentValueFlow`, `RepositoryStateFlow` and `UserDefaultsPreferencesDataStore`. Alternative for new code: yield outside the lock in a single drain loop (as `SecureDeepLKeyStore` does). | The stream calls `onTermination` while holding its own lock, so a blocking handler deadlocks against a concurrent publish (slice 18, reproduced by a test and a stack sample). Decided by the slice 18 session (Opus). |
 | 2026-12-08 | Kotlin classes that run on `Dispatchers.Main.immediate` and collect a `StateFlow` in a launched job (`TranslationSession.show`) run the collector's first pass synchronously under the type's lock, then launch the rest on the `TaskScope`. Later ports of the same pattern do the same. | Found by the slice 18 review: without it, two taps in a row (swap, swap) read the previous pair. |
+| 2026-12-08 | `FeatureSettings` mappings. `ThemeMode` keeps all fourteen Kotlin entries; the first is the case `system` (storage value still `"system"`, label "System", "Follow the phone's appearance: Paper in light, Graphite in dark.", no dynamic colour). The settings store is built like `FeatureNavigation`'s over `CoreCommon` (suites `unified_reader_app_preferences` and `unified_reader_startup_preferences`, key `theme_mode`) with **no legacy SharedPreferences and no migration**. The date labels use a Gregorian calendar in the device's zone, with the zone as a defaulted parameter. `settingsUsesSidePane` (window size classes) is not ported. | The System entry is the 2026-12-07 theme decision as written in `SettingsScreen/README.md`. There is no older iOS install to migrate, as with the database. The phone always pushes a page over the hub. Decided by the slice 19 session (Opus) in the brief; the review found no reason to reopen them. |
 | 2026-12-08 | `FeatureReaderCore` mappings. Kotlin's `CoroutineScope` parameters become `TaskScope`. The zoom state is a `@MainActor @Observable` class whose animations run on frames from an injected `ReaderFrameClock` (`nextFrameNanos()`, the `withFrameNanos` counterpart; the default sleeps 1/60 s, line 49 gives a display link): the zoom is a 220 ms cubic Bezier (0.4, 0, 0.2, 1), the fling Compose's spline decay at density 1 written out in Swift (friction 0.015, Android's fling spline), so points stand in for dp and the fling distance in points equals Android's in dp. `ReaderWorkCoordinator` takes an injectable sleep for its timeout. Java exceptions map to error families: file not found is `CocoaError` no-such-file or `ENOENT`, security is a no-permission `CocoaError` or `EACCES`/`EPERM`, other `IOException` is any `URLError`, other `POSIXError` or file `CocoaError`. Compose geometry becomes Float value types in the target. | iOS has no Compose animation clock or decay; a frame source the screen supplies keeps the logic testable on the Mac. Compose's decay source was not on this Mac, so the brief wrote the formula out; the fling's feel is judged on the phone. Decided by the slice 13 session (Opus) in the brief. |
 | 2026-12-08 | Line 13 took the pure curl geometry (`PageCurlMath`, `PageCurlTurn`, `PageTurnStyle`, 17 Kotlin tests) from line 49. The drag session stays in line 49 because it drives the surface's state. | By the plan's own rule a file with no `@Composable` is logic; it makes line 49 smaller. Decided by the slice 13 session (Opus). |
 
@@ -810,7 +836,7 @@ Sizes are Kotlin main lines.
 | 16 | B | `FeatureLibrary` logic, part 2: the rest of the module's logic, plus from `app`: `BookDescriptionRepository.kt` with `RemoteBookDescriptionSource` (source-neutral constructor only), `LibraryRefreshTopBarState` (`LibraryTopBar.kt:178`), and the rules inside `LibraryBookPageHost.kt` and `LibrarySearchPanelHost.kt` as functions over library types | `feature:library`; `app` about 280 | 15 | Open |
 | 17 | B | `FeatureLibraryCovers` (all of it) and `FeatureLibraryShelves` logic | `feature:library-covers` 814, `feature:library-shelves` about 500 | 12, 16 | Open |
 | 18 | A | `FeatureTranslation` logic: Apple's Translation framework and DeepL, the DeepL key in the Keychain | `feature:translation`, about 1,160 | 2, 12 (added by the slice: `TaskScope`, `PreferencesDataStore`) | Done 2026-12-08: 31 Kotlin tests ported (no fixtures: Android module), 38 added; Apple engine behind the Kotlin protocol; 3 review findings and a transport simplification fixed |
-| 19 | A | `FeatureSettings` logic (no `feature:updates`) | `feature:settings`, about 760 | 12, 18 | Open |
+| 19 | A | `FeatureSettings` logic (no `feature:updates`) | `feature:settings`, about 760 | 12, 18 | Done 2026-12-08: 49 Kotlin tests ported (no fixtures: Android module), 3 disabled by name, 22 added; System replaces System Dynamic; review found nothing |
 | 20 | B | `FeatureJournal` logic | `feature:journal`, about 2,050 | 4, 16 | Open |
 | 21 | B | `FeatureLists` logic | `feature:lists`, about 2,400 | 4, 16 | Open |
 | 22 | A | `DataRepository`, shared server access: sessions and the Keychain session store, address failover, token renewal, URL validation, the connectivity policy and monitor, and the shared cache-name helpers | `app` §11 (659) and §12 (262); `GrimmoryCacheHelpers.kt:9-65` | 2, 7 | Done 2026-12-08: 15 Kotlin tests ported (no fixtures: Android module, no SDK); Keychain store; one cancellation and two URL findings fixed |
@@ -1473,3 +1499,14 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - The deadlock was fixed by Claude directly rather than by a second Codex round (the slice had used its one round),
   under the "small fixes" rule. A first stress test did not reach the race; the version that waits until every
   collector is suspended before cancelling during an update storm hung every time on the old code.
+
+**2026-12-08, slice 19: `FeatureSettings` logic (Opus orchestrator, lane A, no user turns)**
+
+- The scope of a "logic" line in a module whose tests mostly test functions inside Compose files: the brief named
+  each pure declaration in those files, so their tests could be ported; tablet-only pieces (`settingsUsesSidePane`)
+  were left out and their tests kept by name as disabled, as slice 13 did with the API 33 shader gate.
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 13 minutes, 183k tokens; the review 5 minutes, 127k tokens.
+  About 18 minutes and 310k tokens. No fix round (no findings).
+- GRDB: the pinned checkout copied from the slice 18 worktree's `.build`, `--disable-automatic-resolution`; nothing
+  fetched. Claude ran the full suite before the review and the iOS build in a separate scratch path.
+- Claude cost: about 35 tool calls, no subagents.
