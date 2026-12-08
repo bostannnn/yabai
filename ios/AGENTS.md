@@ -124,6 +124,10 @@ Every candidate port of `core:model` fell into some of these. Check your work ag
 - **A status check before the body is read stays before it.** Where Kotlin throws on 401 from the headers
   (`throwIfKavitaError` and the like), a streamed Swift response must not read the error body first: a body that
   fails then hides the 401.
+- **Stream only where Kotlin streams.** An ordinary Ktor call buffers its body before returning; only
+  `prepareGet { }.execute { }` streams. Port the first with `session.data(for:)`, the second with
+  `session.bytes(for:)`. Never collect `AsyncBytes` one byte at a time into `Data` for a JSON body: a 3 MB
+  catalog took 0.15 s in that loop on the Mac against under 1 ms buffered (slice 5).
 - **Defaulted interface methods:** defaults go on an overload that forwards to the protocol requirement, never on
   an extension method with the same signature and an empty body.
 

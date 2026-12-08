@@ -13,7 +13,9 @@ let package = Package(
         .library(name: "CoreDatabase", targets: ["CoreDatabase"]),
         .library(name: "CoreModel", targets: ["CoreModel"]),
         .library(name: "CoreNetwork", targets: ["CoreNetwork"]),
+        .library(name: "DataGrimmory", targets: ["DataGrimmory"]),
         .library(name: "DataKavita", targets: ["DataKavita"]),
+        .library(name: "DataStump", targets: ["DataStump"]),
         .library(name: "YabaiUI", targets: ["YabaiUI"]),
     ],
     dependencies: [
@@ -31,9 +33,19 @@ let package = Package(
             resources: [.copy("Fixtures")]
         ),
         .target(name: "CoreNetwork"),
+        .target(name: "DataGrimmory", dependencies: ["CoreModel", "CoreNetwork"]),
+        .testTarget(
+            name: "DataGrimmoryTests", dependencies: ["DataGrimmory"],
+            resources: [.copy("Fixtures")]
+        ),
         .target(name: "DataKavita", dependencies: ["CoreModel", "CoreNetwork"]),
         .testTarget(
             name: "DataKavitaTests", dependencies: ["DataKavita"],
+            resources: [.copy("Fixtures")]
+        ),
+        .target(name: "DataStump", dependencies: ["CoreModel", "CoreNetwork"]),
+        .testTarget(
+            name: "DataStumpTests", dependencies: ["DataStump"],
             resources: [.copy("Fixtures")]
         ),
         .target(name: "YabaiUI", resources: [.process("Resources")]),
