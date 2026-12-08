@@ -348,6 +348,7 @@ Path shorthands, all relative to the repo root:
 - AppTopBar / AppTopBarCentredRow: floating glass top bar, see-through until content scrolls under it; centred search slot.
 - AppWindowInsets: system bar and cutout insets.
 - AppWindowSize: width Compact <600 / Medium <840 / Expanded; height Compact <480 / Medium / Expanded ≥900; only the rail uses height.
+- 2026-12-08 (slice 47): ported into `YabaiUI` (part 1): AppLayout, AppIcons, AppGround, AppGlass, AppPress, AppDivider, AppSkeleton, AppScreenTitle, AppSectionHeading, AppButtons, AppControls, AppTextField, AppSearchField, AppChip, AppStatusPill, AppProgress, AppBookType, AppPanel, AppPanelHeader, AppSheet, AppSheetSections, AppSideSheet, AppTopBar, AppTopBarCentredRow, AppScreenHost, AppSegmented, AppMenu, AppDialog, `appCount`; plus `AppTabBar` (iPhone only). Not ported: AppNavigationRail, AppDrawerItem, AppWindowSize, AppWindowInsets, AppLaunchSplashHold. The rest is line 48.
 
 ## Theme system
 - [ ] 13 selectable themes plus 2 hidden legacy ones (Light → Paper, Dark → Graphite). Storage values must never be renamed. File: `S/ThemeMode.kt`.
@@ -357,10 +358,13 @@ Path shorthands, all relative to the repo root:
 - [ ] Each theme is a Material 3 colour scheme mapped to semantic colours: reader = primary, sync = secondary, source = tertiary, plus surfaces and reader chrome/scrim/canvas; `surfaceCard` is computed at 1.2:1 contrast. Files: `A/ui/theme/UnifiedReaderTheme.kt`, `T/UnifiedReaderThemeTokens.kt`, `T/CardStepColor.kt`.
 - [ ] Five "character" themes add a ground pattern (DotGrid, Scanlines, Grid, Grain; Crimson Court has none), an accent label colour, an accent bar edge and a filled rail selection. All others are "quiet". Files: `A/ui/theme/UnifiedReaderTheme.kt`, `T/UnifiedReaderThemeCharacter.kt`, `K/AppGround.kt`.
 - [ ] Typography: Manrope variable font (weights 200–800, Cyrillic) for UI chrome; system serif for book titles. Radii: cover 6, control 12, container 20. Files: `A/ui/theme/UnifiedReaderDesignTokens.kt`, `K/AppBookType.kt`.
+  - 2026-12-08 (slice 47): Manrope bundled and registered in `YabaiUI` with its weight axis; every text style renders its token line height (tested); system serif for book titles. Not seen on the phone yet.
 - [ ] Cover-derived colours: ambient tints, accent with a 4.5:1 contrast fallback, `AppCoverAccentTheme` used by the reading card, book page, reader and Finished screen. Files: `T/AppCoverColors.kt`, `T/ReaderPageColors.kt`.
 - [ ] Motion: 3 springs, fade-through and shared-axis timings, predictive-back constants, press scale. File: `T/AppMotion.kt`.
+  - 2026-12-08 (slice 47): the springs and press scale are in `AppMotion.swift`; screen transitions and Back are the system's `NavigationStack`.
 - [ ] Per-theme launch splash (Android 13+); transparent system bars; window background = theme background. Files: `A/ui/theme/AppLaunchSplashTheme.kt`, `A/ui/theme/AndroidThemeMode.kt`.
 - [ ] Icons: Material Symbols Rounded drawables `ic_*.xml`. File: `K/AppIcons.kt`.
+  - 2026-12-08 (slice 47): generated into `YabaiUI` by `ios/scripts/gen-icons.py` from the same 60 drawables, drawn by a Swift path parser.
 
 ## (a) Android-specific mechanisms needing another approach on iOS
 - WorkManager unique work per download, network-connected constraint, expedited, retry on system stop (`A/RemoteDownloadQueueWorkSupport.kt`). Use URLSession background transfers or BGTaskScheduler, and keep the resume-after-completed-files logic.
