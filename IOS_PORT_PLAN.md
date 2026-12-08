@@ -50,6 +50,35 @@ change, and the reviewer applies it.
 - `ios/AGENTS.md` gains a known trap (the `Main.immediate` first pass) and `ios/parity/readers.md` §6 an iOS note.
 - Next in lane A: line 19 (`FeatureSettings` logic), whose needs 12 and 18 are now done.
 
+**2026-12-08, slice 13 (lane B, branch `claude/vibrant-snyder-969bd9`, Opus): `FeatureReaderCore` logic, done**
+
+- New target `FeatureReaderCore` (depends on `CoreModel`, `CoreCommon`, `FeatureReaderPreferences`; not `YabaiUI`):
+  17 files. Whole files: `ReaderActiveSessionTracker`, `ReaderOpenMode`, `ReaderSessionCodec`, `ReaderSessionStore`,
+  `ReaderTapSide`, `ReaderWorkCoordinator`, `ReaderZoomViewportState` (with its animations), and in `Curl/`
+  `PageCurlMath`, `PageCurlTurn`, `PageTurnStyle`. The logic parts of `ReaderDocument` (the loader as an `async`
+  function), `ReaderOpening` (`ReaderOpeningState` without `colors`), `ReaderPageNumbers`, `ReaderDockProgress`,
+  `ReaderHost` (`ReaderChrome`, `ReaderNavigationActions`) and `ImmersiveReaderOverlay` (`ReaderOverlayState` and its
+  saved form). `ReaderGeometry.swift` holds the Float `ReaderOffset`, `ReaderSize`, `ReaderIntSize`, `ReaderIntRect`.
+  How the scope, frames, fling, sleep and errors map is in Decisions (2026-12-08, slice 13).
+- Left for line 49 (listed in `ios/reviews/reader-core-logic-swift.md`): every composable, `ReaderChrome.kt` with
+  `ReaderChromeDefaults` and its test, `ReaderOverlayTokens`, `ReaderPanelFooter`, `ReaderFactorySupport`,
+  `ReaderSessionLifecycle`, `ReaderZoomGestures`, `ReaderOpeningLayer`, `ReaderDockDefaults`, `ReaderScreenFactory`,
+  `ReaderOpeningState.colors`, a display-link `ReaderFrameClock`, the conversion of a page colour to the plain
+  `ReaderColor` of `ReaderPageNumberStyle`, and in `curl/` the shader, surface, drag gesture and drag session (with
+  the 5 tests of `PageCurlDragSessionTest`). `AndroidContextExt.kt` has no counterpart.
+- Tests: of the module's 52 Kotlin tests, 45 ported, all faithful (the review compared each case); 6 left for line 49
+  and 1 (the API 33 shader gate in `PageCurlMathTest`) kept by name as disabled, its function being in the surface.
+  35 added. Full `kit-test.sh`: 915 registered, 910 pass, 5 disabled (4 from before), no warnings.
+  `FeatureReaderCore` builds for the iOS 26 simulator. **No Kotlin fixtures** (Android module, no SDK).
+- Review `ios/reviews/reader-core-logic.md` (second Codex session): one P2, reproduced by the reviewer against a JVM:
+  chapter starts were rounded from the Float's shortest string, where Java's `%.4f` rounds the promoted Double
+  (`0.99995f` saves `0.9999` in Kotlin, `1.0000` in Swift). The brief's hint had said the wrong thing. Fixed by Claude
+  directly (one line, `Double(value)`), the added test's expected values corrected from the reviewer's JVM probe. No
+  Codex fix round.
+- Two Kotlin behaviours ported as they are and raised as Open questions (possible Android bugs): the zoom fling
+  cancels itself on its first frame, and the journal tracker records the new page as the session's start page.
+- Next in lane B: 49 (`FeatureReaderCore` and `FeatureNavigation` screens), which needs 13 and 48, both done.
+
 **2026-12-08, slice 12 (lane B, branch `claude/festive-khorana-b163b7`, Opus): `CoreCommon`, `FeatureReaderPreferences`, `FeatureNavigation` logic, done**
 
 - Three new targets. `CoreCommon` (depends on `CoreModel`): `TaskScope` (the application scope: caller-owned,
@@ -534,6 +563,8 @@ change, and the reviewer applies it.
 | 2026-12-08 | Translation downloads go through a `TranslationModelPreparer` protocol that the SwiftUI host fills in (line 57: `.translationTask` plus `prepareTranslation()`, the system's own prompt). Removing a language throws `removalUnsupported`: iOS has no API for it, so the settings page points to the system's settings instead of a Remove button. | Apple downloads only through a system prompt shown from SwiftUI, and manages the files itself. Decided by the slice 18 session (Opus); the Remove row is line 57's to draw. |
 | 2026-12-08 | The DeepL key: `SecureDeepLKeyStore` over a `DeepLSecretStorage` protocol with exactly the shape of `DataRepository.SessionSecureStorage` (account `deepl_key`, the trimmed key as UTF-8; a failed or non-UTF-8 read is no key). The app target passes the existing Keychain storage through a one-line conformance; `FeatureTranslation` calls no `SecItem` and does not import `DataRepository`. | `feature:translation` does not depend on `data:repository` on Android, and a second Keychain wrapper would be a copy. Decided by the slice 18 session (Opus). |
 | 2026-12-08 | Kotlin classes that run on `Dispatchers.Main.immediate` and collect a `StateFlow` in a launched job (`TranslationSession.show`) run the collector's first pass synchronously under the type's lock, then launch the rest on the `TaskScope`. Later ports of the same pattern do the same. | Found by the slice 18 review: without it, two taps in a row (swap, swap) read the previous pair. |
+| 2026-12-08 | `FeatureReaderCore` mappings. Kotlin's `CoroutineScope` parameters become `TaskScope`. The zoom state is a `@MainActor @Observable` class whose animations run on frames from an injected `ReaderFrameClock` (`nextFrameNanos()`, the `withFrameNanos` counterpart; the default sleeps 1/60 s, line 49 gives a display link): the zoom is a 220 ms cubic Bezier (0.4, 0, 0.2, 1), the fling Compose's spline decay at density 1 written out in Swift (friction 0.015, Android's fling spline), so points stand in for dp and the fling distance in points equals Android's in dp. `ReaderWorkCoordinator` takes an injectable sleep for its timeout. Java exceptions map to error families: file not found is `CocoaError` no-such-file or `ENOENT`, security is a no-permission `CocoaError` or `EACCES`/`EPERM`, other `IOException` is any `URLError`, other `POSIXError` or file `CocoaError`. Compose geometry becomes Float value types in the target. | iOS has no Compose animation clock or decay; a frame source the screen supplies keeps the logic testable on the Mac. Compose's decay source was not on this Mac, so the brief wrote the formula out; the fling's feel is judged on the phone. Decided by the slice 13 session (Opus) in the brief. |
+| 2026-12-08 | Line 13 took the pure curl geometry (`PageCurlMath`, `PageCurlTurn`, `PageTurnStyle`, 17 Kotlin tests) from line 49. The drag session stays in line 49 because it drives the surface's state. | By the plan's own rule a file with no `@Composable` is logic; it makes line 49 smaller. Decided by the slice 13 session (Opus). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), a zip library and a RAR library (comics), URLSession
@@ -707,7 +738,7 @@ Sizes are Kotlin main lines.
 | 10 | B | `YabaiUI` kit and everything with a screen. The session that takes it reads `docs/design/system/project/layout.md` ("The iPhone") and `components/AppTabBar/`, and splits this line into slices: the kit and the tab bar frame first, then screens in the order of phases 3 to 7. | | 9 | Split 2026-12-08 into lines 47 to 60 (sizes are Kotlin lines in files with a `@Composable`) |
 | 11 | B | `app` split decision, **not a slice session**: the owners of the shared contracts, `core:common`, local files, the feature logic lines and the lanes, decided with the user; the survey's 26 slices rewritten as lines 12 to 46. | `app` | the user | Done 2026-12-08: five decisions (Decisions), the owners and the mapping under "The `app` split" |
 | 12 | B | `FeatureReaderPreferences` (all of it), `FeatureNavigation` logic, and the new `CoreCommon` (`TaskScope`, `AppStartupTasks`; no dispatchers) | `feature:reader-preferences` 694, `feature:navigation` about 350, `core:common` 22 | | Done 2026-12-08: 35 Kotlin tests ported (no fixtures: Android modules), 28 added; DataStore maps to UserDefaults through `CoreCommon`; one scope-cancellation finding fixed |
-| 13 | B | `FeatureReaderCore` logic | `feature:reader-core`, about 1,800 | 12 | Open |
+| 13 | B | `FeatureReaderCore` logic | `feature:reader-core`, about 1,800 | 12 | Done 2026-12-08: 45 Kotlin tests ported (no fixtures: Android module), 35 added; curl math and turn taken from line 49; one formatting finding fixed |
 | 14 | B | `FeatureReaderComics` logic | `feature:reader-comics`, about 3,400 | 13 | Open |
 | 15 | B | `FeatureLibrary` logic, part 1: the session lists the module's non-UI files (about 4,950 lines), takes the half the other half builds on (models, filters, sort, search, tags), and writes the exact rest into line 16 | `feature:library` | 4, 12 | Open |
 | 16 | B | `FeatureLibrary` logic, part 2: the rest of the module's logic, plus from `app`: `BookDescriptionRepository.kt` with `RemoteBookDescriptionSource` (source-neutral constructor only), `LibraryRefreshTopBarState` (`LibraryTopBar.kt:178`), and the rules inside `LibraryBookPageHost.kt` and `LibrarySearchPanelHost.kt` as functions over library types | `feature:library`; `app` about 280 | 15 | Open |
@@ -743,7 +774,7 @@ Sizes are Kotlin main lines.
 | 46 | B | Yabai app, screen hosts, navigation frame and the root hookup, on the phone layout. The sync-settings projection in `UnifiedReaderScaffold.kt:861-920` goes to `FeatureSettings` | `app` §36 (2,529 without the two library hosts), `MainActivity.kt`, the Compose part of §31 | 44, 45, 47 to 60 | Open |
 | 47 | B | `YabaiUI` kit, part 1: theme in the environment, Manrope, text styles, `AppLayout`, icons (generated from the Android drawables), ground, glass, press, buttons, controls, fields, chips, pill, progress, panels, panel header, sheets, top bar, screen host, segmented row, menu, dialog, `appCount`; and the `AppTabBar` frame. Rail, drawer, window size, insets and the splash hold are not ported | `core:ui-components` about 3,660 of 7,616; `core:ui-theme` about 270 | 9 | Done 2026-12-08: 70 `YabaiUI` tests, icons generated, builds for the iOS simulator; 9 review findings fixed |
 | 48 | B | `YabaiUI` kit, part 2: rows (settings, form, check, list, book), covers (list cover, cover stack, cover colours), tile and letter grids, the A–Z strip, timeline, anchored card, range slider, reorder, empty state, tab pill, search panel, the reader panel (`AppFloatingPanel` as the phone's bottom sheet and landscape right-edge sheet), toast, snackbar | `core:ui-components` about 3,510; `AppCoverColors.kt` 217 | 47 | Done 2026-12-08: 20 Kotlin tests ported, 125 `YabaiUI` tests, builds for the iOS simulator; 7 review findings fixed; the flaky spine test fixed |
-| 49 | B | `FeatureReaderCore` screens: the reader frame on the phone (glass bars, dock and page strip, tap zones, panels, status bar and Dynamic Island, the left-edge leave, landscape), `ReaderPageColors`, the page curl as a Metal shader with the same geometry and commit rules (check that both `kit-test.sh` and `xcodebuild` compile it); and `FeatureNavigation` screens | `feature:reader-core` UI 2,087 (the curl folder 975), `feature:navigation` UI 428 | 13, 48 | Open |
+| 49 | B | `FeatureReaderCore` screens: the reader frame on the phone (glass bars, dock and page strip, tap zones, panels, status bar and Dynamic Island, the left-edge leave, landscape), `ReaderPageColors`, the page curl as a Metal shader over the geometry and commit rules already in `FeatureReaderCore` (`PageCurlMath`, `PageCurlTurn`; this line ports the shader, surface, drag gesture and drag session with `PageCurlDragSessionTest`; check that both `kit-test.sh` and `xcodebuild` compile it), the rest slice 13 left (its report lists it: `ReaderChromeDefaults` and its test, `ReaderOpeningState.colors`, a display-link `ReaderFrameClock`); and `FeatureNavigation` screens | `feature:reader-core` UI about 1,700 (the curl folder 570 of it), `feature:navigation` UI 428 | 13, 48 | Open |
 | 50 | B | `FeatureReaderComics` screens on the phone: spreads, the dock strip, settings and Pages sheets, scroll mode, zoom | `feature:reader-comics` UI 3,503 | 14, 49 | Open |
 | 51 | B | `FeatureReaderPDF`, all of it: PDFKit behind the one-page reader with tap zones, plus the two iPhone additions (swipe turns the page; landscape fits the width) | `feature:reader-pdf` 1,112 | 49 | Open |
 | 52 | B | `FeatureReaderEPUB` logic on the Readium Swift toolkit. Check its version and licence and stop for the user's yes before adding it. Line 40 (lane A) creates the target with `epubReadingOrderIndexOf`; whichever line runs second adds to the existing target | `feature:reader-epub` logic about 1,870 | 13 | Open |
@@ -938,6 +969,13 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - **The model comparison at the first SwiftUI slice** (Decisions, 2026-12-06) was not run: the standing prompt
   forbids comparisons. Slice 47 used `gpt-6-astra` and its review found nine fixable findings, no plain-data
   surprises. For the user: run it once on a later UI line, or drop it.
+- **Two Android behaviours that look like bugs** (found 2026-12-08, slice 13; ported as they are). (1) The zoom fling
+  (`ReaderZoomViewportState.launchFling`, used by comics and PDF): Compose runs the decay's block on the first frame at
+  time 0, where the pan consumed is zero, and the block cancels the animation when a frame consumes at most 0.5 px, so
+  the fling likely stops before it moves. (2) `ReaderActiveSessionTracker.flushAndReset` reads `fromPage` and
+  `fromPercent` inside the launched coroutine but sets them to the new page right after launching, so with a queued
+  dispatcher the journal records a session starting on the page it ended on. Both need a look on the tablet; if they
+  are bugs, fix Android first and the Swift port follows.
 - **Android Studio and the Android SDK are not on this Mac** (found 2026-12-07), so `CLAUDE.md` ("Build and test")
   is out of date here. The fixture route does not need them (Decisions); Android builds and the emulator do.
 - **Bundle identifier and display name.** A free account needs an identifier nobody else uses.
@@ -1335,6 +1373,21 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   full suite.
 - GRDB: the pinned checkout copied from lane B's slice 48 worktree, `--disable-automatic-resolution`; nothing fetched.
 - Claude cost: about 30 tool calls, no subagents.
+
+**2026-12-08, slice 13 (lane B, Opus)**
+
+- Line 13's needs (12) were done, so it ran straight from the queue. Scope calls made in the brief, not asked of the
+  user (Decisions): the pure curl files come into line 13; the zoom state keeps its animations, on an injected frame
+  clock, with Compose's spline decay written out; the composables, gestures and lifecycle hooks stay with line 49.
+- No fixtures: `feature:reader-core` is an Android module. Compose's sources are not in the Gradle cache here, so the
+  fling formula came from the session; the coder said it checked Compose's first-frame timing against the androidx
+  source on GitHub (read only, nothing installed).
+- Codex (`gpt-6-astra`, high): the coder 24 minutes, 202k tokens; the review 6 minutes, 125k tokens. About 30
+  minutes and 327k tokens. No hang.
+- The one finding was fixed by Claude directly (one line), as in slice 12. Not re-reviewed; the reviewer's JVM probe
+  gave the expected values, and the full suite and the iOS build ran after it.
+- GRDB: the pinned checkout copied from lane B's slice 12 worktree, `--disable-automatic-resolution`; nothing fetched.
+- Claude cost: about 45 tool calls, no subagents.
 
 **2026-12-08, slice 18: `FeatureTranslation` logic (Opus orchestrator, lane A, no user turns)**
 

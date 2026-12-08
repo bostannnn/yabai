@@ -11,6 +11,7 @@ let package = Package(
     ],
     products: [
         .library(name: "FeatureTranslation", targets: ["FeatureTranslation"]),
+        .library(name: "FeatureReaderCore", targets: ["FeatureReaderCore"]),
         .library(name: "CoreCommon", targets: ["CoreCommon"]),
         .library(name: "FeatureReaderPreferences", targets: ["FeatureReaderPreferences"]),
         .library(name: "FeatureNavigation", targets: ["FeatureNavigation"]),
@@ -30,6 +31,8 @@ let package = Package(
     targets: [
         .target(name: "FeatureTranslation", dependencies: ["CoreModel", "CoreCommon", "CoreNetwork"]),
         .testTarget(name: "FeatureTranslationTests", dependencies: ["FeatureTranslation"]),
+        .target(name: "FeatureReaderCore", dependencies: ["CoreModel", "CoreCommon", "FeatureReaderPreferences"]),
+        .testTarget(name: "FeatureReaderCoreTests", dependencies: ["FeatureReaderCore"]),
         .target(name: "CoreCommon", dependencies: ["CoreModel"]),
         .testTarget(name: "CoreCommonTests", dependencies: ["CoreCommon"]),
         .target(name: "FeatureReaderPreferences", dependencies: ["CoreModel", "CoreCommon"]),
