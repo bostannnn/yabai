@@ -105,8 +105,11 @@ public final class UserDefaultsPreferencesDataStore: PreferencesDataStore {
           $0[id] = continuation
           continuation.yield(backend.read(defaults))
         }
+        // AsyncThrowingStream runs onTermination under its own lock, and `edit` yields under
+        // ours: waiting for ours here deadlocks against a concurrent edit. When ours is busy,
+        // the next edit drops the ended stream instead.
         continuation.onTermination = { [weak backend] _ in
-          backend?.observers.withLock { $0[id] = nil }
+          _ = backend?.observers.withLockIfAvailable { $0[id] = nil }
         }
       }
     }
@@ -128,7 +131,12 @@ public final class UserDefaultsPreferencesDataStore: PreferencesDataStore {
         }
       }
       defaults.setPersistentDomain(["entries": entries], forName: backend.suiteName)
-      for observer in observers.values { observer.yield(preferences.snapshot) }
+      let snapshot = preferences.snapshot
+      // A stream that ended drops out here; see the note in `data`.
+      observers = observers.filter { _, observer in
+        if case .terminated = observer.yield(snapshot) { return false }
+        return true
+      }
     }
   }
 }

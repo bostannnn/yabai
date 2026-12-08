@@ -52,7 +52,12 @@ public final class RepositoryStateFlow<Value: Equatable & Sendable>: AsyncSequen
       let old = state.value
       transform(&state.value)
       guard old != state.value else { return }
-      for continuation in state.subscribers.values { continuation.yield(state.value) }
+      let value = state.value
+      // A stream that ended drops out here; see the note in `flow`.
+      state.subscribers = state.subscribers.filter { _, continuation in
+        if case .terminated = continuation.yield(value) { return false }
+        return true
+      }
     }
   }
   public func makeAsyncIterator() -> AsyncIterator { flow.makeAsyncIterator() }
@@ -66,8 +71,11 @@ public final class RepositoryStateFlow<Value: Equatable & Sendable>: AsyncSequen
           continuation.yield(state.value)
           return id
         }
+        // AsyncThrowingStream runs onTermination under its own lock, and `update` yields under
+        // ours: waiting for ours here deadlocks against a concurrent update. When ours is busy,
+        // the next update drops the ended stream instead.
         continuation.onTermination = { [weak self] _ in
-          _ = self?.state.withLock { $0.subscribers.removeValue(forKey: id) }
+          _ = self?.state.withLockIfAvailable { $0.subscribers.removeValue(forKey: id) }
         }
       }
     }

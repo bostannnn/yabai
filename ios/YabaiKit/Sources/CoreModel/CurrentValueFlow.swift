@@ -17,7 +17,12 @@ public final class CurrentValueFlow<Value: Equatable & Sendable>: AsyncSequence,
       let old = state.value
       transform(&state.value)
       guard old != state.value else { return }
-      for observer in state.observers.values { observer.yield(state.value) }
+      let value = state.value
+      // A stream that ended drops out here; see the note in `flow`.
+      state.observers = state.observers.filter { _, observer in
+        if case .terminated = observer.yield(value) { return false }
+        return true
+      }
     }
   }
   public func set(_ value: Value) { update { $0 = value } }
@@ -29,8 +34,11 @@ public final class CurrentValueFlow<Value: Equatable & Sendable>: AsyncSequence,
           $0.observers[id] = continuation
           continuation.yield($0.value)
         }
+        // AsyncThrowingStream runs onTermination under its own lock, and `update` yields under
+        // ours: waiting for ours here deadlocks against a concurrent update. When ours is busy,
+        // the next update drops the ended stream instead.
         continuation.onTermination = { [weak self] _ in
-          self?.state.withLock { $0.observers[id] = nil }
+          _ = self?.state.withLockIfAvailable { $0.observers[id] = nil }
         }
       }
     }

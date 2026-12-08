@@ -20,6 +20,46 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-08, slice 18 (lane A, branch `claude/brave-jang-d74b37`, Opus): `FeatureTranslation` logic, done**
+
+- New target `FeatureTranslation` (depends on `CoreModel`, `CoreCommon`, `CoreNetwork`): the ten non-Compose files
+  of `feature:translation`, one Swift file each, with `MlKitTranslationEngine` replaced by `AppleTranslationEngine`
+  (Apple's Translation framework). How the engine, the scope, the preferences and the DeepL key map is in Decisions
+  (2026-12-08, four rows). `CoreModel.rootUpper` became public (visibility only), for DeepL's language codes.
+- Not in this slice: the five Compose files (line 57), `LocalTranslationService`, and `TranslationService.create`
+  (wiring, line 45). Line 57 also owns the SwiftUI `TranslationModelPreparer` (`.translationTask` plus
+  `prepareTranslation()`), the "remove a language" row (iOS has no API; point to Settings) and the phone's wording
+  for the three "tablet" strings in `TranslationCopy` (kept verbatim). Line 45 passes the Keychain session storage as
+  `DeepLSecretStorage` (a one-line conformance), a `UserDefaultsPreferencesDataStore(suiteName: "translation")` and
+  an internet-timeout `URLSession`.
+- Tests: `FeatureTranslationTests` 69: the 31 Kotlin tests all faithful (one weakened assertion restored in the fix
+  round), 38 added. Full `kit-test.sh` (outside the sandbox): 125 + 69 + 35 + 17 + 33 + 163 + 100 + 99 + 41 + 151 + 61 + 9
+  = 903 before merging lane B's slice 13; after the merge and the deadlock fix below, 125 + 69 + 35 + 81 + 17 + 33 +
+  163 + 100 + 99 + 41 + 153 + 61 + 9 = 986, all pass, no warnings in the new target. Built for the iOS 26 simulator by
+  Claude (`FeatureTranslation`, and `CoreModel`, `CoreCommon`, `DataRepository` after the fix): clean.
+- **No Kotlin fixtures**: `feature:translation` is an Android module and there is no Android SDK on this Mac. The
+  review compared `Locale.forLanguageTag`, the language names and `normalize` against a local OpenJDK 21 instead.
+- Review `ios/reviews/feature-translation.md` (second Codex session): 2 P2, 1 P3, all fixed in the one fix round
+  (`ios/reviews/feature-translation-swift.md`, "Fix round 1"; each regression seen failing first): back-to-back
+  card actions (`swap(); swap()`, `pickTo` then `swap`, `follow` back) read the previous pair, because the
+  collector's first pass ran later instead of synchronously as on `Main.immediate`; `normalize` skipped Java's tag
+  parser (`zh-yue` is `yue`, `no-bok` is `nb`, not `zh` and `no`); the pro-key test lost its one-request check. Plus
+  one from Claude: the first brief wrongly asked DeepL to check the status before reading the body (Kotlin's calls
+  are buffered), so the coder wrote a URLSession delegate; now `session.data(for:)`. Not re-reviewed; Claude read the
+  session fix, ran the tests and the iOS build.
+- **A deadlock in the shared flow helpers, found and fixed by Claude** (after merging lane B's slice 13, one full run
+  hung; a stack sample showed it). `AsyncThrowingStream` runs `onTermination` under its own lock, and
+  `CurrentValueFlow.update` yields under the flow's lock while its `onTermination` took the flow's lock: a collector
+  cancelled during an update deadlocks both threads. `TranslationSession` cancels its collector on every action, so
+  the app would have hung too. The same pattern was in `RepositoryStateFlow` (`DataRepository`) and
+  `UserDefaultsPreferencesDataStore` (`CoreCommon`); all three fixed the same way (Decisions). Regression test
+  `CurrentValueFlowCancellationTest` in `CoreModelTests`: it hung on the old code (sampled, same stack) and passes
+  now; the translation and flow suites then ran six times in a row without a hang. Not reviewed by Codex.
+- Not exercised anywhere yet: the real Translation framework (availability, installed sessions, the download
+  prompt), the real Keychain and live DeepL. They need the app target (lines 45, 57) and the phone.
+- `ios/AGENTS.md` gains two known traps (the `Main.immediate` first pass; `onTermination` under the stream lock) and `ios/parity/readers.md` §6 an iOS note.
+- Next in lane A: line 19 (`FeatureSettings` logic), whose needs 12 and 18 are now done.
+
 **2026-12-08, slice 13 (lane B, branch `claude/vibrant-snyder-969bd9`, Opus): `FeatureReaderCore` logic, done**
 
 - New target `FeatureReaderCore` (depends on `CoreModel`, `CoreCommon`, `FeatureReaderPreferences`; not `YabaiUI`):
@@ -529,6 +569,11 @@ change, and the reviewer applies it.
 | 2026-12-08 | The non-UI part of each feature module gets its own queue line (12 to 21, 24); the screens stay with line 10. Lanes are balanced: lane A takes the servers, the data targets and the pieces the servers stand on; lane B takes reader and library logic, journal, lists, the rest of `AppCore` and the UI. | The user's choice. With a strict split lane A would wait while lane B did ten lines. |
 | 2026-12-08 | `CurrentValueFlow` (the `StateFlow` counterpart) lives in `CoreModel`, beside `ModelFlow`, moved unchanged from `DataRepository`. | Feature targets need it and may not depend on `DataRepository`. `CoreModel` depends on nothing, so no edge is added below. Decided by the slice 12 session (Opus). |
 | 2026-12-08 | DataStore and SharedPreferences reach Swift through `CoreCommon`: `PreferencesDataStore` (a flow of snapshots that can fail with `PreferencesIOError`, plus `edit`) with `UserDefaultsPreferencesDataStore` (one suite per Kotlin DataStore name; entries kept as an ordered array so key order and literal keys survive), and `StartupPreferences` (commit and apply). `CoreCommon` now depends on `CoreModel`. A Kotlin store keeps its structure over these (retry on IO error, hydration, a startup snapshot beside the store) even where UserDefaults would make a layer unnecessary, so its tests port one to one. Later stores (`feature:settings`, `feature:library`, `app`) use the same two types. | Both feature targets of line 12 need the same mechanism, and Kotlin gets it from the `androidx.datastore` library, which has no Swift owner. `CoreCommon` is the lowest target for a platform service shared by features; `CoreModel` stays free of storage. Decided by the slice 12 session (Opus); the user can reopen it. |
+| 2026-12-08 | Translation engine on iOS: `AppleTranslationEngine` (Translation framework, iOS and macOS 26) behind the Kotlin `TranslationEngine` protocol, with `supportedLanguages()` async (Apple's list is). Tags are two-letter language codes ("zh-Hans" and "zh-Hant" are both "zh"); "downloaded" is English plus every language whose pair with English is installed; translating keeps one `TranslationSession(installedSource:target:)` open for the last pair. `TranslationService.start()` reads the supported list in its startup task, so `normalize` returns nil until then (`ready` already waits for it). | Apple's framework replaces ML Kit (decided with line 18); it is on the phone, needs no SDK and no download from us. Decided by the slice 18 session (Opus) in the brief; the user can reopen it. |
+| 2026-12-08 | Translation downloads go through a `TranslationModelPreparer` protocol that the SwiftUI host fills in (line 57: `.translationTask` plus `prepareTranslation()`, the system's own prompt). Removing a language throws `removalUnsupported`: iOS has no API for it, so the settings page points to the system's settings instead of a Remove button. | Apple downloads only through a system prompt shown from SwiftUI, and manages the files itself. Decided by the slice 18 session (Opus); the Remove row is line 57's to draw. |
+| 2026-12-08 | The DeepL key: `SecureDeepLKeyStore` over a `DeepLSecretStorage` protocol with exactly the shape of `DataRepository.SessionSecureStorage` (account `deepl_key`, the trimmed key as UTF-8; a failed or non-UTF-8 read is no key). The app target passes the existing Keychain storage through a one-line conformance; `FeatureTranslation` calls no `SecItem` and does not import `DataRepository`. | `feature:translation` does not depend on `data:repository` on Android, and a second Keychain wrapper would be a copy. Decided by the slice 18 session (Opus). |
+| 2026-12-08 | A flow helper that yields to `AsyncThrowingStream` continuations under its own lock never blocks on that lock in `onTermination`: it removes the observer with `withLockIfAvailable`, and the publisher drops every continuation whose `yield` returns `.terminated`. Applied to `CurrentValueFlow`, `RepositoryStateFlow` and `UserDefaultsPreferencesDataStore`. Alternative for new code: yield outside the lock in a single drain loop (as `SecureDeepLKeyStore` does). | The stream calls `onTermination` while holding its own lock, so a blocking handler deadlocks against a concurrent publish (slice 18, reproduced by a test and a stack sample). Decided by the slice 18 session (Opus). |
+| 2026-12-08 | Kotlin classes that run on `Dispatchers.Main.immediate` and collect a `StateFlow` in a launched job (`TranslationSession.show`) run the collector's first pass synchronously under the type's lock, then launch the rest on the `TaskScope`. Later ports of the same pattern do the same. | Found by the slice 18 review: without it, two taps in a row (swap, swap) read the previous pair. |
 | 2026-12-08 | `FeatureReaderCore` mappings. Kotlin's `CoroutineScope` parameters become `TaskScope`. The zoom state is a `@MainActor @Observable` class whose animations run on frames from an injected `ReaderFrameClock` (`nextFrameNanos()`, the `withFrameNanos` counterpart; the default sleeps 1/60 s, line 49 gives a display link): the zoom is a 220 ms cubic Bezier (0.4, 0, 0.2, 1), the fling Compose's spline decay at density 1 written out in Swift (friction 0.015, Android's fling spline), so points stand in for dp and the fling distance in points equals Android's in dp. `ReaderWorkCoordinator` takes an injectable sleep for its timeout. Java exceptions map to error families: file not found is `CocoaError` no-such-file or `ENOENT`, security is a no-permission `CocoaError` or `EACCES`/`EPERM`, other `IOException` is any `URLError`, other `POSIXError` or file `CocoaError`. Compose geometry becomes Float value types in the target. | iOS has no Compose animation clock or decay; a frame source the screen supplies keeps the logic testable on the Mac. Compose's decay source was not on this Mac, so the brief wrote the formula out; the fling's feel is judged on the phone. Decided by the slice 13 session (Opus) in the brief. |
 | 2026-12-08 | Line 13 took the pure curl geometry (`PageCurlMath`, `PageCurlTurn`, `PageTurnStyle`, 17 Kotlin tests) from line 49. The drag session stays in line 49 because it drives the surface's state. | By the plan's own rule a file with no `@Composable` is logic; it makes line 49 smaller. Decided by the slice 13 session (Opus). |
 
@@ -658,6 +703,61 @@ session reports that it downloaded or installed something it was not told to. Ne
 session per lane, never use subagents, never push.
 ```
 
+### Chain progress
+
+Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's detail; this is the overview.
+
+**Where it stands**
+
+- Queue: 16 of 59 lines done (lane A 8 of 19, lane B 8 of 40; line 10, split into 47 to 60, is not counted).
+  Done: lane A 1, 2, 3, 5, 6, 7, 22, 23; lane B 4, 8, 9, 11, 12, 13, 47, 48.
+- Ported: about 27,000 of the Android app's 110,300 Kotlin main lines, roughly a quarter. In full: `core:model`,
+  `core:network`, `core:database`, `core:common`, `data:kavita`, `data:grimmory`, `data:stump`, `data:repository`,
+  the `core:ui-components` kit (bar the five pieces left out on purpose) and `feature:reader-preferences`. The logic
+  only: `feature:navigation`, `feature:reader-core`, and from `app` §11, §12 and `RemoteCatalogRepositories.kt`.
+- `ios/` holds about 31,100 Swift lines and 25,400 lines of tests. The full `kit-test.sh` passes (915 tests, 5 of
+  them disabled).
+- Nothing has run in the simulator or on the iPhone: there is no app target before lines 45 and 46, and no Xcode
+  project or signing yet (phase 3).
+
+**Running**
+
+- Lane A: slice 18 (`FeatureTranslation` logic), in its fix round. Its line lists only 2 under Needs, but it also
+  needed `CoreCommon` from line 12 and waited for it.
+- Lane B: slice 49 (`FeatureReaderCore` screens), started 2026-12-08 23:00.
+
+**Next, in lane order**
+
+- Lane A: 19, 28, 24, 26, 27, 39, 40, 41, 42, 43. Line 27 waits for line 25 in lane B.
+- Lane B: 14, 50, 51, 52, 53, 15, 16, 17, 54, 55, 56, 20, 58, 21, 59, 25, 29 to 38, 44, 57, 60, 45, 46.
+- Two slices will stop for the user's yes on a dependency: 52 (Readium) and 25 (a zip and a RAR library).
+
+**Waiting on the user** (detail in Open questions)
+
+- The Readium and zip/RAR yeses above, when those slices ask.
+- Gaps in the design system, to fill before the screens that use them: three themes, five palette roles,
+  `inverse-primary`, and the shelf row's padding.
+- Manrope's licence text, before line 60.
+- Run the skipped model comparison on a later UI line, or drop it.
+- Two Android behaviours that look like bugs (the zoom fling, the journal's start page): check on the tablet.
+- The network-identity deviation (Decisions, slice 22), if it matters.
+
+**How the chain runs in practice** (learned 2026-12-08)
+
+- The app refuses to start a session from a turn that another session's report woke. The dispatcher then
+  proposes the next slice as a card, and the user clicks it; if the user writes to the dispatcher, it starts the
+  slice itself. So each slice needs one action from the user.
+- A card's worktree is cut from `main`, not `ios-port`. That works while `main` is an ancestor of `ios-port`,
+  because the slice's first step fast-forwards.
+- A slice worktree takes 0.2 to 1.6 GB, not 5.4, yet free disk fell by up to 5 GB per slice. The dispatcher
+  removes the worktrees of finished slices once they are clean and merged into `ios-port`; the branches stay.
+  34 GB were free at 23:00.
+- Codex's sandbox cannot fetch GRDB. Slices copy the pinned 7.12.1 checkout from another worktree's
+  `ios/YabaiKit/.build/checkouts/`, so one live worktree must keep it.
+- `codex exec resume` fails with codex-cli 0.171, so fix rounds run as fresh Codex sessions.
+- At about 22:30 both slice sessions stopped on an account-side API error. Told to resume, both went on without
+  redoing finished work.
+
 ## Order of work
 
 | Phase | What | State |
@@ -709,7 +809,7 @@ Sizes are Kotlin main lines.
 | 15 | B | `FeatureLibrary` logic, part 1: the session lists the module's non-UI files (about 4,950 lines), takes the half the other half builds on (models, filters, sort, search, tags), and writes the exact rest into line 16 | `feature:library` | 4, 12 | Open |
 | 16 | B | `FeatureLibrary` logic, part 2: the rest of the module's logic, plus from `app`: `BookDescriptionRepository.kt` with `RemoteBookDescriptionSource` (source-neutral constructor only), `LibraryRefreshTopBarState` (`LibraryTopBar.kt:178`), and the rules inside `LibraryBookPageHost.kt` and `LibrarySearchPanelHost.kt` as functions over library types | `feature:library`; `app` about 280 | 15 | Open |
 | 17 | B | `FeatureLibraryCovers` (all of it) and `FeatureLibraryShelves` logic | `feature:library-covers` 814, `feature:library-shelves` about 500 | 12, 16 | Open |
-| 18 | A | `FeatureTranslation` logic: Apple's Translation framework and DeepL, the DeepL key in the Keychain | `feature:translation`, about 1,160 | 2 | Open |
+| 18 | A | `FeatureTranslation` logic: Apple's Translation framework and DeepL, the DeepL key in the Keychain | `feature:translation`, about 1,160 | 2, 12 (added by the slice: `TaskScope`, `PreferencesDataStore`) | Done 2026-12-08: 31 Kotlin tests ported (no fixtures: Android module), 38 added; Apple engine behind the Kotlin protocol; 3 review findings and a transport simplification fixed |
 | 19 | A | `FeatureSettings` logic (no `feature:updates`) | `feature:settings`, about 760 | 12, 18 | Open |
 | 20 | B | `FeatureJournal` logic | `feature:journal`, about 2,050 | 4, 16 | Open |
 | 21 | B | `FeatureLists` logic | `feature:lists`, about 2,400 | 4, 16 | Open |
@@ -1354,3 +1454,22 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   gave the expected values, and the full suite and the iOS build ran after it.
 - GRDB: the pinned checkout copied from lane B's slice 12 worktree, `--disable-automatic-resolution`; nothing fetched.
 - Claude cost: about 45 tool calls, no subagents.
+
+**2026-12-08, slice 18: `FeatureTranslation` logic (Opus orchestrator, lane A, no user turns)**
+
+- Line 18 listed only line 2 under Needs, but the port needs `TaskScope` and the DataStore counterpart, which lane
+  B's line 12 was writing at the time. The session waited for line 12 to reach `ios-port` (about 30 minutes) rather
+  than write a second scope and preferences store into `FeatureTranslation`, and added 12 to the line's Needs.
+  Rejected: reporting the line blocked (the rest of lane A waited on lane B anyway).
+- Codex runs, all `gpt-6-astra` at high effort from `ios/`: a first coder run stopped after 2 minutes (101k tokens)
+  because the brief said to stop when a lower target lacks something, which overrode `ios/AGENTS.md`'s "make the
+  `CoreModel` helper public"; the brief was corrected. The coder 20 minutes, 154k tokens; the review 8 minutes,
+  115k tokens; the fix round (fresh session) 6 minutes, 105k tokens. About 36 minutes and 475k tokens of Codex.
+- Lesson for briefs: the "status before body" trap applies only to streamed calls; an ordinary Ktor call buffers.
+- GRDB: the pinned checkout copied from the slice 23 worktree's `.build`, `--disable-automatic-resolution`;
+  nothing fetched. Claude ran its tests and the iOS build in separate scratch paths so they did not collide with
+  Codex. Claude cost: about 90 tool calls, no subagents (the merge with lane B's slice 13 and the deadlock hunt
+  took about half).
+- The deadlock was fixed by Claude directly rather than by a second Codex round (the slice had used its one round),
+  under the "small fixes" rule. A first stress test did not reach the race; the version that waits until every
+  collector is suspended before cancelling during an update storm hung every time on the old code.
