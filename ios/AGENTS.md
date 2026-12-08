@@ -146,6 +146,9 @@ Every candidate port of `core:model` fell into some of these. Check your work ag
   and invalid IPv4 octets that Java rejects, so a Kotlin parse-failure fallback never runs. Use the strict
   `RemoteURI` in `DataRepository/ServerBaseUrlValidation.swift` (internal; make it public when a target above
   needs it) where the Kotlin parses with `URI` (slice 22).
+- **`Dispatchers.Main.immediate` plus a `StateFlow` collector runs its first pass before `launch` returns.** A Swift
+  port that only launches a task publishes the new state later, so a second call in a row (swap, swap) reads the
+  old state. Run the first pass synchronously under the type's lock, then launch the rest (slice 18).
 
 ## Build and test
 

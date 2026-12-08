@@ -19,7 +19,7 @@ public func textLess(_ a: String, _ b: String) -> Bool { a.utf16.lexicographical
 public func rootLower(_ text: String) -> String {
   text.lowercased(with: Locale(identifier: "en_US_POSIX"))
 }
-func rootUpper(_ text: String) -> String {
+public func rootUpper(_ text: String) -> String {
   text.uppercased(with: Locale(identifier: "en_US_POSIX"))
 }
 func kotlinWhitespace(_ unit: UInt16) -> Bool {
