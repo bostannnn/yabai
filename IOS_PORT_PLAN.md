@@ -34,7 +34,9 @@ change, and the reviewer applies it.
   an internet-timeout `URLSession`.
 - Tests: `FeatureTranslationTests` 69: the 31 Kotlin tests all faithful (one weakened assertion restored in the fix
   round), 38 added. Full `kit-test.sh` (outside the sandbox): 125 + 69 + 35 + 17 + 33 + 163 + 100 + 99 + 41 + 151 + 61 + 9
-  = 903, all pass, no warnings in the new target. Built for the iOS 26 simulator by Claude: clean.
+  = 903 before merging lane B's slice 13; after the merge and the deadlock fix below, 125 + 69 + 35 + 81 + 17 + 33 +
+  163 + 100 + 99 + 41 + 153 + 61 + 9 = 986, all pass, no warnings in the new target. Built for the iOS 26 simulator by
+  Claude (`FeatureTranslation`, and `CoreModel`, `CoreCommon`, `DataRepository` after the fix): clean.
 - **No Kotlin fixtures**: `feature:translation` is an Android module and there is no Android SDK on this Mac. The
   review compared `Locale.forLanguageTag`, the language names and `normalize` against a local OpenJDK 21 instead.
 - Review `ios/reviews/feature-translation.md` (second Codex session): 2 P2, 1 P3, all fixed in the one fix round
@@ -45,9 +47,17 @@ change, and the reviewer applies it.
   one from Claude: the first brief wrongly asked DeepL to check the status before reading the body (Kotlin's calls
   are buffered), so the coder wrote a URLSession delegate; now `session.data(for:)`. Not re-reviewed; Claude read the
   session fix, ran the tests and the iOS build.
+- **A deadlock in the shared flow helpers, found and fixed by Claude** (after merging lane B's slice 13, one full run
+  hung; a stack sample showed it). `AsyncThrowingStream` runs `onTermination` under its own lock, and
+  `CurrentValueFlow.update` yields under the flow's lock while its `onTermination` took the flow's lock: a collector
+  cancelled during an update deadlocks both threads. `TranslationSession` cancels its collector on every action, so
+  the app would have hung too. The same pattern was in `RepositoryStateFlow` (`DataRepository`) and
+  `UserDefaultsPreferencesDataStore` (`CoreCommon`); all three fixed the same way (Decisions). Regression test
+  `CurrentValueFlowCancellationTest` in `CoreModelTests`: it hung on the old code (sampled, same stack) and passes
+  now; the translation and flow suites then ran six times in a row without a hang. Not reviewed by Codex.
 - Not exercised anywhere yet: the real Translation framework (availability, installed sessions, the download
   prompt), the real Keychain and live DeepL. They need the app target (lines 45, 57) and the phone.
-- `ios/AGENTS.md` gains a known trap (the `Main.immediate` first pass) and `ios/parity/readers.md` §6 an iOS note.
+- `ios/AGENTS.md` gains two known traps (the `Main.immediate` first pass; `onTermination` under the stream lock) and `ios/parity/readers.md` §6 an iOS note.
 - Next in lane A: line 19 (`FeatureSettings` logic), whose needs 12 and 18 are now done.
 
 **2026-12-08, slice 13 (lane B, branch `claude/vibrant-snyder-969bd9`, Opus): `FeatureReaderCore` logic, done**
@@ -562,6 +572,7 @@ change, and the reviewer applies it.
 | 2026-12-08 | Translation engine on iOS: `AppleTranslationEngine` (Translation framework, iOS and macOS 26) behind the Kotlin `TranslationEngine` protocol, with `supportedLanguages()` async (Apple's list is). Tags are two-letter language codes ("zh-Hans" and "zh-Hant" are both "zh"); "downloaded" is English plus every language whose pair with English is installed; translating keeps one `TranslationSession(installedSource:target:)` open for the last pair. `TranslationService.start()` reads the supported list in its startup task, so `normalize` returns nil until then (`ready` already waits for it). | Apple's framework replaces ML Kit (decided with line 18); it is on the phone, needs no SDK and no download from us. Decided by the slice 18 session (Opus) in the brief; the user can reopen it. |
 | 2026-12-08 | Translation downloads go through a `TranslationModelPreparer` protocol that the SwiftUI host fills in (line 57: `.translationTask` plus `prepareTranslation()`, the system's own prompt). Removing a language throws `removalUnsupported`: iOS has no API for it, so the settings page points to the system's settings instead of a Remove button. | Apple downloads only through a system prompt shown from SwiftUI, and manages the files itself. Decided by the slice 18 session (Opus); the Remove row is line 57's to draw. |
 | 2026-12-08 | The DeepL key: `SecureDeepLKeyStore` over a `DeepLSecretStorage` protocol with exactly the shape of `DataRepository.SessionSecureStorage` (account `deepl_key`, the trimmed key as UTF-8; a failed or non-UTF-8 read is no key). The app target passes the existing Keychain storage through a one-line conformance; `FeatureTranslation` calls no `SecItem` and does not import `DataRepository`. | `feature:translation` does not depend on `data:repository` on Android, and a second Keychain wrapper would be a copy. Decided by the slice 18 session (Opus). |
+| 2026-12-08 | A flow helper that yields to `AsyncThrowingStream` continuations under its own lock never blocks on that lock in `onTermination`: it removes the observer with `withLockIfAvailable`, and the publisher drops every continuation whose `yield` returns `.terminated`. Applied to `CurrentValueFlow`, `RepositoryStateFlow` and `UserDefaultsPreferencesDataStore`. Alternative for new code: yield outside the lock in a single drain loop (as `SecureDeepLKeyStore` does). | The stream calls `onTermination` while holding its own lock, so a blocking handler deadlocks against a concurrent publish (slice 18, reproduced by a test and a stack sample). Decided by the slice 18 session (Opus). |
 | 2026-12-08 | Kotlin classes that run on `Dispatchers.Main.immediate` and collect a `StateFlow` in a launched job (`TranslationSession.show`) run the collector's first pass synchronously under the type's lock, then launch the rest on the `TaskScope`. Later ports of the same pattern do the same. | Found by the slice 18 review: without it, two taps in a row (swap, swap) read the previous pair. |
 | 2026-12-08 | `FeatureReaderCore` mappings. Kotlin's `CoroutineScope` parameters become `TaskScope`. The zoom state is a `@MainActor @Observable` class whose animations run on frames from an injected `ReaderFrameClock` (`nextFrameNanos()`, the `withFrameNanos` counterpart; the default sleeps 1/60 s, line 49 gives a display link): the zoom is a 220 ms cubic Bezier (0.4, 0, 0.2, 1), the fling Compose's spline decay at density 1 written out in Swift (friction 0.015, Android's fling spline), so points stand in for dp and the fling distance in points equals Android's in dp. `ReaderWorkCoordinator` takes an injectable sleep for its timeout. Java exceptions map to error families: file not found is `CocoaError` no-such-file or `ENOENT`, security is a no-permission `CocoaError` or `EACCES`/`EPERM`, other `IOException` is any `URLError`, other `POSIXError` or file `CocoaError`. Compose geometry becomes Float value types in the target. | iOS has no Compose animation clock or decay; a frame source the screen supplies keeps the logic testable on the Mac. Compose's decay source was not on this Mac, so the brief wrote the formula out; the fling's feel is judged on the phone. Decided by the slice 13 session (Opus) in the brief. |
 | 2026-12-08 | Line 13 took the pure curl geometry (`PageCurlMath`, `PageCurlTurn`, `PageTurnStyle`, 17 Kotlin tests) from line 49. The drag session stays in line 49 because it drives the surface's state. | By the plan's own rule a file with no `@Composable` is logic; it makes line 49 smaller. Decided by the slice 13 session (Opus). |
@@ -1402,4 +1413,8 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Lesson for briefs: the "status before body" trap applies only to streamed calls; an ordinary Ktor call buffers.
 - GRDB: the pinned checkout copied from the slice 23 worktree's `.build`, `--disable-automatic-resolution`;
   nothing fetched. Claude ran its tests and the iOS build in separate scratch paths so they did not collide with
-  Codex. Claude cost: about 45 tool calls, no subagents.
+  Codex. Claude cost: about 90 tool calls, no subagents (the merge with lane B's slice 13 and the deadlock hunt
+  took about half).
+- The deadlock was fixed by Claude directly rather than by a second Codex round (the slice had used its one round),
+  under the "small fixes" rule. A first stress test did not reach the race; the version that waits until every
+  collector is suspended before cancelling during an update storm hung every time on the old code.
