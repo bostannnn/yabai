@@ -136,7 +136,12 @@ struct FixRoundOneRenderTest {
             let spine = try render(Color(white: 0.5).frame(width: 200, height: 100).coverSpine(), theme: theme)
             spines.append(spine.bytes)
         }
-        #expect(spines[0] == spines[1] && spines[1] == spines[2])
+        // The gradient's rendering dithers by up to 1 per channel from one render to the next, even for the same
+        // theme, so the spines are compared with that tolerance (slice 48 measured 29 of 30 renders unequal, max 1).
+        for other in spines.dropFirst() {
+            #expect(other.count == spines[0].count)
+            #expect(zip(other, spines[0]).allSatisfy { abs(Int($0) - Int($1)) <= 1 })
+        }
     }
     @Test func dialogActionsRenderSemibold() throws {
         for kind in [AppButtonKind.filled, .tonal, .destructive] {

@@ -12,12 +12,12 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
     @State private var searchFrom = AppTab.library
     @Environment(\.appTheme) private var theme
     let library: Library; let lists: Lists; let journal: Journal; let settings: Settings
-    let search: (AppTab) -> Search; let searchPrompt: String
-    public init(selection: Binding<AppTab>, query: Binding<String>, searchPrompt: String = "Search library",
+    let search: (AppTab) -> Search; let searchPrompt: String; let usesNativeSearchField: Bool
+    public init(selection: Binding<AppTab>, query: Binding<String>, searchPrompt: String = "Search library", usesNativeSearchField: Bool = true,
                 @ViewBuilder library: () -> Library, @ViewBuilder lists: () -> Lists,
                 @ViewBuilder journal: () -> Journal, @ViewBuilder settings: () -> Settings,
                 @ViewBuilder search: @escaping (AppTab) -> Search) {
-        _selection = selection; _query = query; self.searchPrompt = searchPrompt
+        _selection = selection; _query = query; self.searchPrompt = searchPrompt; self.usesNativeSearchField = usesNativeSearchField
         self.library = library(); self.lists = lists(); self.journal = journal(); self.settings = settings(); self.search = search
     }
     private var tabSelection: Binding<AppTab> {
@@ -33,7 +33,10 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
             Tab(value: AppTab.journal) { NavigationStack { journal } } label: { Label { Text("Journal") } icon: { AppIcons.History.templateImage() } }
             Tab(value: AppTab.settings) { NavigationStack { settings } } label: { Label { Text("Settings") } icon: { AppIcons.Settings.templateImage() } }
             Tab(value: AppTab.search, role: .search) {
-                NavigationStack { search(searchFrom).searchable(text: $query, prompt: searchPrompt) }
+                NavigationStack {
+                    if usesNativeSearchField { search(searchFrom).searchable(text: $query, prompt: searchPrompt) }
+                    else { search(searchFrom) }
+                }
             } label: { Label { Text("Search") } icon: { AppIcons.Search.templateImage() } }
         }.tint(theme.colors[theme.navigationSelectedToken].color)
     }
