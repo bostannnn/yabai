@@ -134,6 +134,14 @@ Every candidate port of `core:model` fell into some of these. Check your work ag
   normally; a Swift task group does not.** Call `try Task.checkCancellation()` after the group drains and before
   returning, and on early returns that skip the group. `awaitAll` returns results in input order; a task group in
   completion order, so reassemble by index (slice 7).
+- **URLSession reports a cancelled task as `URLError(.cancelled)`, not `CancellationError`.** A Kotlin
+  `catch (e: CancellationException) { throw e } catch (e: Exception) { fallback }` becomes a Swift catch that
+  calls `try Task.checkCancellation()` before any fallback, retry or recorded failure; `catch is CancellationError`
+  alone lets a cancelled request carry on (slice 22).
+- **`URLComponents` is more lenient than `java.net.URI`.** It accepts and repairs raw characters (`[`, `]`, spaces)
+  and invalid IPv4 octets that Java rejects, so a Kotlin parse-failure fallback never runs. Use the strict
+  `RemoteURI` in `DataRepository/ServerBaseUrlValidation.swift` (internal; make it public when a target above
+  needs it) where the Kotlin parses with `URI` (slice 22).
 
 ## Build and test
 

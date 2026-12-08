@@ -16,6 +16,7 @@ Paths are relative to the repo root. `app/…` is short for `app/src/main/java/c
 - **Same-origin guard:** `core/network/SameOriginUrls.kt`. Credentials are only sent to URLs with the same scheme, host and port as the base URL.
   iOS (2026-12-08): ported; 384 Kotlin-generated cases pass.
 - **Address failover:** `app/RemoteServerAddressFailover.kt`.
+  iOS (2026-12-08, slice 22): ported into `DataRepository` with the asset-URL rewriting; the 7 Kotlin tests pass. A cancelled task stops the failover instead of trying the next address.
   - Candidates, in order: `activeBaseUrl`, then `baseUrl`, then `backupBaseUrl`.
   - It moves to the next address only on a retryable network failure (IOException or a timeout in the cause chain; `core/network/NetworkFailureClassification.kt`).
     iOS (2026-12-08): the IOException test maps to an explicit URLError/POSIX/Cocoa table in `NetworkFailureClassification.swift`.
@@ -250,6 +251,7 @@ the file location (`unified-reader.db` on Android) and the full Paging 3 behavio
 - Progress sync, cover fetch and download scheduling need Online. Reader content may also run when Unknown.
 - A retryable failure marks the source Offline; any other result marks it Online.
 - Online is set by a successful sync, reader content or a progress pull before open (`AppReaderCoordinator.kt`).
+- iOS (2026-12-08, slice 22): `RemoteSourceConnectivityPolicy` ported into `DataRepository`, every gate tested over all sources and states. The network monitor is `NWPathMonitor`; its network identity is a hash of the first interface and the gateways (accepted deviation, `IOS_PORT_PLAN.md` Decisions).
 
 **Automatic work**
 - **Dirty-progress flush** (`AppPendingProgressFlushCoordinator.kt`):
@@ -274,6 +276,7 @@ the file location (`unified-reader.db` on Android) and the full Paging 3 behavio
 - Each field is encrypted with AES-GCM using one Android Keystore key shared by all three sources, then stored in SharedPreferences.
 - Session fields: displayName, baseUrl, backupBaseUrl, activeBaseUrl, username, accessToken, refreshToken, plus apiKey for Kavita.
 - A read failure keeps the stored data. A read never creates a key. Key creation is serialized.
+- iOS (2026-12-08, slice 22): no cipher; one Keychain item per server holding the field map as JSON with the same key names (`KeychainSourceSessionStore`, `KeychainCredentialStore` in `DataRepository`). A read failure keeps the item. The per-server stores (Kavita's `apiKey` and the rest) come with `AppKavita`, `AppGrimmory`, `AppStump`.
 
 ## 6. Module dependency order (from `build.gradle.kts`)
 
