@@ -112,6 +112,12 @@ Paths are relative to the repo root. Short prefixes used below:
   The screens, the gestures, the session lifecycle hooks, the curl shader, surface, drag gesture and drag session are
   line 49. Correction to the zoom bullet: Android's fling block also runs on the first frame at time 0, consumes
   nothing and cancels itself, so the fling may never move on Android (ported as is; Open questions).
+- 2026-12-08 (slice 49): the screens of section 1 are ported: bars, dock and panels in the phone frame (safe area,
+  70% sheets, the right-edge sheet in landscape), the opening layer, the host and work lease, the session lifecycle,
+  page numbers, the dock progress, the zoom and curl gestures, and the curl shader in Metal with its surface and
+  drag session; all 52 Kotlin tests of `feature:reader-core` run in Swift. Not ticked: nothing ran on the phone (no
+  app target before lines 45 and 46). iPhone-only: status bar with the bars, the left-edge leave and the content
+  swipe switched off (Decisions, 2026-12-08, slice 49).
 
 ## 2. Comics reader (CBZ/CBR, Kavita/Stump/Grimmory pages)
 - [ ] Modes: Paged (horizontal pager) or Scroll (vertical webtoon list). Switching re-anchors on the current page and clears paged resume state. `comics/ComicsReaderState.kt`, `comics/ComicsPagedReaderSurface.kt`, `comics/ComicsContinuousReaderSurface.kt`
