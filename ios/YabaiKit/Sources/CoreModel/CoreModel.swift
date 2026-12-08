@@ -15,7 +15,7 @@ public func currentEpochMillis() -> Int64 { Int64(floor(Date().timeIntervalSince
 // Kotlin compares UTF-16 code units, not Swift's canonically equivalent grapheme clusters.
 public func textKey(_ text: String) -> [UInt16] { Array(text.utf16) }
 public func textEquals(_ a: String, _ b: String) -> Bool { a.utf16.elementsEqual(b.utf16) }
-func textLess(_ a: String, _ b: String) -> Bool { a.utf16.lexicographicallyPrecedes(b.utf16) }
+public func textLess(_ a: String, _ b: String) -> Bool { a.utf16.lexicographicallyPrecedes(b.utf16) }
 public func rootLower(_ text: String) -> String {
   text.lowercased(with: Locale(identifier: "en_US_POSIX"))
 }

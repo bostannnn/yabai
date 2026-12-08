@@ -16,6 +16,7 @@ let package = Package(
         .library(name: "DataGrimmory", targets: ["DataGrimmory"]),
         .library(name: "DataKavita", targets: ["DataKavita"]),
         .library(name: "DataStump", targets: ["DataStump"]),
+        .library(name: "DataRepository", targets: ["DataRepository"]),
         .library(name: "YabaiUI", targets: ["YabaiUI"]),
     ],
     dependencies: [
@@ -48,6 +49,8 @@ let package = Package(
             name: "DataStumpTests", dependencies: ["DataStump"],
             resources: [.copy("Fixtures")]
         ),
+        .target(name: "DataRepository", dependencies: ["CoreModel", "CoreDatabase", "DataStump"]),
+        .testTarget(name: "DataRepositoryTests", dependencies: ["DataRepository"]),
         .target(name: "YabaiUI"),
         .testTarget(name: "YabaiUITests", dependencies: ["YabaiUI"]),
         .testTarget(
