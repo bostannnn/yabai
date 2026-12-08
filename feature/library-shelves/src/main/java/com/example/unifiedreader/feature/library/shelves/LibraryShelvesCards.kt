@@ -30,6 +30,8 @@ import com.example.unifiedreader.feature.library.LibraryCoverAspectRatio
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.LibraryCoverProgressBar
 import com.example.unifiedreader.feature.library.ResolvedLibraryCover
+import com.example.unifiedreader.ui.components.AppBookRowDefaults
+import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 /**
@@ -133,8 +135,8 @@ internal fun ShelfListRow(
             .fillMaxWidth()
             .clip(rowShape)
             .clickable(onClick = onClick)
-            .padding(horizontal = presentation.shelfCardHorizontalPadding, vertical = verticalPadding),
-        horizontalArrangement = Arrangement.spacedBy(presentation.shelfItemSpacing),
+            .padding(horizontal = AppLayout.inset, vertical = verticalPadding),
+        horizontalArrangement = Arrangement.spacedBy(AppBookRowDefaults.coverGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.size(width = coverSize.first, height = coverSize.second)) {

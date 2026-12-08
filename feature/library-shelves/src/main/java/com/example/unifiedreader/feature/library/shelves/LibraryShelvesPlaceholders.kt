@@ -27,6 +27,7 @@ import com.example.unifiedreader.feature.library.LibraryGridMetrics
 import com.example.unifiedreader.feature.library.LibraryReadingCardDefaults
 import com.example.unifiedreader.feature.library.libraryGridColumns
 import com.example.unifiedreader.feature.library.readingCardBesideWidth
+import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.appSkeletonPulse
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
@@ -43,13 +44,14 @@ internal fun ShelfPreviewPlaceholderRow(
     val presentation = UnifiedReaderThemeTokens.presentation
     Row(
         modifier = modifier.appSkeletonPulse(),
-        horizontalArrangement = Arrangement.spacedBy(presentation.shelfItemSpacing),
+        // The loaded strip's gap (LibraryGridMetrics.spacing), so the covers land where the placeholders were.
+        horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
     ) {
         repeat(count) {
             // Same footprint as a loaded ShelfPreviewCard: a bare cover tile.
             Column(
                 modifier = Modifier.width(coverWidth),
-                verticalArrangement = Arrangement.spacedBy(presentation.shelfItemSpacing),
+                verticalArrangement = Arrangement.spacedBy(PlaceholderCoverToTextGap),
             ) {
                 Box(
                     modifier = Modifier
@@ -180,6 +182,7 @@ internal fun LibraryShelvesSlotPlaceholder(
 
 private const val ShelfPreviewPlaceholderCount = 3
 
+private val PlaceholderCoverToTextGap = 12.dp
 private val CardSkeletonLineGap = 10.dp
 private val CardSkeletonLineHeight = 18.dp
 private val CardSkeletonTitleWidth = 180.dp
