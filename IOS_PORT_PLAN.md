@@ -20,6 +20,36 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-08, slice 22 (lane A, branch `claude/gracious-kowalevski-ca9b28`, Opus): `DataRepository`, shared server access, done**
+
+- `ios/YabaiKit/Sources/DataRepository/` gains 11 files for survey §11 and §12 and `GrimmoryCacheHelpers.kt:9-65`:
+  `SourceSessionContracts`, `KeychainSourceSessionStore` (for `EncryptedSourceSessionStore.kt`),
+  `KeychainCredentialStore` (for `EncryptedCredentialStore.kt`), `RemoteAccessSessionSupport`, `TokenRefresh`,
+  `RemoteServerAddressFailover`, `ServerBaseUrlValidation`, `AppNetworkConnectivityMonitor`,
+  `RemoteSourceConnectivityPolicy`, `RemoteCacheNameHelpers`, and a new `AsyncMutex` (Kotlin's `Mutex`). Kotlin
+  `internal` became `public` for the targets above. `DataRepository` now also depends on `CoreNetwork` (the
+  failover predicate). How the Android mechanisms map is in Decisions (2026-12-08, four rows).
+- Tests: `DataRepositoryTests` 133 (62 from slice 7; the 15 Kotlin tests in scope all ported, three of them adapted
+  from SharedPreferences and the cipher to a fake Keychain storage; 46 added; 10 fix-round regressions). One real
+  Keychain test runs only with `YABAI_KEYCHAIN_TESTS=1`; Claude ran it outside the sandbox and it passes. Full
+  `kit-test.sh` (outside the sandbox): 70 + 33 + 133 + 100 + 99 + 41 + 149 + 61, all pass except lane B's render
+  test (next point). No warnings in `DataRepository`.
+- **No Kotlin fixtures**: these files are in `app`, an Android module, and this Mac has no Android SDK (as slice 7).
+  Parity rests on the ported tests, the added ones and the review.
+- Review `ios/reviews/data-repository-access.md` (second Codex session): one P1, two P2, each reproduced by a
+  scratch test; all fixed in the one fix round (`ios/reviews/data-repository-access-swift.md`, "Fix round 1",
+  fresh Codex session), each with a regression test shown to fail on the old code. P1: URLSession reports a
+  cancelled task as `URLError(.cancelled)`, not `CancellationError`, so a cancelled early renewal fell back to the
+  old token and still ran the request; now every catch in the slice that falls back or records a failure checks
+  the task's cancellation first (new known trap in `ios/AGENTS.md`). P2: `URLComponents` repairs raw `[` `]` that
+  `java.net.URI` rejects, so the Kotlin's parse-failure fallback never ran; P2: `192.168.1.256` passed validation.
+  Also fixed: the real Keychain test's `kSecAttrAccessible` check runs on iOS only (Decisions). Not re-reviewed;
+  Claude ran all tests and read the fixes.
+- Lane B's `FixRoundOneRenderTest.coverShadingIsNeutralAndThemeIndependent` still fails outside the sandbox, but
+  **passed inside Codex's sandbox** in all three Codex runs of this slice: it depends on the environment, not on
+  the code. For lane B.
+- Next in lane A: line 23 (`DataRepository`, catalog repositories), which needs 4 and 7, both done.
+
 **2026-12-08, slice 7 (lane A, branch `claude/interesting-ramanujan-5bf0d9`, Opus): `DataRepository`, done**
 
 - `ios/YabaiKit/Sources/DataRepository/` ports all 14 Kotlin files of `data:repository` (one Swift file each; the
@@ -350,6 +380,10 @@ change, and the reviewer applies it.
 | 2026-12-08 | Icons reach Swift only through `ios/scripts/gen-icons.py`: it copies the `pathData` of the Android drawables `core/ui-components/src/main/res/drawable/ic_*.xml` verbatim into `YabaiUI/Generated/AppIconPaths.swift`, and a Swift SVG path parser in `YabaiUI` draws them. Never edit the generated file; a new icon is added to the Android drawables first, then regenerated. No SF Symbols in the kit or the screens. Manrope is the Android `app/src/main/res/font/manrope.ttf`, copied into `YabaiUI/Resources` and registered with Core Text. | The system names Material Symbols Rounded and Manrope (`components/Icons`, `tokens.json`); one source for both apps. Decided by the slice 47 session (Opus). |
 | 2026-12-08 | How the kit meets the system's controls on the iPhone: the top bar of a top-level screen is the system's toolbar glass buttons, an opened page the system navigation bar with Back and its name; `AppSheet` and `AppSideSheet` are the system bottom sheet with `AppPanelHeader` and four named heights (full; half that drags to full; half; content); dialogs are the kit's card in a modal host, not a system alert (the system's 380 card with form and list content); `AppTabBar` is the system `TabView` with a search-role tab. The three Android rule tests are Swift source scans with zero allowed (no baselines) over every drawing target and `ios/Yabai`. | Follows `layout.md` ("The iPhone") and `AppTabBar`. Decided by the slice 47 session (Opus) in the brief; the review found no reason to reopen them. |
 | 2026-12-08 | A fix round runs as a fresh Codex session, given the coder's report and the review, when `codex exec resume` fails. With codex-cli 0.171 it refuses every resume: the thread is stored under the Mac's default provider (`stefania-models-subscription`) although it ran on `openai`, and it will not switch providers on resume. The override is never dropped to make a resume work. | Found in slice 47. A fresh session reads the code and both reports, which is all the fix round needs. |
+| 2026-12-08 | The session store: one Keychain generic-password item per server (account = the server's store name, service passed in by the app target, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`), whose value is the field map as one JSON object with the Kotlin key names and nil fields left out. Behind the `SessionSecureStorage` protocol so tests use a fake. A failed read keeps the item and gives nil; a failed save or clear throws `SessionPersistenceError` with the Kotlin message (retryable through a POSIX `EIO` cause, as Kotlin's `IOException` is) and leaves the in-memory session. The per-server stores supply closures (`sessionFrom`, `extraFields`) to `KeychainCredentialStore`, not subclasses. | One write per save is atomic, as one `commit()` of a SharedPreferences file is; per-field items would not be. Decided by the slice 22 session (Opus) in the brief. |
+| 2026-12-08 | Kotlin's `Mutex` becomes `AsyncMutex` in `DataRepository` (FIFO, held across `await`, a cancelled waiter leaves the queue and throws). A Swift `actor` is not a substitute: its methods interleave at every `await`. | Token renewal must refresh once for concurrent callers. Decided by the slice 22 session (Opus). Later targets (`AppKavita` and the others) use the same type. |
+| 2026-12-08 | The network monitor wraps `NWPathMonitor` behind a snapshot protocol. `defaultNetworkId` (Android's `networkHandle`) is the first 8 bytes of a SHA-256 over the first interface's type and name and the gateways; nil when unsatisfied. Accepted deviation: two Wi-Fi networks with the same interface and the same gateway address look like one network, so moving between them is not a new connection. | iOS has no network handle; the gateway is the nearest stable thing that changes between networks. Decided by the slice 22 session (Opus); the user can reopen it. |
+| 2026-12-08 | The real Keychain test runs only with `YABAI_KEYCHAIN_TESTS=1`, outside the Codex sandbox, and checks `kSecAttrAccessible` on iOS only: an unsigned macOS test binary cannot use the data-protection keychain, and the legacy file keychain does not keep that attribute. The production code sets it on both. | Found by the slice 22 session when it ran the test on the Mac. |
 | 2026-12-06 | One Swift package (`ios/YabaiKit`), one target per Android module, a thin app target (`ios/Yabai`). Tests use Swift Testing and every Kotlin test is ported. | Mirrors the Android module ownership, so `ARCHITECTURE_RULES.md` applies unchanged and a reviewer can put Kotlin and Swift side by side. |
 | 2026-12-06 | The logic in the Android `app` module (sync services, auth helpers, coordinators, stores; about 30k lines with as many lines of tests) goes into a kit target `AppCore`, or into the per-server `Data…` target when it is server-specific. The Xcode app target only wires things. **Changed 2026-12-08:** server-specific code goes to `AppKavita`, `AppGrimmory`, `AppStump`, not to the `Data…` targets (see that row). | The survey found most sync and orchestration code in `app`. In a package target it is tested on the Mac with `kit-test.sh`; in the app target it would need a simulator. Proposed by the session. |
 | 2026-12-06 | The database starts at the shape of Room schema v37 with its own version counter from 1. The 37 Android migrations are not ported. | There is no older iOS install to migrate. |
@@ -499,7 +533,7 @@ session per lane, never use subagents, never push.
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
 | 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Done 2026-12-07 (Fable, with the user). `docs/design/system/project/layout.md`, "The iPhone", is the entry point. |
-| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed and its split decided (2026-12-08): queue lines 12 to 46. Design tokens generated into `YabaiUI` (2026-12-08). `CoreDatabase` ported on GRDB (2026-12-08). `DataGrimmory` ported, mapping parity proven by fixtures (2026-12-08). `DataStump` ported, mapping and request parity proven by fixtures (2026-12-08). `DataRepository` (the Android module) ported, its tests faithful (2026-12-08). `YabaiUI` kit part 1 with the tab bar frame (2026-12-08); line 10 split into 47 to 60 |
+| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed and its split decided (2026-12-08): queue lines 12 to 46. Design tokens generated into `YabaiUI` (2026-12-08). `CoreDatabase` ported on GRDB (2026-12-08). `DataGrimmory` ported, mapping parity proven by fixtures (2026-12-08). `DataStump` ported, mapping and request parity proven by fixtures (2026-12-08). `DataRepository` (the Android module) ported, its tests faithful (2026-12-08). `DataRepository` shared server access (sessions in the Keychain, failover, token renewal, connectivity) ported (2026-12-08). `YabaiUI` kit part 1 with the tab bar frame (2026-12-08); line 10 split into 47 to 60 |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
 | 5 | Library depth: home shelves, filters, sort, search, series and book pages, covers, paging. | |
@@ -548,7 +582,7 @@ Sizes are Kotlin main lines.
 | 19 | A | `FeatureSettings` logic (no `feature:updates`) | `feature:settings`, about 760 | 12, 18 | Open |
 | 20 | B | `FeatureJournal` logic | `feature:journal`, about 2,050 | 4, 16 | Open |
 | 21 | B | `FeatureLists` logic | `feature:lists`, about 2,400 | 4, 16 | Open |
-| 22 | A | `DataRepository`, shared server access: sessions and the Keychain session store, address failover, token renewal, URL validation, the connectivity policy and monitor, and the shared cache-name helpers | `app` §11 (659) and §12 (262); `GrimmoryCacheHelpers.kt:9-65` | 2, 7 | Open |
+| 22 | A | `DataRepository`, shared server access: sessions and the Keychain session store, address failover, token renewal, URL validation, the connectivity policy and monitor, and the shared cache-name helpers | `app` §11 (659) and §12 (262); `GrimmoryCacheHelpers.kt:9-65` | 2, 7 | Done 2026-12-08: 15 Kotlin tests ported (no fixtures: Android module, no SDK); Keychain store; one cancellation and two URL findings fixed |
 | 23 | A | `DataRepository`, catalog repositories | `app`: `RemoteCatalogRepositories.kt` (585; its test has 835) | 4, 7 | Open |
 | 24 | A | `FeatureDownloads` logic, with the download store and queue bridge and `RemoteItemLocalAvailability` (its Grimmory read cache behind a protocol declared here) | `feature:downloads` about 1,230; `app` §19 (233), `RemoteItemLocalAvailability.kt` (26) | 4, 7, 16, 22 | Open |
 | 25 | B | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14 | Open |
@@ -1099,3 +1133,23 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   `--filter YabaiUITests` only.
 - The shell had no git identity; the commits pass the owner's noreply identity through `GIT_AUTHOR_*`/
   `GIT_COMMITTER_*`, config untouched. Claude cost: about 50 tool calls, no subagents.
+
+**2026-12-08, slice 22: `DataRepository`, shared server access (Opus orchestrator, lane A, no user turns)**
+
+- Codex runs, all `gpt-6-astra` at high effort from `ios/`: the Swift port, 17 minutes, 138k tokens; the review
+  (fresh session), 6 minutes, 128k tokens; the fix round (fresh session; resume not tried, as Decisions says it is
+  refused), 7 minutes, 106k tokens. About 30 minutes and 372k tokens of Codex. No hang.
+- The brief settled the Android-to-iOS mappings up front (Keychain item shape, async mutex, monitor snapshot,
+  `java.net.URI` on realistic URLs) instead of leaving them to the coder; the review then found nothing in them.
+  The three findings were all platform behaviour the brief had not named: URLSession's cancellation error, and
+  `URLComponents` being more lenient than `java.net.URI`.
+- No Kotlin fixtures, as slice 7: `app` needs the Android SDK. The reviewer checked Java's URI rules against the
+  Java documentation, not a JVM run.
+- Kotlin quirks kept on purpose (coder's "Questions"): the early-renewal back-off is checked before the mutex, so
+  two concurrent failed renewals can both run; during the back-off the passed session is returned, not the stored
+  one; `canFetchCover` and `canScheduleDownload` test only Online, so they are true for Local if Local is marked
+  Online; any non-network failure marks a source reachable; the decoded query is split after decoding, so `%26`
+  splits a query part.
+- GRDB: the pinned checkout copied from the previous lane A worktree's `.build`, `--disable-automatic-resolution`
+  throughout; nothing fetched. Claude's own runs used a separate scratch path in `/tmp`. Claude cost: about 45 tool
+  calls, no subagents.

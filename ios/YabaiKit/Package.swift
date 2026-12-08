@@ -49,7 +49,7 @@ let package = Package(
             name: "DataStumpTests", dependencies: ["DataStump"],
             resources: [.copy("Fixtures")]
         ),
-        .target(name: "DataRepository", dependencies: ["CoreModel", "CoreDatabase", "DataStump"]),
+        .target(name: "DataRepository", dependencies: ["CoreModel", "CoreNetwork", "CoreDatabase", "DataStump"]),
         .testTarget(name: "DataRepositoryTests", dependencies: ["DataRepository"]),
         .target(name: "YabaiUI", dependencies: ["CoreModel"], resources: [.process("Resources")]),
         .testTarget(name: "YabaiUITests", dependencies: ["YabaiUI"]),
