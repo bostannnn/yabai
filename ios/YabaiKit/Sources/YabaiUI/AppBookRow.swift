@@ -1,0 +1,49 @@
+import SwiftUI
+
+public enum AppBookRowDefaults {
+    public static let coverWidth: CGFloat = 40
+    public static let numberWidth: CGFloat = 24
+    public static let coverGap: CGFloat = 14
+    public static let cornerRadius = DesignTokens.Radius.radiusControl
+    public static let contentPadding = EdgeInsets(top: 10, leading: 0, bottom: 10, trailing: 0)
+    public static let titleStyle = DesignTokens.Typography.rowTitle.adjusted(size: 15, lineHeight: 20, weight: 600)
+    public static let lineStyle = DesignTokens.Typography.bodySmall.adjusted(size: 13, lineHeight: 18)
+}
+public struct AppBookRow<Cover: View, Supporting: View, Trailing: View, Leading: View>: View {
+    let title: String; let onClick: (() -> Void)?; let contentPadding: EdgeInsets
+    let cover: Cover; let supporting: Supporting; let trailing: Trailing; let leading: Leading
+    public init(_ title: String, onClick: (() -> Void)? = nil, contentPadding: EdgeInsets = AppBookRowDefaults.contentPadding,
+                @ViewBuilder cover: () -> Cover, @ViewBuilder supporting: () -> Supporting = { EmptyView() },
+                @ViewBuilder trailing: () -> Trailing = { EmptyView() }, @ViewBuilder leading: () -> Leading = { EmptyView() }) {
+        self.title = title; self.onClick = onClick; self.contentPadding = contentPadding
+        self.cover = cover(); self.supporting = supporting(); self.trailing = trailing(); self.leading = leading()
+    }
+    public var body: some View {
+        HStack(spacing: AppBookRowDefaults.coverGap) {
+            leading
+            cover.frame(width: AppBookRowDefaults.coverWidth, height: AppBookRowDefaults.coverWidth * 1.5).clipped()
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).appTextStyle(AppBookRowDefaults.titleStyle).lineLimit(1)
+                supporting
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            trailing
+        }.padding(contentPadding).frame(minHeight: AppLayout.rowHeight)
+            .contentShape(RoundedRectangle(cornerRadius: AppBookRowDefaults.cornerRadius))
+            .modifier(AppOptionalRowAction(onClick: onClick)).accessibilityElement(children: .contain)
+    }
+}
+public struct AppBookRowNumber: View {
+    @Environment(\.appTheme) private var theme
+    let number: Int
+    public init(_ number: Int) { self.number = number }
+    public var body: some View {
+        Text(String(number)).appTextStyle(AppBookRowDefaults.titleStyle).foregroundStyle(theme.colors[.onSurfaceVariant].color)
+            .lineLimit(1).frame(width: AppBookRowDefaults.numberWidth, alignment: .trailing)
+    }
+}
+public struct AppBookRowLine: View {
+    @Environment(\.appTheme) private var theme
+    let text: String; let color: Color?; let maxLines: Int
+    public init(_ text: String, color: Color? = nil, maxLines: Int = 1) { self.text = text; self.color = color; self.maxLines = maxLines }
+    public var body: some View { Text(text).appTextStyle(AppBookRowDefaults.lineStyle).foregroundStyle(color ?? theme.colors[.onSurfaceVariant].color).lineLimit(maxLines) }
+}

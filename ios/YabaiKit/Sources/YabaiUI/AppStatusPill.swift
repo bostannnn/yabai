@@ -16,11 +16,12 @@ public struct AppStatusPill: View {
 public struct AppStatusDot: View {
     @Environment(\.appTheme) private var theme
     let tone: AppStatusTone
-    public init(tone: AppStatusTone) { self.tone = tone }
+    let color: Color?
+    public init(tone: AppStatusTone, color: Color? = nil) { self.tone = tone; self.color = color }
     public var body: some View {
         Group {
-            if tone == .neutral { Circle().strokeBorder(theme.colors[.outline].color, lineWidth: AppLayout.statusRingWidth) }
-            else { Circle().fill(theme.colors[tone == .good ? .primary : .error].color) }
+            if tone == .neutral { Circle().strokeBorder(color ?? theme.colors[.outline].color, lineWidth: AppLayout.statusRingWidth) }
+            else { Circle().fill(color ?? theme.colors[tone == .good ? .primary : .error].color) }
         }.frame(width: AppLayout.headingGap, height: AppLayout.headingGap).accessibilityHidden(true)
     }
 }

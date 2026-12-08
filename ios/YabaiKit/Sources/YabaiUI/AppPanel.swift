@@ -11,7 +11,7 @@ public struct AppPanel<Content: View>: View {
         self.enabled = enabled; self.onClick = onClick; self.content = content()
     }
     private var panel: some View {
-        VStack(alignment: .leading, spacing: 0) { content }.foregroundStyle(theme.colors[contentColor].color)
+        VStack(alignment: .leading, spacing: 0) { content }.appContentColor(theme.colors[contentColor].color)
             .background(theme.colors[color].color, in: RoundedRectangle(cornerRadius: radius))
             .clipShape(RoundedRectangle(cornerRadius: radius))
             .overlay { if let border { RoundedRectangle(cornerRadius: radius).strokeBorder(theme.colors[border].color, lineWidth: AppLayout.hairline) } }
@@ -25,7 +25,7 @@ public struct AppBackground<Content: View>: View {
     let content: Content
     public init(@ViewBuilder content: () -> Content) { self.content = content() }
     public var body: some View {
-        content.foregroundStyle(theme.colors[.onBackground].color)
+        content.appContentColor(theme.colors[.onBackground].color)
             .background { theme.colors[.appBackground].color.overlay { AppGround() }.ignoresSafeArea() }
     }
 }

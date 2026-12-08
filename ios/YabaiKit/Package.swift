@@ -60,7 +60,7 @@ let package = Package(
             name: "DataRepositoryTests",
             dependencies: ["DataRepository", .product(name: "GRDB", package: "GRDB.swift")]
         ),
-        .target(name: "YabaiUI", resources: [.process("Resources")]),
+        .target(name: "YabaiUI", dependencies: ["CoreModel"], resources: [.process("Resources")]),
         .testTarget(name: "YabaiUITests", dependencies: ["YabaiUI"]),
         .testTarget(
             name: "CoreNetworkTests", dependencies: ["CoreNetwork"],

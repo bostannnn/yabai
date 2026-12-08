@@ -34,7 +34,8 @@ change, and the reviewer applies it.
 - Tests: `DataRepositoryTests` 163 (133 before; the 10 Kotlin tests all ported with the same inputs and
   assertions, four of them on the real DAO over an in-memory database because the Kotlin fake inherits the DAO's
   transactions, the 900/300 delete batches pinned by SQL tracing; 20 added, 40 cases). Full `kit-test.sh`
-  (outside the sandbox, after merging lane B's slice 48): see the discussion log. No warnings.
+  (outside the sandbox, after merging lane B's slice 48): 125 + 33 + 163 + 100 + 99 + 41 + 149 + 61 = 771, all pass,
+  no warnings.
 - **No Kotlin fixtures**: `app` needs the Android SDK (as slices 7 and 22).
 - Review `ios/reviews/data-repository-catalog.md` (second Codex session): **no findings**. It ran scratch tests
   for all 28 source and sort combinations, 14 cancellation cases over the seven recovery sites, and the
@@ -47,6 +48,41 @@ change, and the reviewer applies it.
   Swift publishes nothing (it checks cancellation before publishing); Kotlin would publish that read. The catalog
   is marked hydrated either way and `observeCatalog` fills it.
 - Next in lane A: line 18 (`FeatureTranslation` logic), which needs 2, done.
+
+**2026-12-08, slice 48 (lane B, branch `claude/vigorous-galileo-2c8f6b`, Opus): `YabaiUI` kit part 2, done**
+
+- `ios/YabaiKit/Sources/YabaiUI/` gains 20 files, one per Kotlin file: `AppSettingsList`, `AppFormRows`,
+  `AppCheckRow`, `AppListRow`, `AppBookRow`, `AppListCover`, `AppCoverStack`, `AppCoverColors` (from
+  `core:ui-theme`), `AppTileGrid`, `AppLetterGrid`, `AppLetterStrip`, `AppTimeline`, `AppAnchoredCard`,
+  `AppRangeSlider`, `AppReorder`, `AppEmptyState`, `AppSearchPanel`, `AppFloatingPanel`, `AppToast`, `AppSnackbar`;
+  the tab pill view joins `AppTabPill.swift`; `KitGalleryPartTwo` shows them all. The kit is now complete except the
+  five pieces not ported by decision (rail, drawer item, window size, insets, splash hold).
+- Phone forms: `AppFloatingPanel` keeps the Kotlin resolver and its tests, and adds a phone resolver (portrait: a
+  bottom sheet up to 70% of the height; landscape: a 360 wide sheet on the physical right edge under the reader's top
+  bar). `AppSearchPanel` is whole-screen content with the field at the bottom (no anchored window). `AppListRow`
+  takes a native context-menu builder (the phone's long-press menus); without one, a long press calls `onLongClick`
+  as in Kotlin. Toast and snackbar message types are plain `Sendable` values for logic targets.
+- New edge: `YabaiUI` depends on `CoreModel` (Decisions, 2026-12-08), for the Kotlin string helpers.
+- Tests: `YabaiUITests` 125 (70 before): the 20 Kotlin tests of `AppAnchoredCardPlacementTest`,
+  `AppFloatingPanelLayoutTest`, `AppReorderTest` and `AppCoverColorsTest` all faithful (the review checked each
+  case), 35 added (render, host and state tests; 7 of them fix-round regressions). `kit-test.sh` after merging lane
+  A's slice 22: 125 + 33 + 133 + 100 + 99 + 41 + 149 + 61 = 741 pass, no warnings. Built for the iOS 26 simulator by Claude: clean.
+- The open lane B item is closed: `coverShadingIsNeutralAndThemeIndependent` was flaky, not theme-dependent. Repeated
+  renders of the same theme's spine differ by up to 1 per channel (29 of 30 renders, measured by Claude), so a
+  byte-exact comparison failed by chance (4 of 4 under `--filter YabaiUITests`, passing in the full run). The test
+  now allows 1 per channel; the review showed it still rejects a theme-coloured spine (difference 42).
+- Review `ios/reviews/yabai-ui-kit-2.md` (second Codex session): 2 P2, 5 P3, all reproduced by scratch tests, all
+  fixed in the one fix round (`ios/reviews/yabai-ui-kit-2-swift.md`, "Fix round 1", each regression seen failing
+  first): a list row's long press offered `onLongClick` as a menu item instead of calling it; a replaced toast's
+  action was dropped; tile rows grew to the offered height; disabled settings and form rows faded the selected
+  surface and caller controls (now an `appContentColor` environment, the counterpart of `LocalContentColor`); the
+  anchored card had no entrance of its own; the floating panel moved by the whole screen instead of a third of its
+  height (28 for the edge panel). Not re-reviewed; Claude ran the tests and the iOS build and read the two P2 fixes.
+- For the phone (nothing ran on a device or simulator yet): the list row's long press is a high-priority gesture
+  over a button, so check it does not delay taps or block scrolling; VoiceOver actions; panel and card motion; the
+  range slider's drag (the review could not drive it in a Mac host).
+- New open question: the snackbar's action colour (no `inverse-primary` in the system).
+- Next in lane B: 12 (`FeatureReaderPreferences`, `FeatureNavigation` logic, `CoreCommon`), which needs nothing.
 
 **2026-12-08, slice 22 (lane A, branch `claude/gracious-kowalevski-ca9b28`, Opus): `DataRepository`, shared server access, done**
 
@@ -100,7 +136,8 @@ change, and the reviewer applies it.
 - **Open, lane B's:** `YabaiUITests` `FixRoundOneRenderTest.coverShadingIsNeutralAndThemeIndependent` fails
   deterministically on this Mac (the Graphite spine bytes differ from Paper and Sepia, line 139), also on a clean
   checkout of `ios-port` at `f52addbb`, so it came in with slice 47, not this slice. Slice 47 reported it passing;
-  perhaps it depends on the Mac's appearance or display. For lane B's next session.
+  perhaps it depends on the Mac's appearance or display. For lane B's next session. **Closed by slice 48**: render
+  dithering of 1 per channel, not the theme; the test now allows it.
 - Next in lane A: line 22 (`DataRepository`, shared server access), which needs 2 and 7, both done.
 
 **2026-12-08, line 10 split and slice 47 (lane B, branch `claude/sharp-heisenberg-85ff0f`, Opus): `YabaiUI` kit part 1, done**
@@ -412,6 +449,8 @@ change, and the reviewer applies it.
 | 2026-12-08 | Kotlin's `Mutex` becomes `AsyncMutex` in `DataRepository` (FIFO, held across `await`, a cancelled waiter leaves the queue and throws). A Swift `actor` is not a substitute: its methods interleave at every `await`. | Token renewal must refresh once for concurrent callers. Decided by the slice 22 session (Opus). Later targets (`AppKavita` and the others) use the same type. |
 | 2026-12-08 | The network monitor wraps `NWPathMonitor` behind a snapshot protocol. `defaultNetworkId` (Android's `networkHandle`) is the first 8 bytes of a SHA-256 over the first interface's type and name and the gateways; nil when unsatisfied. Accepted deviation: two Wi-Fi networks with the same interface and the same gateway address look like one network, so moving between them is not a new connection. | iOS has no network handle; the gateway is the nearest stable thing that changes between networks. Decided by the slice 22 session (Opus); the user can reopen it. |
 | 2026-12-08 | The real Keychain test runs only with `YABAI_KEYCHAIN_TESTS=1`, outside the Codex sandbox, and checks `kSecAttrAccessible` on iOS only: an unsigned macOS test binary cannot use the data-protection keychain, and the legacy file keychain does not keep that attribute. The production code sets it on both. | Found by the slice 22 session when it ran the test on the Mac. |
+| 2026-12-08 | `YabaiUI` depends on `CoreModel`, which the Android `core:ui-components` does not. Accepted. | The search highlight in `AppListRow` needs Kotlin's case-insensitive matching and trim, and `ios/AGENTS.md` says to reuse the `CoreModel` helpers rather than copy them. No cycle: `CoreModel` depends on nothing. The other uses (UTF-16 equality in item types, the letter sets) only matter outside realistic data, per the review. Decided by the slice 48 session (Opus). |
+| 2026-12-08 | Render tests that compare whole rasters of gradients allow 1 per channel. | `ImageRenderer` dithers gradients: repeated renders of one view differ by up to 1 (slice 48). Solid fills stay exact. Decided by the slice 48 session (Opus). |
 | 2026-12-08 | The catalog repository takes its DAO through a protocol in `DataRepository` (`RemoteCatalogStore`, exactly the calls it makes), which the concrete GRDB `RemoteCatalogDao` conforms to in an extension. Tests that need the DAO's own transactions run on the real DAO over an in-memory database. | Kotlin's DAO is an abstract class the test fakes; the Swift DAO is a struct. `CoreDatabase` stays unchanged. Decided by the slice 23 session (Opus) in the brief. |
 | 2026-12-08 | Kotlin collectors started in a constructor on an injected scope become a public `async` method the caller runs in its own task (`observeCatalog()`: both collectors as child tasks, returns on cancellation, one failing collector leaves the other running). The app target runs it in the application scope (`TaskScope` once line 12 lands). | `ios/AGENTS.md` rule 6: a type never starts work by itself. Decided by the slice 23 session (Opus); later ports of `init { scope.launch { … } }` follow it. |
 | 2026-12-08 | androidx Paging: the repository returns `LibraryGridRootsPaging`, the Paging 3 config with its implicit defaults made explicit (rail sorts 60, prefetch 60, placeholders, initial 180, max 360, jump 180; others 60, 60, no placeholders, 180, unbounded, none) and a factory for a single-use source whose pages are mapped to `ReadableItem` and which reports invalidations. The window driver (placeholders, eviction, jumps, prefetch) belongs to the library screens (line 54). | iOS has no Paging library, and the windowing is a screen concern. Decided by the slice 23 session (Opus) in the brief. |
@@ -639,7 +678,7 @@ Sizes are Kotlin main lines.
 | 45 | B | Yabai app, dependency assembly: builds every kit object, no root screen. Construction only, no policy; starts the long-lived observers such as `observeCatalog()` (line 23) in the application scope | `app` §34 (1,126) less `MainActivity.kt` | 18, 38, 40, 41, 42, 51, 52 | Open |
 | 46 | B | Yabai app, screen hosts, navigation frame and the root hookup, on the phone layout. The sync-settings projection in `UnifiedReaderScaffold.kt:861-920` goes to `FeatureSettings` | `app` §36 (2,529 without the two library hosts), `MainActivity.kt`, the Compose part of §31 | 44, 45, 47 to 60 | Open |
 | 47 | B | `YabaiUI` kit, part 1: theme in the environment, Manrope, text styles, `AppLayout`, icons (generated from the Android drawables), ground, glass, press, buttons, controls, fields, chips, pill, progress, panels, panel header, sheets, top bar, screen host, segmented row, menu, dialog, `appCount`; and the `AppTabBar` frame. Rail, drawer, window size, insets and the splash hold are not ported | `core:ui-components` about 3,660 of 7,616; `core:ui-theme` about 270 | 9 | Done 2026-12-08: 70 `YabaiUI` tests, icons generated, builds for the iOS simulator; 9 review findings fixed |
-| 48 | B | `YabaiUI` kit, part 2: rows (settings, form, check, list, book), covers (list cover, cover stack, cover colours), tile and letter grids, the A–Z strip, timeline, anchored card, range slider, reorder, empty state, tab pill, search panel, the reader panel (`AppFloatingPanel` as the phone's bottom sheet and landscape right-edge sheet), toast, snackbar | `core:ui-components` about 3,510; `AppCoverColors.kt` 217 | 47 | Open |
+| 48 | B | `YabaiUI` kit, part 2: rows (settings, form, check, list, book), covers (list cover, cover stack, cover colours), tile and letter grids, the A–Z strip, timeline, anchored card, range slider, reorder, empty state, tab pill, search panel, the reader panel (`AppFloatingPanel` as the phone's bottom sheet and landscape right-edge sheet), toast, snackbar | `core:ui-components` about 3,510; `AppCoverColors.kt` 217 | 47 | Done 2026-12-08: 20 Kotlin tests ported, 125 `YabaiUI` tests, builds for the iOS simulator; 7 review findings fixed; the flaky spine test fixed |
 | 49 | B | `FeatureReaderCore` screens: the reader frame on the phone (glass bars, dock and page strip, tap zones, panels, status bar and Dynamic Island, the left-edge leave, landscape), `ReaderPageColors`, the page curl as a Metal shader with the same geometry and commit rules (check that both `kit-test.sh` and `xcodebuild` compile it); and `FeatureNavigation` screens | `feature:reader-core` UI 2,087 (the curl folder 975), `feature:navigation` UI 428 | 13, 48 | Open |
 | 50 | B | `FeatureReaderComics` screens on the phone: spreads, the dock strip, settings and Pages sheets, scroll mode, zoom | `feature:reader-comics` UI 3,503 | 14, 49 | Open |
 | 51 | B | `FeatureReaderPDF`, all of it: PDFKit behind the one-page reader with tap zones, plus the two iPhone additions (swipe turns the page; landscape fits the width) | `feature:reader-pdf` 1,112 | 49 | Open |
@@ -828,6 +867,10 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - **Palette roles the system lacks** (found 2026-12-08, slice 47). `tokens.json` has no `secondary`, `on-secondary`,
   `on-tertiary`, `tertiary-container` or `on-tertiary-container`, which the Android theme maps to sync and source
   colours. The kit does not need them; the first reader or sync screen that does adds them to the system first.
+- **The snackbar's action colour** (found 2026-12-08, slice 48). Android uses Material's `inversePrimary`, which
+  `tokens.json` lacks; with `primary` the action is hard to read on the inverse surface. So `AppSnackbar` with an
+  action takes the colour from its caller until the system gains an `inverse-primary` role (system first, then
+  `gen-tokens.py`). The first screen with a snackbar action settles it.
 - **The model comparison at the first SwiftUI slice** (Decisions, 2026-12-06) was not run: the standing prompt
   forbids comparisons. Slice 47 used `gpt-6-astra` and its review found nine fixable findings, no plain-data
   surprises. For the user: run it once on a later UI line, or drop it.
@@ -1184,6 +1227,22 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - GRDB: the pinned checkout copied from the previous lane A worktree's `.build`, `--disable-automatic-resolution`
   throughout; nothing fetched. Claude's own runs used a separate scratch path in `/tmp`. Claude cost: about 45 tool
   calls, no subagents.
+
+**2026-12-08, slice 48: `YabaiUI` kit part 2 (Opus orchestrator, lane B, no user turns)**
+
+- Codex runs, `gpt-6-astra` at high effort from `ios/`: the port, 34 minutes, 238k tokens; the review (fresh
+  session), 16 minutes, 215k tokens; the fix round (fresh session, as Decisions), 11 minutes, 155k tokens. About
+  61 minutes and 608k tokens of Codex. No hang.
+- The brief asked the coder to fix the flaky spine test first; it could not reproduce it inside its sandbox (it
+  passed there 40 times). Claude reproduced it outside the sandbox with `--filter YabaiUITests` (4 of 4), then a
+  scratch probe showed the same theme rendering differently between runs by at most 1, so the test, not the code,
+  was wrong; Claude changed the test directly (one assertion) and the review checked it still catches a
+  theme-coloured spine.
+- The review was asked to judge the new `YabaiUI` → `CoreModel` edge; it found one use that needs Kotlin semantics
+  (the search highlight) and the rest harmless. Kept (Decisions) rather than spend a round on replacing helpers.
+- GRDB: the pinned checkout copied from lane A's slice 7 worktree, `--disable-automatic-resolution` throughout;
+  nothing fetched. `ios-port` had moved (lane A's slice 22); merged cleanly, tests rerun.
+- Claude cost: about 45 tool calls, no subagents.
 
 **2026-12-08, slice 23: `DataRepository`, catalog repositories (Opus orchestrator, lane A, no user turns)**
 

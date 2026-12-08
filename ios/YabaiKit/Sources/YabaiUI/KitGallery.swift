@@ -24,7 +24,7 @@ public struct KitGallery: View {
     @State private var showMenu = false
     public init() {}
     public var body: some View {
-        AppScreenHost { samples }
+        AppScreenHost { samples; KitGalleryPartTwo() }
             .appTopBar(actions: { AppIconButton(.MoreHoriz, label: "Gallery actions") { showMenu = true } })
             .appSheet(isPresented: $showSheet, title: "Sort and view", height: .half) {
                 AppSheetLabel("Cover size")

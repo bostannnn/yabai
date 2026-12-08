@@ -13,14 +13,14 @@ public struct AppSegmentedRow<Content: View>: View {
 public struct AppSegment: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let label: String; let selected: Bool; let enabled: Bool; let icon: AppIcons?; let onClick: () -> Void
-    public init(_ label: String, selected: Bool, enabled: Bool = true, icon: AppIcons? = nil, onClick: @escaping () -> Void) {
-        self.label = label; self.selected = selected; self.enabled = enabled; self.icon = icon; self.onClick = onClick
+    let label: String; let selected: Bool; let enabled: Bool; let icon: AppIcons?; let iconContent: AnyView?; let onClick: () -> Void
+    public init(_ label: String, selected: Bool, enabled: Bool = true, icon: AppIcons? = nil, iconContent: AnyView? = nil, onClick: @escaping () -> Void) {
+        self.label = label; self.selected = selected; self.enabled = enabled; self.icon = icon; self.iconContent = iconContent; self.onClick = onClick
     }
     public var body: some View {
         Button(action: onClick) {
             HStack(spacing: AppLayout.countGap) {
-                if let icon { AppIcon(icon, size: AppLayout.smallIcon) }
+                if let iconContent { iconContent } else if let icon { AppIcon(icon, size: AppLayout.smallIcon) }
                 Text(label).appTextStyle(AppTypography.chip).lineLimit(1)
             }.padding(.horizontal, AppLayout.controlInset).frame(maxWidth: .infinity).frame(height: AppLayout.chipHeight)
                 .foregroundStyle(theme.colors[selected ? .onSurfaceSelected : .onSurfaceVariant].color)
