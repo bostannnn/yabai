@@ -24,7 +24,7 @@ specification: the port must behave the same. Read these before writing code:
 | Android module | Swift target |
 |---|---|
 | `core:model` | `CoreModel` |
-| `core:common` | `CoreCommon`: `TaskScope` (the application scope) and `AppStartupTasks`; no dispatchers |
+| `core:common` | `CoreCommon`: `TaskScope` (the application scope), `AppStartupTasks`, and the DataStore and SharedPreferences counterparts over UserDefaults (`PreferencesDataStore`, `StartupPreferences`); no dispatchers |
 | `core:network` | `CoreNetwork` |
 | `core:database` | `CoreDatabase` |
 | `data:kavita`, `data:grimmory`, `data:stump` | `DataKavita`, `DataGrimmory`, `DataStump` |
@@ -138,6 +138,10 @@ Every candidate port of `core:model` fell into some of these. Check your work ag
   `catch (e: CancellationException) { throw e } catch (e: Exception) { fallback }` becomes a Swift catch that
   calls `try Task.checkCancellation()` before any fallback, retry or recorded failure; `catch is CancellationError`
   alone lets a cancelled request carry on (slice 22).
+- **Never call `Task.cancel()`, `finish` or `yield` on a continuation while holding a `Mutex` that the code they
+  run can take again.** Cancellation handlers and stream callbacks run synchronously, and `Mutex` is not
+  recursive: a handler that launches on the same `TaskScope` deadlocked the process. Copy the handles under the
+  lock and act after it (slice 12).
 - **`URLComponents` is more lenient than `java.net.URI`.** It accepts and repairs raw characters (`[`, `]`, spaces)
   and invalid IPv4 octets that Java rejects, so a Kotlin parse-failure fallback never runs. Use the strict
   `RemoteURI` in `DataRepository/ServerBaseUrlValidation.swift` (internal; make it public when a target above

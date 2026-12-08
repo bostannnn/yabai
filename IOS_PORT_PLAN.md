@@ -20,6 +20,34 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-08, slice 12 (lane B, branch `claude/festive-khorana-b163b7`, Opus): `CoreCommon`, `FeatureReaderPreferences`, `FeatureNavigation` logic, done**
+
+- Three new targets. `CoreCommon` (depends on `CoreModel`): `TaskScope` (the application scope: caller-owned,
+  tracks its tasks, `cancel()` reaches running and later launches), `AppStartupTasks` (`AppStartupInitializer.kt:11-13`
+  only), and two new files with no Kotlin counterpart: `PreferencesDataStore` (the `DataStore<Preferences>`
+  counterpart: a `ModelFlow` of snapshots that can fail with `PreferencesIOError`, and `edit`;
+  `UserDefaultsPreferencesDataStore` keeps one suite per Kotlin DataStore name, entries in order, edits serialized)
+  and `StartupPreferences` (the `SharedPreferences` counterpart, commit and apply). `FeatureReaderPreferences`: all
+  11 Kotlin files, one Swift file each; the `DataStore…Store` classes are `UserDefaults…Store` over
+  `PreferencesDataStore` with the same retry-on-IO-error and hydration. `FeatureNavigation`: the preferences store
+  (with its two layers, store plus synchronous startup snapshot), the state coordinator, the sources helpers and
+  `SourceNavigationDestination`; the screens, the rail and `navigationIcon()` are line 49.
+- `CurrentValueFlow` moved unchanged from `DataRepository/SourceSessionContracts.swift` to `CoreModel` (Decisions),
+  so the feature targets can use it; the `DataRepository` diff is only the removal.
+- Tests: the 35 Kotlin tests all ported, all faithful (the review compared each case); 28 added (`CoreCommonTests` 9,
+  `FeatureReaderPreferencesTests` 35, `FeatureNavigationTests` 17, 2 `CurrentValueFlow` tests in `CoreModelTests`).
+  Full `kit-test.sh`: 804 pass, no warnings. `FeatureReaderPreferences` and `FeatureNavigation` build for the iOS 26
+  simulator. **No Kotlin fixtures**: both feature modules are Android modules and this Mac has no Android SDK.
+- Review `ios/reviews/reader-preferences-navigation.md` (second Codex session): one P2, reproduced by its scratch
+  test: `TaskScope.cancel()` cancelled the tasks under its mutex, so a cancellation handler that launches on the
+  same scope deadlocked and crashed the process. Fixed by Claude directly (a three-line change, cheaper than a Codex
+  round): the handles are copied under the lock and cancelled after it; the reviewer's case is now a regression
+  test, seen crashing the target before the fix. New known trap in `ios/AGENTS.md`.
+- Open, lane B's: `YabaiUITests` `PartTwoFixRoundOneTest.anchoredCardStartsItsOwnEntrance` (slice 48) failed once
+  in the first full run and passed 3 of 3 alone and in the next full run. It waits a fixed 400 ms for an animation,
+  so it is timing-flaky under load. Not touched here (outside the slice).
+- Next in lane B: 13 (`FeatureReaderCore` logic), which needs 12.
+
 **2026-12-08, slice 48 (lane B, branch `claude/vigorous-galileo-2c8f6b`, Opus): `YabaiUI` kit part 2, done**
 
 - `ios/YabaiKit/Sources/YabaiUI/` gains 20 files, one per Kotlin file: `AppSettingsList`, `AppFormRows`,
@@ -438,6 +466,8 @@ change, and the reviewer applies it.
 | 2026-12-08 | Contract owners: a protocol lives in the lowest target that owns the idea, the per-server class lives in its server target, and the app target wires them. The owners are listed under "The `app` split". | The user accepted the list as a whole. Each entry removes one back-edge from review finding 1. |
 | 2026-12-08 | A file from `app` goes into a feature target only if that adds no dependency on a sibling feature that the Android module does not have. Otherwise it is a cross-feature adapter and goes to `AppCore`. So reader persistence (survey §13), the journal reader hooks (§30), the cover adapters and backfill (§18) and the downloaded and composite comic page sources (part of §17) go to `AppCore`, not to the feature the survey named. | Decided by the session while writing the queue, as an application of the user's rule; the user can reopen it. The Android module graph has no cycle, so a Swift graph that adds no feature-to-feature edge cannot gain one. The survey's destinations would have made `FeatureReaderCore` depend on `FeatureReaderComics` (the reverse of Android) and `FeatureLibraryCovers` on the comics codecs and downloads. |
 | 2026-12-08 | The non-UI part of each feature module gets its own queue line (12 to 21, 24); the screens stay with line 10. Lanes are balanced: lane A takes the servers, the data targets and the pieces the servers stand on; lane B takes reader and library logic, journal, lists, the rest of `AppCore` and the UI. | The user's choice. With a strict split lane A would wait while lane B did ten lines. |
+| 2026-12-08 | `CurrentValueFlow` (the `StateFlow` counterpart) lives in `CoreModel`, beside `ModelFlow`, moved unchanged from `DataRepository`. | Feature targets need it and may not depend on `DataRepository`. `CoreModel` depends on nothing, so no edge is added below. Decided by the slice 12 session (Opus). |
+| 2026-12-08 | DataStore and SharedPreferences reach Swift through `CoreCommon`: `PreferencesDataStore` (a flow of snapshots that can fail with `PreferencesIOError`, plus `edit`) with `UserDefaultsPreferencesDataStore` (one suite per Kotlin DataStore name; entries kept as an ordered array so key order and literal keys survive), and `StartupPreferences` (commit and apply). `CoreCommon` now depends on `CoreModel`. A Kotlin store keeps its structure over these (retry on IO error, hydration, a startup snapshot beside the store) even where UserDefaults would make a layer unnecessary, so its tests port one to one. Later stores (`feature:settings`, `feature:library`, `app`) use the same two types. | Both feature targets of line 12 need the same mechanism, and Kotlin gets it from the `androidx.datastore` library, which has no Swift owner. `CoreCommon` is the lowest target for a platform service shared by features; `CoreModel` stays free of storage. Decided by the slice 12 session (Opus); the user can reopen it. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), a zip library and a RAR library (comics), URLSession
@@ -610,7 +640,7 @@ Sizes are Kotlin main lines.
 | 9 | B | Design tokens generated into Swift from `docs/design/system/project/tokens.json` | | | Done 2026-12-08: `ios/scripts/gen-tokens.py` into `YabaiUI`; every value checked against the JSON; review found nothing |
 | 10 | B | `YabaiUI` kit and everything with a screen. The session that takes it reads `docs/design/system/project/layout.md` ("The iPhone") and `components/AppTabBar/`, and splits this line into slices: the kit and the tab bar frame first, then screens in the order of phases 3 to 7. | | 9 | Split 2026-12-08 into lines 47 to 60 (sizes are Kotlin lines in files with a `@Composable`) |
 | 11 | B | `app` split decision, **not a slice session**: the owners of the shared contracts, `core:common`, local files, the feature logic lines and the lanes, decided with the user; the survey's 26 slices rewritten as lines 12 to 46. | `app` | the user | Done 2026-12-08: five decisions (Decisions), the owners and the mapping under "The `app` split" |
-| 12 | B | `FeatureReaderPreferences` (all of it), `FeatureNavigation` logic, and the new `CoreCommon` (`TaskScope`, `AppStartupTasks`; no dispatchers) | `feature:reader-preferences` 694, `feature:navigation` about 350, `core:common` 22 | | Open |
+| 12 | B | `FeatureReaderPreferences` (all of it), `FeatureNavigation` logic, and the new `CoreCommon` (`TaskScope`, `AppStartupTasks`; no dispatchers) | `feature:reader-preferences` 694, `feature:navigation` about 350, `core:common` 22 | | Done 2026-12-08: 35 Kotlin tests ported (no fixtures: Android modules), 28 added; DataStore maps to UserDefaults through `CoreCommon`; one scope-cancellation finding fixed |
 | 13 | B | `FeatureReaderCore` logic | `feature:reader-core`, about 1,800 | 12 | Open |
 | 14 | B | `FeatureReaderComics` logic | `feature:reader-comics`, about 3,400 | 13 | Open |
 | 15 | B | `FeatureLibrary` logic, part 1: the session lists the module's non-UI files (about 4,950 lines), takes the half the other half builds on (models, filters, sort, search, tags), and writes the exact rest into line 16 | `feature:library` | 4, 12 | Open |
@@ -1211,3 +1241,19 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - GRDB: the pinned checkout copied from lane A's slice 7 worktree, `--disable-automatic-resolution` throughout;
   nothing fetched. `ios-port` had moved (lane A's slice 22); merged cleanly, tests rerun.
 - Claude cost: about 45 tool calls, no subagents.
+
+**2026-12-08, slice 12 (lane B, Opus)**
+
+- Line 12 had no needs, so it ran straight from the queue. Two structural calls made in the brief, not asked of
+  the user (both in Decisions): `CurrentValueFlow` down to `CoreModel`, and the DataStore counterpart in
+  `CoreCommon`. Rejected: putting the preferences store in `CoreModel` (it would carry storage) and dropping the
+  navigation store's startup snapshot because UserDefaults is synchronous (its Kotlin tests check that layer).
+- No fixtures: `feature:reader-preferences` and `feature:navigation` are Android modules, no Android SDK on this Mac.
+- Codex (`gpt-6-astra`, high): the coder 26 minutes, 131k tokens; the review 21 minutes, 123k tokens. About 47
+  minutes and 254k tokens. No hang. The coder wrote its report to `ios/reports/`; moved to
+  `ios/reviews/reader-preferences-navigation-swift.md` by Claude.
+- The one finding was fixed by Claude directly instead of a Codex fix round (Decisions, 2026-12-06: small fixes when
+  a round trip costs more). The review was not repeated for it; Claude ran the regression red, then green, and the
+  full suite.
+- GRDB: the pinned checkout copied from lane B's slice 48 worktree, `--disable-automatic-resolution`; nothing fetched.
+- Claude cost: about 30 tool calls, no subagents.

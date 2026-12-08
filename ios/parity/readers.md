@@ -291,6 +291,7 @@ Paths are relative to the repo root. Short prefixes used below:
   - Series key = `libraryId::seriesKey` (Kavita/Stump only; Grimmory and Local have none). DataStore keys are base64url-encoded.
   - `prefs/ComicReaderMode*.kt`, `prefs/ComicReadingDirection*.kt`, `core/model/.../DomainModels.kt` (`comicSeriesPreferenceKey`)
 - [ ] Global stores: page number visible (`page_number_visible`, default on) and last picked page colour (`last_picked`). Fit, spread, turn style and resume position live in the per-book reader session. `prefs/ReaderPageNumberPreferencesStore.kt`, `prefs/ReaderPageColorPreferencesStore.kt`, `app/ReaderDisplayPreferencesModule.kt`
+- 2026-12-08 (slice 12): the storage and resolution logic of both bullets is ported into `FeatureReaderPreferences` over UserDefaults (`CoreCommon/PreferencesDataStore.swift`), with the same DataStore names, keys and base64url key encoding; tests faithful. Not ticked: nothing ran on the phone, and the readers that use it are lines 14, 50 to 53.
 
 ## 6. Translation (EPUB only)
 - [ ] Engines:

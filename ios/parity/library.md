@@ -229,6 +229,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Destinations:** "Sources" lists the connected servers plus Local, in the user's order. "Add a server" shows while any server is unconnected. Then Lists, Journal, Settings (with an update badge). — `FN/SourceNavigationDrawer.kt`, `FN/SourceNavigationSources.kt`
 - [ ] **Source order:** drag to reorder in Settings, persisted; missing sources are normalised back in. — `FN/DrawerOrderSettingsGroup.kt`, `FN/SourceNavigationPreferencesStore.kt`, `FN/SourceNavigationStateCoordinator.kt`
 - [ ] **Connected servers at launch:** the last known set is recorded. Before sessions load, unknown servers count as connected if nothing was recorded. The startup source is the first in order that was connected last time, else Local. — `FN/SourceNavigationSources.kt`, `FN/SourceNavigationStateCoordinator.kt`, `APP/AppNavigationStateBridge.kt`
+  - 2026-12-08 (slice 12): the source order store, the coordinator, the sources helpers and the destinations are ported into `FeatureNavigation` (logic only; the Settings page and the tab bar's source menu are lines 49 and 60). The phone has no rail or drawer (Decisions, 2026-12-07).
 
 ## Settings that affect the library (persisted)
 - [ ] Per source: filters, sort and filter panel order. Global: grid cell size, fade read items, cover shape. Defaults are not written. All stored in DataStore with a SharedPreferences snapshot for instant startup. — `FL/LibraryBrowsePreferencesStore.kt`, `FL/LibraryBrowsePreferencesCodec.kt`
