@@ -20,6 +20,32 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-08, slice 5 (lane A, branch `claude/ios-slice-lane-a-ac14d8`, Opus): `DataGrimmory`, done**
+
+- `ios/YabaiKit/Sources/DataGrimmory/` ports all eleven Kotlin files of `data:grimmory` (one Swift file each).
+  `DataGrimmoryTests` has 99 tests: the 73 Kotlin tests all ported faithfully (the review checked inputs and
+  assertions), 5 fixture consumers, 21 added platform, transport and journal-concurrency tests. Merged with lane B's
+  `CoreDatabase`, `kit-test.sh`: 5 + 100 + 99 + 41 + 149 + 61 pass.
+- Parity of the pure mapping is proven by Kotlin fixtures: the writer
+  `data/grimmory/src/test/kotlin/com/example/unifiedreader/data/grimmory/IosFixtureWriterTest.kt` writes 673 cases
+  over 31 functions to `ios/YabaiKit/Tests/DataGrimmoryTests/Fixtures/` (`dtos`, `progress`, `rules`, `journal`,
+  `requests`; 418 KB), byte-identical across two runs; all pass in Swift. The reviewer checked a wrong value fails
+  for every one of the 31 keys. Generate with `:data:grimmory:test --tests '*IosFixtureWriterTest*'`;
+  `:data:grimmory:test` (73 + 5) and `:data:grimmory:detekt` pass.
+- Writer limit: it writes Kotlin `null` and `JsonNull` both as JSON null, so the one request case that needs an
+  explicit `dateFinished: null` (`clear-finished`) is told apart by its case name in the Swift consumer. Make the
+  writer tag `JsonNull` when it is next touched.
+- Review `ios/reviews/data-grimmory.md`: no findings. Claude found one by measuring instead: every JSON call read
+  its body through `AsyncBytes` one byte at a time, 0.15 s for a 3 MB catalog (2,000 books) on the Mac against under
+  1 ms buffered. Fixed in the one fix round (`ios/reviews/data-grimmory-swift.md`, "Fix round 1"): buffered calls use
+  `session.data(for:)` as Ktor buffers them; only `downloadBookContent` streams, as Kotlin's `prepareGet…execute`
+  does, with the 401 check before any body. Now a known trap in `ios/AGENTS.md`. Not re-reviewed after the fix;
+  Claude ran the tests and read the changed transport.
+- Kotlin quirks kept on purpose (coder's "Questions"): login tokens read from the JSON tree turn an explicit `null`
+  into the string `"null"`; enrichment counts `complete` as finished but not `done`, the journal the reverse; the
+  rating fallback returns the unclamped rating; a published-date `in_between` rule reads only the years.
+- Next in lane A: slice 6 (`DataStump`).
+
 **2026-12-08, line 11 (branch `claude/ios-app-split-c5a3a8`, with the user): the `app` split is decided; queue lines 12 to 46 are written**
 
 - Five decisions, all the user's (Decisions, 2026-12-08): the server code of `app` goes to three new targets
@@ -384,7 +410,7 @@ session per lane, never use subagents, never push.
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
 | 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Done 2026-12-07 (Fable, with the user). `docs/design/system/project/layout.md`, "The iPhone", is the entry point. |
-| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed and its split decided (2026-12-08): queue lines 12 to 46. Design tokens generated into `YabaiUI` (2026-12-08). `CoreDatabase` ported on GRDB (2026-12-08) |
+| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed and its split decided (2026-12-08): queue lines 12 to 46. Design tokens generated into `YabaiUI` (2026-12-08). `CoreDatabase` ported on GRDB (2026-12-08). `DataGrimmory` ported, mapping parity proven by fixtures (2026-12-08) |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
 | 5 | Library depth: home shelves, filters, sort, search, series and book pages, covers, paging. | |
@@ -416,7 +442,7 @@ Sizes are Kotlin main lines.
 | 2 | A | `CoreNetwork` | `core:network` | | Done 2026-12-08: 384 Kotlin URL cases pass in Swift; two accepted platform deviations (Decisions) |
 | 3 | A | `DataKavita`, with its tests | `data:kavita` | 2 | Done 2026-12-08: 80 Kotlin tests ported, 372 Kotlin fixture cases pass in Swift; two transport findings fixed |
 | 4 | B | `CoreDatabase`: schema v37 shape through GRDB, the DAOs and their queries. Check GRDB's version and licence first, and stop for the user's yes before adding the dependency. | `core:database` | | Done 2026-12-08: GRDB 7.12.1; 121 queries identical, 48 Kotlin tests plus a schema parity test; review found nothing |
-| 5 | A | `DataGrimmory` | `data:grimmory` | 2 | Open |
+| 5 | A | `DataGrimmory` | `data:grimmory` | 2 | Done 2026-12-08: 73 Kotlin tests ported, 673 Kotlin fixture cases pass in Swift; review found nothing; one transport speed fix |
 | 6 | A | `DataStump` | `data:stump` | 2 | Open |
 | 7 | A | `DataRepository` | `data:repository` | 4, 6 | Open (needs corrected 2026-12-08: the module depends on `data:stump`, not `data:kavita`) |
 | 8 | B | `AppCore`, survey only: Codex lists the logic in the Android `app` module by area with line counts and proposes the split; the session writes the resulting lines into this queue. | `app` | | Done 2026-12-08: `ios/reviews/app-core-survey.md` and `-review.md`; the split is a dependency cycle, so line 11 replaces the 26 proposed lines |
@@ -891,3 +917,22 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   question), the three missing themes (already an open question; it bears on line 44).
 - Line 7's "Needs" corrected from 3, 4 to 4, 6 (the Gradle file and `StumpPartialCatalogFetchSupport.kt`).
 - Cost: about 45 tool calls in one session, no subagents, no Codex.
+
+**2026-12-08, slice 5: `DataGrimmory` (Opus orchestrator, lane A, no user turns)**
+
+- Codex runs, all `gpt-6-astra` at high effort: the Kotlin writer from the repository root, 131k tokens, about 50
+  minutes of work, then it hung for about 3 hours on reconnects ("stream disconnected") and exited 1 with no final
+  report; the file was finished and self-checked before the drop, and it compiled and passed detekt as written. The
+  Swift port from `ios/`, 55 minutes, 233k tokens; the review (fresh session), 7 minutes, 210k tokens; the fix round
+  (fresh session), 3 minutes, 68k tokens. About 2 hours and 642k tokens of Codex, not counting the hang.
+- Lesson for the next slice: a Codex run that stops printing for more than about 20 minutes with `Reconnecting`
+  in its log is stuck on the network; check whether its file is complete before waiting further.
+- Gradle took about 34 minutes on the first run (dependency resolution on a slow network; nothing installed) and
+  32 s on the second.
+- The coder ran `swift-format` over `Package.swift` and reindented it (2 spaces); Claude restored the file and kept
+  only the six added lines, so lane B's merge stayed clean. The Grimmory sources are 2-space indented, Kavita's
+  4-space; left as is.
+- The fix round came from Claude, not the review: the review read the transport for correctness, not speed. Claude
+  measured it with a scratch test (deleted). Claude cost: about 40 tool calls, no subagents.
+- `git commit` needed an identity in this worktree; the session passed the repository owner's noreply identity
+  through `GIT_AUTHOR_*`/`GIT_COMMITTER_*` for its commands, as earlier slice commits show, and changed no config.
