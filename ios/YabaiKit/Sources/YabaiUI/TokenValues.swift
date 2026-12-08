@@ -18,7 +18,7 @@ public enum AppGroundPattern: Equatable, Hashable, Sendable {
     case grain(speckSize: ClosedRange<CGFloat>, tile: CGFloat, color: AppRGBA)
 }
 
-/// Font metadata only. This target does not bundle or register any font files.
+/// Font metadata; AppFonts registers the bundled Manrope face once per process.
 public struct AppFontFace: Equatable, Hashable, Sendable {
     public let family: String
     public let file: String

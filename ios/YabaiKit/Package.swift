@@ -36,7 +36,7 @@ let package = Package(
             name: "DataKavitaTests", dependencies: ["DataKavita"],
             resources: [.copy("Fixtures")]
         ),
-        .target(name: "YabaiUI"),
+        .target(name: "YabaiUI", resources: [.process("Resources")]),
         .testTarget(name: "YabaiUITests", dependencies: ["YabaiUI"]),
         .testTarget(
             name: "CoreNetworkTests", dependencies: ["CoreNetwork"],

@@ -1,0 +1,48 @@
+import SwiftUI
+
+public struct AppChip: View {
+    @Environment(\.appTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @GestureState private var pressed = false
+    let label: String; let selected: Bool; let enabled: Bool; let count: Int32?
+    let leadingIcon: AppIcons?; let trailingIcon: AppIcons?; let onClick: () -> Void
+    let onLongClick: (() -> Void)?; let onLongClickLabel: String
+    public init(_ label: String, selected: Bool, enabled: Bool = true, count: Int32? = nil,
+                leadingIcon: AppIcons? = nil, trailingIcon: AppIcons? = nil,
+                onLongClick: (() -> Void)? = nil, onLongClickLabel: String = "More options", onClick: @escaping () -> Void) {
+        self.label = label; self.selected = selected; self.enabled = enabled; self.count = count
+        self.leadingIcon = leadingIcon; self.trailingIcon = trailingIcon; self.onClick = onClick
+        self.onLongClick = onLongClick; self.onLongClickLabel = onLongClickLabel
+    }
+    private var face: some View {
+        HStack(spacing: AppLayout.countGap) {
+            if let leadingIcon { AppIcon(leadingIcon, size: AppLayout.smallIcon) }
+            Text(label).appTextStyle(AppTypography.chip)
+            if let count { Text(appCount(count)).appTextStyle(DesignTokens.Typography.count).monospacedDigit().opacity(AppLayout.countAlpha) }
+            if let trailingIcon { AppIcon(trailingIcon, size: AppLayout.smallIcon) }
+        }.lineLimit(1).padding(.horizontal, AppLayout.gridGap).frame(height: AppLayout.chipHeight)
+            .background(theme.colors[.primaryContainer].color.opacity(selected ? 1 : 0), in: Capsule())
+            .overlay { Capsule().strokeBorder(theme.colors[.outlineVariant].color.opacity(selected ? 0 : 1), lineWidth: AppLayout.hairline) }
+            .foregroundStyle(theme.colors[selected ? .onPrimaryContainer : .onSurfaceVariant].color)
+    }
+    public var body: some View {
+        Group {
+            if let onLongClick {
+                // ExclusiveGesture prevents a completed hold from also invoking the tap action.
+                face.contentShape(Capsule()).opacity(enabled ? 1 : AppLayout.disabledAlpha)
+                    .scaleEffect(pressed ? AppMotion.pressedScale : 1)
+                    .animation(reduceMotion ? nil : AppMotion.spatialFast, value: pressed)
+                    .simultaneousGesture(DragGesture(minimumDistance: 0).updating($pressed) { _, value, _ in value = enabled })
+                    .gesture(LongPressGesture().exclusively(before: TapGesture()).onEnded { event in
+                    guard enabled else { return }
+                    switch event { case .first: onLongClick(); case .second: onClick() }
+                }).accessibilityAddTraits(.isButton).accessibilityAction { if enabled { onClick() } }
+                    .accessibilityAction(named: Text(onLongClickLabel)) { if enabled { onLongClick() } }
+            } else {
+                Button(action: onClick) { face }.buttonStyle(AppPress(foreground: selected ? .onPrimaryContainer : .onSurfaceVariant))
+            }
+        }.disabled(!enabled)
+            .accessibilityElement(children: .combine).accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+#Preview { KitPreview { HStack { AppChip("EPUB", selected: false, count: 14) {}; AppChip("CBZ", selected: true, count: 20) {} }; AppChip("Disabled", selected: false, enabled: false) {} } }
