@@ -36,7 +36,7 @@ change, and the reviewer applies it.
   so the feature targets can use it; the `DataRepository` diff is only the removal.
 - Tests: the 35 Kotlin tests all ported, all faithful (the review compared each case); 28 added (`CoreCommonTests` 9,
   `FeatureReaderPreferencesTests` 35, `FeatureNavigationTests` 17, 2 `CurrentValueFlow` tests in `CoreModelTests`).
-  Full `kit-test.sh`: 804 pass, no warnings. `FeatureReaderPreferences` and `FeatureNavigation` build for the iOS 26
+  Full `kit-test.sh`: 804 pass, no warnings; after merging lane A's slice 23, 834 pass. `FeatureReaderPreferences` and `FeatureNavigation` build for the iOS 26
   simulator. **No Kotlin fixtures**: both feature modules are Android modules and this Mac has no Android SDK.
 - Review `ios/reviews/reader-preferences-navigation.md` (second Codex session): one P2, reproduced by its scratch
   test: `TaskScope.cancel()` cancelled the tasks under its mutex, so a cancellation handler that launches on the
@@ -47,6 +47,35 @@ change, and the reviewer applies it.
   in the first full run and passed 3 of 3 alone and in the next full run. It waits a fixed 400 ms for an animation,
   so it is timing-flaky under load. Not touched here (outside the slice).
 - Next in lane B: 13 (`FeatureReaderCore` logic), which needs 12.
+
+**2026-12-08, slice 23 (lane A, branch `claude/ios-slice-lane-a-088115`, Opus): `DataRepository`, catalog repositories, done**
+
+- `ios/YabaiKit/Sources/DataRepository/` gains three files for `RemoteCatalogRepositories.kt` (585 lines):
+  `RemoteCatalogRepositories.swift` (the eight contracts, `DatabaseRemoteCatalogRepository` for Kotlin's
+  `RoomRemoteCatalogRepository`, `CompositeCatalogRepository`), `RemoteCatalogPaging.swift` (`LibraryGridPager`,
+  `LibraryGridPagingConfig`, `LibraryGridRootsPaging` and its mapped source) and `RemoteCatalogStore.swift` (the DAO
+  calls as a protocol, `RemoteCatalogDao` conforming). `RepositoryStateFlow` became a public read-only type. How
+  the DAO, the `init` collectors and `Pager` map is in Decisions (2026-12-08, three rows).
+- `Package.swift`: `DataRepository` and its tests now declare GRDB, which the paging file imports for
+  `AsyncValueObservation`. Added by Claude after the review: the coder's build passed only because SwiftPM
+  resolves a transitive module, which Xcode's explicit-module builds may reject.
+- Tests: `DataRepositoryTests` 163 (133 before; the 10 Kotlin tests all ported with the same inputs and
+  assertions, four of them on the real DAO over an in-memory database because the Kotlin fake inherits the DAO's
+  transactions, the 900/300 delete batches pinned by SQL tracing; 20 added, 40 cases). Full `kit-test.sh`
+  (outside the sandbox, after merging lane B's slice 48): 125 + 33 + 163 + 100 + 99 + 41 + 149 + 61 = 771, all pass,
+  no warnings.
+- **No Kotlin fixtures**: `app` needs the Android SDK (as slices 7 and 22).
+- Review `ios/reviews/data-repository-catalog.md` (second Codex session): **no findings**. It ran scratch tests
+  for all 28 source and sort combinations, 14 cancellation cases over the seven recovery sites, and the
+  `combine` and observer lifetimes. No fix round.
+- Kotlin quirks kept on purpose (coder's "Questions", in `ios/parity/library.md`): `orderedGridRootIds` orders
+  Author and Series by title; filtered queries order Author and Series by title; `getItemsByIds` keeps chunk
+  order and can repeat an id across chunks; a failed or cancelled `hydrate` still marks the catalog hydrated and
+  never retries.
+- Small accepted difference, not worth a round: when `hydrate` is cancelled but a DAO read returns normally,
+  Swift publishes nothing (it checks cancellation before publishing); Kotlin would publish that read. The catalog
+  is marked hydrated either way and `observeCatalog` fills it.
+- Next in lane A: line 18 (`FeatureTranslation` logic), which needs 2, done.
 
 **2026-12-08, slice 48 (lane B, branch `claude/vigorous-galileo-2c8f6b`, Opus): `YabaiUI` kit part 2, done**
 
@@ -450,6 +479,9 @@ change, and the reviewer applies it.
 | 2026-12-08 | The real Keychain test runs only with `YABAI_KEYCHAIN_TESTS=1`, outside the Codex sandbox, and checks `kSecAttrAccessible` on iOS only: an unsigned macOS test binary cannot use the data-protection keychain, and the legacy file keychain does not keep that attribute. The production code sets it on both. | Found by the slice 22 session when it ran the test on the Mac. |
 | 2026-12-08 | `YabaiUI` depends on `CoreModel`, which the Android `core:ui-components` does not. Accepted. | The search highlight in `AppListRow` needs Kotlin's case-insensitive matching and trim, and `ios/AGENTS.md` says to reuse the `CoreModel` helpers rather than copy them. No cycle: `CoreModel` depends on nothing. The other uses (UTF-16 equality in item types, the letter sets) only matter outside realistic data, per the review. Decided by the slice 48 session (Opus). |
 | 2026-12-08 | Render tests that compare whole rasters of gradients allow 1 per channel. | `ImageRenderer` dithers gradients: repeated renders of one view differ by up to 1 (slice 48). Solid fills stay exact. Decided by the slice 48 session (Opus). |
+| 2026-12-08 | The catalog repository takes its DAO through a protocol in `DataRepository` (`RemoteCatalogStore`, exactly the calls it makes), which the concrete GRDB `RemoteCatalogDao` conforms to in an extension. Tests that need the DAO's own transactions run on the real DAO over an in-memory database. | Kotlin's DAO is an abstract class the test fakes; the Swift DAO is a struct. `CoreDatabase` stays unchanged. Decided by the slice 23 session (Opus) in the brief. |
+| 2026-12-08 | Kotlin collectors started in a constructor on an injected scope become a public `async` method the caller runs in its own task (`observeCatalog()`: both collectors as child tasks, returns on cancellation, one failing collector leaves the other running). The app target runs it in the application scope (`TaskScope` once line 12 lands). | `ios/AGENTS.md` rule 6: a type never starts work by itself. Decided by the slice 23 session (Opus); later ports of `init { scope.launch { … } }` follow it. |
+| 2026-12-08 | androidx Paging: the repository returns `LibraryGridRootsPaging`, the Paging 3 config with its implicit defaults made explicit (rail sorts 60, prefetch 60, placeholders, initial 180, max 360, jump 180; others 60, 60, no placeholders, 180, unbounded, none) and a factory for a single-use source whose pages are mapped to `ReadableItem` and which reports invalidations. The window driver (placeholders, eviction, jumps, prefetch) belongs to the library screens (line 54). | iOS has no Paging library, and the windowing is a screen concern. Decided by the slice 23 session (Opus) in the brief. |
 | 2026-12-06 | One Swift package (`ios/YabaiKit`), one target per Android module, a thin app target (`ios/Yabai`). Tests use Swift Testing and every Kotlin test is ported. | Mirrors the Android module ownership, so `ARCHITECTURE_RULES.md` applies unchanged and a reviewer can put Kotlin and Swift side by side. |
 | 2026-12-06 | The logic in the Android `app` module (sync services, auth helpers, coordinators, stores; about 30k lines with as many lines of tests) goes into a kit target `AppCore`, or into the per-server `Data…` target when it is server-specific. The Xcode app target only wires things. **Changed 2026-12-08:** server-specific code goes to `AppKavita`, `AppGrimmory`, `AppStump`, not to the `Data…` targets (see that row). | The survey found most sync and orchestration code in `app`. In a package target it is tested on the Mac with `kit-test.sh`; in the app target it would need a simulator. Proposed by the session. |
 | 2026-12-06 | The database starts at the shape of Room schema v37 with its own version counter from 1. The 37 Android migrations are not ported. | There is no older iOS install to migrate. |
@@ -601,7 +633,7 @@ session per lane, never use subagents, never push.
 |---|---|---|
 | 0 | Setup: docs, package skeleton, Codex route, model choice. | Done 2026-12-06 |
 | 1 | Phone layout: settle each screen's Compact layout in `docs/design/system/` with the user, before any screen is coded. | Done 2026-12-07 (Fable, with the user). `docs/design/system/project/layout.md`, "The iPhone", is the entry point. |
-| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed and its split decided (2026-12-08): queue lines 12 to 46. Design tokens generated into `YabaiUI` (2026-12-08). `CoreDatabase` ported on GRDB (2026-12-08). `DataGrimmory` ported, mapping parity proven by fixtures (2026-12-08). `DataStump` ported, mapping and request parity proven by fixtures (2026-12-08). `DataRepository` (the Android module) ported, its tests faithful (2026-12-08). `DataRepository` shared server access (sessions in the Keychain, failover, token renewal, connectivity) ported (2026-12-08). `YabaiUI` kit part 1 with the tab bar frame (2026-12-08); line 10 split into 47 to 60 |
+| 2 | Foundation: `CoreModel`, `CoreNetwork`, `DataKavita` with its tests, `CoreDatabase`, `AppCore`, design tokens generated into Swift, the `YabaiUI` kit. | `CoreModel` ported, findings fixed, parity proven by Kotlin fixtures (2026-12-07). `CoreNetwork` ported, URL parity proven by fixtures (2026-12-08). `DataKavita` ported, mapping parity proven by fixtures (2026-12-08). `app` surveyed and its split decided (2026-12-08): queue lines 12 to 46. Design tokens generated into `YabaiUI` (2026-12-08). `CoreDatabase` ported on GRDB (2026-12-08). `DataGrimmory` ported, mapping parity proven by fixtures (2026-12-08). `DataStump` ported, mapping and request parity proven by fixtures (2026-12-08). `DataRepository` (the Android module) ported, its tests faithful (2026-12-08). `DataRepository` shared server access (sessions in the Keychain, failover, token renewal, connectivity) ported (2026-12-08). `DataRepository` catalog repositories ported (2026-12-08). `YabaiUI` kit part 1 with the tab bar frame (2026-12-08); line 10 split into 47 to 60 |
 | 3 | First slice on the phone: connect Kavita, library grid, open a CBZ, sync progress. Needs the Xcode project and signing. | |
 | 4 | Readers: comics in full, EPUB (Readium), PDF, CBR, page curl. | |
 | 5 | Library depth: home shelves, filters, sort, search, series and book pages, covers, paging. | |
@@ -651,7 +683,7 @@ Sizes are Kotlin main lines.
 | 20 | B | `FeatureJournal` logic | `feature:journal`, about 2,050 | 4, 16 | Open |
 | 21 | B | `FeatureLists` logic | `feature:lists`, about 2,400 | 4, 16 | Open |
 | 22 | A | `DataRepository`, shared server access: sessions and the Keychain session store, address failover, token renewal, URL validation, the connectivity policy and monitor, and the shared cache-name helpers | `app` §11 (659) and §12 (262); `GrimmoryCacheHelpers.kt:9-65` | 2, 7 | Done 2026-12-08: 15 Kotlin tests ported (no fixtures: Android module, no SDK); Keychain store; one cancellation and two URL findings fixed |
-| 23 | A | `DataRepository`, catalog repositories | `app`: `RemoteCatalogRepositories.kt` (585; its test has 835) | 4, 7 | Open |
+| 23 | A | `DataRepository`, catalog repositories | `app`: `RemoteCatalogRepositories.kt` (585; its test has 835) | 4, 7 | Done 2026-12-08: 10 Kotlin tests ported (no fixtures: Android module, no SDK); paging as a config plus a source factory; review found nothing |
 | 24 | A | `FeatureDownloads` logic, with the download store and queue bridge and `RemoteItemLocalAvailability` (its Grimmory read cache behind a protocol declared here) | `feature:downloads` about 1,230; `app` §19 (233), `RemoteItemLocalAvailability.kt` (26) | 4, 7, 16, 22 | Open |
 | 25 | B | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14 | Open |
 | 26 | A | `FeatureReaderComics`, the remote page-source base | `app`: `RemoteComicPageSource.kt` (956) | 14, 22 | Open |
@@ -673,7 +705,7 @@ Sizes are Kotlin main lines.
 | 42 | A | `AppStump` (new target): §21, plus the source controller and the health check | `app` §21 (1,137), `AppStumpRemoteSourceController.kt`, `AppViewModelSupport.kt:74-88`; about 1,220 | 4, 6, 7, 13, 22, 23, 24, 26, 28, 29, 31, 35 | Open |
 | 43 | A | App integration tests: a test target over `AppCore` and the three server targets, for the tests built on `AppViewModelTestSupport` and any test lines 29 to 38 set aside because it builds real server code. Tests only; split in two if it passes about 4,000 test lines | `app` tests of §32 (6,750 with the 1,746 of shared support) | 38, 40, 41, 42 | Open |
 | 44 | B | `YabaiUI`, the theme from the app's `ui/theme` (the generated tokens stay the authority; System maps to Paper and Graphite) | `app` §35 (804) | 9, 19 | Open |
-| 45 | B | Yabai app, dependency assembly: builds every kit object, no root screen. Construction only, no policy | `app` §34 (1,126) less `MainActivity.kt` | 18, 38, 40, 41, 42, 51, 52 | Open |
+| 45 | B | Yabai app, dependency assembly: builds every kit object, no root screen. Construction only, no policy; starts the long-lived observers such as `observeCatalog()` (line 23) in the application scope | `app` §34 (1,126) less `MainActivity.kt` | 18, 38, 40, 41, 42, 51, 52 | Open |
 | 46 | B | Yabai app, screen hosts, navigation frame and the root hookup, on the phone layout. The sync-settings projection in `UnifiedReaderScaffold.kt:861-920` goes to `FeatureSettings` | `app` §36 (2,529 without the two library hosts), `MainActivity.kt`, the Compose part of §31 | 44, 45, 47 to 60 | Open |
 | 47 | B | `YabaiUI` kit, part 1: theme in the environment, Manrope, text styles, `AppLayout`, icons (generated from the Android drawables), ground, glass, press, buttons, controls, fields, chips, pill, progress, panels, panel header, sheets, top bar, screen host, segmented row, menu, dialog, `appCount`; and the `AppTabBar` frame. Rail, drawer, window size, insets and the splash hold are not ported | `core:ui-components` about 3,660 of 7,616; `core:ui-theme` about 270 | 9 | Done 2026-12-08: 70 `YabaiUI` tests, icons generated, builds for the iOS simulator; 9 review findings fixed |
 | 48 | B | `YabaiUI` kit, part 2: rows (settings, form, check, list, book), covers (list cover, cover stack, cover colours), tile and letter grids, the A–Z strip, timeline, anchored card, range slider, reorder, empty state, tab pill, search panel, the reader panel (`AppFloatingPanel` as the phone's bottom sheet and landscape right-edge sheet), toast, snackbar | `core:ui-components` about 3,510; `AppCoverColors.kt` 217 | 47 | Done 2026-12-08: 20 Kotlin tests ported, 125 `YabaiUI` tests, builds for the iOS simulator; 7 review findings fixed; the flaky spine test fixed |
@@ -682,7 +714,7 @@ Sizes are Kotlin main lines.
 | 51 | B | `FeatureReaderPDF`, all of it: PDFKit behind the one-page reader with tap zones, plus the two iPhone additions (swipe turns the page; landscape fits the width) | `feature:reader-pdf` 1,112 | 49 | Open |
 | 52 | B | `FeatureReaderEPUB` logic on the Readium Swift toolkit. Check its version and licence and stop for the user's yes before adding it. Line 40 (lane A) creates the target with `epubReadingOrderIndexOf`; whichever line runs second adds to the existing target | `feature:reader-epub` logic about 1,870 | 13 | Open |
 | 53 | B | `FeatureReaderEPUB` screens on the phone: the page frame strips, settings in tabs, Contents, footnote card, the selection menu, spreads in landscape | `feature:reader-epub` UI 3,614 | 49, 52 | Open |
-| 54 | B | Library screens, part 1: the session lists the UI files of `feature:library` and `feature:library-shelves` (10,505 lines), takes the library home and grid (the source button and menu, the reading card, the shelf strip, the grid, the long-press menu and selection, the A–Z strip, pull to refresh, cover placeholders), and writes the exact rest into lines 55 and 56 | `feature:library` UI 8,633, `feature:library-shelves` UI 1,872; about 3,500 | 16, 17, 48 | Open |
+| 54 | B | Library screens, part 1: the session lists the UI files of `feature:library` and `feature:library-shelves` (10,505 lines), takes the library home and grid (the source button and menu, the reading card, the shelf strip, the grid, the long-press menu and selection, the A–Z strip, pull to refresh, cover placeholders, and the grid's paging window driver over `LibraryGridRootsPaging` from line 23), and writes the exact rest into lines 55 and 56 | `feature:library` UI 8,633, `feature:library-shelves` UI 1,872; about 3,500 | 16, 17, 48 | Open |
 | 55 | B | Library screens, part 2: Filters, Sort and view, tags, search (exact files from line 54) | about 3,500 | 54 | Open |
 | 56 | B | Library screens, part 3: the book page sheet, the series page, the shelf browser (exact files from line 54). Settle the shelf-row open question first | about 3,500 | 55 | Open |
 | 57 | B | Downloads sheet and translation UI (the card at the words, the sheet) | `feature:downloads` UI 397, `feature:translation` UI 941 | 18, 24, 48 | Open (needs lane A's 18 and 24) |
@@ -1241,6 +1273,18 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - GRDB: the pinned checkout copied from lane A's slice 7 worktree, `--disable-automatic-resolution` throughout;
   nothing fetched. `ios-port` had moved (lane A's slice 22); merged cleanly, tests rerun.
 - Claude cost: about 45 tool calls, no subagents.
+
+**2026-12-08, slice 23: `DataRepository`, catalog repositories (Opus orchestrator, lane A, no user turns)**
+
+- Codex runs, both `gpt-6-astra` at high effort from `ios/`: the Swift port, 14 minutes, 146k tokens; the review
+  (fresh session), 5 minutes, 126k tokens. No fix round (no findings). About 19 minutes and 272k tokens of Codex.
+- The brief again settled the Android mappings up front (DAO protocol, observers as a caller-run method, Paging
+  as config plus source factory, cancellation checks before logging); the review found nothing in them.
+- Claude's checks: read the hydrate, cold-start seed and paging code against the Kotlin; added the GRDB dependency
+  to `Package.swift` (one line each for the target and its tests); corrected `ios/parity/data-sync.md` (the
+  composite repository merges the sample catalog, not local items).
+- GRDB: the pinned checkout copied from the slice 22 worktree's `.build`, `--disable-automatic-resolution`
+  throughout; nothing fetched. Claude cost: about 35 tool calls, no subagents.
 
 **2026-12-08, slice 12 (lane B, Opus)**
 

@@ -210,6 +210,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
   - Title / Author / Series sort with no filters at all, using an SQL-computed A–Z rail.
   - Everything else is sorted and filtered in memory.
   - — `APP/LibraryPagingFeature.kt`, `APP/LibraryGridPagingCache.kt`, `APP/RemoteCatalogRepositories.kt`, `LIBRARY_DB_PAGING_PLAN.md`
+  - iOS (slice 23): the data side is ported (`DataRepository`, `LibraryGridRootsPaging`: the Paging 3 config made explicit, a single-use source per invalidation). The window driver (placeholders, `maxSize` 360, jumps over 180, prefetch) is the library screens' job (line 54). Kotlin's `orderedGridRootIds` uses title order for Author and Series, and filtered queries order Author and Series by title; both kept as they are.
 - [ ] **Early badges:** visible cards' read, rating and download badges are worked out from a bounded early lookup and layered under the full recompute (the recompute wins). — `FL/LibraryWindowBadges.kt`
 
 ## Covers
