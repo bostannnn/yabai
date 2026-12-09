@@ -312,6 +312,13 @@ Paths are relative to the repo root. Short prefixes used below:
 - [ ] EPUB page curl: needs Curl style, paginated (not scroll), not fixed layout, API 33+. It snapshots the current page, moves Readium underneath without animation, waits for the new page (2 s timeout cancels), then curls between the two snapshots. On a spread the outgoing half turns. The curl's back is the page colour (the raised colour on dark pages). `epub/EpubPageCurlLayer.kt`, `epub/EpubPageCurlGeometry.kt`
 - [ ] The chrome opening a panel closes the other panel. Hiding the chrome closes both panels. A footnote or translation hides the chrome. `epub/EpubReaderEntry.kt`
 
+- iOS note (slice 52, 2026-12-09): the logic is ported in `FeatureReaderEPUB` on plain models of the Readium types
+  (tested on the Mac) with an iOS-only adapter to the Readium Swift toolkit 3.11.1; the module's 110 Kotlin tests
+  run in Swift (4 disabled by name for line 53). Corrections found while porting: Android's note fallback goes
+  through `Html.fromHtml` (TagSoup), which decodes every HTML 4 named entity and respects quoted attributes; Readium
+  Swift's `DefaultPublicationParser` needs a PDF factory, so the port opens EPUBs with `EPUBParser` alone (no
+  non-EPUB fallbacks). The boxes stay open until line 53 builds the screens and a real book runs on the phone.
+
 ## 5. Reader preferences storage (DataStore)
 - [ ] Comic reader mode and reading direction inherit item override → series override → library default → Paged/LTR.
   - Saving normalizes: an override equal to the inherited value is removed.

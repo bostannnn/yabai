@@ -10,6 +10,7 @@ let package = Package(
         .macOS("26.0"),
     ],
     products: [
+        .library(name: "FeatureReaderEPUB", targets: ["FeatureReaderEPUB"]),
         .library(name: "FeatureReaderPDF", targets: ["FeatureReaderPDF"]),
         .library(name: "FeatureDownloads", targets: ["FeatureDownloads"]),
         .library(name: "FeatureLibrary", targets: ["FeatureLibrary"]),
@@ -31,10 +32,24 @@ let package = Package(
         .library(name: "YabaiUI", targets: ["YabaiUI"]),
     ],
     dependencies: [
-        // The only third-party dependency so far; approved by the user on 2026-12-08 (IOS_PORT_PLAN.md).
+        // Third-party dependencies, each approved by the user (IOS_PORT_PLAN.md, Decisions): GRDB on 2026-12-08,
+        // the Readium Swift toolkit on 2026-12-09 (iOS only: its products are linked under an iOS condition).
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.1"),
+        .package(url: "https://github.com/readium/swift-toolkit", exact: "3.11.1"),
     ],
     targets: [
+        .target(name: "FeatureReaderEPUB", dependencies: [
+            "CoreModel", "FeatureReaderCore", "FeatureReaderPreferences", "FeatureTranslation", "YabaiUI",
+            .product(name: "ReadiumShared", package: "swift-toolkit", condition: .when(platforms: [.iOS])),
+            .product(name: "ReadiumStreamer", package: "swift-toolkit", condition: .when(platforms: [.iOS])),
+            .product(name: "ReadiumNavigator", package: "swift-toolkit", condition: .when(platforms: [.iOS])),
+        ]),
+        .testTarget(name: "FeatureReaderEPUBTests", dependencies: [
+            "FeatureReaderEPUB",
+            .product(name: "ReadiumShared", package: "swift-toolkit", condition: .when(platforms: [.iOS])),
+            .product(name: "ReadiumStreamer", package: "swift-toolkit", condition: .when(platforms: [.iOS])),
+            .product(name: "ReadiumNavigator", package: "swift-toolkit", condition: .when(platforms: [.iOS])),
+        ]),
         .target(name: "FeatureReaderPDF", dependencies: ["YabaiUI", "CoreModel", "FeatureReaderCore", "FeatureReaderPreferences"]),
         .testTarget(name: "FeatureReaderPDFTests", dependencies: ["FeatureReaderPDF"]),
         .target(name: "FeatureDownloads", dependencies: ["CoreModel", "CoreCommon", "CoreDatabase", "DataRepository", "FeatureLibrary"]),
