@@ -56,8 +56,18 @@ uses through the moved code.
    `Map<SourceType, RemoteSourceConnectionUiState>` (with a lookup helper); the per-server form events become keyed
    ones (`onServerDisplayNameChanged(source, value)` and so on); the `when` blocks in
    `RemoteSourceConnectionController` that pick a named field go away.
-3. **Move.** Each server's classes leave `app` for its `source:*` module; the shared server access goes to
-   `data:repository`.
+3. **Move**, in four commits:
+   - 3a. The shared pieces the server classes use move down first, following the iOS plan's "Contract owners"
+     table (`IOS_PORT_PLAN.md` on `ios-port`, section "The `app` split"): shared server access (encrypted session
+     and credential stores, the credential cipher now in `GrimmoryCredentialStore.kt` but used by all three, address
+     failover, token renewal, URL validation, connectivity policy, shared cache-name helpers) to `data:repository`;
+     the contracts a server implements or calls (coordinator support, cover data source and the shared cover
+     repository base, the progress-push and download contracts) to `source:core`; the remote comic page source to
+     `feature:reader-comics` and the description source contract to `feature:library`, if their dependencies allow.
+     No server file moves in 3a.
+   - 3b. Stump's classes to `source:stump` (smallest; proves the pattern, including its Hilt module).
+   - 3c. Grimmory's to `source:grimmory`.
+   - 3d. Kavita's to `source:kavita`.
 - **Guard.** `RemoteCatalogEntityMappers.kt` maps an unknown stored source type to `KAVITA`
   (`enumValueOfOrDefault(defaultValue = SourceType.KAVITA)`). A build that meets a source type it does not know (a
   downgrade after BookOrbit) must not show those rows as Kavita books.
