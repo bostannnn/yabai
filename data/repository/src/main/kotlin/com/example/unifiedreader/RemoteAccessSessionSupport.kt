@@ -5,14 +5,14 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-internal interface AccessTokenStoredSession : StoredSourceSession {
+interface AccessTokenStoredSession : StoredSourceSession {
     val accessToken: String
     val refreshToken: String?
 }
 
-internal class AccessTokenSessionRequestRunner<Session : AccessTokenStoredSession, Api>(
+class AccessTokenSessionRequestRunner<Session : AccessTokenStoredSession, Api>(
     private val credentialStore: SourceSessionStore<Session>,
-    private val isUnauthorized: (Throwable) -> Boolean,
+    @PublishedApi internal val isUnauthorized: (Throwable) -> Boolean,
     private val refreshSession: suspend (api: Api, session: Session) -> Session,
     // A session worth renewing before its access token runs out. A renewal that fails keeps it as it
     // is, and another isn't tried for an hour, so a device clock ahead of the server can't renew on
@@ -47,7 +47,8 @@ internal class AccessTokenSessionRequestRunner<Session : AccessTokenStoredSessio
         }.getOrThrow()
     }
 
-    private suspend fun renewEarlyIfDue(
+    @PublishedApi
+    internal suspend fun renewEarlyIfDue(
         api: Api,
         session: Session,
     ): Session {
@@ -74,7 +75,8 @@ internal class AccessTokenSessionRequestRunner<Session : AccessTokenStoredSessio
         }
     }
 
-    private suspend fun refreshSessionAfterUnauthorized(
+    @PublishedApi
+    internal suspend fun refreshSessionAfterUnauthorized(
         api: Api,
         session: Session,
     ): Session = tokenRefreshMutex.withLock {

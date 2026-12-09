@@ -16,12 +16,15 @@
     <ID>CyclomaticComplexMethod:ComicsReaderEntry.kt$@Composable fun ComicsReaderScreen( item: ReadableItem, pageSource: ComicPageSource, progressStore: ComicReaderProgressStore, preferencesStore: ComicReaderPreferencesStore, journalReadingSessionRecorder: JournalReadingSessionRecorder? = null, pageNumberPreferences: ReaderPageNumberPreferencesStore = remember { InMemoryReaderPageNumberPreferencesStore() }, onBack: () -&gt; Unit, openMode: ReaderOpenMode = ReaderOpenMode.Default, readerWorkCoordinator: ReaderWorkCoordinator? = null, onNextItemRequested: () -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:ComicsReaderSessionCodec.kt$fun restoreComicReaderPreferences( preferences: Map&lt;String, String&gt;, ): ComicReaderPreferencesSnapshot?</ID>
     <ID>CyclomaticComplexMethod:ComicsReaderState.kt$ComicsReaderState.Companion$fun saver(pageCount: Int): Saver&lt;ComicsReaderState, *&gt;</ID>
+    <ID>CyclomaticComplexMethod:RemoteComicPageSource.kt$RemoteComicPageSource$override suspend fun loadPageImage( item: ReadableItem, page: ComicPageSpec, priority: ComicPageLoadPriority, ): ComicPageLoadResult</ID>
+    <ID>CyclomaticComplexMethod:RemoteComicPageSource.kt$RemoteComicPageSource$private suspend fun fetchPageBytes( item: ReadableItem, page: ComicPageSpec, cacheKey: String, session: Session, priority: ComicPageLoadPriority, ): ByteArray?</ID>
     <ID>LambdaParameterEventTrailing:ComicPagePreviewStrip.kt$onPageSelected</ID>
     <ID>LambdaParameterInRestartableEffect:ComicsReaderEntry.kt$onNextItemRequested</ID>
     <ID>LambdaParameterInRestartableEffect:ComicsReaderGestureModifierTest.kt$onZoomStateChanged</ID>
     <ID>LambdaParameterInRestartableEffect:ComicsReaderSpreadLayout.kt$onVisiblePagesLoaded</ID>
     <ID>LambdaParameterInRestartableEffect:ComicsReaderSpreadLayout.kt$onZoomStateChanged</ID>
     <ID>LambdaParameterInRestartableEffect:ContinuousComicPageItem.kt$onVisiblePageLoaded</ID>
+    <ID>LargeClass:RemoteComicPageSource.kt$RemoteComicPageSource&lt;Session : StoredSourceSession&gt; : ComicPageSource</ID>
     <ID>LongMethod:ComicPageCurlCompositeCache.kt$ComicPageCurlCompositeCache$private suspend fun loadComposite( item: ReadableItem, spread: ComicPageSpread, pageSource: ComicPageSource, canvasSize: IntSize, pageFitMode: ComicPageFitMode, stitchedSpreadOverlapPx: Int, priority: ComicPageLoadPriority, ): ComicPageCurlComposite?</ID>
     <ID>LongMethod:ComicPageCurlPagerBox.kt$@Composable internal fun ComicPageCurlPagerBox( item: ReadableItem, spreads: List&lt;ComicPageSpread&gt;, readerState: ComicsReaderState, pageSource: ComicPageSource, pagerState: PagerState, loadedVisiblePageIndexes: Set&lt;Int&gt;, tapTurner: PageCurlTapTurner, modifier: Modifier = Modifier, content: @Composable (userScrollEnabled: Boolean) -&gt; Unit, )</ID>
     <ID>LongMethod:ComicPageCurlSheetGeometry.kt$internal fun resolvePageCurlTurn( currentLayout: ComicSpreadRasterLayout, targetLayout: ComicSpreadRasterLayout, readingDirection: ComicReadingDirection, target: PageCurlTarget, ): PageCurlTurn?</ID>
@@ -41,6 +44,8 @@
     <ID>LongMethod:ComicsReaderSpreadLayout.kt$@Composable private fun FitSpreadContent( spread: ComicPageSpread, pageLoadResults: Map&lt;String, ComicPageLoadResult?&gt;, loadedImagesByPageId: Map&lt;String, ImageBitmap?&gt;, stitchedOverlap: Dp, )</ID>
     <ID>LongMethod:ComicsReaderState.kt$ComicsReaderState.Companion$fun saver(pageCount: Int): Saver&lt;ComicsReaderState, *&gt;</ID>
     <ID>LongMethod:ContinuousComicPageItem.kt$@Composable internal fun ContinuousComicPageItem( item: ReadableItem, page: ComicPageSpec, pageSource: ComicPageSource, shouldLoadImage: Boolean, metadataLoadingEnabled: Boolean, contentWidth: Dp, fallbackPlaceholderHeight: Dp, onVisiblePageLoaded: (Int) -&gt; Unit, onToggleOverlay: () -&gt; Unit, )</ID>
+    <ID>LongMethod:RemoteComicPageSource.kt$RemoteComicPageSource$override fun prefetchPagePreviews( item: ReadableItem, pages: List&lt;ComicPageSpec&gt;, options: ComicPagePreviewOptions, priorityPageIndex: Int?, )</ID>
+    <ID>LongMethod:RemoteComicPageSource.kt$RemoteComicPageSource$override suspend fun loadPageImage( item: ReadableItem, page: ComicPageSpec, priority: ComicPageLoadPriority, ): ComicPageLoadResult</ID>
     <ID>LongParameterList:ComicPageCurlAvailability.kt$( pageTurnStyle: PageTurnStyle, readerMode: ComicReaderMode, sdkInt: Int = Build.VERSION.SDK_INT, isCurrentPageZoomed: Boolean, hasCurrentComposite: Boolean, hasAdjacentComposite: Boolean, containerSize: IntSize? = null, )</ID>
     <ID>LongParameterList:ComicPageCurlCompositeCache.kt$ComicPageCurlCompositeCache$( item: ReadableItem, spread: ComicPageSpread, pageSource: ComicPageSource, canvasSize: IntSize, pageFitMode: ComicPageFitMode, stitchedSpreadOverlapPx: Int, priority: ComicPageLoadPriority = ComicPageLoadPriority.Prefetch, )</ID>
     <ID>LongParameterList:ComicPageCurlCompositeCache.kt$ComicPageCurlCompositeCache$( item: ReadableItem, spread: ComicPageSpread, pageSource: ComicPageSource, canvasSize: IntSize, pageFitMode: ComicPageFitMode, stitchedSpreadOverlapPx: Int, priority: ComicPageLoadPriority, )</ID>
@@ -59,6 +64,9 @@
     <ID>LongParameterList:ComicsReaderState.kt$( pageIndex: Int, pageCount: Int, segment: ComicPageSegment?, readingDirection: ComicReadingDirection, readerMode: ComicReaderMode = ComicReaderMode.Paged, scrollOffsetRatio: Float? = null, )</ID>
     <ID>LongParameterList:ComicsReaderState.kt$ComicsReaderState$( initialPage: Int, pageCount: Int, initialReaderMode: ComicReaderMode, initialReadingDirection: ComicReadingDirection, initialPageFitMode: ComicPageFitMode, initialSpreadMode: ComicSpreadMode, initialPageTurnStyle: PageTurnStyle = PageTurnStyle.Slide, initialSplitWidePages: Boolean, initialResumeAnchorPage: Int?, initialResumeSegment: ComicPageSegment?, initialResumeScrollOffsetRatio: Float?, )</ID>
     <ID>LongParameterList:ComicsReaderStateTest.kt$( initialPage: Int = 0, pageCount: Int = 6, initialReaderMode: ComicReaderMode = ComicReaderMode.Paged, initialReadingDirection: ComicReadingDirection = ComicReadingDirection.LTR, initialPageFitMode: ComicPageFitMode = ComicPageFitMode.FitPage, initialSpreadMode: ComicSpreadMode = ComicSpreadMode.Auto, initialPageTurnStyle: PageTurnStyle = PageTurnStyle.Slide, initialSplitWidePages: Boolean = false, initialResumeAnchorPage: Int? = null, initialResumeSegment: ComicPageSegment? = null, initialResumeScrollOffsetRatio: Float? = null, )</ID>
+    <ID>LongParameterList:RemoteComicPageSource.kt$RemoteComicPageSource$( item: ReadableItem, page: ComicPageSpec, cacheKey: String, session: Session, requestGeneration: Int, priority: ComicPageLoadPriority, )</ID>
+    <ID>LongParameterList:RemoteComicPageSource.kt$RemoteComicPageSource$( item: ReadableItem, page: ComicPageSpec, pageCacheKey: String, previewCacheKey: String, session: Session, byteSource: RemoteComicPreviewByteSource, )</ID>
+    <ID>LongParameterList:RemoteComicPageSource.kt$RemoteComicPageSource$( private val sourceType: SourceType, private val supportedFormats: Set&lt;FormatType&gt;, private val missingSessionMessage: String, private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO, private val scope: CoroutineScope, private val previewStore: PersistentComicPagePreviewStore? = null, private val readerWorkCoordinator: ReaderWorkCoordinator = ReaderWorkCoordinator(), )</ID>
     <ID>LoopWithTooManyJumpStatements:ComicsReaderSpreadLayout.kt$while</ID>
     <ID>MagicNumber:ComicPageCurlCompositeCache.kt$ComicPageCurlCompositeCache$3</ID>
     <ID>MagicNumber:ComicPageCurlCompositeCache.kt$ComicPageCurlCompositeCache$4L</ID>
@@ -96,7 +104,10 @@
     <ID>MaxLineLength:ComicsReaderStateTest.kt$ComicsReaderStateTest$assertEquals(ReaderOpenStatus.Failed(ReaderOpenFailure.LocalFileGone), diagnostic(ComicPagesUnavailableKind.FileGone).openStatus(local))</ID>
     <ID>MaxLineLength:ComicsReaderStateTest.kt$ComicsReaderStateTest$assertEquals(ReaderOpenStatus.Failed(ReaderOpenFailure.NoComicPages), diagnostic(ComicPagesUnavailableKind.NoPages).openStatus(downloaded))</ID>
     <ID>MaxLineLength:ComicsReaderStateTest.kt$ComicsReaderStateTest$assertEquals(ReaderOpenStatus.Opening(ReaderOpeningStep.Opening), diagnostic(ComicPagesUnavailableKind.Loading).openStatus(downloaded))</ID>
+    <ID>MaxLineLength:RemoteComicPageSource.kt$RemoteComicPageSource$"Visible page load finish item=${item.id} page=${page.pageIndex} result=${tracedResult?.traceLabel() ?: "cancelled"} duration=${SystemClock.elapsedRealtime() - startedAt}ms."</ID>
+    <ID>MaxLineLength:RemoteComicPageSource.kt$RemoteComicPageSource$)</ID>
     <ID>ModifierMissing:ComicsReaderEntry.kt$ComicsReaderScreen</ID>
+    <ID>ModifierOrder:RemoteComicPageSource.kt$RemoteComicPageSource$override open suspend</ID>
     <ID>ModifierWithoutDefault:ComicPagePreviewStrip.kt$modifier</ID>
     <ID>MultipleEmitters:ComicPageCurlPagerBox.kt$ComicPageCurlPagerBox</ID>
     <ID>MultipleEmitters:ComicsReaderGestureModifierTest.kt$GestureSurfaceHarness</ID>
@@ -118,6 +129,20 @@
     <ID>ReturnCount:ComicsReaderSessionCodec.kt$fun clearComicReaderPosition( session: ReaderSessionSnapshot?, ): ReaderSessionSnapshot?</ID>
     <ID>ReturnCount:ComicsReaderState.kt$ComicsReaderState$fun restoreResumeAnchorIfUnchanged(pageIndex: Int?): Boolean</ID>
     <ID>ReturnCount:ComicsReaderState.kt$internal fun isComicProgressFinished( pageIndex: Int, pageCount: Int, segment: ComicPageSegment?, readingDirection: ComicReadingDirection, readerMode: ComicReaderMode = ComicReaderMode.Paged, scrollOffsetRatio: Float? = null, ): Boolean</ID>
+    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$override fun getPages( item: ReadableItem, ): List&lt;ComicPageSpec&gt;</ID>
+    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$override fun prefetchPagePreviews( item: ReadableItem, pages: List&lt;ComicPageSpec&gt;, options: ComicPagePreviewOptions, priorityPageIndex: Int?, )</ID>
+    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$override open suspend fun loadPageMetadata( item: ReadableItem, page: ComicPageSpec, ): ComicPageMetadata?</ID>
+    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$override suspend fun loadCachedPagePreviewMetadata( item: ReadableItem, page: ComicPageSpec, options: ComicPagePreviewOptions, ): ComicPageMetadata?</ID>
+    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$override suspend fun loadPageImage( item: ReadableItem, page: ComicPageSpec, priority: ComicPageLoadPriority, ): ComicPageLoadResult</ID>
+    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$override suspend fun loadPagePreview( item: ReadableItem, page: ComicPageSpec, options: ComicPagePreviewOptions, ): ComicPagePreviewResult</ID>
+    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$private fun retainedPageCacheKeys( retention: ReaderPageCacheRetention?, ): Set&lt;String&gt;</ID>
+    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$private suspend fun cachedPageBytesOrInFlight( cacheKey: String, requestGeneration: Int, ): ByteArray?</ID>
+    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$private suspend fun fetchDedicatedPreviewBytes( item: ReadableItem, page: ComicPageSpec, previewCacheKey: String, requestGeneration: Int, ): ByteArray?</ID>
+    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$private suspend fun fetchPageBytes( item: ReadableItem, page: ComicPageSpec, cacheKey: String, session: Session, priority: ComicPageLoadPriority, ): ByteArray?</ID>
+    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$private suspend fun warmDedicatedPreviewBytes( item: ReadableItem, page: ComicPageSpec, previewCacheKey: String, requestGeneration: Int, ): ByteArray?</ID>
+    <ID>SwallowedException:RemoteComicPageSource.kt$RemoteComicPageSource$cancellation: CancellationException</ID>
+    <ID>SwallowedException:RemoteComicPageSource.kt$RemoteComicPageSource$error: CancellationException</ID>
+    <ID>TooGenericExceptionCaught:RemoteComicPageSource.kt$RemoteComicPageSource$error: Throwable</ID>
     <ID>TooManyFunctions:ComicPageCurlSheetGeometry.kt$com.example.unifiedreader.feature.reader.comics.ComicPageCurlSheetGeometry.kt</ID>
     <ID>TooManyFunctions:ComicPagePreviewStrip.kt$com.example.unifiedreader.feature.reader.comics.ComicPagePreviewStrip.kt</ID>
     <ID>TooManyFunctions:ComicPageViewportState.kt$ComicPageViewportState</ID>
@@ -126,6 +151,8 @@
     <ID>TooManyFunctions:ComicsReaderState.kt$ComicPageSource</ID>
     <ID>TooManyFunctions:ComicsReaderState.kt$ComicReaderPreferencesStore</ID>
     <ID>TooManyFunctions:ComicsReaderState.kt$ComicsReaderState</ID>
+    <ID>TooManyFunctions:RemoteComicPageSource.kt$RemoteComicPageSource&lt;Session : StoredSourceSession&gt; : ComicPageSource</ID>
+    <ID>UnusedParameter:RemoteComicPageSource.kt$RemoteComicPageSource$session: Session</ID>
     <ID>UnusedPrivateClass:ComicSpreadPreparationTest.kt$MetadataOnlyPageSource : ComicPageSource</ID>
     <ID>UnusedPrivateMember:ComicSpreadPreparationTest.kt$private fun samplePreparationItem(): ReadableItem</ID>
     <ID>UnusedPrivateProperty:ComicsReaderSpreadLayout.kt$private val ComicPageSpread.isSoloCover: Boolean get() = pageIndexes == listOf(0)</ID>

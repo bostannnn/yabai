@@ -1,6 +1,6 @@
 package com.example.unifiedreader
 
-internal data class RemoteConnectionInput<Session : StoredSourceSession>(
+data class RemoteConnectionInput<Session : StoredSourceSession>(
     val displayName: String,
     val baseUrl: String,
     val backupBaseUrl: String?,
@@ -11,7 +11,7 @@ internal data class RemoteConnectionInput<Session : StoredSourceSession>(
     val cleartextWarningMessage: String?,
 )
 
-internal sealed interface RemoteConnectionInputPreparation<out Connection, out Session : StoredSourceSession> {
+sealed interface RemoteConnectionInputPreparation<out Connection, out Session : StoredSourceSession> {
     data class Invalid<Connection>(
         val connection: Connection,
     ) : RemoteConnectionInputPreparation<Connection, Nothing>
@@ -21,7 +21,7 @@ internal sealed interface RemoteConnectionInputPreparation<out Connection, out S
     ) : RemoteConnectionInputPreparation<Nothing, Session>
 }
 
-internal sealed interface StoredSessionRefreshInputPreparation<out Connection, out Session : StoredSourceSession> {
+sealed interface StoredSessionRefreshInputPreparation<out Connection, out Session : StoredSourceSession> {
     data class Invalid<Connection>(
         val connection: Connection,
     ) : StoredSessionRefreshInputPreparation<Connection, Nothing>
@@ -35,7 +35,7 @@ internal sealed interface StoredSessionRefreshInputPreparation<out Connection, o
     ) : StoredSessionRefreshInputPreparation<Connection, Session>
 }
 
-internal fun <Connection, Session : StoredSourceSession> refreshedRemoteConnectionState(
+fun <Connection, Session : StoredSourceSession> refreshedRemoteConnectionState(
     connection: Connection,
     baseUrl: String,
     backupBaseUrl: String,
@@ -72,7 +72,7 @@ internal fun <Connection, Session : StoredSourceSession> refreshedRemoteConnecti
     },
 )
 
-internal fun <Connection, Session : StoredSourceSession> prepareRemoteConnectInput(
+fun <Connection, Session : StoredSourceSession> prepareRemoteConnectInput(
     connection: Connection,
     displayName: String,
     baseUrl: String,
@@ -175,12 +175,12 @@ internal fun <Connection, Session : StoredSourceSession> prepareRemoteConnectInp
     validateSavedSession = validateSavedSession,
 )
 
-internal fun connectionSuccessMessage(
+fun connectionSuccessMessage(
     message: String,
     cleartextWarningMessage: String?,
 ): String = listOfNotNull(message, cleartextWarningMessage).joinToString(" ")
 
-internal fun <Connection, Session : StoredSourceSession> prepareRemoteRefreshInput(
+fun <Connection, Session : StoredSourceSession> prepareRemoteRefreshInput(
     connection: Connection,
     storedSession: Session?,
     restoreConnection: (Connection, Session) -> Connection,
@@ -218,7 +218,7 @@ internal fun <Connection, Session : StoredSourceSession> prepareRemoteRefreshInp
     )
 }
 
-internal suspend fun <StoredSession : StoredSourceSession, Session> persistRemoteSession(
+suspend fun <StoredSession : StoredSourceSession, Session> persistRemoteSession(
     sessionStore: SourceSessionStore<StoredSession>,
     session: Session?,
     fallbackSession: StoredSession?,

@@ -7,6 +7,9 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:network"))
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.robolectric)
     implementation(project(":core:model"))
     implementation(project(":core:database"))
     implementation(project(":data:stump"))

@@ -1,7 +1,7 @@
 package com.example.unifiedreader
 
 /** A request's [value] and the tokens to use next; [refreshedSession] is set when the request had to renew them. */
-internal data class TokenRefreshResult<T, Session>(
+data class TokenRefreshResult<T, Session>(
     val value: T,
     val accessToken: String,
     val refreshToken: String?,
@@ -14,7 +14,7 @@ internal data class TokenRefreshResult<T, Session>(
  */
 // Each server has its own expiry exception, so [isUnauthorized] picks it; every other exception is rethrown.
 @Suppress("LongParameterList", "TooGenericExceptionCaught")
-internal suspend fun <T, Session> runWithTokenRefresh(
+suspend fun <T, Session> runWithTokenRefresh(
     initialAccessToken: String,
     initialRefreshToken: String?,
     isUnauthorized: (Throwable) -> Boolean,
@@ -42,13 +42,13 @@ internal suspend fun <T, Session> runWithTokenRefresh(
 }
 
 /** How a server renews an expired access token. */
-internal class TokenRenewal<Session>(
+class TokenRenewal<Session>(
     val isUnauthorized: (Throwable) -> Boolean,
     val refreshSession: suspend (refreshToken: String) -> Session,
     val tokensOf: (Session) -> Pair<String, String?>,
 )
 
-internal suspend fun <T, Session> TokenRenewal<Session>.run(
+suspend fun <T, Session> TokenRenewal<Session>.run(
     accessToken: String,
     refreshToken: String?,
     block: suspend (accessToken: String) -> T,
@@ -65,7 +65,7 @@ internal suspend fun <T, Session> TokenRenewal<Session>.run(
  * The tokens of a run of several requests: each request starts with the tokens the last one ended with, and
  * [result] carries them, and the session a renewal made, to be saved.
  */
-internal class RefreshingTokens<Session>(
+class RefreshingTokens<Session>(
     private var accessToken: String,
     private var refreshToken: String?,
     private val renewal: TokenRenewal<Session>,

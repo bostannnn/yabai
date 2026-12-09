@@ -12,15 +12,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
-/** What a server said about a book's description: [text] is null when it has none. */
-class FetchedDescription(val text: String?)
-
-/** One server's way to the description its catalog leaves out. */
-fun interface RemoteBookDescriptionSource {
-    /** The server's answer, or null when it couldn't be asked (no session, unreachable). */
-    suspend fun fetch(item: ReadableItem): FetchedDescription?
-}
-
 /**
  * The book page's descriptions: the whole one from the book's catalog entry, else what its server
  * says (a Grimmory description, a Kavita series summary), kept in `item_details` so the page has it

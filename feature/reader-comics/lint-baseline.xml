@@ -111,4 +111,48 @@
             column="25"/>
     </issue>
 
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="                Log.d(LOG_TAG, &quot;Visible page load start item=${item.id} page=${page.pageIndex}.&quot;)"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/unifiedreader/RemoteComicPageSource.kt"
+            line="233"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="                Log.d("
+        errorLine2="                ^">
+        <location
+            file="src/main/java/com/example/unifiedreader/RemoteComicPageSource.kt"
+            line="280"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="                Log.d("
+        errorLine2="                ^">
+        <location
+            file="src/main/java/com/example/unifiedreader/RemoteComicPageSource.kt"
+            line="414"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="                    Log.d("
+        errorLine2="                    ^">
+        <location
+            file="src/main/java/com/example/unifiedreader/RemoteComicPageSource.kt"
+            line="456"
+            column="21"/>
+    </issue>
+
 </issues>

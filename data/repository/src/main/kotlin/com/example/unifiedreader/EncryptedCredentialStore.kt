@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.flow.StateFlow
 
 /** The fields every server's saved sign-in has, as read from the store. */
-internal data class StoredSessionFields(
+data class StoredSessionFields(
     val displayName: String,
     val baseUrl: String,
     val backupBaseUrl: String?,
@@ -19,7 +19,7 @@ internal data class StoredSessionFields(
  * A server's saved sign-in, encrypted in its own preferences file. The fields every server has are stored under the
  * same keys for all; a subclass builds its session from them and adds its own fields.
  */
-internal abstract class EncryptedCredentialStore<S : AccessTokenStoredSession>(
+abstract class EncryptedCredentialStore<S : AccessTokenStoredSession>(
     preferences: SharedPreferences,
     cipher: GrimmoryCredentialCipher,
     sourceName: String,
@@ -69,7 +69,7 @@ internal abstract class EncryptedCredentialStore<S : AccessTokenStoredSession>(
 }
 
 /** A server's own preferences file for its saved sign-in. */
-internal fun Context.credentialPreferences(name: String): SharedPreferences =
+fun Context.credentialPreferences(name: String): SharedPreferences =
     applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE)
 
 private object CredentialKeys {

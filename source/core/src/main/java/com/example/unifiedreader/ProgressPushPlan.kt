@@ -6,7 +6,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 
 /** What a server does with one unsent reading position. */
-internal sealed interface ProgressPushPlan {
+sealed interface ProgressPushPlan {
     /** Not this run's to send: it stays unsent. */
     data object Leave : ProgressPushPlan
 
@@ -26,7 +26,7 @@ internal sealed interface ProgressPushPlan {
  * newer copy of takes that copy; one that fails is marked failed and its error returned. An unreachable server
  * stops the run, so the next address can be tried.
  */
-internal suspend fun pushDirtyProgress(
+suspend fun pushDirtyProgress(
     readerSessionStore: ReaderSessionStore,
     planFor: suspend (ReaderProgressSnapshot) -> ProgressPushPlan,
 ): List<Throwable> {

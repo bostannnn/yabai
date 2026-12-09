@@ -1,42 +1,13 @@
 package com.example.unifiedreader
 
 import androidx.annotation.VisibleForTesting
-import com.example.unifiedreader.core.database.entity.ReadingProgressEntity
 import com.example.unifiedreader.core.database.entity.ReaderSessionStateEntity
-import com.example.unifiedreader.core.model.LocatorType
-import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.feature.reader.comics.ComicsPageFitModeKey
 import com.example.unifiedreader.feature.reader.comics.ComicsReadingDirectionKey
 import com.example.unifiedreader.feature.reader.comics.ComicsSpreadModeKey
-import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
-import com.example.unifiedreader.feature.reader.core.enumValueOrDefault
 import com.example.unifiedreader.feature.reader.core.toReaderPreferencesJson
 import com.example.unifiedreader.feature.reader.core.toReaderPreferencesMap
-
-internal fun ReadingProgressEntity.toSnapshot(): ReaderProgressSnapshot = ReaderProgressSnapshot(
-    itemId = itemId,
-    locatorType = locatorType.enumValueOrDefault(LocatorType.PAGE),
-    page = page,
-    cfi = cfi,
-    percent = percent,
-    isFinished = isFinished,
-    isExplicitUnreadReset = isExplicitUnreadReset,
-    syncState = syncState.enumValueOrDefault(SyncState.CLEAN),
-    updatedAtEpochMillis = updatedAtEpochMillis,
-)
-
-internal fun ReaderProgressSnapshot.toEntity(): ReadingProgressEntity = ReadingProgressEntity(
-    itemId = itemId,
-    locatorType = locatorType.name,
-    page = page,
-    cfi = cfi,
-    percent = percent,
-    isFinished = isFinished,
-    isExplicitUnreadReset = isExplicitUnreadReset,
-    syncState = syncState.name,
-    updatedAtEpochMillis = updatedAtEpochMillis,
-)
 
 internal fun ReaderSessionStateEntity.toSnapshot(): ReaderSessionSnapshot {
     val parsedPreferences = preferencesJson.toReaderPreferencesMap()

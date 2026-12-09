@@ -15,7 +15,7 @@ import kotlinx.coroutines.sync.Semaphore
  * and the raw page and preview bytes, each sized by [ComicPageLoaderCacheSizing]. The local-file loader and
  * the server page sources each hold one; what differs between them is only how a page is keyed and fetched.
  */
-internal class ComicPageMemoryCaches {
+class ComicPageMemoryCaches {
     val pageBitmapCache = object : LruCache<String, ComicPageLoadResult.Success>(
         ComicPageLoaderCacheSizing.bitmapCacheBytes(),
     ) {

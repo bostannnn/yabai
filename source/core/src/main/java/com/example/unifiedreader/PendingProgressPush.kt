@@ -7,7 +7,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 
 /** What pushing one queued progress save came to. */
-internal sealed interface PendingProgressPush {
+sealed interface PendingProgressPush {
     /** Sent: the save is now the server's copy. */
     data object Pushed : PendingProgressPush
 
@@ -23,7 +23,7 @@ internal sealed interface PendingProgressPush {
  * recent read wins, by the rule a pull follows ([decideRemoteProgressSync]); no server copy, or one
  * without a date, never beats a local save.
  */
-internal fun ReaderProgressSnapshot.newerServerCopy(
+fun ReaderProgressSnapshot.newerServerCopy(
     remote: ReadingProgress?,
     localRefinesRemote: (ProgressSyncSnapshot, ReadingProgress?) -> Boolean = { _, _ -> false },
 ): ReaderProgressSnapshot? {

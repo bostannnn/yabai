@@ -83,6 +83,11 @@ diff, runs Gradle (Codex's sandbox cannot) and commits. No Claude subagents. Bui
 
 ## Status
 
+**2026-12-09, step 3a (shared pieces down): done.** 26 files moved with `git mv`, 11 split out; 1,971 tests, 0
+failures (moved tests counted once); `detekt lintDebug` pass; baseline totals unchanged (detekt 1,599, lint 154
+findings, only moved with their files). Codex's sandbox cannot write the git index, so it hands over a patch plus an
+apply script (`git apply` + `git mv`); Claude reads the script, then applies it. Next: 3b (Stump).
+
 **2026-12-09, step 2 (keyed state): done.** 1,971 tests (10 new), 0 failures; `detekt lintDebug` pass.
 `AppViewModel.kt` 1,150 → 1,039 lines, `AppRemoteSourcesCoordinator.kt` 193 → 99. Next: step 3 (move).
 
@@ -198,6 +203,84 @@ Files: new `A/AppConnectionState.kt`, `T/AppConnectionStateTest.kt`, `T/RemoteSo
 `A/AppRemoteSourcesCoordinator.kt`, `A/AppUiState.kt`, `A/AppViewModel.kt`, `A/LibraryRoute.kt`, `A/ListsRoute.kt`,
 `A/RemoteSourceConnectionForm.kt`, `A/SourceStartRoute.kt`, `A/UnifiedReaderScaffold.kt` and five test files. Nothing
 moved or renamed.
+
+### Step 3a (shared pieces down)
+
+Paths: `A` = `app/src/main/java/com/example/unifiedreader/`, `D` = `data/repository/src/main/kotlin/com/example/unifiedreader/`,
+`S` = `source/core/src/main/java/com/example/unifiedreader/`, `C` = `feature/reader-comics/src/main/java/com/example/unifiedreader/`,
+`L` = `feature/library/src/main/java/com/example/unifiedreader/`. Packages unchanged.
+
+Whole files moved:
+
+| Old → new | Why there |
+|---|---|
+| `A/EncryptedCredentialStore.kt` → `D/` | shared credential persistence |
+| `A/EncryptedSourceSessionStore.kt` → `D/` | shared encrypted session store |
+| `A/RemoteAccessSessionSupport.kt` → `D/` | token renewal, authenticated requests |
+| `A/RemoteServerAddressFailover.kt` → `D/` | address failover |
+| `A/TokenRefresh.kt` → `D/` | token renewal |
+| `A/RemoteSourceConnectivityPolicy.kt` → `D/` | connectivity policy |
+| `A/ServerBaseUrlValidation.kt` → `D/` | URL validation |
+| `A/DownloadedRemoteComicCacheInvalidationDispatcher.kt` → `S/` | download and reader integration |
+| `A/RemoteCoordinatorSupport.kt` → `S/` | coordination contracts |
+| `A/RemoteCoverDataSource.kt` → `S/` | server cover contract |
+| `A/SourceCoverRepository.kt` → `S/` | shared cover repository base |
+| `A/RemoteCoverVariants.kt` → `S/` | library-to-covers adapter |
+| `A/PendingProgressPush.kt` → `S/` | progress-push contract |
+| `A/ProgressPushPlan.kt` → `S/` | progress-push execution |
+| `A/RemoteDocumentDownloadRepository.kt` → `S/` | shared download base |
+| `A/ReaderSessionProgressStoreAdapter.kt` → `S/` | reader and progress integration |
+| `A/RemoteComicPageSource.kt` → `C/` | remote page-source base (as iOS line 26) |
+| `A/ComicPageMemoryCaches.kt` → `C/` | needed by the page-source base |
+| `A/ComicPagePrefetchJobs.kt` → `C/` | needed by the page-source base |
+
+Split (new file ← declarations taken from):
+
+| New file | From |
+|---|---|
+| `D/GrimmoryCredentialCipher.kt` | `GrimmoryCredentialCipher`, `AndroidKeystoreGrimmoryCredentialCipher` from `A/GrimmoryCredentialStore.kt` (used by all three servers; names, key alias, algorithm and format unchanged) |
+| `D/RemoteCacheNames.kt` | the shared helpers of `A/GrimmoryCacheHelpers.kt` and the naming helpers of `A/SourceCoverRepository.kt` |
+| `S/ReaderProgressEntityCodec.kt` | the progress conversions of `A/ReaderSessionEntityCodec.kt` |
+| `S/RemoteSourceConnectionSupport.kt` | `withStoredSession` from `A/AppViewModelSupport.kt` |
+| `S/RemoteSourceErrorMessage.kt` | `userFacingMessage` from `A/AppViewModelSupport.kt` |
+| `S/ProgressPushWarningMessage.kt` | `progressPushWarningMessage` from `A/AppProgressSyncNoticeController.kt` |
+| `C/ReaderMemoryTrimRequest.kt` | three value types from `A/ReaderMemoryTrim.kt` |
+| `L/RemoteBookDescriptionSource.kt` | `FetchedDescription`, `RemoteBookDescriptionSource` from `A/BookDescriptionRepository.kt` (the repository stays in `app`) |
+| `A/KavitaSessionConversions.kt`, `A/StumpSessionConversions.kt`, `A/GrimmorySessionConversions.kt` | the three `toStoredSession` functions from `A/AppViewModelSupport.kt` (move with their servers in 3b-3d) |
+
+Tests moved unchanged from `app/src/test/…`: `RemoteAccessSessionSupportTest`, `RemoteServerAddressFailoverTest`,
+`RemoteSourceConnectivityPolicyTest`, `EncryptedSourceSessionStoreTest` → `data:repository`;
+`RemoteCoordinatorSupportTest`, `RemoteDocumentDownloadRepositoryTest` → `source:core`; `ComicPagePrefetchJobsTest` →
+`feature:reader-comics`.
+
+Visibility, names and signatures otherwise unchanged:
+
+- `internal` → public: `StoredSessionFields`, `EncryptedCredentialStore`, `Context.credentialPreferences`,
+  `AccessTokenStoredSession`, `AccessTokenSessionRequestRunner`, `GrimmoryCredentialCipher`,
+  `AndroidKeystoreGrimmoryCredentialCipher`, `RemoteServerAddressResult`, `runWithServerAddressFailover`,
+  `runWithStoredSessionAddressFailover`, `isRemoteServerAddressRetryableFailure`, `rethrowIfServerAddressUnreachable`,
+  both URL-rewrite functions, `TokenRefreshResult`, `TokenRenewal`, `RefreshingTokens`, `runWithTokenRefresh`,
+  `TokenRenewal.run`, `HTTP_WARNING_MESSAGE`, `normalizeServerBaseUrl`, `validateServerBaseUrl`,
+  `ServerBaseUrlValidation`, `String.toSafeFileSegment`, `ReadableItem.coverIdentityFileSegment()`,
+  `remoteCacheFileName`, `remoteLegacyCacheFileNames`, `RemoteConnectionInput`, `RemoteConnectionInputPreparation`,
+  `StoredSessionRefreshInputPreparation`, the backup-address overloads of `refreshedRemoteConnectionState`,
+  `prepareRemoteConnectInput`, `persistRemoteSession`, `prepareRemoteRefreshInput`, `connectionSuccessMessage`,
+  `LibraryCoverImageVariant.toCoverAssetVariant`, `PendingProgressPush`, `ReaderProgressSnapshot.newerServerCopy`,
+  `ProgressPushPlan`, `pushDirtyProgress`, `ReadingProgressEntity.toSnapshot`, `ReaderProgressSnapshot.toEntity`,
+  `RemoteSourceConnectionUiState.withStoredSession`, `Throwable.userFacingMessage`, `progressPushWarningMessage`,
+  `ComicPageMemoryCaches`, `ComicPagePrefetchJobs`.
+- `SourceCoverRepository`'s constructor and its abstract `coverCacheFileName`, `legacyCoverCacheFileNames`,
+  `downloadCover`: `internal` → `protected`.
+- `AccessTokenSessionRequestRunner.isUnauthorized`, `renewEarlyIfDue`, `refreshSessionAfterUnauthorized`: private →
+  `@PublishedApi internal` (the public inline `run` needs them).
+
+New module dependencies: `data:repository` → `core:network`; `feature:reader-comics` → `data:repository`;
+`source:core` → `core:database`, `feature:library`, `feature:library-covers`, `feature:reader-core`,
+`feature:reader-comics`, `feature:downloads` (as the iOS `AppCore` sits above the features). Test-only:
+Robolectric and androidx test core for `data:repository` and `source:core`.
+
+Still in `app` on purpose: `BookDescriptionRepository` (injects the concrete servers' description sources), the app
+state helpers, notices, the Android memory-trim policy, the reader-session preference conversions.
 
 ## Open questions
 

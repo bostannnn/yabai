@@ -8,6 +8,9 @@ android {
 }
 
 dependencies {
+    api(project(":data:repository"))
+    implementation(libs.kotlinx.coroutines.core)
+    testImplementation(libs.kotlinx.coroutines.test)
     implementation(project(":core:ui-components"))
     implementation(project(":core:ui-theme"))
     implementation(project(":core:model"))

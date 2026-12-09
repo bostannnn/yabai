@@ -19,13 +19,10 @@
     <ID>CyclomaticComplexMethod:LocalComicPageLoader.kt$LocalComicPageLoader$private suspend fun loadEntryBytes( itemId: String, cacheKey: String, requestGeneration: Int, record: LocalDocumentRecord, codec: ComicArchiveCodec, entryName: String, priority: ComicPageLoadPriority, ): ByteArray?</ID>
     <ID>CyclomaticComplexMethod:LocalComicPageLoader.kt$LocalComicPageLoader$private suspend fun loadPreviewBytes( itemId: String, cacheKey: String, previewCacheKey: String, requestGeneration: Int, record: LocalDocumentRecord, codec: ComicArchiveCodec, entryName: String, options: ComicPagePreviewOptions, priority: ComicPageLoadPriority, ): ByteArray?</ID>
     <ID>CyclomaticComplexMethod:ReaderFinishedHost.kt$@Composable internal fun ReaderFinishedHost( uiState: AppUiState, viewModel: AppViewModel, listsViewModel: AppListsViewModel? = null, )</ID>
-    <ID>CyclomaticComplexMethod:RemoteComicPageSource.kt$RemoteComicPageSource$override suspend fun loadPageImage( item: ReadableItem, page: ComicPageSpec, priority: ComicPageLoadPriority, ): ComicPageLoadResult</ID>
-    <ID>CyclomaticComplexMethod:RemoteComicPageSource.kt$RemoteComicPageSource$private suspend fun fetchPageBytes( item: ReadableItem, page: ComicPageSpec, cacheKey: String, session: Session, priority: ComicPageLoadPriority, ): ByteArray?</ID>
     <ID>CyclomaticComplexMethod:RemoteCoverController.kt$RemoteCoverController$fun ensureCoverCached( item: ReadableItem, variant: LibraryCoverImageVariant, scope: CoroutineScope, onError: (String) -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:UnifiedReaderRoute.kt$@Composable fun UnifiedReaderAppContent( viewModel: AppViewModel, onImportLocalFileClick: () -&gt; Unit, updateController: AppUpdateController? = null, listsViewModel: AppListsViewModel? = null, tagsViewModel: AppLibraryTagsViewModel? = null, )</ID>
     <ID>CyclomaticComplexMethod:UnifiedReaderScaffold.kt$@Composable fun UnifiedReaderScaffold( uiState: AppUiState, libraryViewMode: LibraryViewMode, onLibraryViewModeChanged: (LibraryViewMode) -&gt; Unit, onImportLocalFileClick: () -&gt; Unit, viewModel: AppViewModel, updateState: AppUpdateState = AppUpdateState(), updateActions: AppUpdateActions = AppUpdateActions(), // "Add a server" and Connect on an empty library open the start flow. onStartSource: (SourceStartRequest) -&gt; Unit = {}, // The user's lists; without it there is no Lists screen and no Add to list. listsViewModel: AppListsViewModel? = null, // Where you put each tag in Filters; without it every tag is in About and Settings has no Tags. tagsViewModel: AppLibraryTagsViewModel? = null, )</ID>
     <ID>CyclomaticComplexMethod:UnifiedReaderTheme.kt$internal fun staticUnifiedReaderColorScheme( themeMode: ThemeMode, systemDarkTheme: Boolean, ): ColorScheme</ID>
-    <ID>EmptyClassBlock:RemoteServerAddressFailoverTest.kt$FailoverTestSession${ }</ID>
     <ID>InstanceOfCheckForException:AppCatalogStateCoordinator.kt$AppCatalogStateCoordinator$error is CancellationException</ID>
     <ID>InstanceOfCheckForException:ComicArchiveCodecs.kt$exception is CancellationException</ID>
     <ID>InstanceOfCheckForException:GrimmoryCatalogSyncUploads.kt$GrimmoryCatalogSyncUploads$error is CancellationException</ID>
@@ -46,7 +43,6 @@
     <ID>LargeClass:ImportedComicArchiveRepositoryTest.kt$ImportedComicArchiveRepositoryTest</ID>
     <ID>LargeClass:KavitaCatalogSyncServiceTest.kt$KavitaCatalogSyncServiceTest</ID>
     <ID>LargeClass:LocalComicPageLoader.kt$LocalComicPageLoader</ID>
-    <ID>LargeClass:RemoteComicPageSource.kt$RemoteComicPageSource&lt;Session : StoredSourceSession&gt; : ComicPageSource</ID>
     <ID>LongMethod:AppCatalogStateCoordinator.kt$AppCatalogStateCoordinator$fun observeCatalog( scope: CoroutineScope, stateProvider: AppUiStateProvider, updateState: AppUiStateUpdater, )</ID>
     <ID>LongMethod:AppCatalogStateCoordinatorTest.kt$AppCatalogStateCoordinatorTest$@Test fun `availability refresh derives series container local availability`()</ID>
     <ID>LongMethod:AppCatalogStateCoordinatorTest.kt$AppCatalogStateCoordinatorTest$@Test fun `availability refresh failure keeps unknown availability pending`()</ID>
@@ -99,13 +95,9 @@
     <ID>LongMethod:LocalComicPageLoader.kt$LocalComicPageLoader$suspend fun loadPagePreview( item: ReadableItem, record: LocalDocumentRecord, entryName: String, options: ComicPagePreviewOptions, ): ComicPagePreviewResult</ID>
     <ID>LongMethod:ReaderFinishedHost.kt$@Composable internal fun ReaderFinishedHost( uiState: AppUiState, viewModel: AppViewModel, listsViewModel: AppListsViewModel? = null, )</ID>
     <ID>LongMethod:ReaderStateBootstrapper.kt$ReaderStateBootstrapper$suspend fun bootstrapIfNeeded()</ID>
-    <ID>LongMethod:RemoteAccessSessionSupportTest.kt$RemoteAccessSessionSupportTest$@Test fun `runner refreshes only once for concurrent unauthorized requests`()</ID>
     <ID>LongMethod:RemoteCatalogRepositoriesTest.kt$RemoteCatalogRepositoriesTest$@Test fun `room remote catalog repository applies source catalog delta`()</ID>
     <ID>LongMethod:RemoteCatalogRepositoriesTest.kt$RemoteCatalogRepositoriesTest$@Test fun `room remote catalog repository hydrates cached libraries and items on demand`()</ID>
     <ID>LongMethod:RemoteCatalogRepositoriesTest.kt$RemoteCatalogRepositoriesTest$@Test fun `room remote catalog repository startup seed reads selected source cache without hydrating catalog`()</ID>
-    <ID>LongMethod:RemoteComicPageSource.kt$RemoteComicPageSource$override fun prefetchPagePreviews( item: ReadableItem, pages: List&lt;ComicPageSpec&gt;, options: ComicPagePreviewOptions, priorityPageIndex: Int?, )</ID>
-    <ID>LongMethod:RemoteComicPageSource.kt$RemoteComicPageSource$override suspend fun loadPageImage( item: ReadableItem, page: ComicPageSpec, priority: ComicPageLoadPriority, ): ComicPageLoadResult</ID>
-    <ID>LongMethod:RemoteCoordinatorSupport.kt$internal fun &lt;Connection, Session : StoredSourceSession&gt; prepareRemoteConnectInput( connection: Connection, displayName: String, baseUrl: String, backupBaseUrl: String, username: String, password: String, invalidConnection: (String) -&gt; Connection, matchingStoredSession: (String, String?, String) -&gt; Session?, missingRequiredFieldsMessage: String, missingCredentialMessage: String, validateSavedSession: (savedSession: Session?, password: String?) -&gt; String? = { _, _ -&gt; null }, ): RemoteConnectionInputPreparation&lt;Connection, Session&gt;</ID>
     <ID>LongMethod:RemoteCoverController.kt$RemoteCoverController$fun ensureCoverCached( item: ReadableItem, variant: LibraryCoverImageVariant, scope: CoroutineScope, onError: (String) -&gt; Unit, )</ID>
     <ID>LongMethod:SourceStartRoute.kt$@Composable internal fun rememberSourceSettingsEntries( uiState: AppUiState, viewModel: AppViewModel, kavitaReadingDirectionLibraries: List&lt;ReadingDirectionLibraryUiState&gt; = emptyList(), stumpReadingDirectionLibraries: List&lt;ReadingDirectionLibraryUiState&gt; = emptyList(), kavitaReaderModeLibraries: List&lt;ReaderModeLibraryUiState&gt; = emptyList(), stumpReaderModeLibraries: List&lt;ReaderModeLibraryUiState&gt; = emptyList(), ): List&lt;SourceSettingsEntry&gt;</ID>
     <ID>LongMethod:StumpCatalogSyncService.kt$StumpCatalogSyncService$override suspend fun sync( request: StumpCatalogSyncRequest, onProgress: (StumpSyncProgress) -&gt; Unit, ): StumpCatalogSyncResult</ID>
@@ -171,15 +163,6 @@
     <ID>LongParameterList:LocalDocumentRepository.kt$LocalDocumentRepository$( private val context: Context, importedComicArchiveDao: ImportedComicArchiveDao, appStartupTasks: AppStartupTasks, private val scope: CoroutineScope, private val comicArchiveCodecs: List&lt;ComicArchiveCodec&gt;, private val coverSupport: LocalDocumentCoverSupport, private val onItemImported: (String) -&gt; Unit, private val previewStore: PersistentComicPagePreviewStore?, private val readerWorkCoordinator: ReaderWorkCoordinator, )</ID>
     <ID>LongParameterList:LocalDocumentRepository.kt$LocalDocumentRepository.Companion$( context: Context, importedComicArchiveDao: ImportedComicArchiveDao, appStartupTasks: AppStartupTasks, scope: CoroutineScope, comicArchiveCodecs: List&lt;ComicArchiveCodec&gt;, coverSupport: LocalDocumentCoverSupport, onItemImported: (String) -&gt; Unit = {}, previewStore: PersistentComicPagePreviewStore? = null, readerWorkCoordinator: ReaderWorkCoordinator = ReaderWorkCoordinator(), )</ID>
     <ID>LongParameterList:ObserveAppCatalogSnapshotsUseCase.kt$ObserveAppCatalogSnapshotsUseCase$( private val settingsPreferencesStore: SettingsPreferencesStore, private val libraryRepository: LibraryRepository, private val readableItemRepository: ReadableItemRepository, private val remoteCatalogReadiness: RemoteCatalogReadiness, private val localDocumentRepository: LocalDocumentDataSource, private val readerSessionStore: ReaderSessionStore, private val libraryStateAssembler: AppLibraryStateAssembler, private val appDispatchers: AppDispatchers = AppDispatchers(), )</ID>
-    <ID>LongParameterList:RemoteComicPageSource.kt$RemoteComicPageSource$( item: ReadableItem, page: ComicPageSpec, cacheKey: String, session: Session, requestGeneration: Int, priority: ComicPageLoadPriority, )</ID>
-    <ID>LongParameterList:RemoteComicPageSource.kt$RemoteComicPageSource$( item: ReadableItem, page: ComicPageSpec, pageCacheKey: String, previewCacheKey: String, session: Session, byteSource: RemoteComicPreviewByteSource, )</ID>
-    <ID>LongParameterList:RemoteComicPageSource.kt$RemoteComicPageSource$( private val sourceType: SourceType, private val supportedFormats: Set&lt;FormatType&gt;, private val missingSessionMessage: String, private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO, private val scope: CoroutineScope, private val previewStore: PersistentComicPagePreviewStore? = null, private val readerWorkCoordinator: ReaderWorkCoordinator = ReaderWorkCoordinator(), )</ID>
-    <ID>LongParameterList:RemoteCoordinatorSupport.kt$( connection: Connection, baseUrl: String, backupBaseUrl: String, username: String, copyHasStoredSession: (Connection, Boolean) -&gt; Connection, matchingStoredSession: (String, String?, String) -&gt; Session?, )</ID>
-    <ID>LongParameterList:RemoteCoordinatorSupport.kt$( connection: Connection, displayName: String, baseUrl: String, backupBaseUrl: String, username: String, password: String, invalidConnection: (String) -&gt; Connection, matchingStoredSession: (String, String?, String) -&gt; Session?, missingRequiredFieldsMessage: String, missingCredentialMessage: String, validateSavedSession: (savedSession: Session?, password: String?) -&gt; String? = { _, _ -&gt; null }, )</ID>
-    <ID>LongParameterList:RemoteCoordinatorSupport.kt$( connection: Connection, displayName: String, baseUrl: String, username: String, password: String, invalidConnection: (String) -&gt; Connection, matchingStoredSession: (String, String) -&gt; Session?, missingRequiredFieldsMessage: String, missingCredentialMessage: String, validateSavedSession: (savedSession: Session?, password: String?) -&gt; String? = { _, _ -&gt; null }, )</ID>
-    <ID>LongParameterList:RemoteCoordinatorSupport.kt$( connection: Connection, storedSession: Session?, restoreConnection: (Connection, Session) -&gt; Connection, refreshedConnectionState: (Connection) -&gt; Connection, invalidConnection: (Connection, String) -&gt; Connection, validateStoredSession: (Session) -&gt; String? = { null }, )</ID>
-    <ID>LongParameterList:RemoteCoordinatorSupport.kt$( sessionStore: SourceSessionStore&lt;StoredSession&gt;, session: Session?, fallbackSession: StoredSession?, displayName: String, baseUrl: String, backupBaseUrl: String?, activeBaseUrl: String?, username: String, toStoredSession: (Session, String, String, String?, String?, String) -&gt; StoredSession, restoreFallbackSession: (StoredSession, String, String, String?, String?, String) -&gt; StoredSession, )</ID>
-    <ID>LongParameterList:RemoteCoordinatorSupport.kt$( sessionStore: SourceSessionStore&lt;StoredSession&gt;, session: Session?, fallbackSession: StoredSession?, displayName: String, baseUrl: String, username: String, toStoredSession: (Session, String, String, String) -&gt; StoredSession, restoreFallbackSession: (StoredSession, String, String, String) -&gt; StoredSession, )</ID>
     <ID>LongParameterList:RemoteCoverController.kt$RemoteCoverController$( kavitaCoverRepository: KavitaCoverDataSource, stumpCoverRepository: StumpCoverDataSource, grimmoryCoverRepository: GrimmoryCoverDataSource, private val kavitaCredentialStore: KavitaCredentialStore, private val stumpCredentialStore: StumpCredentialStore, private val grimmoryCredentialStore: GrimmoryCredentialStore, private val remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy = defaultOnlineCoverConnectivityPolicy(), private val visibleLibraryCoverRegistry: VisibleLibraryCoverRegistry, private val appDispatchers: AppDispatchers = AppDispatchers(), )</ID>
     <ID>LongParameterList:StumpProgressSyncSupport.kt$( api: StumpApi, initialAccessToken: String, initialRefreshToken: String?, items: List&lt;ReadableItem&gt;, readerSessionStore: ReaderSessionStore, diagnostics: StumpProgressSyncDiagnostics = NoOpStumpProgressSyncDiagnostics, )</ID>
     <ID>MagicNumber:AppLibraryPendingRecompute.kt$AppLibraryPendingRecompute$1_000_000.0</ID>
@@ -188,7 +171,6 @@
     <ID>MagicNumber:DownloadedRemoteComicPageSource.kt$0xFF</ID>
     <ID>MagicNumber:DownloadedRemoteComicPageSource.kt$DownloadedRemoteComicPageSource$5</ID>
     <ID>MagicNumber:DownloadedRemoteCoverCacheBackfillSideEffect.kt$AndroidDownloadedPdfCoverRenderer$100</ID>
-    <ID>MagicNumber:GrimmoryCacheHelpers.kt$8</ID>
     <ID>MagicNumber:GrimmoryProgressSyncSupport.kt$100.0</ID>
     <ID>MagicNumber:ImportedComicArchiveBootstrapper.kt$LocalDocumentBootstrapper$5</ID>
     <ID>MagicNumber:ImportedComicArchiveBootstrapper.kt$LocalDocumentBootstrapper$6</ID>
@@ -197,8 +179,6 @@
     <ID>MagicNumber:LocalDocumentArchiveParsing.kt$16</ID>
     <ID>MagicNumber:LocalDocumentArchiveParsing.kt$3</ID>
     <ID>MagicNumber:LocalDocumentImportProbe.kt$LocalDocumentImportProbe$16</ID>
-    <ID>MagicNumber:RemoteServerAddressFailover.kt$443</ID>
-    <ID>MagicNumber:RemoteServerAddressFailover.kt$80</ID>
     <ID>MagicNumber:UnifiedReaderTheme.kt$0.88f</ID>
     <ID>MagicNumber:UnifiedReaderTheme.kt$0.94f</ID>
     <ID>MagicNumber:UnifiedReaderTheme.kt$0.98f</ID>
@@ -219,7 +199,6 @@
     <ID>MatchingDeclarationName:AppLaunchSplashTheme.kt$AppLaunchSplash</ID>
     <ID>MatchingDeclarationName:ImportedComicArchiveBootstrapper.kt$LocalDocumentBootstrapper</ID>
     <ID>MatchingDeclarationName:LibrarySearchPanelHost.kt$LibrarySearchPanelController</ID>
-    <ID>MatchingDeclarationName:RemoteServerAddressFailover.kt$RemoteServerAddressResult&lt;T&gt;</ID>
     <ID>MatchingDeclarationName:SourceStartRoute.kt$SourceStartRequest</ID>
     <ID>MatchingDeclarationName:SourceSyncTimes.kt$SourceSyncTimeStore</ID>
     <ID>MaxLineLength:AddToListHost.kt$.</ID>
@@ -253,8 +232,6 @@
     <ID>MaxLineLength:ListsRoute.kt$mode = ListLibraryMode.NewSmart(source, previousFilters = uiState.libraryFiltersBySource[source] ?: LibraryFilterState())</ID>
     <ID>MaxLineLength:ListsRoute.kt$state.openListId != null &amp;&amp; state.bookSelection != null -&gt; ListBooksSelectionBar(state, listsViewModel, catalog, onShelfFailure)</ID>
     <ID>MaxLineLength:LocalComicPageLoader.kt$LocalComicPageLoader$"Visible page load finish item=${item.id} entry=$entryName result=${loadedResult?.traceLabel() ?: "cancelled"} duration=${SystemClock.elapsedRealtime() - startedAt}ms."</ID>
-    <ID>MaxLineLength:RemoteComicPageSource.kt$RemoteComicPageSource$"Visible page load finish item=${item.id} page=${page.pageIndex} result=${tracedResult?.traceLabel() ?: "cancelled"} duration=${SystemClock.elapsedRealtime() - startedAt}ms."</ID>
-    <ID>MaxLineLength:RemoteComicPageSource.kt$RemoteComicPageSource$)</ID>
     <ID>MaxLineLength:RemoteCoverController.kt$RemoteCoverController$return "remote-cover:${item.sourceType.name.lowercase()}:${item.id}:${variant.name.lowercase()}:cover=$coverIdentity:coverv=${sourceResetVersion(item.sourceType)}"</ID>
     <ID>MaxLineLength:RemoteCoverController.kt$RemoteCoverController$val message = "Unable to load ${item.sourceType.name.lowercase().replaceFirstChar(Char::titlecase)} covers: ${throwable.userFacingMessage()}"</ID>
     <ID>MaxLineLength:RemoteSourceConnectivityStartupCoordinatorTest.kt$RecordingStartupKavitaApi$override suspend fun downloadPageImage(accessToken: String, chapterId: String, pageIndex: Int, apiKey: String?): ByteArray</ID>
@@ -269,7 +246,6 @@
     <ID>ModifierMissing:UnifiedReaderScaffold.kt$UnifiedReaderScaffold</ID>
     <ID>ModifierMissing:UnifiedReaderTopBars.kt$JournalTopBar</ID>
     <ID>ModifierMissing:UnifiedReaderTopBars.kt$SettingsTopBar</ID>
-    <ID>ModifierOrder:RemoteComicPageSource.kt$RemoteComicPageSource$override open suspend</ID>
     <ID>MutableStateAutoboxing:UnifiedReaderScaffold.kt$mutableStateOf(0)</ID>
     <ID>ReturnCount:AppActiveRouteStore.kt$SharedPreferencesAppActiveRouteStore$private fun loadSnapshot(): AppActiveRouteSnapshot?</ID>
     <ID>ReturnCount:AppActiveRouteStore.kt$private fun JSONObject.toReadableItemOrNull(): ReadableItem?</ID>
@@ -299,7 +275,6 @@
     <ID>ReturnCount:DownloadedRemoteComicPageSource.kt$DownloadedRemoteComicPageSource$private fun localRecordForCachedEntries( item: ReadableItem, entryNames: List&lt;String&gt;, ): LocalDocumentRecord?</ID>
     <ID>ReturnCount:DownloadedRemoteCoverCacheBackfillSideEffect.kt$DownloadedRemoteCoverCacheBackfiller$override suspend fun backfillOriginalCoverFromStoredDocument( item: ReadableItem, ): Boolean</ID>
     <ID>ReturnCount:GrimmoryBookDescriptionSource.kt$GrimmoryBookDescriptionSource$override suspend fun fetch(item: ReadableItem): FetchedDescription?</ID>
-    <ID>ReturnCount:GrimmoryCacheHelpers.kt$internal fun ReadableItem.alternateAddressCoverCacheFileNames( extension: String, session: StoredSourceSession?, cacheFileName: ReadableItem.(extension: String, coverUrl: String?) -&gt; String, ): List&lt;String&gt;</ID>
     <ID>ReturnCount:GrimmoryCatalogSyncServiceTest.kt$GrimmoryTestReaderSessionStore$override suspend fun replaceProgressIfCurrent( expected: ReaderProgressSnapshot, replacement: ReaderProgressSnapshot?, ): Boolean</ID>
     <ID>ReturnCount:GrimmoryJournalSessionClientAdapter.kt$GrimmoryJournalSessionClientAdapter$override suspend fun pushDirtyJournalEntries( items: List&lt;ReadableItem&gt;, journalRepository: JournalRepository, pushJournalEntries: Boolean, pushReadingSessions: Boolean, ): List&lt;Throwable&gt;</ID>
     <ID>ReturnCount:GrimmoryProgressSyncService.kt$GrimmoryProgressSyncService$override suspend fun pushPendingProgress( items: List&lt;ReadableItem&gt;, ): List&lt;SourceProgressSyncFailure&gt;</ID>
@@ -336,49 +311,25 @@
     <ID>ReturnCount:LocalDocumentSupport.kt$internal fun String.isImageEntryName(): Boolean</ID>
     <ID>ReturnCount:ReadableAccessResolver.kt$ReadableAccessResolver$fun resolve( item: ReadableItem, ): ReadableAccessDecision</ID>
     <ID>ReturnCount:ReaderMemoryTrim.kt$fun readerPageCacheRetentionFor( item: ReadableItem, pages: List&lt;ComicPageSpec&gt;, currentPageIndex: Int?, radius: Int = ReaderMemoryRetainedPageRadius, ): ReaderPageCacheRetention?</ID>
-    <ID>ReturnCount:RemoteAccessSessionSupport.kt$AccessTokenSessionRequestRunner$private suspend fun renewEarlyIfDue( api: Api, session: Session, ): Session</ID>
-    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$override fun getPages( item: ReadableItem, ): List&lt;ComicPageSpec&gt;</ID>
-    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$override fun prefetchPagePreviews( item: ReadableItem, pages: List&lt;ComicPageSpec&gt;, options: ComicPagePreviewOptions, priorityPageIndex: Int?, )</ID>
-    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$override open suspend fun loadPageMetadata( item: ReadableItem, page: ComicPageSpec, ): ComicPageMetadata?</ID>
-    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$override suspend fun loadCachedPagePreviewMetadata( item: ReadableItem, page: ComicPageSpec, options: ComicPagePreviewOptions, ): ComicPageMetadata?</ID>
-    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$override suspend fun loadPageImage( item: ReadableItem, page: ComicPageSpec, priority: ComicPageLoadPriority, ): ComicPageLoadResult</ID>
-    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$override suspend fun loadPagePreview( item: ReadableItem, page: ComicPageSpec, options: ComicPagePreviewOptions, ): ComicPagePreviewResult</ID>
-    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$private fun retainedPageCacheKeys( retention: ReaderPageCacheRetention?, ): Set&lt;String&gt;</ID>
-    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$private suspend fun cachedPageBytesOrInFlight( cacheKey: String, requestGeneration: Int, ): ByteArray?</ID>
-    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$private suspend fun fetchDedicatedPreviewBytes( item: ReadableItem, page: ComicPageSpec, previewCacheKey: String, requestGeneration: Int, ): ByteArray?</ID>
-    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$private suspend fun fetchPageBytes( item: ReadableItem, page: ComicPageSpec, cacheKey: String, session: Session, priority: ComicPageLoadPriority, ): ByteArray?</ID>
-    <ID>ReturnCount:RemoteComicPageSource.kt$RemoteComicPageSource$private suspend fun warmDedicatedPreviewBytes( item: ReadableItem, page: ComicPageSpec, previewCacheKey: String, requestGeneration: Int, ): ByteArray?</ID>
-    <ID>ReturnCount:RemoteCoordinatorSupport.kt$internal fun &lt;Connection, Session : StoredSourceSession&gt; prepareRemoteConnectInput( connection: Connection, displayName: String, baseUrl: String, backupBaseUrl: String, username: String, password: String, invalidConnection: (String) -&gt; Connection, matchingStoredSession: (String, String?, String) -&gt; Session?, missingRequiredFieldsMessage: String, missingCredentialMessage: String, validateSavedSession: (savedSession: Session?, password: String?) -&gt; String? = { _, _ -&gt; null }, ): RemoteConnectionInputPreparation&lt;Connection, Session&gt;</ID>
-    <ID>ReturnCount:RemoteCoordinatorSupport.kt$internal fun &lt;Connection, Session : StoredSourceSession&gt; prepareRemoteRefreshInput( connection: Connection, storedSession: Session?, restoreConnection: (Connection, Session) -&gt; Connection, refreshedConnectionState: (Connection) -&gt; Connection, invalidConnection: (Connection, String) -&gt; Connection, validateStoredSession: (Session) -&gt; String? = { null }, ): StoredSessionRefreshInputPreparation&lt;Connection, Session&gt;</ID>
-    <ID>ReturnCount:RemoteCoordinatorSupport.kt$internal fun &lt;Connection, Session : StoredSourceSession&gt; refreshedRemoteConnectionState( connection: Connection, baseUrl: String, backupBaseUrl: String, username: String, copyHasStoredSession: (Connection, Boolean) -&gt; Connection, matchingStoredSession: (String, String?, String) -&gt; Session?, ): Connection</ID>
     <ID>ReturnCount:RemoteCoverController.kt$RemoteCoverController$fun coverImageUrlFor( item: ReadableItem, variant: LibraryCoverImageVariant, ): String?</ID>
     <ID>ReturnCount:RemoteCoverController.kt$RemoteCoverController$fun ensureCoverCached( item: ReadableItem, variant: LibraryCoverImageVariant, scope: CoroutineScope, onError: (String) -&gt; Unit, )</ID>
     <ID>ReturnCount:RemoteCoverController.kt$RemoteCoverController$private fun scheduleCacheWarmup( sourceType: SourceType, )</ID>
     <ID>ReturnCount:RemoteCoverController.kt$RemoteCoverController$private fun versionRemoteCoverUrl( sourceType: SourceType, url: String?, ): String?</ID>
-    <ID>ReturnCount:RemoteDocumentDownloadRepository.kt$RemoteDocumentDownloadRepository$final override suspend fun prepareDocumentForReading( item: ReadableItem, ): RemoteItemDownloadResult?</ID>
     <ID>ReturnCount:RemoteDocumentReadCache.kt$RemoteDocumentReadCache$suspend fun documentUriForReading( item: ReadableItem, ): Uri?</ID>
     <ID>ReturnCount:RemoteReaderContentPreparer.kt$RemoteReaderContentPreparer$suspend fun prepare( item: ReadableItem, ): RemoteReaderContentPreparationResult</ID>
-    <ID>ReturnCount:RemoteServerAddressFailover.kt$internal fun rewriteRemoteAssetUrlForServerAddress( url: String?, session: StoredSourceSession?, targetBaseUrl: String?, ): String?</ID>
-    <ID>ReturnCount:RemoteServerAddressFailover.kt$private fun URI.originKeyOrNull(): Triple&lt;String, String, Int&gt;?</ID>
-    <ID>ReturnCount:ServerBaseUrlValidation.kt$internal fun validateServerBaseUrl( baseUrl: String, ): ServerBaseUrlValidation</ID>
     <ID>ReturnCount:SourceStartRoute.kt$private fun firstLaunchPending(context: Context): Boolean</ID>
     <ID>ReturnCount:StumpPageSource.kt$StumpPageSource$override suspend fun downloadPageBytes( session: StumpStoredSession, item: ReadableItem, page: ComicPageSpec, ): ByteArray?</ID>
     <ID>ReturnCount:StumpProgressSyncService.kt$StumpProgressSyncService$override suspend fun pushPendingProgress( items: List&lt;ReadableItem&gt;, ): List&lt;SourceProgressSyncFailure&gt;</ID>
     <ID>ReturnCount:StumpProgressSyncService.kt$StumpProgressSyncService$override suspend fun syncItem( item: ReadableItem, )</ID>
     <ID>ReturnCount:StumpProgressSyncSupportTest.kt$TestStumpReaderSessionStore$override suspend fun replaceProgressIfCurrent( expected: ReaderProgressSnapshot, replacement: ReaderProgressSnapshot?, ): Boolean</ID>
     <ID>SwallowedException:LocalComicPageLoader.kt$LocalComicPageLoader$cancellation: CancellationException</ID>
-    <ID>SwallowedException:RemoteComicPageSource.kt$RemoteComicPageSource$cancellation: CancellationException</ID>
-    <ID>SwallowedException:RemoteComicPageSource.kt$RemoteComicPageSource$error: CancellationException</ID>
     <ID>TooGenericExceptionCaught:AppCatalogStateCoordinator.kt$AppCatalogStateCoordinator$error: Throwable</ID>
     <ID>TooGenericExceptionCaught:AppListsModule.kt$AppListsViewModel$error: Exception</ID>
     <ID>TooGenericExceptionCaught:ComicArchiveCodecs.kt$exception: Exception</ID>
-    <ID>TooGenericExceptionCaught:EncryptedSourceSessionStore.kt$EncryptedSourceSessionStore$throwable: Exception</ID>
     <ID>TooGenericExceptionCaught:GrimmoryCatalogSyncUploads.kt$GrimmoryCatalogSyncUploads$error: Throwable</ID>
-    <ID>TooGenericExceptionCaught:RemoteComicPageSource.kt$RemoteComicPageSource$error: Throwable</ID>
     <ID>TooGenericExceptionCaught:RemoteCoverController.kt$RemoteCoverController$throwable: Throwable</ID>
     <ID>TooGenericExceptionCaught:RemoteCoverPreloader.kt$RemoteCoverPreloader$throwable: Throwable</ID>
     <ID>TooGenericExceptionCaught:RemoteDocumentReadCache.kt$RemoteDocumentReadCache$error: Throwable</ID>
-    <ID>TooGenericExceptionCaught:RemoteServerAddressFailover.kt$throwable: Throwable</ID>
     <ID>TooManyFunctions:AppActiveRouteStore.kt$com.example.unifiedreader.AppActiveRouteStore.kt</ID>
     <ID>TooManyFunctions:RemoteSourceConnectionController.kt$RemoteSourceConnectionController&lt;Request : SourceSyncRequest, Session : StoredSourceSession&gt;</ID>
     <ID>TooManyFunctions:AppListLibraryModes.kt$com.example.unifiedreader.AppListLibraryModes.kt</ID>
@@ -404,11 +355,8 @@
     <ID>TooManyFunctions:LocalDocumentSupport.kt$LocalComicDocumentDataSource</ID>
     <ID>TooManyFunctions:LocalDocumentSupport.kt$com.example.unifiedreader.LocalDocumentSupport.kt</ID>
     <ID>TooManyFunctions:RemoteCatalogRepositories.kt$RoomRemoteCatalogRepository : LibraryRepositoryReadableItemRepositoryRemoteCatalogWriterRemoteCatalogReadinessRemoteCatalogHydratorStartupRemoteCatalogCacheSeederColdStartCatalogSeederLibraryGridPagerReadableItemLookupLibraryShelvesInputSourceRemoteLibraryCacheStore</ID>
-    <ID>TooManyFunctions:RemoteComicPageSource.kt$RemoteComicPageSource&lt;Session : StoredSourceSession&gt; : ComicPageSource</ID>
     <ID>TooManyFunctions:RemoteCoverController.kt$RemoteCoverController</ID>
     <ID>TooManyFunctions:RemoteItemLocalStateCache.kt$com.example.unifiedreader.RemoteItemLocalStateCache.kt</ID>
-    <ID>TooManyFunctions:RemoteServerAddressFailover.kt$com.example.unifiedreader.RemoteServerAddressFailover.kt</ID>
-    <ID>TooManyFunctions:RemoteSourceConnectivityPolicy.kt$RemoteSourceConnectivityPolicy</ID>
     <ID>TooManyFunctions:RoomReaderSessionStore.kt$RoomReaderSessionStore : ReaderSessionStoreReaderSessionHydratorStartupReaderSessionCacheSeeder</ID>
     <ID>UnusedParameter:AppCatalogStateCoordinator.kt$AppCatalogStateCoordinator$stateProvider: AppUiStateProvider</ID>
     <ID>UnusedParameter:AppCoverPreloadController.kt$AppCoverPreloadController$stateProvider: AppUiStateProvider</ID>
@@ -416,8 +364,6 @@
     <ID>UnusedParameter:AppRemoteDownloadController.kt$AppRemoteDownloadController$stateProvider: () -&gt; AppUiState</ID>
     <ID>UnusedParameter:AppRemoteDownloadController.kt$AppRemoteDownloadController$updateState: AppUiStateUpdater</ID>
     <ID>UnusedParameter:KavitaCatalogFetch.kt$libraries: List&lt;Library&gt;</ID>
-    <ID>UnusedParameter:RemoteComicPageSource.kt$RemoteComicPageSource$session: Session</ID>
-    <ID>UnusedParameter:RemoteCoordinatorSupport.kt$connection: Connection</ID>
     <ID>UnusedPrivateMember:AppViewModelTest.kt$private fun assertRemoteCoverUrl( expectedBaseUrl: String, expectedVersion: Int, actualUrl: String?, )</ID>
     <ID>UnusedPrivateProperty:UnifiedReaderScaffold.kt$val themeColors = UnifiedReaderThemeTokens.colors</ID>
     <ID>ViewModelForwarding:ListsRoute.kt$ListBooksSelectionBar(state, listsViewModel, catalog, onShelfFailure)</ID>

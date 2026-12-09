@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
  * reader settles on another page, [retarget] cancels the jobs outside the new window and starts the missing
  * ones, in window order.
  */
-internal class ComicPagePrefetchJobs(
+class ComicPagePrefetchJobs(
     private val scope: CoroutineScope,
 ) {
     private val jobs = mutableMapOf<String, Job>()

@@ -4,12 +4,12 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.network.isRetryableNetworkFailure
 import java.net.URI
 
-internal data class RemoteServerAddressResult<T>(
+data class RemoteServerAddressResult<T>(
     val value: T,
     val activeBaseUrl: String,
 )
 
-internal suspend fun <T> runWithServerAddressFailover(
+suspend fun <T> runWithServerAddressFailover(
     baseUrl: String,
     backupBaseUrl: String?,
     activeBaseUrl: String?,
@@ -40,18 +40,18 @@ internal suspend fun <T> runWithServerAddressFailover(
     throw lastFailure ?: error("Unable to reach any configured server address.")
 }
 
-internal fun Throwable.isRemoteServerAddressRetryableFailure(): Boolean = isRetryableNetworkFailure()
+fun Throwable.isRemoteServerAddressRetryableFailure(): Boolean = isRetryableNetworkFailure()
 
 /**
  * For a push loop that catches each item's failure: hands an unreachable-server failure to the address
  * failover around the loop. The other items would fail the same way, and the failover tries the next
  * address only for a failure its block throws.
  */
-internal fun Throwable.rethrowIfServerAddressUnreachable() {
+fun Throwable.rethrowIfServerAddressUnreachable() {
     if (isRemoteServerAddressRetryableFailure()) throw this
 }
 
-internal suspend fun <Session : AddressedSession<Session>, Api, T> runWithStoredSessionAddressFailover(
+suspend fun <Session : AddressedSession<Session>, Api, T> runWithStoredSessionAddressFailover(
     sessionStore: SourceSessionStore<Session>,
     session: Session,
     createApi: (String) -> Api,
@@ -72,7 +72,7 @@ internal suspend fun <Session : AddressedSession<Session>, Api, T> runWithStored
     return result.value
 }
 
-internal fun rewriteRemoteAssetUrlForActiveServer(
+fun rewriteRemoteAssetUrlForActiveServer(
     url: String?,
     session: StoredSourceSession?,
 ): String? = rewriteRemoteAssetUrlForServerAddress(
@@ -81,7 +81,7 @@ internal fun rewriteRemoteAssetUrlForActiveServer(
     targetBaseUrl = session?.activeBaseUrl,
 )
 
-internal fun rewriteRemoteAssetUrlForServerAddress(
+fun rewriteRemoteAssetUrlForServerAddress(
     url: String?,
     session: StoredSourceSession?,
     targetBaseUrl: String?,

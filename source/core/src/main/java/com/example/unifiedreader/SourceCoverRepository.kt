@@ -13,7 +13,7 @@ import com.example.unifiedreader.feature.library.covers.RemoteCoverStorageDirect
  * sign-in (trying the backup address when the main one is unreachable) and clearing are the same for every server.
  * A subclass names its cache files and downloads one cover's bytes.
  */
-abstract class SourceCoverRepository<Session : AddressedSession<Session>, Api> internal constructor(
+abstract class SourceCoverRepository<Session : AddressedSession<Session>, Api> protected constructor(
     final override val sourceType: SourceType,
     private val storage: RemoteCoverStorageDirectory,
     private val credentialStore: SourceSessionStore<Session>,
@@ -23,13 +23,13 @@ abstract class SourceCoverRepository<Session : AddressedSession<Session>, Api> i
     private val sourceName = sourceType.name.lowercase().replaceFirstChar(Char::uppercase)
 
     /** The cover's cache file name, without the size suffix the resolver adds. */
-    internal abstract fun ReadableItem.coverCacheFileName(): String
+    protected abstract fun ReadableItem.coverCacheFileName(): String
 
     /** Older names the same cover may be cached under. */
-    internal abstract fun ReadableItem.legacyCoverCacheFileNames(session: Session?): List<String>
+    protected abstract fun ReadableItem.legacyCoverCacheFileNames(session: Session?): List<String>
 
     /** Downloads [item]'s cover, renewing the sign-in if it has expired. */
-    internal abstract suspend fun downloadCover(api: Api, session: Session, item: ReadableItem): ByteArray
+    protected abstract suspend fun downloadCover(api: Api, session: Session, item: ReadableItem): ByteArray
 
     override fun cachedCover(
         item: ReadableItem,
@@ -87,35 +87,4 @@ abstract class SourceCoverRepository<Session : AddressedSession<Session>, Api> i
     override suspend fun clearCachedCovers() {
         coverCacheResolver.clearCachedCovers(storage)
     }
-}
-
-/**
- * The cache file name of a server item's [extension] file: the item's id, its [fileKey] (Kavita and Stump use the
- * file type, Grimmory the file id) and the cover's identity, so a changed cover gets a new file.
- */
-internal fun ReadableItem.remoteCacheFileName(
-    extension: String,
-    coverUrl: String? = this.coverUrl,
-    fileKey: String? = remoteFileType,
-): String = listOfNotNull(
-    id.toSafeFileSegment(),
-    fileKey?.toSafeFileSegment(),
-    coverIdentityFileSegment(coverUrl),
-).joinToString(separator = "-").plus(".$extension")
-
-/** Older names of [remoteCacheFileName]: the same file saved from the other address, or before covers had an identity. */
-internal fun ReadableItem.remoteLegacyCacheFileNames(
-    extension: String,
-    session: StoredSourceSession? = null,
-    fileKey: String? = remoteFileType,
-): List<String> {
-    val alternateAddressFileNames = alternateAddressCoverCacheFileNames(
-        extension = extension,
-        session = session,
-        cacheFileName = { fileExtension, coverUrl -> remoteCacheFileName(fileExtension, coverUrl, fileKey) },
-    )
-    if (coverIdentityFileSegment() != null) return alternateAddressFileNames
-    return alternateAddressFileNames + listOf(
-        listOfNotNull(id.toSafeFileSegment(), fileKey?.toSafeFileSegment()).joinToString(separator = "-").plus(".$extension"),
-    )
 }

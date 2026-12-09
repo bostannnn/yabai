@@ -4,14 +4,14 @@ import java.net.URI
 import java.util.Locale
 
 internal const val SERVER_URL_SCHEME_MESSAGE = "Enter a server URL that starts with http:// or https://."
-internal const val HTTP_WARNING_MESSAGE =
+const val HTTP_WARNING_MESSAGE =
     "HTTP is not encrypted. Use HTTPS when possible."
 
-internal fun normalizeServerBaseUrl(
+fun normalizeServerBaseUrl(
     baseUrl: String,
 ): String? = validateServerBaseUrl(baseUrl).normalizedBaseUrlOrNull()
 
-internal fun validateServerBaseUrl(
+fun validateServerBaseUrl(
     baseUrl: String,
 ): ServerBaseUrlValidation {
     val trimmed = baseUrl.trim().trimEnd('/')
@@ -32,7 +32,7 @@ internal fun validateServerBaseUrl(
     )
 }
 
-internal sealed interface ServerBaseUrlValidation {
+sealed interface ServerBaseUrlValidation {
     data class Valid(
         val normalizedBaseUrl: String,
         val cleartextWarningMessage: String?,
