@@ -368,39 +368,37 @@ internal fun createViewModel(
             readerWorkCoordinator = readerWorkCoordinator,
         ),
         remoteSourcesCoordinator = AppRemoteSourcesCoordinator(
-            kavitaController = AppKavitaRemoteSourceController(
-                kavitaCoordinator = AppKavitaCoordinator(
-                    kavitaCatalogSyncer = kavitaCatalogSyncer,
+            sources = mapOf(
+                SourceType.KAVITA to AppKavitaRemoteSource(
+                    kavitaCoordinator = AppKavitaCoordinator(
+                        kavitaCatalogSyncer = kavitaCatalogSyncer,
+                        kavitaCredentialStore = kavitaCredentialStore,
+                        remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
+                    ),
                     kavitaCredentialStore = kavitaCredentialStore,
-                    remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
                 ),
-                kavitaCredentialStore = kavitaCredentialStore,
-                comicPageSourceCacheController = comicPageSourceCacheController,
-                remoteLibraryCacheStore = remoteLibraryCacheStore,
-                remoteCoverController = remoteCoverController,
-                sourceSyncTimes = sourceSyncTimes,
-            ),
-            stumpController = AppStumpRemoteSourceController(
-                stumpCoordinator = AppStumpCoordinator(
-                    stumpCatalogSyncer = stumpCatalogSyncer,
+                SourceType.STUMP to AppStumpRemoteSource(
+                    stumpCoordinator = AppStumpCoordinator(
+                        stumpCatalogSyncer = stumpCatalogSyncer,
+                        stumpCredentialStore = stumpCredentialStore,
+                        remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
+                    ),
                     stumpCredentialStore = stumpCredentialStore,
-                    remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
                 ),
-                stumpCredentialStore = stumpCredentialStore,
-                remoteCoverController = remoteCoverController,
-                comicPageSourceCacheController = comicPageSourceCacheController,
-                remoteLibraryCacheStore = remoteLibraryCacheStore,
-                sourceSyncTimes = sourceSyncTimes,
-            ),
-            grimmoryController = AppGrimmoryRemoteSourceController(
-                grimmoryCoordinator = AppGrimmoryCoordinator(
-                    grimmoryCatalogSyncer = grimmoryCatalogSyncer,
+                SourceType.GRIMMORY to AppGrimmoryRemoteSource(
+                    grimmoryCoordinator = AppGrimmoryCoordinator(
+                        grimmoryCatalogSyncer = grimmoryCatalogSyncer,
+                        grimmoryCredentialStore = grimmoryCredentialStore,
+                        remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
+                    ),
                     grimmoryCredentialStore = grimmoryCredentialStore,
-                    remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
                 ),
-                grimmoryCredentialStore = grimmoryCredentialStore,
+            ),
+            controllerFactory = RemoteSourceConnectionControllerFactory(
                 remoteCoverController = remoteCoverController,
                 sourceSyncTimes = sourceSyncTimes,
+                remoteLibraryCacheStore = remoteLibraryCacheStore,
+                comicPageSourceCacheController = comicPageSourceCacheController,
             ),
         ),
         remoteSourceConnectivityStartupCoordinator = remoteSourceConnectivityStartupCoordinator,

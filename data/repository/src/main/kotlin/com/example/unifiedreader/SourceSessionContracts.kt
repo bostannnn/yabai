@@ -29,13 +29,13 @@ interface SourceSessionStore<T : StoredSourceSession> {
     suspend fun clear()
 }
 
-internal fun <T : StoredSourceSession> SourceSessionStore<T>.activeSessionFor(
+fun <T : StoredSourceSession> SourceSessionStore<T>.activeSessionFor(
     item: ReadableItem,
 ): T? = sessionFlow.value?.takeIf { session ->
     session.sourceType == item.sourceType
 }
 
-internal fun StoredSourceSession.matchesServerIdentity(
+fun StoredSourceSession.matchesServerIdentity(
     baseUrl: String,
     backupBaseUrl: String?,
     username: String,
@@ -48,18 +48,18 @@ internal fun StoredSourceSession.matchesServerIdentity(
     return configuredBaseUrlCandidates().any(requestedCandidates::contains)
 }
 
-internal fun StoredSourceSession.configuredBaseUrlCandidates(): List<String> = buildList {
+fun StoredSourceSession.configuredBaseUrlCandidates(): List<String> = buildList {
     add(baseUrl)
     backupBaseUrl?.takeIf(String::isNotBlank)?.let(::add)
 }.distinct()
 
-internal fun StoredSourceSession.baseUrlCandidates(): List<String> = buildList {
+fun StoredSourceSession.baseUrlCandidates(): List<String> = buildList {
     activeBaseUrl?.takeIf(String::isNotBlank)?.let(::add)
     add(baseUrl)
     backupBaseUrl?.takeIf(String::isNotBlank)?.let(::add)
 }.distinct()
 
-internal fun List<ReadableItem>.forSource(
+fun List<ReadableItem>.forSource(
     sourceType: SourceType,
 ): List<ReadableItem> = filter { item ->
     item.sourceType == sourceType

@@ -11,13 +11,13 @@ interface SourceSyncRequest {
 }
 
 /** A step of a sync as the progress bar shows it; a null [fraction] is a step whose length is unknown. */
-internal data class SourceSyncProgress(
+data class SourceSyncProgress(
     val message: String,
     val fraction: Float?,
 )
 
 /** What a server's sign-in or sync will do, worked out from the form before anything is sent. */
-internal sealed interface SourceSyncPreparation<out Request, out Session : StoredSourceSession> {
+sealed interface SourceSyncPreparation<out Request, out Session : StoredSourceSession> {
     data class Invalid(
         val connection: RemoteSourceConnectionUiState,
     ) : SourceSyncPreparation<Nothing, Nothing>
@@ -33,7 +33,7 @@ internal sealed interface SourceSyncPreparation<out Request, out Session : Store
     ) : SourceSyncPreparation<Request, Session>
 }
 
-internal sealed interface SourceSyncExecutionResult {
+sealed interface SourceSyncExecutionResult {
     data class Success(
         val libraryCount: Int,
         val itemCount: Int,
@@ -51,7 +51,7 @@ internal sealed interface SourceSyncExecutionResult {
     ) : SourceSyncExecutionResult
 }
 
-internal sealed interface SourceConnectExecutionResult {
+sealed interface SourceConnectExecutionResult {
     data class Success(
         val libraryCount: Int,
         val availableLibraries: List<Library> = emptyList(),

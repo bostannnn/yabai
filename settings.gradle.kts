@@ -32,6 +32,7 @@ include(
     ":data:stump",
     ":data:grimmory",
     ":data:repository",
+    ":source:core",
     ":feature:library",
     ":feature:library-covers",
     ":feature:reader-preferences",

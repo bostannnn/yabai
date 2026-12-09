@@ -71,6 +71,7 @@ dependencies {
     implementation(project(":data:stump"))
     implementation(project(":data:grimmory"))
     implementation(project(":data:repository"))
+    implementation(project(":source:core"))
     implementation(project(":feature:library"))
     implementation(project(":feature:library-covers"))
     implementation(project(":feature:library-shelves"))

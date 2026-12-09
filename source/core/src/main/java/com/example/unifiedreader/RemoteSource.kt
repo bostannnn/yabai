@@ -1,0 +1,40 @@
+package com.example.unifiedreader
+
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
+import com.example.unifiedreader.feature.settings.ServerConnectionAction
+import com.example.unifiedreader.feature.settings.syncProgressFillAfter
+import kotlinx.coroutines.flow.StateFlow
+
+/** Server-owned connection and sync policy, usable in a Map<SourceType, RemoteSource>. */
+interface RemoteSource {
+    val sourceType: SourceType
+    val capabilities: Set<SourceCapability>
+    val sessionFlow: StateFlow<StoredSourceSession?>
+    val syncStartProgress: SourceSyncProgress
+    val name: String get() = RemoteSourceConnectionUiState(sourceType).displayName
+
+    /** The library's in-place refresh can be lighter than Settings' full sync. */
+    val libraryRefreshAction: ServerConnectionAction get() = ServerConnectionAction.Sync
+
+    /** Series selections to close when a successful sync opens this source's library. */
+    val seriesToCloseOnSync: Set<SourceType> get() = emptySet()
+
+    fun prepareConnect(connection: RemoteSourceConnectionUiState): RemoteSourcePreparation
+    fun prepareRefresh(connection: RemoteSourceConnectionUiState): RemoteSourcePreparation
+    fun refreshedConnectionState(connection: RemoteSourceConnectionUiState): RemoteSourceConnectionUiState
+
+    suspend fun executeConnect(preparation: RemoteSourcePreparation.Ready): SourceConnectExecutionResult =
+        preparation.executeConnect()
+
+    suspend fun executeSync(
+        preparation: RemoteSourcePreparation.Ready,
+        action: ServerConnectionAction,
+        clearCoverState: suspend () -> Unit,
+        onProgress: (SourceSyncProgress) -> Unit,
+    ): SourceSyncExecutionResult = preparation.executeSync(action, clearCoverState, onProgress)
+
+    fun progressAfter(current: Float?, reported: Float?): Float? = syncProgressFillAfter(current, reported)
+    fun syncingMessage(action: ServerConnectionAction): String = "Syncing $name library."
+    fun missingSessionMessage(action: ServerConnectionAction): String = "Connect to $name before syncing the library."
+}

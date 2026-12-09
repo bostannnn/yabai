@@ -73,13 +73,81 @@ diff, runs Gradle (Codex's sandbox cannot) and commits. No Claude subagents. Bui
 
 ## Status
 
-**2026-12-09:** branch cut; `CLAUDE.md` build-path fix (802c97a8 from `ios-port`) cherry-picked; baseline running.
+**2026-12-09, step 1 (contract): done.** Codex wrote it, Claude reviewed the diff against the old controllers.
+`:app:assembleDebug`, `testDebugUnitTest` plus the five JVM `test` tasks (1,961 tests, 0 failures: the 1,945 of the
+baseline plus 16 new) and `detekt lintDebug` pass. Next: step 2 (keyed connection state).
+
+Baseline before any change: `:app:assembleDebug` builds; 1,945 tests, 0 failures.
+
+Local build trap: after a class moves from `app` to another module, `:app:kspDebugUnitTestKotlin` can fail with a
+KSP "Error while resolving FirRegularClassImpl" caused by `FileNotFoundException …classes.jar!/…/<Moved>.class`.
+It is a stale incremental cache, not a code error: delete `app/build/kspCaches` and `app/build/generated/ksp`.
 
 ## For the iOS port: files moved or renamed, signatures changed
 
 Filled in per step. Each entry: old path → new path, and every public or internal signature that changed.
 
-*(none yet)*
+### Step 1 (contract)
+
+What it is: `source:core` holds `RemoteSource` (non-generic; Hilt map value), `TypedRemoteSource<Request, Session>`
+(each server's typed base; binds the typed preparation to its execution, no casts), `RemoteSourcePreparation`
+(`Invalid`, `MissingSession`, `Ready` with `request`, `activeConnection`, `executeConnect`, `executeSync`),
+`SourceCapability` and the map key `RemoteSourceKey(SourceType)`. `app` has one concrete
+`RemoteSourceConnectionController` built per source by `RemoteSourceConnectionControllerFactory`; the form events
+live in `RemoteSourceConnectionForm`. `RemoteSourcesModule` binds the three sources `@IntoMap`.
+
+Capabilities (pinned by `RemoteSourcesContractTest`): all three `BOOK_DESCRIPTIONS`, `PROGRESS_SYNC`; Kavita and
+Stump `LIBRARY_LIST`, `COMIC_PAGE_STREAMING`; Kavita and Grimmory `FAST_SYNC`, `JOURNAL_SESSION_PUSH`; Kavita only
+`SERVER_COLLECTIONS`, `READING_LISTS`, `WANT_TO_READ`; Grimmory only `SERVER_SHELVES`, `SMART_SHELVES`.
+`LIBRARY_LIST` is the only one read so far (it switches on the library-list cache the Kavita and Stump controllers
+were given before).
+
+Per-server policy now on the contract: `libraryRefreshAction` (Kavita and Grimmory refresh in place with
+`FastSync`, Stump with `Sync`), `seriesToCloseOnSync` (Kavita closes the Kavita series, Stump closes both, Grimmory
+none: the old `withoutOpenSeries` overrides), `progressAfter` (Stump overrides), `syncingMessage` and
+`missingSessionMessage` (Kavita's fast-sync wording).
+
+Paths: `A` = `app/src/main/java/com/example/unifiedreader/`, `T` = `app/src/test/java/com/example/unifiedreader/`,
+`S` = `source/core/src/main/java/com/example/unifiedreader/`, `D` = `data/repository/src/main/kotlin/com/example/unifiedreader/`.
+Every moved file keeps package `com.example.unifiedreader`.
+
+Moved or renamed:
+
+- `A/SourceSyncResults.kt` → `S/SourceSyncResults.kt`
+- `A/SourceSessionContracts.kt` → `D/SourceSessionContracts.kt`
+- `A/AppKavitaRemoteSourceController.kt` → `A/AppKavitaRemoteSource.kt` (now `AppKavitaRemoteSource : TypedRemoteSource`)
+- `A/AppStumpRemoteSourceController.kt` → `A/AppStumpRemoteSource.kt`
+- `A/AppGrimmoryRemoteSourceController.kt` → `A/AppGrimmoryRemoteSource.kt`
+
+New: `source/core/build.gradle.kts`, `source/core/lint-baseline.xml` (empty form), `S/RemoteSource.kt`,
+`S/RemoteSourceKey.kt`, `S/RemoteSourcePreparation.kt`, `S/SourceCapability.kt`, `S/TypedRemoteSource.kt`,
+`source/core/src/test/.../TypedRemoteSourceTest.kt`, `A/RemoteSourceConnectionControllerFactory.kt`,
+`A/RemoteSourceConnectionForm.kt`, `A/RemoteSourceLibraryLists.kt` (extracted unchanged from the controller file),
+`A/RemoteSourcesModule.kt`, `T/RemoteSourceConnectionControllerTest.kt`, `T/RemoteSourceConnectionLifecycleTest.kt`,
+`T/RemoteSourceTestFixture.kt`, `T/RemoteSourcesContractTest.kt`.
+
+Changed: `settings.gradle.kts`, `app/build.gradle.kts`, `A/AppRemoteSourcesCoordinator.kt`,
+`A/RemoteSourceConnectionController.kt`, `app/src/sharedTest/.../AppViewModelTestSupport.kt`.
+
+Signatures:
+
+- `AppRemoteSourcesCoordinator` constructor: `Map<SourceType, @JvmSuppressWildcards RemoteSource>` and
+  `RemoteSourceConnectionControllerFactory` instead of the three controllers. Every public method keeps its
+  signature (one-line delegation until step 2).
+- `RemoteSourceConnectionController<Request, Session>` (abstract, generic) → `RemoteSourceConnectionController`
+  (concrete, non-generic), constructor `(RemoteSource, RemoteCoverController, SourceSyncTimeStore,
+  RemoteSourceLibraryLists)`; `refresh(…, inPlace)` and `fastRefresh(…, preserveLibraryContext)` now live on it;
+  `sync` is private. Its five form methods (`onDisplayNameChanged`, `onBaseUrlChanged`, `onBackupBaseUrlChanged`,
+  `onUsernameChanged`, `onPasswordChanged`) moved to `RemoteSourceConnectionForm`, same parameters.
+- The abstract members `prepareConnect`, `prepareRefresh`, `executeConnect`, `executeSync` moved to the contract;
+  typed hooks are `prepareConnectRequest`, `prepareRefreshRequest`, `executeConnectRequest`, `executeSyncRequest`
+  on `TypedRemoteSource`. `withoutOpenSeries` → `seriesToCloseOnSync`.
+- Each `App…RemoteSource` constructor takes only its coordinator and credential store.
+- `internal` → public, otherwise unchanged: `SourceSyncProgress`, `SourceSyncPreparation`,
+  `SourceSyncExecutionResult`, `SourceConnectExecutionResult`; `SourceSessionStore<T>.activeSessionFor(ReadableItem)`,
+  `StoredSourceSession.matchesServerIdentity(String, String?, String)`, `configuredBaseUrlCandidates()`,
+  `baseUrlCandidates()`, `List<ReadableItem>.forSource(SourceType)`.
+
 
 ## Open questions
 

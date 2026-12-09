@@ -1,98 +1,25 @@
 package com.example.unifiedreader
 
-import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 import com.example.unifiedreader.feature.settings.ServerConnectionAction
-import com.example.unifiedreader.feature.settings.syncProgressFillAfter
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-/** The library list and page cache a server keeps for the comics it lists by library (Kavita, Stump). */
-class RemoteSourceLibraryLists(
-    val libraryCacheStore: RemoteLibraryCacheStore,
-    val pageCacheController: ComicPageSourceCacheController,
-)
-
-/**
- * A server's connection in settings: the sign-in form, signing in, syncing the library and following the saved
- * sign-in. Each server's subclass says how to prepare and run its requests; the state changes are the same for all.
- */
-abstract class RemoteSourceConnectionController<Request : SourceSyncRequest, Session : StoredSourceSession>(
-    private val source: SourceType,
-    private val sessionFlow: StateFlow<Session?>,
+/** The shared settings/sign-in/sync lifecycle; all server policy comes from [remoteSource]. */
+class RemoteSourceConnectionController(
+    private val remoteSource: RemoteSource,
     private val remoteCoverController: RemoteCoverController,
     private val sourceSyncTimes: SourceSyncTimeStore,
-    /** Null for a server that does not list its libraries (Grimmory). */
-    private val libraryLists: RemoteSourceLibraryLists?,
+    libraryLists: RemoteSourceLibraryLists,
 ) {
-    /** The server's name in messages, "Kavita". */
-    protected val name: String = RemoteSourceConnectionUiState(source).displayName
-
-    internal abstract fun prepareConnect(connection: RemoteSourceConnectionUiState): SourceSyncPreparation<Request, Session>
-
-    internal abstract fun prepareRefresh(connection: RemoteSourceConnectionUiState): SourceSyncPreparation<Request, Session>
-
-    internal abstract fun refreshedConnectionState(connection: RemoteSourceConnectionUiState): RemoteSourceConnectionUiState
-
-    internal abstract suspend fun executeConnect(
-        preparation: SourceSyncPreparation.Ready<Request, Session>,
-    ): SourceConnectExecutionResult
-
-    /** Runs the sync [action] names ([ServerConnectionAction.Sync] or [ServerConnectionAction.FastSync]). */
-    internal abstract suspend fun executeSync(
-        preparation: SourceSyncPreparation.Ready<Request, Session>,
-        action: ServerConnectionAction,
-        clearCoverState: suspend () -> Unit,
-        onProgress: (SourceSyncProgress) -> Unit,
-    ): SourceSyncExecutionResult
-
-    /** Where the bar starts before the server answers. */
-    internal abstract val syncStartProgress: SourceSyncProgress
-
-    /** The bar after a reported step; by default it never moves back. */
-    protected open fun progressAfter(current: Float?, reported: Float?): Float? =
-        syncProgressFillAfter(current = current, reported = reported)
-
-    protected open fun syncingMessage(action: ServerConnectionAction): String = "Syncing $name library."
-
-    protected open fun missingSessionMessage(action: ServerConnectionAction): String =
-        "Connect to $name before syncing the library."
-
-    /** Clears the series this server's library had open, when a sync opens the library afresh. */
-    protected open fun AppUiState.withoutOpenSeries(): AppUiState = this
+    val form = RemoteSourceConnectionForm(remoteSource)
+    private val source = remoteSource.sourceType
+    private val sessionFlow = remoteSource.sessionFlow
+    private val libraryLists = libraryLists.takeIf { SourceCapability.LIBRARY_LIST in remoteSource.capabilities }
 
     fun initialize(updateState: AppUiStateUpdater) {
         updateConnection(updateState) { connection -> connection.withStoredSession(sessionFlow.value) }
-    }
-
-    fun onDisplayNameChanged(displayName: String, updateState: AppUiStateUpdater) {
-        updateConnectionInput(updateState) { connection -> connection.copy(displayName = displayName) }
-    }
-
-    fun onBaseUrlChanged(baseUrl: String, updateState: AppUiStateUpdater) {
-        updateConnectionInput(updateState) { connection ->
-            connection.copy(baseUrl = baseUrl, availableLibraries = emptyList())
-        }
-    }
-
-    fun onBackupBaseUrlChanged(backupBaseUrl: String, updateState: AppUiStateUpdater) {
-        updateConnectionInput(updateState) { connection ->
-            connection.copy(backupBaseUrl = backupBaseUrl, availableLibraries = emptyList())
-        }
-    }
-
-    fun onUsernameChanged(username: String, updateState: AppUiStateUpdater) {
-        updateConnectionInput(updateState) { connection ->
-            connection.copy(username = username, availableLibraries = emptyList())
-        }
-    }
-
-    fun onPasswordChanged(password: String, updateState: AppUiStateUpdater) {
-        updateConnection(updateState) { connection ->
-            connection.copy(password = password, activeAction = null, message = null, isError = false)
-        }
     }
 
     fun connect(
@@ -101,21 +28,21 @@ abstract class RemoteSourceConnectionController<Request : SourceSyncRequest, Ses
         scope: CoroutineScope,
     ) {
         // One sign-in or sync at a time: a second would interleave its progress and save over the first.
-        val connection = stateProvider().connection()
+        val connection = form.connection(stateProvider())
         if (connection.isConnecting) return
-        when (val preparation = prepareConnect(connection)) {
-            is SourceSyncPreparation.Invalid -> updateConnection(updateState) {
+        when (val preparation = remoteSource.prepareConnect(connection)) {
+            is RemoteSourcePreparation.Invalid -> updateConnection(updateState) {
                 preparation.connection.copy(activeAction = null)
             }
-            SourceSyncPreparation.MissingSession -> Unit
-            is SourceSyncPreparation.Ready -> {
+            RemoteSourcePreparation.MissingSession -> Unit
+            is RemoteSourcePreparation.Ready -> {
                 updateConnection(updateState) {
                     preparation.activeConnection.copy(
                         isConnecting = true,
                         activeAction = ServerConnectionAction.Connect,
                         syncProgressFraction = null,
                         syncProgressLabel = null,
-                        message = "Connecting to $name.",
+                        message = "Connecting to ${remoteSource.name}.",
                         isError = false,
                     )
                 }
@@ -125,10 +52,10 @@ abstract class RemoteSourceConnectionController<Request : SourceSyncRequest, Ses
     }
 
     private suspend fun finishConnect(
-        preparation: SourceSyncPreparation.Ready<Request, Session>,
+        preparation: RemoteSourcePreparation.Ready,
         updateState: AppUiStateUpdater,
     ) {
-        when (val result = executeConnect(preparation)) {
+        when (val result = remoteSource.executeConnect(preparation)) {
             is SourceConnectExecutionResult.Success -> {
                 rememberLibraries(preparation.request, result.availableLibraries, clearPages = true)
                 updateConnection(updateState) {
@@ -152,9 +79,9 @@ abstract class RemoteSourceConnectionController<Request : SourceSyncRequest, Ses
     ) {
         scope.launch {
             sessionFlow.collectLatest { session ->
-                if (!stateProvider().connection().isConnecting) {
+                if (!form.connection(stateProvider()).isConnecting) {
                     updateConnection(updateState) { connection ->
-                        refreshedConnectionState(connection.withStoredSession(session))
+                        remoteSource.refreshedConnectionState(connection.withStoredSession(session))
                     }
                 }
                 if (session == null || libraryLists == null) return@collectLatest
@@ -174,34 +101,50 @@ abstract class RemoteSourceConnectionController<Request : SourceSyncRequest, Ses
         }
     }
 
-    /**
-     * Syncs the library. [stayInPlace] is the library's own refresh, which leaves you where you are; otherwise
-     * (Settings' Sync now) the app opens the library when it is done.
-     */
-    protected fun sync(
+    /** Settings' full sync opens the library; the library's refresh keeps its current context. */
+    fun refresh(
+        stateProvider: AppUiStateProvider,
+        updateState: AppUiStateUpdater,
+        scope: CoroutineScope,
+        inPlace: Boolean = false,
+    ) {
+        val action = if (inPlace) remoteSource.libraryRefreshAction else ServerConnectionAction.Sync
+        sync(action, stayInPlace = inPlace, stateProvider, updateState, scope)
+    }
+
+    fun fastRefresh(
+        stateProvider: AppUiStateProvider,
+        updateState: AppUiStateUpdater,
+        scope: CoroutineScope,
+        preserveLibraryContext: Boolean = false,
+    ) {
+        sync(ServerConnectionAction.FastSync, stayInPlace = preserveLibraryContext, stateProvider, updateState, scope)
+    }
+
+    private fun sync(
         action: ServerConnectionAction,
         stayInPlace: Boolean,
         stateProvider: AppUiStateProvider,
         updateState: AppUiStateUpdater,
         scope: CoroutineScope,
     ) {
-        val connection = stateProvider().connection()
+        val connection = form.connection(stateProvider())
         if (connection.isConnecting) return
-        when (val preparation = prepareRefresh(connection)) {
-            SourceSyncPreparation.MissingSession -> updateConnection(updateState) { current ->
-                current.copy(message = missingSessionMessage(action), activeAction = null, isError = true)
+        when (val preparation = remoteSource.prepareRefresh(connection)) {
+            RemoteSourcePreparation.MissingSession -> updateConnection(updateState) { current ->
+                current.copy(message = remoteSource.missingSessionMessage(action), activeAction = null, isError = true)
             }
-            is SourceSyncPreparation.Invalid -> updateConnection(updateState) {
+            is RemoteSourcePreparation.Invalid -> updateConnection(updateState) {
                 preparation.connection.copy(activeAction = null)
             }
-            is SourceSyncPreparation.Ready -> {
+            is RemoteSourcePreparation.Ready -> {
                 updateConnection(updateState) {
                     preparation.activeConnection.copy(
                         isConnecting = true,
                         activeAction = action,
-                        syncProgressFraction = syncStartProgress.fraction,
-                        syncProgressLabel = syncStartProgress.message,
-                        message = syncingMessage(action),
+                        syncProgressFraction = remoteSource.syncStartProgress.fraction,
+                        syncProgressLabel = remoteSource.syncStartProgress.message,
+                        message = remoteSource.syncingMessage(action),
                         isError = false,
                     )
                 }
@@ -211,12 +154,12 @@ abstract class RemoteSourceConnectionController<Request : SourceSyncRequest, Ses
     }
 
     private suspend fun finishSync(
-        preparation: SourceSyncPreparation.Ready<Request, Session>,
+        preparation: RemoteSourcePreparation.Ready,
         action: ServerConnectionAction,
         stayInPlace: Boolean,
         updateState: AppUiStateUpdater,
     ) {
-        val result = executeSync(
+        val result = remoteSource.executeSync(
             preparation = preparation,
             action = action,
             clearCoverState = { remoteCoverController.refreshSourceAfterCatalogSync(source) },
@@ -225,9 +168,9 @@ abstract class RemoteSourceConnectionController<Request : SourceSyncRequest, Ses
                     connection.copy(
                         isConnecting = true,
                         activeAction = action,
-                        syncProgressFraction = progressAfter(connection.syncProgressFraction, progress.fraction),
+                        syncProgressFraction = remoteSource.progressAfter(connection.syncProgressFraction, progress.fraction),
                         syncProgressLabel = progress.message,
-                        message = syncingMessage(action),
+                        message = remoteSource.syncingMessage(action),
                         isError = false,
                     )
                 }
@@ -238,18 +181,7 @@ abstract class RemoteSourceConnectionController<Request : SourceSyncRequest, Ses
                 sourceSyncTimes.markSynced(source)
                 rememberLibraries(preparation.request, result.availableLibraries, clearPages = result.hasCatalogChanges)
                 val synced = result.connection.copy(activeAction = null, availableLibraries = result.availableLibraries)
-                updateState { state ->
-                    if (stayInPlace) {
-                        state.withConnection(synced)
-                    } else {
-                        state.copy(
-                            topLevel = TopLevelDestination.Library,
-                            selectedSource = source,
-                            selectedItemId = null,
-                            activeReader = null,
-                        ).withoutOpenSeries().withConnection(synced)
-                    }
-                }
+                updateState { state -> form.afterSync(state, synced, stayInPlace) }
             }
             is SourceSyncExecutionResult.Failure -> updateConnection(updateState) {
                 result.connection.copy(activeAction = null)
@@ -259,7 +191,7 @@ abstract class RemoteSourceConnectionController<Request : SourceSyncRequest, Ses
 
     /** Saves the library list a sign-in or sync returned, and drops cached pages that may be stale. */
     private suspend fun rememberLibraries(
-        request: Request,
+        request: SourceSyncRequest,
         libraries: List<com.example.unifiedreader.core.model.Library>,
         clearPages: Boolean,
     ) {
@@ -273,34 +205,8 @@ abstract class RemoteSourceConnectionController<Request : SourceSyncRequest, Ses
         if (clearPages) lists.pageCacheController.clearSourcePageCache(source)
     }
 
-    private fun AppUiState.connection(): RemoteSourceConnectionUiState = when (source) {
-        SourceType.KAVITA -> kavitaConnection
-        SourceType.STUMP -> stumpConnection
-        SourceType.GRIMMORY -> grimmoryConnection
-        SourceType.LOCAL -> error("The device's own files have no server connection.")
-    }
-
-    private fun AppUiState.withConnection(connection: RemoteSourceConnectionUiState): AppUiState = when (source) {
-        SourceType.KAVITA -> copy(kavitaConnection = connection)
-        SourceType.STUMP -> copy(stumpConnection = connection)
-        SourceType.GRIMMORY -> copy(grimmoryConnection = connection)
-        SourceType.LOCAL -> this
-    }
-
     private fun updateConnection(
         updateState: AppUiStateUpdater,
         transform: (RemoteSourceConnectionUiState) -> RemoteSourceConnectionUiState,
-    ) {
-        updateState { state -> state.withConnection(transform(state.connection())) }
-    }
-
-    /** A form edit: clears the last message and checks whether the form still matches the saved sign-in. */
-    private fun updateConnectionInput(
-        updateState: AppUiStateUpdater,
-        transform: (RemoteSourceConnectionUiState) -> RemoteSourceConnectionUiState,
-    ) {
-        updateConnection(updateState) { connection ->
-            refreshedConnectionState(transform(connection).copy(activeAction = null, message = null, isError = false))
-        }
-    }
+    ) = form.update(updateState, transform)
 }
