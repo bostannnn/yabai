@@ -20,6 +20,26 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-09, slice 28 (lane A, branch `claude/silly-murdock-2d3c69`, Opus): `AppCore` source contracts, done**
+
+- New target `AppCore` (depends on `CoreModel`, `DataRepository`, `FeatureSettings`; `CoreCommon` not needed yet):
+  five Swift files, one per Kotlin file. Whole: `SourceSyncResults` (the request protocol, progress, the preparation
+  and both result enums) and `RemoteCoordinatorSupport` (connect and refresh preparation, the stored-session flag,
+  `persistRemoteSession`, both overloads of each). Parts: of `AppViewModelSupport` `withStoredSession`,
+  `userFacingMessage` and `associateNotNull` (not the typealiases, line 30; not the three `toStoredSession`, lines
+  40 to 42); of `AppProgressSyncNoticeController` only `progressPushWarningMessage` (the rest is lines 30 and 34);
+  of `SourceSyncTimes` the store (`rememberSourceSyncTimes`' view half is line 46's). Every Kotlin `internal` is
+  `public`, because the server targets are other modules. How the store and the error text map is in Decisions
+  (2026-12-09, slice 28).
+- Tests: `RemoteCoordinatorSupportTest`'s 16 Kotlin tests all faithful (47 assertions), 28 added; `AppCoreTests` 44.
+  Full `kit-test.sh` (outside the sandbox): 1,136 registered, all executable pass, nine skipped (none new), no
+  warnings. `AppCore` builds for the iOS 26 simulator. **No Kotlin fixtures** (Android module, no SDK).
+- Review `ios/reviews/app-core-source-contracts.md` (second Codex session): no findings; it ran five scratch tests
+  (the warning matrix, the 24 combinations of `persistRemoteSession`, the error fallbacks, the sync-time flow). No
+  fix round. Claude spot-checked the connect preparation, the persistence and the store against the Kotlin.
+- Next in lane A: line 24 (`FeatureDownloads` logic) waits for line 16 (lane B); line 26 (remote page-source base)
+  waits for line 14 (lane B). Lane A has no eligible line until one of them lands.
+
 **2026-12-08, slice 19 (lane A, branch `claude/suspicious-cray-63fbc7`, Opus): `FeatureSettings` logic, done**
 
 - New target `FeatureSettings` (depends on `CoreModel`, `CoreCommon`, `YabaiUI` for `AppStatusTone`,
@@ -630,6 +650,7 @@ change, and the reviewer applies it.
 | 2026-12-08 | A flow helper that yields to `AsyncThrowingStream` continuations under its own lock never blocks on that lock in `onTermination`: it removes the observer with `withLockIfAvailable`, and the publisher drops every continuation whose `yield` returns `.terminated`. Applied to `CurrentValueFlow`, `RepositoryStateFlow` and `UserDefaultsPreferencesDataStore`. Alternative for new code: yield outside the lock in a single drain loop (as `SecureDeepLKeyStore` does). | The stream calls `onTermination` while holding its own lock, so a blocking handler deadlocks against a concurrent publish (slice 18, reproduced by a test and a stack sample). Decided by the slice 18 session (Opus). |
 | 2026-12-08 | Kotlin classes that run on `Dispatchers.Main.immediate` and collect a `StateFlow` in a launched job (`TranslationSession.show`) run the collector's first pass synchronously under the type's lock, then launch the rest on the `TaskScope`. Later ports of the same pattern do the same. | Found by the slice 18 review: without it, two taps in a row (swap, swap) read the previous pair. |
 | 2026-12-08 | `FeatureSettings` mappings. `ThemeMode` keeps all fourteen Kotlin entries; the first is the case `system` (storage value still `"system"`, label "System", "Follow the phone's appearance: Paper in light, Graphite in dark.", no dynamic colour). The settings store is built like `FeatureNavigation`'s over `CoreCommon` (suites `unified_reader_app_preferences` and `unified_reader_startup_preferences`, key `theme_mode`) with **no legacy SharedPreferences and no migration**. The date labels use a Gregorian calendar in the device's zone, with the zone as a defaulted parameter. `settingsUsesSidePane` (window size classes) is not ported. | The System entry is the 2026-12-07 theme decision as written in `SettingsScreen/README.md`. There is no older iOS install to migrate, as with the database. The phone always pushes a page over the hub. Decided by the slice 19 session (Opus) in the brief; the review found no reason to reopen them. |
+| 2026-12-09 | `AppCore` source contracts. Kotlin `internal` in `app` becomes `public` in `AppCore` (the server targets are separate modules). `userFacingMessage` reads `LocalizedError.errorDescription`, then the `NSError` localized description, then the Swift type name, then "unknown error". `SourceSyncTimeStore` is a UserDefaults suite `source_sync_times` (keys `KAVITA` and so on, `Int64` milliseconds, nil suite keeps nothing) and publishes `syncTimes`, a `CurrentValueFlow` in `SourceType` order updated after its own `markSynced`, in place of the Compose preferences listener. | The same message rule `DataRepository` already uses; the app has one store instance, so its own writes are the only ones to publish. Decided by the slice 28 session (Opus) in the brief; the review found no reason to reopen them. |
 | 2026-12-08 | `FeatureReaderCore` mappings. Kotlin's `CoroutineScope` parameters become `TaskScope`. The zoom state is a `@MainActor @Observable` class whose animations run on frames from an injected `ReaderFrameClock` (`nextFrameNanos()`, the `withFrameNanos` counterpart; the default sleeps 1/60 s, line 49 gives a display link): the zoom is a 220 ms cubic Bezier (0.4, 0, 0.2, 1), the fling Compose's spline decay at density 1 written out in Swift (friction 0.015, Android's fling spline), so points stand in for dp and the fling distance in points equals Android's in dp. `ReaderWorkCoordinator` takes an injectable sleep for its timeout. Java exceptions map to error families: file not found is `CocoaError` no-such-file or `ENOENT`, security is a no-permission `CocoaError` or `EACCES`/`EPERM`, other `IOException` is any `URLError`, other `POSIXError` or file `CocoaError`. Compose geometry becomes Float value types in the target. | iOS has no Compose animation clock or decay; a frame source the screen supplies keeps the logic testable on the Mac. Compose's decay source was not on this Mac, so the brief wrote the formula out; the fling's feel is judged on the phone. Decided by the slice 13 session (Opus) in the brief. |
 | 2026-12-08 | Line 13 took the pure curl geometry (`PageCurlMath`, `PageCurlTurn`, `PageTurnStyle`, 17 Kotlin tests) from line 49. The drag session stays in line 49 because it drives the surface's state. | By the plan's own rule a file with no `@Composable` is logic; it makes line 49 smaller. Decided by the slice 13 session (Opus). |
 | 2026-12-08 | The page curl's shader is Metal Shading Language kept as a Swift string and compiled at runtime (`makeLibrary(source:)`, once, cached), drawn by an `MTKView` in a representable. Its uniforms are in the surface's canvas units (points, as the turn's geometry); the renderer maps drawable pixels to canvas units and canvas units to the frames' pixels, so the frames (`CGImage`s) may be rendered at any scale. No Metal device or a failed compile draws `outside`, as Android below API 33. | One source builds under `swift build` and Xcode with no resource rule, and a Mac test compiles it and checks rendered pixels. Decided by the slice 49 session (Opus) in the brief; the units rule after Claude found the shader mixing points and pixels. |
@@ -788,8 +809,8 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 **Next, in lane order**
 
-- Lane A: 19, 28, 24, 26, 27, 39, 40, 41, 42, 43. Line 27 waits for line 25 in lane B.
-- Lane B: 14, 50, 51, 52, 53, 15, 16, 17, 54, 55, 56, 20, 58, 21, 59, 25, 29 to 38, 44, 57, 60, 45, 46.
+- Lane A: 15, 16, 24, 26, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09). Line 27 waits for line 25 in lane B.
+- Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 20, 58, 21, 59, 25, 29 to 38, 44, 57, 60, 45, 46.
 - Two slices will stop for the user's yes on a dependency: 52 (Readium) and 25 (a zip and a RAR library).
 
 **Waiting on the user** (detail in Open questions)
@@ -837,8 +858,8 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 One line is one session. Two lanes run side by side (see "The chain"): a session is given its lane and takes the
 first line of that lane, in the order the lane lists, that is not done and whose "Needs" are done. A line whose
 "Needs" are open is skipped, not waited for. Lane A (the servers, the data targets and what the servers stand
-on): 5, 6, 7, 22, 23, 18, 19, 28, 24, 26, 27, 39, 40, 41, 42, 43. Lane B (reader and library logic, journal,
-lists, the rest of `AppCore`, the UI): 4, 10, 47, 48, 12, 13, 49, 14, 50, 51, 52, 53, 15, 16, 17, 54, 55, 56, 20, 58,
+on): 5, 6, 7, 22, 23, 18, 19, 28, 15, 16, 24, 26, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, by the user, so lane A is not idle while its own lines wait on lane B). Lane B (reader and library logic, journal,
+lists, the rest of `AppCore`, the UI): 4, 10, 47, 48, 12, 13, 49, 14, 50, 51, 52, 53, 17, 54, 55, 56, 20, 58,
 21, 59, 25, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 57, 60, 45, 46. The session that splits line 10 gives its new lines numbers from 47 and says where they go in
 lane B's order (a screen after the logic line of its feature). New lines get a lane when they are added; a line
 that needs work from the other lane names it under "Needs". The session that finishes a line marks it with the
@@ -866,8 +887,8 @@ Sizes are Kotlin main lines.
 | 12 | B | `FeatureReaderPreferences` (all of it), `FeatureNavigation` logic, and the new `CoreCommon` (`TaskScope`, `AppStartupTasks`; no dispatchers) | `feature:reader-preferences` 694, `feature:navigation` about 350, `core:common` 22 | | Done 2026-12-08: 35 Kotlin tests ported (no fixtures: Android modules), 28 added; DataStore maps to UserDefaults through `CoreCommon`; one scope-cancellation finding fixed |
 | 13 | B | `FeatureReaderCore` logic | `feature:reader-core`, about 1,800 | 12 | Done 2026-12-08: 45 Kotlin tests ported (no fixtures: Android module), 35 added; curl math and turn taken from line 49; one formatting finding fixed |
 | 14 | B | `FeatureReaderComics` logic | `feature:reader-comics`, about 3,400 | 13 | Open |
-| 15 | B | `FeatureLibrary` logic, part 1: the session lists the module's non-UI files (about 4,950 lines), takes the half the other half builds on (models, filters, sort, search, tags), and writes the exact rest into line 16 | `feature:library` | 4, 12 | Open |
-| 16 | B | `FeatureLibrary` logic, part 2: the rest of the module's logic, plus from `app`: `BookDescriptionRepository.kt` with `RemoteBookDescriptionSource` (source-neutral constructor only), `LibraryRefreshTopBarState` (`LibraryTopBar.kt:178`), and the rules inside `LibraryBookPageHost.kt` and `LibrarySearchPanelHost.kt` as functions over library types | `feature:library`; `app` about 280 | 15 | Open |
+| 15 | A | `FeatureLibrary` logic, part 1: the session lists the module's non-UI files (about 4,950 lines), takes the half the other half builds on (models, filters, sort, search, tags), and writes the exact rest into line 16 | `feature:library` | 4, 12 | Open |
+| 16 | A | `FeatureLibrary` logic, part 2: the rest of the module's logic, plus from `app`: `BookDescriptionRepository.kt` with `RemoteBookDescriptionSource` (source-neutral constructor only), `LibraryRefreshTopBarState` (`LibraryTopBar.kt:178`), and the rules inside `LibraryBookPageHost.kt` and `LibrarySearchPanelHost.kt` as functions over library types | `feature:library`; `app` about 280 | 15 | Open |
 | 17 | B | `FeatureLibraryCovers` (all of it) and `FeatureLibraryShelves` logic | `feature:library-covers` 814, `feature:library-shelves` about 500 | 12, 16 | Open |
 | 18 | A | `FeatureTranslation` logic: Apple's Translation framework and DeepL, the DeepL key in the Keychain | `feature:translation`, about 1,160 | 2, 12 (added by the slice: `TaskScope`, `PreferencesDataStore`) | Done 2026-12-08: 31 Kotlin tests ported (no fixtures: Android module), 38 added; Apple engine behind the Kotlin protocol; 3 review findings and a transport simplification fixed |
 | 19 | A | `FeatureSettings` logic (no `feature:updates`) | `feature:settings`, about 760 | 12, 18 | Done 2026-12-08: 49 Kotlin tests ported (no fixtures: Android module), 3 disabled by name, 22 added; System replaces System Dynamic; review found nothing |
@@ -879,7 +900,7 @@ Sizes are Kotlin main lines.
 | 25 | B | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14 | Open |
 | 26 | A | `FeatureReaderComics`, the remote page-source base | `app`: `RemoteComicPageSource.kt` (956) | 14, 22 | Open |
 | 27 | A | `DataLocal` (new target): import, the local document store, the local cover cache, imported-item deletion. `LibraryItemActions.kt` (it uses downloads and the library state assembler) is left for line 33 | `app` §15 (1,201) less `LibraryItemActions.kt` (68) | 4, 12, 25 | Open |
-| 28 | A | `AppCore`, source contracts: sync requests, preparations and results, the connect and refresh helpers, the shared session-to-connection helper and error text, the progress-push warning text, the sync-time store | `app`: `SourceSyncResults.kt`, `RemoteCoordinatorSupport.kt`, `AppViewModelSupport.kt:14-39,90-100`, `progressPushWarningMessage` (`AppProgressSyncNoticeController.kt:75`), `SourceSyncTimes.kt`; about 500 | 19, 22 | Open |
+| 28 | A | `AppCore`, source contracts: sync requests, preparations and results, the connect and refresh helpers, the shared session-to-connection helper and error text, the progress-push warning text, the sync-time store | `app`: `SourceSyncResults.kt`, `RemoteCoordinatorSupport.kt`, `AppViewModelSupport.kt:14-39,90-100`, `progressPushWarningMessage` (`AppProgressSyncNoticeController.kt:75`), `SourceSyncTimes.kt`; about 500 | 19, 22 | Done 2026-12-09: 16 Kotlin tests ported (no fixtures: Android module, no SDK), 28 added; new target `AppCore`; review found nothing |
 | 29 | B | `AppCore`, reader persistence, progress-push planning and the journal reader hooks (the two unused constructor parameters of `RemoteAwareJournalReadingSessionRecorder` are dropped) | `app` §13 (707) and §30 (164) | 4, 7, 14, 20, 22 | Open |
 | 30 | B | `AppCore`, app state: `AppUiState` and its helpers, the notice and pending-summary types split from their controllers, the toasts (the kit's toast value types go into `YabaiUI`) | `app`: `AppUiState.kt`, `AppToasts.kt`, the types at `AppProgressSyncNoticeController.kt:7` and `AppPendingRemoteSync.kt:64`; about 450 | 9, 13, 16, 17, 19, 20, 28 | Open |
 | 31 | B | `AppCore`, covers: the cover contracts and shared server-cover cache, the backfill from downloaded files (per-server cover information behind a protocol, not three credential stores), preload coordination | `app` §18 (512) and §26 (1,006) | 17, 22, 24, 25, 30 | Open |
@@ -1570,3 +1591,16 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Lane B's slice 49 landed on `ios-port` during the slice; merged in (the plan's two new entries conflicted, both
   kept; `Package.swift` merged by itself), full suite rerun.
 - Claude cost: about 40 tool calls, no subagents.
+
+**2026-12-09, slice 28: `AppCore` source contracts (Opus orchestrator, lane A, no user turns)**
+
+- The first `AppCore` slice. The brief made every ported declaration `public` (Kotlin `internal` in `app` is used by
+  the server code, which is now three other modules) and replaced the Compose listener of `SourceSyncTimes.kt` with a
+  flow on the store.
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 9 minutes, 102k tokens; the review 5 minutes, 97k tokens.
+  About 14 minutes and 199k tokens. No fix round (no findings).
+- GRDB: the pinned checkout copied from the slice 18 worktree's `.build`, `--disable-automatic-resolution`; nothing
+  fetched. The iOS build ran in a separate scratch path beside the review.
+- After this line lane A has nothing eligible: 24 needs 16, 26 needs 14, 27 needs 25 (all lane B), and 39 needs
+  lines from lane B too.
+- Claude cost: about 30 tool calls, no subagents.

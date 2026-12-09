@@ -265,6 +265,7 @@ the file location (`unified-reader.db` on Android) and the full Paging 3 behavio
   - Due once 15 minutes have passed since the last success or the last attempt.
   - Skipped when the source is not connected, is connecting, or is Offline.
   - Last-sync times are kept in SharedPreferences `source_sync_times` (`SourceSyncTimes.kt`).
+    iOS (2026-12-08, slice 28): `SourceSyncTimeStore` in `AppCore`, a UserDefaults suite `source_sync_times` with the same keys; it also publishes the times as a flow for the settings page. The auto-refresh coordinator is line 33.
 - **New network** (`AppNetworkChangeCoordinator.kt`): clears every `activeBaseUrl` so the primary address is tried first again, then retries pending sync for Offline sources.
 - **Server lists:** refreshed at most every 5 minutes (`ShelfRefreshCooldownMillis`, feature:lists). A failure keeps the cached copy (`app/AppListsModule.kt`).
 

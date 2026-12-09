@@ -402,6 +402,7 @@ Path shorthands, all relative to the repo root:
   - Recently opened keeps Want to read and Stalled first;
   - a previously saved "rows" choice for Your lists reads as covers.
 - Settings: a source with no sync time (installs before 0.17.0) says what Sync does rather than "never synced"; a sync that saved the library but couldn't upload shows a warning, not a failure; System Dynamic gets its own group.
+  iOS (2026-12-08, slice 28): the warning text (`progressPushWarningMessage`), the sync time store and the connect and refresh preparation (saved-session reuse, the HTTP warning) are in `AppCore`; the page and the coordinators come later (lines 40 to 42, 46, 60).
 - Kit and design: the hard-coded design-system rules are enforced by tests:
   - no raw Material components in features;
   - no new literal dp paddings or corner radii (baselines may only shrink);

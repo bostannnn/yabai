@@ -11,6 +11,7 @@ let package = Package(
     ],
     products: [
         .library(name: "FeatureReaderComics", targets: ["FeatureReaderComics"]),
+        .library(name: "AppCore", targets: ["AppCore"]),
         .library(name: "FeatureSettings", targets: ["FeatureSettings"]),
         .library(name: "FeatureTranslation", targets: ["FeatureTranslation"]),
         .library(name: "FeatureReaderCore", targets: ["FeatureReaderCore"]),
@@ -33,6 +34,8 @@ let package = Package(
     targets: [
         .target(name: "FeatureReaderComics", dependencies: ["CoreModel", "CoreCommon", "FeatureReaderPreferences", "FeatureReaderCore", "DataRepository"]),
         .testTarget(name: "FeatureReaderComicsTests", dependencies: ["FeatureReaderComics"]),
+        .target(name: "AppCore", dependencies: ["CoreModel", "DataRepository", "FeatureSettings"]),
+        .testTarget(name: "AppCoreTests", dependencies: ["AppCore"]),
         .target(name: "FeatureSettings", dependencies: ["CoreModel", "CoreCommon", "YabaiUI", "FeatureReaderPreferences"]),
         .testTarget(name: "FeatureSettingsTests", dependencies: ["FeatureSettings"]),
         .target(name: "FeatureTranslation", dependencies: ["CoreModel", "CoreCommon", "CoreNetwork"]),
