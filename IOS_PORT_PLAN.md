@@ -1070,8 +1070,8 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 **Next, in lane order**
 
-- Lane A: 15, 16, 24, 26, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09). Line 27 waits for line 25 in lane B.
-- Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 20, 58, 21, 59, 25, 29 to 38, 44, 57, 60, 45, 46.
+- Lane A: 25, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10). 15, 16, 24 and 26 are done.
+- Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 20, 58, 21, 59, 29 to 38, 44, 57, 60, 45, 46.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library).
 
 **Waiting on the user** (detail in Open questions)
@@ -1119,9 +1119,9 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 One line is one session. Two lanes run side by side (see "The chain"): a session is given its lane and takes the
 first line of that lane, in the order the lane lists, that is not done and whose "Needs" are done. A line whose
 "Needs" are open is skipped, not waited for. Lane A (the servers, the data targets and what the servers stand
-on): 5, 6, 7, 22, 23, 18, 19, 28, 15, 16, 24, 26, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, by the user, so lane A is not idle while its own lines wait on lane B). Lane B (reader and library logic, journal,
+on): 5, 6, 7, 22, 23, 18, 19, 28, 15, 16, 24, 26, 25, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, and 25 on 2026-12-10, by the user, so lane A is not idle while its own lines wait on lane B). Lane B (reader and library logic, journal,
 lists, the rest of `AppCore`, the UI): 4, 10, 47, 48, 12, 13, 49, 14, 50, 51, 52, 53, 17, 54, 55, 56, 20, 58,
-21, 59, 25, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 57, 60, 45, 46. The session that splits line 10 gives its new lines numbers from 47 and says where they go in
+21, 59, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 57, 60, 45, 46. The session that splits line 10 gives its new lines numbers from 47 and says where they go in
 lane B's order (a screen after the logic line of its feature). New lines get a lane when they are added; a line
 that needs work from the other lane names it under "Needs". The session that finishes a line marks it with the
 date and commit; the session that takes the last open line also adds the next lines from the phases above,
@@ -1169,7 +1169,7 @@ compiles, and adds lines for BookOrbit.
 | 22 | A | `DataRepository`, shared server access: sessions and the Keychain session store, address failover, token renewal, URL validation, the connectivity policy and monitor, and the shared cache-name helpers | `app` §11 (659) and §12 (262); `GrimmoryCacheHelpers.kt:9-65` | 2, 7 | Done 2026-12-08: 15 Kotlin tests ported (no fixtures: Android module, no SDK); Keychain store; one cancellation and two URL findings fixed |
 | 23 | A | `DataRepository`, catalog repositories | `app`: `RemoteCatalogRepositories.kt` (585; its test has 835) | 4, 7 | Done 2026-12-08: 10 Kotlin tests ported (no fixtures: Android module, no SDK); paging as a config plus a source factory; review found nothing |
 | 24 | A | `FeatureDownloads` logic, with the download store and queue bridge and `RemoteItemLocalAvailability` (its Grimmory read cache behind a protocol declared here) | `feature:downloads` about 1,230; `app` §19 (233), `RemoteItemLocalAvailability.kt` (26) | 4, 7, 16, 22 | Done 2026-12-09: 48 Kotlin tests ported (no fixtures: Android module), 32 added; WorkManager as an in-process scheduler on the `TaskScope`; one cancellation finding accepted as a deviation |
-| 25 | B | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Line 26 already ported `ComicPageMemoryCaches.kt`, `ComicPagePrefetchJobs.kt` and `ReaderMemoryTrim.kt` with `ComicPagePrefetchJobsTest` into `FeatureReaderComics` (with `ComicSizedLRU` and `ComicAsyncSemaphore`): reuse them, do not port them again. Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14 | Open |
+| 25 | A | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Line 26 already ported `ComicPageMemoryCaches.kt`, `ComicPagePrefetchJobs.kt` and `ReaderMemoryTrim.kt` with `ComicPagePrefetchJobsTest` into `FeatureReaderComics` (with `ComicSizedLRU` and `ComicAsyncSemaphore`): reuse them, do not port them again. Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14 | Open |
 | 26 | A | `FeatureReaderComics`, the remote page-source base | `app`: `RemoteComicPageSource.kt` (956) | 14, 22 | Done 2026-12-09: with `ComicPageMemoryCaches`, `ComicPagePrefetchJobs`, `ReaderMemoryTrim` from line 25 (243); 3 Kotlin tests ported (1 order assertion adapted), 28 added; a final generic class over a driver protocol; two lifetime findings fixed in one round |
 | 27 | A | `DataLocal` (new target): import, the local document store, the local cover cache, imported-item deletion. `LibraryItemActions.kt` (it uses downloads and the library state assembler) is left for line 33 | `app` §15 (1,201) less `LibraryItemActions.kt` (68) | 4, 12, 25 | Open |
 | 28 | A | `AppCore`, source contracts: sync requests, preparations and results, the connect and refresh helpers, the shared session-to-connection helper and error text, the progress-push warning text, the sync-time store | `app`: `SourceSyncResults.kt`, `RemoteCoordinatorSupport.kt`, `AppViewModelSupport.kt:14-39,90-100`, `progressPushWarningMessage` (`AppProgressSyncNoticeController.kt:75`), `SourceSyncTimes.kt`; about 500 | 19, 22 | Done 2026-12-09: 16 Kotlin tests ported (no fixtures: Android module, no SDK), 28 added; new target `AppCore`; review found nothing |
