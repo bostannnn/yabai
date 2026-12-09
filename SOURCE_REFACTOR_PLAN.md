@@ -4,7 +4,8 @@ Live handoff for making servers pluggable, so that BookOrbit can be added beside
 server can later be removed by deleting its module. A fresh session reads this file first and continues from
 "Status".
 
-Branch: `claude/source-refactor`, cut from `main` at `0f474ad9` (Release 0.47.0). Not pushed, not merged: the user
+Steps 1-3 and the guard: branch `claude/source-refactor`, merged into `main` and released as 0.48.0 (`739ff39d`).
+Step 4: branch `claude/source-refactor-step4`, cut from `main` at `739ff39d`. Not pushed, not merged: the user
 decides the merge.
 
 ## Decisions (by the user, 2026-12-09)
@@ -20,6 +21,16 @@ decides the merge.
   iOS split: `DataRepository` / `AppCore` / `AppKavita`, `AppGrimmory`, `AppStump`.
 - Every step changes no behaviour. Each step ends with the full suite plus `detekt lintDebug` green and its own
   commit.
+
+## Decisions for step 4 (by the user, 2026-12-10)
+
+- Go ahead with step 4 (relayed by the iOS-port session, after the user had tested 0.48.0). No step 5 yet.
+- Server order: one order everywhere, the rail order the user sets (default: `SourceType` declaration order, so
+  Kavita, Stump, Grimmory; a new server goes last until moved). Visible change: the smart-list source picker,
+  Grimmory-first until now, follows the rail order.
+- Data from a server this build does not know (a stored source-type string that is not a `SourceType`): left out,
+  never relabelled and never a crash. Downloads, server shelves and Journal history hide such rows; nothing is
+  deleted, and they come back after updating to a build that knows the server. Same rule as the 0.48.0 catalog guard.
 
 ## Target layout
 
@@ -71,9 +82,22 @@ uses through the moved code.
 - **Guard.** `RemoteCatalogEntityMappers.kt` maps an unknown stored source type to `KAVITA`
   (`enumValueOfOrDefault(defaultValue = SourceType.KAVITA)`). A build that meets a source type it does not know (a
   downgrade after BookOrbit) must not show those rows as Kavita books.
-4. *(later, not this round)* Replace the remaining `when (sourceType)` blocks module by module with capability or
-   map lookups.
-5. *(later, not this round)* `source:bookorbit` with `data:bookorbit`.
+4. **Per-server facts in one place.** Code outside `source:*` stops naming servers, in these commits:
+   - 4a. `SourceProfile`: one entry per `SourceType` in `core:model` (`SourceProfiles.kt`) holding the facts shared
+     code needs: display name, start-screen line, default addresses, the `SourceCapability` set (the enum moves
+     down to `core:model`; `RemoteSource.capabilities` reads the profile), reader formats, manual read status,
+     printed page counts, filter panels, journal sync state. The scattered `when (sourceType)` blocks that pick
+     those facts read the profile. The source icon stays a kit function (`core:ui-components`).
+   - 4b. Series grouping: Kavita's and Stump's twin series code (`selectedKavitaSeriesKey` /
+     `selectedStumpSeriesKey`, `kavitaSeriesGroupKey` / `stumpSeriesGroupKey`, container ids, issue groups) becomes
+     one keyed path driven by a series-grouping entry in the profile.
+   - 4c. Per-server objects that `app` picks by name (page sources, description sources, cover URLs, failover
+     addresses, the Settings actions in `SourceStartRoute.kt`) come from keyed maps or loops.
+   - 4d. Server order: every screen uses the rail order (the one product change of this step).
+   - 4e. Unknown stored source types in downloads, server shelves and Journal are left out (see decisions).
+   Server-specific code that stays named is fine where it is that server's own: `data:{kavita,stump,grimmory}`,
+   `source:*`, and Kavita-only or Grimmory-only features reached through a capability.
+5. *(later, waits for the user)* `source:bookorbit` with `data:bookorbit`.
 
 ## How the work is run
 
@@ -82,6 +106,8 @@ diff, runs Gradle (Codex's sandbox cannot) and commits. No Claude subagents. Bui
 `JAVA_HOME=/opt/homebrew/opt/openjdk@21`, `ANDROID_HOME=/opt/homebrew/share/android-commandlinetools`.
 
 ## Status
+
+**2026-12-10, step 4: started** on `claude/source-refactor-step4` from `739ff39d`. Decisions above. Next: 4a.
 
 **2026-12-09, guard: done. Steps 1-3 and the guard are complete; stopped for the user's review before steps 4
 and 5.** Unknown catalog source strings now map to nothing instead of Kavita (all six mappers); plain lists drop
