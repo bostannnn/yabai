@@ -20,6 +20,34 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-09, slice 26 (lane A, branch `claude/interesting-brahmagupta-48ec03`, Opus): `FeatureReaderComics` remote page source, done**
+
+- In `FeatureReaderComics` (6 new Swift files, no other target touched, `Package.swift` unchanged):
+  `RemoteComicPageSource` with `RemoteComicPageDriver`, `RemoteComicPreviewByteSource` and
+  `RemoteComicPagePreviewStrategy`; and, from line 25's share of the survey because the base needs them,
+  `ComicPageMemoryCaches`, `ComicPagePrefetchJobs` and `ReaderMemoryTrim`, over two new primitives `ComicSizedLRU`
+  (`android.util.LruCache`'s rules) and `ComicAsyncSemaphore` (FIFO). Line 25 now says to reuse them. Mappings in
+  Decisions (2026-12-09, slice 26). The shared helpers name no server.
+- Tests: the 3 Kotlin tests of `ComicPagePrefetchJobsTest` ported, one with its start-order assertion adapted (Decisions);
+  `RemoteComicPageSource`, the caches and the trim have no Kotlin tests (the Kavita, Stump and downloaded sources'
+  tests belong to lines 36, 40, 42), so 28 were added over a fake driver with gates: request sharing, every
+  cancellation path, generations, the three preview strategies, the version flow, prefetch, the trim, the LRU, the
+  semaphore. `FeatureReaderComicsTests` 237. Full `kit-test.sh` outside the sandbox after the fix round: 1,764 registered, all executable pass, 9 skipped (none new), no warnings.
+  `FeatureReaderComics` builds for the iOS 26 simulator with no warnings. **No Kotlin fixtures** (`app` module).
+- Review `ios/reviews/reader-comics-remote.md` (second Codex session): two P2, both reproduced by scratch tests, and
+  one P3. A cancelled preview warm gave its permit back while its download was still unwinding (Kotlin's
+  `coroutineScope` waits for the child), so the one-at-a-time preview limit could be exceeded; the preview-version
+  flow ran on the download scope, so cancelling that scope ended a live observer. One Codex fix round fixed both, each
+  regression seen failing first (`reader-comics-remote-swift.md`, "Fix round 1"). The P3 (the order assertion) is
+  accepted as above.
+- Kept from the Kotlin on purpose: visible loads download inline and are never shared (the Kotlin branch that joins a
+  visible request cannot be reached); retargeting cancels prefetch jobs but not the shared byte requests they
+  started; the drop trim keeps all metadata.
+- Not exercised yet: nothing calls the source before lines 40 and 42 (the drivers) and 36 and 46 (composition, the
+  memory-pressure hookup); speed and memory on real servers are for the phone.
+- Next in lane A: 27 (`DataLocal`) needs 25 (lane B, waiting for the zip and RAR yes); 39 to 43 need R. So lane A has
+  no eligible line until 25 or R lands.
+
 **2026-12-09, slice 52 (lane B, branch `claude/exciting-feistel-618a9f`, Opus): `FeatureReaderEPUB` logic, done**
 
 - The slice first stopped at its gate; the user said yes to Readium Swift 3.11.1 "as proposed" (Decisions). The
@@ -39,7 +67,7 @@ change, and the reviewer applies it.
   for line 53 (fragment restore, external links, navigator font size, spread gutter). 17 added, 4 more in the fix
   round. `FeatureReaderEPUBTests` on the Mac: 126 registered, 122 run, all pass. Full `kit-test.sh` outside the
   sandbox: 1,859 registered, all executable pass, 13 skipped (the 4 above new), no warnings bar ZIPFoundation's
-  manifest (watchOS `.v4` deprecated, not ours).
+  manifest (watchOS `.v4` deprecated, not ours); after merging lane A's slice 26, 1,890 registered, all pass, 13 skipped.
 - iOS: `FeatureReaderEPUB` with the adapter builds for the iOS 26 simulator with `xcodebuild` (no warnings; three
   `clamped` calls had to be qualified `CoreModel.clamped`, as a Readium extension shadows the name on iOS). **The
   five iOS-only tests (the two opener cases, the missing file, the locator JSON round trip through Readium, the
@@ -889,6 +917,7 @@ change, and the reviewer applies it.
 | 2026-12-09 | `FeatureReaderPDF` on the iPhone. PDFKit, never `PDFView`: each inspection and render opens its own `PDFDocument` in a `@concurrent` function and returns only an immutable `CGImage` (sRGB, opaque white, the crop box intersected with the media box with the page's rotation, as PDFium shows a page; integer page sizes truncated before the Kotlin's `Float` scaling). Pixels are points × the display scale (injected): the render bucket is `max(content) × zoom × displayScale` into the Kotlin's 2200 / 3200 / 4096; the 12 dp padding is 12 points. The iPhone swipe reuses slice 50's pager, moved into `FeatureReaderCore` as `ReaderPagerState` (comics keeps a typealias); only a settle from the user's drag navigates, programmatic syncs do not. A swipe on the last page completes the book (as Next) when the pager's own rule would turn a page: velocity above 400 points per second forward, or past half a page. A neighbour shown during a swipe shows its 420 px preview or the fallback. Landscape fits the width (12 of padding at both ends of the scroll), scrolls at 1× through `ReaderZoomViewportState`'s pan, which already pans content larger than the viewport; the axis is chosen at the 8-point slop (horizontal wins a tie) and held until release; every turn lands on the page's top; taps keep the zones at 1×. The preview cache is the screen's, shared by the strip and the swipe. | The Kotlin's single-page model and its tests carry over; a feature cannot depend on its sibling, so the pager moved down instead of being copied. Decided by the slice 51 session (Opus) in the brief; the crop box, rounding and navigation rules after the review. Feel is judged on the phone. |
 | 2026-12-09 | Readium Swift toolkit 3.11.1 (BSD-3-Clause), pinned `exact:` with `Package.resolved` committed; `ReadiumShared`, `ReadiumStreamer` and `ReadiumNavigator` linked only under `condition: .when(platforms: [.iOS])`, since Readium builds only for iOS and `kit-test.sh` runs on the Mac. `Package.resolved` also pins GCDWebServer and SQLite.swift (SwiftPM pins Readium's whole graph); they are not linked. CryptoSwift's notice goes on the About page (line 60). | The user's yes ("as proposed"), after the slice 52 session checked version, licence, dependencies and that the route builds on both platforms. Rejected: all EPUB tests on the simulator only; a hand-written EPUB parser; the 4.0 alpha. |
 | 2026-12-09 | `FeatureReaderEPUB` logic. Readium types never reach the logic: plain models (`EpubLocator` with Readium Kotlin's locator JSON and key order for saved sessions, `EpubLink`, `EpubPublicationModel`) hold what the Kotlin reads, including the answers of Readium services (positions by reading order, `locate(link)`, `locate(progression:)`), which the iOS-only adapter fills and tests fill directly. URL steps are string functions with Readium Kotlin's results for the tested hrefs. Opening uses `EPUBParser` with `PublicationOpener`, because Readium Swift's `DefaultPublicationParser` needs a PDF factory (Kotlin passes none); non-EPUB fallbacks are dropped. The opener hydrates the model before Ready. Footnotes: Foundation `XMLParser` builds the DOM (qualified names kept, external entities off); `Html.fromHtml(COMPACT)` is a small converter with the HTML 4 entity table and quote-aware tags; never `NSAttributedString(html:)`. | Keeps every decision testable on the Mac while Readium stays iOS only. Decided by the slice 52 session (Opus) in the brief; the parser and hydration by the coder from Readium Swift's API, accepted after the review; the entities and quotes after the review. |
+| 2026-12-09 | `FeatureReaderComics` remote page source. Kotlin's abstract `RemoteComicPageSource<Session>` is `public final class RemoteComicPageSource<Driver: RemoteComicPageDriver>`: a non-final class cannot be checked `Sendable`. The driver protocol carries the Kotlin's abstract and open members (`activeSessionFor`, `downloadPageBytes`, `pagePreviewStrategy`, `downloadPagePreviewBytes`, `onReaderContentFailure`, the last three with the Kotlin defaults); Kavita and Stump (lines 40, 42) conform, and Kavita's two overrides (`loadPageMetadata` first from its own map, `clear` then its maps) become a wrapping `ComicPageSource` over the public base methods. `scope.async` requests are unstructured tasks on the injected `TaskScope`, shared through the in-flight maps; a cancelled request wakes every awaiter at once, and each call site applies the Kotlin's live-caller fallback; a preview warm that created its download waits for it to finish before giving back its permit (Kotlin's `coroutineScope`). The version flow is pulled in the collector's own task. `android.util.LruCache` is `ComicSizedLRU` (same eviction rules), `Semaphore` is the FIFO `ComicAsyncSemaphore`; `ioDispatcher` is dropped for `@concurrent`; `Log.d` is an `os` `Logger`. `readerMemoryTrimRequestForAndroid` is not ported: `readerMemoryTrimRequest(for:)` maps `appBackgrounded` to dropping previews and distant pages (UI_HIDDEN) and `memoryWarning` to clear all (RUNNING_CRITICAL); the app target (lines 36, 46) wires it. `ComicPagePrefetchJobsTest`'s window-order test checks visiting order and the set of started jobs, not their start order: a `TaskScope` does not start tasks in launch order the way the Kotlin test's `UnconfinedTestDispatcher` does. Accepted. | Native counterparts that keep the Kotlin's cancellation and cache semantics, testable on the Mac. Decided by the slice 26 session (Opus) in the brief and after the review. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), a zip library and a RAR library (comics), URLSession
@@ -1140,8 +1169,8 @@ compiles, and adds lines for BookOrbit.
 | 22 | A | `DataRepository`, shared server access: sessions and the Keychain session store, address failover, token renewal, URL validation, the connectivity policy and monitor, and the shared cache-name helpers | `app` §11 (659) and §12 (262); `GrimmoryCacheHelpers.kt:9-65` | 2, 7 | Done 2026-12-08: 15 Kotlin tests ported (no fixtures: Android module, no SDK); Keychain store; one cancellation and two URL findings fixed |
 | 23 | A | `DataRepository`, catalog repositories | `app`: `RemoteCatalogRepositories.kt` (585; its test has 835) | 4, 7 | Done 2026-12-08: 10 Kotlin tests ported (no fixtures: Android module, no SDK); paging as a config plus a source factory; review found nothing |
 | 24 | A | `FeatureDownloads` logic, with the download store and queue bridge and `RemoteItemLocalAvailability` (its Grimmory read cache behind a protocol declared here) | `feature:downloads` about 1,230; `app` §19 (233), `RemoteItemLocalAvailability.kt` (26) | 4, 7, 16, 22 | Done 2026-12-09: 48 Kotlin tests ported (no fixtures: Android module), 32 added; WorkManager as an in-process scheduler on the `TaskScope`; one cancellation finding accepted as a deviation |
-| 25 | B | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14 | Open |
-| 26 | A | `FeatureReaderComics`, the remote page-source base | `app`: `RemoteComicPageSource.kt` (956) | 14, 22 | Open |
+| 25 | B | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Line 26 already ported `ComicPageMemoryCaches.kt`, `ComicPagePrefetchJobs.kt` and `ReaderMemoryTrim.kt` with `ComicPagePrefetchJobsTest` into `FeatureReaderComics` (with `ComicSizedLRU` and `ComicAsyncSemaphore`): reuse them, do not port them again. Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14 | Open |
+| 26 | A | `FeatureReaderComics`, the remote page-source base | `app`: `RemoteComicPageSource.kt` (956) | 14, 22 | Done 2026-12-09: with `ComicPageMemoryCaches`, `ComicPagePrefetchJobs`, `ReaderMemoryTrim` from line 25 (243); 3 Kotlin tests ported (1 order assertion adapted), 28 added; a final generic class over a driver protocol; two lifetime findings fixed in one round |
 | 27 | A | `DataLocal` (new target): import, the local document store, the local cover cache, imported-item deletion. `LibraryItemActions.kt` (it uses downloads and the library state assembler) is left for line 33 | `app` §15 (1,201) less `LibraryItemActions.kt` (68) | 4, 12, 25 | Open |
 | 28 | A | `AppCore`, source contracts: sync requests, preparations and results, the connect and refresh helpers, the shared session-to-connection helper and error text, the progress-push warning text, the sync-time store | `app`: `SourceSyncResults.kt`, `RemoteCoordinatorSupport.kt`, `AppViewModelSupport.kt:14-39,90-100`, `progressPushWarningMessage` (`AppProgressSyncNoticeController.kt:75`), `SourceSyncTimes.kt`; about 500 | 19, 22 | Done 2026-12-09: 16 Kotlin tests ported (no fixtures: Android module, no SDK), 28 added; new target `AppCore`; review found nothing |
 | 29 | B | `AppCore`, reader persistence, progress-push planning and the journal reader hooks (the two unused constructor parameters of `RemoteAwareJournalReadingSessionRecorder` are dropped) | `app` §13 (707) and §30 (164) | 4, 7, 14, 20, 22 | Open |
@@ -1988,6 +2017,23 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   runs. Not this slice's code; watch for it as a flaky test.
 - GRDB: the pinned checkout copied from slice 50's worktree `.build`; nothing fetched.
 - Claude cost: about 45 tool calls, no subagents.
+
+**2026-12-09, slice 26: `FeatureReaderComics` remote page source (Opus orchestrator, lane A, no user turns)**
+
+- The plan's line 26 listed only 14 and 22 under Needs, but the base stands on three `app` files the survey gave to
+  line 25 (`ComicPageMemoryCaches`, `ComicPagePrefetchJobs`, `ReaderMemoryTrim`, 243 lines, no archive library).
+  The session took them into this slice rather than wait for line 25, which waits on the user's zip and RAR yes, and
+  wrote the reuse into line 25.
+- The brief decided a final generic class over a driver protocol (rejected: an `open` class, which needs the banned
+  `@unchecked Sendable`), and an iOS memory-pressure mapping in place of Android's trim levels.
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 16 minutes, 129k tokens; the review 5 minutes, 115k tokens; one
+  fix round (fresh session) 7 minutes, 99k tokens. About 28 minutes and 343k tokens.
+- Claude read the base and the helpers against the Kotlin before the review (sharing, cancel outside locks, the
+  generation guards, the cache-key text, the preview store's thrown write, which the Kotlin also lets through), read
+  both fixes, ran the full suite outside the sandbox after the fix round, and built `FeatureReaderComics` for the iOS 26
+  simulator before and after it.
+- GRDB: the pinned checkout copied from slice 24's worktree `.build`; nothing fetched.
+- Claude cost: about 50 tool calls, no subagents.
 
 **2026-12-09, slice 52: `FeatureReaderEPUB` logic (Opus orchestrator, lane B, one user turn)**
 

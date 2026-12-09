@@ -199,6 +199,11 @@ Paths are relative to the repo root. Short prefixes used below:
   curl geometry and composites, decoders, preview store, state, session codec); the boxes stay open until the
   screens (line 50) run on the phone. Decoding is ImageIO, the caches' budget a fixed 512 MiB (`IOS_PORT_PLAN.md`,
   Decisions 2026-12-09). Memory pressure (`app/ReaderMemoryTrim.kt`) and archives are later lines (36, 25).
+- iOS note (slice 26, 2026-12-09): the server page source (`app/RemoteComicPageSource.kt`), the memory caches and
+  load limits (`app/ComicPageMemoryCaches.kt`, same sizes and concurrency), the prefetch jobs and the memory-trim
+  rules (`app/ReaderMemoryTrim.kt`) are in `FeatureReaderComics`. iOS has no trim levels: backgrounding drops
+  previews and pages more than 1 away, a memory warning clears everything (`IOS_PORT_PLAN.md`, Decisions 2026-12-09,
+  slice 26). Boxes stay open until a real server source (lines 40, 42) and the app's hookup (36, 46) run on the phone.
 - iOS note (slice 50, 2026-12-09): the screens are in `FeatureReaderComics` too (pager, spreads, zoom, curl,
   scroll mode, chrome, strip, panels); the 30 Android instrumentation tests run on the Mac. The boxes stay open
   until a real page source (lines 25, 26, 36) and the app target let them run on the phone. On the iPhone the strip
