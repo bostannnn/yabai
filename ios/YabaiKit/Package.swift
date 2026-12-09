@@ -32,8 +32,8 @@ let package = Package(
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.1"),
     ],
     targets: [
-        .target(name: "FeatureReaderComics", dependencies: ["CoreModel", "CoreCommon", "FeatureReaderPreferences", "FeatureReaderCore", "DataRepository"]),
-        .testTarget(name: "FeatureReaderComicsTests", dependencies: ["FeatureReaderComics"]),
+        .target(name: "FeatureReaderComics", dependencies: ["CoreModel", "CoreCommon", "FeatureReaderPreferences", "FeatureReaderCore", "DataRepository", "YabaiUI"]),
+        .testTarget(name: "FeatureReaderComicsTests", dependencies: ["FeatureReaderComics", "YabaiUI"]),
         .target(name: "AppCore", dependencies: ["CoreModel", "DataRepository", "FeatureSettings"]),
         .testTarget(name: "AppCoreTests", dependencies: ["AppCore"]),
         .target(name: "FeatureSettings", dependencies: ["CoreModel", "CoreCommon", "YabaiUI", "FeatureReaderPreferences"]),

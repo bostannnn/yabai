@@ -20,6 +20,34 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-09, slice 50 (lane B, branch `claude/distracted-boyd-f8df62`, Opus): `FeatureReaderComics` screens, done**
+
+- `FeatureReaderComics` gains the comics reader's screens on the iPhone: `ComicsReaderFactory` (a
+  `ReaderScreenFactory`, immersive chrome, CBZ/CBR), `ComicsReaderScreen` over `ComicsReaderScreenState` (session,
+  restore, persistence, opening, previews, completion), the paged surface with a ported pager (`ComicPagerState`),
+  spreads, zoom, the curl over slice 49's `PageCurlSurface`, scroll mode, the chrome, the dock's strip, the Reading
+  settings and Pages panels; the view halves in `…+Views.swift`, the four files with no logic half under their own
+  names. The Compose state and effects are `@MainActor @Observable` owners with injected sleep and frame clock; the
+  views only bind. `YabaiUI` gains `AppReaderPageContent.swift` (`AppTheme.comicReaderPageColors`, the canvas as
+  `UnifiedReaderTheme.kt:633` picks it, and `AppReaderThumbnail`). `FeatureReaderComics` now depends on `YabaiUI`.
+  The mappings are in Decisions (2026-12-09, slice 50).
+- Tests: the 30 Android instrumentation tests of the module (slice 14 had not ported them) run as Mac tests over the
+  owners and the gesture machines: 28 adapted, 2 kept by name as disabled (live Metal pixels during a held curl; a
+  real activity stop), each with a separate added test of its non-native part. 20 added, 7 regression tests from the
+  fix round. `FeatureReaderComicsTests` 206. Full `kit-test.sh` (outside the sandbox, after the fix round): 1,342 registered, all executable pass, nine skipped (two new, the disabled ports above), no warnings; the Metal tests ran.
+  `FeatureReaderComics` builds for the iOS 26 simulator with no warnings.
+- Review `ios/reviews/reader-comics-screens.md` (second Codex session): five P2, one P3, each reproduced by a
+  scratch test: an empty opening recorded a journal session; settling a curl cancelled a second held curl; a
+  metadata-only update cancelled a held curl; the scroll-end rule read the cumulative overscroll, not the event's
+  delta; three instrumentation ports had lost their visible-spread assertion; the dock's strip took the page
+  surface's spreads instead of planning its own (Kotlin pairs pages in a wide strip even in portrait). One Codex fix
+  round fixed all six, each regression seen failing first (`reader-comics-screens-swift.md`, "Fix round 1").
+- Not exercised yet (phone): the pager's and the curl's feel, the left-edge Back swipe against page swipes, pinch
+  against the pager, Dynamic Island clearance and rotation, the scroll-mode restore landing after images load, the
+  scroll-end pull (iOS rubber-banding damps the overscroll, so 24 points in one update may be harder to reach than
+  24 px on Android), the 512 MiB cache budget with real pages. No real page source exists before lines 25, 26, 36.
+- Next in lane B: 51 (`FeatureReaderPDF`), which needs 49, done.
+
 **2026-12-09, slice 14 (lane B, branch `claude/heuristic-heyrovsky-4d2de1`, Opus): `FeatureReaderComics` logic, done**
 
 - New target `FeatureReaderComics` (depends on `CoreModel`, `CoreCommon`, `FeatureReaderPreferences`,
@@ -691,6 +719,7 @@ change, and the reviewer applies it.
 | 2026-12-09 | `FeatureReaderComics` bitmaps and decoding. `ImageBitmap` is `CGImage` (results compare images by identity). Decoding is ImageIO: raw pixel bounds with no EXIF orientation (as `BitmapFactory`), the Kotlin power-of-two sample size, a full decode at sample 1 and an untransformed thumbnail at the sampled long edge above it, both cached immediately (`prepareToDraw`). Previews decode in 8-bit (no RGB_565), the byte accounting stays 4 per pixel, preview bytes are JPEG at 0.82. A sampled size may differ by one pixel. The raster is an 8-bit premultiplied sRGB CoreGraphics context, top-left origin, high interpolation, no dithering. Trace sections are `OSSignposter` intervals. | Native counterparts of each Android call, testable on the Mac. Decided by the slice 14 session (Opus) in the brief. |
 | 2026-12-09 | The comics caches' memory budget: `Runtime.maxMemory()` becomes a fixed 512 MiB (`ComicPageLoaderCacheSizing.defaultMaxMemoryBytes`), so the clamps give 64 MiB of decoded pages, 16 of page bytes, 16 of previews, 8 of preview bytes, as on a 512 MiB Android heap. | iOS has no heap limit to read, and a fixed value keeps the sizes deterministic. Tune it on the phone (line 50 or phase 8) if pages reload or memory warnings come. Decided by the slice 14 session (Opus). |
 | 2026-12-09 | Two `ComicsReaderSessionAdapter` tests check eventually where Kotlin checks immediately (the combined hydration, the launched flush). Accepted as a timing adaptation: Kotlin's immediacy comes from the tests' `Dispatchers.Unconfined`; on the application scope Kotlin delivers both later too. The adapter's first values stay synchronous. | Found by the slice 14 review (P3). Making the adapter's later updates synchronous would go beyond the `Main.immediate` rule (which covers the first pass only). Decided by the slice 14 session (Opus). |
+| 2026-12-09 | `FeatureReaderComics` screens on the iPhone. Compose's `HorizontalPager` is a ported pager (`ComicPagerState`) fed by slice 49's touch source through the zoom machine's yielded one-finger pan, so the left-edge Back swipe, zoom, curl, slide and the terminal swipe share one touch path; Compose's defaults as the brief stated them (one page per fling, settle forward above 400 points per second or past half a page, snap spring stiffness 400 and programmatic 1500, damping 1, only the current page and one neighbour built). Scroll mode is a SwiftUI `ScrollView` with a `LazyVStack`, edge to edge (`continuousReaderPhoneContentWidth`: the Kotlin width without its 32 of margin); the visible position comes from measured item frames, a restore scrolls to the page's id and then to the measured offset, and the end rule gets the change in overscroll since the last geometry update during a user drag. The Compose state and effects are `@MainActor @Observable` owners with an injected sleep and frame clock, so the Android instrumentation tests run on the Mac. One curl composite cache per paged surface, cleared as Kotlin does; the leave traces are static signposts. | A SwiftUI paging `ScrollView` would have its own pan competing with the system's edge swipe and the zoom; the ported machine keeps the Kotlin rules testable. Feel, the edge, the scroll restore and the end pull are judged on the phone. Decided by the slice 50 session (Opus) in the brief; the delta rule after the review. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), a zip library and a RAR library (comics), URLSession
@@ -956,7 +985,7 @@ Sizes are Kotlin main lines.
 | 47 | B | `YabaiUI` kit, part 1: theme in the environment, Manrope, text styles, `AppLayout`, icons (generated from the Android drawables), ground, glass, press, buttons, controls, fields, chips, pill, progress, panels, panel header, sheets, top bar, screen host, segmented row, menu, dialog, `appCount`; and the `AppTabBar` frame. Rail, drawer, window size, insets and the splash hold are not ported | `core:ui-components` about 3,660 of 7,616; `core:ui-theme` about 270 | 9 | Done 2026-12-08: 70 `YabaiUI` tests, icons generated, builds for the iOS simulator; 9 review findings fixed |
 | 48 | B | `YabaiUI` kit, part 2: rows (settings, form, check, list, book), covers (list cover, cover stack, cover colours), tile and letter grids, the A–Z strip, timeline, anchored card, range slider, reorder, empty state, tab pill, search panel, the reader panel (`AppFloatingPanel` as the phone's bottom sheet and landscape right-edge sheet), toast, snackbar | `core:ui-components` about 3,510; `AppCoverColors.kt` 217 | 47 | Done 2026-12-08: 20 Kotlin tests ported, 125 `YabaiUI` tests, builds for the iOS simulator; 7 review findings fixed; the flaky spine test fixed |
 | 49 | B | `FeatureReaderCore` screens: the reader frame on the phone (glass bars, dock and page strip, tap zones, panels, status bar and Dynamic Island, the left-edge leave, landscape), `ReaderPageColors`, the page curl as a Metal shader over the geometry and commit rules already in `FeatureReaderCore` (`PageCurlMath`, `PageCurlTurn`; this line ports the shader, surface, drag gesture and drag session with `PageCurlDragSessionTest`; check that both `kit-test.sh` and `xcodebuild` compile it), the rest slice 13 left (its report lists it: `ReaderChromeDefaults` and its test, `ReaderOpeningState.colors`, a display-link `ReaderFrameClock`); and `FeatureNavigation` screens | `feature:reader-core` UI about 1,700 (the curl folder 570 of it), `feature:navigation` UI 428 | 13, 48 | Done 2026-12-08: all 52 + 13 Kotlin tests of both modules run in Swift, 26 added; the curl in Metal compiled at runtime, checked on the Mac GPU; builds with `xcodebuild` for the simulator; two findings fixed |
-| 50 | B | `FeatureReaderComics` screens on the phone: spreads, the dock strip, settings and Pages sheets, scroll mode, zoom | `feature:reader-comics` UI 3,503 | 14, 49 | Open |
+| 50 | B | `FeatureReaderComics` screens on the phone: spreads, the dock strip, settings and Pages sheets, scroll mode, zoom | `feature:reader-comics` UI 3,503 | 14, 49 | Done 2026-12-09: all 30 instrumentation tests run on the Mac (2 disabled by name), 20 added; a ported pager on the shared touch path; six review findings fixed in one round |
 | 51 | B | `FeatureReaderPDF`, all of it: PDFKit behind the one-page reader with tap zones, plus the two iPhone additions (swipe turns the page; landscape fits the width) | `feature:reader-pdf` 1,112 | 49 | Open |
 | 52 | B | `FeatureReaderEPUB` logic on the Readium Swift toolkit. Check its version and licence and stop for the user's yes before adding it. Line 40 (lane A) creates the target with `epubReadingOrderIndexOf`; whichever line runs second adds to the existing target | `feature:reader-epub` logic about 1,870 | 13 | Open |
 | 53 | B | `FeatureReaderEPUB` screens on the phone: the page frame strips, settings in tabs, Contents, footnote card, the selection menu, spreads in landscape | `feature:reader-epub` UI 3,614 | 49, 52 | Open |
@@ -1156,6 +1185,11 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   layer's line), `AppFloatingPanel`'s optional `windowHeight` and `showsScrim` (the reader keeps its top bar above a
   panel without a scrim), and the cover shadow made public. By the rule the system comes first; a session allowed to
   edit `docs/design/system/` writes them there (the Android app already draws them).
+- **The comics reader is not in the design system** (found 2026-12-09, slice 50). The system has no screen folder
+  for it; the coder's report (`ios/reviews/reader-comics-screens-swift.md`, "What the design system should now say")
+  lists what to write: the iPhone contract (two-line title in portrait, the 70 strip only in portrait, the panels,
+  the safe-area canvas), `AppReaderThumbnail` (the selectable thumbnail with its 2 and 2.5 rings), the comics
+  canvas palette. A session allowed to edit `docs/design/system/` writes them, with slice 49's reader pieces.
 - **Two Android behaviours that look like bugs** (found 2026-12-08, slice 13; ported as they are). (1) The zoom fling
   (`ReaderZoomViewportState.launchFling`, used by comics and PDF): Compose runs the decay's block on the first frame at
   time 0, where the pan consumed is zero, and the block cancels the animation when a frame consumes at most 0.5 px, so
@@ -1656,3 +1690,16 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Lane A's slice 28 and the lane change for lines 15 and 16 landed on `ios-port` during the slice; merged in (one
   conflict in `Package.swift`, both sides kept), full suite rerun.
 - Claude cost: about 60 tool calls, no subagents.
+
+**2026-12-09, slice 50: `FeatureReaderComics` screens (Opus orchestrator, lane B, no user turns)**
+
+- The brief decided the pager (ported, on the shared touch path) and scroll mode (SwiftUI) up front, and asked for
+  the module's 30 instrumentation tests, which slice 14 had left, to run on the Mac over observable owners.
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 31 minutes, 398k tokens; the review 10 minutes, 198k tokens;
+  one fix round (fresh session, `codex exec resume` still fails) 7 minutes, 123k tokens. About 48 minutes and 719k
+  tokens.
+- Claude checked the comics canvas against `UnifiedReaderTheme.kt:633` and three findings (empty opening, end delta,
+  strip plan) against the Kotlin before the fix round; built `FeatureReaderComics` for the iOS 26 simulator before
+  and after the fixes, and ran the full suite outside the sandbox, where the Metal tests run.
+- GRDB: the pinned checkout copied from slice 14's worktree `.build`; nothing fetched.
+- Claude cost: about 45 tool calls, no subagents.
