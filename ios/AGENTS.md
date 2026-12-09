@@ -153,6 +153,9 @@ Every candidate port of `core:model` fell into some of these. Check your work ag
   `onTermination` waits for that lock, a cancel during a publish deadlocks. In `onTermination` use
   `withLockIfAvailable` and drop continuations whose `yield` returns `.terminated`, or yield outside your lock
   (slice 18).
+- **Never write UserDefaults by reading the whole persistent domain and setting it back.** A write made by another
+  call between the read and the write is lost. Write key by key under the lock every writer of that suite takes
+  (`UserDefaultsStartupPreferences` does) (slice 15).
 
 ## Build and test
 

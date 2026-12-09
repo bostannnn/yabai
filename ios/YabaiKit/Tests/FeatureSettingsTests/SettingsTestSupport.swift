@@ -39,6 +39,26 @@ final class SettingsRecordingStartupPreferences: StartupPreferences {
   let commits = CurrentValueFlow(0)
   let applies = CurrentValueFlow(0)
   func getString(_ key: String) -> String? { values.value[key] }
+  private let typedValues = CurrentValueFlow<ModelStringMap<PreferenceValue>>([:])
+  func getInt(_ key: String) -> Int32? { PreferencesSnapshot(typedValues.value).int(key) }
+  func getBoolean(_ key: String) -> Bool? { PreferencesSnapshot(typedValues.value).boolean(key) }
+  @discardableResult func commit(_ edit: StartupPreferencesEdit) -> Bool {
+    for change in edit.changes {
+      switch change {
+      case .putString(let key, let value):
+        values.update { $0[key] = value }; typedValues.update { $0[key] = nil }
+      case .putInt(let key, let value):
+        values.update { $0[key] = nil }; typedValues.update { $0[key] = .int(value) }
+      case .putBoolean(let key, let value):
+        values.update { $0[key] = nil }; typedValues.update { $0[key] = .boolean(value) }
+      case .remove(let key):
+        values.update { $0[key] = nil }; typedValues.update { $0[key] = nil }
+      }
+    }
+    commits.update { $0 += 1 }
+    return true
+  }
+
   @discardableResult
   func putStringCommitted(_ value: String, forKey key: String) -> Bool {
     values.update { $0[key] = value }

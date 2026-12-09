@@ -46,7 +46,42 @@ change, and the reviewer applies it.
   against the pager, Dynamic Island clearance and rotation, the scroll-mode restore landing after images load, the
   scroll-end pull (iOS rubber-banding damps the overscroll, so 24 points in one update may be harder to reach than
   24 px on Android), the 512 MiB cache budget with real pages. No real page source exists before lines 25, 26, 36.
+- Lane A's slice 15 landed on `ios-port` during the slice; merged in (the plan and `Package.swift` conflicted, both
+  sides kept), full suite rerun: 1,471 registered, all executable pass, nine skipped. A clean rebuild shows three
+  warnings in `DataGrimmoryTests` (an unneeded `await` in `GrimmoryJournalSyncSupportTest.swift:518`, unneeded
+  `try`s in `GrimmoryMagicShelfRulesTest.swift:102,129`), older than this slice and outside it; for a lane A session.
 - Next in lane B: 51 (`FeatureReaderPDF`), which needs 49, done.
+
+**2026-12-09, slice 15 (lane A, branch `claude/ios-slice-lane-a-199b16`, Opus): `FeatureLibrary` logic part 1, done**
+
+- New target `FeatureLibrary` (depends on `CoreModel`, `CoreCommon`, `CoreDatabase`, `YabaiUI` for `appCount`, and
+  GRDB for the tag-choice observation; nothing from `FeatureReaderPreferences` yet): 26 Swift files. Whole files:
+  `LibrarySupport` (not `LibraryViewMode.gridCells`), `LibraryBrowseItems`, `LibraryPageSort`,
+  `LibraryBrowseStateCoordinator`, `LibraryBrowsePreferencesStore` and `…Codec`, `LibraryPageRangePreferences`,
+  `LibraryGridConfiguration`, the five filter model files, `LibraryPageRangeModel`, `LibraryGridHeading`, and in
+  `tags/` the choice store, the sorting context (not its composition local) and the tags page model. The logic parts of
+  `LibraryProgress`, `LibraryCoverImageRequests` (the variant enum only), `LibrarySearchResults`,
+  `LibraryNavigationControls`, `LibraryEmptyState`, `LibraryFilterFacetPage` (`libraryFacetPageLetterIndex`) and
+  `LibraryFilterOverviewSections` (`libraryFilterSeriesLine`). How the store, the geometry and the numbers map is in
+  Decisions (2026-12-09, slice 15).
+- `CoreCommon` grew, additively: an `int` preference value (`PreferenceValue.int(Int32)`, stored as an `"int"`
+  entry) and, on `StartupPreferences`, `getInt`, `getBoolean` and a batched `commit(StartupPreferencesEdit)`. Every
+  startup writer takes one lock and a batch merges key by key. The two test fakes that conform were extended.
+  `CoreModel.kotlinInt(Double)` became public (visibility only).
+- Tests: all 106 Kotlin tests of the 21 test files of part 1 faithful (the brief said 101; its per-file numbers add
+  up to 106), 18 added; `FeatureLibraryTests` 124, all run. `CoreCommonTests` 14 (5 added). Full `kit-test.sh`
+  (outside the sandbox): 1,265 registered, all executable pass, 11 skipped (none new), no warnings. `FeatureLibrary`
+  builds for the iOS 26 simulator. **No Kotlin fixtures** (Android module, no SDK).
+- Review `ios/reviews/feature-library-1.md` (second Codex session): one P2, reproduced by its scratch test: a batched
+  startup commit read and replaced the whole UserDefaults domain, so a string write made beside it could be lost.
+  Fixed by Claude directly (all three writers under one lock, per-key merge) with a regression test over both string
+  writers. Claude also ported the two helpers the brief had missed (above), so their two Kotlin tests run. No Codex
+  fix round. Claude spot-checked the codec's key names and Base64 against the Kotlin.
+- The first coder run stopped after 13 minutes when Claude was closed overnight; a second run continued from the
+  files on disk.
+- Lane B's slice 14 landed on `ios-port` during the slice; merged in (the plan and `Package.swift` conflicted, both
+  sides kept), full suite rerun: 1,414 registered, all executable pass, no warnings.
+- Next in lane A: line 16 (`FeatureLibrary` logic part 2), whose exact file list is now in the queue.
 
 **2026-12-09, slice 14 (lane B, branch `claude/heuristic-heyrovsky-4d2de1`, Opus): `FeatureReaderComics` logic, done**
 
@@ -710,6 +745,7 @@ change, and the reviewer applies it.
 | 2026-12-08 | Kotlin classes that run on `Dispatchers.Main.immediate` and collect a `StateFlow` in a launched job (`TranslationSession.show`) run the collector's first pass synchronously under the type's lock, then launch the rest on the `TaskScope`. Later ports of the same pattern do the same. | Found by the slice 18 review: without it, two taps in a row (swap, swap) read the previous pair. |
 | 2026-12-08 | `FeatureSettings` mappings. `ThemeMode` keeps all fourteen Kotlin entries; the first is the case `system` (storage value still `"system"`, label "System", "Follow the phone's appearance: Paper in light, Graphite in dark.", no dynamic colour). The settings store is built like `FeatureNavigation`'s over `CoreCommon` (suites `unified_reader_app_preferences` and `unified_reader_startup_preferences`, key `theme_mode`) with **no legacy SharedPreferences and no migration**. The date labels use a Gregorian calendar in the device's zone, with the zone as a defaulted parameter. `settingsUsesSidePane` (window size classes) is not ported. | The System entry is the 2026-12-07 theme decision as written in `SettingsScreen/README.md`. There is no older iOS install to migrate, as with the database. The phone always pushes a page over the hub. Decided by the slice 19 session (Opus) in the brief; the review found no reason to reopen them. |
 | 2026-12-09 | `AppCore` source contracts. Kotlin `internal` in `app` becomes `public` in `AppCore` (the server targets are separate modules). `userFacingMessage` reads `LocalizedError.errorDescription`, then the `NSError` localized description, then the Swift type name, then "unknown error". `SourceSyncTimeStore` is a UserDefaults suite `source_sync_times` (keys `KAVITA` and so on, `Int64` milliseconds, nil suite keeps nothing) and publishes `syncTimes`, a `CurrentValueFlow` in `SourceType` order updated after its own `markSynced`, in place of the Compose preferences listener. | The same message rule `DataRepository` already uses; the app has one store instance, so its own writes are the only ones to publish. Decided by the slice 28 session (Opus) in the brief; the review found no reason to reopen them. |
+| 2026-12-09 | `FeatureLibrary` mappings (part 1). The browse preferences store is built like `FeatureSettings`' over `CoreCommon` (suites `unified_reader_library_browse_preferences` and `unified_reader_library_browse_startup_preferences`), with every Kotlin key name and the base64url (no padding) value encoding kept, no migration. `CoreCommon` gains an `Int32` preference value and, on `StartupPreferences`, `getInt`, `getBoolean` and one batched `commit` (an ordered list of puts and removes, as one `SharedPreferences.Editor`); every startup writer takes one process-wide lock and a batch merges key by key, never replacing the domain. Room's tag-choice store becomes `DatabaseLibraryTagChoiceStore` over the `CoreDatabase` DAO. Compose `Dp` is a `Float` in points; `Density.libraryGridColumns` takes the display scale and rounds as `roundToPx()`. `NumberFormat.getIntegerInstance()` (device locale) becomes a `NumberFormatter` with a defaulted `locale: Locale = .current`. The Kotlin default grid size 176 stays in the logic; the phone's Small start (2026-12-07) is the screens' to apply. | `StartupPreferences` had only string writes, and the library store writes ints and booleans in one commit. The review showed a whole-domain replace loses a string write made beside a batch. Decided by the slice 15 session (Opus) in the brief and its fix; the user can reopen them. |
 | 2026-12-08 | `FeatureReaderCore` mappings. Kotlin's `CoroutineScope` parameters become `TaskScope`. The zoom state is a `@MainActor @Observable` class whose animations run on frames from an injected `ReaderFrameClock` (`nextFrameNanos()`, the `withFrameNanos` counterpart; the default sleeps 1/60 s, line 49 gives a display link): the zoom is a 220 ms cubic Bezier (0.4, 0, 0.2, 1), the fling Compose's spline decay at density 1 written out in Swift (friction 0.015, Android's fling spline), so points stand in for dp and the fling distance in points equals Android's in dp. `ReaderWorkCoordinator` takes an injectable sleep for its timeout. Java exceptions map to error families: file not found is `CocoaError` no-such-file or `ENOENT`, security is a no-permission `CocoaError` or `EACCES`/`EPERM`, other `IOException` is any `URLError`, other `POSIXError` or file `CocoaError`. Compose geometry becomes Float value types in the target. | iOS has no Compose animation clock or decay; a frame source the screen supplies keeps the logic testable on the Mac. Compose's decay source was not on this Mac, so the brief wrote the formula out; the fling's feel is judged on the phone. Decided by the slice 13 session (Opus) in the brief. |
 | 2026-12-08 | Line 13 took the pure curl geometry (`PageCurlMath`, `PageCurlTurn`, `PageTurnStyle`, 17 Kotlin tests) from line 49. The drag session stays in line 49 because it drives the surface's state. | By the plan's own rule a file with no `@Composable` is logic; it makes line 49 smaller. Decided by the slice 13 session (Opus). |
 | 2026-12-08 | The page curl's shader is Metal Shading Language kept as a Swift string and compiled at runtime (`makeLibrary(source:)`, once, cached), drawn by an `MTKView` in a representable. Its uniforms are in the surface's canvas units (points, as the turn's geometry); the renderer maps drawable pixels to canvas units and canvas units to the frames' pixels, so the frames (`CGImage`s) may be rendered at any scale. No Metal device or a failed compile draws `outside`, as Android below API 33. | One source builds under `swift build` and Xcode with no resource rule, and a Mac test compiles it and checks rendered pixels. Decided by the slice 49 session (Opus) in the brief; the units rule after Claude found the shader mixing points and pixels. |
@@ -950,8 +986,8 @@ Sizes are Kotlin main lines.
 | 12 | B | `FeatureReaderPreferences` (all of it), `FeatureNavigation` logic, and the new `CoreCommon` (`TaskScope`, `AppStartupTasks`; no dispatchers) | `feature:reader-preferences` 694, `feature:navigation` about 350, `core:common` 22 | | Done 2026-12-08: 35 Kotlin tests ported (no fixtures: Android modules), 28 added; DataStore maps to UserDefaults through `CoreCommon`; one scope-cancellation finding fixed |
 | 13 | B | `FeatureReaderCore` logic | `feature:reader-core`, about 1,800 | 12 | Done 2026-12-08: 45 Kotlin tests ported (no fixtures: Android module), 35 added; curl math and turn taken from line 49; one formatting finding fixed |
 | 14 | B | `FeatureReaderComics` logic | `feature:reader-comics`, about 3,400 | 13 | Done 2026-12-09: 130 Kotlin tests ported (no fixtures: Android module), 19 added; bitmaps as `CGImage` over ImageIO and CoreGraphics; one cache-bookkeeping and two test findings fixed |
-| 15 | A | `FeatureLibrary` logic, part 1: the session lists the module's non-UI files (about 4,950 lines), takes the half the other half builds on (models, filters, sort, search, tags), and writes the exact rest into line 16 | `feature:library` | 4, 12 | Open |
-| 16 | A | `FeatureLibrary` logic, part 2: the rest of the module's logic, plus from `app`: `BookDescriptionRepository.kt` with `RemoteBookDescriptionSource` (source-neutral constructor only), `LibraryRefreshTopBarState` (`LibraryTopBar.kt:178`), and the rules inside `LibraryBookPageHost.kt` and `LibrarySearchPanelHost.kt` as functions over library types | `feature:library`; `app` about 280 | 15 | Open |
+| 15 | A | `FeatureLibrary` logic, part 1: the session lists the module's non-UI files (about 4,950 lines), takes the half the other half builds on (models, filters, sort, search, tags), and writes the exact rest into line 16 | `feature:library` | 4, 12 | Done 2026-12-09: about 3,100 Kotlin lines; 106 Kotlin tests ported (no fixtures: Android module), 18 added; `CoreCommon` gained int and batched startup writes; one review finding fixed |
+| 16 | A | `FeatureLibrary` logic, part 2, in the existing target (part 1's 26 files are done; reuse them). Whole files of `feature/library/.../feature/library/`: `LibraryDerivedStateComputer`, `LibraryDerivedState`, `LibraryPageCounts`, `LibrarySourceIndex`, `LibraryOrderedItemScope`, `LibrarySeriesContinuationResolver`, `LibrarySeriesNext`, `LibraryRatingBadgeState`, `RemoteDownloadActionAvailability`, `LibraryItemActionContext`, `LibraryItemCards`, `LibraryDownloadSelection`, `LibraryCoverPreloadTargets`, `LibraryBookPageModel`, `LibraryReadingCardModel`, `LibraryScrollRestore`, `LibraryScrollPosition`, `LibraryPerfLog` (as an `os` `Logger` timing, or left out with the call sites kept as plain calls: the brief decides). The logic parts of Compose files: `LibraryWindowBadges` (`LibraryWindowBadges`, `withWindowBadges`, `overlaidBy`, `unionWith`, `computeLibraryWindowBadges`, and the rule inside `rememberLibraryWindowBadges` as a function so `LibraryWindowBadgesResolveTest` runs), `LibraryHeader` (`LibraryHeader`, `librarySeriesSummary`; not `isLibraryCompactWindow`), `LibraryBookDescription` (`LibraryBookDescriptionLoader`, `LibraryBookDescriptionState`), the rest of `LibraryCoverImageRequests` (`libraryCoverImageRequestSize`, `LibraryCoverImageDecodePolicy`, `libraryCoverImageDecodePolicy`), `LibraryCoverPalette` (`LibraryCoverPalettes`, `coverSwatches`), `LibraryCoverPlaceholder` (style, palette, spec, `libraryCoverPlaceholderSpec`, `splitsWordAt`), `LibraryBookPageAbout` (`libraryBookPageTagRows`), `LibraryVisibleCoverPrefetcher` (the two target functions, the target, request and direction types, the four delays), `LibraryCover` (`isComic`), `LibraryTopBarControls` (`LibraryRefreshAction`). Tests: the other 18 test files of the module (118 tests). Plus from `app`: `BookDescriptionRepository.kt` with `RemoteBookDescriptionSource` (source-neutral constructor only), `LibraryRefreshTopBarState` (`LibraryTopBar.kt:178`), and the rules inside `LibraryBookPageHost.kt` and `LibrarySearchPanelHost.kt` as functions over library types. Not ported anywhere: `LibraryScreenContentTypes` (Compose lazy-list keys; line 54 decides) | `feature:library` about 2,500; `app` about 280 | 15 | Open |
 | 17 | B | `FeatureLibraryCovers` (all of it) and `FeatureLibraryShelves` logic | `feature:library-covers` 814, `feature:library-shelves` about 500 | 12, 16 | Open |
 | 18 | A | `FeatureTranslation` logic: Apple's Translation framework and DeepL, the DeepL key in the Keychain | `feature:translation`, about 1,160 | 2, 12 (added by the slice: `TaskScope`, `PreferencesDataStore`) | Done 2026-12-08: 31 Kotlin tests ported (no fixtures: Android module), 38 added; Apple engine behind the Kotlin protocol; 3 review findings and a transport simplification fixed |
 | 19 | A | `FeatureSettings` logic (no `feature:updates`) | `feature:settings`, about 760 | 12, 18 | Done 2026-12-08: 49 Kotlin tests ported (no fixtures: Android module), 3 disabled by name, 22 added; System replaces System Dynamic; review found nothing |
@@ -1672,6 +1708,27 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - After this line lane A has nothing eligible: 24 needs 16, 26 needs 14, 27 needs 25 (all lane B), and 39 needs
   lines from lane B too.
 - Claude cost: about 30 tool calls, no subagents.
+
+**2026-12-09, slice 15: `FeatureLibrary` logic part 1 (Opus orchestrator, lane A, no user turns)**
+
+- Lines 15 and 16 came to lane A from lane B (the user's move, earlier the same day). The session listed the module's
+  files: 38 with no `@Composable` (about 4,950 lines) and 44 with one, some holding pure helpers their tests need. Part 1
+  took the files nothing else in the module builds on except each other (support, browse items, the coordinator, the
+  preferences store and codec, grid configuration, the filter models, page ranges, tags) and the pure helpers of five
+  Compose files; a name-level dependency scan showed part 1 needs nothing from part 2 but the cover-variant enum, which
+  it took. Part 2 got the exact rest (line 16).
+- The brief missed two helpers in Compose files whose tests sit in a part 1 test file; the coder disabled the two tests
+  and asked. Claude ported the helpers (8 lines each) instead of a Codex round trip.
+- The first coder run was cut off when Claude was closed overnight (13 minutes in, no report, never built). The
+  dispatcher asked to resume; a fresh Codex session continued from the files on disk with a short preface and the same
+  brief, rather than starting over.
+- Codex (`gpt-6-astra`, high, from `ios/`): the first coder run 13 minutes (tokens not recorded, cut off); the second
+  21 minutes, 489k tokens; the review 7 minutes, 408k tokens. About 41 minutes and more than 900k tokens, the most of
+  any lane A slice: two coder runs, and a large module.
+- The review's one P2 (a startup batch losing a concurrent string write) was fixed by Claude with a regression test.
+- GRDB: the pinned checkout copied from the slice 28 worktree's `.build`, `--disable-automatic-resolution`; nothing
+  fetched. The iOS build ran in a separate scratch path beside the review.
+- Claude cost: about 55 tool calls over two sittings, no subagents.
 
 **2026-12-09, slice 14: `FeatureReaderComics` logic (Opus orchestrator, lane B, no user turns)**
 

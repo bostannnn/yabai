@@ -9,10 +9,12 @@ public struct PreferencesIOError: Error, Sendable {
 public enum PreferenceValue: Hashable, Sendable {
   case string(String)
   case boolean(Bool)
+  case int(Int32)
   public static func == (lhs: Self, rhs: Self) -> Bool {
     switch (lhs, rhs) {
     case (.string(let a), .string(let b)): textEquals(a, b)
     case (.boolean(let a), .boolean(let b)): a == b
+    case (.int(let a), .int(let b)): a == b
     default: false
     }
   }
@@ -21,6 +23,9 @@ public enum PreferenceValue: Hashable, Sendable {
     case .string(let value):
       hasher.combine(0)
       hasher.combine(textKey(value))
+    case .int(let value):
+      hasher.combine(2)
+      hasher.combine(value)
     case .boolean(let value):
       hasher.combine(1)
       hasher.combine(value)
@@ -33,6 +38,10 @@ public struct PreferencesSnapshot: Hashable, Sendable {
   public init(_ values: ModelStringMap<PreferenceValue> = [:]) { self.values = values }
   public func string(_ key: String) -> String? {
     if case .string(let value) = values[key] { return value }
+    return nil
+  }
+  public func int(_ key: String) -> Int32? {
+    if case .int(let value) = values[key] { return value }
     return nil
   }
   public func boolean(_ key: String) -> Bool? {
@@ -73,6 +82,8 @@ public final class UserDefaultsPreferencesDataStore: PreferencesDataStore {
         guard let key = entry["key"] as? String else { continue }
         if let string = entry["string"] as? String {
           values[key] = .string(string)
+        } else if let integer = entry["int"] as? Int32 {
+          values[key] = .int(integer)
         } else if let bool = entry["boolean"] as? Bool {
           values[key] = .boolean(bool)
         }
@@ -127,6 +138,7 @@ public final class UserDefaultsPreferencesDataStore: PreferencesDataStore {
       for (key, value) in preferences.values {
         switch value {
         case .string(let string): entries.append(["key": key, "string": string])
+        case .int(let integer): entries.append(["key": key, "int": integer])
         case .boolean(let bool): entries.append(["key": key, "boolean": bool])
         }
       }

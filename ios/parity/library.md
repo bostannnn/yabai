@@ -78,6 +78,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Back to top button:** appears after 2 rows, or more than 240 px of offset. It animates up when within 80 items, otherwise jumps. — `FL/LibraryNavigationControls.kt`
 - [ ] **Animations:** sort and filter changes animate covers to their new places, as long as the grid's identity (source/series) stays the same. The empty state fades in where the covers were. — `FL/LibraryScreen.kt` (`gridIdentityKey`)
 - [ ] **Date added:** when the newest item changes, the grid scrolls to the top. — `FL/LibraryScreen.kt`
+- 2026-12-09 (slice 15): the grid's logic is ported into `FeatureLibrary`: the catalog heading and its counts, the cover-size presets, the grid presentation and the adaptive columns (Compose's `GridCells.Adaptive` reproduced in pixels at the display scale), the back-to-top rule and the issue title helpers. Not ticked: the grid itself and its paging window are line 54, and nothing ran on the phone.
 
 ## Sort
 - [ ] **Modes:** Date added, Last read (default, not stored when default), Author, Title, Series, Number of issues, Pages. Stored per source. — `CM/LibraryFilters.kt`, `FL/LibrarySupport.kt`, `FL/LibraryBrowsePreferencesStore.kt`
@@ -94,6 +95,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Inside a series:** no sort control. Issues are always in natural volume+issue-number order (numbers compare as numbers), falling back to title. In a search there, relevance comes first with issue order as the tie-break. — `FL/LibraryBrowseItems.kt`, `APP/UnifiedReaderScaffold.kt` (`showSortControl`)
 - [ ] **A–Z jump rail** for Title, Author and Series only, hidden while searching. Only letters present show; "#" (non-letters) comes first. Tap or drag; the current letter is highlighted. — `FL/LibraryNavigationControls.kt`, `FL/LibraryScreen.kt`
 - [ ] **Options menu sections:** "Sort by", then View: cover-size slider (the grid follows live and the menu stays open), Fade read items, Cover shape. — `FL/LibrarySortControls.kt`, `FL/LibraryBrowseControls.kt`
+- 2026-12-09 (slice 15): sort labels, the per-source sort with its default left unstored, the page-count captions, the canonical issue order and the A–Z section model are ported into `FeatureLibrary`. Not ticked: the menus and the rail are lines 54 and 55.
 
 ## Filters
 - [ ] **Panels per source (default order):**
@@ -127,6 +129,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
   - List modes give Filters a custom title and buttons ("New smart list", "Save changes" / "Discard"), plus "12 match now · 8 before".
   - The library's own filters are restored after a list mode ends.
   - — `FL/LibraryFilterSheet.kt`, `APP/AppListLibraryModes.kt`, `APP/AppLibraryBrowseController.kt`
+- 2026-12-09 (slice 15): the filter logic is ported into `FeatureLibrary`: per-source panels with a new panel put back at its default place, the sheet, overview and section models (chips, facet pages, Find, timeline, length buckets, places), the page-range slider and its parsing, the applied-filter chips and counts, the tag settings model and the tag-choice store over the database. All Kotlin tests of these files run in Swift. Not ticked: every sheet and page is line 55.
 
 ## Search
 - [ ] **The bar's field:** "Search <source>" or "Search <series>", centred. A tap opens a search panel growing out of the field. — `APP/LibraryTopBar.kt`, `APP/LibrarySearchPanelHost.kt`, `FL/LibrarySearchPanel.kt`
@@ -144,6 +147,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
   - Computed off the main thread.
   - Not offered inside a series. — `CM/LibrarySearchMatches.kt`, `FL/LibraryScreen.kt`, `APP/LibraryRoute.kt`
 - [ ] **Search state:** the query is kept per source in memory and not persisted (inferred: only filters and sort reach the store). Back clears a query before leaving the screen. — `FL/LibraryBrowseStateCoordinator.kt`, `APP/LibraryTopBar.kt`
+- 2026-12-09 (slice 15): the result read-state label and the per-source query in the browse state are ported into `FeatureLibrary`; the search screen is line 55.
 
 ## Book page (detail sheet)
 - [ ] **Container:** a side sheet, or bottom sheet on phones. It has a back stack: tapping a related cover pushes that book, Back steps back, × closes all. It closes if the item disappears. The top takes colours from the cover. — `FL/LibraryBookPage.kt`, `APP/LibraryBookPageHost.kt`, `APP/LibraryRoute.kt`
@@ -196,6 +200,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
   - Empty: "Nothing here yet". On Local this offers Import a file and Connect a server; on a server, "Books added to X show up here after the next sync".
   - — `FL/LibraryEmptyState.kt`
 - [ ] **Loading:** a pulsing 2-row skeleton while the source isn't loaded or local availability is pending. Unloaded paged rows get stand-in cells of the right size. — `FL/LibraryLoadingPlaceholders.kt`, `FL/LibraryGridPlaceholderCard.kt`
+- 2026-12-09 (slice 15): the empty-state reason and its precedence are ported into `FeatureLibrary`; the drawn states are line 54.
 
 ## State retention and navigation back
 - [ ] **Browse context key:** source + series/scope + query + sort + filters. Each key has its own saved scroll position, in memory, last 64 kept (LRU). — `FL/LibraryDerivedStateComputer.kt` (`buildLibraryBrowseContextKey`), `APP/AppReaderCoordinator.kt`
@@ -224,6 +229,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **No pop-in while scrolling:** a resolved high-quality cover replaces the fallback only once scrolling stops (the latest one wins), unless promoted immediately. — `FC/VisibleLibraryCoverRegistry.kt`
 - [ ] **Prefetch:** visible covers are prefetched, trailing items only when scrolling forward, 2 or 4 targets while scrolling, with 48/16 ms delays (96/32 ms while scrolling). A "cover generation" number restarts prefetch after a sync or a cache clear. — `FL/LibraryVisibleCoverPrefetcher.kt`, `FS/LibraryShelvesPreviewCoverPrefetcher.kt`, `FS/LibraryShelfBrowserCoverPrefetcher.kt`
 - [ ] **Cover colours** for the reading card, book page and reader: decoded at 60×90, cached in memory (256 entries) and on disk (`cover_palettes`). The accent is the most saturated cluster with lightness between 0.22 and 0.78; a grey cover has no accent. — `FL/LibraryCoverPalette.kt`
+- 2026-12-09 (slice 15): only the cover-image variant for a grid size is ported (`FeatureLibrary`); the image requests and everything else here are line 16 and later.
 
 ## Navigation frame
 - [ ] **Rail vs drawer:** the rail is used when the window is Expanded and not short in height; otherwise a floating drawer. Content keeps its state across the switch, and an open drawer closes when the rail appears. — `FN/SourceNavigationFrame.kt`, `FN/SourceNavigationRail.kt`, `FN/SourceNavigationDrawer.kt`
@@ -237,6 +243,8 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] Docked-filters open state (`library_filters/docked_open`); selection tip (`library_tips/has_selected_books`); tag routing per source (database). — `FL/LibraryFilterDock.kt`, `FL/LibraryTopBarControls.kt`, `FL/tags/LibraryTagChoiceStore.kt`
 
 ---
+- 2026-12-09 (slice 15): the browse preferences store and its startup snapshot are ported into `FeatureLibrary` over UserDefaults (`CoreCommon`), with the same suite and key names and the same base64url value encoding; the tag choices are in the database through `CoreDatabase`. Not ticked: nothing ran on the phone.
+
 ## (a) Android-specific pieces that need a different mechanism on iOS
 - Room + Paging 3 for the Kavita root grid, including the SQL alphabet-rail offsets and the placeholder slots. Needs a Core Data/GRDB fetch-in-batches equivalent.
 - DataStore plus a SharedPreferences startup snapshot (synchronous first read) → UserDefaults or a file.

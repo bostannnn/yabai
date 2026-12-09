@@ -10,6 +10,7 @@ let package = Package(
         .macOS("26.0"),
     ],
     products: [
+        .library(name: "FeatureLibrary", targets: ["FeatureLibrary"]),
         .library(name: "FeatureReaderComics", targets: ["FeatureReaderComics"]),
         .library(name: "AppCore", targets: ["AppCore"]),
         .library(name: "FeatureSettings", targets: ["FeatureSettings"]),
@@ -32,6 +33,8 @@ let package = Package(
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.1"),
     ],
     targets: [
+        .target(name: "FeatureLibrary", dependencies: ["CoreModel", "CoreCommon", "CoreDatabase", "YabaiUI", .product(name: "GRDB", package: "GRDB.swift")]),
+        .testTarget(name: "FeatureLibraryTests", dependencies: ["FeatureLibrary"]),
         .target(name: "FeatureReaderComics", dependencies: ["CoreModel", "CoreCommon", "FeatureReaderPreferences", "FeatureReaderCore", "DataRepository", "YabaiUI"]),
         .testTarget(name: "FeatureReaderComicsTests", dependencies: ["FeatureReaderComics", "YabaiUI"]),
         .target(name: "AppCore", dependencies: ["CoreModel", "DataRepository", "FeatureSettings"]),
