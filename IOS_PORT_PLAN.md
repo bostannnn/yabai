@@ -45,6 +45,8 @@ change, and the reviewer applies it.
   passes. `ios/AGENTS.md` now says so.
 - Not exercised: real covers through the palette's pixel source (the app target fills it), the description sources of
   Kavita and Grimmory (`AppKavita`, `AppGrimmory`), anything on the phone.
+- Lane B's slice 50 landed on `ios-port` during the slice; merged in (the plan conflicted, both sides kept), full
+  suite rerun: 1,614 registered, all executable pass, no warnings.
 - Next in lane A: line 24 (`FeatureDownloads` logic), whose needs (4, 7, 16, 22) are now all done.
 
 **2026-12-09, slice 50 (lane B, branch `claude/distracted-boyd-f8df62`, Opus): `FeatureReaderComics` screens, done**
