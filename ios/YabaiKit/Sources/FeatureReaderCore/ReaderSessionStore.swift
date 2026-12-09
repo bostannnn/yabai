@@ -93,7 +93,7 @@ func readerFourDecimals(_ value: Float) -> String {
   return (negative ? "-" : "") + whole + "." + fraction
     + String(repeating: "0", count: max(4 - fraction.count, 0))
 }
-private func readerFloatOrNull(_ value: String) -> Float? {
+public func readerFloatOrNull(_ value: String) -> Float? {
   // Java floating parsing trims ASCII <= U+0020 and accepts a floating suffix.
   let text = value.trimmingCharacters(in: CharacterSet(charactersIn: "\u{0}"..."\u{20}"))
   if ["NaN", "+NaN", "-NaN"].contains(text) { return .nan }
