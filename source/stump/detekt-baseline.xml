@@ -1,0 +1,15 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:AppStumpCoordinator.kt$AppStumpCoordinator$internal suspend fun executeSync( preparation: StumpSyncReady, clearCoverState: suspend () -&gt; Unit, onProgress: (StumpSyncProgress) -&gt; Unit = {}, ): SourceSyncExecutionResult</ID>
+    <ID>LongMethod:StumpCatalogSyncService.kt$StumpCatalogSyncService$override suspend fun sync( request: StumpCatalogSyncRequest, onProgress: (StumpSyncProgress) -&gt; Unit, ): StumpCatalogSyncResult</ID>
+    <ID>LongMethod:StumpCoverRepository.kt$StumpCoverRepository$override suspend fun getCoverUri( item: ReadableItem, variant: LibraryCoverImageVariant, ): Uri?</ID>
+    <ID>LongMethod:StumpProgressSyncSupport.kt$internal suspend fun pushDirtyStumpProgress( api: StumpApi, initialAccessToken: String, initialRefreshToken: String?, items: List&lt;ReadableItem&gt;, readerSessionStore: ReaderSessionStore, diagnostics: StumpProgressSyncDiagnostics = NoOpStumpProgressSyncDiagnostics, ): StumpTokenRefreshResult&lt;List&lt;Throwable&gt;&gt;</ID>
+    <ID>LongParameterList:StumpProgressSyncSupport.kt$( api: StumpApi, initialAccessToken: String, initialRefreshToken: String?, items: List&lt;ReadableItem&gt;, readerSessionStore: ReaderSessionStore, diagnostics: StumpProgressSyncDiagnostics = NoOpStumpProgressSyncDiagnostics, )</ID>
+    <ID>ReturnCount:StumpPageSource.kt$StumpPageSource$override suspend fun downloadPageBytes( session: StumpStoredSession, item: ReadableItem, page: ComicPageSpec, ): ByteArray?</ID>
+    <ID>ReturnCount:StumpProgressSyncService.kt$StumpProgressSyncService$override suspend fun pushPendingProgress( items: List&lt;ReadableItem&gt;, ): List&lt;SourceProgressSyncFailure&gt;</ID>
+    <ID>ReturnCount:StumpProgressSyncService.kt$StumpProgressSyncService$override suspend fun syncItem( item: ReadableItem, )</ID>
+    <ID>ReturnCount:StumpProgressSyncSupportTest.kt$TestStumpReaderSessionStore$override suspend fun replaceProgressIfCurrent( expected: ReaderProgressSnapshot, replacement: ReaderProgressSnapshot?, ): Boolean</ID>
+  </CurrentIssues>
+</SmellBaseline>

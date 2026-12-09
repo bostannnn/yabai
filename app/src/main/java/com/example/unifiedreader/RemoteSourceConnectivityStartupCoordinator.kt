@@ -5,7 +5,6 @@ import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.kavita.KavitaUnauthorizedException
 import com.example.unifiedreader.data.kavita.renewSession
-import com.example.unifiedreader.data.stump.StumpUnauthorizedException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.jvm.JvmSuppressWildcards
@@ -16,31 +15,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-
-interface RemoteSourceHealthCheck {
-    val sourceType: SourceType
-
-    fun consumeStartupProbeBudget(): Boolean = false
-
-    suspend fun check(): RemoteSourceHealthCheckResult
-}
-
-sealed interface RemoteSourceHealthCheckResult {
-    data object NotConfigured : RemoteSourceHealthCheckResult
-    data object Online : RemoteSourceHealthCheckResult
-}
-
-sealed interface RemoteSourceConnectivityProbeResult {
-    data object NoHealthCheck : RemoteSourceConnectivityProbeResult
-    data object NotConfigured : RemoteSourceConnectivityProbeResult
-    data object Online : RemoteSourceConnectivityProbeResult
-    data class Offline(
-        val throwable: Throwable,
-    ) : RemoteSourceConnectivityProbeResult
-    data class Failed(
-        val throwable: Throwable,
-    ) : RemoteSourceConnectivityProbeResult
-}
 
 // One for the app: the ViewModel and the download controller share its source errors.
 @Singleton
@@ -132,33 +106,6 @@ class KavitaRemoteSourceHealthCheck @Inject constructor(
                     runSession = activeSession,
                 )
             }
-        }
-        return RemoteSourceHealthCheckResult.Online
-    }
-}
-
-class StumpRemoteSourceHealthCheck @Inject constructor(
-    private val stumpApiFactory: StumpApiFactory,
-    private val stumpCredentialStore: StumpCredentialStore,
-) : RemoteSourceHealthCheck {
-    override val sourceType: SourceType = SourceType.STUMP
-
-    override suspend fun check(): RemoteSourceHealthCheckResult {
-        val session = stumpCredentialStore.sessionFlow.value ?: return RemoteSourceHealthCheckResult.NotConfigured
-        runWithStoredSessionAddressFailover(
-            sessionStore = stumpCredentialStore,
-            session = session,
-            createApi = stumpApiFactory::create,
-        ) { api, activeSession ->
-            val refreshToken = activeSession.refreshToken?.takeIf(String::isNotBlank)
-                ?: throw StumpUnauthorizedException()
-            val refreshedSession = api.refreshSession(refreshToken)
-            stumpCredentialStore.save(
-                activeSession.copy(
-                    accessToken = refreshedSession.accessToken,
-                    refreshToken = refreshedSession.refreshToken,
-                ),
-            )
         }
         return RemoteSourceHealthCheckResult.Online
     }

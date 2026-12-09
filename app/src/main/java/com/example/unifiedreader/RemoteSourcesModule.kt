@@ -17,11 +17,6 @@ abstract class RemoteSourcesModule {
 
     @Binds
     @IntoMap
-    @RemoteSourceKey(SourceType.STUMP)
-    abstract fun stump(source: AppStumpRemoteSource): RemoteSource
-
-    @Binds
-    @IntoMap
     @RemoteSourceKey(SourceType.GRIMMORY)
     abstract fun grimmory(source: AppGrimmoryRemoteSource): RemoteSource
 }

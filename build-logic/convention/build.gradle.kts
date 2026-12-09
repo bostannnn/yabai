@@ -21,6 +21,10 @@ gradlePlugin {
             id = "yabai.android.library"
             implementationClass = "AndroidLibraryConventionPlugin"
         }
+        register("androidHilt") {
+            id = "yabai.android.hilt"
+            implementationClass = "AndroidHiltConventionPlugin"
+        }
         register("androidCompose") {
             id = "yabai.android.compose"
             implementationClass = "AndroidComposeConventionPlugin"

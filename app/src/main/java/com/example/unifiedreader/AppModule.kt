@@ -22,7 +22,6 @@ import com.example.unifiedreader.core.model.progress.ProgressSyncStore
 import com.example.unifiedreader.data.repository.RemoteJournalPusher
 import com.example.unifiedreader.data.repository.RemoteJournalPusherRegistry
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
-import com.example.unifiedreader.data.stump.KtorStumpApi
 import com.example.unifiedreader.data.repository.LibraryRepository
 import com.example.unifiedreader.data.repository.ReadableItemRepository
 import com.example.unifiedreader.data.repository.SampleCatalogRepository
@@ -136,12 +135,6 @@ object AppModule {
     fun provideKavitaCredentialStore(
         @ApplicationContext context: Context,
     ): KavitaCredentialStore = SharedPreferencesKavitaCredentialStore(context)
-
-    @Provides
-    @Singleton
-    fun provideStumpCredentialStore(
-        @ApplicationContext context: Context,
-    ): StumpCredentialStore = SharedPreferencesStumpCredentialStore(context)
 
     @Provides
     @Singleton
@@ -429,16 +422,6 @@ object AppModule {
     }
 
     @Provides
-    fun provideStumpApiFactory(
-        httpClient: HttpClient,
-    ): StumpApiFactory = StumpApiFactory { baseUrl ->
-        KtorStumpApi(
-            httpClient = httpClient,
-            baseUrl = baseUrl,
-        )
-    }
-
-    @Provides
     @Singleton
     fun provideProgressSyncStore(
         readerSessionStore: ReaderSessionStore,
@@ -473,23 +456,10 @@ object AppModule {
     )
 
     @Provides
-    @Singleton
-    fun provideStumpCatalogSyncService(
-        stumpApiFactory: StumpApiFactory,
-        remoteCatalogWriter: RemoteCatalogWriter,
-        readerSessionStore: ReaderSessionStore,
-    ): StumpCatalogSyncer = StumpCatalogSyncService(
-        stumpApiFactory = stumpApiFactory,
-        remoteCatalogWriter = remoteCatalogWriter,
-        readerSessionStore = readerSessionStore,
-    )
-
-    @Provides
     fun provideRemoteSourceHealthChecks(
         kavitaApiFactory: KavitaApiFactory,
         kavitaCredentialStore: KavitaCredentialStore,
-        stumpApiFactory: StumpApiFactory,
-        stumpCredentialStore: StumpCredentialStore,
+        stumpHealthCheck: StumpRemoteSourceHealthCheck,
         grimmoryApiFactory: GrimmoryApiFactory,
         grimmoryCredentialStore: GrimmoryCredentialStore,
     ): List<@JvmSuppressWildcards RemoteSourceHealthCheck> = listOf(
@@ -497,10 +467,7 @@ object AppModule {
             kavitaApiFactory = kavitaApiFactory,
             kavitaCredentialStore = kavitaCredentialStore,
         ),
-        StumpRemoteSourceHealthCheck(
-            stumpApiFactory = stumpApiFactory,
-            stumpCredentialStore = stumpCredentialStore,
-        ),
+        stumpHealthCheck,
         GrimmoryRemoteSourceHealthCheck(
             grimmoryApiFactory = grimmoryApiFactory,
             grimmoryCredentialStore = grimmoryCredentialStore,
@@ -563,18 +530,6 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideStumpCoverRepository(
-        stumpApiFactory: StumpApiFactory,
-        stumpCredentialStore: StumpCredentialStore,
-        coverCacheResolver: RemoteCoverCacheResolver,
-    ): StumpCoverDataSource = StumpCoverRepository(
-        stumpApiFactory = stumpApiFactory,
-        stumpCredentialStore = stumpCredentialStore,
-        coverCacheResolver = coverCacheResolver,
-    )
-
-    @Provides
-    @Singleton
     fun provideGrimmoryProgressSyncService(
         grimmoryApiFactory: GrimmoryApiFactory,
         grimmoryCredentialStore: GrimmoryCredentialStore,
@@ -582,18 +537,6 @@ object AppModule {
     ): GrimmoryProgressSyncService = GrimmoryProgressSyncService(
         grimmoryApiFactory = grimmoryApiFactory,
         grimmoryCredentialStore = grimmoryCredentialStore,
-        readerSessionStore = readerSessionStore,
-    )
-
-    @Provides
-    @Singleton
-    fun provideStumpProgressSyncService(
-        stumpApiFactory: StumpApiFactory,
-        stumpCredentialStore: StumpCredentialStore,
-        readerSessionStore: ReaderSessionStore,
-    ): StumpProgressSyncService = StumpProgressSyncService(
-        stumpApiFactory = stumpApiFactory,
-        stumpCredentialStore = stumpCredentialStore,
         readerSessionStore = readerSessionStore,
     )
 
@@ -742,23 +685,6 @@ object AppModule {
         kavitaCredentialStore = kavitaCredentialStore,
         remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
         previewStore = previewStore,
-        readerWorkCoordinator = readerWorkCoordinator,
-        scope = applicationScope + appDispatchers.io,
-    )
-
-    @Provides
-    @Singleton
-    fun provideStumpPageSource(
-        stumpApiFactory: StumpApiFactory,
-        stumpCredentialStore: StumpCredentialStore,
-        remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy,
-        readerWorkCoordinator: ReaderWorkCoordinator,
-        @ApplicationScope applicationScope: CoroutineScope,
-        appDispatchers: AppDispatchers,
-    ): StumpPageSource = StumpPageSource(
-        stumpApiFactory = stumpApiFactory,
-        stumpCredentialStore = stumpCredentialStore,
-        remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
         readerWorkCoordinator = readerWorkCoordinator,
         scope = applicationScope + appDispatchers.io,
     )

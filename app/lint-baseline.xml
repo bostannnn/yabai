@@ -359,39 +359,6 @@
     </issue>
 
     <issue
-        id="LogNotTimber"
-        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
-        errorLine1="        Log.i(LOG_TAG, &quot;Stump progress push attempt: ${event.summary()}&quot;)"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/unifiedreader/StumpProgressSyncDiagnostics.kt"
-            line="62"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="LogNotTimber"
-        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
-        errorLine1="        Log.i(LOG_TAG, &quot;Stump progress push succeeded: ${event.summary()}&quot;)"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/unifiedreader/StumpProgressSyncDiagnostics.kt"
-            line="68"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="LogNotTimber"
-        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
-        errorLine1="        Log.w("
-        errorLine2="        ^">
-        <location
-            file="src/main/java/com/example/unifiedreader/StumpProgressSyncDiagnostics.kt"
-            line="75"
-            column="9"/>
-    </issue>
-
-    <issue
         id="ChromeOsAbiSupport"
         message="Missing x86_64 ABI support for ChromeOS"
         errorLine1="            ndk { abiFilters += &quot;arm64-v8a&quot; }"

@@ -83,6 +83,9 @@ diff, runs Gradle (Codex's sandbox cannot) and commits. No Claude subagents. Bui
 
 ## Status
 
+**2026-12-09, step 3b (Stump): done.** `source:stump` holds Stump; 1,971 tests, 0 failures (31 now run in
+`source:stump`); `detekt lintDebug` pass; the three Stump lint findings moved with their file. Next: 3c (Grimmory).
+
 **2026-12-09, step 3a (shared pieces down): done.** 26 files moved with `git mv`, 11 split out; 1,971 tests, 0
 failures (moved tests counted once); `detekt lintDebug` pass; baseline totals unchanged (detekt 1,599, lint 154
 findings, only moved with their files). Codex's sandbox cannot write the git index, so it hands over a patch plus an
@@ -281,6 +284,39 @@ Robolectric and androidx test core for `data:repository` and `source:core`.
 
 Still in `app` on purpose: `BookDescriptionRepository` (injects the concrete servers' description sources), the app
 state helpers, notices, the Android memory-trim policy, the reader-session preference conversions.
+
+### Step 3b (Stump)
+
+New module `source:stump` (`com.example.unifiedreader.source.stump`), Android library with the new
+`yabai.android.hilt` convention plugin (`build-logic/convention/.../AndroidHiltConventionPlugin.kt`: applies KSP and
+Hilt; registered in `build-logic/convention/build.gradle.kts` and `gradle/libs.versions.toml`). Depends on
+`source:core`, `data:stump`, `data:repository`, `core:common`, `core:model`, `feature:library-covers`,
+`feature:reader-core`, `feature:reader-comics`, `feature:settings`. Only `app` depends on it.
+
+Moved byte for byte from `app/src/main/java/com/example/unifiedreader/` to
+`source/stump/src/main/java/com/example/unifiedreader/` (package unchanged): `AppStumpCoordinator.kt`,
+`AppStumpRemoteSource.kt`, `SharedPreferencesStumpCredentialStore.kt`, `StumpAuthHelpers.kt`,
+`StumpCatalogSyncService.kt`, `StumpContentRepository.kt`, `StumpCoverRepository.kt`, `StumpPageSource.kt`,
+`StumpProgressSyncDiagnostics.kt`, `StumpProgressSyncService.kt`, `StumpProgressSyncSupport.kt`,
+`StumpSessionContracts.kt`, `StumpSessionConversions.kt`.
+
+Split from `A/RemoteSourceConnectivityStartupCoordinator.kt`: `StumpRemoteSourceHealthCheck` →
+`source/stump/…/StumpRemoteSourceHealthCheck.kt`; `RemoteSourceHealthCheck`, `RemoteSourceHealthCheckResult`,
+`RemoteSourceConnectivityProbeResult` → `source/core/…/RemoteSourceHealthCheck.kt` (unchanged).
+
+Hilt: new `StumpSourceModule` (`SingletonComponent`) holds the six former `AppModule.provideStump…` providers
+(same parameters, returns, scopes), a new `provideStumpRemoteSourceHealthCheck(StumpApiFactory,
+StumpCredentialStore)`, and the `@IntoMap @RemoteSourceKey(SourceType.STUMP)` binding that was in
+`RemoteSourcesModule`. `AppModule.provideRemoteSourceHealthChecks` now takes `stumpHealthCheck:
+StumpRemoteSourceHealthCheck` instead of `stumpApiFactory` and `stumpCredentialStore`. Providers that combine
+servers (health-check, download-source and progress-sync lists, the composite page source,
+`BookDescriptionRepository`) stay in `app`. No declaration changed name, signature or visibility.
+
+Tests moved to `source/stump/src/test/…`: `AppStumpCoordinatorTest`, `StumpAuthHelpersTest`,
+`StumpCatalogSyncServiceTest`, `StumpCoverRepositoryTest`, `StumpCredentialStoreTest`, `StumpPageSourceTest`,
+`StumpProgressSyncSupportTest` (31 cases); new `StumpTestSupport.kt` copies `FakeStumpCatalogSyncer`,
+`FakeStumpCredentialStore` and `sampleItem` (the originals stay for `app` tests). `RemoteSourcesContractTest` now
+reads the server bindings from every module that has them.
 
 ## Open questions
 

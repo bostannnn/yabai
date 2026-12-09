@@ -99,5 +99,6 @@ detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 # This project's own convention plugins (build-logic/convention).
 yabai-android-application = { id = "yabai.android.application" }
 yabai-android-library = { id = "yabai.android.library" }
+yabai-android-hilt = { id = "yabai.android.hilt" }
 yabai-android-compose = { id = "yabai.android.compose" }
 yabai-jvm-library = { id = "yabai.jvm.library" }

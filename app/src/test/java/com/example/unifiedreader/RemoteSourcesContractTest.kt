@@ -12,7 +12,9 @@ class RemoteSourcesContractTest {
     @Test
     fun `Hilt binds exactly one matching implementation for every remote source`() = runTest {
         val sources = RemoteSourceTestFixture(this).sources
-        val bindings = RemoteSourcesModule::class.java.declaredMethods
+        // Every Hilt module that binds a server into the map; a server module moving out of app joins this list.
+        val bindings = listOf(RemoteSourcesModule::class.java, StumpSourceModule::class.java)
+            .flatMap { module -> module.declaredMethods.toList() }
             .filter { it.returnType == RemoteSource::class.java }
         val keys = bindings.map { it.getAnnotation(RemoteSourceKey::class.java).value }
 
