@@ -47,7 +47,40 @@ change, and the reviewer applies it.
   fix round. Claude spot-checked the codec's key names and Base64 against the Kotlin.
 - The first coder run stopped after 13 minutes when Claude was closed overnight; a second run continued from the
   files on disk.
+- Lane B's slice 14 landed on `ios-port` during the slice; merged in (the plan and `Package.swift` conflicted, both
+  sides kept), full suite rerun: 1,414 registered, all executable pass, no warnings.
 - Next in lane A: line 16 (`FeatureLibrary` logic part 2), whose exact file list is now in the queue.
+
+**2026-12-09, slice 14 (lane B, branch `claude/heuristic-heyrovsky-4d2de1`, Opus): `FeatureReaderComics` logic, done**
+
+- New target `FeatureReaderComics` (depends on `CoreModel`, `CoreCommon`, `FeatureReaderPreferences`,
+  `FeatureReaderCore`, and `DataRepository` for `AsyncMutex` only, as the plan allows; not `YabaiUI`): 37 Swift
+  files. Whole files: the 25 Kotlin files with no `@Composable` (spread planning, curl sheet geometry, pager and
+  terminal-swipe gestures, tap actions, the composite cache, decoders, rasterizer, stitched-spread detection, the
+  reader state with its protocols and saver, the session adapter and codec, the preview store, launch, restore,
+  completion, title, page numbers, prefetch window, trace). The logic parts of 12 Compose files (the spread types
+  and builders of `ComicsReaderSpreadLayout`, `ComicPageViewportState`, the spread-plan state and retry rules, the
+  continuous-strip position, the end-navigation rule, the labels of the chrome and the settings sheet, the preview
+  strip's and Pages panel's plain functions, the curl preparation timeout). How bitmaps, decoding, the memory budget
+  and the raster map is in Decisions (2026-12-09, slice 14). `readerFloatOrNull` in `FeatureReaderCore` became
+  public (visibility only).
+- Left for line 50: every composable, and four files with no logic part (`ComicsPagedReaderSurface`,
+  `ComicsReaderFactory`, `ContinuousComicPageItem`, `RememberComicsReaderState`); the coder's report
+  (`ios/reviews/reader-comics-logic-swift.md`, section 2) has the table of every declaration. Line 50 also keeps the
+  curl cache's owner and its clearing lifecycle (the key holds no item identity, as in Kotlin) and must call the
+  three trace names as static signposts.
+- Tests: the module has 130 Kotlin tests (not 135, as the queue's brief said): all ported, 128 faithful, 2 adapted
+  (two adapter tests check eventually; Decisions); 19 added. `FeatureReaderComicsTests` 149. Full `kit-test.sh`
+  after merging lane A's slice 28: 1,285 registered, all pass, no warnings in the new target.
+  `FeatureReaderComics` builds for the iOS 26 simulator. **No Kotlin fixtures** (Android module, no SDK).
+- Review `ios/reviews/reader-comics-logic.md` (second Codex session): one P2, two P3, each reproduced by a scratch
+  test. Fixed by Claude directly (`reader-comics-logic-swift.md`, "Fix round 1"), no Codex fix round: the curl
+  composite cache kept a load counter for every key it ever loaded, through pruning and `clear()` (now removed at
+  zero; regression test seen failing first); five tests had lost Kotlin's `single()` (now `kotlinSingle`).
+- Not exercised yet: real comic pages on the phone (decode speed and memory at the 512 MiB budget), the curl
+  composites on screen, signposts in Instruments. They need line 50 and the app target.
+- Next in lane B: 50 (`FeatureReaderComics` screens), which needs 14 and 49, both done. Lane A's 26 (remote
+  page-source base) now has its need 14 (it also needs 22, done).
 
 **2026-12-09, slice 28 (lane A, branch `claude/silly-murdock-2d3c69`, Opus): `AppCore` source contracts, done**
 
@@ -687,6 +720,9 @@ change, and the reviewer applies it.
 | 2026-12-08 | Reader gestures: Compose's pointer loops (`detectReaderZoomGestures`, the curl drag) become pure state machines over pointer samples, tested on the Mac, fed on iOS by one `UIGestureRecognizer` that forwards every touch. Android's touch slop 8, fling limits 50 and 8000 per second, points for dp. Velocity is a least-squares fit over the last 100 ms, not Compose's tracker. A drag from the left screen edge (20 points) yields to the system's Back swipe, a tap there still turns the page; iOS 26's swipe back from anywhere in the content (`interactiveContentPopGestureRecognizer`) is switched off while a reader shows and restored when it leaves. | Keeps the Kotlin decisions testable and the left-edge leave the user chose (2026-12-07). Feel and the edge width are judged on the phone. Decided by the slice 49 session (Opus). |
 | 2026-12-08 | Leaving a reader on the iPhone: Back gives `Close` then `onBack`; the system's edge swipe (no back handler on iOS) gives `Close` then `Dispose` when the view disappears without a close, and no `onBack`; background and foreground give `Stop` and `Start` from `scenePhase`. The status bar shows only with the bars; the home indicator auto-hides; the navigation and tab bars are hidden in the reader. | On Android the back gesture runs the same close as the button, so the journal records the same leave. Decided by the slice 49 session (Opus) in the brief. |
 | 2026-12-08 | `FeatureNavigation` on the iPhone: `SourceNavigationFrame` is `AppTabBar` (`.source` is the Library tab, which keeps its last source; `.addSource` comes from the source menu); the drawer becomes `SourceNavigationMenu`, the source button and its menu, placed on the library home by line 54; the order group says "The source menu lists your sources in this order." No settings badge. | The tab bar decision (2026-12-07); the badge only carried the updater's version. The sentence is the session's wording of the `SettingsScreen` README; the user can reword it. |
+| 2026-12-09 | `FeatureReaderComics` bitmaps and decoding. `ImageBitmap` is `CGImage` (results compare images by identity). Decoding is ImageIO: raw pixel bounds with no EXIF orientation (as `BitmapFactory`), the Kotlin power-of-two sample size, a full decode at sample 1 and an untransformed thumbnail at the sampled long edge above it, both cached immediately (`prepareToDraw`). Previews decode in 8-bit (no RGB_565), the byte accounting stays 4 per pixel, preview bytes are JPEG at 0.82. A sampled size may differ by one pixel. The raster is an 8-bit premultiplied sRGB CoreGraphics context, top-left origin, high interpolation, no dithering. Trace sections are `OSSignposter` intervals. | Native counterparts of each Android call, testable on the Mac. Decided by the slice 14 session (Opus) in the brief. |
+| 2026-12-09 | The comics caches' memory budget: `Runtime.maxMemory()` becomes a fixed 512 MiB (`ComicPageLoaderCacheSizing.defaultMaxMemoryBytes`), so the clamps give 64 MiB of decoded pages, 16 of page bytes, 16 of previews, 8 of preview bytes, as on a 512 MiB Android heap. | iOS has no heap limit to read, and a fixed value keeps the sizes deterministic. Tune it on the phone (line 50 or phase 8) if pages reload or memory warnings come. Decided by the slice 14 session (Opus). |
+| 2026-12-09 | Two `ComicsReaderSessionAdapter` tests check eventually where Kotlin checks immediately (the combined hydration, the launched flush). Accepted as a timing adaptation: Kotlin's immediacy comes from the tests' `Dispatchers.Unconfined`; on the application scope Kotlin delivers both later too. The adapter's first values stay synchronous. | Found by the slice 14 review (P3). Making the adapter's later updates synchronous would go beyond the `Main.immediate` rule (which covers the first pass only). Decided by the slice 14 session (Opus). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), a zip library and a RAR library (comics), URLSession
@@ -916,7 +952,7 @@ Sizes are Kotlin main lines.
 | 11 | B | `app` split decision, **not a slice session**: the owners of the shared contracts, `core:common`, local files, the feature logic lines and the lanes, decided with the user; the survey's 26 slices rewritten as lines 12 to 46. | `app` | the user | Done 2026-12-08: five decisions (Decisions), the owners and the mapping under "The `app` split" |
 | 12 | B | `FeatureReaderPreferences` (all of it), `FeatureNavigation` logic, and the new `CoreCommon` (`TaskScope`, `AppStartupTasks`; no dispatchers) | `feature:reader-preferences` 694, `feature:navigation` about 350, `core:common` 22 | | Done 2026-12-08: 35 Kotlin tests ported (no fixtures: Android modules), 28 added; DataStore maps to UserDefaults through `CoreCommon`; one scope-cancellation finding fixed |
 | 13 | B | `FeatureReaderCore` logic | `feature:reader-core`, about 1,800 | 12 | Done 2026-12-08: 45 Kotlin tests ported (no fixtures: Android module), 35 added; curl math and turn taken from line 49; one formatting finding fixed |
-| 14 | B | `FeatureReaderComics` logic | `feature:reader-comics`, about 3,400 | 13 | Open |
+| 14 | B | `FeatureReaderComics` logic | `feature:reader-comics`, about 3,400 | 13 | Done 2026-12-09: 130 Kotlin tests ported (no fixtures: Android module), 19 added; bitmaps as `CGImage` over ImageIO and CoreGraphics; one cache-bookkeeping and two test findings fixed |
 | 15 | A | `FeatureLibrary` logic, part 1: the session lists the module's non-UI files (about 4,950 lines), takes the half the other half builds on (models, filters, sort, search, tags), and writes the exact rest into line 16 | `feature:library` | 4, 12 | Done 2026-12-09: about 3,100 Kotlin lines; 106 Kotlin tests ported (no fixtures: Android module), 18 added; `CoreCommon` gained int and batched startup writes; one review finding fixed |
 | 16 | A | `FeatureLibrary` logic, part 2, in the existing target (part 1's 26 files are done; reuse them). Whole files of `feature/library/.../feature/library/`: `LibraryDerivedStateComputer`, `LibraryDerivedState`, `LibraryPageCounts`, `LibrarySourceIndex`, `LibraryOrderedItemScope`, `LibrarySeriesContinuationResolver`, `LibrarySeriesNext`, `LibraryRatingBadgeState`, `RemoteDownloadActionAvailability`, `LibraryItemActionContext`, `LibraryItemCards`, `LibraryDownloadSelection`, `LibraryCoverPreloadTargets`, `LibraryBookPageModel`, `LibraryReadingCardModel`, `LibraryScrollRestore`, `LibraryScrollPosition`, `LibraryPerfLog` (as an `os` `Logger` timing, or left out with the call sites kept as plain calls: the brief decides). The logic parts of Compose files: `LibraryWindowBadges` (`LibraryWindowBadges`, `withWindowBadges`, `overlaidBy`, `unionWith`, `computeLibraryWindowBadges`, and the rule inside `rememberLibraryWindowBadges` as a function so `LibraryWindowBadgesResolveTest` runs), `LibraryHeader` (`LibraryHeader`, `librarySeriesSummary`; not `isLibraryCompactWindow`), `LibraryBookDescription` (`LibraryBookDescriptionLoader`, `LibraryBookDescriptionState`), the rest of `LibraryCoverImageRequests` (`libraryCoverImageRequestSize`, `LibraryCoverImageDecodePolicy`, `libraryCoverImageDecodePolicy`), `LibraryCoverPalette` (`LibraryCoverPalettes`, `coverSwatches`), `LibraryCoverPlaceholder` (style, palette, spec, `libraryCoverPlaceholderSpec`, `splitsWordAt`), `LibraryBookPageAbout` (`libraryBookPageTagRows`), `LibraryVisibleCoverPrefetcher` (the two target functions, the target, request and direction types, the four delays), `LibraryCover` (`isComic`), `LibraryTopBarControls` (`LibraryRefreshAction`). Tests: the other 18 test files of the module (118 tests). Plus from `app`: `BookDescriptionRepository.kt` with `RemoteBookDescriptionSource` (source-neutral constructor only), `LibraryRefreshTopBarState` (`LibraryTopBar.kt:178`), and the rules inside `LibraryBookPageHost.kt` and `LibrarySearchPanelHost.kt` as functions over library types. Not ported anywhere: `LibraryScreenContentTypes` (Compose lazy-list keys; line 54 decides) | `feature:library` about 2,500; `app` about 280 | 15 | Open |
 | 17 | B | `FeatureLibraryCovers` (all of it) and `FeatureLibraryShelves` logic | `feature:library-covers` 814, `feature:library-shelves` about 500 | 12, 16 | Open |
@@ -1655,3 +1691,21 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - GRDB: the pinned checkout copied from the slice 28 worktree's `.build`, `--disable-automatic-resolution`; nothing
   fetched. The iOS build ran in a separate scratch path beside the review.
 - Claude cost: about 55 tool calls over two sittings, no subagents.
+
+**2026-12-09, slice 14: `FeatureReaderComics` logic (Opus orchestrator, lane B, no user turns)**
+
+- Mixed files handled as in slices 13 and 19: the brief named the plain declarations inside the Compose files, so
+  every Kotlin test could be ported; no test needed a composable.
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder about 28 minutes (its token count was lost: Claude was closed
+  overnight while the run wrote its last line, after its report and final full run were already on disk); the
+  review 10 minutes, 273k tokens. No Codex fix round; Claude fixed the three findings directly.
+- Lost time, Claude's own: the first three coder launches ran with the shell inside the Kotlin test folder, so
+  `cd ios` failed, the brief variable stayed empty and Codex got an empty prompt (two of them first failed on
+  Codex's thread-store lock). Launch Codex with absolute paths and a `test -s` on the brief file.
+- The commit needed the author on the command line (`git -c user.name=… -c user.email=…`, the noreply identity
+  of earlier slices): this shell had no git identity configured.
+- GRDB: the pinned checkout copied from lane B's slice 49 worktree's `.build`, `--disable-automatic-resolution`;
+  nothing fetched. The iOS build ran in a separate scratch path.
+- Lane A's slice 28 and the lane change for lines 15 and 16 landed on `ios-port` during the slice; merged in (one
+  conflict in `Package.swift`, both sides kept), full suite rerun.
+- Claude cost: about 60 tool calls, no subagents.
