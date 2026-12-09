@@ -3,7 +3,7 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 
-/** App-state access for a connection; named fields remain here until the keyed-state step. */
+/** Form edits and app-state access for one remote source. */
 class RemoteSourceConnectionForm(private val remoteSource: RemoteSource) {
     private val source = remoteSource.sourceType
 
@@ -35,25 +35,13 @@ class RemoteSourceConnectionForm(private val remoteSource: RemoteSource) {
         }
     }
 
-    fun connection(state: AppUiState): RemoteSourceConnectionUiState = when (source) {
-        SourceType.KAVITA -> state.kavitaConnection
-        SourceType.STUMP -> state.stumpConnection
-        SourceType.GRIMMORY -> state.grimmoryConnection
-        SourceType.LOCAL -> error("The device's own files have no server connection.")
-    }
-
-    private fun AppUiState.withConnection(connection: RemoteSourceConnectionUiState): AppUiState = when (source) {
-        SourceType.KAVITA -> copy(kavitaConnection = connection)
-        SourceType.STUMP -> copy(stumpConnection = connection)
-        SourceType.GRIMMORY -> copy(grimmoryConnection = connection)
-        SourceType.LOCAL -> this
-    }
+    fun connection(state: AppUiState): RemoteSourceConnectionUiState = state.connection(source)
 
     fun update(
         updateState: AppUiStateUpdater,
         transform: (RemoteSourceConnectionUiState) -> RemoteSourceConnectionUiState,
     ) {
-        updateState { state -> state.withConnection(transform(connection(state))) }
+        updateState { state -> state.withConnection(source, transform(connection(state))) }
     }
 
     /** A form edit: clears the last message and checks whether the form still matches the saved sign-in. */
@@ -71,7 +59,7 @@ class RemoteSourceConnectionForm(private val remoteSource: RemoteSource) {
         connection: RemoteSourceConnectionUiState,
         stayInPlace: Boolean,
     ): AppUiState {
-        if (stayInPlace) return state.withConnection(connection)
+        if (stayInPlace) return state.withConnection(source, connection)
         val seriesToClose = remoteSource.seriesToCloseOnSync
         return state.copy(
             topLevel = TopLevelDestination.Library,
@@ -80,6 +68,6 @@ class RemoteSourceConnectionForm(private val remoteSource: RemoteSource) {
             activeReader = null,
             selectedKavitaSeriesKey = state.selectedKavitaSeriesKey.takeUnless { SourceType.KAVITA in seriesToClose },
             selectedStumpSeriesKey = state.selectedStumpSeriesKey.takeUnless { SourceType.STUMP in seriesToClose },
-        ).withConnection(connection)
+        ).withConnection(source, connection)
     }
 }

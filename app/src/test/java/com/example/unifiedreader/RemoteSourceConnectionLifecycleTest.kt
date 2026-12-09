@@ -25,27 +25,27 @@ class RemoteSourceConnectionLifecycleTest {
         fixture.libraries.replaceCachedLibraries(SourceType.KAVITA, "https://kavita.example", "reader", listOf(library))
         fixture.coordinator.observeStoredSessions(backgroundScope, fixture.stateProvider, fixture.updateState)
         runCurrent()
-        assertEquals(listOf(library), fixture.state.kavitaConnection.availableLibraries)
+        assertEquals(listOf(library), fixture.state.connection(SourceType.KAVITA).availableLibraries)
 
         fixture.kavitaCredentials.save(requireNotNull(fixture.kavitaCredentials.sessionFlow.value).copy(displayName = "K"))
         fixture.stumpCredentials.save(requireNotNull(fixture.stumpCredentials.sessionFlow.value).copy(displayName = "S"))
         fixture.grimmoryCredentials.save(requireNotNull(fixture.grimmoryCredentials.sessionFlow.value).copy(displayName = "G"))
         runCurrent()
-        assertEquals("K", fixture.state.kavitaConnection.displayName)
-        assertEquals("S", fixture.state.stumpConnection.displayName)
-        assertEquals("G", fixture.state.grimmoryConnection.displayName)
-        assertEquals(listOf(library), fixture.state.kavitaConnection.availableLibraries)
+        assertEquals("K", fixture.state.connection(SourceType.KAVITA).displayName)
+        assertEquals("S", fixture.state.connection(SourceType.STUMP).displayName)
+        assertEquals("G", fixture.state.connection(SourceType.GRIMMORY).displayName)
+        assertEquals(listOf(library), fixture.state.connection(SourceType.KAVITA).availableLibraries)
     }
 
     @Test
     fun `connect delegates through the map without navigating or syncing`() = runTest {
         val fixture = RemoteSourceTestFixture(this)
-        fixture.coordinator.connectKavitaServer(fixture.stateProvider, fixture.updateState, this)
-        fixture.coordinator.connectStumpServer(fixture.stateProvider, fixture.updateState, this)
-        fixture.coordinator.connectGrimmoryServer(fixture.stateProvider, fixture.updateState, this)
-        assertEquals("Connecting to Kavita.", fixture.state.kavitaConnection.message)
-        assertEquals("Connecting to Stump.", fixture.state.stumpConnection.message)
-        assertEquals("Connecting to Grimmory.", fixture.state.grimmoryConnection.message)
+        fixture.coordinator.connectServer(SourceType.KAVITA, fixture.stateProvider, fixture.updateState, this)
+        fixture.coordinator.connectServer(SourceType.STUMP, fixture.stateProvider, fixture.updateState, this)
+        fixture.coordinator.connectServer(SourceType.GRIMMORY, fixture.stateProvider, fixture.updateState, this)
+        assertEquals("Connecting to Kavita.", fixture.state.connection(SourceType.KAVITA).message)
+        assertEquals("Connecting to Stump.", fixture.state.connection(SourceType.STUMP).message)
+        assertEquals("Connecting to Grimmory.", fixture.state.connection(SourceType.GRIMMORY).message)
         advanceUntilIdle()
 
         assertNotNull(fixture.kavitaSyncer.lastConnectRequest)

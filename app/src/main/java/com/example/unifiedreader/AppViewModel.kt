@@ -20,6 +20,7 @@ import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.data.repository.JournalEntrySaveUseCase
 import com.example.unifiedreader.feature.downloads.DownloadEntriesSnapshot
 import com.example.unifiedreader.feature.downloads.DownloadQueueActionResult
@@ -732,129 +733,49 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    fun onKavitaDisplayNameChanged(displayName: String) {
-        remoteSourcesCoordinator.onKavitaDisplayNameChanged(
+    fun onServerDisplayNameChanged(source: SourceType, displayName: String) {
+        remoteSourcesCoordinator.onServerDisplayNameChanged(
+            source = source,
             displayName = displayName,
             updateState = ::updateUiState,
         )
     }
 
-    fun onKavitaBaseUrlChanged(baseUrl: String) {
-        remoteSourcesCoordinator.onKavitaBaseUrlChanged(
+    fun onServerBaseUrlChanged(source: SourceType, baseUrl: String) {
+        remoteSourcesCoordinator.onServerBaseUrlChanged(
+            source = source,
             baseUrl = baseUrl,
             updateState = ::updateUiState,
         )
     }
 
-    fun onKavitaBackupBaseUrlChanged(backupBaseUrl: String) {
-        remoteSourcesCoordinator.onKavitaBackupBaseUrlChanged(
+    fun onServerBackupBaseUrlChanged(source: SourceType, backupBaseUrl: String) {
+        remoteSourcesCoordinator.onServerBackupBaseUrlChanged(
+            source = source,
             backupBaseUrl = backupBaseUrl,
             updateState = ::updateUiState,
         )
     }
 
-    fun onKavitaUsernameChanged(username: String) {
-        remoteSourcesCoordinator.onKavitaUsernameChanged(
+    fun onServerUsernameChanged(source: SourceType, username: String) {
+        remoteSourcesCoordinator.onServerUsernameChanged(
+            source = source,
             username = username,
             updateState = ::updateUiState,
         )
     }
 
-    fun onKavitaPasswordChanged(password: String) {
-        remoteSourcesCoordinator.onKavitaPasswordChanged(
+    fun onServerPasswordChanged(source: SourceType, password: String) {
+        remoteSourcesCoordinator.onServerPasswordChanged(
+            source = source,
             password = password,
             updateState = ::updateUiState,
         )
     }
 
-    fun onStumpDisplayNameChanged(displayName: String) {
-        remoteSourcesCoordinator.onStumpDisplayNameChanged(
-            displayName = displayName,
-            updateState = ::updateUiState,
-        )
-    }
-
-    fun onStumpBaseUrlChanged(baseUrl: String) {
-        remoteSourcesCoordinator.onStumpBaseUrlChanged(
-            baseUrl = baseUrl,
-            updateState = ::updateUiState,
-        )
-    }
-
-    fun onStumpBackupBaseUrlChanged(backupBaseUrl: String) {
-        remoteSourcesCoordinator.onStumpBackupBaseUrlChanged(
-            backupBaseUrl = backupBaseUrl,
-            updateState = ::updateUiState,
-        )
-    }
-
-    fun onStumpUsernameChanged(username: String) {
-        remoteSourcesCoordinator.onStumpUsernameChanged(
-            username = username,
-            updateState = ::updateUiState,
-        )
-    }
-
-    fun onStumpPasswordChanged(password: String) {
-        remoteSourcesCoordinator.onStumpPasswordChanged(
-            password = password,
-            updateState = ::updateUiState,
-        )
-    }
-
-    fun onGrimmoryDisplayNameChanged(displayName: String) {
-        remoteSourcesCoordinator.onGrimmoryDisplayNameChanged(
-            displayName = displayName,
-            updateState = ::updateUiState,
-        )
-    }
-
-    fun onGrimmoryBaseUrlChanged(baseUrl: String) {
-        remoteSourcesCoordinator.onGrimmoryBaseUrlChanged(
-            baseUrl = baseUrl,
-            updateState = ::updateUiState,
-        )
-    }
-
-    fun onGrimmoryBackupBaseUrlChanged(backupBaseUrl: String) {
-        remoteSourcesCoordinator.onGrimmoryBackupBaseUrlChanged(
-            backupBaseUrl = backupBaseUrl,
-            updateState = ::updateUiState,
-        )
-    }
-
-    fun onGrimmoryUsernameChanged(username: String) {
-        remoteSourcesCoordinator.onGrimmoryUsernameChanged(
-            username = username,
-            updateState = ::updateUiState,
-        )
-    }
-
-    fun onGrimmoryPasswordChanged(password: String) {
-        remoteSourcesCoordinator.onGrimmoryPasswordChanged(
-            password = password,
-            updateState = ::updateUiState,
-        )
-    }
-
-    fun connectKavitaServer() {
-        remoteSourcesCoordinator.connectKavitaServer(
-            stateProvider = { uiState },
-            updateState = ::updateUiState,
-            scope = viewModelScope,
-        )
-    }
-
-    fun connectStumpServer() {
-        remoteSourcesCoordinator.connectStumpServer(
-            stateProvider = { uiState },
-            updateState = ::updateUiState,
-            scope = viewModelScope,
-        )
-    }
-
-    fun connectGrimmoryServer() {
-        remoteSourcesCoordinator.connectGrimmoryServer(
+    fun connectServer(source: SourceType) {
+        remoteSourcesCoordinator.connectServer(
+            source = source,
             stateProvider = { uiState },
             updateState = ::updateUiState,
             scope = viewModelScope,
@@ -882,32 +803,18 @@ class AppViewModel @Inject constructor(
         libraryAutoRefreshCoordinator.refreshIfDue(uiState, ::refreshSelectedRemoteLibrary)
     }
 
-    fun refreshKavitaLibrary() {
-        remoteSourcesCoordinator.refreshKavitaLibrary(
+    fun refreshServerLibrary(source: SourceType) {
+        remoteSourcesCoordinator.refreshServerLibrary(
+            source = source,
             stateProvider = { uiState },
             updateState = ::updateUiState,
             scope = viewModelScope,
         )
     }
 
-    fun fastSyncKavitaLibrary() {
-        remoteSourcesCoordinator.fastSyncKavitaLibrary(
-            stateProvider = { uiState },
-            updateState = ::updateUiState,
-            scope = viewModelScope,
-        )
-    }
-
-    fun refreshStumpLibrary() {
-        remoteSourcesCoordinator.refreshStumpLibrary(
-            stateProvider = { uiState },
-            updateState = ::updateUiState,
-            scope = viewModelScope,
-        )
-    }
-
-    fun refreshGrimmoryLibrary() {
-        remoteSourcesCoordinator.refreshGrimmoryLibrary(
+    fun fastSyncServerLibrary(source: SourceType) {
+        remoteSourcesCoordinator.fastSyncServerLibrary(
+            source = source,
             stateProvider = { uiState },
             updateState = ::updateUiState,
             scope = viewModelScope,
@@ -1118,32 +1025,14 @@ private fun Map<SourceType, SourceConnectivityState>.unavailableRemoteSourceType
 private fun AppUiState.withStartupSourceErrors(
     errorsBySource: Map<SourceType, Throwable>,
 ): AppUiState {
-    var next = this
-    errorsBySource[SourceType.KAVITA]?.let { throwable ->
-        next = next.copy(
-            kavitaConnection = next.kavitaConnection.copy(
-                message = "Unable to check Kavita: ${throwable.userFacingMessage()}",
-                isError = true,
-            ),
+    return orderedRemoteConnections().fold(this) { state, connection ->
+        val source = connection.source
+        val throwable = errorsBySource[source] ?: return@fold state
+        state.withConnection(
+            source,
+            connection.copy(message = "Unable to check ${source.displayName()}: ${throwable.userFacingMessage()}", isError = true),
         )
     }
-    errorsBySource[SourceType.STUMP]?.let { throwable ->
-        next = next.copy(
-            stumpConnection = next.stumpConnection.copy(
-                message = "Unable to check Stump: ${throwable.userFacingMessage()}",
-                isError = true,
-            ),
-        )
-    }
-    errorsBySource[SourceType.GRIMMORY]?.let { throwable ->
-        next = next.copy(
-            grimmoryConnection = next.grimmoryConnection.copy(
-                message = "Unable to check Grimmory: ${throwable.userFacingMessage()}",
-                isError = true,
-            ),
-        )
-    }
-    return next
 }
 
 /** How long the journal tab's full snapshot is kept after the tab is left. */

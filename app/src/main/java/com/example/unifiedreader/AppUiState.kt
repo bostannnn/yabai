@@ -97,9 +97,8 @@ data class AppUiState(
     val themeMode: ThemeMode = ThemeMode.SystemDynamic,
     val comicReadingDirectionPreferences: ComicReadingDirectionPreferences = ComicReadingDirectionPreferences(),
     val comicReaderModePreferences: ComicReaderModePreferences = ComicReaderModePreferences(),
-    val kavitaConnection: RemoteSourceConnectionUiState = RemoteSourceConnectionUiState(SourceType.KAVITA),
-    val stumpConnection: RemoteSourceConnectionUiState = RemoteSourceConnectionUiState(SourceType.STUMP),
-    val grimmoryConnection: RemoteSourceConnectionUiState = RemoteSourceConnectionUiState(SourceType.GRIMMORY),
+    val connections: Map<SourceType, RemoteSourceConnectionUiState> = SourceType.entries
+        .filter { it != SourceType.LOCAL }.associateWith { RemoteSourceConnectionUiState(it) },
     val selectedKavitaSeriesKey: String? = null,
     val selectedStumpSeriesKey: String? = null,
     val sourceItems: List<ReadableItem> = emptyList(),

@@ -262,18 +262,10 @@ class AppCoverPreloadController @Inject constructor(
         preloadState: () -> CoverPreloadUiState,
     ) {
         updateState { state ->
-            when (sourceType) {
-                SourceType.KAVITA -> state.copy(
-                    kavitaConnection = state.kavitaConnection.copy(coverPreload = preloadState()),
-                )
-                SourceType.STUMP -> state.copy(
-                    stumpConnection = state.stumpConnection.copy(coverPreload = preloadState()),
-                )
-                SourceType.GRIMMORY -> state.copy(
-                    grimmoryConnection = state.grimmoryConnection.copy(coverPreload = preloadState()),
-                )
-                SourceType.LOCAL -> state
-            }
+            if (sourceType == SourceType.LOCAL) state else state.withConnection(
+                sourceType,
+                state.connection(sourceType).copy(coverPreload = preloadState()),
+            )
         }
     }
 }

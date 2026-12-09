@@ -10,9 +10,11 @@ class AppLibraryRefreshStateTest {
     @Test
     fun `refresh library shows on every connected server and not on local`() {
         val connected = AppUiState(
-            kavitaConnection = RemoteSourceConnectionUiState(source = SourceType.KAVITA, hasStoredSession = true),
-            stumpConnection = RemoteSourceConnectionUiState(source = SourceType.STUMP, hasStoredSession = true),
-            grimmoryConnection = RemoteSourceConnectionUiState(source = SourceType.GRIMMORY, hasStoredSession = true),
+            connections = mapOf(
+                SourceType.KAVITA to RemoteSourceConnectionUiState(source = SourceType.KAVITA, hasStoredSession = true),
+                SourceType.STUMP to RemoteSourceConnectionUiState(source = SourceType.STUMP, hasStoredSession = true),
+                SourceType.GRIMMORY to RemoteSourceConnectionUiState(source = SourceType.GRIMMORY, hasStoredSession = true),
+            ),
         )
         listOf(SourceType.KAVITA, SourceType.STUMP, SourceType.GRIMMORY).forEach { source ->
             assertEquals(
@@ -26,9 +28,9 @@ class AppLibraryRefreshStateTest {
 
     @Test
     fun `the ring shows while any sync of the library runs, not while it connects`() {
-        fun grimmoryDoing(action: ServerConnectionAction) = AppUiState(
-            selectedSource = SourceType.GRIMMORY,
-            grimmoryConnection = RemoteSourceConnectionUiState(
+        fun grimmoryDoing(action: ServerConnectionAction) = AppUiState(selectedSource = SourceType.GRIMMORY).withConnection(
+            SourceType.GRIMMORY,
+            RemoteSourceConnectionUiState(
                 source = SourceType.GRIMMORY,
                 hasStoredSession = true,
                 isConnecting = true,

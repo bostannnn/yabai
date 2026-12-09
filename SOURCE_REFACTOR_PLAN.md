@@ -73,9 +73,12 @@ diff, runs Gradle (Codex's sandbox cannot) and commits. No Claude subagents. Bui
 
 ## Status
 
+**2026-12-09, step 2 (keyed state): done.** 1,971 tests (10 new), 0 failures; `detekt lintDebug` pass.
+`AppViewModel.kt` 1,150 → 1,039 lines, `AppRemoteSourcesCoordinator.kt` 193 → 99. Next: step 3 (move).
+
 **2026-12-09, step 1 (contract): done.** Codex wrote it, Claude reviewed the diff against the old controllers.
 `:app:assembleDebug`, `testDebugUnitTest` plus the five JVM `test` tasks (1,961 tests, 0 failures: the 1,945 of the
-baseline plus 16 new) and `detekt lintDebug` pass. Next: step 2 (keyed connection state).
+baseline plus 16 new) and `detekt lintDebug` pass.
 
 Baseline before any change: `:app:assembleDebug` builds; 1,945 tests, 0 failures.
 
@@ -148,6 +151,43 @@ Signatures:
   `StoredSourceSession.matchesServerIdentity(String, String?, String)`, `configuredBaseUrlCandidates()`,
   `baseUrlCandidates()`, `List<ReadableItem>.forSource(SourceType)`.
 
+
+### Step 2 (keyed state)
+
+`AppUiState`'s `kavitaConnection`, `stumpConnection`, `grimmoryConnection` → one
+`connections: Map<SourceType, RemoteSourceConnectionUiState>` (default: one entry per remote source, built as the old
+defaults). New internal helpers in `A/AppConnectionState.kt`: `AppUiState.connection(source)` (entry or the
+source's default), `AppUiState.withConnection(source, connection)` (no-op for `LOCAL`),
+`AppUiState.orderedRemoteConnections()` (Kavita, Stump, Grimmory, by `SourceType.entries`).
+
+Display orders are unchanged and now written out where they differ from that: Settings lists Kavita, Grimmory, Stump
+(`SourceStartRoute.kt`, `rememberSourceSettingsEntries`); smart lists offer Grimmory, Kavita, Stump, then this
+device (`ListsRoute.kt`, `smartListSources`); the rail and drawer follow `serverSessions` (Kavita, Stump, Grimmory,
+then the user's saved order). Step 4 should decide where a display order lives (the contract, or one list in `app`).
+
+Keyed methods, same in `AppViewModel` and `AppRemoteSourcesCoordinator`, each with `source: SourceType` added first
+and every other parameter unchanged (`{X}` = Kavita, Stump, Grimmory):
+
+| Old | New |
+|---|---|
+| `on{X}DisplayNameChanged` | `onServerDisplayNameChanged(source, …)` |
+| `on{X}BaseUrlChanged` | `onServerBaseUrlChanged(source, …)` |
+| `on{X}BackupBaseUrlChanged` | `onServerBackupBaseUrlChanged(source, …)` |
+| `on{X}UsernameChanged` | `onServerUsernameChanged(source, …)` |
+| `on{X}PasswordChanged` | `onServerPasswordChanged(source, …)` |
+| `connect{X}Server` | `connectServer(source, …)` |
+| `refresh{X}Library` | `refreshServerLibrary(source, …)` (Settings' full sync) |
+| `fastSyncKavitaLibrary` | `fastSyncServerLibrary(source, …)` |
+
+`AppUiState`'s constructor and `copy` lose the three parameters and gain `connections`. Nothing about connections is
+persisted from `AppUiState`; the encrypted per-server stores are untouched. No `feature:*` API changed: `app` call
+sites adapt (`{ viewModel.onServerBaseUrlChanged(SourceType.KAVITA, it) }`).
+
+Files: new `A/AppConnectionState.kt`, `T/AppConnectionStateTest.kt`, `T/RemoteSourceConnectionFormTest.kt`; changed
+`A/AppCoverPreloadController.kt`, `A/AppLibraryRefreshState.kt`, `A/AppNavigationStateBridge.kt`,
+`A/AppRemoteSourcesCoordinator.kt`, `A/AppUiState.kt`, `A/AppViewModel.kt`, `A/LibraryRoute.kt`, `A/ListsRoute.kt`,
+`A/RemoteSourceConnectionForm.kt`, `A/SourceStartRoute.kt`, `A/UnifiedReaderScaffold.kt` and five test files. Nothing
+moved or renamed.
 
 ## Open questions
 

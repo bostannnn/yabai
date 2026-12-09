@@ -96,14 +96,14 @@ internal fun rememberSourceSettingsEntries(
     val syncTimes = rememberSourceSyncTimes()
     val kavitaActions = remember(viewModel) {
         RemoteSourceSettingsActions(
-            onDisplayNameChanged = viewModel::onKavitaDisplayNameChanged,
-            onBaseUrlChanged = viewModel::onKavitaBaseUrlChanged,
-            onBackupBaseUrlChanged = viewModel::onKavitaBackupBaseUrlChanged,
-            onUsernameChanged = viewModel::onKavitaUsernameChanged,
-            onPasswordChanged = viewModel::onKavitaPasswordChanged,
-            onConnect = viewModel::connectKavitaServer,
-            onSync = viewModel::refreshKavitaLibrary,
-            onFastSync = viewModel::fastSyncKavitaLibrary,
+            onDisplayNameChanged = { viewModel.onServerDisplayNameChanged(SourceType.KAVITA, it) },
+            onBaseUrlChanged = { viewModel.onServerBaseUrlChanged(SourceType.KAVITA, it) },
+            onBackupBaseUrlChanged = { viewModel.onServerBackupBaseUrlChanged(SourceType.KAVITA, it) },
+            onUsernameChanged = { viewModel.onServerUsernameChanged(SourceType.KAVITA, it) },
+            onPasswordChanged = { viewModel.onServerPasswordChanged(SourceType.KAVITA, it) },
+            onConnect = { viewModel.connectServer(SourceType.KAVITA) },
+            onSync = { viewModel.refreshServerLibrary(SourceType.KAVITA) },
+            onFastSync = { viewModel.fastSyncServerLibrary(SourceType.KAVITA) },
             onPreloadCovers = { viewModel.preloadCovers(SourceType.KAVITA) },
             onRetryFailedCovers = { viewModel.retryFailedCovers(SourceType.KAVITA) },
             onCancelCoverPreload = { viewModel.cancelCoverPreload(SourceType.KAVITA) },
@@ -112,13 +112,13 @@ internal fun rememberSourceSettingsEntries(
     }
     val grimmoryActions = remember(viewModel) {
         RemoteSourceSettingsActions(
-            onDisplayNameChanged = viewModel::onGrimmoryDisplayNameChanged,
-            onBaseUrlChanged = viewModel::onGrimmoryBaseUrlChanged,
-            onBackupBaseUrlChanged = viewModel::onGrimmoryBackupBaseUrlChanged,
-            onUsernameChanged = viewModel::onGrimmoryUsernameChanged,
-            onPasswordChanged = viewModel::onGrimmoryPasswordChanged,
-            onConnect = viewModel::connectGrimmoryServer,
-            onSync = viewModel::refreshGrimmoryLibrary,
+            onDisplayNameChanged = { viewModel.onServerDisplayNameChanged(SourceType.GRIMMORY, it) },
+            onBaseUrlChanged = { viewModel.onServerBaseUrlChanged(SourceType.GRIMMORY, it) },
+            onBackupBaseUrlChanged = { viewModel.onServerBackupBaseUrlChanged(SourceType.GRIMMORY, it) },
+            onUsernameChanged = { viewModel.onServerUsernameChanged(SourceType.GRIMMORY, it) },
+            onPasswordChanged = { viewModel.onServerPasswordChanged(SourceType.GRIMMORY, it) },
+            onConnect = { viewModel.connectServer(SourceType.GRIMMORY) },
+            onSync = { viewModel.refreshServerLibrary(SourceType.GRIMMORY) },
             onPreloadCovers = { viewModel.preloadCovers(SourceType.GRIMMORY) },
             onRetryFailedCovers = { viewModel.retryFailedCovers(SourceType.GRIMMORY) },
             onCancelCoverPreload = { viewModel.cancelCoverPreload(SourceType.GRIMMORY) },
@@ -127,47 +127,45 @@ internal fun rememberSourceSettingsEntries(
     }
     val stumpActions = remember(viewModel) {
         RemoteSourceSettingsActions(
-            onDisplayNameChanged = viewModel::onStumpDisplayNameChanged,
-            onBaseUrlChanged = viewModel::onStumpBaseUrlChanged,
-            onBackupBaseUrlChanged = viewModel::onStumpBackupBaseUrlChanged,
-            onUsernameChanged = viewModel::onStumpUsernameChanged,
-            onPasswordChanged = viewModel::onStumpPasswordChanged,
-            onConnect = viewModel::connectStumpServer,
-            onSync = viewModel::refreshStumpLibrary,
+            onDisplayNameChanged = { viewModel.onServerDisplayNameChanged(SourceType.STUMP, it) },
+            onBaseUrlChanged = { viewModel.onServerBaseUrlChanged(SourceType.STUMP, it) },
+            onBackupBaseUrlChanged = { viewModel.onServerBackupBaseUrlChanged(SourceType.STUMP, it) },
+            onUsernameChanged = { viewModel.onServerUsernameChanged(SourceType.STUMP, it) },
+            onPasswordChanged = { viewModel.onServerPasswordChanged(SourceType.STUMP, it) },
+            onConnect = { viewModel.connectServer(SourceType.STUMP) },
+            onSync = { viewModel.refreshServerLibrary(SourceType.STUMP) },
             onPreloadCovers = { viewModel.preloadCovers(SourceType.STUMP) },
             onRetryFailedCovers = { viewModel.retryFailedCovers(SourceType.STUMP) },
             onCancelCoverPreload = { viewModel.cancelCoverPreload(SourceType.STUMP) },
             onClearCoverCache = { viewModel.clearCachedCovers(SourceType.STUMP) },
         )
     }
-    fun connectivityOf(source: SourceType) = uiState.sourceConnectivityBySource[source] ?: SourceConnectivityState.Unknown
-    return listOf(
-        SourceSettingsEntry(
-            sourceType = SourceType.KAVITA,
-            lastSyncedAtEpochMillis = syncTimes[SourceType.KAVITA],
-            connection = uiState.kavitaConnection,
-            connectivity = connectivityOf(SourceType.KAVITA),
-            readingDirectionLibraries = kavitaReadingDirectionLibraries,
-            readerModeLibraries = kavitaReaderModeLibraries,
-            actions = kavitaActions,
-        ),
-        SourceSettingsEntry(
-            sourceType = SourceType.GRIMMORY,
-            lastSyncedAtEpochMillis = syncTimes[SourceType.GRIMMORY],
-            connection = uiState.grimmoryConnection,
-            connectivity = connectivityOf(SourceType.GRIMMORY),
-            actions = grimmoryActions,
-        ),
-        SourceSettingsEntry(
-            sourceType = SourceType.STUMP,
-            lastSyncedAtEpochMillis = syncTimes[SourceType.STUMP],
-            connection = uiState.stumpConnection,
-            connectivity = connectivityOf(SourceType.STUMP),
-            readingDirectionLibraries = stumpReadingDirectionLibraries,
-            readerModeLibraries = stumpReaderModeLibraries,
-            actions = stumpActions,
-        ),
+    val actionsBySource = mapOf(
+        SourceType.KAVITA to kavitaActions,
+        SourceType.STUMP to stumpActions,
+        SourceType.GRIMMORY to grimmoryActions,
     )
+    val readingDirectionLibrariesBySource = mapOf(
+        SourceType.KAVITA to kavitaReadingDirectionLibraries,
+        SourceType.STUMP to stumpReadingDirectionLibraries,
+    )
+    val readerModeLibrariesBySource = mapOf(
+        SourceType.KAVITA to kavitaReaderModeLibraries,
+        SourceType.STUMP to stumpReaderModeLibraries,
+    )
+    // Settings has always listed Kavita, Grimmory, Stump; kept as is until step 4 of the source refactor.
+    return listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.STUMP).map { source ->
+        val connection = uiState.connection(source)
+        SourceSettingsEntry(
+            sourceType = source,
+            lastSyncedAtEpochMillis = syncTimes[source],
+            connection = connection,
+            connectivity = uiState.sourceConnectivityBySource[source] ?: SourceConnectivityState.Unknown,
+            readingDirectionLibraries = readingDirectionLibrariesBySource[source].orEmpty(),
+            readerModeLibraries = readerModeLibrariesBySource[source].orEmpty(),
+            actions = actionsBySource.getValue(source),
+        )
+    }
 }
 
 private val SourceStartRequestSaver: Saver<SourceStartRequest?, String> = Saver(

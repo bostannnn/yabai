@@ -2523,11 +2523,11 @@ class AppViewModelTest {
             kavitaCredentialStore = credentialStore,
         )
 
-        viewModel.onKavitaDisplayNameChanged("Home Kavita")
-        viewModel.onKavitaBaseUrlChanged("https://kavita.example/")
-        viewModel.onKavitaUsernameChanged("reader")
-        viewModel.onKavitaPasswordChanged("secret")
-        viewModel.connectKavitaServer()
+        viewModel.onServerDisplayNameChanged(SourceType.KAVITA, "Home Kavita")
+        viewModel.onServerBaseUrlChanged(SourceType.KAVITA, "https://kavita.example/")
+        viewModel.onServerUsernameChanged(SourceType.KAVITA, "reader")
+        viewModel.onServerPasswordChanged(SourceType.KAVITA, "secret")
+        viewModel.connectServer(SourceType.KAVITA)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals("Home Kavita", syncer.lastConnectRequest?.displayName)
@@ -2541,12 +2541,12 @@ class AppViewModelTest {
         assertEquals(TopLevelDestination.Library, viewModel.uiState.topLevel)
         assertEquals(
             "Connected to Kavita. Tap Sync now to get your library. $HTTP_WARNING_MESSAGE",
-            viewModel.uiState.kavitaConnection.message,
+            viewModel.uiState.connection(SourceType.KAVITA).message,
         )
-        assertEquals(true, viewModel.uiState.kavitaConnection.hasStoredSession)
-        assertEquals(false, viewModel.uiState.kavitaConnection.isError)
-        assertEquals("", viewModel.uiState.kavitaConnection.password)
-        assertEquals(1, viewModel.uiState.kavitaConnection.availableLibraries.size)
+        assertEquals(true, viewModel.uiState.connection(SourceType.KAVITA).hasStoredSession)
+        assertEquals(false, viewModel.uiState.connection(SourceType.KAVITA).isError)
+        assertEquals("", viewModel.uiState.connection(SourceType.KAVITA).password)
+        assertEquals(1, viewModel.uiState.connection(SourceType.KAVITA).availableLibraries.size)
     }
 
     @Test
@@ -2574,7 +2574,7 @@ class AppViewModelTest {
         )
         shadowOf(Looper.getMainLooper()).idle()
 
-        viewModel.connectKavitaServer()
+        viewModel.connectServer(SourceType.KAVITA)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertNull(syncer.lastSyncRequest)
@@ -2584,7 +2584,7 @@ class AppViewModelTest {
         assertEquals("saved-api-key", syncer.lastConnectRequest?.apiKey)
         assertEquals(
             "Connected to Kavita. Tap Sync now to get your library.",
-            viewModel.uiState.kavitaConnection.message,
+            viewModel.uiState.connection(SourceType.KAVITA).message,
         )
     }
 
@@ -2610,8 +2610,8 @@ class AppViewModelTest {
         )
         shadowOf(Looper.getMainLooper()).idle()
 
-        viewModel.onKavitaBackupBaseUrlChanged("https://tailscale-new.example")
-        viewModel.connectKavitaServer()
+        viewModel.onServerBackupBaseUrlChanged(SourceType.KAVITA, "https://tailscale-new.example")
+        viewModel.connectServer(SourceType.KAVITA)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertNull(syncer.lastSyncRequest)
@@ -2642,16 +2642,16 @@ class AppViewModelTest {
         )
         shadowOf(Looper.getMainLooper()).idle()
 
-        viewModel.connectKavitaServer()
+        viewModel.connectServer(SourceType.KAVITA)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertNull(syncer.lastConnectRequest)
         assertNull(syncer.lastSyncRequest)
         assertEquals(
             "Re-enter the Kavita password once to refresh the API key for covers and reading.",
-            viewModel.uiState.kavitaConnection.message,
+            viewModel.uiState.connection(SourceType.KAVITA).message,
         )
-        assertEquals(true, viewModel.uiState.kavitaConnection.isError)
+        assertEquals(true, viewModel.uiState.connection(SourceType.KAVITA).isError)
     }
 
     @Test
@@ -2709,7 +2709,7 @@ class AppViewModelTest {
             viewModel.coverImageUrlFor(kavitaItem, LibraryCoverImageVariant.Grid),
         )
 
-        viewModel.refreshKavitaLibrary()
+        viewModel.refreshServerLibrary(SourceType.KAVITA)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(listOf(SourceType.KAVITA), pageCacheController.clearedSourceTypes)
@@ -2772,7 +2772,7 @@ class AppViewModelTest {
         assertEquals(SourceType.KAVITA, viewModel.uiState.selectedSource)
         assertEquals(false, syncer.lastFastSyncRequest?.pullUnchangedProgressDuringFastSync)
         assertEquals(false, syncer.lastFastSyncRequest?.pullJournalDuringFastSync)
-        assertEquals("Kavita fast sync complete.", viewModel.uiState.kavitaConnection.message)
+        assertEquals("Kavita fast sync complete.", viewModel.uiState.connection(SourceType.KAVITA).message)
     }
 
     @Test
@@ -2808,7 +2808,7 @@ class AppViewModelTest {
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(1, kavitaCoverRepository.clearCachedCoversCalls)
-        assertEquals("Cover cache removed.", viewModel.uiState.kavitaConnection.coverPreload.message)
+        assertEquals("Cover cache removed.", viewModel.uiState.connection(SourceType.KAVITA).coverPreload.message)
         assertNull(viewModel.coverImageUrlFor(kavitaItem, LibraryCoverImageVariant.Grid))
     }
 
@@ -2838,11 +2838,11 @@ class AppViewModelTest {
             stumpCredentialStore = credentialStore,
         )
 
-        viewModel.onStumpDisplayNameChanged("Home Stump")
-        viewModel.onStumpBaseUrlChanged("https://stump.example/")
-        viewModel.onStumpUsernameChanged("reader")
-        viewModel.onStumpPasswordChanged("secret")
-        viewModel.connectStumpServer()
+        viewModel.onServerDisplayNameChanged(SourceType.STUMP, "Home Stump")
+        viewModel.onServerBaseUrlChanged(SourceType.STUMP, "https://stump.example/")
+        viewModel.onServerUsernameChanged(SourceType.STUMP, "reader")
+        viewModel.onServerPasswordChanged(SourceType.STUMP, "secret")
+        viewModel.connectServer(SourceType.STUMP)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals("Home Stump", syncer.lastConnectRequest?.displayName)
@@ -2854,12 +2854,12 @@ class AppViewModelTest {
         assertEquals("refresh-token", credentialStore.sessionFlow.value?.refreshToken)
         assertEquals(
             "Connected to Stump. Tap Sync now to get your library. $HTTP_WARNING_MESSAGE",
-            viewModel.uiState.stumpConnection.message,
+            viewModel.uiState.connection(SourceType.STUMP).message,
         )
-        assertTrue(viewModel.uiState.stumpConnection.hasStoredSession)
-        assertFalse(viewModel.uiState.stumpConnection.isError)
-        assertEquals("", viewModel.uiState.stumpConnection.password)
-        assertEquals(1, viewModel.uiState.stumpConnection.availableLibraries.size)
+        assertTrue(viewModel.uiState.connection(SourceType.STUMP).hasStoredSession)
+        assertFalse(viewModel.uiState.connection(SourceType.STUMP).isError)
+        assertEquals("", viewModel.uiState.connection(SourceType.STUMP).password)
+        assertEquals(1, viewModel.uiState.connection(SourceType.STUMP).availableLibraries.size)
     }
 
     @Test
@@ -2882,7 +2882,7 @@ class AppViewModelTest {
         )
         shadowOf(Looper.getMainLooper()).idle()
 
-        viewModel.connectStumpServer()
+        viewModel.connectServer(SourceType.STUMP)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertNull(syncer.lastSyncRequest)
@@ -2891,7 +2891,7 @@ class AppViewModelTest {
         assertEquals("saved-refresh-token", syncer.lastConnectRequest?.refreshToken)
         assertEquals(
             "Connected to Stump. Tap Sync now to get your library.",
-            viewModel.uiState.stumpConnection.message,
+            viewModel.uiState.connection(SourceType.STUMP).message,
         )
     }
 
@@ -2938,7 +2938,7 @@ class AppViewModelTest {
 
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(cachedLibraries, viewModel.uiState.kavitaConnection.availableLibraries)
+        assertEquals(cachedLibraries, viewModel.uiState.connection(SourceType.KAVITA).availableLibraries)
         assertNull(syncer.lastConnectRequest)
     }
 
@@ -2967,7 +2967,7 @@ class AppViewModelTest {
 
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(emptyList<Library>(), viewModel.uiState.kavitaConnection.availableLibraries)
+        assertEquals(emptyList<Library>(), viewModel.uiState.connection(SourceType.KAVITA).availableLibraries)
         runBlocking {
             assertEquals(
                 emptyList<Library>(),
@@ -3026,7 +3026,7 @@ class AppViewModelTest {
 
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(cachedLibraries, viewModel.uiState.kavitaConnection.availableLibraries)
+        assertEquals(cachedLibraries, viewModel.uiState.connection(SourceType.KAVITA).availableLibraries)
         assertNull(syncer.lastConnectRequest)
         runBlocking {
             assertEquals(
@@ -3085,7 +3085,7 @@ class AppViewModelTest {
 
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(cachedLibraries, viewModel.uiState.stumpConnection.availableLibraries)
+        assertEquals(cachedLibraries, viewModel.uiState.connection(SourceType.STUMP).availableLibraries)
         assertNull(syncer.lastConnectRequest)
         runBlocking {
             assertEquals(
@@ -3150,7 +3150,7 @@ class AppViewModelTest {
             viewModel.coverImageUrlFor(stumpItem, LibraryCoverImageVariant.Grid),
         )
 
-        viewModel.refreshStumpLibrary()
+        viewModel.refreshServerLibrary(SourceType.STUMP)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertNull(syncer.lastConnectRequest)
@@ -3160,7 +3160,7 @@ class AppViewModelTest {
         assertEquals("refreshed-access-token", credentialStore.sessionFlow.value?.accessToken)
         assertEquals("refreshed-refresh-token", credentialStore.sessionFlow.value?.refreshToken)
         assertEquals(SourceType.STUMP, viewModel.uiState.selectedSource)
-        assertEquals("Stump library synced.", viewModel.uiState.stumpConnection.message)
+        assertEquals("Stump library synced.", viewModel.uiState.connection(SourceType.STUMP).message)
         assertEquals(listOf(SourceType.STUMP), pageCacheController.clearedSourceTypes)
         assertEquals(0, stumpCoverRepository.clearCachedCoversCalls)
         assertEquals(
@@ -3228,11 +3228,11 @@ class AppViewModelTest {
             grimmoryCredentialStore = credentialStore,
         )
 
-        viewModel.onGrimmoryDisplayNameChanged("Home Grimmory")
-        viewModel.onGrimmoryBaseUrlChanged("https://grimmory.example/")
-        viewModel.onGrimmoryUsernameChanged("reader")
-        viewModel.onGrimmoryPasswordChanged("secret")
-        viewModel.connectGrimmoryServer()
+        viewModel.onServerDisplayNameChanged(SourceType.GRIMMORY, "Home Grimmory")
+        viewModel.onServerBaseUrlChanged(SourceType.GRIMMORY, "https://grimmory.example/")
+        viewModel.onServerUsernameChanged(SourceType.GRIMMORY, "reader")
+        viewModel.onServerPasswordChanged(SourceType.GRIMMORY, "secret")
+        viewModel.connectServer(SourceType.GRIMMORY)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals("Home Grimmory", syncer.lastConnectRequest?.displayName)
@@ -3244,12 +3244,12 @@ class AppViewModelTest {
         assertEquals("access-token", credentialStore.sessionFlow.value?.accessToken)
         assertEquals("refresh-token", credentialStore.sessionFlow.value?.refreshToken)
         assertEquals(TopLevelDestination.Library, viewModel.uiState.topLevel)
-        assertEquals("", viewModel.uiState.grimmoryConnection.password)
-        assertEquals(true, viewModel.uiState.grimmoryConnection.hasStoredSession)
-        assertEquals(false, viewModel.uiState.grimmoryConnection.isError)
+        assertEquals("", viewModel.uiState.connection(SourceType.GRIMMORY).password)
+        assertEquals(true, viewModel.uiState.connection(SourceType.GRIMMORY).hasStoredSession)
+        assertEquals(false, viewModel.uiState.connection(SourceType.GRIMMORY).isError)
         assertEquals(
             "Connected to Grimmory. Tap Sync now to get your library. $HTTP_WARNING_MESSAGE",
-            viewModel.uiState.grimmoryConnection.message,
+            viewModel.uiState.connection(SourceType.GRIMMORY).message,
         )
     }
 
@@ -3276,7 +3276,7 @@ class AppViewModelTest {
             grimmoryCredentialStore = credentialStore,
         )
 
-        viewModel.connectGrimmoryServer()
+        viewModel.connectServer(SourceType.GRIMMORY)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertNull(syncer.lastSyncRequest)
@@ -3286,9 +3286,9 @@ class AppViewModelTest {
         assertEquals("Home Grimmory", credentialStore.sessionFlow.value?.displayName)
         assertEquals(
             "Connected to Grimmory. Tap Sync now to get your library.",
-            viewModel.uiState.grimmoryConnection.message,
+            viewModel.uiState.connection(SourceType.GRIMMORY).message,
         )
-        assertEquals(true, viewModel.uiState.grimmoryConnection.hasStoredSession)
+        assertEquals(true, viewModel.uiState.connection(SourceType.GRIMMORY).hasStoredSession)
     }
 
     @Test
@@ -3335,14 +3335,14 @@ class AppViewModelTest {
             "file:///tmp/grimmory-cover.png",
             viewModel.coverImageUrlFor(grimmoryItem, LibraryCoverImageVariant.Grid),
         )
-        viewModel.refreshGrimmoryLibrary()
+        viewModel.refreshServerLibrary(SourceType.GRIMMORY)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertNull(syncer.lastRequest?.password)
         assertEquals("saved-access-token", syncer.lastRequest?.accessToken)
         assertEquals("saved-refresh-token", syncer.lastRequest?.refreshToken)
         assertEquals(SourceType.GRIMMORY, viewModel.uiState.selectedSource)
-        assertEquals("Grimmory library synced.", viewModel.uiState.grimmoryConnection.message)
+        assertEquals("Grimmory library synced.", viewModel.uiState.connection(SourceType.GRIMMORY).message)
         assertEquals(0, grimmoryCoverRepository.clearCachedCoversCalls)
         assertEquals(
             "file:///tmp/grimmory-cover.png",
@@ -3386,8 +3386,8 @@ class AppViewModelTest {
         assertNull(syncer.lastSyncRequest)
         assertEquals(grimmoryItem.id, viewModel.uiState.selectedItemId)
         assertEquals(SourceType.GRIMMORY, viewModel.uiState.selectedSource)
-        assertNull(viewModel.uiState.grimmoryConnection.activeAction)
-        assertEquals(false, viewModel.uiState.grimmoryConnection.isConnecting)
+        assertNull(viewModel.uiState.connection(SourceType.GRIMMORY).activeAction)
+        assertEquals(false, viewModel.uiState.connection(SourceType.GRIMMORY).isConnecting)
         clearViewModel(viewModel)
     }
 
@@ -3424,19 +3424,19 @@ class AppViewModelTest {
         viewModel.openLibrarySource(SourceType.GRIMMORY)
         shadowOf(Looper.getMainLooper()).idle()
 
-        viewModel.refreshGrimmoryLibrary()
+        viewModel.refreshServerLibrary(SourceType.GRIMMORY)
         shadowOf(Looper.getMainLooper()).idle()
         // A second tap on Sync now, and the library's Refresh, while the first sync waits on the server.
-        viewModel.refreshGrimmoryLibrary()
+        viewModel.refreshServerLibrary(SourceType.GRIMMORY)
         viewModel.refreshSelectedRemoteLibrary()
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(1, syncer.syncCount)
         assertEquals(0, syncer.refreshCount)
-        assertEquals(true, viewModel.uiState.grimmoryConnection.isConnecting)
+        assertEquals(true, viewModel.uiState.connection(SourceType.GRIMMORY).isConnecting)
         gate.complete(Unit)
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(false, viewModel.uiState.grimmoryConnection.isConnecting)
+        assertEquals(false, viewModel.uiState.connection(SourceType.GRIMMORY).isConnecting)
         clearViewModel(viewModel)
     }
 
@@ -3506,12 +3506,12 @@ class AppViewModelTest {
             grimmoryCredentialStore = credentialStore,
         )
 
-        viewModel.refreshGrimmoryLibrary()
+        viewModel.refreshServerLibrary(SourceType.GRIMMORY)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(
             "Grimmory library synced. $HTTP_WARNING_MESSAGE",
-            viewModel.uiState.grimmoryConnection.message,
+            viewModel.uiState.connection(SourceType.GRIMMORY).message,
         )
     }
 
@@ -3522,18 +3522,18 @@ class AppViewModelTest {
             grimmoryCatalogSyncer = syncer,
         )
 
-        viewModel.onGrimmoryDisplayNameChanged("Home Grimmory")
-        viewModel.onGrimmoryBaseUrlChanged("grimmory.example")
-        viewModel.onGrimmoryUsernameChanged("reader")
-        viewModel.onGrimmoryPasswordChanged("secret")
-        viewModel.connectGrimmoryServer()
+        viewModel.onServerDisplayNameChanged(SourceType.GRIMMORY, "Home Grimmory")
+        viewModel.onServerBaseUrlChanged(SourceType.GRIMMORY, "grimmory.example")
+        viewModel.onServerUsernameChanged(SourceType.GRIMMORY, "reader")
+        viewModel.onServerPasswordChanged(SourceType.GRIMMORY, "secret")
+        viewModel.connectServer(SourceType.GRIMMORY)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertNull(syncer.lastRequest)
-        assertEquals(true, viewModel.uiState.grimmoryConnection.isError)
+        assertEquals(true, viewModel.uiState.connection(SourceType.GRIMMORY).isError)
         assertEquals(
             "Enter a server URL that starts with http:// or https://.",
-            viewModel.uiState.grimmoryConnection.message,
+            viewModel.uiState.connection(SourceType.GRIMMORY).message,
         )
     }
 
@@ -3544,18 +3544,18 @@ class AppViewModelTest {
             grimmoryCatalogSyncer = syncer,
         )
 
-        viewModel.onGrimmoryDisplayNameChanged("Home Grimmory")
-        viewModel.onGrimmoryBaseUrlChanged("http://grimmory.example")
-        viewModel.onGrimmoryUsernameChanged("reader")
-        viewModel.onGrimmoryPasswordChanged("secret")
-        viewModel.connectGrimmoryServer()
+        viewModel.onServerDisplayNameChanged(SourceType.GRIMMORY, "Home Grimmory")
+        viewModel.onServerBaseUrlChanged(SourceType.GRIMMORY, "http://grimmory.example")
+        viewModel.onServerUsernameChanged(SourceType.GRIMMORY, "reader")
+        viewModel.onServerPasswordChanged(SourceType.GRIMMORY, "secret")
+        viewModel.connectServer(SourceType.GRIMMORY)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals("http://grimmory.example", syncer.lastRequest?.baseUrl)
-        assertEquals(false, viewModel.uiState.grimmoryConnection.isError)
+        assertEquals(false, viewModel.uiState.connection(SourceType.GRIMMORY).isError)
         assertEquals(
             "Connected to Grimmory. Tap Sync now to get your library. $HTTP_WARNING_MESSAGE",
-            viewModel.uiState.grimmoryConnection.message,
+            viewModel.uiState.connection(SourceType.GRIMMORY).message,
         )
     }
 

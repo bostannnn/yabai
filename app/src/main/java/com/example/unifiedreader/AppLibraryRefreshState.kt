@@ -5,12 +5,8 @@ import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 import com.example.unifiedreader.feature.settings.ServerConnectionAction
 
 /** The server connection of [sourceType]; null for Local. */
-internal fun AppUiState.remoteConnection(sourceType: SourceType): RemoteSourceConnectionUiState? = when (sourceType) {
-    SourceType.KAVITA -> kavitaConnection
-    SourceType.STUMP -> stumpConnection
-    SourceType.GRIMMORY -> grimmoryConnection
-    SourceType.LOCAL -> null
-}
+internal fun AppUiState.remoteConnection(sourceType: SourceType): RemoteSourceConnectionUiState? =
+    sourceType.takeUnless { it == SourceType.LOCAL }?.let { connection(it) }
 
 /**
  * Refresh library in the bar's "•••": on a connected server, off while it connects or syncs, and

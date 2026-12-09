@@ -18,8 +18,8 @@ class RemoteSourceConnectionControllerTest {
         val controller = fixture.factory.create(fixture.kavita)
 
         controller.refresh(fixture.stateProvider, fixture.updateState, this)
-        assertEquals("Syncing Kavita library.", fixture.state.kavitaConnection.message)
-        assertEquals(ServerConnectionAction.Sync, fixture.state.kavitaConnection.activeAction)
+        assertEquals("Syncing Kavita library.", fixture.state.connection(SourceType.KAVITA).message)
+        assertEquals(ServerConnectionAction.Sync, fixture.state.connection(SourceType.KAVITA).activeAction)
         advanceUntilIdle()
 
         assertNotNull(fixture.kavitaSyncer.lastSyncRequest)
@@ -35,8 +35,8 @@ class RemoteSourceConnectionControllerTest {
     @Test
     fun `Kavita fast sync from settings closes its series and keeps unchanged pages`() = runTest {
         val fixture = RemoteSourceTestFixture(this)
-        fixture.coordinator.fastSyncKavitaLibrary(fixture.stateProvider, fixture.updateState, this)
-        assertEquals("Fast syncing Kavita library.", fixture.state.kavitaConnection.message)
+        fixture.coordinator.fastSyncServerLibrary(SourceType.KAVITA, fixture.stateProvider, fixture.updateState, this)
+        assertEquals("Fast syncing Kavita library.", fixture.state.connection(SourceType.KAVITA).message)
         advanceUntilIdle()
 
         assertNotNull(fixture.kavitaSyncer.lastFastSyncRequest)
@@ -70,7 +70,7 @@ class RemoteSourceConnectionControllerTest {
         assertEquals("stump-series", fixture.state.selectedStumpSeriesKey)
         assertNotNull(fixture.stumpSyncer.lastSyncRequest)
 
-        fixture.coordinator.refreshStumpLibrary(fixture.stateProvider, fixture.updateState, this)
+        fixture.coordinator.refreshServerLibrary(SourceType.STUMP, fixture.stateProvider, fixture.updateState, this)
         advanceUntilIdle()
         assertNull(fixture.state.selectedKavitaSeriesKey)
         assertNull(fixture.state.selectedStumpSeriesKey)
@@ -82,13 +82,13 @@ class RemoteSourceConnectionControllerTest {
         val fixture = RemoteSourceTestFixture(this)
         fixture.state = fixture.state.copy(selectedSource = SourceType.GRIMMORY)
         fixture.coordinator.refreshSelectedRemoteLibrary(fixture.stateProvider, fixture.updateState, this)
-        assertEquals(ServerConnectionAction.FastSync, fixture.state.grimmoryConnection.activeAction)
+        assertEquals(ServerConnectionAction.FastSync, fixture.state.connection(SourceType.GRIMMORY).activeAction)
         advanceUntilIdle()
         assertEquals(1, fixture.grimmorySyncer.refreshCount)
         assertEquals(0, fixture.grimmorySyncer.syncCount)
         assertEquals("open-item", fixture.state.selectedItemId)
 
-        fixture.coordinator.refreshGrimmoryLibrary(fixture.stateProvider, fixture.updateState, this)
+        fixture.coordinator.refreshServerLibrary(SourceType.GRIMMORY, fixture.stateProvider, fixture.updateState, this)
         advanceUntilIdle()
         assertEquals(1, fixture.grimmorySyncer.refreshCount)
         assertEquals(1, fixture.grimmorySyncer.syncCount)
@@ -114,10 +114,10 @@ class RemoteSourceConnectionControllerTest {
     fun `missing Kavita session retains the fast-sync message and current series`() = runTest {
         val fixture = RemoteSourceTestFixture(this)
         fixture.kavitaCredentials.clear()
-        fixture.coordinator.fastSyncKavitaLibrary(fixture.stateProvider, fixture.updateState, this)
+        fixture.coordinator.fastSyncServerLibrary(SourceType.KAVITA, fixture.stateProvider, fixture.updateState, this)
         advanceUntilIdle()
-        assertEquals("Connect to Kavita before fast syncing the library.", fixture.state.kavitaConnection.message)
-        assertEquals(true, fixture.state.kavitaConnection.isError)
+        assertEquals("Connect to Kavita before fast syncing the library.", fixture.state.connection(SourceType.KAVITA).message)
+        assertEquals(true, fixture.state.connection(SourceType.KAVITA).isError)
         assertEquals("kavita-series", fixture.state.selectedKavitaSeriesKey)
         assertNull(fixture.kavitaSyncer.lastFastSyncRequest)
     }

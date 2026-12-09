@@ -23,11 +23,9 @@ internal fun AppUiState.withSourceNavigationState(
  * rail and the drawer list the connected ones, falling back to [AppUiState.lastConnectedSources].
  */
 internal val AppUiState.serverSessions: Map<SourceType, Boolean?>
-    get() = mapOf(
-        SourceType.KAVITA to kavitaConnection.hasStoredSession.takeIf { kavitaConnection.isSessionKnown },
-        SourceType.STUMP to stumpConnection.hasStoredSession.takeIf { stumpConnection.isSessionKnown },
-        SourceType.GRIMMORY to grimmoryConnection.hasStoredSession.takeIf { grimmoryConnection.isSessionKnown },
-    )
+    get() = orderedRemoteConnections().associate { connection ->
+        connection.source to connection.hasStoredSession.takeIf { connection.isSessionKnown }
+    }
 
 /** The servers the rail and the drawer list (see [navigationConnectedServers]). */
 internal val AppUiState.navigationConnectedServers: Set<SourceType>

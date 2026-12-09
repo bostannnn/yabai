@@ -55,10 +55,12 @@ class AppLibraryAutoRefreshCoordinatorTest {
 
     @Test
     fun `stump and local wait for a tap`() {
-        show(AppUiState(selectedSource = SourceType.STUMP, stumpConnection = RemoteSourceConnectionUiState(
-            source = SourceType.STUMP,
-            hasStoredSession = true,
-        )))
+        show(
+            AppUiState(selectedSource = SourceType.STUMP).withConnection(
+                SourceType.STUMP,
+                RemoteSourceConnectionUiState(source = SourceType.STUMP, hasStoredSession = true),
+            ),
+        )
         show(AppUiState(selectedSource = SourceType.LOCAL))
         assertEquals(0, refreshes)
     }
@@ -66,10 +68,16 @@ class AppLibraryAutoRefreshCoordinatorTest {
     @Test
     fun `an offline, unconnected or busy server is left alone`() {
         show(grimmory().copy(sourceConnectivityBySource = mapOf(SourceType.GRIMMORY to SourceConnectivityState.Offline)))
-        show(grimmory().copy(grimmoryConnection = RemoteSourceConnectionUiState(source = SourceType.GRIMMORY, hasStoredSession = false)))
         show(
-            grimmory().copy(
-                grimmoryConnection = RemoteSourceConnectionUiState(
+            grimmory().withConnection(
+                SourceType.GRIMMORY,
+                RemoteSourceConnectionUiState(source = SourceType.GRIMMORY, hasStoredSession = false),
+            ),
+        )
+        show(
+            grimmory().withConnection(
+                SourceType.GRIMMORY,
+                RemoteSourceConnectionUiState(
                     source = SourceType.GRIMMORY,
                     hasStoredSession = true,
                     isConnecting = true,
@@ -91,14 +99,14 @@ class AppLibraryAutoRefreshCoordinatorTest {
         assertEquals(2, refreshes)
     }
 
-    private fun grimmory() = AppUiState(
-        selectedSource = SourceType.GRIMMORY,
-        grimmoryConnection = RemoteSourceConnectionUiState(source = SourceType.GRIMMORY, hasStoredSession = true),
+    private fun grimmory() = AppUiState(selectedSource = SourceType.GRIMMORY).withConnection(
+        SourceType.GRIMMORY,
+        RemoteSourceConnectionUiState(source = SourceType.GRIMMORY, hasStoredSession = true),
     )
 
-    private fun kavita() = AppUiState(
-        selectedSource = SourceType.KAVITA,
-        kavitaConnection = RemoteSourceConnectionUiState(source = SourceType.KAVITA, hasStoredSession = true),
+    private fun kavita() = AppUiState(selectedSource = SourceType.KAVITA).withConnection(
+        SourceType.KAVITA,
+        RemoteSourceConnectionUiState(source = SourceType.KAVITA, hasStoredSession = true),
     )
 
     private companion object {

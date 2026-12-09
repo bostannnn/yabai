@@ -332,41 +332,41 @@ fun UnifiedReaderScaffold(
     }
 
     val kavitaReadingDirectionLibraries = remember(
-        uiState.kavitaConnection.availableLibraries,
+        uiState.connection(SourceType.KAVITA).availableLibraries,
         uiState.comicReadingDirectionPreferences,
     ) {
         buildComicReadingDirectionLibraryRows(
-            availableLibraries = uiState.kavitaConnection.availableLibraries,
+            availableLibraries = uiState.connection(SourceType.KAVITA).availableLibraries,
             preferences = uiState.comicReadingDirectionPreferences,
             sourceType = SourceType.KAVITA,
         )
     }
     val stumpReadingDirectionLibraries = remember(
-        uiState.stumpConnection.availableLibraries,
+        uiState.connection(SourceType.STUMP).availableLibraries,
         uiState.comicReadingDirectionPreferences,
     ) {
         buildComicReadingDirectionLibraryRows(
-            availableLibraries = uiState.stumpConnection.availableLibraries,
+            availableLibraries = uiState.connection(SourceType.STUMP).availableLibraries,
             preferences = uiState.comicReadingDirectionPreferences,
             sourceType = SourceType.STUMP,
         )
     }
     val kavitaReaderModeLibraries = remember(
-        uiState.kavitaConnection.availableLibraries,
+        uiState.connection(SourceType.KAVITA).availableLibraries,
         uiState.comicReaderModePreferences,
     ) {
         buildComicReaderModeLibraryRows(
-            availableLibraries = uiState.kavitaConnection.availableLibraries,
+            availableLibraries = uiState.connection(SourceType.KAVITA).availableLibraries,
             preferences = uiState.comicReaderModePreferences,
             sourceType = SourceType.KAVITA,
         )
     }
     val stumpReaderModeLibraries = remember(
-        uiState.stumpConnection.availableLibraries,
+        uiState.connection(SourceType.STUMP).availableLibraries,
         uiState.comicReaderModePreferences,
     ) {
         buildComicReaderModeLibraryRows(
-            availableLibraries = uiState.stumpConnection.availableLibraries,
+            availableLibraries = uiState.connection(SourceType.STUMP).availableLibraries,
             preferences = uiState.comicReaderModePreferences,
             sourceType = SourceType.STUMP,
         )
@@ -755,8 +755,8 @@ fun UnifiedReaderScaffold(
                     AddToListHost(
                         items = addToList,
                         libraryItems = uiState.items,
-                        grimmoryConnected = uiState.grimmoryConnection.hasStoredSession,
-                        kavitaConnected = uiState.kavitaConnection.hasStoredSession,
+                        grimmoryConnected = uiState.connection(SourceType.GRIMMORY).hasStoredSession,
+                        kavitaConnected = uiState.connection(SourceType.KAVITA).hasStoredSession,
                         listsViewModel = listsViewModel,
                         onDismiss = { addToListItems = null },
                         onBack = if (addToListFromBookPage) {

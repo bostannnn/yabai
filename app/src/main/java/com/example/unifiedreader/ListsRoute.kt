@@ -530,8 +530,8 @@ internal fun openBookFromList(
 
 /** The servers whose lists show: Kavita's reading lists and Grimmory's shelves, while each is connected. */
 internal fun connectedListServers(uiState: AppUiState): Set<SourceType> = buildSet {
-    if (uiState.kavitaConnection.hasStoredSession) add(SourceType.KAVITA)
-    if (uiState.grimmoryConnection.hasStoredSession) add(SourceType.GRIMMORY)
+    if (uiState.connection(SourceType.KAVITA).hasStoredSession) add(SourceType.KAVITA)
+    if (uiState.connection(SourceType.GRIMMORY).hasStoredSession) add(SourceType.GRIMMORY)
 }
 
 /** Where New list can keep a list besides this device: a Kavita reading list, a Grimmory shelf. */
@@ -694,12 +694,10 @@ private fun RowScope.ListBooksSelectionBar(
 }
 
 /** The libraries a smart list can come from: the connected servers and this device. */
-internal fun smartListSources(uiState: AppUiState): List<SourceType> = buildList {
-    if (uiState.grimmoryConnection.hasStoredSession) add(SourceType.GRIMMORY)
-    if (uiState.kavitaConnection.hasStoredSession) add(SourceType.KAVITA)
-    if (uiState.stumpConnection.hasStoredSession) add(SourceType.STUMP)
-    add(SourceType.LOCAL)
-}
+internal fun smartListSources(uiState: AppUiState): List<SourceType> =
+    // Grimmory, Kavita, Stump, then this device: the order smart lists have always offered.
+    listOf(SourceType.GRIMMORY, SourceType.KAVITA, SourceType.STUMP)
+        .filter { source -> uiState.connection(source).hasStoredSession } + SourceType.LOCAL
 
 /** ⋯ on the lists: What Lists shows, and Select several. */
 @Composable

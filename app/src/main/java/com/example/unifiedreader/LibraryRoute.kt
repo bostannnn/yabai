@@ -400,12 +400,8 @@ internal fun LibraryRoute(
 }
 
 /** Whether [source] has a server session saved; Local always has its books. */
-private fun AppUiState.hasStoredSessionFor(source: SourceType): Boolean = when (source) {
-    SourceType.LOCAL -> true
-    SourceType.KAVITA -> kavitaConnection.hasStoredSession
-    SourceType.STUMP -> stumpConnection.hasStoredSession
-    SourceType.GRIMMORY -> grimmoryConnection.hasStoredSession
-}
+private fun AppUiState.hasStoredSessionFor(source: SourceType): Boolean =
+    source == SourceType.LOCAL || connection(source).hasStoredSession
 
 /** Which library screen is up. Each level of depth is one thing opened from the level above. */
 internal data class LibraryScreenKey(

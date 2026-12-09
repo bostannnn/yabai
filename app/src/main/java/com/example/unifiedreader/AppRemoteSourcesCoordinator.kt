@@ -12,133 +12,53 @@ class AppRemoteSourcesCoordinator @Inject constructor(
 
     fun initialize(updateState: AppUiStateUpdater) = controllers.values.forEach { it.initialize(updateState) }
 
-    fun onKavitaDisplayNameChanged(
+    fun onServerDisplayNameChanged(
+        source: SourceType,
         displayName: String,
         updateState: AppUiStateUpdater,
     ) {
-        controllers.getValue(SourceType.KAVITA).form.onDisplayNameChanged(displayName, updateState)
+        controllers.getValue(source).form.onDisplayNameChanged(displayName, updateState)
     }
 
-    fun onKavitaBaseUrlChanged(
+    fun onServerBaseUrlChanged(
+        source: SourceType,
         baseUrl: String,
         updateState: AppUiStateUpdater,
     ) {
-        controllers.getValue(SourceType.KAVITA).form.onBaseUrlChanged(baseUrl, updateState)
+        controllers.getValue(source).form.onBaseUrlChanged(baseUrl, updateState)
     }
 
-    fun onKavitaBackupBaseUrlChanged(
+    fun onServerBackupBaseUrlChanged(
+        source: SourceType,
         backupBaseUrl: String,
         updateState: AppUiStateUpdater,
     ) {
-        controllers.getValue(SourceType.KAVITA).form.onBackupBaseUrlChanged(backupBaseUrl, updateState)
+        controllers.getValue(source).form.onBackupBaseUrlChanged(backupBaseUrl, updateState)
     }
 
-    fun onKavitaUsernameChanged(
+    fun onServerUsernameChanged(
+        source: SourceType,
         username: String,
         updateState: AppUiStateUpdater,
     ) {
-        controllers.getValue(SourceType.KAVITA).form.onUsernameChanged(username, updateState)
+        controllers.getValue(source).form.onUsernameChanged(username, updateState)
     }
 
-    fun onKavitaPasswordChanged(
+    fun onServerPasswordChanged(
+        source: SourceType,
         password: String,
         updateState: AppUiStateUpdater,
     ) {
-        controllers.getValue(SourceType.KAVITA).form.onPasswordChanged(password, updateState)
+        controllers.getValue(source).form.onPasswordChanged(password, updateState)
     }
 
-    fun onStumpDisplayNameChanged(
-        displayName: String,
-        updateState: AppUiStateUpdater,
-    ) {
-        controllers.getValue(SourceType.STUMP).form.onDisplayNameChanged(displayName, updateState)
-    }
-
-    fun onStumpBaseUrlChanged(
-        baseUrl: String,
-        updateState: AppUiStateUpdater,
-    ) {
-        controllers.getValue(SourceType.STUMP).form.onBaseUrlChanged(baseUrl, updateState)
-    }
-
-    fun onStumpBackupBaseUrlChanged(
-        backupBaseUrl: String,
-        updateState: AppUiStateUpdater,
-    ) {
-        controllers.getValue(SourceType.STUMP).form.onBackupBaseUrlChanged(backupBaseUrl, updateState)
-    }
-
-    fun onStumpUsernameChanged(
-        username: String,
-        updateState: AppUiStateUpdater,
-    ) {
-        controllers.getValue(SourceType.STUMP).form.onUsernameChanged(username, updateState)
-    }
-
-    fun onStumpPasswordChanged(
-        password: String,
-        updateState: AppUiStateUpdater,
-    ) {
-        controllers.getValue(SourceType.STUMP).form.onPasswordChanged(password, updateState)
-    }
-
-    fun onGrimmoryDisplayNameChanged(
-        displayName: String,
-        updateState: AppUiStateUpdater,
-    ) {
-        controllers.getValue(SourceType.GRIMMORY).form.onDisplayNameChanged(displayName, updateState)
-    }
-
-    fun onGrimmoryBaseUrlChanged(
-        baseUrl: String,
-        updateState: AppUiStateUpdater,
-    ) {
-        controllers.getValue(SourceType.GRIMMORY).form.onBaseUrlChanged(baseUrl, updateState)
-    }
-
-    fun onGrimmoryBackupBaseUrlChanged(
-        backupBaseUrl: String,
-        updateState: AppUiStateUpdater,
-    ) {
-        controllers.getValue(SourceType.GRIMMORY).form.onBackupBaseUrlChanged(backupBaseUrl, updateState)
-    }
-
-    fun onGrimmoryUsernameChanged(
-        username: String,
-        updateState: AppUiStateUpdater,
-    ) {
-        controllers.getValue(SourceType.GRIMMORY).form.onUsernameChanged(username, updateState)
-    }
-
-    fun onGrimmoryPasswordChanged(
-        password: String,
-        updateState: AppUiStateUpdater,
-    ) {
-        controllers.getValue(SourceType.GRIMMORY).form.onPasswordChanged(password, updateState)
-    }
-
-    fun connectKavitaServer(
+    fun connectServer(
+        source: SourceType,
         stateProvider: AppUiStateProvider,
         updateState: AppUiStateUpdater,
         scope: CoroutineScope,
     ) {
-        controllers.getValue(SourceType.KAVITA).connect(stateProvider, updateState, scope)
-    }
-
-    fun connectStumpServer(
-        stateProvider: AppUiStateProvider,
-        updateState: AppUiStateUpdater,
-        scope: CoroutineScope,
-    ) {
-        controllers.getValue(SourceType.STUMP).connect(stateProvider, updateState, scope)
-    }
-
-    fun connectGrimmoryServer(
-        stateProvider: AppUiStateProvider,
-        updateState: AppUiStateUpdater,
-        scope: CoroutineScope,
-    ) {
-        controllers.getValue(SourceType.GRIMMORY).connect(stateProvider, updateState, scope)
+        controllers.getValue(source).connect(stateProvider, updateState, scope)
     }
 
     /** The library's Refresh library, by hand or by itself: each server's light refresh, in place. */
@@ -158,36 +78,22 @@ class AppRemoteSourcesCoordinator @Inject constructor(
         controllers.values.forEach { it.observeStoredSession(scope, stateProvider, updateState) }
     }
 
-    fun refreshKavitaLibrary(
+    fun refreshServerLibrary(
+        source: SourceType,
         stateProvider: AppUiStateProvider,
         updateState: AppUiStateUpdater,
         scope: CoroutineScope,
     ) {
-        controllers.getValue(SourceType.KAVITA).refresh(stateProvider, updateState, scope)
+        controllers.getValue(source).refresh(stateProvider, updateState, scope)
     }
 
-    fun fastSyncKavitaLibrary(
+    fun fastSyncServerLibrary(
+        source: SourceType,
         stateProvider: AppUiStateProvider,
         updateState: AppUiStateUpdater,
         scope: CoroutineScope,
         preserveLibraryContext: Boolean = false,
     ) {
-        controllers.getValue(SourceType.KAVITA).fastRefresh(stateProvider, updateState, scope, preserveLibraryContext)
-    }
-
-    fun refreshStumpLibrary(
-        stateProvider: AppUiStateProvider,
-        updateState: AppUiStateUpdater,
-        scope: CoroutineScope,
-    ) {
-        controllers.getValue(SourceType.STUMP).refresh(stateProvider, updateState, scope)
-    }
-
-    fun refreshGrimmoryLibrary(
-        stateProvider: AppUiStateProvider,
-        updateState: AppUiStateUpdater,
-        scope: CoroutineScope,
-    ) {
-        controllers.getValue(SourceType.GRIMMORY).refresh(stateProvider, updateState, scope)
+        controllers.getValue(source).fastRefresh(stateProvider, updateState, scope, preserveLibraryContext)
     }
 }
