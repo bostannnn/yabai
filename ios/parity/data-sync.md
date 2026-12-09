@@ -312,7 +312,7 @@ The sync services, auth helpers and coordinators live in `app`. `ReaderSessionSt
 
 ## (c) Could not determine
 - The internals of `ReaderSessionStore`/`RoomReaderSessionStore` (in-memory hydration, the SYNCING transitions), the `JournalStore` write rules, and how journal events are recorded; these are in feature modules or were only skimmed.
-- `DownloadQueueDao` details and the download runner's queue logic (feature:downloads).
+- `DownloadQueueDao` details and the download runner's queue logic (feature:downloads). (Read and ported in slice 24, 2026-12-09, with all 48 Kotlin tests; see `ios/reviews/feature-downloads.md`.)
 - The Grimmory notebook-export use. (The Kavita reading-history and journal pull mapping in `KavitaJournalSyncSupport.kt` was ported in slice 3, 2026-12-08, with its 19 Kotlin tests; the review checked its private converters, see `ios/reviews/data-kavita.md`.)
 - Whether the never-true fast-sync flags and the disabled startup probe are intentional.
 - The magic-shelf rule evaluation (`GrimmoryMagicShelfRules.kt`, `ListRules.kt`) was not read in detail.
