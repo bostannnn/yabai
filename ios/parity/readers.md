@@ -195,6 +195,11 @@ Paths are relative to the repo root. Short prefixes used below:
   - Solid RAR archives are extracted once in order into a cache.
   - `app/ComicArchiveCodecs.kt`, `app/LocalDocumentSupport.kt`, `app/LocalComicPageLoader.kt`, `app/RemoteComicPageSource.kt`
 
+- iOS note (slice 14, 2026-12-09): the logic of this section is in `FeatureReaderComics` (spreads, planning,
+  curl geometry and composites, decoders, preview store, state, session codec); the boxes stay open until the
+  screens (line 50) run on the phone. Decoding is ImageIO, the caches' budget a fixed 512 MiB (`IOS_PORT_PLAN.md`,
+  Decisions 2026-12-09). Memory pressure (`app/ReaderMemoryTrim.kt`) and archives are later lines (36, 25).
+
 ## 3. PDF reader
 - [ ] One page at a time, rendered to a bitmap on the IO thread. First render at 2200 px long edge; after zooming it re-renders at 2200 / 3200 / 4096 px buckets after a 180 ms debounce. A failed re-render keeps the previous image. `pdf/PdfReaderEntry.kt`
 - [ ] Zoom up to 5×, double tap 2×. Taps use the shared zones (always the middle while zoomed). No swipe page turns (inferred: no drag-to-turn found). `pdf/PdfReaderEntry.kt`
