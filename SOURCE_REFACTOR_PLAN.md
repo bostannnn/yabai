@@ -83,6 +83,10 @@ diff, runs Gradle (Codex's sandbox cannot) and commits. No Claude subagents. Bui
 
 ## Status
 
+**2026-12-09, step 3c (Grimmory): done.** `source:grimmory` holds Grimmory; 1,971 tests, 0 failures (50 now run
+in `source:grimmory`); `detekt lintDebug` pass; 23 detekt findings moved with their files, totals unchanged.
+Next: 3d (Kavita).
+
 **2026-12-09, step 3b (Stump): done.** `source:stump` holds Stump; 1,971 tests, 0 failures (31 now run in
 `source:stump`); `detekt lintDebug` pass; the three Stump lint findings moved with their file. Next: 3c (Grimmory).
 
@@ -317,6 +321,70 @@ Tests moved to `source/stump/src/test/…`: `AppStumpCoordinatorTest`, `StumpAut
 `StumpProgressSyncSupportTest` (31 cases); new `StumpTestSupport.kt` copies `FakeStumpCatalogSyncer`,
 `FakeStumpCredentialStore` and `sampleItem` (the originals stay for `app` tests). `RemoteSourcesContractTest` now
 reads the server bindings from every module that has them.
+
+### Step 3c (Grimmory)
+
+New Android library `source:grimmory`, namespace `com.example.unifiedreader.source.grimmory`, using
+`yabai.android.library` and `yabai.android.hilt`, following `source:stump`. Only `app` depends on it.
+
+Paths: `A` = `app/src/main/java/com/example/unifiedreader/`, `G` =
+`source/grimmory/src/main/java/com/example/unifiedreader/`; test files move between the corresponding
+`src/test/java/com/example/unifiedreader/` directories. All Kotlin packages remain `com.example.unifiedreader`.
+
+Whole files moved `A/<name>` → `G/<name>`:
+
+- `AppGrimmoryCoordinator.kt`, `AppGrimmoryRemoteSource.kt`, `GrimmoryAuthHelpers.kt`,
+  `GrimmoryBookDescriptionSource.kt`, `GrimmoryCacheHelpers.kt`, `GrimmoryCatalogSyncService.kt`,
+  `GrimmoryCatalogSyncUploads.kt`, `GrimmoryContentRepository.kt`, `GrimmoryCoverRepository.kt`,
+  `GrimmoryCredentialStore.kt`, `GrimmoryJournalSessionClientAdapter.kt`, `GrimmoryMagicShelfClientAdapter.kt`,
+  `GrimmoryProgressSyncService.kt`, `GrimmoryProgressSyncSupport.kt`, `GrimmorySessionConversions.kt`,
+  `GrimmoryShelfClientAdapter.kt`, `GrimmorySingleServerSupport.kt`, `GrimmorySyncSteps.kt`.
+- `RemoteDocumentReadCache.kt`: despite the generic name, it only supports Grimmory EPUB/PDF documents;
+  its app consumers still inject it.
+
+Split unchanged: `GrimmoryRemoteSourceHealthCheck` from `A/RemoteSourceConnectivityStartupCoordinator.kt` →
+`G/GrimmoryRemoteSourceHealthCheck.kt`. No additional declaration moved to `source:core` or another lower
+module, and no new app-state interface was needed. The credential cipher remains in `data:repository`.
+
+Visibility changes: `ReadableItem.grimmoryCacheFileName(extension: String, coverUrl: String? = this.coverUrl): String`
+and `ReadableItem.grimmoryLegacyCacheFileNames(extension: String, session: StoredSourceSession? = null): List<String>`
+are now public rather than internal, because app's cover backfiller and mixed-source tests call them. Their names,
+parameters, defaults and implementations are unchanged. No other moved production declaration changes name,
+signature or visibility.
+
+Hilt: new `G/GrimmorySourceModule.kt` (`SingletonComponent`) owns the seven former `AppModule` providers:
+`provideGrimmoryCredentialStore`, `provideGrimmoryApiFactory`, `provideGrimmoryCatalogSyncService`,
+`provideGrimmoryContentRepository`, `provideGrimmoryContentDataSource`, `provideGrimmoryCoverRepository`,
+`provideGrimmoryProgressSyncService`. Parameters, return types, scopes and construction are unchanged; their
+owner is now `GrimmorySourceModule.Companion`. The `grimmory(AppGrimmoryRemoteSource): RemoteSource` binding
+moves unchanged from `RemoteSourcesModule` with `@IntoMap @RemoteSourceKey(SourceType.GRIMMORY)`.
+New unscoped provider `provideGrimmoryRemoteSourceHealthCheck(GrimmoryApiFactory, GrimmoryCredentialStore)`
+constructs the extracted health check, as Stump's module does.
+
+`AppModule.provideRemoteSourceHealthChecks` replaces its `grimmoryApiFactory` and `grimmoryCredentialStore`
+parameters with `grimmoryHealthCheck: GrimmoryRemoteSourceHealthCheck`; its list remains Kavita, Stump, Grimmory.
+The description source, journal adapter, read cache, shelf and magic-shelf adapters already had `@Inject`
+constructors in this checkout, rather than explicit providers; they move intact and are processed in the new
+module. `AppListsModule` needs no edits: it already takes the adapters by injection. All combined providers,
+`BookDescriptionRepository`, journal recording and reader wiring stay in `app`; all list orders are unchanged.
+
+Tests moved unchanged (50 cases): `AppGrimmoryCoordinatorTest.kt`, `GrimmoryCatalogSyncServiceTest.kt`,
+`GrimmoryCredentialStoreTest.kt`, `GrimmoryEpubProgressUploadTest.kt`, `GrimmoryProgressSyncServiceTest.kt`,
+`RemoteDocumentReadCacheTest.kt`. New `GrimmoryTestSupport.kt` copies only `FakeGrimmoryCatalogSyncer` and
+`FakeGrimmoryCredentialStore` from app shared test support; the originals remain for app tests. App's
+`RemoteSourcesContractTest` includes `GrimmorySourceModule`. Mixed-source cache-name, startup health-check,
+cover, access, download, connection and ViewModel tests remain in app because they also exercise app/Kavita
+classes. No assertions changed.
+
+Dependencies: `app` → `source:grimmory`; `source:grimmory` → `source:core`, `data:grimmory`, `data:repository`,
+`core:model`, `core:ui-components` (the existing `appCount` formatter), `feature:library`, `feature:library-covers`,
+`feature:reader-core`, `feature:downloads`, `feature:lists`, `feature:settings`. Libraries and test libraries follow
+Stump: coroutines, Ktor core, Hilt/KSP; JUnit, AndroidX test core, Robolectric and coroutines-test.
+
+Created module build file and baselines; registered in `settings.gradle.kts` and `app/build.gradle.kts`.
+Transferred 23 exact detekt entries from app; the lint baseline is the existing empty-file form because none of
+the moved files had lint issues. No moved file had a design-ratchet entry. Exact global finding multisets are
+unchanged. No files under `ios/` changed. Build, tests, detekt and lint verified by Claude.
 
 ## Open questions
 

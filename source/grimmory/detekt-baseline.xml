@@ -1,0 +1,29 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:GrimmoryProgressSyncSupport.kt$internal fun ReaderProgressSnapshot.toGrimmoryProgressUpdate( item: ReadableItem, pageCount: Int? = item.pageCount, ): GrimmoryProgressUpdate?</ID>
+    <ID>InstanceOfCheckForException:GrimmoryCatalogSyncUploads.kt$GrimmoryCatalogSyncUploads$error is CancellationException</ID>
+    <ID>LargeClass:GrimmoryCatalogSyncServiceTest.kt$GrimmoryCatalogSyncServiceTest</ID>
+    <ID>LongMethod:AppGrimmoryCoordinator.kt$AppGrimmoryCoordinator$internal suspend fun executeSync( preparation: GrimmorySyncReady, clearCoverState: suspend () -&gt; Unit, onProgress: (GrimmorySyncProgress) -&gt; Unit = {}, // The library's refresh (GrimmoryCatalogSyncer.refresh) instead of the full sync. refresh: Boolean = false, ): SourceSyncExecutionResult</ID>
+    <ID>LongMethod:GrimmoryCatalogSyncService.kt$GrimmoryCatalogSyncService$private suspend fun syncCatalog( request: GrimmoryCatalogSyncRequest, onProgress: (GrimmorySyncProgress) -&gt; Unit, refresh: Boolean, ): GrimmoryCatalogSyncResult</ID>
+    <ID>LongMethod:GrimmoryCatalogSyncServiceTest.kt$GrimmoryCatalogSyncServiceTest$@Test fun `sync refreshes saved token when progress upload is unauthorized`()</ID>
+    <ID>LongMethod:GrimmoryProgressSyncSupport.kt$internal suspend fun pushDirtyGrimmoryProgress( api: GrimmoryApi, initialAccessToken: String, initialRefreshToken: String?, items: List&lt;ReadableItem&gt;, readerSessionStore: ReaderSessionStore, ): GrimmoryTokenRefreshResult&lt;List&lt;Throwable&gt;&gt;</ID>
+    <ID>LongParameterList:GrimmoryCatalogSyncServiceTest.kt$( remoteId: String, libraryRemoteId: String, format: FormatType = FormatType.EPUB, remoteFileId: String? = null, remoteFileType: String? = format.name, pageCount: Int? = null, title: String = "Book", )</ID>
+    <ID>LongParameterList:GrimmoryCatalogSyncUploads.kt$GrimmoryCatalogSyncUploads$( request: GrimmoryCatalogSyncRequest, api: GrimmoryApi, activeBaseUrl: String, tokens: GrimmorySyncTokens, entries: List&lt;GrimmoryBookCatalogEntry&gt;, // A library refresh: reading history for only the books read since the last pull. refresh: Boolean, onProgress: (GrimmorySyncProgress) -&gt; Unit, )</ID>
+    <ID>MagicNumber:GrimmoryProgressSyncSupport.kt$100.0</ID>
+    <ID>ReturnCount:GrimmoryBookDescriptionSource.kt$GrimmoryBookDescriptionSource$override suspend fun fetch(item: ReadableItem): FetchedDescription?</ID>
+    <ID>ReturnCount:GrimmoryCatalogSyncServiceTest.kt$GrimmoryTestReaderSessionStore$override suspend fun replaceProgressIfCurrent( expected: ReaderProgressSnapshot, replacement: ReaderProgressSnapshot?, ): Boolean</ID>
+    <ID>ReturnCount:GrimmoryJournalSessionClientAdapter.kt$GrimmoryJournalSessionClientAdapter$override suspend fun pushDirtyJournalEntries( items: List&lt;ReadableItem&gt;, journalRepository: JournalRepository, pushJournalEntries: Boolean, pushReadingSessions: Boolean, ): List&lt;Throwable&gt;</ID>
+    <ID>ReturnCount:GrimmoryProgressSyncService.kt$GrimmoryProgressSyncService$override suspend fun pushPendingProgress( items: List&lt;ReadableItem&gt;, ): List&lt;SourceProgressSyncFailure&gt;</ID>
+    <ID>ReturnCount:GrimmoryProgressSyncService.kt$GrimmoryProgressSyncService$override suspend fun syncItem( item: ReadableItem, )</ID>
+    <ID>ReturnCount:GrimmoryProgressSyncServiceTest.kt$ProgressSyncTestReaderSessionStore$override suspend fun replaceProgressIfCurrent( expected: ReaderProgressSnapshot, replacement: ReaderProgressSnapshot?, ): Boolean</ID>
+    <ID>ReturnCount:GrimmoryProgressSyncSupport.kt$internal fun ReaderProgressSnapshot.toGrimmoryProgressUpdate( item: ReadableItem, pageCount: Int? = item.pageCount, ): GrimmoryProgressUpdate?</ID>
+    <ID>ReturnCount:GrimmoryProgressSyncSupport.kt$private fun ReaderProgressSnapshot.pagePercent( pageCount: Int?, ): Double?</ID>
+    <ID>ReturnCount:GrimmoryProgressSyncSupport.kt$private fun ReaderProgressSnapshot.toGrimmoryEpubPosition(): GrimmoryEpubPosition?</ID>
+    <ID>ReturnCount:RemoteDocumentReadCache.kt$RemoteDocumentReadCache$suspend fun documentUriForReading( item: ReadableItem, ): Uri?</ID>
+    <ID>TooGenericExceptionCaught:GrimmoryCatalogSyncUploads.kt$GrimmoryCatalogSyncUploads$error: Throwable</ID>
+    <ID>TooGenericExceptionCaught:RemoteDocumentReadCache.kt$RemoteDocumentReadCache$error: Throwable</ID>
+    <ID>TooManyFunctions:GrimmoryMagicShelfClientAdapter.kt$GrimmoryMagicShelfClientAdapter : ServerShelfClient</ID>
+  </CurrentIssues>
+</SmellBaseline>

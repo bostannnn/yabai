@@ -15,7 +15,6 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.network.buildHttpClient
 import com.example.unifiedreader.data.grimmory.GrimmoryRemoteJournalPusher
-import com.example.unifiedreader.data.grimmory.KtorGrimmoryApi
 import com.example.unifiedreader.data.kavita.KavitaRemoteJournalPusher
 import com.example.unifiedreader.data.kavita.KtorKavitaApi
 import com.example.unifiedreader.core.model.progress.ProgressSyncStore
@@ -123,12 +122,6 @@ object AppModule {
     fun provideRemoteItemLocalStateCache(
         @ApplicationContext context: Context,
     ): RemoteItemLocalStateCache = SharedPreferencesRemoteItemLocalStateCache(context)
-
-    @Provides
-    @Singleton
-    fun provideGrimmoryCredentialStore(
-        @ApplicationContext context: Context,
-    ): GrimmoryCredentialStore = SharedPreferencesGrimmoryCredentialStore(context)
 
     @Provides
     @Singleton
@@ -402,16 +395,6 @@ object AppModule {
     ): RemoteLibraryCacheStore = repository
 
     @Provides
-    fun provideGrimmoryApiFactory(
-        httpClient: HttpClient,
-    ): GrimmoryApiFactory = GrimmoryApiFactory { baseUrl ->
-        KtorGrimmoryApi(
-            httpClient = httpClient,
-            baseUrl = baseUrl,
-        )
-    }
-
-    @Provides
     fun provideKavitaApiFactory(
         httpClient: HttpClient,
     ): KavitaApiFactory = KavitaApiFactory { baseUrl ->
@@ -442,56 +425,19 @@ object AppModule {
     )
 
     @Provides
-    @Singleton
-    fun provideGrimmoryCatalogSyncService(
-        grimmoryApiFactory: GrimmoryApiFactory,
-        remoteCatalogWriter: RemoteCatalogWriter,
-        readerSessionStore: ReaderSessionStore,
-        journalRepository: JournalRepository,
-    ): GrimmoryCatalogSyncer = GrimmoryCatalogSyncService(
-        grimmoryApiFactory = grimmoryApiFactory,
-        remoteCatalogWriter = remoteCatalogWriter,
-        readerSessionStore = readerSessionStore,
-        journalRepository = journalRepository,
-    )
-
-    @Provides
     fun provideRemoteSourceHealthChecks(
         kavitaApiFactory: KavitaApiFactory,
         kavitaCredentialStore: KavitaCredentialStore,
         stumpHealthCheck: StumpRemoteSourceHealthCheck,
-        grimmoryApiFactory: GrimmoryApiFactory,
-        grimmoryCredentialStore: GrimmoryCredentialStore,
+        grimmoryHealthCheck: GrimmoryRemoteSourceHealthCheck,
     ): List<@JvmSuppressWildcards RemoteSourceHealthCheck> = listOf(
         KavitaRemoteSourceHealthCheck(
             kavitaApiFactory = kavitaApiFactory,
             kavitaCredentialStore = kavitaCredentialStore,
         ),
         stumpHealthCheck,
-        GrimmoryRemoteSourceHealthCheck(
-            grimmoryApiFactory = grimmoryApiFactory,
-            grimmoryCredentialStore = grimmoryCredentialStore,
-        ),
+        grimmoryHealthCheck,
     )
-
-    @Provides
-    @Singleton
-    fun provideGrimmoryContentRepository(
-        @ApplicationContext context: Context,
-        grimmoryApiFactory: GrimmoryApiFactory,
-        grimmoryCredentialStore: GrimmoryCredentialStore,
-        cacheInvalidationDispatcher: DownloadedRemoteComicCacheInvalidationDispatcher,
-    ): GrimmoryContentRepository = GrimmoryContentRepository(
-        context = context.applicationContext,
-        grimmoryApiFactory = grimmoryApiFactory,
-        grimmoryCredentialStore = grimmoryCredentialStore,
-        cacheInvalidationDispatcher = cacheInvalidationDispatcher,
-    )
-
-    @Provides
-    fun provideGrimmoryContentDataSource(
-        repository: GrimmoryContentRepository,
-    ): GrimmoryContentDataSource = repository
 
     @Provides
     fun provideRemoteItemDownloadDataSources(
@@ -514,30 +460,6 @@ object AppModule {
         kavitaApiFactory = kavitaApiFactory,
         kavitaCredentialStore = kavitaCredentialStore,
         coverCacheResolver = coverCacheResolver,
-    )
-
-    @Provides
-    @Singleton
-    fun provideGrimmoryCoverRepository(
-        grimmoryApiFactory: GrimmoryApiFactory,
-        grimmoryCredentialStore: GrimmoryCredentialStore,
-        coverCacheResolver: RemoteCoverCacheResolver,
-    ): GrimmoryCoverDataSource = GrimmoryCoverRepository(
-        grimmoryApiFactory = grimmoryApiFactory,
-        grimmoryCredentialStore = grimmoryCredentialStore,
-        coverCacheResolver = coverCacheResolver,
-    )
-
-    @Provides
-    @Singleton
-    fun provideGrimmoryProgressSyncService(
-        grimmoryApiFactory: GrimmoryApiFactory,
-        grimmoryCredentialStore: GrimmoryCredentialStore,
-        readerSessionStore: ReaderSessionStore,
-    ): GrimmoryProgressSyncService = GrimmoryProgressSyncService(
-        grimmoryApiFactory = grimmoryApiFactory,
-        grimmoryCredentialStore = grimmoryCredentialStore,
-        readerSessionStore = readerSessionStore,
     )
 
     @Provides

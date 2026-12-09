@@ -14,9 +14,4 @@ abstract class RemoteSourcesModule {
     @IntoMap
     @RemoteSourceKey(SourceType.KAVITA)
     abstract fun kavita(source: AppKavitaRemoteSource): RemoteSource
-
-    @Binds
-    @IntoMap
-    @RemoteSourceKey(SourceType.GRIMMORY)
-    abstract fun grimmory(source: AppGrimmoryRemoteSource): RemoteSource
 }
