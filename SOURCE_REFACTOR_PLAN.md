@@ -83,6 +83,12 @@ diff, runs Gradle (Codex's sandbox cannot) and commits. No Claude subagents. Bui
 
 ## Status
 
+**2026-12-09, step 3d (Kavita): done.** `source:kavita` holds Kavita; `RemoteSourcesModule` is gone (each server
+binds itself into the map). 1,971 tests, 0 failures (100 now run in `source:kavita`); `detekt lintDebug` pass; 30
+detekt findings moved with their files, totals unchanged. No server-named file is left in `app`; `AppModule.kt`
+882 → 651 lines over steps 1-3. Next: the unknown-`SourceType` guard, then a stop for the user's review before
+steps 4 and 5.
+
 **2026-12-09, step 3c (Grimmory): done.** `source:grimmory` holds Grimmory; 1,971 tests, 0 failures (50 now run
 in `source:grimmory`); `detekt lintDebug` pass; 23 detekt findings moved with their files, totals unchanged.
 Next: 3d (Kavita).
@@ -386,7 +392,154 @@ Transferred 23 exact detekt entries from app; the lint baseline is the existing 
 the moved files had lint issues. No moved file had a design-ratchet entry. Exact global finding multisets are
 unchanged. No files under `ios/` changed. Build, tests, detekt and lint verified by Claude.
 
+### Step 3d (Kavita)
+
+New Android library `source:kavita`, namespace `com.example.unifiedreader.source.kavita`, using
+`yabai.android.library` and `yabai.android.hilt`, following `source:stump` and `source:grimmory`.
+Only `app` depends on it. No behavior, strings, UI or files under `ios/` changed.
+
+Paths: `A` = `app/src/main/java/com/example/unifiedreader/`, `K` =
+`source/kavita/src/main/java/com/example/unifiedreader/`; `AT` =
+`app/src/test/java/com/example/unifiedreader/`, `KT` =
+`source/kavita/src/test/java/com/example/unifiedreader/`. All Kotlin packages remain `com.example.unifiedreader`.
+
+Whole production files moved byte for byte (Kavita owns these coordinators, session/authentication helpers,
+API adapters, catalog/progress synchronization, downloads, covers and comic pages):
+
+| Old path | New path |
+|---|---|
+| `A/AppKavitaCoordinator.kt` | `K/AppKavitaCoordinator.kt` |
+| `A/AppKavitaRemoteSource.kt` | `K/AppKavitaRemoteSource.kt` |
+| `A/KavitaAuthHelpers.kt` | `K/KavitaAuthHelpers.kt` |
+| `A/KavitaBookDescriptionSource.kt` | `K/KavitaBookDescriptionSource.kt` |
+| `A/KavitaCatalogFetch.kt` | `K/KavitaCatalogFetch.kt` |
+| `A/KavitaCatalogSyncService.kt` | `K/KavitaCatalogSyncService.kt` |
+| `A/KavitaCollectionClientAdapter.kt` | `K/KavitaCollectionClientAdapter.kt` |
+| `A/KavitaContentRepository.kt` | `K/KavitaContentRepository.kt` |
+| `A/KavitaCoverRepository.kt` | `K/KavitaCoverRepository.kt` |
+| `A/KavitaJournalSessionClientAdapter.kt` | `K/KavitaJournalSessionClientAdapter.kt` |
+| `A/KavitaPageSource.kt` | `K/KavitaPageSource.kt` |
+| `A/KavitaProgressSyncService.kt` | `K/KavitaProgressSyncService.kt` |
+| `A/KavitaProgressSyncSupport.kt` | `K/KavitaProgressSyncSupport.kt` |
+| `A/KavitaReadingListClientAdapter.kt` | `K/KavitaReadingListClientAdapter.kt` |
+| `A/KavitaSeriesMetadataFetch.kt` | `K/KavitaSeriesMetadataFetch.kt` |
+| `A/KavitaSessionContracts.kt` | `K/KavitaSessionContracts.kt` |
+| `A/KavitaSessionConversions.kt` | `K/KavitaSessionConversions.kt` |
+| `A/KavitaSessionSaving.kt` | `K/KavitaSessionSaving.kt` |
+| `A/KavitaSyncSteps.kt` | `K/KavitaSyncSteps.kt` |
+| `A/KavitaWantToReadAdapter.kt` | `K/KavitaWantToReadAdapter.kt` |
+| `A/SharedPreferencesKavitaCredentialStore.kt` | `K/SharedPreferencesKavitaCredentialStore.kt` |
+
+Split unchanged: `KavitaRemoteSourceHealthCheck` from `A/RemoteSourceConnectivityStartupCoordinator.kt` →
+`K/KavitaRemoteSourceHealthCheck.kt`. Its constructor, `@Inject`, source key and check implementation are
+unchanged. The startup coordinator remains in app; the health-check contract already lives in `source:core`.
+
+Additional-file audit: no other app class qualified as a Kavita-only implementation without app-state
+coupling. `A/AppCblImport.kt` stays: it imports a local reading-order list using `AppUiState` and
+`AppListsViewModel`, with parsing/matching already in `feature:lists`. `AppListLibraryModes.kt`,
+`AppListsCatalogData.kt`, list/reader/library routes and state coordinators remain app composition and state;
+`RemoteCatalogRepositories.kt`, cover orchestration and `BookDescriptionRepository.kt` combine sources;
+`LocalDocumentSupport.kt` owns local import even where comments mention server format support. No declaration
+needed moving to `source:core` or any other lower module, and no new app-state interface was needed.
+
+Created: `source/kavita/build.gradle.kts`, `source/kavita/detekt-baseline.xml`,
+`source/kavita/lint-baseline.xml`, `K/KavitaSourceModule.kt`, `K/KavitaRemoteSourceHealthCheck.kt`,
+`KT/KavitaTestSupport.kt`. Deleted `A/RemoteSourcesModule.kt` after extracting its last binding.
+Also changed: `settings.gradle.kts`, `app/build.gradle.kts`, `app/detekt-baseline.xml`, `A/AppModule.kt`,
+`A/AppListsModule.kt`, `A/RemoteSourceConnectivityStartupCoordinator.kt`, `AT/RemoteSourcesContractTest.kt`,
+and this plan. No other module's implementation or baseline changed.
+
+For the iOS port — names, signatures, visibility and interfaces:
+
+- No moved production declaration changes name, parameters, defaults, return type or visibility. Existing
+  `internal` helpers remain internal to Kavita; shared callees already have usable public/protected APIs.
+- Six public provider functions move from `AppModule` to `KavitaSourceModule.Companion`, unchanged:
+  `provideKavitaCredentialStore`, `provideKavitaApiFactory`, `provideKavitaCatalogSyncService`,
+  `provideKavitaCoverRepository`, `provideKavitaProgressSyncService`, `provideKavitaPageSource`.
+- `AppListsModule.provideServerWantToRead(KavitaWantToReadAdapter): ServerWantToRead` →
+  `KavitaSourceModule.Companion.provideServerWantToRead(KavitaWantToReadAdapter): ServerWantToRead`.
+- `RemoteSourcesModule.kavita(AppKavitaRemoteSource): RemoteSource` →
+  `KavitaSourceModule.kavita(AppKavitaRemoteSource): RemoteSource`.
+- `AppModule.provideRemoteSourceHealthChecks(kavitaApiFactory: KavitaApiFactory,
+  kavitaCredentialStore: KavitaCredentialStore, stumpHealthCheck: StumpRemoteSourceHealthCheck,
+  grimmoryHealthCheck: GrimmoryRemoteSourceHealthCheck)` →
+  `AppModule.provideRemoteSourceHealthChecks(kavitaHealthCheck: KavitaRemoteSourceHealthCheck,
+  stumpHealthCheck: StumpRemoteSourceHealthCheck, grimmoryHealthCheck: GrimmoryRemoteSourceHealthCheck)`.
+  Return type remains `List<@JvmSuppressWildcards RemoteSourceHealthCheck>`.
+- New public abstract class `KavitaSourceModule` and its companion; new public unscoped provider
+  `provideKavitaRemoteSourceHealthCheck(kavitaApiFactory: KavitaApiFactory,
+  kavitaCredentialStore: KavitaCredentialStore): KavitaRemoteSourceHealthCheck`.
+- No new interface or app implementation of an interface. Test-only helpers are copies with unchanged
+  signatures/visibility: `FakeKavitaCatalogSyncer`, `FakeKavitaCredentialStore`, `sampleItem`.
+
+Hilt: `KavitaSourceModule` is installed in `SingletonComponent`. All seven moved providers retain their
+construction, scopes and qualifiers; the map binding retains `@Binds @IntoMap
+@RemoteSourceKey(SourceType.KAVITA)`. The unscoped health-check provider follows Stump and Grimmory.
+Injectable coordinator, remote source, content, descriptions and list/journal adapters retain their existing
+constructors and annotations, now processed by the new module's Hilt/KSP plugin.
+
+Combined providers remain in app because they assemble multiple sources: health checks (Kavita, Stump,
+Grimmory), progress syncs (Kavita, Stump, Grimmory), download data sources (Grimmory, Kavita, Stump), journal
+pushers (Kavita, Grimmory), the composite comic page source and reader wiring. `BookDescriptionRepository`
+keeps its injected description sources. `AppListsModule.provideServerListStores` still takes the two Kavita
+adapters by injection and builds the list in the same order: Kavita reading lists, Kavita collections,
+Grimmory magic shelves, Grimmory shelves. The user-list and preferences stores and `AppListsViewModel` stay
+in app. No list order or combined construction changed except injecting the already-constructed health check.
+
+Tests moved byte for byte, 100 `@Test` cases in nine files:
+
+| Old path | New path |
+|---|---|
+| `AT/AppKavitaCoordinatorTest.kt` | `KT/AppKavitaCoordinatorTest.kt` |
+| `AT/KavitaAuthHelpersTest.kt` | `KT/KavitaAuthHelpersTest.kt` |
+| `AT/KavitaCatalogSyncServiceTest.kt` | `KT/KavitaCatalogSyncServiceTest.kt` |
+| `AT/KavitaCoverRepositoryTest.kt` | `KT/KavitaCoverRepositoryTest.kt` |
+| `AT/KavitaCredentialStoreTest.kt` | `KT/KavitaCredentialStoreTest.kt` |
+| `AT/KavitaEpubProgressTest.kt` | `KT/KavitaEpubProgressTest.kt` |
+| `AT/KavitaPageSourceTest.kt` | `KT/KavitaPageSourceTest.kt` |
+| `AT/KavitaProgressSyncSupportTest.kt` | `KT/KavitaProgressSyncSupportTest.kt` |
+| `AT/KavitaSyncStepsTest.kt` | `KT/KavitaSyncStepsTest.kt` |
+
+These tests need only Kavita and its lower-module dependencies. New `KT/KavitaTestSupport.kt` copies only
+`FakeKavitaCatalogSyncer`, `FakeKavitaCredentialStore` and `sampleItem` from app shared test support; the
+originals stay for app tests. `testJwt` moves with `KavitaCatalogSyncServiceTest.kt` and remains available to
+`KavitaAuthHelpersTest.kt`. No assertions were changed or deleted.
+
+Tests/fixtures referencing moved types that remain in app:
+
+- `RemoteSourceConnectivityStartupCoordinatorTest.kt`: the app startup coordinator and all three health checks.
+- `RemoteCoverControllerTest.kt`, `RemoteCoverPreloaderTest.kt`: app-owned orchestration of all three sources.
+- `AppViewModelTest.kt`: app state and ViewModel integration.
+- `RemoteSourcesContractTest.kt`: the all-server binding/capability contract; its module list replaces
+  `RemoteSourcesModule::class.java` with `KavitaSourceModule::class.java`.
+- `RemoteSourceTestFixture.kt` and the connection/lifecycle tests using it: the app-owned connection controller
+  and the complete server map. `app/src/sharedTest/.../AppViewModelTestSupport.kt` remains app test support.
+
+New module dependencies: `app` → `source:kavita`; `source:kavita` → `source:core`, `data:kavita`,
+`data:repository`, `core:common`, `core:model`, `core:database`, `core:ui-components`, `feature:library`,
+`feature:library-covers`, `feature:reader-core`, `feature:reader-comics`, `feature:reader-epub`,
+`feature:downloads`, `feature:lists`, `feature:settings`. The EPUB dependency is for the existing public
+`epubReadingOrderIndexOf` helper; UI-components supplies `appCount`; journal contracts come from `core:model`.
+Libraries follow the sibling source modules: coroutines core, Ktor core, Hilt and KSP; test-only JUnit 4,
+AndroidX test core, Robolectric and coroutines-test. No dependency on app or on another server source module.
+
+Baselines: transferred 30 exact existing detekt IDs from app (including moved tests); copied the sibling's
+empty lint-baseline form because no moved file has a lint issue. No moved file has a design-ratchet entry,
+so the design baselines are untouched. Checked exact global finding multisets before/after: 1,599 detekt
+entries and 132 lint issues in this checkout, unchanged.
+
+Validation: compared all 21 production and nine test files byte for byte with HEAD, checked the health-check
+extraction and moved provider bodies, traced imports and shared declarations to their owning modules, checked
+that only app depends on the new module, and ran `git diff --check`. No known unresolved Kotlin symbol,
+visibility or signature issue from source review. Build, Hilt generation, tests, detekt and lint verified by Claude.
+
 ## Open questions
+
+- Other unknown-`SourceType` fallbacks, outside this round's guard, to settle before BookOrbit ships (a build
+  that meets a stored source type it does not know, for example after a downgrade):
+  `feature/downloads/…/DownloadEntryEntityMapper.kt` uses `SourceType.valueOf` (throws: a crash on read);
+  `feature/lists/…/ServerShelves.kt:395` falls back to `GRIMMORY`; `core/database/…/JournalEntityMappers.kt`
+  falls back to `LOCAL` (journal history shows the book as a device file).
 
 - `RemoteSourceConnectionUiState` lives in `feature:settings`, so `source:core` depends on `feature:settings`.
   Acceptable for now; moving the type lower is a later cleanup.

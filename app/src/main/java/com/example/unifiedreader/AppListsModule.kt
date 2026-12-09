@@ -71,9 +71,6 @@ object AppListsModule {
     )
 
     @Provides
-    fun provideServerWantToRead(adapter: KavitaWantToReadAdapter): ServerWantToRead = adapter
-
-    @Provides
     @Singleton
     fun provideListPreferencesStore(
         database: UnifiedReaderDatabase,

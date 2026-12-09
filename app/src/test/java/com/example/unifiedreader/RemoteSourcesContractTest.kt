@@ -14,7 +14,7 @@ class RemoteSourcesContractTest {
         val sources = RemoteSourceTestFixture(this).sources
         // Every Hilt module that binds a server into the map; a server module moving out of app joins this list.
         val bindings = listOf(
-            RemoteSourcesModule::class.java,
+            KavitaSourceModule::class.java,
             StumpSourceModule::class.java,
             GrimmorySourceModule::class.java,
         )

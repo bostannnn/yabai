@@ -74,6 +74,7 @@ dependencies {
     implementation(project(":source:core"))
     implementation(project(":source:stump"))
     implementation(project(":source:grimmory"))
+    implementation(project(":source:kavita"))
     implementation(project(":feature:library"))
     implementation(project(":feature:library-covers"))
     implementation(project(":feature:library-shelves"))

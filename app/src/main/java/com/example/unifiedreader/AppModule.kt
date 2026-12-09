@@ -16,7 +16,6 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.network.buildHttpClient
 import com.example.unifiedreader.data.grimmory.GrimmoryRemoteJournalPusher
 import com.example.unifiedreader.data.kavita.KavitaRemoteJournalPusher
-import com.example.unifiedreader.data.kavita.KtorKavitaApi
 import com.example.unifiedreader.core.model.progress.ProgressSyncStore
 import com.example.unifiedreader.data.repository.RemoteJournalPusher
 import com.example.unifiedreader.data.repository.RemoteJournalPusherRegistry
@@ -38,7 +37,6 @@ import com.example.unifiedreader.feature.journal.RoomJournalRepository
 import com.example.unifiedreader.feature.library.DataStoreLibraryBrowsePreferencesStore
 import com.example.unifiedreader.feature.library.LibraryBrowseStateCoordinator
 import com.example.unifiedreader.feature.library.LibraryBrowsePreferencesStore
-import com.example.unifiedreader.feature.library.covers.RemoteCoverCacheResolver
 import com.example.unifiedreader.feature.navigation.DataStoreSourceNavigationPreferencesStore
 import com.example.unifiedreader.feature.navigation.SourceNavigationPreferencesStore
 import com.example.unifiedreader.feature.navigation.SourceNavigationStateCoordinator
@@ -122,12 +120,6 @@ object AppModule {
     fun provideRemoteItemLocalStateCache(
         @ApplicationContext context: Context,
     ): RemoteItemLocalStateCache = SharedPreferencesRemoteItemLocalStateCache(context)
-
-    @Provides
-    @Singleton
-    fun provideKavitaCredentialStore(
-        @ApplicationContext context: Context,
-    ): KavitaCredentialStore = SharedPreferencesKavitaCredentialStore(context)
 
     @Provides
     @Singleton
@@ -395,46 +387,18 @@ object AppModule {
     ): RemoteLibraryCacheStore = repository
 
     @Provides
-    fun provideKavitaApiFactory(
-        httpClient: HttpClient,
-    ): KavitaApiFactory = KavitaApiFactory { baseUrl ->
-        KtorKavitaApi(
-            httpClient = httpClient,
-            baseUrl = baseUrl,
-        )
-    }
-
-    @Provides
     @Singleton
     fun provideProgressSyncStore(
         readerSessionStore: ReaderSessionStore,
     ): ProgressSyncStore = ReaderSessionProgressStoreAdapter(readerSessionStore)
 
     @Provides
-    @Singleton
-    fun provideKavitaCatalogSyncService(
-        kavitaApiFactory: KavitaApiFactory,
-        remoteCatalogWriter: RemoteCatalogWriter,
-        readerSessionStore: ReaderSessionStore,
-        journalRepository: JournalRepository,
-    ): KavitaCatalogSyncer = KavitaCatalogSyncService(
-        kavitaApiFactory = kavitaApiFactory,
-        remoteCatalogWriter = remoteCatalogWriter,
-        readerSessionStore = readerSessionStore,
-        journalRepository = journalRepository,
-    )
-
-    @Provides
     fun provideRemoteSourceHealthChecks(
-        kavitaApiFactory: KavitaApiFactory,
-        kavitaCredentialStore: KavitaCredentialStore,
+        kavitaHealthCheck: KavitaRemoteSourceHealthCheck,
         stumpHealthCheck: StumpRemoteSourceHealthCheck,
         grimmoryHealthCheck: GrimmoryRemoteSourceHealthCheck,
     ): List<@JvmSuppressWildcards RemoteSourceHealthCheck> = listOf(
-        KavitaRemoteSourceHealthCheck(
-            kavitaApiFactory = kavitaApiFactory,
-            kavitaCredentialStore = kavitaCredentialStore,
-        ),
+        kavitaHealthCheck,
         stumpHealthCheck,
         grimmoryHealthCheck,
     )
@@ -448,30 +412,6 @@ object AppModule {
         grimmoryContentRepository,
         kavitaContentRepository,
         stumpContentRepository,
-    )
-
-    @Provides
-    @Singleton
-    fun provideKavitaCoverRepository(
-        kavitaApiFactory: KavitaApiFactory,
-        kavitaCredentialStore: KavitaCredentialStore,
-        coverCacheResolver: RemoteCoverCacheResolver,
-    ): KavitaCoverDataSource = KavitaCoverRepository(
-        kavitaApiFactory = kavitaApiFactory,
-        kavitaCredentialStore = kavitaCredentialStore,
-        coverCacheResolver = coverCacheResolver,
-    )
-
-    @Provides
-    @Singleton
-    fun provideKavitaProgressSyncService(
-        kavitaApiFactory: KavitaApiFactory,
-        kavitaCredentialStore: KavitaCredentialStore,
-        readerSessionStore: ReaderSessionStore,
-    ): KavitaProgressSyncService = KavitaProgressSyncService(
-        kavitaApiFactory = kavitaApiFactory,
-        kavitaCredentialStore = kavitaCredentialStore,
-        readerSessionStore = readerSessionStore,
     )
 
     @Provides
@@ -590,25 +530,6 @@ object AppModule {
         @ApplicationContext context: Context,
     ): PersistentComicPagePreviewStore = PersistentComicPagePreviewStore(
         rootDirectory = File(context.cacheDir, "comic-page-previews"),
-    )
-
-    @Provides
-    @Singleton
-    fun provideKavitaPageSource(
-        kavitaApiFactory: KavitaApiFactory,
-        kavitaCredentialStore: KavitaCredentialStore,
-        remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy,
-        previewStore: PersistentComicPagePreviewStore,
-        readerWorkCoordinator: ReaderWorkCoordinator,
-        @ApplicationScope applicationScope: CoroutineScope,
-        appDispatchers: AppDispatchers,
-    ): KavitaPageSource = KavitaPageSource(
-        kavitaApiFactory = kavitaApiFactory,
-        kavitaCredentialStore = kavitaCredentialStore,
-        remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
-        previewStore = previewStore,
-        readerWorkCoordinator = readerWorkCoordinator,
-        scope = applicationScope + appDispatchers.io,
     )
 
     @Provides

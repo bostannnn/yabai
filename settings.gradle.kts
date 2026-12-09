@@ -35,6 +35,7 @@ include(
     ":source:core",
     ":source:stump",
     ":source:grimmory",
+    ":source:kavita",
     ":feature:library",
     ":feature:library-covers",
     ":feature:reader-preferences",
