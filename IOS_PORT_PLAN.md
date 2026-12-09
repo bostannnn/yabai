@@ -20,6 +20,34 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-09, slice 24 (lane A, branch `claude/ios-slice-lane-a-ce4c1e`, Opus): `FeatureDownloads` logic, done**
+
+- New target `FeatureDownloads` (13 Swift files) over `CoreModel`, `CoreCommon`, `CoreDatabase`, `DataRepository` and
+  `FeatureLibrary`. Whole files: the entry types and button state, entry display, the storage mapper (Kotlin's text
+  format kept, including legacy nine-field records), the queue store and `DatabaseDownloadQueueStore` over
+  `DownloadQueueDao`, the sheet model, the completion side-effect protocol, the data-source protocol and resolver, the
+  queue controller, the worker runner. From `app`: `RemoteDocumentDownloadRepository` (generic final class with
+  closures, `filesDirectory` injected), `SourceProgressSyncDownloadCompletionSideEffect`, `RemoteItemLocalAvailability`
+  with a `RemoteDocumentReadCache` protocol beside it, and `TaskDownloadWorkScheduler` in place of WorkManager. Not
+  ported: `DownloadsSheet.kt` (line 57), `RemoteDownloadWorker` and its Hilt entry point. Mappings in Decisions
+  (2026-12-09, slice 24). No lower target changed.
+- Tests: all 48 Kotlin tests (the module's 46 in four files, two classes in one, and `app`'s
+  `RemoteDocumentDownloadRepositoryTest` 2) faithful, the review checked each; 32 added (the GRDB store, the mapper's
+  exact text, the repository's lock and file rules, the scheduler's KEEP, network wait, cancel and generations).
+  `FeatureDownloadsTests` 80. Full `kit-test.sh` outside the sandbox: every target passes, no warnings.
+  `FeatureDownloads` builds for the iOS 26 simulator with no warnings. **No Kotlin fixtures** (Android module; see
+  Open questions).
+- Review `ios/reviews/feature-downloads.md` (second Codex session): one P2, a cancellation before the runner's first
+  read settles the entry (Running becomes Queued, current item cleared) where Kotlin leaves it untouched. Accepted as a
+  deviation, not fixed (Decisions, slice 24): on iOS nothing reruns the work in-process, so Queued is the true state,
+  and `ensureScheduled` treats both alike. Six scratch tests of its own (overlap races on the real database, every
+  status through `ensureScheduled`, series expansion, observation, a scope stop mid-run) matched the Kotlin. No fix
+  round.
+- Open for later lines: per-server download closures must create the destination's parent directory (40 to 42);
+  downloads run only while the app runs, background continuation is the app target's (45, 46; Open questions);
+  `ensureScheduled` at startup and on reconnect is wired by line 35; the sheet is line 57.
+- Next in lane A: line 26 (`FeatureReaderComics`, remote page-source base); its needs (14, 22) are done.
+
 **2026-12-09, slice 16 (lane A, branch `claude/relaxed-lalande-a07f70`, Opus): `FeatureLibrary` logic part 2, done**
 
 - `FeatureLibrary` grew by 32 Swift files, and `LibraryCoverImageRequests.swift` (part 1's) gained the request sizes and
@@ -776,6 +804,7 @@ change, and the reviewer applies it.
 | 2026-12-09 | `AppCore` source contracts. Kotlin `internal` in `app` becomes `public` in `AppCore` (the server targets are separate modules). `userFacingMessage` reads `LocalizedError.errorDescription`, then the `NSError` localized description, then the Swift type name, then "unknown error". `SourceSyncTimeStore` is a UserDefaults suite `source_sync_times` (keys `KAVITA` and so on, `Int64` milliseconds, nil suite keeps nothing) and publishes `syncTimes`, a `CurrentValueFlow` in `SourceType` order updated after its own `markSynced`, in place of the Compose preferences listener. | The same message rule `DataRepository` already uses; the app has one store instance, so its own writes are the only ones to publish. Decided by the slice 28 session (Opus) in the brief; the review found no reason to reopen them. |
 | 2026-12-09 | `FeatureLibrary` mappings (part 1). The browse preferences store is built like `FeatureSettings`' over `CoreCommon` (suites `unified_reader_library_browse_preferences` and `unified_reader_library_browse_startup_preferences`), with every Kotlin key name and the base64url (no padding) value encoding kept, no migration. `CoreCommon` gains an `Int32` preference value and, on `StartupPreferences`, `getInt`, `getBoolean` and one batched `commit` (an ordered list of puts and removes, as one `SharedPreferences.Editor`); every startup writer takes one process-wide lock and a batch merges key by key, never replacing the domain. Room's tag-choice store becomes `DatabaseLibraryTagChoiceStore` over the `CoreDatabase` DAO. Compose `Dp` is a `Float` in points; `Density.libraryGridColumns` takes the display scale and rounds as `roundToPx()`. `NumberFormat.getIntegerInstance()` (device locale) becomes a `NumberFormatter` with a defaulted `locale: Locale = .current`. The Kotlin default grid size 176 stays in the logic; the phone's Small start (2026-12-07) is the screens' to apply. | `StartupPreferences` had only string writes, and the library store writes ints and booleans in one commit. The review showed a whole-domain replace loses a string write made beside a batch. Decided by the slice 15 session (Opus) in the brief and its fix; the user can reopen them. |
 | 2026-12-09 | `FeatureLibrary` mappings (part 2). `LibraryDerivedStateComputer` is a `Sendable` class whose caches sit behind one `Mutex`, a whole `compute` under it; the two access-ordered caches are a 24-entry LRU each. Kotlin's `IdentityBox` keys become content equality with a hash of the counts only: Swift's collection `==` returns at once on shared storage, so an unchanged input is as cheap as in Kotlin, and a rebuilt but equal input hits where Kotlin misses (same value out); tests read internal hit counters where Kotlin uses `assertSame`. `LibraryPerfLog` is an `os` `Logger` (subsystem `com.example.unifiedreader`, category `LibraryPerf`, debug). Values holding closures (`LibraryItemActionContext`, `LibraryReadingOrderCard`, `LibraryRefreshAction`) are `Sendable` structs without `Equatable`. `LibraryCoverPalettes` is an instance with an injected cache directory and a `LibraryCoverPixelSource` the app fills, keeping Kotlin's file name (SHA-1 hex) and text. `rememberLibraryWindowBadges` is a pure async resolve (prefix of 30, then all) plus the window signature the screen reruns on. Java's `%.1f` (shortest digits of the widened Double, half up) and `String.hashCode` are reproduced, not taken from C. The book description repository is source-neutral in `FeatureLibrary`; the Kavita and Grimmory sources come with their app targets. The book page and search panel hosts' rules are public functions over library types; their controller stays with the screens (line 54). | The brief's choices, so the logic ports without screens and keeps Kotlin's outputs. Decided by the slice 16 session (Opus); the review found no deviation from them; the user can reopen them. |
+| 2026-12-09 | `FeatureDownloads` mappings. `Uri` is a file `URL` (Kotlin names kept); the Kotlin interface defaults are protocol requirements with extension defaults. `RemoteDocumentDownloadRepository` is a generic final class with closures for `download`, `onStoredDocumentChanged` and `cacheFileName` (as the session store, 2026-12-08), an injected `filesDirectory`, and `AsyncMutex`; it creates no directory, so each server's download closure creates the parent. WorkManager becomes `TaskDownloadWorkScheduler` on the `TaskScope`: one task per entry id with KEEP, a wait for `AppNetworkConnectivityMonitor` to report a network (the CONNECTED constraint), cancel per entry, cleanup only by the task's own generation; `Stopped` is not rerun in-process (the entry is Queued and `ensureScheduled` picks it up). Kotlin's `NonCancellable` settlement is an awaited unstructured `Task`, because GRDB's async reads and writes throw on a cancelled task. Accepted deviation (review P2): the runner's cancellation boundary also covers its first read, and the scheduler settles a cancel that lands while it waits for the network, so such a cancel stores Queued (or Canceled for a user cancel) where Kotlin leaves the row as it was for WorkManager's rerun. Error text: `LocalizedError.errorDescription`, then the `NSError` description key, else "Unknown error". | No WorkManager on iOS, and nothing reruns a stopped task in the app, so the stored state should say Queued. Background continuation is left to the app target. Decided by the slice 24 session (Opus) in the brief and on the review; the user can reopen them. |
 | 2026-12-08 | `FeatureReaderCore` mappings. Kotlin's `CoroutineScope` parameters become `TaskScope`. The zoom state is a `@MainActor @Observable` class whose animations run on frames from an injected `ReaderFrameClock` (`nextFrameNanos()`, the `withFrameNanos` counterpart; the default sleeps 1/60 s, line 49 gives a display link): the zoom is a 220 ms cubic Bezier (0.4, 0, 0.2, 1), the fling Compose's spline decay at density 1 written out in Swift (friction 0.015, Android's fling spline), so points stand in for dp and the fling distance in points equals Android's in dp. `ReaderWorkCoordinator` takes an injectable sleep for its timeout. Java exceptions map to error families: file not found is `CocoaError` no-such-file or `ENOENT`, security is a no-permission `CocoaError` or `EACCES`/`EPERM`, other `IOException` is any `URLError`, other `POSIXError` or file `CocoaError`. Compose geometry becomes Float value types in the target. | iOS has no Compose animation clock or decay; a frame source the screen supplies keeps the logic testable on the Mac. Compose's decay source was not on this Mac, so the brief wrote the formula out; the fling's feel is judged on the phone. Decided by the slice 13 session (Opus) in the brief. |
 | 2026-12-08 | Line 13 took the pure curl geometry (`PageCurlMath`, `PageCurlTurn`, `PageTurnStyle`, 17 Kotlin tests) from line 49. The drag session stays in line 49 because it drives the surface's state. | By the plan's own rule a file with no `@Composable` is logic; it makes line 49 smaller. Decided by the slice 13 session (Opus). |
 | 2026-12-08 | The page curl's shader is Metal Shading Language kept as a Swift string and compiled at runtime (`makeLibrary(source:)`, once, cached), drawn by an `MTKView` in a representable. Its uniforms are in the surface's canvas units (points, as the turn's geometry); the renderer maps drawable pixels to canvas units and canvas units to the frames' pixels, so the frames (`CGImage`s) may be rendered at any scale. No Metal device or a failed compile draws `outside`, as Android below API 33. | One source builds under `swift build` and Xcode with no resource rule, and a Mac test compiles it and checks rendered pixels. Decided by the slice 49 session (Opus) in the brief; the units rule after Claude found the shader mixing points and pixels. |
@@ -1036,7 +1065,7 @@ compiles, and adds lines for BookOrbit.
 | 21 | B | `FeatureLists` logic | `feature:lists`, about 2,400 | 4, 16 | Open |
 | 22 | A | `DataRepository`, shared server access: sessions and the Keychain session store, address failover, token renewal, URL validation, the connectivity policy and monitor, and the shared cache-name helpers | `app` §11 (659) and §12 (262); `GrimmoryCacheHelpers.kt:9-65` | 2, 7 | Done 2026-12-08: 15 Kotlin tests ported (no fixtures: Android module, no SDK); Keychain store; one cancellation and two URL findings fixed |
 | 23 | A | `DataRepository`, catalog repositories | `app`: `RemoteCatalogRepositories.kt` (585; its test has 835) | 4, 7 | Done 2026-12-08: 10 Kotlin tests ported (no fixtures: Android module, no SDK); paging as a config plus a source factory; review found nothing |
-| 24 | A | `FeatureDownloads` logic, with the download store and queue bridge and `RemoteItemLocalAvailability` (its Grimmory read cache behind a protocol declared here) | `feature:downloads` about 1,230; `app` §19 (233), `RemoteItemLocalAvailability.kt` (26) | 4, 7, 16, 22 | Open |
+| 24 | A | `FeatureDownloads` logic, with the download store and queue bridge and `RemoteItemLocalAvailability` (its Grimmory read cache behind a protocol declared here) | `feature:downloads` about 1,230; `app` §19 (233), `RemoteItemLocalAvailability.kt` (26) | 4, 7, 16, 22 | Done 2026-12-09: 48 Kotlin tests ported (no fixtures: Android module), 32 added; WorkManager as an in-process scheduler on the `TaskScope`; one cancellation finding accepted as a deviation |
 | 25 | B | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14 | Open |
 | 26 | A | `FeatureReaderComics`, the remote page-source base | `app`: `RemoteComicPageSource.kt` (956) | 14, 22 | Open |
 | 27 | A | `DataLocal` (new target): import, the local document store, the local cover cache, imported-item deletion. `LibraryItemActions.kt` (it uses downloads and the library state assembler) is left for line 33 | `app` §15 (1,201) less `LibraryItemActions.kt` (68) | 4, 12, 25 | Open |
@@ -1228,6 +1257,15 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **Background downloads on iOS** (found 2026-12-09, slice 24). `TaskDownloadWorkScheduler` runs downloads only
+  while the app runs; when iOS suspends the app, a running download is cancelled at the next suspension point or
+  frozen, and resumes after the files already done on the next `ensureScheduled`. Android's WorkManager keeps going in
+  the background. A background `URLSession` or a continued-processing task (iOS 26) would match it; the server
+  download closures (lines 40 to 42) and the app target (45, 46) decide. For the session that takes line 45, or the user.
+- **Kotlin fixtures for Android modules** (found 2026-12-09, slice 24). Since the SDK came back on this Mac
+  (2026-12-09), an `IosFixtureWriterTest` could run in Android modules too (Robolectric), which "no fixtures: Android
+  module, no SDK" ruled out until now. Not tried; slice 24 relied on its 48 ported tests. Whether later logic slices
+  should generate fixtures again is the user's call.
 - **Three themes are missing from the design system** (found 2026-12-08, slice 9). The Android app has Terminal 95,
   Crimson Court and VHS Night (`feature/settings/.../ThemeMode.kt`); `tokens.json` has only the other 8. They have
   to be added to the system first (its generators, then the artifact) before the theme picker or the kit's theme
@@ -1788,6 +1826,23 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Lane A's slice 28 and the lane change for lines 15 and 16 landed on `ios-port` during the slice; merged in (one
   conflict in `Package.swift`, both sides kept), full suite rerun.
 - Claude cost: about 60 tool calls, no subagents.
+
+**2026-12-09, slice 24: `FeatureDownloads` logic (Opus orchestrator, lane A, no user turns)**
+
+- The brief decided the platform pieces the queue line left open: `Uri` as a file `URL`; the abstract download
+  repository as a generic final class with closures (the session-store precedent); WorkManager as an in-process
+  scheduler on the `TaskScope` with KEEP, a network wait and per-entry cancel. Rejected for now: a background
+  `URLSession` (needs the server download code and app delegate hooks, lines 40 to 46).
+- Fixtures were not generated: the data never crosses platforms (no shared database), and the 48 Kotlin tests cover
+  the encoding and rules; raised as an Open question now that the SDK is back.
+- The review's one P2 (cancellation before the first read) was accepted as a deviation instead of a fix round: the
+  Swift result is the truer stored state on iOS, where no rerun follows; the fix would have reproduced a state that
+  only makes sense under WorkManager.
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 21 minutes, 190k tokens; the review 6 minutes, 131k tokens. No
+  fix round.
+- GRDB: the pinned checkout copied from slice 16's worktree `.build`, `--disable-automatic-resolution`; nothing
+  fetched. The iOS build ran in a separate scratch path.
+- Claude cost: about 35 tool calls, no subagents.
 
 **2026-12-09, slice 16: `FeatureLibrary` logic part 2 (Opus orchestrator, lane A, no user turns)**
 

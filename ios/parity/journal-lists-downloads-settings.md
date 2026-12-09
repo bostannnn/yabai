@@ -227,6 +227,7 @@ Path shorthands, all relative to the repo root:
   - Files: `D/DownloadsSheet.kt`, `D/DownloadsSheetModel.kt`.
 - [ ] Completed entries are auto-cleared from the list after a run. Deleting a downloaded file hides it at once, with an Undo toast; the real delete happens when the toast leaves. "Download again" for a broken file. File: `A/AppRemoteDownloadController.kt`.
 - [ ] Offline availability: downloaded server comics (CBZ/CBR) read from the local archive. Diagnostics: not connected, file gone, no pages, still loading. Files: `A/DownloadedRemoteComicPageSource.kt`, `A/RemoteDocumentDownloadRepository.kt`.
+- 2026-12-09 (slice 24): the logic of this section is ported into `FeatureDownloads` (entry states and the one-active-entry rule, enqueue rules, the worker, `ensureScheduled`, the button state, the sheet model, the download repository and local availability); the 48 Kotlin tests are faithful. iOS differences: WorkManager is an in-process scheduler on the application scope (KEEP, waits for a network, no rerun of a stopped task; downloads run only while the app runs), and a cancel before the worker's first read stores Queued. Not ticked: the sheet is line 57, the app controller (auto-clear, Undo, Download again) and the reconnect wiring are later `AppCore` lines, cover backfill is line 31, and nothing ran on the phone.
 
 ## Settings
 - [ ] Hub groups:
@@ -370,6 +371,7 @@ Path shorthands, all relative to the repo root:
 
 ## (a) Android-specific mechanisms needing another approach on iOS
 - WorkManager unique work per download, network-connected constraint, expedited, retry on system stop (`A/RemoteDownloadQueueWorkSupport.kt`). Use URLSession background transfers or BGTaskScheduler, and keep the resume-after-completed-files logic.
+  - 2026-12-09 (slice 24): for now `TaskDownloadWorkScheduler` (`FeatureDownloads`), in-process, KEEP and a network wait; background execution is open (`IOS_PORT_PLAN.md`, Open questions).
 - DataStore + SharedPreferences: theme, startup cache, first-launch flag, updater prefs, legacy migrations. Use UserDefaults. Room tables (lists, list prefs, server lists, journal, download queue) need SwiftData, Core Data or GRDB.
 - SAF `OpenDocument` + `takePersistableUriPermission` for import and `.cbl`. Use UIDocumentPicker with security-scoped bookmarks, or copy into the sandbox.
 - PackageInstaller, "Install unknown apps", APK signature checks, GitHub APK updater: drop.
