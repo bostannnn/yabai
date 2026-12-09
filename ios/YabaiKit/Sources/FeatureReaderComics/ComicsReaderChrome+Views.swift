@@ -1,0 +1,55 @@
+import CoreModel
+import FeatureReaderCore
+import Observation
+import SwiftUI
+
+public enum ComicsReaderPhoneLayout {
+  public static func showsPageStrip(width: Float, height: Float) -> Bool { width <= height }
+  public static func titleLineCount(width: Float, height: Float) -> Int { width <= height ? 2 : 1 }
+}
+@MainActor @Observable final class ComicsReaderChromeState {
+  var openPanel = ComicsReaderPanel.None
+  func toggle(_ panel: ComicsReaderPanel) { openPanel = openPanel == panel ? .None : panel }
+  func overlayChanged(visible: Bool) { if !visible { openPanel = .None } }
+}
+struct ComicsReaderChrome: View {
+  let screen: ComicsReaderScreenState
+  let currentPageIndexes: Set<Int>
+  let window: CGSize
+  @State private var state = ComicsReaderChromeState()
+  var body: some View {
+    let titles = comicReaderTitles(item: screen.item)
+    ReaderChromeFrame(panelOpen: state.openPanel != .None, onDismissPanel: { state.openPanel = .None }) {
+      ReaderTopBar(title: titles.title, subtitle: ComicsReaderPhoneLayout.titleLineCount(width: Float(window.width), height: Float(window.height)) == 2 ? titles.subtitle : nil,
+        onBack: screen.lifecycle.close) {
+        ReaderBarButton(icon: .Tune, contentDescription: "Reading settings", onClick: { state.toggle(.Settings) }, active: state.openPanel == .Settings)
+      }
+    } dock: {
+      if ComicsReaderPhoneLayout.showsPageStrip(width: Float(window.width), height: Float(window.height)) {
+        ReaderDock(strip: {
+          ComicPagePreviewStrip(screen: screen, enabled: screen.previewLoadingArmed && screen.currentPageLoaded)
+        }, row: { dockRow })
+      } else {
+        ReaderDock { dockRow }
+      }
+    } panels: { slot in
+      if state.openPanel == .Pages {
+        ComicPagesPanel(screen: screen, currentPageIndexes: currentPageIndexes, isOpen: true, slot: slot, onDismiss: { state.openPanel = .None })
+      }
+      if state.openPanel == .Settings, let reader = screen.reader {
+        ComicsReaderPreferencesSheet(reader: reader, pageNumbersVisible: screen.pageNumbersVisible, isOpen: true, slot: slot,
+          onDismiss: { state.openPanel = .None }, onPageNumbersVisibleChanged: { screen.pageNumbers.setVisible(visible: $0) })
+      }
+    }.onChange(of: screen.overlay.isVisible, initial: true) { _, visible in state.overlayChanged(visible: visible) }
+  }
+  @ViewBuilder private var dockRow: some View {
+    ReaderBarButton(icon: .GridView, contentDescription: "Pages", onClick: { state.toggle(.Pages) }, active: state.openPanel == .Pages)
+    ReaderDockProgress(progress: screen.progressFraction, percentLabel: (try? comicPercentLabel(progress: screen.progressFraction)) ?? "",
+      positionLabel: comicDockPositionLabel(pageIndexes: currentPageIndexes, pageCount: screen.pages.count),
+      readingDirection: comicProgressBarDirection(readerMode: screen.reader?.readerMode ?? .paged, readingDirection: screen.reader?.readingDirection ?? .ltr),
+      onProgressSelected: { value in
+        guard let index = try? comicRoundToInt(value * Float(max(0, screen.pages.count - 1))) else { return }
+        try? screen.selectPage(index)
+      })
+  }
+}

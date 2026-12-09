@@ -33,6 +33,10 @@ public func continuousReaderPrefetchWindow() -> ComicPagePrefetchWindow { .conti
 public func continuousReaderContentWidth(maxWidth: Float, maxHeight: Float) -> Float {
   min(max(0, maxWidth - 32), clamped(maxHeight * 0.68, 420, 760))
 }
+/// Decided iPhone layout: no 16-point side margins. The Android width function stays unchanged.
+public func continuousReaderPhoneContentWidth(maxWidth: Float, maxHeight: Float) -> Float {
+  min(max(0, maxWidth), clamped(maxHeight * 0.68, 420, 760))
+}
 public func continuousReaderPlaceholderHeight(contentWidth: Float, metadata: ComicPageMetadata?)
   -> Float?
 {

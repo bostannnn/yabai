@@ -35,8 +35,8 @@ let package = Package(
     targets: [
         .target(name: "FeatureLibrary", dependencies: ["CoreModel", "CoreCommon", "CoreDatabase", "YabaiUI", "FeatureReaderPreferences", .product(name: "GRDB", package: "GRDB.swift")]),
         .testTarget(name: "FeatureLibraryTests", dependencies: ["FeatureLibrary"]),
-        .target(name: "FeatureReaderComics", dependencies: ["CoreModel", "CoreCommon", "FeatureReaderPreferences", "FeatureReaderCore", "DataRepository"]),
-        .testTarget(name: "FeatureReaderComicsTests", dependencies: ["FeatureReaderComics"]),
+        .target(name: "FeatureReaderComics", dependencies: ["CoreModel", "CoreCommon", "FeatureReaderPreferences", "FeatureReaderCore", "DataRepository", "YabaiUI"]),
+        .testTarget(name: "FeatureReaderComicsTests", dependencies: ["FeatureReaderComics", "YabaiUI"]),
         .target(name: "AppCore", dependencies: ["CoreModel", "DataRepository", "FeatureSettings"]),
         .testTarget(name: "AppCoreTests", dependencies: ["AppCore"]),
         .target(name: "FeatureSettings", dependencies: ["CoreModel", "CoreCommon", "YabaiUI", "FeatureReaderPreferences"]),

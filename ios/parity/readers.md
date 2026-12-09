@@ -199,6 +199,10 @@ Paths are relative to the repo root. Short prefixes used below:
   curl geometry and composites, decoders, preview store, state, session codec); the boxes stay open until the
   screens (line 50) run on the phone. Decoding is ImageIO, the caches' budget a fixed 512 MiB (`IOS_PORT_PLAN.md`,
   Decisions 2026-12-09). Memory pressure (`app/ReaderMemoryTrim.kt`) and archives are later lines (36, 25).
+- iOS note (slice 50, 2026-12-09): the screens are in `FeatureReaderComics` too (pager, spreads, zoom, curl,
+  scroll mode, chrome, strip, panels); the 30 Android instrumentation tests run on the Mac. The boxes stay open
+  until a real page source (lines 25, 26, 36) and the app target let them run on the phone. On the iPhone the strip
+  shows only in portrait, the title is one line in landscape, and scroll mode drops the 32 of side margin.
 
 ## 3. PDF reader
 - [ ] One page at a time, rendered to a bitmap on the IO thread. First render at 2200 px long edge; after zooming it re-renders at 2200 / 3200 / 4096 px buckets after a 180 ms debounce. A failed re-render keeps the previous image. `pdf/PdfReaderEntry.kt`
