@@ -215,6 +215,11 @@ Paths are relative to the repo root. Short prefixes used below:
   - `pdf/PdfReaderEntry.kt`
 - [ ] Page-number pill while the chrome is hidden. Opening is held until the first page renders. Failures: no pages / unreadable or locked / file gone. `pdf/PdfReaderEntry.kt`
 - [ ] iPhone only, not in the Android app (decided 2026-12-07, `docs/design/system/project/layout.md` "The iPhone"): a swipe turns the page while not zoomed; in landscape the page fits the width and scrolls down, a turn landing on the next page's top.
+- iOS note (slice 51, 2026-12-09): ported in `FeatureReaderPDF` with PDFKit (one page into a `CGImage`, never
+  `PDFView`); the Kotlin's 3 tests run in Swift. Corrections found while porting: Android shows a page's crop box
+  intersected with its media box, not the media box, and sizes the bitmap from integer page sizes. The boxes stay
+  open until the app target gives the reader a real document and it runs on the phone. Going back in landscape also
+  lands on the previous page's top (`layout.md`).
 
 ## 4. EPUB reader (Readium)
 - [ ] Opening:

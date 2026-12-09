@@ -20,6 +20,39 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-09, slice 51 (lane B, branch `claude/ios-slice-lane-b-51bbe1`, Opus): `FeatureReaderPDF`, done**
+
+- New target `FeatureReaderPDF` (depends on `YabaiUI`, `CoreModel`, `FeatureReaderCore`, `FeatureReaderPreferences`,
+  as the Android module): 7 Swift files. `pdfReaderFactory` (immersive, through `FormatReaderFactory`),
+  `PdfReaderScreenState` (the Compose state and effects as a `@MainActor @Observable` owner: restore, save, tracker,
+  leave, opening, Try again, the 180 ms render request), `PdfReaderTouchController` (the zoom machine, the pager, taps,
+  the last-page swipe), the chrome and the portrait-only strip with a 64-entry preview LRU, and the PDFKit
+  inspection and rendering. How PDFKit, the units and the two iPhone additions map is in Decisions (2026-12-09,
+  slice 51).
+- Slice 50's `ComicPagerState` moved down into `FeatureReaderCore` as `ReaderPagerState`, byte for byte bar the
+  name (the review checked); `FeatureReaderComics` keeps `public typealias ComicPagerState = ReaderPagerState`, and
+  its 206 tests pass untouched. `FeatureReaderCore` also gained `ReaderTaskScope`, an alias of `TaskScope`. No
+  existing member was made public.
+- Tests: the module's 3 Kotlin tests (`PdfZoomLayoutTest`) faithful; it has no instrumentation tests. 28 added
+  (rendering over PDFs the tests build with Core Graphics, the screen state, the phone layout, the swipe and
+  landscape, the preview cache), 4 fix-round regressions, 4 pager tests in `FeatureReaderCoreTests`.
+  `FeatureReaderPDFTests` 35. Full `kit-test.sh` outside the sandbox, after merging lane A's slice 24: 1,733
+  registered, all executable pass, 9 skipped (none new), no warnings. `FeatureReaderPDF` builds for the iOS 26 simulator with no warnings. **No Kotlin fixtures**
+  (Android module, no SDK).
+- Review `ios/reviews/reader-pdf.md` (second Codex session): three P2 and one P3, each reproduced by a scratch
+  test: the renderer used the media box where Android's `PdfRenderer` (PDFium) shows crop ∩ media (Claude had
+  flagged the same before the review); a page count shrinking under the reader went through the pager's
+  `onSettled` into `navigateToPage` and saved as a user navigation; a page count change did not re-run the save as
+  the Kotlin's keyed effect does; the short edge rounded from the fractional box where PDFium gives integer page
+  sizes (A4 at 4096: 2896 against 2898). One Codex fix round fixed all four, each regression seen failing first
+  (`reader-pdf-swift.md`, "Fix round 1"). Only a settle produced by the user's drag now counts as navigation.
+- Not exercised yet (phone): the swipe's and the landscape scroll's feel, the axis lock at slop, the left-edge
+  Back swipe against page swipes, Dynamic Island clearance and rotation, VoiceOver's zoom actions, memory and
+  speed on large real PDFs. No real document source exists before the app target (lines 45, 46).
+- Lane A's slice 24 landed on `ios-port` during the slice; merged in (`Package.swift` conflicted, both sides kept).
+- Next in lane B: 52 (`FeatureReaderEPUB` logic on Readium), which needs 13, done. It stops for the user's yes on
+  Readium's version and licence before adding it.
+
 **2026-12-09, slice 24 (lane A, branch `claude/ios-slice-lane-a-ce4c1e`, Opus): `FeatureDownloads` logic, done**
 
 - New target `FeatureDownloads` (13 Swift files) over `CoreModel`, `CoreCommon`, `CoreDatabase`, `DataRepository` and
@@ -815,6 +848,7 @@ change, and the reviewer applies it.
 | 2026-12-09 | The comics caches' memory budget: `Runtime.maxMemory()` becomes a fixed 512 MiB (`ComicPageLoaderCacheSizing.defaultMaxMemoryBytes`), so the clamps give 64 MiB of decoded pages, 16 of page bytes, 16 of previews, 8 of preview bytes, as on a 512 MiB Android heap. | iOS has no heap limit to read, and a fixed value keeps the sizes deterministic. Tune it on the phone (line 50 or phase 8) if pages reload or memory warnings come. Decided by the slice 14 session (Opus). |
 | 2026-12-09 | Two `ComicsReaderSessionAdapter` tests check eventually where Kotlin checks immediately (the combined hydration, the launched flush). Accepted as a timing adaptation: Kotlin's immediacy comes from the tests' `Dispatchers.Unconfined`; on the application scope Kotlin delivers both later too. The adapter's first values stay synchronous. | Found by the slice 14 review (P3). Making the adapter's later updates synchronous would go beyond the `Main.immediate` rule (which covers the first pass only). Decided by the slice 14 session (Opus). |
 | 2026-12-09 | `FeatureReaderComics` screens on the iPhone. Compose's `HorizontalPager` is a ported pager (`ComicPagerState`) fed by slice 49's touch source through the zoom machine's yielded one-finger pan, so the left-edge Back swipe, zoom, curl, slide and the terminal swipe share one touch path; Compose's defaults as the brief stated them (one page per fling, settle forward above 400 points per second or past half a page, snap spring stiffness 400 and programmatic 1500, damping 1, only the current page and one neighbour built). Scroll mode is a SwiftUI `ScrollView` with a `LazyVStack`, edge to edge (`continuousReaderPhoneContentWidth`: the Kotlin width without its 32 of margin); the visible position comes from measured item frames, a restore scrolls to the page's id and then to the measured offset, and the end rule gets the change in overscroll since the last geometry update during a user drag. The Compose state and effects are `@MainActor @Observable` owners with an injected sleep and frame clock, so the Android instrumentation tests run on the Mac. One curl composite cache per paged surface, cleared as Kotlin does; the leave traces are static signposts. | A SwiftUI paging `ScrollView` would have its own pan competing with the system's edge swipe and the zoom; the ported machine keeps the Kotlin rules testable. Feel, the edge, the scroll restore and the end pull are judged on the phone. Decided by the slice 50 session (Opus) in the brief; the delta rule after the review. |
+| 2026-12-09 | `FeatureReaderPDF` on the iPhone. PDFKit, never `PDFView`: each inspection and render opens its own `PDFDocument` in a `@concurrent` function and returns only an immutable `CGImage` (sRGB, opaque white, the crop box intersected with the media box with the page's rotation, as PDFium shows a page; integer page sizes truncated before the Kotlin's `Float` scaling). Pixels are points × the display scale (injected): the render bucket is `max(content) × zoom × displayScale` into the Kotlin's 2200 / 3200 / 4096; the 12 dp padding is 12 points. The iPhone swipe reuses slice 50's pager, moved into `FeatureReaderCore` as `ReaderPagerState` (comics keeps a typealias); only a settle from the user's drag navigates, programmatic syncs do not. A swipe on the last page completes the book (as Next) when the pager's own rule would turn a page: velocity above 400 points per second forward, or past half a page. A neighbour shown during a swipe shows its 420 px preview or the fallback. Landscape fits the width (12 of padding at both ends of the scroll), scrolls at 1× through `ReaderZoomViewportState`'s pan, which already pans content larger than the viewport; the axis is chosen at the 8-point slop (horizontal wins a tie) and held until release; every turn lands on the page's top; taps keep the zones at 1×. The preview cache is the screen's, shared by the strip and the swipe. | The Kotlin's single-page model and its tests carry over; a feature cannot depend on its sibling, so the pager moved down instead of being copied. Decided by the slice 51 session (Opus) in the brief; the crop box, rounding and navigation rules after the review. Feel is judged on the phone. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), a zip library and a RAR library (comics), URLSession
@@ -1092,7 +1126,7 @@ compiles, and adds lines for BookOrbit.
 | 48 | B | `YabaiUI` kit, part 2: rows (settings, form, check, list, book), covers (list cover, cover stack, cover colours), tile and letter grids, the A–Z strip, timeline, anchored card, range slider, reorder, empty state, tab pill, search panel, the reader panel (`AppFloatingPanel` as the phone's bottom sheet and landscape right-edge sheet), toast, snackbar | `core:ui-components` about 3,510; `AppCoverColors.kt` 217 | 47 | Done 2026-12-08: 20 Kotlin tests ported, 125 `YabaiUI` tests, builds for the iOS simulator; 7 review findings fixed; the flaky spine test fixed |
 | 49 | B | `FeatureReaderCore` screens: the reader frame on the phone (glass bars, dock and page strip, tap zones, panels, status bar and Dynamic Island, the left-edge leave, landscape), `ReaderPageColors`, the page curl as a Metal shader over the geometry and commit rules already in `FeatureReaderCore` (`PageCurlMath`, `PageCurlTurn`; this line ports the shader, surface, drag gesture and drag session with `PageCurlDragSessionTest`; check that both `kit-test.sh` and `xcodebuild` compile it), the rest slice 13 left (its report lists it: `ReaderChromeDefaults` and its test, `ReaderOpeningState.colors`, a display-link `ReaderFrameClock`); and `FeatureNavigation` screens | `feature:reader-core` UI about 1,700 (the curl folder 570 of it), `feature:navigation` UI 428 | 13, 48 | Done 2026-12-08: all 52 + 13 Kotlin tests of both modules run in Swift, 26 added; the curl in Metal compiled at runtime, checked on the Mac GPU; builds with `xcodebuild` for the simulator; two findings fixed |
 | 50 | B | `FeatureReaderComics` screens on the phone: spreads, the dock strip, settings and Pages sheets, scroll mode, zoom | `feature:reader-comics` UI 3,503 | 14, 49 | Done 2026-12-09: all 30 instrumentation tests run on the Mac (2 disabled by name), 20 added; a ported pager on the shared touch path; six review findings fixed in one round |
-| 51 | B | `FeatureReaderPDF`, all of it: PDFKit behind the one-page reader with tap zones, plus the two iPhone additions (swipe turns the page; landscape fits the width) | `feature:reader-pdf` 1,112 | 49 | Open |
+| 51 | B | `FeatureReaderPDF`, all of it: PDFKit behind the one-page reader with tap zones, plus the two iPhone additions (swipe turns the page; landscape fits the width) | `feature:reader-pdf` 1,112 | 49 | Done 2026-12-09: 3 Kotlin tests ported, 32 added; PDFKit into the Kotlin's pixel buckets; the pager moved into `FeatureReaderCore`; four review findings fixed in one round |
 | 52 | B | `FeatureReaderEPUB` logic on the Readium Swift toolkit. Check its version and licence and stop for the user's yes before adding it. Line 40 (lane A) creates the target with `epubReadingOrderIndexOf`; whichever line runs second adds to the existing target | `feature:reader-epub` logic about 1,870 | 13 | Open |
 | 53 | B | `FeatureReaderEPUB` screens on the phone: the page frame strips, settings in tabs, Contents, footnote card, the selection menu, spreads in landscape | `feature:reader-epub` UI 3,614 | 49, 52 | Open |
 | 54 | B | Library screens, part 1: the session lists the UI files of `feature:library` and `feature:library-shelves` (10,505 lines), takes the library home and grid (the source button and menu, the reading card, the shelf strip, the grid, the long-press menu and selection, the A–Z strip, pull to refresh, cover placeholders, and the grid's paging window driver over `LibraryGridRootsPaging` from line 23), and writes the exact rest into lines 55 and 56 | `feature:library` UI 8,633, `feature:library-shelves` UI 1,872; about 3,500 | 16, 17, 48 | Open |
@@ -1305,6 +1339,11 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   lists what to write: the iPhone contract (two-line title in portrait, the 70 strip only in portrait, the panels,
   the safe-area canvas), `AppReaderThumbnail` (the selectable thumbnail with its 2 and 2.5 rings), the comics
   canvas palette. A session allowed to edit `docs/design/system/` writes them, with slice 49's reader pieces.
+- **The PDF reader's iPhone contract is not in the design system either** (found 2026-12-09, slice 51).
+  `layout.md` has the two additions in a few lines; the coder's report (`ios/reviews/reader-pdf-swift.md`, "What the
+  design system should now say") lists the rest: the single rasterized page in the safe-area frame, 12 points of
+  padding at both ends of the landscape scroll, every turn landing on the top, the axis chosen at slop, the
+  last-page swipe rule, the 70 strip only in portrait. Written with the comics reader's entry above.
 - **Two Android behaviours that look like bugs** (found 2026-12-08, slice 13; ported as they are). (1) The zoom fling
   (`ReaderZoomViewportState.launchFling`, used by comics and PDF): Compose runs the decay's block on the first frame at
   time 0, where the pan consumed is zero, and the block cancels the animation when a frame consumes at most 0.5 px, so
@@ -1886,3 +1925,20 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - The refactor is orchestrated from the BookOrbit analysis session on Android's side; its handoff doc is on its
   own branch, not here.
 
+**2026-12-09, slice 51: `FeatureReaderPDF` (Opus orchestrator, lane B, no user turns)**
+
+- The brief decided PDFKit into the Kotlin's single-page bitmap model (not `PDFView`), points × display scale for
+  the pixel buckets, and the pager moved down into `FeatureReaderCore` for the iPhone swipe, since a feature target
+  cannot depend on its sibling and copying the pager would have left two to keep in step. Rejected: a swipe without
+  the page following the finger (the layout says "as in comics").
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 25 minutes, 184k tokens; the review 10 minutes, 176k tokens;
+  one fix round (fresh session) 8 minutes, 117k tokens. About 43 minutes and 477k tokens.
+- Claude spot-checked restore, save, the persistence guard and the opening status against the Kotlin, and found the
+  media-box renderer before the review did; confirmed the review's two page-count findings in the code before the
+  fix round; ran the full suite outside the sandbox before the fixes (1,649, all pass) and after merging lane A's
+  slice 24 (1,733, all pass); built `FeatureReaderPDF` for the iOS 26 simulator before and after.
+- The review's full UI run once failed `PartTwoFixRoundOneTest.anchoredCardStartsItsOwnEntrance` (a timing
+  assertion after a fixed wait) under its sandbox's load; it passed on rerun there and in both of Claude's full
+  runs. Not this slice's code; watch for it as a flaky test.
+- GRDB: the pinned checkout copied from slice 50's worktree `.build`; nothing fetched.
+- Claude cost: about 45 tool calls, no subagents.
