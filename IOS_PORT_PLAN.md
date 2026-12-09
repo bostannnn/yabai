@@ -20,6 +20,14 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-09, slice 52 (lane B, branch `claude/exciting-feistel-618a9f`, Opus): `FeatureReaderEPUB` logic, blocked on the user's yes for Readium**
+
+- Stopped at the line's gate before any brief or Codex run; nothing in `ios/` changed. The facts for the decision
+  are in Open questions ("Readium for line 52"): Readium Swift toolkit 3.11.1 (BSD-3-Clause, iOS only), what it
+  pulls in, and the proposed way to add it so `kit-test.sh` keeps running on the Mac.
+- Next in lane B: 52 again once the user says yes (or picks another option). Lane B's later lines that need 52 (53)
+  wait; 17, 54 and the rest of the lane do not need it, but the standing prompt stops the lane at a blocked line.
+
 **2026-12-09, slice 51 (lane B, branch `claude/ios-slice-lane-b-51bbe1`, Opus): `FeatureReaderPDF`, done**
 
 - New target `FeatureReaderPDF` (depends on `YabaiUI`, `CoreModel`, `FeatureReaderCore`, `FeatureReaderPreferences`,
@@ -1127,7 +1135,7 @@ compiles, and adds lines for BookOrbit.
 | 49 | B | `FeatureReaderCore` screens: the reader frame on the phone (glass bars, dock and page strip, tap zones, panels, status bar and Dynamic Island, the left-edge leave, landscape), `ReaderPageColors`, the page curl as a Metal shader over the geometry and commit rules already in `FeatureReaderCore` (`PageCurlMath`, `PageCurlTurn`; this line ports the shader, surface, drag gesture and drag session with `PageCurlDragSessionTest`; check that both `kit-test.sh` and `xcodebuild` compile it), the rest slice 13 left (its report lists it: `ReaderChromeDefaults` and its test, `ReaderOpeningState.colors`, a display-link `ReaderFrameClock`); and `FeatureNavigation` screens | `feature:reader-core` UI about 1,700 (the curl folder 570 of it), `feature:navigation` UI 428 | 13, 48 | Done 2026-12-08: all 52 + 13 Kotlin tests of both modules run in Swift, 26 added; the curl in Metal compiled at runtime, checked on the Mac GPU; builds with `xcodebuild` for the simulator; two findings fixed |
 | 50 | B | `FeatureReaderComics` screens on the phone: spreads, the dock strip, settings and Pages sheets, scroll mode, zoom | `feature:reader-comics` UI 3,503 | 14, 49 | Done 2026-12-09: all 30 instrumentation tests run on the Mac (2 disabled by name), 20 added; a ported pager on the shared touch path; six review findings fixed in one round |
 | 51 | B | `FeatureReaderPDF`, all of it: PDFKit behind the one-page reader with tap zones, plus the two iPhone additions (swipe turns the page; landscape fits the width) | `feature:reader-pdf` 1,112 | 49 | Done 2026-12-09: 3 Kotlin tests ported, 32 added; PDFKit into the Kotlin's pixel buckets; the pager moved into `FeatureReaderCore`; four review findings fixed in one round |
-| 52 | B | `FeatureReaderEPUB` logic on the Readium Swift toolkit. Check its version and licence and stop for the user's yes before adding it. Line 40 (lane A) creates the target with `epubReadingOrderIndexOf`; whichever line runs second adds to the existing target | `feature:reader-epub` logic about 1,870 | 13 | Open |
+| 52 | B | `FeatureReaderEPUB` logic on the Readium Swift toolkit. Check its version and licence and stop for the user's yes before adding it. Line 40 (lane A) creates the target with `epubReadingOrderIndexOf`; whichever line runs second adds to the existing target | `feature:reader-epub` logic about 1,870 | 13 | Blocked 2026-12-09: waits for the user's yes on Readium Swift 3.11.1 (Open questions) |
 | 53 | B | `FeatureReaderEPUB` screens on the phone: the page frame strips, settings in tabs, Contents, footnote card, the selection menu, spreads in landscape | `feature:reader-epub` UI 3,614 | 49, 52 | Open |
 | 54 | B | Library screens, part 1: the session lists the UI files of `feature:library` and `feature:library-shelves` (10,505 lines), takes the library home and grid (the source button and menu, the reading card, the shelf strip, the grid, the long-press menu and selection, the A–Z strip, pull to refresh, cover placeholders, and the grid's paging window driver over `LibraryGridRootsPaging` from line 23), and writes the exact rest into lines 55 and 56 | `feature:library` UI 8,633, `feature:library-shelves` UI 1,872; about 3,500 | 16, 17, 48 | Open |
 | 55 | B | Library screens, part 2: Filters, Sort and view, tags, search (exact files from line 54) | about 3,500 | 54 | Open |
@@ -1291,6 +1299,27 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **Readium for line 52** (checked 2026-12-09, slice 52 session). Waits for the user's yes before anything is added.
+  - Version: Readium Swift toolkit **3.11.1**, released 2026-10-16, the latest stable (tag `3.11.1`, commit
+    `9a8c094b`). Newer: `4.0.0-alpha.3` (2026-11-16), an alpha, not proposed. The Android app uses the Kotlin
+    toolkit 3.1.2; the two version lines are separate, the concepts (publication, locator, link, preferences,
+    decorations) are the same.
+  - Licence: BSD-3-Clause. Products needed: `ReadiumShared`, `ReadiumStreamer` (opening the publication) and, from
+    line 53 on, `ReadiumNavigator`. They pull in SwiftSoup (MIT), Zip (MIT), Readium's forks of Fuzi and
+    ZIPFoundation (MIT), DifferenceKit (Apache-2.0) and CryptoSwift (zlib-style licence; its notice must be kept, so
+    it goes on the About page's licence list, line 60). Not needed: `ReadiumLCP`, `ReadiumOPDS`, and the deprecated
+    GCDWebServer adapter (the EPUB navigator has needed no HTTP server since 3.0, per its changelog).
+  - **It builds only for iOS**: its `Package.swift` declares `platforms: [.iOS("15.0")]` and `ReadiumShared` links
+    UIKit, while `kit-test.sh` is `swift test` on the Mac. Proposed: pin it `exact: "3.11.1"` in `Package.swift`
+    with `Package.resolved` committed (as GRDB), and make the Readium products **conditional on iOS**
+    (`condition: .when(platforms: [.iOS])`). The EPUB logic that needs no Readium type (13 of the Kotlin module's 33
+    main files import nothing from Readium; the brief splits the rest by function) stays plain Swift and is tested by `kit-test.sh` on the
+    Mac; the thin part that touches Readium types sits behind `#if canImport(ReadiumShared)` and is tested on the
+    iOS 26 simulator with `xcodebuild test`. Rejected: running all EPUB tests on the simulator only (slower, and
+    the fixture-based parity checks would leave the Mac run); writing an EPUB parser by hand (far more code, and
+    the Android app relies on Readium's behaviour).
+  - Fetching: Codex's sandbox cannot fetch packages, so the slice session resolves the package once outside the
+    sandbox (a download of Readium and the six packages above), with the user's yes covering that download.
 - **Background downloads on iOS** (found 2026-12-09, slice 24). `TaskDownloadWorkScheduler` runs downloads only
   while the app runs; when iOS suspends the app, a running download is cancelled at the next suspension point or
   frozen, and resumes after the files already done on the next `ensureScheduled`. Android's WorkManager keeps going in
@@ -1942,3 +1971,11 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   runs. Not this slice's code; watch for it as a flaky test.
 - GRDB: the pinned checkout copied from slice 50's worktree `.build`; nothing fetched.
 - Claude cost: about 45 tool calls, no subagents.
+
+**2026-12-09, slice 52: `FeatureReaderEPUB` logic (Opus orchestrator, lane B, no user turns)**
+
+- The line's gate: checked Readium Swift's latest release, licence, `Package.swift` and the licences of its
+  dependencies through the GitHub API (read only); nothing downloaded or added. Found that it builds only for iOS,
+  which the Mac test run cannot build; the proposed answer (Readium conditional on iOS, Readium-free logic tested on
+  the Mac) is in Open questions. Stopped there for the user's yes.
+- No Codex run. Claude cost: about 15 tool calls, no subagents.
