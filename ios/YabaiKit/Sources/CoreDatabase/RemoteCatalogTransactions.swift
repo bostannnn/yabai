@@ -1,0 +1,124 @@
+import CoreModel
+import GRDB
+
+extension RemoteCatalogDao {
+  public func pagingGridRootsFiltered(query: DatabaseQuery) async throws -> LibraryGridPagingSource
+  {
+    LibraryGridPagingSource(
+      database: database, query: query,
+      observedTables: [
+        "library_grid_roots", "library_root_facets", "library_root_members", "reading_progress",
+      ])
+  }
+
+  public func rebuildGridRootsForSourceType(sourceType: String) async throws {
+    try await database.write { db in
+      try Self.rebuildGridRootsForSourceType(db, sourceType: sourceType)
+    }
+  }
+  static func rebuildGridRootsForSourceType(_ db: Database, sourceType: String) throws {
+    try deleteGridRootsForSourceType(db, sourceType: sourceType)
+    try deleteRootFacetsForSourceType(db, sourceType: sourceType)
+    try deleteRootMembersForSourceType(db, sourceType: sourceType)
+    guard let source = SourceType(rawValue: sourceType) else { return }
+    let items = try getLibraryItemsForSourceType(db, sourceType: sourceType).map { $0.toDomain() }
+    try persistDerivedRoots(db, source: source, items: items)
+  }
+
+  public func rebuildGridRootsForLibraries(sourceType: String, libraryIds: ModelStringSet)
+    async throws
+  {
+    try await database.write { db in
+      try Self.rebuildGridRootsForLibraries(db, sourceType: sourceType, libraryIds: libraryIds)
+    }
+  }
+  static func rebuildGridRootsForLibraries(
+    _ db: Database, sourceType: String, libraryIds: ModelStringSet
+  ) throws {
+    guard let source = SourceType(rawValue: sourceType) else { return }
+    for libraryId in libraryIds {
+      try deleteGridRootsForLibrary(db, libraryId: libraryId)
+      try deleteRootFacetsForLibrary(db, libraryId: libraryId)
+      try deleteRootMembersForLibrary(db, libraryId: libraryId)
+      let items = try getLibraryItemsForLibrary(db, libraryId: libraryId).map { $0.toDomain() }
+      try persistDerivedRoots(db, source: source, items: items)
+    }
+  }
+  private static func persistDerivedRoots(_ db: Database, source: SourceType, items: [ReadableItem])
+    throws
+  {
+    let gridRoots = try deriveGridRootsWithMembers(sourceType: source, sourceItems: items)
+    if !gridRoots.isEmpty {
+      let roots = gridRoots.map(\.root)
+      try insertOrReplaceGridRoots(db, roots: roots.map { $0.toGridRootEntity() })
+      try insertOrReplaceRootFacets(db, facets: roots.flatMap { $0.toRootFacetEntities() })
+      try insertOrReplaceRootMembers(db, members: gridRoots.flatMap { $0.toMemberEntities() })
+    }
+  }
+  public func rebuildAllGridRootsIfEmpty() async throws {
+    try await database.write { db in
+      if try Self.countGridRoots(db) > 0 { return }
+      for source in SourceType.allCases {
+        try Self.rebuildGridRootsForSourceType(db, sourceType: source.rawValue)
+      }
+    }
+  }
+  public func replaceSourceCatalog(
+    sourceType: String, libraries: [LibraryEntity], items: [ReadableItemEntity],
+    syncGroups: [RemoteCatalogSyncGroupEntity] = []
+  ) async throws {
+    try await database.write { db in
+      try Self.deleteItemsForSourceType(db, sourceType: sourceType)
+      try Self.deleteLibrariesForSourceType(db, sourceType: sourceType)
+      try Self.deleteCatalogSyncGroupsForSourceType(db, sourceType: sourceType)
+      try Self.insertOrReplaceLibraries(db, libraries: libraries)
+      try Self.insertOrReplaceItems(db, items: items)
+      if !syncGroups.isEmpty { try Self.insertOrReplaceCatalogSyncGroups(db, groups: syncGroups) }
+      try Self.rebuildGridRootsForSourceType(db, sourceType: sourceType)
+    }
+  }
+  public func applySourceCatalogDelta(
+    sourceType: String, libraries: [LibraryEntity], upsertItems: [ReadableItemEntity],
+    removeItemIds: [String] = [], syncGroups: [RemoteCatalogSyncGroupEntity] = [],
+    removeSyncGroupIds: [String] = []
+  ) async throws {
+    try await database.write { db in
+      var affected = ModelStringSet()
+      let preImageIds = upsertItems.map(\.id) + removeItemIds
+      for chunk in chunks(preImageIds) {
+        for item in try Self.getLibraryItemsByIds(db, itemIds: chunk) {
+          affected.insert(item.libraryId)
+        }
+      }
+      for item in upsertItems { affected.insert(item.libraryId) }
+      try Self.deleteLibrariesForSourceType(db, sourceType: sourceType)
+      try Self.insertOrReplaceLibraries(db, libraries: libraries)
+      for chunk in chunks(removeItemIds) {
+        try Self.deleteItemsForSourceTypeByIds(db, sourceType: sourceType, itemIds: chunk)
+      }
+      if !upsertItems.isEmpty { try Self.insertOrReplaceItems(db, items: upsertItems) }
+      for chunk in chunks(removeSyncGroupIds) {
+        try Self.deleteCatalogSyncGroupsForSourceTypeByIds(
+          db, sourceType: sourceType, groupIds: chunk)
+      }
+      if !syncGroups.isEmpty { try Self.insertOrReplaceCatalogSyncGroups(db, groups: syncGroups) }
+      if !affected.isEmpty {
+        try Self.rebuildGridRootsForLibraries(db, sourceType: sourceType, libraryIds: affected)
+      }
+    }
+  }
+  public func replaceCachedLibraries(
+    sourceType: String, baseUrl: String, username: String,
+    entries: [RemoteLibraryCacheEntity]
+  ) async throws {
+    try await database.write { db in
+      try Self.deleteCachedLibraries(
+        db, sourceType: sourceType, baseUrl: baseUrl, username: username)
+      if !entries.isEmpty { try Self.insertOrReplaceCachedLibraries(db, entries: entries) }
+    }
+  }
+}
+
+private func chunks(_ values: [String]) -> [[String]] {
+  stride(from: 0, to: values.count, by: 900).map { Array(values[$0..<min($0 + 900, values.count)]) }
+}

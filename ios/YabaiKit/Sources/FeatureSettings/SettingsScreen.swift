@@ -1,0 +1,6 @@
+internal let DefaultKavitaServerUrl = "http://192.168.50.60:5000/"
+internal let DefaultKavitaBackupServerUrl = "http://100.84.32.88:5000/"
+internal let DefaultGrimmoryServerUrl = "http://192.168.50.60:6060/"
+internal let DefaultGrimmoryBackupServerUrl = "http://100.84.32.88:6060/"
+internal let DefaultStumpServerUrl = "http://192.168.50.60:10801/"
+internal let DefaultStumpBackupServerUrl = "http://100.84.32.88:10801/"

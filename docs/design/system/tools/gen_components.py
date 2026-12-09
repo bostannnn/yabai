@@ -124,6 +124,7 @@ The floating top bar every screen shares: 56 tall, 12 below the status bar, its 
 - Kit: `AppTopBar(surfaceVisible, onDrawerClick, ...)` in `AppTopBar.kt`; `AppTopBarDefaults.contentInset` (76) is the inset content starts under, plus `content-top` 8.
 - **At rest it has no glass.** `surfaceVisible` turns true only once content has scrolled under the bar, on every screen: settings and journal report it with `onScrolledChanged`, the shelf browser through `LibraryShelfBrowserViewState.scrolled`.
 - **Its sides follow the gutter** (`appGutter()`): 16 on Compact, 24 from Medium.
+- **On the iPhone** a top-level screen has no bar of this kind: its controls are the system's separate glass buttons (the source button at the start, the screen's actions grouped at the end), matching the tab bar (`AppTabBar`). A page you opened has Back, its name and its actions the same way. Decided 2026-12-07.
 - Contents by screen: a source's library has the menu, the search field ("Search Kavita"), Downloads and •••. **The library's search field is centred on the bar**, which is centred on the page, so the field shares one centre with the grid under it; it is 640 at most, and where the bar is too narrow for that it fills the space between the buttons (never closer than 4 to them). A top-level screen without search (journal, settings hub) has only the menu, and only while the drawer is the navigation. A page you opened has Back and its name. See Names and titles.
 - Icon buttons are the kit's default size; do not force 36.
 - The glass edge is `outline-variant` at 28%; a character theme draws it in its `bar-edge` (see Colour).
@@ -165,6 +166,56 @@ The rail on Expanded windows whose height is not Compact: 88 wide, a hairline at
   </nav>
   <div style="flex:1;padding:84px 24px 0" class="yb-caption">content starts 24 after the hairline</div>
 </div>""")
+
+def phone_tab(icon, label, selected=False):
+    c = "var(--on-surface)" if selected else "var(--on-surface-variant)"
+    bg = "background:var(--primary-container);" if selected else ""
+    return (f'<div style="flex:1;height:48px;border-radius:24px;{bg}display:flex;flex-direction:column;align-items:center;'
+            f'justify-content:center;gap:1px;font:500 11px/14px var(--font-sans);color:{c}">{ic(icon, 22)}<span>{label}</span></div>')
+
+
+PHONE_GLASS = ("position:absolute;bottom:20px;height:56px;border-radius:28px;display:flex;align-items:center;"
+               "background:color-mix(in srgb, var(--background) 86%, transparent);box-shadow:0 2px 6px rgb(0 0 0 / 0.18)")
+
+
+def phone_bottom(caption, inner):
+    tiles = "".join(f'<div style="height:150px;border-radius:8px;overflow:hidden">{cover(i)}</div>' for i in range(3))
+    return f"""
+  <div>
+    <div class="yb yb-ground" style="position:relative;width:393px;height:260px;border:1px solid var(--outline-variant);border-radius:12px 12px 40px 40px;overflow:hidden">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:16px 16px 0">{tiles}{tiles}</div>
+      {inner}
+    </div>
+    <div class="yb-caption" style="margin-top:8px">{caption}</div>
+  </div>"""
+
+
+comp("AppTabBar", "Navigation", 760, """
+# AppTabBar (iPhone)
+
+The navigation on the iPhone: the system's floating tab bar, in place of the drawer. Decided 2026-12-07 for the iOS port; the Android app keeps the drawer on Compact.
+
+- **Tabs:** Library, Lists, Journal, Settings, in that order. The app opens on Library.
+- **Search** is the round button beside the capsule (the system's search tab). A tap turns the bar into the search field at the bottom, above the keyboard, and searches the tab you were on: the current source's library, or the lists. On a series page it searches the series; on Journal and Settings, the current source's library.
+- **Sources** are not tabs. The Library tab's top bar starts with the source button (the source's icon and name, `keyboard_arrow_down`); its menu lists the connected sources in the user's order, then "Add a server" while one is unconnected. The Library tab remembers its source.
+- **It shrinks while you scroll down** to the current tab's icon, and comes back on a scroll up or a tap. It is hidden in the readers and on first launch.
+- **No "continue reading" strip above it** (the system's accessory slot stays empty). The reading card on the library home does that job; adding the strip later touches nothing else.
+- **It is the screen's name**, like the rail: nothing on a top-level screen repeats it, and a page you opened keeps Back and its name in the top bar while the tab bar stays.
+- **Sizes and glass are the system's** (`TabView`, a search-role tab, minimise on scroll down, as of iOS 26; check the names at the slice). The app sets only the tint: the selected tab takes `primary-container` (in a character theme `primary`). Content scrolls under it and ends `content-bottom` 24 above it.
+- The top-level screens are portrait only; see `layout.md` ("The iPhone").
+""", f"""
+<div style="display:flex;flex-wrap:wrap;gap:24px">
+{phone_bottom("At rest: four tabs and the search button", f"""
+      <div style="{PHONE_GLASS};left:16px;right:88px;padding:0 4px">{phone_tab("collections_bookmark", "Library", True)}{phone_tab("view_list", "Lists")}{phone_tab("history", "Journal")}{phone_tab("settings", "Settings")}</div>
+      <div style="{PHONE_GLASS};right:16px;width:56px;justify-content:center">{ic("search")}</div>""")}
+{phone_bottom("While scrolling down: the current tab's icon and search", f"""
+      <div style="{PHONE_GLASS};left:16px;width:56px;justify-content:center">{ic("collections_bookmark")}</div>
+      <div style="{PHONE_GLASS};right:16px;width:56px;justify-content:center">{ic("search")}</div>""")}
+{phone_bottom("Search tapped: the field at the bottom (the keyboard lifts it)", f"""
+      <div style="{PHONE_GLASS};left:16px;width:56px;justify-content:center">{ic("collections_bookmark")}</div>
+      <div style="{PHONE_GLASS};left:88px;right:16px;padding:0 16px;gap:12px;color:var(--on-surface-variant)">{ic("search")}<span style="flex:1;font-size:16px">Search Kavita</span>{ic("close")}</div>""")}
+</div>""")
+
 
 # ---------------------------------------------------------------- Lists
 comp("AppSettingsGroup", "Lists", 700, """
@@ -585,6 +636,7 @@ Search in the middle of the screen, like Spotlight: the library bar's field grow
   - **The first row is highlighted** (`surface-selected`, `radius-control`): the keyboard's search key opens it.
   - **Footer**: "Show all 446 in All books" with a chevron, in `primary`: closes the panel and leaves the search on All books, as covers. The bar's field then shows the words; tapping it opens the panel again.
   - Nothing typed: one quiet line saying what search looks in. No match: "No books match “…”".
+- **On the iPhone** (decided 2026-12-07) there is no floating panel: the tab bar's round button (`AppTabBar`) opens search on the whole screen, the field at the bottom above the keyboard. The content is the same and in the same order: Filter by, Books, then "Show all 446 in All books" as the last row. Close in the field, or the tab's icon beside it, puts the search back as it was. It searches the current source on Library, the series on a series page, the lists on Lists, and the current source's library on Journal and Settings.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:560px;background:color-mix(in srgb, var(--background) 60%, black)">
   <div class="yb-search-panel">

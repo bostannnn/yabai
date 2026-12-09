@@ -1,0 +1,49 @@
+import Foundation
+import Observation
+
+/// The host evaluates the returned script; fixed-layout books receive no padding command.
+func applyEpubViewportPadding(publication: EpubPublicationModel, paddingPx: Int, textScale: Double) -> String? {
+    publication.metadata.layout == .FIXED ? nil : buildEpubViewportPaddingScript(paddingPx, textScale: textScale)
+}
+func buildEpubViewportPaddingScript(_ paddingPx: Int, textScale: Double = 1) -> String {
+    let clampedPaddingPx = max(paddingPx, 0)
+    let lineLength = epubFormatDecimal(EpubLineLengthRem * max(textScale, 1), places: 2, locale: Locale(identifier: "en_US_POSIX")) + "rem"
+    return viewportScript(clampedPaddingPx: clampedPaddingPx, lineLength: lineLength)
+}
+let EpubLineLengthRem = 40.0
+@MainActor @Observable final class EpubNavigatorResumePoint {
+    private var removedNavigatorLocator: EpubLocator?
+    func startLocator(_ initialLocator: EpubLocator?) -> EpubLocator? { removedNavigatorLocator ?? initialLocator }
+    func onNavigatorRemoved(_ locator: EpubLocator) { removedNavigatorLocator = locator }
+}
+func isEpubBookEnd(isLastResource: Bool, isScrollMode: Bool, pageIndex: Int, totalPages: Int?, scrolledToResourceEnd: Bool?) -> Bool {
+    guard isLastResource else { return false }
+    if isScrollMode { return scrolledToResourceEnd == true }
+    guard let totalPages else { return false }
+    return totalPages > 0 && pageIndex >= totalPages - 1
+}
+
+let EpubScrolledToResourceEndScript = #"""
+(function() {
+  var element = document.scrollingElement || document.documentElement;
+  return window.scrollY + window.innerHeight >= element.scrollHeight - 2;
+})();
+"""#
+
+private func viewportScript(clampedPaddingPx: Int, lineLength: String) -> String {
+    #"""
+    (function() {
+      var padding = '\#(clampedPaddingPx)px';
+      var root = document.documentElement;
+      var body = document.body;
+      if (!root || !body) return 'missing-root';
+      root.style.boxSizing = 'border-box';
+      body.style.boxSizing = 'border-box';
+      body.style.paddingTop = padding;
+      body.style.paddingBottom = padding;
+      root.style.setProperty('--RS__maxLineLength', '\#(lineLength)', 'important');
+      body.style.setProperty('--RS__maxLineLength', '\#(lineLength)', 'important');
+      return padding;
+    })();
+    """#
+}

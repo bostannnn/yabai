@@ -1,6 +1,6 @@
 # Names and titles
 
-The rail and the drawer already say where you are, so a screen never repeats its own name. The library dropped its "Kavita" and "Grimmory" headers in 9.11; every other screen follows the same rule.
+The rail, the drawer and the iPhone's tab bar already say where you are, so a screen never repeats its own name. The library dropped its "Kavita" and "Grimmory" headers in 9.11; every other screen follows the same rule.
 
 ## The rule
 
@@ -24,3 +24,5 @@ The rail and the drawer already say where you are, so a screen never repeats its
 | Settings page (Compact, Medium) | ← Theme | the page's first line |
 | Book page, filters, downloads | (sheet) | `AppPanelHeader`: Close, and the title where the sheet has one |
 | Drawer | — | the sources, under a `group-label` "Sources" |
+
+On the iPhone the tab bar replaces the drawer and holds search (`AppTabBar`), so a top-level bar has no ☰ and no search field: the Library tab's bar starts with the source button (the source's icon and name), the one place a top-level bar carries a name, because it is the control that changes it. Pages you opened are as above.

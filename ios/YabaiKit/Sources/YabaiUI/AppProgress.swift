@@ -1,0 +1,93 @@
+import SwiftUI
+
+public struct AppProgressBar: View {
+    @Environment(\.appTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let fraction: Double?; let height: CGFloat; let progressColor: AppColorToken; let trackColor: AppColorToken
+    public init(fraction: Double?, height: CGFloat = AppLayout.progressHeight, progressColor: AppColorToken = .primary, trackColor: AppColorToken = .surfaceContainerHighest) {
+        self.fraction = fraction; self.height = height; self.progressColor = progressColor; self.trackColor = trackColor
+    }
+    public var body: some View {
+        TimelineView(.animation(paused: fraction != nil || reduceMotion)) { clock in
+            GeometryReader { proxy in
+                let progress = min(1, max(0, fraction ?? 0.25))
+                let turn = reduceMotion ? 0 : clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) / 1.2
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(theme.colors[trackColor].color)
+                    Rectangle().fill(theme.colors[progressColor].color).frame(width: proxy.size.width * progress)
+                        .offset(x: fraction == nil ? proxy.size.width * (1 + progress) * turn - proxy.size.width * progress : 0)
+                }.clipShape(Capsule()).animation(reduceMotion ? nil : AppMotion.effects, value: fraction)
+            }
+        }.frame(height: height).accessibilityElement().accessibilityLabel("Progress")
+            .accessibilityValue(fraction.map { min(1, max(0, $0)).formatted(.percent) } ?? "In progress")
+    }
+}
+public struct AppLinearProgress: View {
+    let progress: Double?
+    public init(progress: Double? = nil) { self.progress = progress }
+    public var body: some View { AppProgressBar(fraction: progress) }
+}
+public struct AppCircularProgress: View {
+    @Environment(\.appTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let progress: Double?; let size: CGFloat; let strokeWidth: CGFloat; let color: AppColorToken?
+    public init(progress: Double? = nil, size: CGFloat = AppLayout.buttonHeight,
+                strokeWidth: CGFloat = AppLayout.progressHeight, color: AppColorToken? = .primary) {
+        self.progress = progress; self.size = size; self.strokeWidth = strokeWidth; self.color = color
+    }
+    public var body: some View {
+        TimelineView(.animation(paused: progress != nil || reduceMotion)) { clock in
+            let turn = reduceMotion ? 0 : clock.date.timeIntervalSince1970.truncatingRemainder(dividingBy: 1.2) / 1.2
+            Circle().inset(by: strokeWidth / 2).trim(from: 0, to: min(1, max(0, progress ?? 0.25)))
+                .stroke(style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90 + (progress == nil ? 360 * turn : 0)))
+                .animation(reduceMotion ? nil : AppMotion.effects, value: progress)
+        }.modifier(AppProgressColor(color: color)).frame(width: size, height: size).accessibilityElement().accessibilityLabel("Progress")
+            .accessibilityValue(progress.map { min(1, max(0, $0)).formatted(.percent) } ?? "In progress")
+    }
+}
+private struct AppProgressFill: ViewModifier {
+    @Environment(\.appTheme) private var theme
+    let fraction: Double; let progress: AppColorToken; let track: AppColorToken
+    func body(content: Content) -> some View {
+        content.background {
+            GeometryReader { proxy in
+                Rectangle().fill(theme.colors[track].color)
+                    .overlay(alignment: .leading) { Rectangle().fill(theme.colors[progress].color).frame(width: proxy.size.width * min(1, max(0, fraction))) }
+            }
+        }
+    }
+}
+private struct AppProgressRing: ViewModifier {
+    @Environment(\.appTheme) private var theme
+    let progress: Double?; let diameter: CGFloat
+    func body(content: Content) -> some View {
+        content.background {
+            GeometryReader { proxy in
+                let outerDiameter = max(0, min(diameter, proxy.size.width, proxy.size.height))
+                Circle().strokeBorder(theme.colors[.surfaceContainerHighest].color, lineWidth: AppLayout.progressRingWidth)
+                    .frame(width: outerDiameter, height: outerDiameter)
+                    .overlay { AppCircularProgress(progress: progress, size: outerDiameter, strokeWidth: AppLayout.progressRingWidth) }
+                    .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            }
+        }
+    }
+}
+public extension View {
+    func appProgressFill(fraction: Double, progressColor: AppColorToken = .primary, trackColor: AppColorToken = .surfaceContainerHighest) -> some View {
+        modifier(AppProgressFill(fraction: fraction, progress: progressColor, track: trackColor))
+    }
+    func appProgressRing(progress: Double?, diameter: CGFloat = AppLayout.buttonHeight) -> some View {
+        modifier(AppProgressRing(progress: progress, diameter: diameter))
+    }
+}
+#Preview { KitPreview { AppProgressBar(fraction: 0.58); AppProgressBar(fraction: nil); AppCircularProgress(); AppIcon(.Download).padding(AppLayout.headingGap).appProgressRing(progress: 0.6) } }
+
+private struct AppProgressColor: ViewModifier {
+    @Environment(\.appTheme) private var theme
+    let color: AppColorToken?
+    @ViewBuilder func body(content: Content) -> some View {
+        if let color { content.foregroundStyle(theme.colors[color].color) }
+        else { content }
+    }
+}

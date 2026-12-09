@@ -1,0 +1,33 @@
+import SwiftUI
+
+public struct AppPanelHeader<Actions: View>: View {
+    @Environment(\.appTheme) private var theme
+    let containerColor: Color?; let contentColor: Color?
+    let title: String?; let subtitle: String?; let onBack: (() -> Void)?; let onClose: (() -> Void)?
+    let backLabel: String; let closeLabel: String; let actions: Actions
+    public init(_ title: String?, subtitle: String? = nil, onBack: (() -> Void)? = nil, onClose: (() -> Void)? = nil,
+                backContentDescription: String = "Back", closeContentDescription: String = "Close",
+                containerColor: Color? = nil, contentColor: Color? = nil,
+                @ViewBuilder actions: () -> Actions = { EmptyView() }) {
+        self.containerColor = containerColor; self.contentColor = contentColor
+        self.title = title; self.subtitle = subtitle; self.onBack = onBack; self.onClose = onClose
+        backLabel = backContentDescription; closeLabel = closeContentDescription; self.actions = actions()
+    }
+    public var body: some View {
+        HStack(spacing: AppLayout.smallGap) {
+            if let onBack { AppIconButton(.ArrowBack, label: backLabel, action: onBack) }
+            VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
+                if let title { Text(title).appTextStyle(DesignTokens.Typography.panelTitle).lineLimit(1).accessibilityAddTraits(.isHeader) }
+                if let subtitle { Text(subtitle).appTextStyle(DesignTokens.Typography.labelMedium).foregroundStyle(theme.colors[.onSurfaceVariant].color).lineLimit(2) }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            actions
+            if let onClose { AppIconButton(.Close, label: closeLabel, action: onClose) }
+        }.modifier(AppForegroundColor(color: contentColor))
+            .padding(.leading, onBack == nil ? AppLayout.inset : AppLayout.headingGap)
+            .padding(.trailing, AppLayout.headingGap)
+            .padding(.top, AppLayout.gridGap).padding(.bottom, AppLayout.headingGap)
+            .frame(minHeight: AppLayout.rowHeight)
+            .background { if let containerColor { containerColor } }
+    }
+}
+#Preview { KitPreview { AppPanelHeader("Filters", subtitle: "Showing all 35", onClose: {}); AppPanelHeader("Author", onBack: {}, onClose: {}); AppPanelHeader(nil, onClose: {}) } }

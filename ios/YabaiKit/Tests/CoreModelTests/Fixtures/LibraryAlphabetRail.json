@@ -1,0 +1,516 @@
+{
+  "functions": {
+    "assembleLibraryAlphabetSections": [
+      {
+        "name": "buckets-0",
+        "input": {
+          "buckets": []
+        },
+        "output": []
+      },
+      {
+        "name": "buckets-1",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 1,
+              "firstChar": null
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 2,
+              "firstChar": ""
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 0,
+              "firstChar": " "
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 4,
+              "firstChar": "1"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 5,
+              "firstChar": "#"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 6,
+              "firstChar": "a"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 7,
+              "firstChar": "A"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 8,
+              "firstChar": "b"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 9,
+              "firstChar": "Я"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 10,
+              "firstChar": "я"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 11,
+              "firstChar": "東"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 12,
+              "firstChar": "9"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 3,
+            "letter": "#"
+          },
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 12,
+            "letter": "A"
+          },
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 25,
+            "letter": "B"
+          },
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 33,
+            "letter": "Я"
+          },
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 52,
+            "letter": "東"
+          }
+        ]
+      },
+      {
+        "name": "buckets-2",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 12,
+              "firstChar": "9"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 11,
+              "firstChar": "東"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 10,
+              "firstChar": "я"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 9,
+              "firstChar": "Я"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 8,
+              "firstChar": "b"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 7,
+              "firstChar": "A"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 6,
+              "firstChar": "a"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 5,
+              "firstChar": "#"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 4,
+              "firstChar": "1"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 0,
+              "firstChar": " "
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 2,
+              "firstChar": ""
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 1,
+              "firstChar": null
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 0,
+            "letter": "#"
+          },
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 50,
+            "letter": "A"
+          },
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 42,
+            "letter": "B"
+          },
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 23,
+            "letter": "Я"
+          },
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 12,
+            "letter": "東"
+          }
+        ]
+      },
+      {
+        "name": "buckets-3",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 1,
+              "firstChar": null
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 2,
+              "firstChar": ""
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 0,
+              "firstChar": " "
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 4,
+              "firstChar": "1"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 5,
+              "firstChar": "#"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 6,
+              "firstChar": "a"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 7,
+              "firstChar": "A"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 8,
+              "firstChar": "b"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 9,
+              "firstChar": "Я"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 10,
+              "firstChar": "я"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 11,
+              "firstChar": "東"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 12,
+              "firstChar": "9"
+            },
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 1,
+              "firstChar": null
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 3,
+            "letter": "#"
+          },
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 12,
+            "letter": "A"
+          },
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 25,
+            "letter": "B"
+          },
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 33,
+            "letter": "Я"
+          },
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 52,
+            "letter": "東"
+          }
+        ]
+      },
+      {
+        "name": "buckets-4",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 1,
+              "firstChar": null
+            }
+          ]
+        },
+        "output": []
+      },
+      {
+        "name": "buckets-5",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 2,
+              "firstChar": ""
+            }
+          ]
+        },
+        "output": []
+      },
+      {
+        "name": "buckets-6",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 0,
+              "firstChar": " "
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 0,
+            "letter": "#"
+          }
+        ]
+      },
+      {
+        "name": "buckets-7",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 4,
+              "firstChar": "1"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 0,
+            "letter": "#"
+          }
+        ]
+      },
+      {
+        "name": "buckets-8",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 5,
+              "firstChar": "#"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 0,
+            "letter": "#"
+          }
+        ]
+      },
+      {
+        "name": "buckets-9",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 6,
+              "firstChar": "a"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 0,
+            "letter": "A"
+          }
+        ]
+      },
+      {
+        "name": "buckets-10",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 7,
+              "firstChar": "A"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 0,
+            "letter": "A"
+          }
+        ]
+      },
+      {
+        "name": "buckets-11",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 8,
+              "firstChar": "b"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 0,
+            "letter": "B"
+          }
+        ]
+      },
+      {
+        "name": "buckets-12",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 9,
+              "firstChar": "Я"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 0,
+            "letter": "Я"
+          }
+        ]
+      },
+      {
+        "name": "buckets-13",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 10,
+              "firstChar": "я"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 0,
+            "letter": "Я"
+          }
+        ]
+      },
+      {
+        "name": "buckets-14",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 11,
+              "firstChar": "東"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 0,
+            "letter": "東"
+          }
+        ]
+      },
+      {
+        "name": "buckets-15",
+        "input": {
+          "buckets": [
+            {
+              "type": "LibraryAlphabetBucket",
+              "count": 12,
+              "firstChar": "9"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "LibraryAlphabetSection",
+            "itemOffset": 0,
+            "letter": "#"
+          }
+        ]
+      }
+    ]
+  }
+}

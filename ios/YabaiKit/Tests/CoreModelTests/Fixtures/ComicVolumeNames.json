@@ -1,0 +1,1400 @@
+{
+  "functions": {
+    "comicVolumeNumber": [
+      {
+        "name": "number-0",
+        "input": {
+          "issueNumber": null
+        },
+        "output": null
+      },
+      {
+        "name": "number-1",
+        "input": {
+          "issueNumber": ""
+        },
+        "output": null
+      },
+      {
+        "name": "number-2",
+        "input": {
+          "issueNumber": " "
+        },
+        "output": null
+      },
+      {
+        "name": "number-3",
+        "input": {
+          "issueNumber": "v1"
+        },
+        "output": "1"
+      },
+      {
+        "name": "number-4",
+        "input": {
+          "issueNumber": " V2 "
+        },
+        "output": "2"
+      },
+      {
+        "name": "number-5",
+        "input": {
+          "issueNumber": "vol. 03"
+        },
+        "output": "03"
+      },
+      {
+        "name": "number-6",
+        "input": {
+          "issueNumber": "Volume 12"
+        },
+        "output": "12"
+      },
+      {
+        "name": "number-7",
+        "input": {
+          "issueNumber": "v1.5"
+        },
+        "output": "1.5"
+      },
+      {
+        "name": "number-8",
+        "input": {
+          "issueNumber": "1"
+        },
+        "output": null
+      },
+      {
+        "name": "number-9",
+        "input": {
+          "issueNumber": "#1"
+        },
+        "output": null
+      },
+      {
+        "name": "number-10",
+        "input": {
+          "issueNumber": "v-1"
+        },
+        "output": null
+      },
+      {
+        "name": "number-11",
+        "input": {
+          "issueNumber": "v1 extra"
+        },
+        "output": null
+      },
+      {
+        "name": "number-12",
+        "input": {
+          "issueNumber": "том 2"
+        },
+        "output": null
+      },
+      {
+        "name": "number-13",
+        "input": {
+          "issueNumber": "第2巻"
+        },
+        "output": null
+      }
+    ],
+    "comicVolumeLabel": [
+      {
+        "name": "label-0",
+        "input": {
+          "volumeNumber": ""
+        },
+        "output": "Volume "
+      },
+      {
+        "name": "label-1",
+        "input": {
+          "volumeNumber": ""
+        },
+        "output": "Volume "
+      },
+      {
+        "name": "label-2",
+        "input": {
+          "volumeNumber": " "
+        },
+        "output": "Volume  "
+      },
+      {
+        "name": "label-3",
+        "input": {
+          "volumeNumber": "v1"
+        },
+        "output": "Volume v1"
+      },
+      {
+        "name": "label-4",
+        "input": {
+          "volumeNumber": " V2 "
+        },
+        "output": "Volume  V2 "
+      },
+      {
+        "name": "label-5",
+        "input": {
+          "volumeNumber": "vol. 03"
+        },
+        "output": "Volume vol. 03"
+      },
+      {
+        "name": "label-6",
+        "input": {
+          "volumeNumber": "Volume 12"
+        },
+        "output": "Volume Volume 12"
+      },
+      {
+        "name": "label-7",
+        "input": {
+          "volumeNumber": "v1.5"
+        },
+        "output": "Volume v1.5"
+      },
+      {
+        "name": "label-8",
+        "input": {
+          "volumeNumber": "1"
+        },
+        "output": "Volume 1"
+      },
+      {
+        "name": "label-9",
+        "input": {
+          "volumeNumber": "#1"
+        },
+        "output": "Volume #1"
+      },
+      {
+        "name": "label-10",
+        "input": {
+          "volumeNumber": "v-1"
+        },
+        "output": "Volume v-1"
+      },
+      {
+        "name": "label-11",
+        "input": {
+          "volumeNumber": "v1 extra"
+        },
+        "output": "Volume v1 extra"
+      },
+      {
+        "name": "label-12",
+        "input": {
+          "volumeNumber": "том 2"
+        },
+        "output": "Volume том 2"
+      },
+      {
+        "name": "label-13",
+        "input": {
+          "volumeNumber": "第2巻"
+        },
+        "output": "Volume 第2巻"
+      }
+    ],
+    "isGeneratedComicVolumeTitle": [
+      {
+        "name": "title-0",
+        "input": {
+          "title": ""
+        },
+        "output": false
+      },
+      {
+        "name": "title-1",
+        "input": {
+          "title": " "
+        },
+        "output": false
+      },
+      {
+        "name": "title-2",
+        "input": {
+          "title": "Chapter v1"
+        },
+        "output": true
+      },
+      {
+        "name": "title-3",
+        "input": {
+          "title": " Issue #vol. 2 "
+        },
+        "output": true
+      },
+      {
+        "name": "title-4",
+        "input": {
+          "title": "CHAPTER Volume 12"
+        },
+        "output": true
+      },
+      {
+        "name": "title-5",
+        "input": {
+          "title": "Issue v1.5"
+        },
+        "output": true
+      },
+      {
+        "name": "title-6",
+        "input": {
+          "title": "Chapter 1"
+        },
+        "output": false
+      },
+      {
+        "name": "title-7",
+        "input": {
+          "title": "Chapter v1 extra"
+        },
+        "output": false
+      },
+      {
+        "name": "title-8",
+        "input": {
+          "title": "A beginning"
+        },
+        "output": false
+      },
+      {
+        "name": "title-9",
+        "input": {
+          "title": "Глава v2"
+        },
+        "output": false
+      },
+      {
+        "name": "title-10",
+        "input": {
+          "title": "第2巻"
+        },
+        "output": false
+      },
+      {
+        "name": "title-11",
+        "input": {
+          "title": "Chapter\nv3"
+        },
+        "output": true
+      },
+      {
+        "name": "title-12",
+        "input": {
+          "title": "Issue # v0"
+        },
+        "output": true
+      },
+      {
+        "name": "title-13",
+        "input": {
+          "title": "chapterv1"
+        },
+        "output": true
+      }
+    ],
+    "ComicMetadata.volumeNumber": [
+      {
+        "name": "metadata-0",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": null,
+            "issueTitle": null,
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-1",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": null,
+            "issueTitle": " ",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": " ",
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-2",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "1",
+            "issueTitle": "Dune",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": "Dune",
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-3",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "v1",
+            "issueTitle": "Chapter v1",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": "進撃の巨人",
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "1"
+      },
+      {
+        "name": "metadata-4",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "2",
+            "issueTitle": "Issue Vol. 2",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": "Saga",
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "2"
+      },
+      {
+        "name": "metadata-5",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "3",
+            "issueTitle": "Начало",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": "Ёжик",
+            "tags": [],
+            "volume": "2",
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-6",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": null,
+            "issueTitle": "  A beginning  ",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": "Saga",
+            "tags": [],
+            "volume": null,
+            "writers": [
+              " Brian Vaughan ",
+              "brian vaughan"
+            ]
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-7",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": null,
+            "issueTitle": null,
+            "languages": [
+              "ja"
+            ],
+            "locations": [],
+            "pencillers": [
+              "藤本タツキ"
+            ],
+            "publishers": [
+              "集英社"
+            ],
+            "series": "東京",
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-8",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": null,
+            "issueTitle": null,
+            "languages": [],
+            "locations": [
+              "Tokyo",
+              "Gotham"
+            ],
+            "pencillers": [],
+            "publishers": [],
+            "series": "Batman",
+            "tags": [
+              "Tokyo",
+              "1930s",
+              "Espionage"
+            ],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-9",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": null,
+            "issueTitle": null,
+            "languages": [],
+            "locations": [
+              "Moscow",
+              "Paris"
+            ],
+            "pencillers": [],
+            "publishers": [],
+            "series": "Batman",
+            "tags": [
+              "TOKYO",
+              "War",
+              "World War II"
+            ],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-10",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [
+              "Fantasy",
+              " fantasy "
+            ],
+            "issueNumber": null,
+            "issueTitle": "Chapter v2.5",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": "Saga",
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "2.5"
+      },
+      {
+        "name": "metadata-11",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "vol. 03",
+            "issueTitle": "Chapter v1 extra",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": " ",
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "03"
+      },
+      {
+        "name": "metadata-12",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": null,
+            "issueTitle": "",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-13",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "",
+            "issueTitle": " ",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-14",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": " ",
+            "issueTitle": "Chapter v1",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "1"
+      },
+      {
+        "name": "metadata-15",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "v1",
+            "issueTitle": " Issue #vol. 2 ",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "1"
+      },
+      {
+        "name": "metadata-16",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": " V2 ",
+            "issueTitle": "CHAPTER Volume 12",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "2"
+      },
+      {
+        "name": "metadata-17",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "vol. 03",
+            "issueTitle": "Issue v1.5",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "03"
+      },
+      {
+        "name": "metadata-18",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "Volume 12",
+            "issueTitle": "Chapter 1",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "12"
+      },
+      {
+        "name": "metadata-19",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "v1.5",
+            "issueTitle": "Chapter v1 extra",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "1.5"
+      },
+      {
+        "name": "metadata-20",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "1",
+            "issueTitle": "A beginning",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-21",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "#1",
+            "issueTitle": "Глава v2",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-22",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "v-1",
+            "issueTitle": "第2巻",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-23",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "v1 extra",
+            "issueTitle": "Chapter\nv3",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "3"
+      },
+      {
+        "name": "metadata-24",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "том 2",
+            "issueTitle": "Issue # v0",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "0"
+      },
+      {
+        "name": "metadata-25",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "第2巻",
+            "issueTitle": "chapterv1",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "1"
+      }
+    ],
+    "ComicMetadata.ownIssueTitle": [
+      {
+        "name": "metadata-0",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": null,
+            "issueTitle": null,
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-1",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": null,
+            "issueTitle": " ",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": " ",
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-2",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "1",
+            "issueTitle": "Dune",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": "Dune",
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "Dune"
+      },
+      {
+        "name": "metadata-3",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "v1",
+            "issueTitle": "Chapter v1",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": "進撃の巨人",
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-4",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "2",
+            "issueTitle": "Issue Vol. 2",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": "Saga",
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-5",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "3",
+            "issueTitle": "Начало",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": "Ёжик",
+            "tags": [],
+            "volume": "2",
+            "writers": []
+          }
+        },
+        "output": "Начало"
+      },
+      {
+        "name": "metadata-6",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": null,
+            "issueTitle": "  A beginning  ",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": "Saga",
+            "tags": [],
+            "volume": null,
+            "writers": [
+              " Brian Vaughan ",
+              "brian vaughan"
+            ]
+          }
+        },
+        "output": "A beginning"
+      },
+      {
+        "name": "metadata-7",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": null,
+            "issueTitle": null,
+            "languages": [
+              "ja"
+            ],
+            "locations": [],
+            "pencillers": [
+              "藤本タツキ"
+            ],
+            "publishers": [
+              "集英社"
+            ],
+            "series": "東京",
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-8",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": null,
+            "issueTitle": null,
+            "languages": [],
+            "locations": [
+              "Tokyo",
+              "Gotham"
+            ],
+            "pencillers": [],
+            "publishers": [],
+            "series": "Batman",
+            "tags": [
+              "Tokyo",
+              "1930s",
+              "Espionage"
+            ],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-9",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": null,
+            "issueTitle": null,
+            "languages": [],
+            "locations": [
+              "Moscow",
+              "Paris"
+            ],
+            "pencillers": [],
+            "publishers": [],
+            "series": "Batman",
+            "tags": [
+              "TOKYO",
+              "War",
+              "World War II"
+            ],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-10",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [
+              "Fantasy",
+              " fantasy "
+            ],
+            "issueNumber": null,
+            "issueTitle": "Chapter v2.5",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": "Saga",
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-11",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "vol. 03",
+            "issueTitle": "Chapter v1 extra",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": " ",
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "Chapter v1 extra"
+      },
+      {
+        "name": "metadata-12",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": null,
+            "issueTitle": "",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-13",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "",
+            "issueTitle": " ",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-14",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": " ",
+            "issueTitle": "Chapter v1",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-15",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "v1",
+            "issueTitle": " Issue #vol. 2 ",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-16",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": " V2 ",
+            "issueTitle": "CHAPTER Volume 12",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-17",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "vol. 03",
+            "issueTitle": "Issue v1.5",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-18",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "Volume 12",
+            "issueTitle": "Chapter 1",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "Chapter 1"
+      },
+      {
+        "name": "metadata-19",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "v1.5",
+            "issueTitle": "Chapter v1 extra",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "Chapter v1 extra"
+      },
+      {
+        "name": "metadata-20",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "1",
+            "issueTitle": "A beginning",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "A beginning"
+      },
+      {
+        "name": "metadata-21",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "#1",
+            "issueTitle": "Глава v2",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "Глава v2"
+      },
+      {
+        "name": "metadata-22",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "v-1",
+            "issueTitle": "第2巻",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": "第2巻"
+      },
+      {
+        "name": "metadata-23",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "v1 extra",
+            "issueTitle": "Chapter\nv3",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-24",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "том 2",
+            "issueTitle": "Issue # v0",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      },
+      {
+        "name": "metadata-25",
+        "input": {
+          "metadata": {
+            "type": "ComicMetadata",
+            "genres": [],
+            "issueNumber": "第2巻",
+            "issueTitle": "chapterv1",
+            "languages": [],
+            "locations": [],
+            "pencillers": [],
+            "publishers": [],
+            "series": null,
+            "tags": [],
+            "volume": null,
+            "writers": []
+          }
+        },
+        "output": null
+      }
+    ]
+  }
+}

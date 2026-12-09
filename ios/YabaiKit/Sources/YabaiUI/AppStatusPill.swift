@@ -1,0 +1,28 @@
+import SwiftUI
+
+public enum AppStatusTone: Sendable { case good, neutral, problem }
+public struct AppStatusPill: View {
+    @Environment(\.appTheme) private var theme
+    let label: String; let tone: AppStatusTone
+    public init(_ label: String, tone: AppStatusTone) { self.label = label; self.tone = tone }
+    public var body: some View {
+        HStack(spacing: AppLayout.headingGap) {
+            AppStatusDot(tone: tone)
+            Text(label).appTextStyle(DesignTokens.Typography.button)
+                .foregroundStyle(theme.colors[tone == .problem ? .error : tone == .good ? .onSurface : .onSurfaceVariant].color)
+        }.lineLimit(1).frame(minHeight: AppLayout.statusHeight).accessibilityElement(children: .combine)
+    }
+}
+public struct AppStatusDot: View {
+    @Environment(\.appTheme) private var theme
+    let tone: AppStatusTone
+    let color: Color?
+    public init(tone: AppStatusTone, color: Color? = nil) { self.tone = tone; self.color = color }
+    public var body: some View {
+        Group {
+            if tone == .neutral { Circle().strokeBorder(color ?? theme.colors[.outline].color, lineWidth: AppLayout.statusRingWidth) }
+            else { Circle().fill(color ?? theme.colors[tone == .good ? .primary : .error].color) }
+        }.frame(width: AppLayout.headingGap, height: AppLayout.headingGap).accessibilityHidden(true)
+    }
+}
+#Preview { KitPreview { AppStatusPill("Connected", tone: .good); AppStatusPill("Checking", tone: .neutral); AppStatusPill("Sign-in needed", tone: .problem) } }
