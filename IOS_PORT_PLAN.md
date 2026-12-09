@@ -20,6 +20,27 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-10, slice 53 (lane B, branch `claude/magical-vaughan-1675b3`, Opus): `FeatureReaderEPUB` screens, blocked on Codex's usage limit**
+
+- Not done. The Codex coder stopped after 10 minutes (271k tokens) on the ChatGPT account's usage limit ("try again
+  at 2:01 PM", 2026-12-10 14:01). Nothing of the slice is committed; `ios/` is as slice 52 left it.
+- Ready for the rerun, in the shared notes folder of the dispatcher's sessions: the coder brief
+  `lane-b-slice-53-brief.md` (the three duties from slice 52, the phone mapping, the tests, done means), the review
+  brief `lane-b-slice-53-review-brief.md`, and the coder's unfinished files `lane-b-slice-53-partial/` (9 files, 768
+  lines: the navigator protocol, the start of the state owner and effects, the curl host, the selection follower;
+  never built, not reviewed). The rerun starts a fresh coder session from the brief; it may read the partial files
+  but must not trust them.
+- Decided in the brief (not yet built): the screen as three layers (a `@MainActor` navigator protocol with the
+  Readium Swift `EPUBNavigatorViewController` binding iOS-only and a fake in tests; `@Observable` state owners; views
+  that only bind); the bundled reading fonts are not copied into `ios/` (15 MB): the factory takes a fonts directory
+  URL and the app target (line 45) bundles Android's `feature/reader-epub/src/main/assets/fonts/` folder; the
+  translation card and sheet stay line 57's, line 53 takes them as an optional overlay view.
+- The worktree's card was cut from `main`, which had moved 11 commits (the Android server refactor and Release
+  0.48.0) past `ios-port`, so `git merge --ff-only ios-port` failed. The session merged `ios-port` into its branch
+  instead, as slices before it did (one `CLAUDE.md` conflict: both sides added a line to the plan-doc list; both
+  kept), so this record carries those 11 commits into `ios-port`. `main` is an ancestor of `ios-port` again.
+- Next in lane B: 53 again, after the Codex limit resets.
+
 **2026-12-09, slice 26 (lane A, branch `claude/interesting-brahmagupta-48ec03`, Opus): `FeatureReaderComics` remote page source, done**
 
 - In `FeatureReaderComics` (6 new Swift files, no other target touched, `Package.swift` unchanged):
@@ -1091,6 +1112,8 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
   slice itself. So each slice needs one action from the user.
 - A card's worktree is cut from `main`, not `ios-port`. That works while `main` is an ancestor of `ios-port`,
   because the slice's first step fast-forwards.
+  When `main` moves past `ios-port` (2026-12-10: the Android server refactor), the fast-forward fails; the slice
+  then merges `ios-port` into its branch, which carries `main`'s new commits into `ios-port` at step 5.
 - A slice worktree takes 0.2 to 1.6 GB, not 5.4, yet free disk fell by up to 5 GB per slice. The dispatcher
   removes the worktrees of finished slices once they are clean and merged into `ios-port`; the branches stay.
   34 GB were free at 23:00.
@@ -1197,7 +1220,7 @@ compiles, and adds lines for BookOrbit.
 | 50 | B | `FeatureReaderComics` screens on the phone: spreads, the dock strip, settings and Pages sheets, scroll mode, zoom | `feature:reader-comics` UI 3,503 | 14, 49 | Done 2026-12-09: all 30 instrumentation tests run on the Mac (2 disabled by name), 20 added; a ported pager on the shared touch path; six review findings fixed in one round |
 | 51 | B | `FeatureReaderPDF`, all of it: PDFKit behind the one-page reader with tap zones, plus the two iPhone additions (swipe turns the page; landscape fits the width) | `feature:reader-pdf` 1,112 | 49 | Done 2026-12-09: 3 Kotlin tests ported, 32 added; PDFKit into the Kotlin's pixel buckets; the pager moved into `FeatureReaderCore`; four review findings fixed in one round |
 | 52 | B | `FeatureReaderEPUB` logic on the Readium Swift toolkit. Check its version and licence and stop for the user's yes before adding it. Line 40 (lane A) creates the target with `epubReadingOrderIndexOf`; whichever line runs second adds to the existing target | `feature:reader-epub` logic about 1,870 | 13 | Done 2026-12-09: Readium Swift 3.11.1 on iOS only, logic on plain models tested on the Mac; 110 Kotlin tests accounted for, 21 added; two review findings fixed in one round; the 5 iOS-only tests compile but did not run (simulator runner timeout) |
-| 53 | B | `FeatureReaderEPUB` screens on the phone: the page frame strips, settings in tabs, Contents, footnote card, the selection menu, spreads in landscape | `feature:reader-epub` UI 3,614 | 49, 52 | Open |
+| 53 | B | `FeatureReaderEPUB` screens on the phone: the page frame strips, settings in tabs, Contents, footnote card, the selection menu, spreads in landscape | `feature:reader-epub` UI 3,614 | 49, 52 | Open: started 2026-12-10, the coder stopped on the Codex usage limit; brief ready (Status) |
 | 54 | B | Library screens, part 1: the session lists the UI files of `feature:library` and `feature:library-shelves` (10,505 lines), takes the library home and grid (the source button and menu, the reading card, the shelf strip, the grid, the long-press menu and selection, the A–Z strip, pull to refresh, cover placeholders, and the grid's paging window driver over `LibraryGridRootsPaging` from line 23), and writes the exact rest into lines 55 and 56 | `feature:library` UI 8,633, `feature:library-shelves` UI 1,872; about 3,500 | 16, 17, 48 | Open |
 | 55 | B | Library screens, part 2: Filters, Sort and view, tags, search (exact files from line 54) | about 3,500 | 54 | Open |
 | 56 | B | Library screens, part 3: the book page sheet, the series page, the shelf browser (exact files from line 54). Settle the shelf-row open question first | about 3,500 | 55 | Open |
@@ -2050,3 +2073,17 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   by URL; nothing was downloaded into the repository.
 - Readium and its packages were fetched once by the user's yes; GRDB copied from `ios-slice-lane-b-51bbe1`.
 - Claude cost: about 70 tool calls, no subagents.
+
+**2026-12-10, slice 53: `FeatureReaderEPUB` screens (Opus orchestrator, lane B, no user turns), stopped**
+
+- `git merge --ff-only ios-port` failed: the card's worktree came from `main`, which had moved past `ios-port`
+  (the Android server refactor, Release 0.48.0). `git reset --hard ios-port` was refused by the session's
+  permission checks, so the session merged `ios-port` into its branch, as earlier slices did.
+- The brief decided the three-layer split, the fonts directory parameter instead of copying 15 MB of fonts, and the
+  translation overlay slot for line 57 (Status).
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 10 minutes, 271k tokens, then the account's usage limit. No
+  review, no fix round.
+- Readium and GRDB: the pinned checkouts copied from slice 52's worktree `.build`; nothing fetched. A baseline
+  `FeatureReaderEPUBTests` run passed (126 tests) before Codex started. Build products deleted afterwards; the
+  checkouts stay in this worktree's `.build`.
+- Claude cost: about 45 tool calls, no subagents.
