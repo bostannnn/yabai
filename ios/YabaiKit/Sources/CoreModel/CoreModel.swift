@@ -94,7 +94,7 @@ public func clamped<T: Comparable>(_ value: T, _ low: T, _ high: T) -> T {
   if value > high { return high }
   return value
 }
-func kotlinInt(_ value: Double) -> Int {
+public func kotlinInt(_ value: Double) -> Int {
   if value.isNaN { return 0 }
   if value >= Double(Int32.max) { return Int(Int32.max) }
   if value <= Double(Int32.min) { return Int(Int32.min) }
