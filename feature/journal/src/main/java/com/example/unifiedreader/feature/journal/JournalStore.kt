@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.journal
 import com.example.unifiedreader.core.database.dao.JournalDao
 import com.example.unifiedreader.core.database.dao.RemoteCatalogDao
 import com.example.unifiedreader.core.database.entity.toDomain
+import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
@@ -31,7 +32,7 @@ class RoomJournalRepository(
 
     override fun observeSnapshot(extraCatalogItems: Flow<List<ReadableItem>>): Flow<JournalSnapshot> = snapshotFor(
         combine(
-            remoteCatalogDao.observeLibraryItems().map { entities -> entities.map { it.toDomain() } },
+            remoteCatalogDao.observeLibraryItems().map { entities -> entities.mapNotNull { it.toDomainOrNull() } },
             extraCatalogItems,
         ) { catalogItems, extraItems -> (catalogItems + extraItems).associateBy(ReadableItem::id) },
     )

@@ -1,6 +1,6 @@
 package com.example.unifiedreader.core.database
 
-import com.example.unifiedreader.core.database.entity.toDomain
+import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.database.entity.toEntity
 import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.ComicMetadata
@@ -26,7 +26,7 @@ class RemoteCatalogEntityMappersTest {
             contentType = LibraryContentType.BOOKS,
         )
 
-        assertEquals(library, library.toEntity().toDomain())
+        assertEquals(library, library.toEntity().toDomainOrNull())
     }
 
     @Test
@@ -65,6 +65,6 @@ class RemoteCatalogEntityMappersTest {
             ),
         )
 
-        assertEquals(item, item.toEntity(updatedAtEpochMillis = 1775046600000L).toDomain())
+        assertEquals(item, item.toEntity(updatedAtEpochMillis = 1775046600000L).toDomainOrNull())
     }
 }

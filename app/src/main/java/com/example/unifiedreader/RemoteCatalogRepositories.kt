@@ -8,12 +8,11 @@ import androidx.paging.map
 import com.example.unifiedreader.core.database.dao.RemoteCatalogDao
 import com.example.unifiedreader.core.database.dao.buildFilteredGridRootsQuery
 import com.example.unifiedreader.core.database.entity.LibraryEntity
-import com.example.unifiedreader.core.database.entity.LibraryGridRootEntity
 import com.example.unifiedreader.core.database.entity.LibraryMemberBadgeProjection
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemLibraryEntity
 import com.example.unifiedreader.core.database.entity.RemoteCatalogSyncGroupEntity
-import com.example.unifiedreader.core.database.entity.toDomain
+import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.database.entity.toRemoteLibraryCacheEntity
 import com.example.unifiedreader.core.model.LibraryAlphabetSection
 import com.example.unifiedreader.core.model.LibraryFilterState
@@ -181,12 +180,12 @@ class RoomRemoteCatalogRepository(
     init {
         scope.launch {
             remoteCatalogDao.observeLibraries().collect { libraries ->
-                librariesState.value = libraries.map(LibraryEntity::toDomain)
+                librariesState.value = libraries.mapNotNull(LibraryEntity::toDomainOrNull)
             }
         }
         scope.launch {
             remoteCatalogDao.observeLibraryItems().collect { items ->
-                itemsState.value = items.map(ReadableItemLibraryEntity::toDomain)
+                itemsState.value = items.mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
             }
         }
     }
@@ -198,7 +197,7 @@ class RoomRemoteCatalogRepository(
             try {
                 runSuspendCatching {
                     remoteCatalogDao.getLibraries()
-                        .map(LibraryEntity::toDomain)
+                        .mapNotNull(LibraryEntity::toDomainOrNull)
                 }.onSuccess { libraries ->
                     librariesState.value = libraries
                 }.onFailure { throwable ->
@@ -206,7 +205,7 @@ class RoomRemoteCatalogRepository(
                 }
                 runSuspendCatching {
                     remoteCatalogDao.getLibraryItems()
-                        .map(ReadableItemLibraryEntity::toDomain)
+                        .mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
                 }.onSuccess { items ->
                     itemsState.value = items
                 }.onFailure { throwable ->
@@ -226,7 +225,7 @@ class RoomRemoteCatalogRepository(
             runSuspendCatching {
                 remoteCatalogDao.getLibraries()
                     .filter { library -> library.sourceType == sourceType.name }
-                    .map(LibraryEntity::toDomain)
+                    .mapNotNull(LibraryEntity::toDomainOrNull)
             }.onSuccess { libraries ->
                 librariesState.value = librariesState.value.replaceSource(
                     sourceType = sourceType,
@@ -238,7 +237,7 @@ class RoomRemoteCatalogRepository(
             }
             runSuspendCatching {
                 remoteCatalogDao.getLibraryItemsForSourceType(sourceType.name)
-                    .map(ReadableItemLibraryEntity::toDomain)
+                    .mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
             }.onSuccess { items ->
                 itemsState.value = itemsState.value.replaceSource(
                     sourceType = sourceType,
@@ -261,7 +260,7 @@ class RoomRemoteCatalogRepository(
             runSuspendCatching {
                 remoteCatalogDao.getLibraries()
                     .filter { library -> library.sourceType == sourceType.name }
-                    .map(LibraryEntity::toDomain)
+                    .mapNotNull(LibraryEntity::toDomainOrNull)
             }.onSuccess { libraries ->
                 if (librariesState.value.none { library -> library.sourceType == sourceType }) {
                     librariesState.value = librariesState.value.replaceSource(
@@ -275,7 +274,7 @@ class RoomRemoteCatalogRepository(
             }
             runSuspendCatching {
                 remoteCatalogDao.getLibraryItemsByIds(orderedItemIds)
-                    .map(ReadableItemLibraryEntity::toDomain)
+                    .mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
                     .filter { item -> item.sourceType == sourceType }
             }.onSuccess { items ->
                 // Only publish while the source is still empty; the full catalog (once loaded)
@@ -339,7 +338,10 @@ class RoomRemoteCatalogRepository(
                 buildFilteredGridRootsQuery(source.name, sortMode, filters),
             )
         }
-    }.flow.map { pagingData -> pagingData.map(LibraryGridRootEntity::toDomain) }
+    }.flow.map { pagingData ->
+        // SQL excludes unknown sources before Room counts/pages; never drop rows after paging.
+        pagingData.map { entity -> checkNotNull(entity.toDomainOrNull()) }
+    }
 
     override fun alphabetSections(
         source: SourceType,
@@ -380,7 +382,7 @@ class RoomRemoteCatalogRepository(
         sourceType: SourceType,
     ): List<ReadableItem> = withContext(ioDispatcher) {
         remoteCatalogDao.getLibraryItemsForSourceType(sourceType.name)
-            .map(ReadableItemLibraryEntity::toDomain)
+            .mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
     }
 
     override suspend fun getStoredSourceCatalog(
@@ -395,13 +397,13 @@ class RoomRemoteCatalogRepository(
     override suspend fun getItemById(
         itemId: String,
     ): ReadableItem? = withContext(ioDispatcher) {
-        remoteCatalogDao.getLibraryItemById(itemId)?.toDomain()
+        remoteCatalogDao.getLibraryItemById(itemId)?.toDomainOrNull()
     }
 
     override suspend fun shelvesInputItems(
         source: SourceType,
     ): List<ReadableItem> = withContext(ioDispatcher) {
-        remoteCatalogDao.getShelvesInputItems(source.name).map(ReadableItemLibraryEntity::toDomain)
+        remoteCatalogDao.getShelvesInputItems(source.name).mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
     }
 
     override suspend fun getItemsByIds(
@@ -410,7 +412,7 @@ class RoomRemoteCatalogRepository(
         if (itemIds.isEmpty()) return emptyList()
         return withContext(ioDispatcher) {
             itemIds.chunked(ITEM_ID_LOOKUP_CHUNK_SIZE).flatMap { chunk ->
-                remoteCatalogDao.getLibraryItemsByIds(chunk).map(ReadableItemLibraryEntity::toDomain)
+                remoteCatalogDao.getLibraryItemsByIds(chunk).mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
             }
         }
     }
@@ -428,7 +430,7 @@ class RoomRemoteCatalogRepository(
             if (memberItemIds.isEmpty()) {
                 emptyList()
             } else {
-                remoteCatalogDao.getLibraryItemsByIds(memberItemIds).map(ReadableItemLibraryEntity::toDomain)
+                remoteCatalogDao.getLibraryItemsByIds(memberItemIds).mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
             }
         }
     }
@@ -441,7 +443,7 @@ class RoomRemoteCatalogRepository(
         return withContext(ioDispatcher) {
             rootIds.chunked(ITEM_ID_LOOKUP_CHUNK_SIZE).flatMap { chunk ->
                 remoteCatalogDao.getMemberBadgeProjectionsForRoots(source.name, chunk)
-                    .map(LibraryMemberBadgeProjection::toDomain)
+                    .mapNotNull(LibraryMemberBadgeProjection::toDomainOrNull)
             }.distinctBy(ReadableItem::id)
         }
     }
@@ -495,7 +497,7 @@ class RoomRemoteCatalogRepository(
             sourceType = sourceType.name,
             baseUrl = baseUrl,
             username = username,
-        ).map { entity -> entity.toDomain() }
+        ).mapNotNull { entity -> entity.toDomainOrNull() }
     }
 
     override suspend fun replaceCachedLibraries(

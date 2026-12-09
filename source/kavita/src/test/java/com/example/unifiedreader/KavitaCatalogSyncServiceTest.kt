@@ -3,7 +3,7 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
 import com.example.unifiedreader.core.database.entity.RemoteCatalogSyncGroupEntity
-import com.example.unifiedreader.core.database.entity.toDomain
+import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.LocatorType
@@ -1479,7 +1479,7 @@ private class RecordingKavitaRemoteCatalogWriter : RemoteCatalogWriter {
         sourceType: SourceType,
     ): List<ReadableItem> = lastItems
         .filter { item -> item.sourceType == sourceType.name }
-        .map(ReadableItemEntity::toDomain)
+        .map { checkNotNull(it.toDomainOrNull()) }
 
     override suspend fun getCatalogSyncGroups(
         sourceType: SourceType,

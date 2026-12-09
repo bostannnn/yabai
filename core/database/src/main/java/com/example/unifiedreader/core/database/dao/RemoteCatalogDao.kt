@@ -18,7 +18,7 @@ import com.example.unifiedreader.core.database.entity.ReadingProgressEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemLibraryEntity
 import com.example.unifiedreader.core.database.entity.RemoteCatalogSyncGroupEntity
 import com.example.unifiedreader.core.database.entity.RemoteLibraryCacheEntity
-import com.example.unifiedreader.core.database.entity.toDomain
+import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.database.entity.toGridRootEntity
 import com.example.unifiedreader.core.database.entity.toMemberEntities
 import com.example.unifiedreader.core.database.entity.toRootFacetEntities
@@ -268,7 +268,7 @@ abstract class RemoteCatalogDao {
     )
     abstract fun getGridRootIdsByLastRead(sourceType: String, limit: Int): List<String>
 
-    @Query("SELECT COUNT(*) FROM library_grid_roots")
+    @Query("SELECT COUNT(*) FROM library_grid_roots WHERE sourceType IN $KNOWN_CATALOG_SOURCE_TYPES_SQL")
     abstract fun countGridRoots(): Int
 
     @Query(READABLE_ITEM_LIBRARY_SELECT + " WHERE libraryId = :libraryId ORDER BY title COLLATE NOCASE ASC")
@@ -298,7 +298,10 @@ abstract class RemoteCatalogDao {
     @Query("DELETE FROM library_root_facets WHERE libraryId = :libraryId")
     protected abstract fun deleteRootFacetsForLibrary(libraryId: String)
 
-    @Query("SELECT itemId FROM library_root_members WHERE rootId = :rootId")
+    @Query(
+        "SELECT itemId FROM library_root_members WHERE rootId = :rootId " +
+            "AND sourceType IN $KNOWN_CATALOG_SOURCE_TYPES_SQL",
+    )
     abstract fun getMemberItemIds(rootId: String): List<String>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -389,7 +392,7 @@ abstract class RemoteCatalogDao {
         deleteRootFacetsForSourceType(sourceType)
         deleteRootMembersForSourceType(sourceType)
         val source = runCatching { SourceType.valueOf(sourceType) }.getOrNull() ?: return
-        val sourceItems = getLibraryItemsForSourceType(sourceType).map(ReadableItemLibraryEntity::toDomain)
+        val sourceItems = getLibraryItemsForSourceType(sourceType).mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
         val gridRoots = deriveGridRootsWithMembers(source, sourceItems)
         if (gridRoots.isNotEmpty()) {
             val roots = gridRoots.map(LibraryGridRoot::root)
@@ -414,7 +417,7 @@ abstract class RemoteCatalogDao {
             deleteGridRootsForLibrary(libraryId)
             deleteRootFacetsForLibrary(libraryId)
             deleteRootMembersForLibrary(libraryId)
-            val items = getLibraryItemsForLibrary(libraryId).map(ReadableItemLibraryEntity::toDomain)
+            val items = getLibraryItemsForLibrary(libraryId).mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
             val gridRoots = deriveGridRootsWithMembers(source, items)
             if (gridRoots.isNotEmpty()) {
                 val roots = gridRoots.map(LibraryGridRoot::root)

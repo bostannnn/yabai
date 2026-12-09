@@ -5,7 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
-import com.example.unifiedreader.core.database.entity.toDomain
+import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.model.LibraryContentType
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.SourceType
@@ -56,9 +56,11 @@ class RemoteCatalogGridRootsTest {
 
         // Roots read back from the persisted table must equal the roots the in-memory index would
         // derive from the same items (fed through the same truncated projection).
-        val projectedItems = dao.getLibraryItemsForSourceType(SourceType.KAVITA.name).map { it.toDomain() }
+        val projectedItems = dao.getLibraryItemsForSourceType(SourceType.KAVITA.name)
+            .map { checkNotNull(it.toDomainOrNull()) }
         val expectedRoots = deriveKavitaSeriesGrouping(projectedItems).rootItems.associateBy { it.id }
-        val persistedRoots = dao.getGridRootsForSourceType(SourceType.KAVITA.name).map { it.toDomain() }.associateBy { it.id }
+        val persistedRoots = dao.getGridRootsForSourceType(SourceType.KAVITA.name)
+            .map { checkNotNull(it.toDomainOrNull()) }.associateBy { it.id }
 
         assertEquals(expectedRoots, persistedRoots)
         // Self-documenting: the two issues collapsed into one container; the book stayed a root.
@@ -78,7 +80,8 @@ class RemoteCatalogGridRootsTest {
             ),
         )
 
-        val projectedItems = dao.getLibraryItemsForSourceType(SourceType.KAVITA.name).map { it.toDomain() }
+        val projectedItems = dao.getLibraryItemsForSourceType(SourceType.KAVITA.name)
+            .map { checkNotNull(it.toDomainOrNull()) }
         val expectedRoots = deriveKavitaSeriesGrouping(projectedItems).rootItems.associateBy { it.id }
         val persisted = dao.getGridRootsForSourceType(SourceType.KAVITA.name)
 
@@ -151,7 +154,8 @@ class RemoteCatalogGridRootsTest {
 
         // Persisted distinct facet values must equal what the in-memory facet builder derives over
         // the same grid roots, per dimension.
-        val projectedItems = dao.getLibraryItemsForSourceType(SourceType.KAVITA.name).map { it.toDomain() }
+        val projectedItems = dao.getLibraryItemsForSourceType(SourceType.KAVITA.name)
+            .map { checkNotNull(it.toDomainOrNull()) }
         val roots = deriveGridRootsWithMembers(SourceType.KAVITA, projectedItems).map(LibraryGridRoot::root)
         val expected = buildLibraryFilterFacets(roots)
 

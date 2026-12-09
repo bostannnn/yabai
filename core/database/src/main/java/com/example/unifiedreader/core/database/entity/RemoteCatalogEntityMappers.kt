@@ -36,21 +36,27 @@ fun Library.toRemoteLibraryCacheEntity(
     contentType = contentType.name,
 )
 
-fun LibraryEntity.toDomain(): Library = Library(
-    id = id,
-    sourceType = sourceType.toSourceType(),
-    title = title,
-    remoteId = remoteId,
-    contentType = contentType.toLibraryContentType(),
-)
+fun LibraryEntity.toDomainOrNull(): Library? {
+    val source = sourceType.toSourceTypeOrNull() ?: return null
+    return Library(
+        id = id,
+        sourceType = source,
+        title = title,
+        remoteId = remoteId,
+        contentType = contentType.toLibraryContentType(),
+    )
+}
 
-fun RemoteLibraryCacheEntity.toDomain(): Library = Library(
-    id = libraryId,
-    sourceType = sourceType.toSourceType(),
-    title = title,
-    remoteId = remoteId,
-    contentType = contentType.toLibraryContentType(),
-)
+fun RemoteLibraryCacheEntity.toDomainOrNull(): Library? {
+    val source = sourceType.toSourceTypeOrNull() ?: return null
+    return Library(
+        id = libraryId,
+        sourceType = source,
+        title = title,
+        remoteId = remoteId,
+        contentType = contentType.toLibraryContentType(),
+    )
+}
 
 fun ReadableItem.toEntity(
     updatedAtEpochMillis: Long,
@@ -93,47 +99,53 @@ fun ReadableItem.toEntity(
     updatedAtEpochMillis = updatedAtEpochMillis,
 )
 
-fun ReadableItemEntity.toDomain(): ReadableItem = ReadableItem(
-    id = id,
-    sourceType = sourceType.toSourceType(),
-    libraryId = libraryId,
-    remoteId = remoteId,
-    isLocalImport = isLocalImport,
-    remoteFileId = remoteFileId,
-    remoteFileType = remoteFileType,
-    title = title,
-    format = format.toFormatType(),
-    kind = kind.toReadableItemKind(),
-    pageCount = pageCount,
-    coverUrl = coverUrl,
-    seriesCoverUrl = seriesCoverUrl,
-    description = description,
-    addedAtEpochMillis = addedAtEpochMillis,
-    publishedYear = publishedYear,
-    bookMetadata = bookMetadataOrNull(),
-    comicMetadata = comicMetadataOrNull(),
-)
+fun ReadableItemEntity.toDomainOrNull(): ReadableItem? {
+    val source = sourceType.toSourceTypeOrNull() ?: return null
+    return ReadableItem(
+        id = id,
+        sourceType = source,
+        libraryId = libraryId,
+        remoteId = remoteId,
+        isLocalImport = isLocalImport,
+        remoteFileId = remoteFileId,
+        remoteFileType = remoteFileType,
+        title = title,
+        format = format.toFormatType(),
+        kind = kind.toReadableItemKind(),
+        pageCount = pageCount,
+        coverUrl = coverUrl,
+        seriesCoverUrl = seriesCoverUrl,
+        description = description,
+        addedAtEpochMillis = addedAtEpochMillis,
+        publishedYear = publishedYear,
+        bookMetadata = bookMetadataOrNull(),
+        comicMetadata = comicMetadataOrNull(),
+    )
+}
 
-fun ReadableItemLibraryEntity.toDomain(): ReadableItem = ReadableItem(
-    id = id,
-    sourceType = sourceType.toSourceType(),
-    libraryId = libraryId,
-    remoteId = remoteId,
-    isLocalImport = isLocalImport,
-    remoteFileId = remoteFileId,
-    remoteFileType = remoteFileType,
-    title = title,
-    format = format.toFormatType(),
-    kind = kind.toReadableItemKind(),
-    pageCount = pageCount,
-    coverUrl = coverUrl,
-    seriesCoverUrl = seriesCoverUrl,
-    description = description,
-    addedAtEpochMillis = addedAtEpochMillis,
-    publishedYear = publishedYear,
-    bookMetadata = bookMetadataOrNull(),
-    comicMetadata = comicMetadataOrNull(),
-)
+fun ReadableItemLibraryEntity.toDomainOrNull(): ReadableItem? {
+    val source = sourceType.toSourceTypeOrNull() ?: return null
+    return ReadableItem(
+        id = id,
+        sourceType = source,
+        libraryId = libraryId,
+        remoteId = remoteId,
+        isLocalImport = isLocalImport,
+        remoteFileId = remoteFileId,
+        remoteFileType = remoteFileType,
+        title = title,
+        format = format.toFormatType(),
+        kind = kind.toReadableItemKind(),
+        pageCount = pageCount,
+        coverUrl = coverUrl,
+        seriesCoverUrl = seriesCoverUrl,
+        description = description,
+        addedAtEpochMillis = addedAtEpochMillis,
+        publishedYear = publishedYear,
+        bookMetadata = bookMetadataOrNull(),
+        comicMetadata = comicMetadataOrNull(),
+    )
+}
 
 fun ReadableItem.toGridRootEntity(): LibraryGridRootEntity = LibraryGridRootEntity(
     id = id,
@@ -195,26 +207,29 @@ fun ReadableItem.toRootFacetEntities(): List<LibraryRootFacetEntity> =
         )
     }
 
-fun LibraryGridRootEntity.toDomain(): ReadableItem = ReadableItem(
-    id = id,
-    sourceType = sourceType.toSourceType(),
-    libraryId = libraryId,
-    remoteId = remoteId,
-    isLocalImport = isLocalImport,
-    remoteFileId = remoteFileId,
-    remoteFileType = remoteFileType,
-    title = title,
-    format = format.toFormatType(),
-    kind = kind.toReadableItemKind(),
-    pageCount = pageCount,
-    coverUrl = coverUrl,
-    seriesCoverUrl = seriesCoverUrl,
-    description = description,
-    addedAtEpochMillis = addedAtEpochMillis,
-    issueCount = issueCount,
-    bookMetadata = bookMetadataOrNull(),
-    comicMetadata = comicMetadataOrNull(),
-)
+fun LibraryGridRootEntity.toDomainOrNull(): ReadableItem? {
+    val source = sourceType.toSourceTypeOrNull() ?: return null
+    return ReadableItem(
+        id = id,
+        sourceType = source,
+        libraryId = libraryId,
+        remoteId = remoteId,
+        isLocalImport = isLocalImport,
+        remoteFileId = remoteFileId,
+        remoteFileType = remoteFileType,
+        title = title,
+        format = format.toFormatType(),
+        kind = kind.toReadableItemKind(),
+        pageCount = pageCount,
+        coverUrl = coverUrl,
+        seriesCoverUrl = seriesCoverUrl,
+        description = description,
+        addedAtEpochMillis = addedAtEpochMillis,
+        issueCount = issueCount,
+        bookMetadata = bookMetadataOrNull(),
+        comicMetadata = comicMetadataOrNull(),
+    )
+}
 
 /**
  * Lightweight member item for paged-window badge rollups. Only the fields the rollups read are
@@ -222,24 +237,27 @@ fun LibraryGridRootEntity.toDomain(): ReadableItem = ReadableItem(
  * [ReadableItem] defaults. `comicSeries` is carried as [ComicMetadata.series] purely as the
  * grouping-key fallback used when `remoteFileType` is blank.
  */
-fun LibraryMemberBadgeProjection.toDomain(): ReadableItem = ReadableItem(
-    id = id,
-    sourceType = sourceType.toSourceType(),
-    libraryId = libraryId,
-    remoteId = remoteId,
-    // Part of the downloaded-file name ({id}-{remoteFileId}.{ext}); required so the window's download
-    // scan finds members' downloaded files (else container download status lags to the full-catalog scan).
-    remoteFileId = remoteFileId,
-    remoteFileType = remoteFileType,
-    title = title,
-    format = format.toFormatType(),
-    kind = kind.toReadableItemKind(),
-    pageCount = pageCount,
-    comicMetadata = comicSeries?.let { series -> ComicMetadata(series = series) },
-)
+fun LibraryMemberBadgeProjection.toDomainOrNull(): ReadableItem? {
+    val source = sourceType.toSourceTypeOrNull() ?: return null
+    return ReadableItem(
+        id = id,
+        sourceType = source,
+        libraryId = libraryId,
+        remoteId = remoteId,
+        // Part of the downloaded-file name ({id}-{remoteFileId}.{ext}); required so the window's download
+        // scan finds members' downloaded files (else container download status lags to the full-catalog scan).
+        remoteFileId = remoteFileId,
+        remoteFileType = remoteFileType,
+        title = title,
+        format = format.toFormatType(),
+        kind = kind.toReadableItemKind(),
+        pageCount = pageCount,
+        comicMetadata = comicSeries?.let { series -> ComicMetadata(series = series) },
+    )
+}
 
-private fun String.toSourceType(): SourceType =
-    enumValueOfOrDefault(defaultValue = SourceType.KAVITA)
+private fun String.toSourceTypeOrNull(): SourceType? =
+    SourceType.entries.firstOrNull { it.name == this }
 
 private fun String.toFormatType(): FormatType =
     enumValueOfOrDefault(defaultValue = FormatType.EPUB)

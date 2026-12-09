@@ -83,6 +83,13 @@ diff, runs Gradle (Codex's sandbox cannot) and commits. No Claude subagents. Bui
 
 ## Status
 
+**2026-12-09, guard: done. Steps 1-3 and the guard are complete; stopped for the user's review before steps 4
+and 5.** Unknown catalog source strings now map to nothing instead of Kavita (all six mappers); plain lists drop
+them, and the two queries that read across sources (`countGridRoots`, `getMemberItemIds`) exclude them in SQL.
+Codex first added the SQL allowlist to 18 queries; Claude removed it from the 15 that already pin `sourceType` to a
+bound value (always a `SourceType` name), so the library's per-source paging, count and facet queries are
+unchanged. 1,977 tests, 0 failures; `detekt lintDebug` pass.
+
 **2026-12-09, step 3d (Kavita): done.** `source:kavita` holds Kavita; `RemoteSourcesModule` is gone (each server
 binds itself into the map). 1,971 tests, 0 failures (100 now run in `source:kavita`); `detekt lintDebug` pass; 30
 detekt findings moved with their files, totals unchanged. No server-named file is left in `app`; `AppModule.kt`
@@ -115,6 +122,29 @@ KSP "Error while resolving FirRegularClassImpl" caused by `FileNotFoundException
 It is a stale incremental cache, not a code error: delete `app/build/kspCaches` and `app/build/generated/ksp`.
 
 ## For the iOS port: files moved or renamed, signatures changed
+
+### Guard
+
+No files moved. In `core/database/.../entity/RemoteCatalogEntityMappers.kt`, these public extensions change from
+`toDomain(): T` to `toDomainOrNull(): T?` (null for a source type this build does not know): `LibraryEntity` and
+`RemoteLibraryCacheEntity` (`T = Library`), `ReadableItemEntity`, `ReadableItemLibraryEntity`,
+`LibraryGridRootEntity` and `LibraryMemberBadgeProjection` (`T = ReadableItem`). Callers use `mapNotNull` or a
+null lookup (`app/…/RemoteCatalogRepositories.kt`, `feature/journal/…/JournalStore.kt` for its catalog input only,
+the Kavita test fixture). New internal `const val KNOWN_CATALOG_SOURCE_TYPES_SQL` in
+`core/database/.../dao/CatalogSourceTypes.kt`, pinned to `SourceType.entries` by a test: adding a `SourceType`
+(BookOrbit) fails that test until the constant lists it. It filters only `RemoteCatalogDao.countGridRoots()` and
+`getMemberItemIds(rootId)`, the queries not already limited to one bound source; no query signature changed and
+`LibraryFilteredGridRootsQuery.kt` is unchanged. New `core:database` test `RemoteCatalogSourceGuardTest` (six
+tests). Journal history, downloads and server shelves keep their own fallbacks (see "Open questions").
+
+No files moved. In `core/database/.../entity/RemoteCatalogEntityMappers.kt`, these public extensions change
+from `toDomain(): T` to `toDomainOrNull(): T?`: `LibraryEntity` and `RemoteLibraryCacheEntity` (`T = Library`),
+`ReadableItemEntity`, `ReadableItemLibraryEntity`, `LibraryGridRootEntity` and `LibraryMemberBadgeProjection`
+(`T = ReadableItem`). Added internal `const val KNOWN_CATALOG_SOURCE_TYPES_SQL: String` in
+`core/database/.../dao/CatalogSourceTypes.kt`; it is the Room-compatible SQL allowlist. No DAO, query-builder,
+repository or interface signature changes. Only mapper callers changed in app, journal's catalog input, and
+the Kavita test fixture; journal history's fallback is unchanged. New test class `RemoteCatalogSourceGuardTest`
+contains setup/teardown and six tests; all its supporting fixture functions are private. `ios/` is untouched.
 
 Filled in per step. Each entry: old path → new path, and every public or internal signature that changed.
 
