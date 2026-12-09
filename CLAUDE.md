@@ -52,12 +52,14 @@ the app is wrong.
 
 ## Build and test
 
-The agent shell doesn't export `JAVA_HOME`; set it first (Android Studio's bundled JDK 21). A
-`.claude/worktrees/*` checkout has no `local.properties`, so also set `ANDROID_HOME` there:
+The agent shell doesn't export `JAVA_HOME`; set it first. Since 2026-12-09 Android Studio is not installed on this
+Mac: the JDK is Homebrew's `openjdk@21` and the SDK is the Homebrew command-line-tools root (platform 37.0, build
+tools 36.1.0; add packages with `sdkmanager --sdk_root=$ANDROID_HOME`). A `.claude/worktrees/*` checkout has no
+`local.properties`, so also set `ANDROID_HOME` there:
 
 ```bash
-export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-export ANDROID_HOME=~/Library/Android/sdk_new
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21
+export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
 ./gradlew :app:assembleDebug
 ./gradlew testDebugUnitTest                      # the Android modules, ~1125 tests
 ./gradlew :core:model:test :core:network:test :data:grimmory:test :data:kavita:test :data:stump:test   # the JVM modules, ~123
@@ -106,7 +108,7 @@ repo supplies them without printing them:
 Keystore `~/yabai.jks`, alias `key0`. The release cert SHA-256 must be
 `b26aaf3bed6351e72b8bc6e6d7d4655848902e22eedc7d512bbb6680597a5baa`; check with
 `apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk`
-(`~/Library/Android/sdk_new/build-tools/36.1.0/apksigner`).
+(`/opt/homebrew/share/android-commandlinetools/build-tools/36.1.0/apksigner`).
 
 ## GitHub Actions
 
@@ -132,8 +134,9 @@ Keystore `~/yabai.jks`, alias `key0`. The release cert SHA-256 must be
 
 ## Device
 
-- SDK `~/Library/Android/sdk_new`; adb is `~/Library/Android/sdk_new/platform-tools/adb`
-  (not on PATH). Emulator AVD `yabai_settings_35` (Android 15, 1200x1920 tablet; RuntimeShader works):
+- SDK `/opt/homebrew/share/android-commandlinetools`; adb is its `platform-tools/adb`. The emulator lines below
+  were written for the old SDK at `~/Library/Android/sdk_new`, which is gone; they have not been re-checked
+  against the new SDK root. Emulator AVD `yabai_settings_35` (Android 15, 1200x1920 tablet; RuntimeShader works):
   `ANDROID_SDK_ROOT=~/Library/Android/sdk_new ~/Library/Android/sdk_new/emulator/emulator -avd yabai_settings_35 -port 5556 -no-snapshot -no-boot-anim -no-audio -gpu host`.
   Debug builds are fine there; judging feel and performance still needs the user's tablet.
   It is the only AVD and sessions share it: check `adb -s emulator-5556 shell dumpsys package com.example.unifiedreader | grep lastUpdateTime`
