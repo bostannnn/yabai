@@ -41,6 +41,15 @@ change, and the reviewer applies it.
   kept), so this record carries those 11 commits into `ios-port`. `main` is an ancestor of `ios-port` again.
 - Next in lane B: 53 again, after the Codex limit resets.
 
+**2026-12-10, slice 25 (lane A, branch `claude/ios-slice-lane-a-25-070b8b`, Opus): `FeatureReaderComics` local archive engine, blocked at its library gate**
+
+- The line asks for the user's yes on the zip and RAR libraries before adding either; the plan recorded none, so the
+  session checked both through the GitHub API (read only, nothing downloaded) and stopped. No brief, no Codex run,
+  no Swift written. The proposal is in Open questions ("The zip and RAR libraries for comics").
+- In short: zip through `readium/ZIPFoundation` 3.0.2 (MIT), which Readium already pins and resolves, so nothing new
+  is fetched; RAR through `mtgto/Unrar.swift` 0.5.4 (MIT wrapper over RARLab's UnRAR 7.23 source, UnRAR licence).
+- Next in lane A: 25 again once the user answers; 27 needs 25; 39 to 43 need R.
+
 **2026-12-09, slice 26 (lane A, branch `claude/interesting-brahmagupta-48ec03`, Opus): `FeatureReaderComics` remote page source, done**
 
 - In `FeatureReaderComics` (6 new Swift files, no other target touched, `Package.swift` unchanged):
@@ -1091,8 +1100,8 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 **Next, in lane order**
 
-- Lane A: 15, 16, 24, 26, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09). Line 27 waits for line 25 in lane B.
-- Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 20, 58, 21, 59, 25, 29 to 38, 44, 57, 60, 45, 46.
+- Lane A: 25, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10). 15, 16, 24 and 26 are done.
+- Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 20, 58, 21, 59, 29 to 38, 44, 57, 60, 45, 46.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library).
 
 **Waiting on the user** (detail in Open questions)
@@ -1142,9 +1151,9 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 One line is one session. Two lanes run side by side (see "The chain"): a session is given its lane and takes the
 first line of that lane, in the order the lane lists, that is not done and whose "Needs" are done. A line whose
 "Needs" are open is skipped, not waited for. Lane A (the servers, the data targets and what the servers stand
-on): 5, 6, 7, 22, 23, 18, 19, 28, 15, 16, 24, 26, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, by the user, so lane A is not idle while its own lines wait on lane B). Lane B (reader and library logic, journal,
+on): 5, 6, 7, 22, 23, 18, 19, 28, 15, 16, 24, 26, 25, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, and 25 on 2026-12-10, by the user, so lane A is not idle while its own lines wait on lane B). Lane B (reader and library logic, journal,
 lists, the rest of `AppCore`, the UI): 4, 10, 47, 48, 12, 13, 49, 14, 50, 51, 52, 53, 17, 54, 55, 56, 20, 58,
-21, 59, 25, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 57, 60, 45, 46. The session that splits line 10 gives its new lines numbers from 47 and says where they go in
+21, 59, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 57, 60, 45, 46. The session that splits line 10 gives its new lines numbers from 47 and says where they go in
 lane B's order (a screen after the logic line of its feature). New lines get a lane when they are added; a line
 that needs work from the other lane names it under "Needs". The session that finishes a line marks it with the
 date and commit; the session that takes the last open line also adds the next lines from the phases above,
@@ -1192,7 +1201,7 @@ compiles, and adds lines for BookOrbit.
 | 22 | A | `DataRepository`, shared server access: sessions and the Keychain session store, address failover, token renewal, URL validation, the connectivity policy and monitor, and the shared cache-name helpers | `app` §11 (659) and §12 (262); `GrimmoryCacheHelpers.kt:9-65` | 2, 7 | Done 2026-12-08: 15 Kotlin tests ported (no fixtures: Android module, no SDK); Keychain store; one cancellation and two URL findings fixed |
 | 23 | A | `DataRepository`, catalog repositories | `app`: `RemoteCatalogRepositories.kt` (585; its test has 835) | 4, 7 | Done 2026-12-08: 10 Kotlin tests ported (no fixtures: Android module, no SDK); paging as a config plus a source factory; review found nothing |
 | 24 | A | `FeatureDownloads` logic, with the download store and queue bridge and `RemoteItemLocalAvailability` (its Grimmory read cache behind a protocol declared here) | `feature:downloads` about 1,230; `app` §19 (233), `RemoteItemLocalAvailability.kt` (26) | 4, 7, 16, 22 | Done 2026-12-09: 48 Kotlin tests ported (no fixtures: Android module), 32 added; WorkManager as an in-process scheduler on the `TaskScope`; one cancellation finding accepted as a deviation |
-| 25 | B | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Line 26 already ported `ComicPageMemoryCaches.kt`, `ComicPagePrefetchJobs.kt` and `ReaderMemoryTrim.kt` with `ComicPagePrefetchJobsTest` into `FeatureReaderComics` (with `ComicSizedLRU` and `ComicAsyncSemaphore`): reuse them, do not port them again. Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14 | Open |
+| 25 | A | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Line 26 already ported `ComicPageMemoryCaches.kt`, `ComicPagePrefetchJobs.kt` and `ReaderMemoryTrim.kt` with `ComicPagePrefetchJobsTest` into `FeatureReaderComics` (with `ComicSizedLRU` and `ComicAsyncSemaphore`): reuse them, do not port them again. Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14, the user | Blocked 2026-12-10: checked, waiting for the user's yes on `readium/ZIPFoundation` 3.0.2 and `mtgto/Unrar.swift` 0.5.4 (Open questions) |
 | 26 | A | `FeatureReaderComics`, the remote page-source base | `app`: `RemoteComicPageSource.kt` (956) | 14, 22 | Done 2026-12-09: with `ComicPageMemoryCaches`, `ComicPagePrefetchJobs`, `ReaderMemoryTrim` from line 25 (243); 3 Kotlin tests ported (1 order assertion adapted), 28 added; a final generic class over a driver protocol; two lifetime findings fixed in one round |
 | 27 | A | `DataLocal` (new target): import, the local document store, the local cover cache, imported-item deletion. `LibraryItemActions.kt` (it uses downloads and the library state assembler) is left for line 33 | `app` §15 (1,201) less `LibraryItemActions.kt` (68) | 4, 12, 25 | Open |
 | 28 | A | `AppCore`, source contracts: sync requests, preparations and results, the connect and refresh helpers, the shared session-to-connection helper and error text, the progress-push warning text, the sync-time store | `app`: `SourceSyncResults.kt`, `RemoteCoordinatorSupport.kt`, `AppViewModelSupport.kt:14-39,90-100`, `progressPushWarningMessage` (`AppProgressSyncNoticeController.kt:75`), `SourceSyncTimes.kt`; about 500 | 19, 22 | Done 2026-12-09: 16 Kotlin tests ported (no fixtures: Android module, no SDK), 28 added; new target `AppCore`; review found nothing |
@@ -1407,9 +1416,33 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   `LibraryShelvesCards.kt` and `LibraryShelvesPlaceholders.kt`); the system says `inset` 20 and `grid-gap` 16. By
   the rule the system wins, so the iPhone would look different from the tablet there. Settle it before the shelves
   screen is built: change the system or the Android app.
-- **The zip and RAR libraries for comics** (2026-12-08, line 11): queue line 25 checks version and licence of one
-  zip and one RAR library and stops for the user's yes, as line 4 did for GRDB. Until then `DataLocal` (27), the
-  cover backfill (31) and everything after them in `AppCore` wait.
+- **The zip and RAR libraries for comics** (2026-12-08, line 11; checked 2026-12-10, slice 25). Line 25 stops for
+  the user's yes, as line 4 did for GRDB. Until then `DataLocal` (27), the cover backfill (31) and everything after
+  them in `AppCore` wait. Android uses `java.util.zip.ZipFile` and junrar 7.5.5. iOS has no public unzip API, so both
+  need a package. Checked through the GitHub API, read only:
+  - **Zip: `readium/ZIPFoundation` 3.0.2 (proposed).** MIT. Readium's fork of ZIPFoundation over Apple's
+    Compression framework, module `ReadiumZIPFoundation`, macOS 11 and iOS 13 up. Readium Swift 3.11.1 already
+    depends on it and `Package.resolved` already pins 3.0.2 (revision `4f8ac5b2`), so adding it to
+    `FeatureReaderComics` (declared `exact: "3.0.2"`, unconditional so the Mac tests run) fetches nothing new and
+    adds no licence. Rejected: upstream `weichsel/ZIPFoundation` 0.9.21 (MIT, 2026-11-21): its package identity
+    `zipfoundation` is the same as Readium's fork's, so SwiftPM would refuse or warn on the two URLs, and it would be
+    a second copy of the same code. `marmelroy/Zip` 2.1.2 (also already in the graph through Readium) wraps minizip
+    and extracts to disk, not to memory.
+  - **RAR: `mtgto/Unrar.swift` 0.5.4 (proposed, 2026-06-30).** The Swift wrapper is MIT; it compiles RARLab's UnRAR
+    7.23 C++ source (2026-06-27) as a target. The UnRAR licence is freeware: any software may use the source to
+    read RAR archives free of charge, but not to build a RAR-compatible archiver or re-create the compression; the
+    licence text goes into Settings › About › Open-source licenses (line 60), next to Manrope's. Swift Package
+    Manager, `Sendable` `Archive`, lists entries and extracts one entry to memory; no platforms declared (defaults
+    cover iOS and macOS), so it builds for the Mac tests. One wrapper with 43 stars, updated with each UnRAR release.
+    Its `Entry` has no solid flag; the brief would read it through the wrapper's `Cunrar` module (`ROADF_SOLID`,
+    `RHDF_SOLID`) and keep the Kotlin's one-pass extraction to a directory for solid archives. Rejected:
+    `abbeycode/UnrarKit` (BSD-2 wrapper over the same UnRAR source; Swift Package Manager only from 2.11.0-beta2,
+    2026-12-03, a beta whose manifest runs `git` processes); libarchive 3.8.11 (BSD, reads zip and RAR in one
+    library, but has no Swift package of its own, so its C sources and build configuration would be vendored, and
+    the iOS SDK has no public headers for the system copy).
+  - **One parity difference to accept:** junrar reads RAR 1.5 to 4 only and fails on RAR 5, so Android shows no
+    pages for a RAR 5 CBR; UnRAR reads both. The iPhone would open RAR 5 comics Android cannot. Proposed: accept it
+    as a superset, not port the failure.
 - **Where the UI lines go in lane B's order** (2026-12-08, line 11). Line 10 sits before the feature logic in
   lane B, as before. If the phone should show something early, the session that splits line 10 can place a
   Kavita-only path first; nothing in lines 12 to 46 assumes an order for the screens.
@@ -2087,3 +2120,16 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   `FeatureReaderEPUBTests` run passed (126 tests) before Codex started. Build products deleted afterwards; the
   checkouts stay in this worktree's `.build`.
 - Claude cost: about 45 tool calls, no subagents.
+
+**2026-12-10, slice 25: `FeatureReaderComics` local archive engine, the library gate (Opus orchestrator, lane A)**
+
+- The user moved line 25 to lane A on 2026-12-10. The plan held no yes for the zip and RAR libraries, so the
+  session ran only the gate: checked through the GitHub API (read only) the candidates' latest releases, licences
+  and `Package.swift`, the UnRAR licence text and version, and Readium's own zip dependency; and read the Kotlin
+  codecs (`ComicArchiveCodecs.kt`) for what the RAR side must do (list, extract one entry, the solid-archive path).
+- Found that Readium already brings `readium/ZIPFoundation` 3.0.2, pinned, and that upstream ZIPFoundation would
+  clash with it on package identity, so the zip proposal adds nothing new. For RAR, `mtgto/Unrar.swift` 0.5.4 is the
+  only maintained Swift package on a stable release; UnrarKit's package support is a beta from a week ago, and
+  libarchive would be vendored C. Proposal and rejected options in Open questions.
+- Stopped with `SLICE BLOCKED 25`. No Codex run, nothing downloaded, no Swift changed.
+- Claude cost: about 20 tool calls, no subagents.
