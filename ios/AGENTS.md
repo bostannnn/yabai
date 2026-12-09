@@ -170,6 +170,11 @@ Use the script, not a bare `swift test`: it keeps the compiler caches inside `Ya
 lets it run inside an agent sandbox. Tests use Swift Testing (`import Testing`), not XCTest. The work is not
 done until the script passes; paste its last lines in the report.
 
+Inside the Codex sandbox `UserDefaults.synchronize()` returns false (the sandbox cannot write preferences), so
+`CoreCommonTests` `LibraryPreferencesAdditionsTest` fails there on the startup batch's `commit` result. It passes
+outside the sandbox, where the reviewing session runs the full suite: report it as a sandbox failure, not a blocker
+(slice 16).
+
 ## Fixtures (logic targets)
 
 Parity of logic is proven by data, not by reading. For a logic target, the Kotlin side writes inputs and the

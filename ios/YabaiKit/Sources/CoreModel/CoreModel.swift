@@ -122,3 +122,8 @@ public func kotlinIntOrNull(_ text: String) -> Int? {
   }
   return Int(result * sign)
 }
+
+/// java.lang.String.hashCode, over UTF-16 code units with 32-bit wrapping arithmetic.
+public func kotlinStringHashCode(_ value: String) -> Int32 {
+  value.utf16.reduce(Int32(0)) { ($0 &* 31) &+ Int32($1) }
+}
