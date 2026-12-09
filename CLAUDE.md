@@ -25,6 +25,9 @@ Icons artifacts; a unit test enforces this. UI font: bundled Manrope; icons: Mat
 - `CODE_PRACTICES_PLAN.md` is the live handoff for the 2026-11-05 code-practices review: duplication to consolidate,
   coroutine and build hygiene, moving behaviour out of `app`, and the decisions still open. Its status section says
   where work stopped.
+- `SOURCE_REFACTOR_PLAN.md` is the live handoff for the 2026-12-09 server refactor (one `RemoteSource` contract per
+  server, `source:*` modules, so BookOrbit can be added): the layout, the steps, what moved where (for the iOS port)
+  and where work stopped.
 - `CURRENT_STATUS.md`, `ROADMAP.md` and the other plan docs are historical (April-July 2026).
 
 ## UI work (design system)

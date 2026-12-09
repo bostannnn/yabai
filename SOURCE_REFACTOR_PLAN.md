@@ -1,0 +1,87 @@
+# Server source refactor plan
+
+Live handoff for making servers pluggable, so that BookOrbit can be added beside Kavita, Stump and Grimmory, and a
+server can later be removed by deleting its module. A fresh session reads this file first and continues from
+"Status".
+
+Branch: `claude/source-refactor`, cut from `main` at `0f474ad9` (Release 0.47.0). Not pushed, not merged: the user
+decides the merge.
+
+## Decisions (by the user, 2026-12-09)
+
+- Refactor now, not after the iOS port. The iOS port holds queue lines 30, 31, 33, 35, 36, 38, 39-43 and 45 in
+  `IOS_PORT_PLAN.md` (on `ios-port`) until this work lands. This branch never touches `ios/`.
+- Grimmory stays; BookOrbit is added beside it.
+- Scope of this round: steps 1 to 3 below, plus the unknown-`SourceType` guard. Steps 4 and 5 wait until the user
+  has seen 1 to 3.
+- Step 3's home: new Android modules `source:core` plus `source:kavita`, `source:grimmory`, `source:stump`, not
+  the `data:*` modules. `data:kavita`, `data:grimmory`, `data:stump` stay pure JVM API clients (the iOS
+  `DataKavita`, `DataGrimmory`, `DataStump` ports and their Kotlin fixture writers rest on that). This mirrors the
+  iOS split: `DataRepository` / `AppCore` / `AppKavita`, `AppGrimmory`, `AppStump`.
+- Every step changes no behaviour. Each step ends with the full suite plus `detekt lintDebug` green and its own
+  commit.
+
+## Target layout
+
+| Layer | Android module | iOS counterpart | Holds |
+|---|---|---|---|
+| API clients | `data:kavita`, `data:grimmory`, `data:stump` (unchanged) | `DataKavita`, `DataGrimmory`, `DataStump` | DTOs, HTTP, mapping |
+| Shared server access | `data:repository` | `DataRepository` (line 22) | stored sessions and session stores, address failover, token renewal, URL validation, connectivity policy, shared cache-name helpers |
+| Server contract | `source:core` (new) | `AppCore` (line 28) | `RemoteSource`, `SourceCapability`, the sync requests, preparations and results, the shared connect and refresh helpers |
+| One server each | `source:kavita`, `source:grimmory`, `source:stump` (new) | `AppKavita`, `AppGrimmory`, `AppStump` (lines 39-42) | the server's coordinator, catalog sync, progress sync, content, covers, credentials, descriptions, list and journal adapters, health check, and its `RemoteSource` implementation |
+| Wiring | `app` | app target | one generic connection controller driven by `RemoteSource`, the Hilt map, state |
+
+A module may depend only on modules above it in this table, plus `core:*` and the `feature:*` modules it already
+uses through the moved code.
+
+## The contract (step 1)
+
+- `RemoteSource`: one per server, non-generic at the surface so Hilt can collect them. Says which `SourceType` it
+  is, its `SourceCapability` set, its stored-session flow, and the server-specific half of connect and sync
+  (prepare connect, prepare refresh, refreshed connection state, execute connect, execute sync, start progress,
+  messages) that today lives in the three `App…RemoteSourceController` subclasses.
+- `SourceCapability`: what a server can do, so later code asks for a capability instead of naming a server.
+  Declared per server to match today's behaviour and pinned by a test. Not consumed by anything in this round
+  except where step 1 needs it.
+- Hilt: each server binds its `RemoteSource` `@IntoMap` under a `SourceType` key. `app` reads
+  `Map<SourceType, RemoteSource>`; `AppRemoteSourcesCoordinator` loops or looks up instead of naming three
+  controllers.
+
+## Steps
+
+1. **Contract.** Create `source:core` with the contract and the sync contract types it needs; turn the three
+   controller subclasses into `RemoteSource` implementations driven by one generic controller in `app`; collect
+   them with Hilt. Public `onKavita…`/`onStump…`/`onGrimmory…` entry points stay as thin delegation until step 2.
+2. **Keyed state.** `AppUiState.kavitaConnection`, `stumpConnection`, `grimmoryConnection` become one
+   `Map<SourceType, RemoteSourceConnectionUiState>` (with a lookup helper); the per-server form events become keyed
+   ones (`onServerDisplayNameChanged(source, value)` and so on); the `when` blocks in
+   `RemoteSourceConnectionController` that pick a named field go away.
+3. **Move.** Each server's classes leave `app` for its `source:*` module; the shared server access goes to
+   `data:repository`.
+- **Guard.** `RemoteCatalogEntityMappers.kt` maps an unknown stored source type to `KAVITA`
+  (`enumValueOfOrDefault(defaultValue = SourceType.KAVITA)`). A build that meets a source type it does not know (a
+  downgrade after BookOrbit) must not show those rows as Kavita books.
+4. *(later, not this round)* Replace the remaining `when (sourceType)` blocks module by module with capability or
+   map lookups.
+5. *(later, not this round)* `source:bookorbit` with `data:bookorbit`.
+
+## How the work is run
+
+Codex writes the Kotlin from short briefs (`codex exec`, see the iOS plan for the command); Claude reviews the
+diff, runs Gradle (Codex's sandbox cannot) and commits. No Claude subagents. Build environment:
+`JAVA_HOME=/opt/homebrew/opt/openjdk@21`, `ANDROID_HOME=/opt/homebrew/share/android-commandlinetools`.
+
+## Status
+
+**2026-12-09:** branch cut; `CLAUDE.md` build-path fix (802c97a8 from `ios-port`) cherry-picked; baseline running.
+
+## For the iOS port: files moved or renamed, signatures changed
+
+Filled in per step. Each entry: old path → new path, and every public or internal signature that changed.
+
+*(none yet)*
+
+## Open questions
+
+- `RemoteSourceConnectionUiState` lives in `feature:settings`, so `source:core` depends on `feature:settings`.
+  Acceptable for now; moving the type lower is a later cleanup.
