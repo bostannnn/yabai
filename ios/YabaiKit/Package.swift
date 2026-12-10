@@ -10,6 +10,8 @@ let package = Package(
         .macOS("26.0"),
     ],
     products: [
+        .library(name: "FeatureLibraryCovers", targets: ["FeatureLibraryCovers"]),
+        .library(name: "FeatureLibraryShelves", targets: ["FeatureLibraryShelves"]),
         .library(name: "FeatureReaderEPUB", targets: ["FeatureReaderEPUB"]),
         .library(name: "FeatureReaderPDF", targets: ["FeatureReaderPDF"]),
         .library(name: "FeatureDownloads", targets: ["FeatureDownloads"]),
@@ -41,6 +43,10 @@ let package = Package(
         .package(url: "https://github.com/mtgto/Unrar.swift", exact: "0.5.4"),
     ],
     targets: [
+        .target(name: "FeatureLibraryCovers", dependencies: ["CoreModel", "DataRepository"]),
+        .testTarget(name: "FeatureLibraryCoversTests", dependencies: ["FeatureLibraryCovers"]),
+        .target(name: "FeatureLibraryShelves", dependencies: ["CoreModel", "FeatureLibrary"]),
+        .testTarget(name: "FeatureLibraryShelvesTests", dependencies: ["FeatureLibraryShelves"]),
         .target(name: "FeatureReaderEPUB", dependencies: [
             "CoreModel", "FeatureReaderCore", "FeatureReaderPreferences", "FeatureTranslation", "YabaiUI",
             .product(name: "ReadiumShared", package: "swift-toolkit", condition: .when(platforms: [.iOS])),
