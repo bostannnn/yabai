@@ -33,9 +33,12 @@ let package = Package(
     ],
     dependencies: [
         // Third-party dependencies, each approved by the user (IOS_PORT_PLAN.md, Decisions): GRDB on 2026-12-08,
-        // the Readium Swift toolkit on 2026-12-09 (iOS only: its products are linked under an iOS condition).
+        // the Readium Swift toolkit on 2026-12-09 (iOS only: its products are linked under an iOS condition),
+        // Readium's ZIPFoundation fork (already pinned through Readium) and Unrar.swift on 2026-12-10.
         .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.1"),
         .package(url: "https://github.com/readium/swift-toolkit", exact: "3.11.1"),
+        .package(url: "https://github.com/readium/ZIPFoundation.git", exact: "3.0.2"),
+        .package(url: "https://github.com/mtgto/Unrar.swift", exact: "0.5.4"),
     ],
     targets: [
         .target(name: "FeatureReaderEPUB", dependencies: [
@@ -56,7 +59,11 @@ let package = Package(
         .testTarget(name: "FeatureDownloadsTests", dependencies: ["FeatureDownloads"]),
         .target(name: "FeatureLibrary", dependencies: ["CoreModel", "CoreCommon", "CoreDatabase", "YabaiUI", "FeatureReaderPreferences", .product(name: "GRDB", package: "GRDB.swift")]),
         .testTarget(name: "FeatureLibraryTests", dependencies: ["FeatureLibrary"]),
-        .target(name: "FeatureReaderComics", dependencies: ["CoreModel", "CoreCommon", "FeatureReaderPreferences", "FeatureReaderCore", "DataRepository", "YabaiUI"]),
+        .target(name: "FeatureReaderComics", dependencies: [
+            "CoreModel", "CoreCommon", "FeatureReaderPreferences", "FeatureReaderCore", "DataRepository", "YabaiUI",
+            .product(name: "ReadiumZIPFoundation", package: "ZIPFoundation"),
+            .product(name: "Unrar", package: "Unrar.swift"),
+        ]),
         .testTarget(name: "FeatureReaderComicsTests", dependencies: ["FeatureReaderComics", "YabaiUI"]),
         .target(name: "AppCore", dependencies: ["CoreModel", "DataRepository", "FeatureSettings"]),
         .testTarget(name: "AppCoreTests", dependencies: ["AppCore"]),
