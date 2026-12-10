@@ -1175,6 +1175,11 @@ ported from the reshaped code (`DataKavita`, `DataGrimmory`, `DataStump`, lines 
 references in `FeatureLibrary` and `FeatureSettings`), fixes any `IosFixtureWriterTest.kt` that no longer
 compiles, and adds lines for BookOrbit.
 
+**R is not done yet (2026-12-10, the user).** Steps 1 to 3 of `SOURCE_REFACTOR_PLAN.md` and its unknown-`SourceType`
+guard reached `ios-port` with Release 0.48.0 (merged by slice 53's first run), but steps 4 and 5 are still to come.
+So the hold stays: every "needs R" line keeps waiting, and no session does the R catch-up above until the user
+says R is finished.
+
 | # | Lane | Slice | Kotlin | Needs | State |
 |---|---|---|---|---|---|
 | 1 | A | `CoreModel` fixtures: try the fixture route (Decisions) on the ported target; fold in the two reviewer notes (a test for the `periodBounds` fallback, order tests that cannot pass by chance). | `core:model` | | Done 2026-12-07: 2,780 Kotlin cases pass in Swift; the `periodBounds` fallback stays untested |
