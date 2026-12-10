@@ -26,7 +26,7 @@ data class SourceNavigationPreferences(
     val sourceOrder: List<SourceType> = defaultSourceOrder(),
 ) {
     val startupSource: SourceType
-        get() = sourceOrder.firstOrNull() ?: SourceType.KAVITA
+        get() = sourceOrder.firstOrNull() ?: SourceType.entries.first()
 }
 
 interface SourceNavigationPreferencesStore {

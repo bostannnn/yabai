@@ -61,50 +61,7 @@ val LibraryFilterPanel.group: LibraryFilterGroup
  */
 fun availableLibraryFilterPanels(
     sourceType: SourceType,
-): List<LibraryFilterPanel> = when (sourceType) {
-    SourceType.KAVITA,
-    SourceType.STUMP -> listOf(
-        LibraryFilterPanel.Library,
-        LibraryFilterPanel.ReadingStatus,
-        LibraryFilterPanel.Language,
-        LibraryFilterPanel.Format,
-        LibraryFilterPanel.Location,
-        LibraryFilterPanel.Genre,
-        LibraryFilterPanel.Tag,
-        LibraryFilterPanel.Series,
-        LibraryFilterPanel.SetIn,
-        LibraryFilterPanel.When,
-        LibraryFilterPanel.Publisher,
-        LibraryFilterPanel.Pages,
-    )
-
-    SourceType.GRIMMORY -> listOf(
-        LibraryFilterPanel.Library,
-        LibraryFilterPanel.ReadingStatus,
-        LibraryFilterPanel.Language,
-        LibraryFilterPanel.Format,
-        LibraryFilterPanel.Location,
-        LibraryFilterPanel.Genre,
-        LibraryFilterPanel.Tag,
-        LibraryFilterPanel.Mood,
-        LibraryFilterPanel.Author,
-        LibraryFilterPanel.Series,
-        LibraryFilterPanel.SetIn,
-        LibraryFilterPanel.When,
-        LibraryFilterPanel.Publisher,
-        LibraryFilterPanel.Pages,
-    )
-
-    SourceType.LOCAL -> listOf(
-        LibraryFilterPanel.Library,
-        LibraryFilterPanel.ReadingStatus,
-        LibraryFilterPanel.Format,
-        LibraryFilterPanel.Location,
-        LibraryFilterPanel.Author,
-        LibraryFilterPanel.Series,
-        LibraryFilterPanel.Pages,
-    )
-}
+): List<LibraryFilterPanel> = sourceType.profile.filterPanels
 
 fun defaultVisibleLibraryFilterPanels(
     sourceType: SourceType,
@@ -123,3 +80,46 @@ fun resolveLibraryFilterPanels(
         defaultVisibleLibraryFilterPanels(sourceType)
     }
 }
+
+internal val ComicLibraryFilterPanels: List<LibraryFilterPanel> = listOf(
+    LibraryFilterPanel.Library,
+    LibraryFilterPanel.ReadingStatus,
+    LibraryFilterPanel.Language,
+    LibraryFilterPanel.Format,
+    LibraryFilterPanel.Location,
+    LibraryFilterPanel.Genre,
+    LibraryFilterPanel.Tag,
+    LibraryFilterPanel.Series,
+    LibraryFilterPanel.SetIn,
+    LibraryFilterPanel.When,
+    LibraryFilterPanel.Publisher,
+    LibraryFilterPanel.Pages,
+)
+
+/** The complete filter-panel order, also used for lists spanning sources. */
+val AllLibraryFilterPanels: List<LibraryFilterPanel> = listOf(
+    LibraryFilterPanel.Library,
+    LibraryFilterPanel.ReadingStatus,
+    LibraryFilterPanel.Language,
+    LibraryFilterPanel.Format,
+    LibraryFilterPanel.Location,
+    LibraryFilterPanel.Genre,
+    LibraryFilterPanel.Tag,
+    LibraryFilterPanel.Mood,
+    LibraryFilterPanel.Author,
+    LibraryFilterPanel.Series,
+    LibraryFilterPanel.SetIn,
+    LibraryFilterPanel.When,
+    LibraryFilterPanel.Publisher,
+    LibraryFilterPanel.Pages,
+)
+
+internal val LocalLibraryFilterPanels: List<LibraryFilterPanel> = listOf(
+    LibraryFilterPanel.Library,
+    LibraryFilterPanel.ReadingStatus,
+    LibraryFilterPanel.Format,
+    LibraryFilterPanel.Location,
+    LibraryFilterPanel.Author,
+    LibraryFilterPanel.Series,
+    LibraryFilterPanel.Pages,
+)

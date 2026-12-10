@@ -70,7 +70,7 @@ data class AppUiState(
     val sourceOrder: List<SourceType> = SourceType.entries.toList(),
     /** The servers connected when the app last knew; see [SourceNavigationState.lastConnectedSources]. */
     val lastConnectedSources: Set<SourceType>? = null,
-    val selectedSource: SourceType = SourceType.KAVITA,
+    val selectedSource: SourceType = SourceType.entries.first(),
     val selectedItemId: String? = null,
     val activeReader: FormatType? = null,
     val selectedReaderOpenMode: ReaderOpenMode = ReaderOpenMode.Default,

@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 import com.example.unifiedreader.feature.settings.ServerConnectionAction
 import com.example.unifiedreader.feature.settings.syncProgressFillAfter
@@ -9,7 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 /** Server-owned connection and sync policy, usable in a Map<SourceType, RemoteSource>. */
 interface RemoteSource {
     val sourceType: SourceType
-    val capabilities: Set<SourceCapability>
+    val capabilities: Set<SourceCapability> get() = sourceType.profile.capabilities
     val sessionFlow: StateFlow<StoredSourceSession?>
     val syncStartProgress: SourceSyncProgress
     val name: String get() = RemoteSourceConnectionUiState(sourceType).displayName

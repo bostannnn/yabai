@@ -1,11 +1,12 @@
 package com.example.unifiedreader.feature.lists
 
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.buildKavitaSeriesContainer
 import com.example.unifiedreader.core.model.kavitaCatalogSeriesKey
 import com.example.unifiedreader.core.model.kavitaSeriesContainerId
 import com.example.unifiedreader.core.model.kavitaSeriesGroupKey
+import com.example.unifiedreader.core.model.profile
+import com.example.unifiedreader.SourceCapability
 
 private const val KavitaSeriesIdPrefix = "kavita:series:"
 
@@ -25,7 +26,7 @@ fun listItemsById(items: List<ReadableItem>, shelves: List<ServerShelf>): Map<St
         .toSet()
     if (seriesKeys.isEmpty()) return byId
     val membersByKey = items.asSequence()
-        .filter { item -> item.sourceType == SourceType.KAVITA }
+        .filter { item -> SourceCapability.SERVER_COLLECTIONS in item.sourceType.profile.capabilities }
         .mapNotNull { item -> (item.kavitaSeriesGroupKey() ?: item.kavitaCatalogSeriesKey())?.takeIf(seriesKeys::contains)?.let { key -> key to item } }
         .groupBy(keySelector = { (key, _) -> key }, valueTransform = { (_, item) -> item })
     return byId + membersByKey.mapNotNull { (key, members) ->

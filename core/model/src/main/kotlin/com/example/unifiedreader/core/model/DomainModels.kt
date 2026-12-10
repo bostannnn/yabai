@@ -145,15 +145,8 @@ fun ReadableItem.isKavitaSeriesContainer(): Boolean =
 fun ReadableItem.isStumpSeriesContainer(): Boolean =
     sourceType == SourceType.STUMP && id.startsWith("stump:series:")
 
-fun ReadableItem.supportsManualReadStatusAction(): Boolean = when (sourceType) {
-    SourceType.KAVITA -> !isKavitaSeriesContainer()
-    // Stump completion/unread mutations are still unreliable for direct user-triggered actions.
-    // Keep the workaround source-scoped so we can re-enable this once the Stump path matures.
-    SourceType.STUMP -> false
-    SourceType.GRIMMORY -> true
-    // Nothing to tell a server: the status only changes on this device.
-    SourceType.LOCAL -> true
-}
+fun ReadableItem.supportsManualReadStatusAction(): Boolean =
+    sourceType.profile.supportsManualReadStatus && !isKavitaSeriesContainer()
 
 fun ReadableItem.kavitaSeriesGroupKey(): String? {
     if (sourceType != SourceType.KAVITA || kind != ReadableItemKind.COMIC || isKavitaSeriesContainer()) {

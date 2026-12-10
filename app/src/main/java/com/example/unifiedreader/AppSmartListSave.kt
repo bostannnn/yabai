@@ -4,12 +4,12 @@ import androidx.compose.runtime.Composable
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ListRuleField
 import com.example.unifiedreader.core.model.ListRules
-import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.lists.NewListServer
 import com.example.unifiedreader.feature.lists.NewListDialog
 import com.example.unifiedreader.core.model.libraryPlaceTags
 import com.example.unifiedreader.core.model.libraryTimeTags
 import com.example.unifiedreader.core.model.toListRules
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.lists.SmartListFilter
 import com.example.unifiedreader.feature.lists.SmartListSpec
 import com.example.unifiedreader.feature.lists.UserListOrder
@@ -37,9 +37,9 @@ internal fun SaveFiltersAsListDialog(
     val spec = smartSpecFromFilters(filters, uiState)
     val shelfRules = spec.rules.forMagicShelf()
     val servers = listOfNotNull(
-        NewListServer(SourceType.GRIMMORY, MagicShelfLine).takeIf {
-            uiState.selectedSource == SourceType.GRIMMORY &&
-                listsViewModel.keepsRuledLists(SourceType.GRIMMORY) &&
+        NewListServer(uiState.selectedSource, MagicShelfLine).takeIf {
+            SourceCapability.SMART_SHELVES in uiState.selectedSource.profile.capabilities &&
+                listsViewModel.keepsRuledLists(uiState.selectedSource) &&
                 shelfRules.fitsMagicShelf
         },
     )

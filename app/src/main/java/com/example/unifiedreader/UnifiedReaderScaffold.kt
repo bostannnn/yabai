@@ -755,8 +755,7 @@ fun UnifiedReaderScaffold(
                     AddToListHost(
                         items = addToList,
                         libraryItems = uiState.items,
-                        grimmoryConnected = uiState.connection(SourceType.GRIMMORY).hasStoredSession,
-                        kavitaConnected = uiState.connection(SourceType.KAVITA).hasStoredSession,
+                        connectedSources = connectedListServers(uiState),
                         listsViewModel = listsViewModel,
                         onDismiss = { addToListItems = null },
                         onBack = if (addToListFromBookPage) {

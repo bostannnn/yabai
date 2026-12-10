@@ -11,14 +11,6 @@ class AppGrimmoryRemoteSource @Inject constructor(
 ) : TypedRemoteSource<GrimmoryCatalogSyncRequest, GrimmoryStoredSession>() {
     override val sourceType = SourceType.GRIMMORY
     override val sessionFlow = grimmoryCredentialStore.sessionFlow
-    override val capabilities = setOf(
-        SourceCapability.FAST_SYNC,
-        SourceCapability.SERVER_SHELVES,
-        SourceCapability.SMART_SHELVES,
-        SourceCapability.JOURNAL_SESSION_PUSH,
-        SourceCapability.BOOK_DESCRIPTIONS,
-        SourceCapability.PROGRESS_SYNC,
-    )
 
     override val libraryRefreshAction = ServerConnectionAction.FastSync
 

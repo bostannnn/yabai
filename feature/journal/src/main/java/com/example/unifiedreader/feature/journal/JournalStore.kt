@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.journal.journalMediaType
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -287,12 +288,7 @@ private fun buildJournalReadingSession(
     )
 }
 
-private fun SourceType.localJournalWriteSyncState(): SyncState = when (this) {
-    SourceType.KAVITA,
-    SourceType.GRIMMORY -> SyncState.DIRTY
-    SourceType.STUMP,
-    SourceType.LOCAL -> SyncState.CLEAN
-}
+private fun SourceType.localJournalWriteSyncState(): SyncState = profile.localJournalWriteSyncState
 
 internal fun buildJournalEvent(
     input: JournalProgressInput,

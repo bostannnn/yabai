@@ -37,7 +37,7 @@ internal fun AppUiState.withActiveRouteSnapshot(
     } else {
         snapshot.selectedSource.takeIf { source -> source in sourceOrder }
             ?: sourceOrder.firstOrNull()
-            ?: SourceType.KAVITA
+            ?: SourceType.entries.first()
     }
     val selectedKavitaSeriesKey = retainedSeriesKey(
         seriesKey = snapshot.selectedKavitaSeriesKey,

@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.settings
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.settings.direction.ReadingDirectionLibraryUiState
 import com.example.unifiedreader.feature.settings.mode.ReaderModeLibraryUiState
 import com.example.unifiedreader.ui.components.AppStatusTone
@@ -36,26 +37,11 @@ data class RemoteSourceConnectionUiState(
             (password.isNotBlank() || hasStoredSession)
 }
 
-private fun SourceType.defaultServerName(): String = when (this) {
-    SourceType.KAVITA -> "Kavita"
-    SourceType.STUMP -> "Stump"
-    SourceType.GRIMMORY -> "Grimmory"
-    SourceType.LOCAL -> ""
-}
+private fun SourceType.defaultServerName(): String = profile.displayName.takeUnless { this == SourceType.LOCAL }.orEmpty()
 
-private fun SourceType.defaultServerUrl(): String = when (this) {
-    SourceType.KAVITA -> DefaultKavitaServerUrl
-    SourceType.STUMP -> DefaultStumpServerUrl
-    SourceType.GRIMMORY -> DefaultGrimmoryServerUrl
-    SourceType.LOCAL -> ""
-}
+private fun SourceType.defaultServerUrl(): String = profile.defaultServerUrl
 
-private fun SourceType.defaultBackupServerUrl(): String = when (this) {
-    SourceType.KAVITA -> DefaultKavitaBackupServerUrl
-    SourceType.STUMP -> DefaultStumpBackupServerUrl
-    SourceType.GRIMMORY -> DefaultGrimmoryBackupServerUrl
-    SourceType.LOCAL -> ""
-}
+private fun SourceType.defaultBackupServerUrl(): String = profile.defaultBackupServerUrl
 
 /** Everything a source page can do, bundled so the app wires one object per source. */
 data class RemoteSourceSettingsActions(

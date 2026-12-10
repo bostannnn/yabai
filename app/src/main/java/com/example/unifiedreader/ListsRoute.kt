@@ -40,6 +40,8 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.isKavitaSeriesContainer
+import com.example.unifiedreader.core.model.SourceListKind
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.LibraryBrowseTopBarSearchField
 import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
 import com.example.unifiedreader.feature.lists.ListCover
@@ -222,7 +224,10 @@ internal fun ListsRoute(
             modifier = modifier,
             shelfNames = remember(storedShelves, connected) {
                 storedShelves.orEmpty()
-                    .filter { shelf -> shelf.sourceType == SourceType.GRIMMORY && shelf.kind == UserListKind.ServerShelf && shelf.sourceType in connected }
+                    .filter { shelf ->
+                        SourceCapability.SERVER_SHELVES in shelf.sourceType.profile.capabilities &&
+                            shelf.kind == UserListKind.ServerShelf && shelf.sourceType in connected
+                    }
                     .map { shelf -> shelf.remote.name }
             },
             tagKindOf = tagKindOf,
@@ -530,15 +535,27 @@ internal fun openBookFromList(
 
 /** The servers whose lists show: Kavita's reading lists and Grimmory's shelves, while each is connected. */
 internal fun connectedListServers(uiState: AppUiState): Set<SourceType> = buildSet {
-    if (uiState.connection(SourceType.KAVITA).hasStoredSession) add(SourceType.KAVITA)
-    if (uiState.connection(SourceType.GRIMMORY).hasStoredSession) add(SourceType.GRIMMORY)
+    // Declaration order preserves today's Kavita, Grimmory order among list-capable servers.
+    SourceType.entries.forEach { source ->
+        val capabilities = source.profile.capabilities
+        if ((SourceCapability.READING_LISTS in capabilities || SourceCapability.SERVER_SHELVES in capabilities) &&
+            uiState.connection(source).hasStoredSession
+        ) {
+            add(source)
+        }
+    }
 }
 
 /** Where New list can keep a list besides this device: a Kavita reading list, a Grimmory shelf. */
-internal fun newListServers(sources: Set<SourceType>): List<NewListServer> = buildList {
-    if (SourceType.KAVITA in sources) add(NewListServer.readingList(SourceType.KAVITA))
-    if (SourceType.GRIMMORY in sources) add(NewListServer.shelf(SourceType.GRIMMORY))
-}
+internal fun newListServers(sources: Set<SourceType>): List<NewListServer> =
+    // Preserve today's Kavita, Grimmory order regardless of the input set's order.
+    SourceType.entries.filter { source -> source in sources }.mapNotNull { source ->
+        when (source.profile.newListKind) {
+            SourceListKind.ReadingList -> NewListServer.readingList(source)
+            SourceListKind.Shelf -> NewListServer.shelf(source)
+            null -> null
+        }
+    }
 
 /** New: a menu of what to make, each saying what it is. */
 @Composable
@@ -790,7 +807,10 @@ private fun androidx.compose.foundation.layout.RowScope.ListsSelectionBar(
 
 /** Where else a smart list can be kept: Grimmory, as a magic shelf, while it is connected. */
 internal fun magicShelfServers(connected: Set<SourceType>, listsViewModel: AppListsViewModel): List<SourceType> =
-    listOf(SourceType.GRIMMORY).filter { source -> source in connected && listsViewModel.keepsRuledLists(source) }
+    SourceType.entries.filter { source ->
+        SourceCapability.SMART_SHELVES in source.profile.capabilities &&
+            source in connected && listsViewModel.keepsRuledLists(source)
+    }
 
 /**
  * Where you sorted [tag]: the first source that puts it under Set in or When, else About (a tag

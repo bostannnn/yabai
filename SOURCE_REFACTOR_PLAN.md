@@ -107,7 +107,19 @@ diff, runs Gradle (Codex's sandbox cannot) and commits. No Claude subagents. Bui
 
 ## Status
 
-**2026-12-10, step 4: started** on `claude/source-refactor-step4` from `739ff39d`. Decisions above. Next: 4a.
+**2026-12-10, 4a implementation complete, validation pending.** Resumed the uncommitted partial tree and
+finished the profile-backed capability default, list destinations and callers. `SourceProfilesTest` pins every
+fact for all four sources; additional assertions cover cross-source filter order, Kavita series-container manual
+status, and new-list order/wording. Source review and `git diff --check` pass. Gradle, tests, detekt and lint were
+not run (the reviewing agent owns those checks). No dependency or baseline changes, no git writes, no `ios/`
+changes. Next: review/build/test 4a before proceeding to 4b; 4b–4e are not implemented here.
+
+**2026-12-10, 4a (server facts in `SourceProfile`): done.** Codex stopped once at its usage limit; the user chose
+to wait, and it finished the rest after the reset. 1,984 tests (7 new), 0 failures; `detekt lintDebug` pass.
+Next: 4b (series grouping).
+
+**2026-12-10, step 4: started** on `claude/source-refactor-step4` from `739ff39d`. Decisions above.
+
 
 **2026-12-09, guard: done. Steps 1-3 and the guard are complete; stopped for the user's review before steps 4
 and 5.** Unknown catalog source strings now map to nothing instead of Kavita (all six mappers); plain lists drop
@@ -148,6 +160,30 @@ KSP "Error while resolving FirRegularClassImpl" caused by `FileNotFoundException
 It is a stale incremental cache, not a code error: delete `app/build/kspCaches` and `app/build/generated/ksp`.
 
 ## For the iOS port: files moved or renamed, signatures changed
+
+### Step 4a (server facts)
+
+- Added `core/model/.../core/model/SourceProfiles.kt`: `data class SourceProfile` (19 required properties:
+  `displayName`, `startChoiceLine`, `defaultServerUrl`, `defaultBackupServerUrl`, `capabilities`,
+  `remoteStreamFormats`, `downloadFormats`, `supportsManualReadStatus`, `epubHasPrintedPageCount`, `filterPanels`,
+  `localJournalWriteSyncState`, `remoteReadingSessionSyncState`, `libraryGridPagesFromDatabase`,
+  `libraryRecomputeOffMain`, `libraryShelvesFromDatabase`, `newListKind`, `sharedListsTitle`,
+  `sharedListsUsePromotedCount`, `emptyListsTitle`), `enum class SourceListKind { ReadingList, Shelf }`, and
+  `val SourceType.profile`. The one `when` over servers for these facts is there; `SourceProfilesTest` pins every value.
+- Two journal facts stay separate because they differ today: a journal write on Kavita starts DIRTY, a recorded
+  Kavita reading session starts CLEAN (Grimmory: DIRTY both; Stump and Local: CLEAN both).
+- `SourceCapability` moved from `source:core` to `core:model`, package `com.example.unifiedreader` unchanged.
+  `RemoteSource.capabilities` now defaults to `sourceType.profile.capabilities`; the three servers' overrides are gone.
+- The six `Default{Kavita,Stump,Grimmory}{,Backup}ServerUrl` constants moved from `feature:settings`
+  `SettingsScreen.kt` to `SourceProfiles.kt` (same names, values, visibility).
+- `LibraryFilterPanels.kt`: panel lists became `AllLibraryFilterPanels` (public; Grimmory's, and the order lists
+  spanning sources use), `ComicLibraryFilterPanels`, `LocalLibraryFilterPanels` (internal);
+  `availableLibraryFilterPanels(source)` reads the profile.
+- `AddToListHost(grimmoryConnected: Boolean, kavitaConnected: Boolean, …)` → `AddToListHost(connectedSources:
+  Set<SourceType>, …)`. The Lists helpers (`connectedListServers`, `newListServers`, `magicShelfServers`, shelf
+  names), auto refresh, smart-list save, the Kavita-only DB paging and off-main recompute, reader and download
+  formats, manual read status and printed page counts read the profile or a capability. The default selected
+  source is `SourceType.entries.first()` instead of a literal `KAVITA` (same value).
 
 ### Guard
 

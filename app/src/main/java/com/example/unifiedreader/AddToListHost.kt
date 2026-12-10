@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.isKavitaSeriesContainer
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.feature.lists.AddToListSheet
 import com.example.unifiedreader.feature.lists.NewListDialog
@@ -31,8 +32,7 @@ import com.example.unifiedreader.ui.components.LocalAppToastState
 internal fun AddToListHost(
     items: List<ReadableItem>,
     libraryItems: List<ReadableItem>,
-    grimmoryConnected: Boolean,
-    kavitaConnected: Boolean,
+    connectedSources: Set<SourceType>,
     listsViewModel: AppListsViewModel,
     onDismiss: () -> Unit,
     onBack: (() -> Unit)?,
@@ -40,11 +40,9 @@ internal fun AddToListHost(
     val lists by listsViewModel.lists.collectAsStateWithLifecycle()
     val storedShelves by listsViewModel.shelves.collectAsStateWithLifecycle()
     // A server's lists show when every book going in is that server's (Kavita's: issues, not whole series).
-    val server = when {
-        items.isEmpty() -> null
-        grimmoryConnected && items.all { item -> item.sourceType == SourceType.GRIMMORY } -> SourceType.GRIMMORY
-        kavitaConnected && items.all { item -> item.sourceType == SourceType.KAVITA && !item.isKavitaSeriesContainer() } -> SourceType.KAVITA
-        else -> null
+    val server = items.firstOrNull()?.sourceType?.takeIf { source ->
+        source in connectedSources && source.profile.newListKind != null &&
+            items.all { item -> item.sourceType == source && !item.isKavitaSeriesContainer() }
     }
     LaunchedEffect(server) { if (server != null) listsViewModel.refreshShelves() }
     val itemsById = remember(libraryItems) { libraryItems.associateBy(ReadableItem::id) }
@@ -62,7 +60,9 @@ internal fun AddToListHost(
         lists = lists,
         serverLists = shelves,
         wantToReadNote = "Also on Kavita's Want to read".takeIf {
-            kavitaConnected && items.any { item -> item.sourceType == SourceType.KAVITA }
+            items.any { item ->
+                item.sourceType in connectedSources && SourceCapability.WANT_TO_READ in item.sourceType.profile.capabilities
+            }
         },
         onSetInList = { list, inList -> listsViewModel.setInList(list, items, inList, onFailure = onShelfFailure) },
         onNewList = { isNewListOpen = true },

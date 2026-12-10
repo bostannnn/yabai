@@ -5,6 +5,7 @@ import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
+import com.example.unifiedreader.feature.lists.NewListServer
 
 class AppConnectionStateTest {
     @Test
@@ -72,5 +73,21 @@ class AppConnectionStateTest {
             state.orderedRemoteConnections(),
         )
         assertEquals(listOf(SourceType.LOCAL), smartListSources(state))
+    }
+
+    @Test
+    fun `new list destinations retain order and wording regardless of input order`() {
+        assertEquals(
+            listOf(
+                NewListServer(SourceType.KAVITA, "A reading list, also in Kavita's web reader. Kavita issues only."),
+                NewListServer(SourceType.GRIMMORY, "A shelf, also in Grimmory's web app. Grimmory books only."),
+            ),
+            newListServers(linkedSetOf(SourceType.LOCAL, SourceType.GRIMMORY, SourceType.STUMP, SourceType.KAVITA)),
+        )
+        assertEquals(emptyList<NewListServer>(), newListServers(setOf(SourceType.LOCAL, SourceType.STUMP)))
+        assertEquals(
+            listOf(NewListServer(SourceType.GRIMMORY, "A shelf, also in Grimmory's web app. Grimmory books only.")),
+            newListServers(setOf(SourceType.GRIMMORY)),
+        )
     }
 }

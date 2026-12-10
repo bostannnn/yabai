@@ -1,9 +1,9 @@
 package com.example.unifiedreader
 
-import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesInput
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import javax.inject.Inject
+import com.example.unifiedreader.core.model.profile
 
 /**
  * Supplies the library shelves computer's input from the database instead of the fully-hydrated
@@ -26,10 +26,10 @@ class AppLibraryShelvesInputResolver @Inject constructor(
     private val readerSessionStore: ReaderSessionStore,
 ) : LibraryShelvesInputResolver {
     override suspend fun resolve(state: AppUiState): LibraryShelvesInput? {
-        if (state.selectedSource != SourceType.KAVITA) return null
-        val items = shelvesInputSource.shelvesInputItems(SourceType.KAVITA)
+        if (!state.selectedSource.profile.libraryShelvesFromDatabase) return null
+        val items = shelvesInputSource.shelvesInputItems(state.selectedSource)
         return LibraryShelvesInput(
-            selectedSource = SourceType.KAVITA,
+            selectedSource = state.selectedSource,
             items = items,
             progressByItemId = libraryStateAssembler.buildProgressSummaries(
                 items = items,
