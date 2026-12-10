@@ -14,8 +14,7 @@ import com.example.unifiedreader.core.model.matches
 import com.example.unifiedreader.core.model.toListRules
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -77,7 +76,7 @@ fun listRuleContext(
 
 /** The books and issues rules can pick from (not whole series), from [sourceType] alone when given (a magic shelf's). */
 fun smartListPool(items: Collection<ReadableItem>, sourceType: SourceType? = null): List<ReadableItem> = items.filter { item ->
-    !item.isKavitaSeriesContainer() && !item.isStumpSeriesContainer() && (sourceType == null || item.sourceType == sourceType)
+    !item.isSeriesContainer() && (sourceType == null || item.sourceType == sourceType)
 }
 
 /** The books [rules] pick out of [pool] now, in [order], at most [limit]: a smart list's entries. */

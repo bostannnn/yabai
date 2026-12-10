@@ -11,5 +11,12 @@
     <ID>ReturnCount:StumpProgressSyncService.kt$StumpProgressSyncService$override suspend fun pushPendingProgress( items: List&lt;ReadableItem&gt;, ): List&lt;SourceProgressSyncFailure&gt;</ID>
     <ID>ReturnCount:StumpProgressSyncService.kt$StumpProgressSyncService$override suspend fun syncItem( item: ReadableItem, )</ID>
     <ID>ReturnCount:StumpProgressSyncSupportTest.kt$TestStumpReaderSessionStore$override suspend fun replaceProgressIfCurrent( expected: ReaderProgressSnapshot, replacement: ReaderProgressSnapshot?, ): Boolean</ID>
+    <ID>LongMethod:StumpPartialCatalogFetchSupportTest.kt$StumpPartialCatalogFetchSupportTest$@Test fun `partial series detail failures preserve cached entries for affected stump series`()</ID>
+    <ID>LongParameterList:StumpPartialCatalogFetchSupport.kt$( api: StumpApi, accessToken: String, series: List&lt;StumpSeriesEntry&gt;, onProgress: (message: String, fraction: Float) -&gt; Unit, detailRequestConcurrency: Int = DEFAULT_STUMP_SERIES_DETAIL_REQUEST_CONCURRENCY, progressSteps: Int = DEFAULT_STUMP_PROGRESS_REPORT_STEPS, )</ID>
+    <ID>MagicNumber:StumpPartialCatalogFetchSupport.kt$0.15f</ID>
+    <ID>MagicNumber:StumpPartialCatalogFetchSupport.kt$0.2f</ID>
+    <ID>MagicNumber:StumpPartialCatalogFetchSupport.kt$0.65f</ID>
+    <ID>MagicNumber:StumpPartialCatalogFetchSupport.kt$0.85f</ID>
+    <ID>TooGenericExceptionCaught:StumpPartialCatalogFetchSupport.kt$throwable: Throwable</ID>
   </CurrentIssues>
 </SmellBaseline>

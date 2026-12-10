@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.common.ApplicationScope
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.stump.KtorStumpApi
+import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.library.covers.RemoteCoverCacheResolver
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
@@ -28,7 +29,47 @@ abstract class StumpSourceModule {
     @RemoteSourceKey(SourceType.STUMP)
     abstract fun stump(source: AppStumpRemoteSource): RemoteSource
 
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.STUMP)
+    abstract fun coverDataSource(source: StumpCoverDataSource): RemoteCoverDataSource
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.STUMP)
+    abstract fun coverAccess(source: StumpCoverAccess): SourceCoverAccess
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.STUMP)
+    abstract fun healthCheck(source: StumpRemoteSourceHealthCheck): RemoteSourceHealthCheck
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.STUMP)
+    abstract fun downloadDataSource(source: StumpContentRepository): RemoteItemDownloadDataSource
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.STUMP)
+    abstract fun progressSync(source: StumpProgressSyncService): SourceProgressSync
+
+    @Module
+    @InstallIn(SingletonComponent::class)
+    object Pages {
+        @Provides
+        @IntoMap
+        @RemoteSourceKey(SourceType.STUMP)
+        fun comicPages(source: StumpPageSource): SourceComicPages = SourceComicPages(source)
+    }
+
     companion object {
+        @Provides
+        @IntoMap
+        @RemoteSourceKey(SourceType.STUMP)
+        fun provideAddressPreference(store: StumpCredentialStore): RemoteServerAddressPreference =
+            SourceSessionServerAddressPreference(store) { it.copy(activeBaseUrl = null) }
+
         @Provides
         @Singleton
         fun provideStumpCredentialStore(

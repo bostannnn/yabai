@@ -10,26 +10,29 @@ import com.example.unifiedreader.journal.JournalReadingEvent
 import com.example.unifiedreader.journal.JournalReadingEventType
 import com.example.unifiedreader.journal.JournalReadingSession
 
-fun JournalReadingEventEntity.toDomain(): JournalReadingEvent = JournalReadingEvent(
-    id = id,
-    itemId = itemId,
-    sourceType = sourceType.toSourceTypeOrDefault(),
-    libraryId = libraryId,
-    itemTitle = itemTitle,
-    coverUrl = coverUrl,
-    itemKind = itemKind.toReadableItemKindOrDefault(),
-    format = format.toFormatTypeOrDefault(),
-    eventType = eventType.toJournalReadingEventTypeOrDefault(),
-    fromPercent = fromPercent,
-    toPercent = toPercent,
-    fromPage = fromPage,
-    toPage = toPage,
-    pageCount = pageCount,
-    occurredAtEpochMillis = occurredAtEpochMillis,
-    remoteEventId = remoteEventId,
-    remoteUpdatedAtEpochMillis = remoteUpdatedAtEpochMillis,
-    syncState = syncState.toSyncStateOrDefault(),
-)
+fun JournalReadingEventEntity.toDomainOrNull(): JournalReadingEvent? {
+    val source = sourceType.toSourceTypeOrNull() ?: return null
+    return JournalReadingEvent(
+        id = id,
+        itemId = itemId,
+        sourceType = source,
+        libraryId = libraryId,
+        itemTitle = itemTitle,
+        coverUrl = coverUrl,
+        itemKind = itemKind.toReadableItemKindOrDefault(),
+        format = format.toFormatTypeOrDefault(),
+        eventType = eventType.toJournalReadingEventTypeOrDefault(),
+        fromPercent = fromPercent,
+        toPercent = toPercent,
+        fromPage = fromPage,
+        toPage = toPage,
+        pageCount = pageCount,
+        occurredAtEpochMillis = occurredAtEpochMillis,
+        remoteEventId = remoteEventId,
+        remoteUpdatedAtEpochMillis = remoteUpdatedAtEpochMillis,
+        syncState = syncState.toSyncStateOrDefault(),
+    )
+}
 
 fun JournalReadingEvent.toEntity(): JournalReadingEventEntity = JournalReadingEventEntity(
     id = id,
@@ -52,28 +55,31 @@ fun JournalReadingEvent.toEntity(): JournalReadingEventEntity = JournalReadingEv
     syncState = syncState.name,
 )
 
-fun JournalReadingSessionEntity.toDomain(): JournalReadingSession = JournalReadingSession(
-    id = id,
-    itemId = itemId,
-    sourceType = sourceType.toSourceTypeOrDefault(),
-    libraryId = libraryId,
-    itemTitle = itemTitle,
-    coverUrl = coverUrl,
-    itemKind = itemKind.toReadableItemKindOrDefault(),
-    format = format.toFormatTypeOrDefault(),
-    mediaType = mediaType.toJournalMediaTypeOrDefault(),
-    startedAtEpochMillis = startedAtEpochMillis,
-    endedAtEpochMillis = endedAtEpochMillis,
-    durationMillis = durationMillis,
-    fromPercent = fromPercent,
-    toPercent = toPercent,
-    fromPage = fromPage,
-    toPage = toPage,
-    pageCount = pageCount,
-    remoteSessionId = remoteSessionId,
-    remoteUpdatedAtEpochMillis = remoteUpdatedAtEpochMillis,
-    syncState = syncState.toSyncStateOrDefault(),
-)
+fun JournalReadingSessionEntity.toDomainOrNull(): JournalReadingSession? {
+    val source = sourceType.toSourceTypeOrNull() ?: return null
+    return JournalReadingSession(
+        id = id,
+        itemId = itemId,
+        sourceType = source,
+        libraryId = libraryId,
+        itemTitle = itemTitle,
+        coverUrl = coverUrl,
+        itemKind = itemKind.toReadableItemKindOrDefault(),
+        format = format.toFormatTypeOrDefault(),
+        mediaType = mediaType.toJournalMediaTypeOrDefault(),
+        startedAtEpochMillis = startedAtEpochMillis,
+        endedAtEpochMillis = endedAtEpochMillis,
+        durationMillis = durationMillis,
+        fromPercent = fromPercent,
+        toPercent = toPercent,
+        fromPage = fromPage,
+        toPage = toPage,
+        pageCount = pageCount,
+        remoteSessionId = remoteSessionId,
+        remoteUpdatedAtEpochMillis = remoteUpdatedAtEpochMillis,
+        syncState = syncState.toSyncStateOrDefault(),
+    )
+}
 
 fun JournalReadingSession.toEntity(): JournalReadingSessionEntity = JournalReadingSessionEntity(
     id = id,
@@ -98,23 +104,26 @@ fun JournalReadingSession.toEntity(): JournalReadingSessionEntity = JournalReadi
     syncState = syncState.name,
 )
 
-fun ItemJournalEntryEntity.toDomain(): ItemJournalEntry = ItemJournalEntry(
-    itemId = itemId,
-    sourceType = sourceType.toSourceTypeOrDefault(),
-    libraryId = libraryId,
-    itemTitle = itemTitle,
-    coverUrl = coverUrl,
-    itemKind = itemKind.toReadableItemKindOrDefault(),
-    format = format.toFormatTypeOrDefault(),
-    rating = rating,
-    reviewText = reviewText,
-    reviewedAtEpochMillis = reviewedAtEpochMillis,
-    updatedAtEpochMillis = updatedAtEpochMillis,
-    remoteEntryId = remoteEntryId,
-    remoteReviewNoteId = remoteReviewNoteId,
-    remoteUpdatedAtEpochMillis = remoteUpdatedAtEpochMillis,
-    syncState = syncState.toSyncStateOrDefault(),
-)
+fun ItemJournalEntryEntity.toDomainOrNull(): ItemJournalEntry? {
+    val source = sourceType.toSourceTypeOrNull() ?: return null
+    return ItemJournalEntry(
+        itemId = itemId,
+        sourceType = source,
+        libraryId = libraryId,
+        itemTitle = itemTitle,
+        coverUrl = coverUrl,
+        itemKind = itemKind.toReadableItemKindOrDefault(),
+        format = format.toFormatTypeOrDefault(),
+        rating = rating,
+        reviewText = reviewText,
+        reviewedAtEpochMillis = reviewedAtEpochMillis,
+        updatedAtEpochMillis = updatedAtEpochMillis,
+        remoteEntryId = remoteEntryId,
+        remoteReviewNoteId = remoteReviewNoteId,
+        remoteUpdatedAtEpochMillis = remoteUpdatedAtEpochMillis,
+        syncState = syncState.toSyncStateOrDefault(),
+    )
+}
 
 fun ItemJournalEntry.toEntity(): ItemJournalEntryEntity = ItemJournalEntryEntity(
     itemId = itemId,
@@ -134,8 +143,8 @@ fun ItemJournalEntry.toEntity(): ItemJournalEntryEntity = ItemJournalEntryEntity
     syncState = syncState.name,
 )
 
-private fun String.toSourceTypeOrDefault(): SourceType =
-    SourceType.entries.firstOrNull { it.name == this } ?: SourceType.LOCAL
+private fun String.toSourceTypeOrNull(): SourceType? =
+    SourceType.entries.firstOrNull { it.name == this }
 
 private fun String.toFormatTypeOrDefault(): FormatType =
     FormatType.entries.firstOrNull { it.name == this } ?: FormatType.EPUB

@@ -169,7 +169,7 @@ class RoomServerShelfStore(
             val itemsByList = items.groupBy(ServerListItemEntity::listId)
             lists
                 .filter { it.sourceType == sourceType.name && it.kind == kind.name }
-                .map { list -> list.toModel(itemsByList[list.id].orEmpty()) }
+                .mapNotNull { list -> list.toModelOrNull(itemsByList[list.id].orEmpty()) }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.remote.name })
         }.flowOn(ioDispatcher)
 
@@ -387,12 +387,12 @@ private fun ServerListEntity.toRemote(): RemoteShelf = RemoteShelf(
     endYear = endYear,
 )
 
-private fun ServerListEntity.toModel(items: List<ServerListItemEntity>): ServerShelf {
+internal fun ServerListEntity.toModelOrNull(items: List<ServerListItemEntity>): ServerShelf? {
     val listKind = UserListKind.entries.firstOrNull { it.name == kind } ?: UserListKind.ServerShelf
     val ordered = listKind == UserListKind.ServerReadingList
     return ServerShelf(
         id = id,
-        sourceType = SourceType.entries.firstOrNull { it.name == sourceType } ?: SourceType.GRIMMORY,
+        sourceType = SourceType.entries.firstOrNull { it.name == sourceType } ?: return null,
         remote = toRemote(),
         order = if (ordered) {
             UserListOrder.Custom

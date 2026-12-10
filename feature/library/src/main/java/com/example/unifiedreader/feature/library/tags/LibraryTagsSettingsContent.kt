@@ -29,6 +29,7 @@ import com.example.unifiedreader.core.model.LibraryTagEntry
 import com.example.unifiedreader.core.model.LibraryTagField
 import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppChip
@@ -57,6 +58,7 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun LibraryTagsSettingsContent(
+    sourceOrder: List<SourceType>,
     source: SourceType,
     onSourceChanged: (SourceType) -> Unit,
 ) {
@@ -65,7 +67,7 @@ fun LibraryTagsSettingsContent(
     var target by remember { mutableStateOf<LibraryTagSortTarget?>(null) }
     val open = { entry: LibraryTagEntry -> target = LibraryTagSortTarget(source, entry.field, entry.name) }
     AppSegmentedRow(modifier = Modifier.fillMaxWidth()) {
-        SourceType.entries.forEach { sourceType ->
+        SourceType.entries.inRailOrder(sourceOrder).forEach { sourceType ->
             AppSegment(
                 selected = sourceType == source,
                 onClick = { onSourceChanged(sourceType) },

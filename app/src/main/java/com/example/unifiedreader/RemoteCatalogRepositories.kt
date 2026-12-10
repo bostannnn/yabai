@@ -19,13 +19,10 @@ import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.assembleLibraryAlphabetSections
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
-import com.example.unifiedreader.core.model.kavitaSeriesContainerId
-import com.example.unifiedreader.core.model.kavitaSeriesGroupKey
+import com.example.unifiedreader.core.model.isSeriesContainer
+import com.example.unifiedreader.core.model.seriesContainerId
+import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.core.model.runSuspendCatching
-import com.example.unifiedreader.core.model.stumpSeriesContainerId
-import com.example.unifiedreader.core.model.stumpSeriesGroupKey
 import com.example.unifiedreader.data.repository.LibraryRepository
 import com.example.unifiedreader.data.repository.ReadableItemRepository
 import com.example.unifiedreader.data.repository.SampleCatalogRepository
@@ -422,7 +419,7 @@ class RoomRemoteCatalogRepository(
     ): List<ReadableItem> {
         // A series container is itself the member-map root; an issue resolves to its container.
         val seriesContainerId = when {
-            item.isKavitaSeriesContainer() || item.isStumpSeriesContainer() -> item.id
+            item.isSeriesContainer() -> item.id
             else -> item.seriesContainerIdOrNull()
         } ?: return emptyList()
         return withContext(ioDispatcher) {
@@ -554,12 +551,7 @@ private fun logSeedFailure(
     }
 }
 
-private fun ReadableItem.seriesContainerIdOrNull(): String? = when (sourceType) {
-    SourceType.KAVITA -> kavitaSeriesGroupKey()?.let(::kavitaSeriesContainerId)
-    SourceType.STUMP -> stumpSeriesGroupKey()?.let(::stumpSeriesContainerId)
-    SourceType.GRIMMORY,
-    SourceType.LOCAL -> null
-}
+private fun ReadableItem.seriesContainerIdOrNull(): String? = seriesGroupKey()?.let { key -> seriesContainerId(sourceType, key) }
 
 private fun <T> List<T>.replaceSource(
     sourceType: SourceType,

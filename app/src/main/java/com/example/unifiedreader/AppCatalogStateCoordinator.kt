@@ -4,8 +4,6 @@ import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.belongsToKavitaSeries
-import com.example.unifiedreader.core.model.belongsToStumpSeries
 import com.example.unifiedreader.data.repository.LibraryRepository
 import com.example.unifiedreader.data.repository.ReadableItemRepository
 import javax.inject.Inject
@@ -35,41 +33,27 @@ class AppCatalogStateCoordinator @Inject constructor(
     fun updateLibraryState(
         currentState: AppUiState,
         updateState: AppUiStateUpdater,
-        topLevel: TopLevelDestination = currentState.topLevel,
         selectedSource: SourceType = currentState.selectedSource,
         selectedItemId: String? = currentState.selectedItemId,
         activeReader: FormatType? = currentState.activeReader,
-        themeMode: com.example.unifiedreader.feature.settings.ThemeMode = currentState.themeMode,
-        selectedKavitaSeriesKey: String? = currentState.selectedKavitaSeriesKey,
-        selectedStumpSeriesKey: String? = currentState.selectedStumpSeriesKey,
     ) {
         val items = catalogItems + localDocumentRepository.getImportedItems()
         updateState { state ->
             state.copy(
-                topLevel = topLevel,
+                topLevel = currentState.topLevel,
                 selectedSource = selectedSource,
                 libraries = catalogLibraries,
                 items = items,
                 selectedItemId = selectedItemId,
                 activeReader = activeReader,
-                selectedKavitaSeriesKey = retainedSeriesKey(
-                    seriesKey = selectedKavitaSeriesKey,
-                    seriesSource = SourceType.KAVITA,
+                selectedSeriesKeys = retainedSeriesKeys(
+                    seriesKeys = currentState.selectedSeriesKeys,
                     selectedSource = selectedSource,
                     items = items,
                     hydratedSources = state.hydratedSources,
-                    belongsToSeries = ReadableItem::belongsToKavitaSeries,
-                ),
-                selectedStumpSeriesKey = retainedSeriesKey(
-                    seriesKey = selectedStumpSeriesKey,
-                    seriesSource = SourceType.STUMP,
-                    selectedSource = selectedSource,
-                    items = items,
-                    hydratedSources = state.hydratedSources,
-                    belongsToSeries = ReadableItem::belongsToStumpSeries,
                 ),
                 progressByItemId = buildProgressSummaries(items),
-                themeMode = themeMode,
+                themeMode = currentState.themeMode,
             )
         }
     }
@@ -159,21 +143,11 @@ class AppCatalogStateCoordinator @Inject constructor(
                         isRemoteItemLocalStateRefreshing = isRemoteItemLocalStateRefreshing,
                         hydratedSources = snapshot.hydratedSources,
                         themeMode = snapshot.themeMode,
-                        selectedKavitaSeriesKey = retainedSeriesKey(
-                            seriesKey = state.selectedKavitaSeriesKey,
-                            seriesSource = SourceType.KAVITA,
+                        selectedSeriesKeys = retainedSeriesKeys(
+                            seriesKeys = state.selectedSeriesKeys,
                             selectedSource = state.selectedSource,
                             items = snapshot.items,
                             hydratedSources = snapshot.hydratedSources,
-                            belongsToSeries = ReadableItem::belongsToKavitaSeries,
-                        ),
-                        selectedStumpSeriesKey = retainedSeriesKey(
-                            seriesKey = state.selectedStumpSeriesKey,
-                            seriesSource = SourceType.STUMP,
-                            selectedSource = state.selectedSource,
-                            items = snapshot.items,
-                            hydratedSources = snapshot.hydratedSources,
-                            belongsToSeries = ReadableItem::belongsToStumpSeries,
                         ),
                     )
                 }

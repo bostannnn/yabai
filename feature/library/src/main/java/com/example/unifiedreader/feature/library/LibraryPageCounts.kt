@@ -2,9 +2,7 @@ package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.libraryPageCount
 
 /**
@@ -34,8 +32,7 @@ internal fun buildPageCountByItemId(
             null
         } else {
             when {
-                item.isKavitaSeriesContainer() -> item.remoteId?.let(sourceIndex.issueGroupsFor(SourceType.KAVITA)::get)
-                item.isStumpSeriesContainer() -> item.remoteId?.let(sourceIndex.issueGroupsFor(SourceType.STUMP)::get)
+                item.isSeriesContainer() -> item.remoteId?.let(sourceIndex.issueGroupsFor(item.sourceType)::get)
                 else -> null
             }
         }

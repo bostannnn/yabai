@@ -24,9 +24,11 @@ class RemoteCoverPreloaderTest {
             cachedVariants = setOf(LibraryCoverImageVariant.Grid),
         )
         val preloader = RemoteCoverPreloader(
-            kavitaCoverRepository = kavitaDataSource,
-            stumpCoverRepository = EmptyPreloadStumpCoverDataSource(),
-            grimmoryCoverRepository = EmptyPreloadGrimmoryCoverDataSource(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to kavitaDataSource,
+                SourceType.STUMP to EmptyPreloadStumpCoverDataSource(),
+                SourceType.GRIMMORY to EmptyPreloadGrimmoryCoverDataSource(),
+            ),
             remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy().apply {
                 markReachable(SourceType.KAVITA)
             },
@@ -57,9 +59,11 @@ class RemoteCoverPreloaderTest {
     fun `preload does not fetch when source is offline`() = runTest {
         val kavitaDataSource = RecordingKavitaCoverDataSource()
         val preloader = RemoteCoverPreloader(
-            kavitaCoverRepository = kavitaDataSource,
-            stumpCoverRepository = EmptyPreloadStumpCoverDataSource(),
-            grimmoryCoverRepository = EmptyPreloadGrimmoryCoverDataSource(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to kavitaDataSource,
+                SourceType.STUMP to EmptyPreloadStumpCoverDataSource(),
+                SourceType.GRIMMORY to EmptyPreloadGrimmoryCoverDataSource(),
+            ),
             remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
             appDispatchers = AppDispatchers(
                 io = Dispatchers.Unconfined,
@@ -85,9 +89,11 @@ class RemoteCoverPreloaderTest {
             failingVariants = setOf(LibraryCoverImageVariant.Grid),
         )
         val preloader = RemoteCoverPreloader(
-            kavitaCoverRepository = kavitaDataSource,
-            stumpCoverRepository = EmptyPreloadStumpCoverDataSource(),
-            grimmoryCoverRepository = EmptyPreloadGrimmoryCoverDataSource(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to kavitaDataSource,
+                SourceType.STUMP to EmptyPreloadStumpCoverDataSource(),
+                SourceType.GRIMMORY to EmptyPreloadGrimmoryCoverDataSource(),
+            ),
             remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy().apply {
                 markReachable(SourceType.KAVITA)
             },
@@ -116,9 +122,11 @@ class RemoteCoverPreloaderTest {
     @Test(expected = CancellationException::class)
     fun `preload rethrows cancellation instead of recording failure`() = runTest {
         val preloader = RemoteCoverPreloader(
-            kavitaCoverRepository = RecordingKavitaCoverDataSource(cancelVariant = LibraryCoverImageVariant.Grid),
-            stumpCoverRepository = EmptyPreloadStumpCoverDataSource(),
-            grimmoryCoverRepository = EmptyPreloadGrimmoryCoverDataSource(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to RecordingKavitaCoverDataSource(cancelVariant = LibraryCoverImageVariant.Grid),
+                SourceType.STUMP to EmptyPreloadStumpCoverDataSource(),
+                SourceType.GRIMMORY to EmptyPreloadGrimmoryCoverDataSource(),
+            ),
             remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy().apply {
                 markReachable(SourceType.KAVITA)
             },

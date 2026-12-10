@@ -82,10 +82,10 @@ class ReadableAccessResolverTest {
         val resolver = ReadableAccessResolver(
             remoteItemLocalAvailability = RemoteItemLocalAvailability(
                 remoteDownloadDataSources = emptyList(),
-                remoteDocumentReadCache = cachedReadCacheFor(
+                documentReadCaches = mapOf(SourceType.GRIMMORY to GrimmoryDocumentReadCache(cachedReadCacheFor(
                     item = item,
                     connectivityPolicy = connectivityPolicy,
-                ),
+                ))),
             ),
             remoteSourceConnectivityPolicy = connectivityPolicy,
         )

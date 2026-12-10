@@ -151,12 +151,16 @@ internal fun createViewModel(
         appDispatchers = appDispatchers,
     )
     val remoteCoverController = RemoteCoverController(
-        kavitaCoverRepository = kavitaCoverRepository,
-        stumpCoverRepository = stumpCoverRepository,
-        grimmoryCoverRepository = grimmoryCoverRepository,
-        kavitaCredentialStore = kavitaCredentialStore,
-        stumpCredentialStore = stumpCredentialStore,
-        grimmoryCredentialStore = grimmoryCredentialStore,
+        coverDataSources = mapOf(
+            SourceType.KAVITA to kavitaCoverRepository,
+            SourceType.STUMP to stumpCoverRepository,
+            SourceType.GRIMMORY to grimmoryCoverRepository,
+        ),
+        coverAccess = mapOf(
+            SourceType.KAVITA to KavitaCoverAccess(kavitaCredentialStore),
+            SourceType.STUMP to StumpCoverAccess(stumpCredentialStore),
+            SourceType.GRIMMORY to GrimmoryCoverAccess(grimmoryCredentialStore),
+        ),
         remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
         visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
         appDispatchers = appDispatchers,
@@ -436,9 +440,11 @@ internal fun createViewModel(
         ),
         coverPreloadController = coverPreloadController ?: AppCoverPreloadController(
             remoteCoverPreloader = RemoteCoverPreloader(
-                kavitaCoverRepository = kavitaCoverRepository,
-                stumpCoverRepository = stumpCoverRepository,
-                grimmoryCoverRepository = grimmoryCoverRepository,
+                coverDataSources = mapOf(
+                    SourceType.KAVITA to kavitaCoverRepository,
+                    SourceType.STUMP to stumpCoverRepository,
+                    SourceType.GRIMMORY to grimmoryCoverRepository,
+                ),
                 remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
                 appDispatchers = appDispatchers,
             ),

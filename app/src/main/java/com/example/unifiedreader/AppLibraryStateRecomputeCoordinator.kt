@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.LibraryDerivedState
 import com.example.unifiedreader.feature.library.LibraryDerivedStateComputer
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesState
@@ -171,7 +172,7 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
         // The other servers compute on the main thread below. When the recompute already running covers
         // these inputs (a view opened above, or the last update's), show this update over the current
         // presentation instead of computing the same thing again.
-        if (nextBaseState.selectedSource != SourceType.KAVITA &&
+        if (!nextBaseState.selectedSource.profile.libraryRecomputeOffMain &&
             pendingRecompute.covers(
                 derivedKey = derivedSignature.takeIf { shouldComputeDerived },
                 shelvesKey = shelvesSignature.takeIf { shouldComputeShelves },
@@ -189,7 +190,7 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
             publishState(waitingState)
             return
         }
-        if (shouldComputeShelves && nextBaseState.selectedSource == SourceType.KAVITA) {
+        if (shouldComputeShelves && nextBaseState.selectedSource.profile.libraryRecomputeOffMain) {
             scheduleLibraryRecompute(
                 baseState = nextBaseState,
                 derivedSignature = derivedSignature,
@@ -357,8 +358,7 @@ private data class AppLibraryDerivedStateSignature(
     val downloadedRemoteItemIds: Set<*>,
     val locallyAvailableRemoteItemIds: Set<*>,
     val downloadingRemoteItemIds: Set<*>,
-    val selectedKavitaSeriesKey: String?,
-    val selectedStumpSeriesKey: String?,
+    val selectedSeriesKeys: Map<SourceType, String>,
 )
 
 private data class AppLibraryShelvesStateSignature(
@@ -379,8 +379,7 @@ private fun AppUiState.libraryDerivedStateSignature(): AppLibraryDerivedStateSig
     downloadedRemoteItemIds = downloadedRemoteItemIds,
     locallyAvailableRemoteItemIds = locallyAvailableRemoteItemIds,
     downloadingRemoteItemIds = downloadingRemoteItemIds,
-    selectedKavitaSeriesKey = selectedKavitaSeriesKey,
-    selectedStumpSeriesKey = selectedStumpSeriesKey,
+    selectedSeriesKeys = selectedSeriesKeys,
 )
 
 private fun AppUiState.libraryShelvesStateSignature(): AppLibraryShelvesStateSignature = AppLibraryShelvesStateSignature(

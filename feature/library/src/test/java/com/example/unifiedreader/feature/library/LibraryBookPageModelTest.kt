@@ -5,7 +5,7 @@ import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.buildKavitaSeriesContainer
+import com.example.unifiedreader.core.model.buildSeriesContainer
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Locale
@@ -132,7 +132,11 @@ class LibraryBookPageModelTest {
             "Read again",
             libraryBookPageText(book, ItemProgressSummary(label = "", fraction = 1f, isFinished = true), null, now, zone).primaryAction,
         )
-        val series = buildKavitaSeriesContainer(seriesKey = "kavita:library:k::7", issues = listOf(kavitaIssue("1"), kavitaIssue("2")))
+        val series = buildSeriesContainer(
+            SourceType.KAVITA,
+            seriesKey = "kavita:library:k::7",
+            issues = listOf(kavitaIssue("1"), kavitaIssue("2")),
+        )
         assertEquals("Show issues", libraryBookPageText(series, null, null, now, zone).primaryAction)
         assertEquals("2 issues", libraryBookPageText(series, null, null, now, zone).seriesLine)
     }
@@ -231,7 +235,7 @@ class LibraryBookPageModelTest {
 
     @Test
     fun `a series container is compared with other series, not with issues`() {
-        val container = buildKavitaSeriesContainer(seriesKey = "kavita:library:k::7", issues = listOf(kavitaIssue("1")))
+        val container = buildSeriesContainer(SourceType.KAVITA, seriesKey = "kavita:library:k::7", issues = listOf(kavitaIssue("1")))
         val related = libraryBookPageRelated(item = container, pool = listOf(container, kavitaIssue("1"), kavitaIssue("2")))
 
         assertNull(related.seriesName)

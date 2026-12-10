@@ -2,7 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibrarySortMode
-import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.profile
 
 /**
  * Which library views page their grid body from SQL (reusing the in-memory-computed shelves on top)
@@ -16,7 +16,7 @@ import com.example.unifiedreader.core.model.SourceType
  */
 internal object LibraryPagingFeature {
     fun isPageable(state: AppUiState): Boolean {
-        if (state.selectedSource != SourceType.KAVITA) return false
+        if (!state.selectedSource.profile.libraryGridPagesFromDatabase) return false
         if (state.isSeriesBrowseActive) return false
         if (state.selectedLibrarySearchQuery.isNotBlank()) return false
         val filters = state.selectedLibraryFilters

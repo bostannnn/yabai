@@ -2,6 +2,7 @@
 
 package com.example.unifiedreader.feature.lists
 
+import com.example.unifiedreader.core.model.SourceType
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.ui.unit.IntOffset
@@ -60,7 +61,6 @@ import kotlin.math.roundToInt
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.applyLibraryFilters
 import com.example.unifiedreader.core.model.availableLibraryFilterPanels
 import com.example.unifiedreader.core.model.LibraryTagKind
@@ -73,8 +73,9 @@ import com.example.unifiedreader.feature.library.libraryAppliedFilterCount
 import com.example.unifiedreader.core.model.ListRules
 import com.example.unifiedreader.core.model.pill
 import com.example.unifiedreader.core.model.displayName
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.libraryPrimaryText
+import com.example.unifiedreader.core.model.AllLibraryFilterPanels
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.ui.components.AppButton
@@ -311,7 +312,7 @@ fun UserListPage(
                 isNext = book == next && numbered,
                 showSource = mixesSources,
                 cover = cover,
-                isSeries = book.item?.isKavitaSeriesContainer() == true,
+                isSeries = book.item?.let { it.sourceType == SourceType.KAVITA && it.isSeriesContainer() } == true,
                 selected = selection?.contains(itemId),
                 onClick = {
                     when {
@@ -565,11 +566,11 @@ private fun UserListBookTile(
 
 /**
  * The Filters panels for a list's books: the library's panels for each source they come from, in
- * the library's order (Grimmory's holds every panel the others have).
+ * the complete library filter-panel order.
  */
 internal fun listFilterPanels(books: List<UserListBook>): List<LibraryFilterPanel> {
     val offered = books.mapNotNull { book -> book.item?.sourceType }.distinct().flatMap(::availableLibraryFilterPanels).toSet()
-    return availableLibraryFilterPanels(SourceType.GRIMMORY).filter { panel -> panel in offered }
+    return AllLibraryFilterPanels.filter { panel -> panel in offered }
 }
 
 object UserListPageDefaults {

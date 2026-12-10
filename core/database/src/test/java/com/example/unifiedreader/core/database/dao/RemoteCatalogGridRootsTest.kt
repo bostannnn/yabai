@@ -12,7 +12,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.buildLibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryGridRoot
 import com.example.unifiedreader.core.model.deriveGridRootsWithMembers
-import com.example.unifiedreader.core.model.deriveKavitaSeriesGrouping
+import com.example.unifiedreader.core.model.deriveSeriesGrouping
 import com.example.unifiedreader.core.model.librarySortIndexKey
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -58,7 +58,7 @@ class RemoteCatalogGridRootsTest {
         // derive from the same items (fed through the same truncated projection).
         val projectedItems = dao.getLibraryItemsForSourceType(SourceType.KAVITA.name)
             .map { checkNotNull(it.toDomainOrNull()) }
-        val expectedRoots = deriveKavitaSeriesGrouping(projectedItems).rootItems.associateBy { it.id }
+        val expectedRoots = deriveSeriesGrouping(SourceType.KAVITA, projectedItems).rootItems.associateBy { it.id }
         val persistedRoots = dao.getGridRootsForSourceType(SourceType.KAVITA.name)
             .map { checkNotNull(it.toDomainOrNull()) }.associateBy { it.id }
 
@@ -82,7 +82,7 @@ class RemoteCatalogGridRootsTest {
 
         val projectedItems = dao.getLibraryItemsForSourceType(SourceType.KAVITA.name)
             .map { checkNotNull(it.toDomainOrNull()) }
-        val expectedRoots = deriveKavitaSeriesGrouping(projectedItems).rootItems.associateBy { it.id }
+        val expectedRoots = deriveSeriesGrouping(SourceType.KAVITA, projectedItems).rootItems.associateBy { it.id }
         val persisted = dao.getGridRootsForSourceType(SourceType.KAVITA.name)
 
         assertEquals(setOf("kavita:series:libA::s1", "kavita:item:book-1"), persisted.map { it.id }.toSet())

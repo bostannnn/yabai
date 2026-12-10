@@ -96,6 +96,7 @@ internal fun rememberLibraryTagSortingContext(
 internal fun rememberSettingsTagsPage(
     context: LibraryTagSortingContext,
     source: SourceType,
+    sourceOrder: List<SourceType>,
     onSourceChanged: (SourceType) -> Unit,
 ): SettingsTagsPage {
     val sortings = context.sortingBySource
@@ -104,9 +105,11 @@ internal fun rememberSettingsTagsPage(
             ?: DefaultTagsSummary
     }
     val latestOnSourceChanged by rememberUpdatedState(onSourceChanged)
-    return remember(summary, source) {
+    return remember(summary, source, sourceOrder) {
         SettingsTagsPage(summary = summary) {
-            LibraryTagsSettingsContent(source = source, onSourceChanged = { latestOnSourceChanged(it) })
+            LibraryTagsSettingsContent(
+                source = source, sourceOrder = sourceOrder, onSourceChanged = { latestOnSourceChanged(it) },
+            )
         }
     }
 }

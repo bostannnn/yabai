@@ -60,7 +60,7 @@
     <ID>ReturnCount:DomainModels.kt$fun ReadableItem.kavitaCatalogSeriesKey(): String?</ID>
     <ID>ReturnCount:DomainModels.kt$fun ReadableItem.kavitaSeriesGroupKey(): String?</ID>
     <ID>ReturnCount:DomainModels.kt$fun ReadableItem.stumpSeriesGroupKey(): String?</ID>
-    <ID>ReturnCount:DomainModels.kt$private fun ReadableItem.kavitaSeriesCoverUrl(): String?</ID>
+    <ID>ReturnCount:SeriesGrouping.kt$private fun ReadableItem.kavitaSeriesCoverUrl(): String?</ID>
     <ID>ReturnCount:JournalReadingPace.kt$fun JournalSnapshot.readingTimeLeftMillis( itemId: String, fraction: Float, ): Long?</ID>
     <ID>ReturnCount:LibraryFilters.kt$fun applyLibrarySearch( items: List&lt;ReadableItem&gt;, query: String, tieBreaker: Comparator&lt;ReadableItem&gt;? = null, preserveInputOrder: Boolean = false, ): List&lt;ReadableItem&gt;</ID>
     <ID>ReturnCount:LibraryFilters.kt$private fun String.containsWordPrefixSequence( tokens: List&lt;String&gt;, ): Boolean</ID>

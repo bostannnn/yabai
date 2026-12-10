@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppSegment
@@ -56,8 +57,12 @@ fun WhatListsShowsSheet(
                 val others = lists.count { it.server?.isOwned == false }
                 if (others > 0) {
                     SwitchRow(
-                        title = if (source == SourceType.KAVITA) "Lists other people share" else "Public shelves of other people",
-                        supporting = if (source == SourceType.KAVITA) "$others promoted by someone else" else countLabel(others, "shelf", "shelves"),
+                        title = source.profile.sharedListsTitle,
+                        supporting = if (source.profile.sharedListsUsePromotedCount) {
+                            "$others promoted by someone else"
+                        } else {
+                            countLabel(others, "shelf", "shelves")
+                        },
                         checked = source !in showing.hideOthers,
                     ) { shown -> onShowingChange(showing.copy(hideOthers = showing.hideOthers.toggled(source, hidden = !shown))) }
                 }
@@ -72,7 +77,7 @@ fun WhatListsShowsSheet(
                 val empty = lists.count { it.entries.isEmpty() }
                 if (empty > 0) {
                     SwitchRow(
-                        title = if (source == SourceType.GRIMMORY) "Empty shelves" else "Empty lists",
+                        title = source.profile.emptyListsTitle,
                         supporting = if (empty == 1) "1 holds no books" else "$empty hold no books",
                         checked = source !in showing.hideEmpty,
                     ) { shown -> onShowingChange(showing.copy(hideEmpty = showing.hideEmpty.toggled(source, hidden = !shown))) }

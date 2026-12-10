@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.profile
 import javax.inject.Inject
 
 /**
@@ -30,7 +31,7 @@ class AppLibraryAutoRefreshCoordinator internal constructor(
         refresh: () -> Unit,
     ) {
         val source = state.selectedSource
-        if (source !in AutoRefreshedSources) return
+        if (SourceCapability.FAST_SYNC !in source.profile.capabilities) return
         val connection = state.remoteConnection(source) ?: return
         if (!connection.hasStoredSession || connection.isConnecting) return
         if (state.selectedSourceConnectivity == SourceConnectivityState.Offline) return
@@ -44,5 +45,3 @@ class AppLibraryAutoRefreshCoordinator internal constructor(
 
 /** How long after a sync the library refreshes again by itself. */
 internal const val LIBRARY_AUTO_REFRESH_AFTER_MILLIS = 15 * 60 * 1000L
-
-private val AutoRefreshedSources = setOf(SourceType.KAVITA, SourceType.GRIMMORY)

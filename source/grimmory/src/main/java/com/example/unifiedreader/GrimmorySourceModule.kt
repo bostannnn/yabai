@@ -1,9 +1,14 @@
 package com.example.unifiedreader
 
 import android.content.Context
+import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.grimmory.KtorGrimmoryApi
+import com.example.unifiedreader.data.repository.SourceRemoteJournalPusher
+import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.library.covers.RemoteCoverCacheResolver
+import com.example.unifiedreader.feature.lists.RoomServerShelfStore
+import com.example.unifiedreader.feature.lists.ServerShelfStore
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.journal.JournalRepository
 import dagger.Binds
@@ -24,7 +29,70 @@ abstract class GrimmorySourceModule {
     @RemoteSourceKey(SourceType.GRIMMORY)
     abstract fun grimmory(source: AppGrimmoryRemoteSource): RemoteSource
 
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.GRIMMORY)
+    abstract fun coverDataSource(source: GrimmoryCoverDataSource): RemoteCoverDataSource
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.GRIMMORY)
+    abstract fun coverAccess(source: GrimmoryCoverAccess): SourceCoverAccess
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.GRIMMORY)
+    abstract fun healthCheck(source: GrimmoryRemoteSourceHealthCheck): RemoteSourceHealthCheck
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.GRIMMORY)
+    abstract fun downloadDataSource(source: GrimmoryContentRepository): RemoteItemDownloadDataSource
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.GRIMMORY)
+    abstract fun progressSync(source: GrimmoryProgressSyncService): SourceProgressSync
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.GRIMMORY)
+    abstract fun description(source: GrimmoryBookDescriptionSource): RemoteBookDescriptionSource
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.GRIMMORY)
+    abstract fun journalPusher(source: GrimmorySourceJournalPusher): SourceRemoteJournalPusher
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.GRIMMORY)
+    abstract fun documentReadCache(source: GrimmoryDocumentReadCache): SourceDocumentReadCache
+
+    @Module
+    @InstallIn(SingletonComponent::class)
+    object Lists {
+        @Provides
+        @Singleton
+        @IntoMap
+        @RemoteSourceKey(SourceType.GRIMMORY)
+        fun provideServerListStores(
+            database: UnifiedReaderDatabase,
+            magicShelves: GrimmoryMagicShelfClientAdapter,
+            shelves: GrimmoryShelfClientAdapter,
+        ): List<ServerShelfStore> = listOf(
+            RoomServerShelfStore(dao = database.serverListDao(), client = magicShelves),
+            RoomServerShelfStore(dao = database.serverListDao(), client = shelves),
+        )
+    }
+
     companion object {
+        @Provides
+        @IntoMap
+        @RemoteSourceKey(SourceType.GRIMMORY)
+        fun provideAddressPreference(store: GrimmoryCredentialStore): RemoteServerAddressPreference =
+            SourceSessionServerAddressPreference(store) { it.copy(activeBaseUrl = null) }
+
         @Provides
         @Singleton
         fun provideGrimmoryCredentialStore(

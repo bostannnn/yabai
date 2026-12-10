@@ -126,14 +126,12 @@ internal fun AppUiState.opensLibraryViewFrom(previous: AppUiState): Boolean =
     isLibraryPresentationActive && (
         !previous.isLibraryPresentationActive ||
             selectedSource != previous.selectedSource ||
-            selectedKavitaSeriesKey != previous.selectedKavitaSeriesKey ||
-            selectedStumpSeriesKey != previous.selectedStumpSeriesKey
+            selectedSeriesKeys != previous.selectedSeriesKeys
         )
 
 private data class LibraryPresentationViewKey(
     val selectedSource: SourceType,
-    val selectedKavitaSeriesKey: String?,
-    val selectedStumpSeriesKey: String?,
+    val selectedSeriesKeys: Map<SourceType, String>,
     val filters: LibraryFilterState,
     val searchQuery: String,
     val sortMode: LibrarySortMode,
@@ -141,8 +139,7 @@ private data class LibraryPresentationViewKey(
 
 private fun AppUiState.libraryPresentationViewKey(): LibraryPresentationViewKey = LibraryPresentationViewKey(
     selectedSource = selectedSource,
-    selectedKavitaSeriesKey = selectedKavitaSeriesKey,
-    selectedStumpSeriesKey = selectedStumpSeriesKey,
+    selectedSeriesKeys = selectedSeriesKeys,
     filters = selectedLibraryFilters,
     searchQuery = selectedLibrarySearchQuery,
     sortMode = selectedLibrarySortMode,
