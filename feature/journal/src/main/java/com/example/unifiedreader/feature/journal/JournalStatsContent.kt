@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppEmptyState
@@ -69,6 +70,7 @@ import java.util.Locale
 @Composable
 fun JournalStatsContent(
     snapshot: JournalSnapshot,
+    sourceOrder: List<SourceType>,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = { item, _ -> item.coverUrl },
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
     onDeleteItemJournal: (String) -> Unit,
@@ -101,8 +103,8 @@ fun JournalStatsContent(
     }
     val period = selectedScope.period
     val selected = if (period == JournalPeriod.MONTH) selectedMonth else selectedYear
-    val overview = remember(snapshot, period, selected) {
-        computePeriodOverview(snapshot = snapshot, period = period, referenceEpochMillis = selected)
+    val overview = remember(snapshot, period, selected, sourceOrder) {
+        computePeriodOverview(snapshot = snapshot, period = period, referenceEpochMillis = selected, sourceOrder = sourceOrder)
     }
     val loading = remember(snapshot) { snapshot.booksLoading }
     val summary = remember(overview, now, loading) { overview.summary(now, loading) }

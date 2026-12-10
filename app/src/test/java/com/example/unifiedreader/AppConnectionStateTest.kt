@@ -54,9 +54,9 @@ class AppConnectionStateTest {
         assertEquals(expected, state.orderedRemoteConnections().map { it.source })
         assertEquals(expected, state.serverSessions.keys.toList())
         assertEquals(expected, state.navigationConnectedServers.toList())
-        // Smart lists have always offered Grimmory, Kavita, Stump, then this device.
+        // Smart lists follow the default rail order, with this device last.
         assertEquals(
-            listOf(SourceType.GRIMMORY, SourceType.KAVITA, SourceType.STUMP, SourceType.LOCAL),
+            listOf(SourceType.KAVITA, SourceType.STUMP, SourceType.GRIMMORY, SourceType.LOCAL),
             smartListSources(state),
         )
         assertEquals(listOf(SourceType.KAVITA, SourceType.GRIMMORY), connectedListServers(state).toList())

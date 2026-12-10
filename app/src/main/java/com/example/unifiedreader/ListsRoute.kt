@@ -38,6 +38,7 @@ import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.SourceListKind
@@ -134,8 +135,11 @@ internal fun ListsRoute(
         openList?.takeIf { it.server != null }?.let(listsViewModel::refreshList)
         openList?.let { listsViewModel.markPageOpened(it.id) }
     }
-    val catalog = remember(lists, shelves, preferences, choices.showing, progress) {
-        ListsCatalog(own = lists, server = shelves, preferences = preferences, showing = choices.showing, progressByItemId = progress)
+    val catalog = remember(lists, shelves, preferences, choices.showing, progress, uiState.sourceOrder) {
+        ListsCatalog(
+            own = lists, server = shelves, preferences = preferences, showing = choices.showing,
+            progressByItemId = progress, sourceOrder = uiState.sourceOrder,
+        )
     }
     // Select all picks what the current place shows.
     SideEffect { state.selectableIds = catalog.visibleOf(state.filter).map(UserList::id) }
@@ -213,7 +217,7 @@ internal fun ListsRoute(
             items = uiState.items,
             progressByItemId = progress,
             onDevice = onDevice,
-            servers = magicShelfServers(connected, listsViewModel),
+            servers = magicShelfServers(connected, listsViewModel, uiState.sourceOrder),
             canDelete = !smartDraft.isNew,
             onDelete = {
                 val list = openList
@@ -384,7 +388,7 @@ internal fun ListsRoute(
                 }
             },
             onDismiss = { state.isNewListOpen = false },
-            servers = newListServers(connected),
+            servers = newListServers(connected, uiState.sourceOrder),
         )
     }
 }
@@ -539,8 +543,7 @@ internal fun openBookFromList(
 
 /** The servers whose lists show: Kavita's reading lists and Grimmory's shelves, while each is connected. */
 internal fun connectedListServers(uiState: AppUiState): Set<SourceType> = buildSet {
-    // Declaration order preserves today's Kavita, Grimmory order among list-capable servers.
-    SourceType.entries.forEach { source ->
+    SourceType.entries.inRailOrder(uiState.sourceOrder).forEach { source ->
         val capabilities = source.profile.capabilities
         if ((SourceCapability.READING_LISTS in capabilities || SourceCapability.SERVER_SHELVES in capabilities) &&
             uiState.connection(source).hasStoredSession
@@ -551,9 +554,11 @@ internal fun connectedListServers(uiState: AppUiState): Set<SourceType> = buildS
 }
 
 /** Where New list can keep a list besides this device: a Kavita reading list, a Grimmory shelf. */
-internal fun newListServers(sources: Set<SourceType>): List<NewListServer> =
-    // Preserve today's Kavita, Grimmory order regardless of the input set's order.
-    SourceType.entries.filter { source -> source in sources }.mapNotNull { source ->
+internal fun newListServers(
+    sources: Set<SourceType>,
+    sourceOrder: List<SourceType> = SourceType.entries.toList(),
+): List<NewListServer> =
+    sources.inRailOrder(sourceOrder).mapNotNull { source ->
         when (source.profile.newListKind) {
             SourceListKind.ReadingList -> NewListServer.readingList(source)
             SourceListKind.Shelf -> NewListServer.shelf(source)
@@ -716,9 +721,8 @@ private fun RowScope.ListBooksSelectionBar(
 
 /** The libraries a smart list can come from: the connected servers and this device. */
 internal fun smartListSources(uiState: AppUiState): List<SourceType> =
-    // Grimmory, Kavita, Stump, then this device: the order smart lists have always offered.
-    listOf(SourceType.GRIMMORY, SourceType.KAVITA, SourceType.STUMP)
-        .filter { source -> uiState.connection(source).hasStoredSession } + SourceType.LOCAL
+    SourceType.entries.inRailOrder(uiState.sourceOrder)
+        .filter { source -> source != SourceType.LOCAL && uiState.connection(source).hasStoredSession } + SourceType.LOCAL
 
 /** ⋯ on the lists: What Lists shows, and Select several. */
 @Composable
@@ -810,10 +814,14 @@ private fun androidx.compose.foundation.layout.RowScope.ListsSelectionBar(
 }
 
 /** Where else a smart list can be kept: Grimmory, as a magic shelf, while it is connected. */
-internal fun magicShelfServers(connected: Set<SourceType>, listsViewModel: AppListsViewModel): List<SourceType> =
-    SourceType.entries.filter { source ->
+internal fun magicShelfServers(
+    connected: Set<SourceType>,
+    listsViewModel: AppListsViewModel,
+    sourceOrder: List<SourceType>,
+): List<SourceType> =
+    connected.inRailOrder(sourceOrder).filter { source ->
         SourceCapability.SMART_SHELVES in source.profile.capabilities &&
-            source in connected && listsViewModel.keepsRuledLists(source)
+            listsViewModel.keepsRuledLists(source)
     }
 
 /**

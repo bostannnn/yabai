@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.settings.RemoteSourceSettingsActions
 import com.example.unifiedreader.feature.settings.SourceSettingsEntry
@@ -58,9 +59,7 @@ internal fun SourceStartHost(
     SourceStartFlow(
         mode = request.mode,
         initialServer = request.server,
-        // In the source order, as the rail lists them.
-        servers = rememberSourceSettingsEntries(uiState = uiState, viewModel = viewModel)
-            .sortedBy { entry -> uiState.sourceOrder.indexOf(entry.sourceType) },
+        servers = rememberSourceSettingsEntries(uiState = uiState, viewModel = viewModel),
         onImportFile = {
             finish()
             viewModel.openLibrarySource(SourceType.LOCAL)
@@ -115,8 +114,7 @@ internal fun rememberSourceSettingsEntries(
             )
         }
     }
-    // Settings has always listed Kavita, Grimmory, Stump; kept as is until step 4 of the source refactor.
-    return listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.STUMP).map { source ->
+    return SourceType.entries.inRailOrder(uiState.sourceOrder).filterNot { it == SourceType.LOCAL }.map { source ->
         val connection = uiState.connection(source)
         SourceSettingsEntry(
             sourceType = source,

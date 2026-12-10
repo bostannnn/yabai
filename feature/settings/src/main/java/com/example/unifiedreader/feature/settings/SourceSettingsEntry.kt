@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.settings
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.settings.direction.ReadingDirectionLibraryUiState
 import com.example.unifiedreader.feature.settings.mode.ReaderModeLibraryUiState
@@ -118,3 +119,12 @@ internal fun RemoteSourceConnectionUiState.toFormState(): ServerConnectionFormSt
     isError = isError,
     canConnect = canSubmit,
 )
+
+/** Keep Settings and the start flow in rail order, including sources newly added to the app. */
+fun orderedSourceSettingsEntries(
+    entries: List<SourceSettingsEntry>,
+    sourceOrder: List<SourceType>,
+): List<SourceSettingsEntry> {
+    val order = entries.map(SourceSettingsEntry::sourceType).inRailOrder(sourceOrder)
+    return entries.sortedBy { entry -> order.indexOf(entry.sourceType) }
+}

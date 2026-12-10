@@ -80,7 +80,7 @@ fun SettingsScreen(
     val latestOnScrolledChanged by rememberUpdatedState(onScrolledChanged)
     LaunchedEffect(scrolled) { latestOnScrolledChanged(scrolled) }
     val orderedSources = remember(sources, sourceOrder) {
-        sources.sortedBy { entry -> sourceOrder.indexOf(entry.sourceType).takeIf { it >= 0 } ?: Int.MAX_VALUE }
+        orderedSourceSettingsEntries(sources, sourceOrder)
     }
     val pageContent: @Composable (SettingsPage, Dp) -> Unit = { openPage, horizontalPadding ->
         CompositionLocalProvider(LocalSettingsScrollReporter provides pageScroll) {
@@ -104,6 +104,7 @@ fun SettingsScreen(
                     }
                 }
                 SettingsPage.FilterChips -> FilterChipsSettingsPage(
+                    sourceOrder = sourceOrder,
                     filterPanelsBySource = libraryFilterPanelsBySource,
                     onFilterPanelsChanged = onLibraryFilterPanelsChanged,
                     contentTopInset = contentTopInset,

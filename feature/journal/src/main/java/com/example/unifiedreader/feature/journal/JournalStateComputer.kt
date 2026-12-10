@@ -21,6 +21,7 @@ class JournalStateComputer(
         sessions: List<JournalReadingSession> = emptyList(),
         entries: List<ItemJournalEntry>,
         catalogItemsById: Map<String, ReadableItem> = emptyMap(),
+        sourceOrder: List<SourceType> = SourceType.entries.toList(),
     ): JournalSnapshot {
         val finishedOncePerRead = events.withFinishesOncePerRead()
         val (monthStart, monthEnd) = periodBounds(JournalPeriod.MONTH, nowEpochMillis())
@@ -50,8 +51,8 @@ class JournalStateComputer(
             sessions = sessions.sortedByDescending(JournalReadingSession::endedAtEpochMillis),
             entries = entries.sortedByDescending(ItemJournalEntry::updatedAtEpochMillis),
             itemSummaries = computeItemSummaries(finishedOncePerRead, sessions, entries, catalogItemsById),
-            monthStats = monthStats,
-            yearStats = yearStats,
+            monthStats = monthStats.withSourceOrder(sourceOrder),
+            yearStats = yearStats.withSourceOrder(sourceOrder),
         )
     }
 }
@@ -178,6 +179,7 @@ fun computePeriodOverview(
     snapshot: JournalSnapshot,
     period: JournalPeriod,
     referenceEpochMillis: Long,
+    sourceOrder: List<SourceType> = SourceType.entries.toList(),
 ): JournalPeriodOverview {
     val (periodStart, periodEnd) = periodBounds(period, referenceEpochMillis)
     val periodEvents = snapshot.events.inPeriod(periodStart, periodEnd)
@@ -206,7 +208,7 @@ fun computePeriodOverview(
                 .toMap(),
             periodStart = periodStart,
             periodEnd = periodEnd,
-        ),
+        ).withSourceOrder(sourceOrder),
         activityDays = computeActivityDays(
             events = periodEvents,
             sessions = periodSessions,

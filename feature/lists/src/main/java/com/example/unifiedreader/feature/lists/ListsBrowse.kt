@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.lists
 
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.ui.components.AppLetterStripDefaults
@@ -59,6 +60,7 @@ class ListsCatalog(
     val preferences: Map<String, ListPreference>,
     val showing: ListsShowing,
     val progressByItemId: Map<String, ItemProgressSummary>,
+    sourceOrder: List<SourceType> = SourceType.entries.toList(),
 ) {
     /** The user's lists that can show at all: Stalled only while it holds a book. */
     val own: List<UserList> = own.filter { list -> list.kind != UserListKind.Stalled || list.entries.isNotEmpty() }
@@ -76,7 +78,7 @@ class ListsCatalog(
     fun openedAt(list: UserList): Long = maxOf(preference(list).openedAtEpochMillis, list.lastOpenedAtEpochMillis)
 
     /** The servers that have lists, in the order the app lists sources. */
-    val servers: List<SourceType> = server.mapNotNull { it.server?.sourceType }.distinct().sortedBy(SourceType::ordinal)
+    val servers: List<SourceType> = server.mapNotNull { it.server?.sourceType }.inRailOrder(sourceOrder)
 
     /** Every list of [filter]'s place, left-out ones too. */
     fun listsOf(filter: ListsFilter): List<UserList> = when (filter) {

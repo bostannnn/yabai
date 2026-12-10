@@ -36,6 +36,7 @@ import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.feature.settings.SourceSettingsEntry
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.resolveLibraryFilterPanels
@@ -545,6 +546,7 @@ fun UnifiedReaderScaffold(
                                 // rememberWarmJournalSnapshot); until the first one, the lightweight
                                 // write-state stands in (the journal shows its books as loading).
                                 JournalScreen(
+                                    sourceOrder = uiState.sourceOrder,
                                     snapshot = warmJournalSnapshot?.value ?: uiState.journalSnapshot,
                                     coverImageUrlProvider = viewModel::coverImageUrlFor,
                                     onCoverVisible = viewModel::ensureCoverCached,
@@ -580,7 +582,9 @@ fun UnifiedReaderScaffold(
                                     settingsPage = page
                                 },
                                 tagsPage = tagsViewModel?.let {
-                                    rememberSettingsTagsPage(tagSorting, tagsSettingsSource) { source -> tagsSettingsSource = source }
+                                    rememberSettingsTagsPage(tagSorting, tagsSettingsSource, uiState.sourceOrder) { source ->
+                                        tagsSettingsSource = source
+                                    }
                                 },
                                 updateState = updateState,
                                 updateActions = updateActions,
@@ -821,7 +825,7 @@ private fun SettingsRoute(
                 )
             },
             onLibraryFilterPanelsChanged = onLibraryFilterPanelsChanged,
-            syncSettings = uiState.pendingRemoteSyncSummary.toSyncSettingsUiState(),
+            syncSettings = uiState.pendingRemoteSyncSummary.toSyncSettingsUiState(uiState.sourceOrder),
             onRetrySync = onRetrySync,
             onKeepUploadsOnDevice = onKeepUploadsOnDevice,
             onLibraryDirectionSelected = onLibraryDirectionSelected,
@@ -836,44 +840,47 @@ private fun SettingsRoute(
     }
 }
 
-private fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(): SyncSettingsUiState = SyncSettingsUiState(
-    pendingCount = totalCount,
-    queuedCount = queuedCount,
-    failedCount = failedCount,
-    waitingSinceLabel = groups.flatMap { it.items }.mapNotNull { it.updatedAtEpochMillis }.minOrNull()?.let { shortDayLabel(it) },
-    lastAttemptLabel = groups.mapNotNull { it.lastAttempt?.attemptedAtEpochMillis }.maxOrNull()?.let { formatSettingsMoment(it) },
-    sourceGroups = groups.map { group ->
-        SyncSettingsSourceGroup(
-            sourceLabel = group.sourceType.displayName(),
-            stateLabel = group.syncStatusLabel(),
-            queuedCount = group.queuedCount,
-            failedCount = group.failedCount,
-            lastAttemptLabel = group.lastAttempt?.attemptedAtEpochMillis?.let { attemptedAt ->
-                "Last attempt: ${attemptedAt.toSettingsDateTimeLabel()}"
-            },
-            lastError = group.lastAttempt?.errorMessage,
-            items = group.items.map { item ->
-                SyncSettingsItemRow(
-                    title = item.itemTitle,
-                    subtitle = item.itemSubtitle,
-                    artifactLabel = item.artifact.settingsLabel(),
-                    stateLabel = item.state.settingsLabel(),
-                    updatedAtLabel = item.updatedAtEpochMillis?.let { updatedAt -> "since ${shortDayLabel(updatedAt)}" },
-                )
-            },
-        )
-    },
-    goneItems = goneItems
-        .sortedWith(compareBy({ item -> item.itemTitle.lowercase() }, { item -> item.artifact.ordinal }))
-        .map { item ->
-            SyncSettingsGoneItem(
-                bookKey = item.itemId,
-                title = item.itemTitle,
-                sourceLabel = item.sourceType.displayName(),
-                artifactLabel = item.artifact.settingsLabel(),
+internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(sourceOrder: List<SourceType>): SyncSettingsUiState {
+    val order = groups.map { it.sourceType }.inRailOrder(sourceOrder)
+    return SyncSettingsUiState(
+        pendingCount = totalCount,
+        queuedCount = queuedCount,
+        failedCount = failedCount,
+        waitingSinceLabel = groups.flatMap { it.items }.mapNotNull { it.updatedAtEpochMillis }.minOrNull()?.let { shortDayLabel(it) },
+        lastAttemptLabel = groups.mapNotNull { it.lastAttempt?.attemptedAtEpochMillis }.maxOrNull()?.let { formatSettingsMoment(it) },
+        sourceGroups = groups.sortedBy { order.indexOf(it.sourceType) }.map { group ->
+            SyncSettingsSourceGroup(
+                sourceLabel = group.sourceType.displayName(),
+                stateLabel = group.syncStatusLabel(),
+                queuedCount = group.queuedCount,
+                failedCount = group.failedCount,
+                lastAttemptLabel = group.lastAttempt?.attemptedAtEpochMillis?.let { attemptedAt ->
+                    "Last attempt: ${attemptedAt.toSettingsDateTimeLabel()}"
+                },
+                lastError = group.lastAttempt?.errorMessage,
+                items = group.items.map { item ->
+                    SyncSettingsItemRow(
+                        title = item.itemTitle,
+                        subtitle = item.itemSubtitle,
+                        artifactLabel = item.artifact.settingsLabel(),
+                        stateLabel = item.state.settingsLabel(),
+                        updatedAtLabel = item.updatedAtEpochMillis?.let { updatedAt -> "since ${shortDayLabel(updatedAt)}" },
+                    )
+                },
             )
         },
-)
+        goneItems = goneItems
+            .sortedWith(compareBy({ item -> item.itemTitle.lowercase() }, { item -> item.artifact.ordinal }))
+            .map { item ->
+                SyncSettingsGoneItem(
+                    bookKey = item.itemId,
+                    title = item.itemTitle,
+                    sourceLabel = item.sourceType.displayName(),
+                    artifactLabel = item.artifact.settingsLabel(),
+                )
+            },
+    )
+}
 
 private fun AppPendingRemoteSyncSourceGroup.syncStatusLabel(): String = when {
     failedCount > 0 -> "Needs retry"

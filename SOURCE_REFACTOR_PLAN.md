@@ -130,6 +130,15 @@ status, and new-list order/wording. Source review and `git diff --check` pass. G
 not run (the reviewing agent owns those checks). No dependency or baseline changes, no git writes, no `ios/`
 changes. Next: review/build/test 4a before proceeding to 4b; 4b–4e are not implemented here.
 
+**2026-12-10, 4d (rail order): done.** Every fixed list of servers on screen follows the rail order
+(`Iterable<SourceType>.inRailOrder(sourceOrder)` in `core:model`): Lists (chips, sections, New list, magic shelves,
+smart-list sources), Settings entries, the first-launch choices, Filter chips and Tags tabs, sync-status groups,
+Journal's per-source counts. Default-visible change: only the smart-list source picker (Grimmory, Kavita, Stump →
+Kavita, Stump, Grimmory). Left as they are because they order by content, not by server: the Source rule picker
+(by book count), a mixed list's header (book order), sync-failure notices (arrival order). 2,019 tests (13 new),
+0 failures; `detekt lintDebug` pass (three existing detekt findings re-keyed because their function gained a
+`sourceOrder` parameter; counts unchanged). Next: 4e (unknown stored source types).
+
 **2026-12-10, 4c (keyed per-server objects): done.** Each server contributes its parts (covers, health check,
 downloads, progress sync, address preference, page source, descriptions, journal pusher, list stores, read cache)
 through `@IntoMap @RemoteSourceKey` maps from its own `{Server}SourceModule`; `app` assembles them in `SourceType`
@@ -137,7 +146,7 @@ declaration order. Review fix by Claude: Codex's assembly iterated fixed `listOf
 which would silently drop a new server's parts; now `SourceType.entries` (same order today; download sources
 match only their own server's items, so their order never mattered). `AppModule.kt` 651 → 473 lines.
 `StumpPartialCatalogFetchSupport` moved to `source:stump`. 2,006 tests (8 new), 0 failures; `detekt lintDebug` pass.
-Next: 4d (rail order).
+
 
 **2026-12-10, 4b (one series-grouping path): done.** Kavita's and Stump's twin series code is one keyed path
 (`SourceProfile.seriesGrouping`, `selectedSeriesKeys: Map<SourceType, String>`); saved routes keep the old
@@ -189,6 +198,18 @@ KSP "Error while resolving FirRegularClassImpl" caused by `FileNotFoundException
 It is a stale incremental cache, not a code error: delete `app/build/kspCaches` and `app/build/generated/ksp`.
 
 ## For the iOS port: files moved or renamed, signatures changed
+
+### Step 4d (rail order)
+
+- Added `fun Iterable<SourceType>.inRailOrder(sourceOrder: List<SourceType>): List<SourceType>` (`core:model`;
+  sources missing from `sourceOrder` last, in declaration order), `orderedSourceSettingsEntries(entries,
+  sourceOrder)` (`feature:settings`), internal `JournalStats.withSourceOrder(sourceOrder)` (`feature:journal`).
+- New `sourceOrder: List<SourceType>` parameters: `newListServers(sources, sourceOrder = entries)`,
+  `magicShelfServers(connected, listsViewModel, sourceOrder)`, `ListsCatalog(…, sourceOrder = entries)`,
+  `FilterChipsSettingsPage`, `LibraryTagsSettingsContent`, `rememberSettingsTagsPage(context, source, sourceOrder,
+  onSourceChanged)`, `JournalScreen` and `JournalStatsContent` (after `snapshot`), `JournalStateComputer.snapshot`
+  and `computePeriodOverview` (`= entries`), `toSyncSettingsUiState(sourceOrder)` (was private, now internal).
+- `smartListSources` and `connectedListServers` read `uiState.sourceOrder`.
 
 ### Step 4c (keyed server contributions)
 
