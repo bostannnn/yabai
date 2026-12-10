@@ -11,6 +11,8 @@ let package = Package(
     ],
     products: [
         .library(name: "DataLocal", targets: ["DataLocal"]),
+        .library(name: "FeatureLibraryCovers", targets: ["FeatureLibraryCovers"]),
+        .library(name: "FeatureLibraryShelves", targets: ["FeatureLibraryShelves"]),
         .library(name: "FeatureReaderEPUB", targets: ["FeatureReaderEPUB"]),
         .library(name: "FeatureReaderPDF", targets: ["FeatureReaderPDF"]),
         .library(name: "FeatureDownloads", targets: ["FeatureDownloads"]),
@@ -46,6 +48,10 @@ let package = Package(
         .testTarget(name: "DataLocalTests", dependencies: ["DataLocal",
             .product(name: "ReadiumZIPFoundation", package: "ZIPFoundation"),
         ]),
+        .target(name: "FeatureLibraryCovers", dependencies: ["CoreModel", "DataRepository"]),
+        .testTarget(name: "FeatureLibraryCoversTests", dependencies: ["FeatureLibraryCovers"]),
+        .target(name: "FeatureLibraryShelves", dependencies: ["CoreModel", "FeatureLibrary"]),
+        .testTarget(name: "FeatureLibraryShelvesTests", dependencies: ["FeatureLibraryShelves"]),
         .target(name: "FeatureReaderEPUB", dependencies: [
             "CoreModel", "FeatureReaderCore", "FeatureReaderPreferences", "FeatureTranslation", "YabaiUI",
             .product(name: "ReadiumShared", package: "swift-toolkit", condition: .when(platforms: [.iOS])),

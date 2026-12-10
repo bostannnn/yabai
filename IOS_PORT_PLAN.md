@@ -20,6 +20,37 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-10, slice 17 (lane B, branch `claude/inspiring-solomon-88c181`, Opus): `FeatureLibraryCovers` and `FeatureLibraryShelves` logic, done**
+
+- Two new targets. `FeatureLibraryCovers` (6 Swift files, all of `feature:library-covers`; depends on `CoreModel` and
+  `DataRepository` for `AsyncMutex`): the cover variants and folder names, `PersistentRemoteCoverStore` with injected
+  files and cache folders, `LibraryCoverThumbnailGenerator` over ImageIO and CoreGraphics, `RemoteCoverCacheResolver`
+  and `VisibleLibraryCoverRegistry` as a `@MainActor @Observable` class. `FeatureLibraryShelves` (11 Swift files, the
+  logic of `feature:library-shelves`; depends on `CoreModel` and `FeatureLibrary`, not on `FeatureLibraryCovers`, as
+  on Android): the shelves state and its computer, the tile texts, See all's kinds, states, tabs, entries with search
+  and sort, `LibraryShelfBrowserViewState` with its saved form, both prefetchers' target functions and constants, the
+  perf log. Existing targets unchanged; `FeatureLibrary`'s LRU could not be made visible without changing it, so the
+  shelves computer has its own copy (limit 12). The coder's report
+  `ios/reviews/feature-library-covers-shelves-swift.md` maps every declaration, with what waits for line 54.
+- Tests: all 47 Kotlin unit tests ported by name (17 covers, 30 shelves; the Robolectric ones run on the Mac with
+  ImageIO and temporary folders), none disabled; 25 added by the coder, 2 by the fix. `FeatureLibraryCoversTests` 32,
+  `FeatureLibraryShelvesTests` 42. The 10 instrumentation tests (`LibraryShelvesZoneActionsTest`,
+  `LibraryShelvesTopSlotTest`) are line 54's. Full `kit-test.sh` outside the sandbox: 2,048 registered, all pass
+  (the flaky `anchoredCardStartsItsOwnEntrance` passed this time), no warnings in the new targets.
+- Review `ios/reviews/feature-library-covers-shelves.md` (second Codex session): no P1, one P2, one P3, both in the
+  Recently finished tile's relative label in a non-English device locale (Android's `DateUtils` follows the device
+  locale): under a minute showed `+0 мин` (future) and other minutes `-1 мин` instead of `0 мин. назад` and
+  `1 мин. назад`. Claude fixed both directly (the round trip cost more than the fix): `RelativeDateTimeFormatter`
+  `.short` (ICU's SHORT, what `FORMAT_ABBREV_RELATIVE` selects) and the past form at zero for every locale, not only
+  English; two regressions seen failing first. The review found the 47 ports faithful and nothing else.
+- Kotlin behaviours kept as they are (the coder's Questions, none a finding): a warmed folder index does not see files
+  written behind the store's back; thumbnails of cached originals are made outside the folder lock; the preview
+  prefetch dedupes by item id and the browser's by key; restoring a saved view state with an unknown name throws, as
+  `valueOf` does; the relative label uses the system zone for days whatever `zone` is passed.
+- Not exercised: nothing built for the simulator (logic only, no iOS-only API) and nothing on a device. The coder used
+  Codex's web search to read Android's `DateUtils` source and CLDR data; nothing was downloaded or installed.
+- Next in lane B: 54 (library screens, part 1), which needs 16, 17 and 48, all done.
+
 **2026-12-10, slice 53 (lane B, branch `claude/ios-slice-lane-b-53-cc044a`, Opus): `FeatureReaderEPUB` screens, done**
 
 - The second run. The first (branch `claude/magical-vaughan-1675b3`, same day) wrote the coder and review briefs,
@@ -1015,6 +1046,7 @@ change, and the reviewer applies it.
 | 2026-12-10 | EPUB curl snapshots draw the whole navigator view with `UIGraphicsImageRenderer` and `drawHierarchy(afterScreenUpdates: true)`, not `WKWebView.takeSnapshot` (both web views of a spread and the insets in one image). The 2 s deadline covers the location and the next frame, as the Kotlin's `withTimeoutOrNull`. | The coder's choice, accepted; the deadline from the review. Freshness of the painted snapshot is for the phone. |
 | 2026-12-10 | EPUB text size: Readium Swift has no `useReadiumCssFontSize = false`, so the binding removes ReadiumCSS's `--USER__fontSize` rule and scales text through WebKit's text zoom, keeping the publisher's CSS. | The nearest equivalent of the Kotlin's configuration; to be checked on the phone with Original and Custom typography. |
 | 2026-12-10 | An EPUB hydration failure (slice 52's opener throws while loading positions) shows `NotReadable` with no Try again, as the Kotlin's shared resolver filters retry for that failure; the slice 53 brief's "with its Try again" was wrong. The end-of-book tap at a note saves finished progress and requests completion, as the Kotlin's unguarded `onEndNavigationRequested` does. | The Kotlin is the specification; both found in the slice 53 review and fix round. |
+| 2026-12-10 | `FeatureLibraryCovers` and `FeatureLibraryShelves` mappings. Files are file `URL`s; `PersistentRemoteCoverStore` takes `filesDirectory` and `cacheDirectory` in place of `Context`; its maps sit behind one Synchronization `Mutex`, never across an `await`, with one `AsyncMutex` per storage folder. The thumbnail reads raw ImageIO bounds (no EXIF orientation), samples by powers of two through `CGImageSourceCreateThumbnailAtIndex`, fits in Float maths without enlarging, draws with CoreGraphics at high interpolation and writes JPEG 0.95 through `writeFileAtomically`; a one-pixel sampled-size difference is accepted. `VisibleLibraryCoverRegistry` is `@MainActor @Observable` with only the resolved URI observed. `LibraryShelvesStateComputer` caches like `LibraryDerivedStateComputer` (content keys, 12-entry LRU, one `Mutex`). `LibraryShelfBrowserViewState` is `@MainActor @Observable` with a `Codable` saved form keeping the Kotlin's flat string list. The Recently finished label ports `DateUtils.getRelativeTimeSpanString` with `RelativeDateTimeFormatter` in the device locale, `.short` style, the past form kept at zero minutes. `LocalLibraryCoverGeneration` is a parameter for line 54, not a global. | Decided in the slice 17 brief; the label's style and zero rule from the review (P2, P3). Decided by the slice 17 session (Opus). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -1264,7 +1296,7 @@ says R is finished.
 | 14 | B | `FeatureReaderComics` logic | `feature:reader-comics`, about 3,400 | 13 | Done 2026-12-09: 130 Kotlin tests ported (no fixtures: Android module), 19 added; bitmaps as `CGImage` over ImageIO and CoreGraphics; one cache-bookkeeping and two test findings fixed |
 | 15 | A | `FeatureLibrary` logic, part 1: the session lists the module's non-UI files (about 4,950 lines), takes the half the other half builds on (models, filters, sort, search, tags), and writes the exact rest into line 16 | `feature:library` | 4, 12 | Done 2026-12-09: about 3,100 Kotlin lines; 106 Kotlin tests ported (no fixtures: Android module), 18 added; `CoreCommon` gained int and batched startup writes; one review finding fixed |
 | 16 | A | `FeatureLibrary` logic, part 2, in the existing target (part 1's 26 files are done; reuse them). Whole files of `feature/library/.../feature/library/`: `LibraryDerivedStateComputer`, `LibraryDerivedState`, `LibraryPageCounts`, `LibrarySourceIndex`, `LibraryOrderedItemScope`, `LibrarySeriesContinuationResolver`, `LibrarySeriesNext`, `LibraryRatingBadgeState`, `RemoteDownloadActionAvailability`, `LibraryItemActionContext`, `LibraryItemCards`, `LibraryDownloadSelection`, `LibraryCoverPreloadTargets`, `LibraryBookPageModel`, `LibraryReadingCardModel`, `LibraryScrollRestore`, `LibraryScrollPosition`, `LibraryPerfLog` (as an `os` `Logger` timing, or left out with the call sites kept as plain calls: the brief decides). The logic parts of Compose files: `LibraryWindowBadges` (`LibraryWindowBadges`, `withWindowBadges`, `overlaidBy`, `unionWith`, `computeLibraryWindowBadges`, and the rule inside `rememberLibraryWindowBadges` as a function so `LibraryWindowBadgesResolveTest` runs), `LibraryHeader` (`LibraryHeader`, `librarySeriesSummary`; not `isLibraryCompactWindow`), `LibraryBookDescription` (`LibraryBookDescriptionLoader`, `LibraryBookDescriptionState`), the rest of `LibraryCoverImageRequests` (`libraryCoverImageRequestSize`, `LibraryCoverImageDecodePolicy`, `libraryCoverImageDecodePolicy`), `LibraryCoverPalette` (`LibraryCoverPalettes`, `coverSwatches`), `LibraryCoverPlaceholder` (style, palette, spec, `libraryCoverPlaceholderSpec`, `splitsWordAt`), `LibraryBookPageAbout` (`libraryBookPageTagRows`), `LibraryVisibleCoverPrefetcher` (the two target functions, the target, request and direction types, the four delays), `LibraryCover` (`isComic`), `LibraryTopBarControls` (`LibraryRefreshAction`). Tests: the other 18 test files of the module (118 tests). Plus from `app`: `BookDescriptionRepository.kt` with `RemoteBookDescriptionSource` (source-neutral constructor only), `LibraryRefreshTopBarState` (`LibraryTopBar.kt:178`), and the rules inside `LibraryBookPageHost.kt` and `LibrarySearchPanelHost.kt` as functions over library types. Not ported anywhere: `LibraryScreenContentTypes` (Compose lazy-list keys; line 54 decides) | `feature:library` about 2,500; `app` about 280 | 15 | Done 2026-12-09: 118 + 6 Kotlin tests ported (no fixtures: Android module), 19 added; `CoreModel` gained Java `String.hashCode`; review found nothing |
-| 17 | B | `FeatureLibraryCovers` (all of it) and `FeatureLibraryShelves` logic | `feature:library-covers` 814, `feature:library-shelves` about 500 | 12, 16 | Open |
+| 17 | B | `FeatureLibraryCovers` (all of it) and `FeatureLibraryShelves` logic | `feature:library-covers` 814, `feature:library-shelves` about 500 | 12, 16 | Done 2026-12-10: 47 Kotlin tests ported (no fixtures: Android modules), 27 added; thumbnails over ImageIO and CoreGraphics; the relative-label review findings (P2, P3) fixed |
 | 18 | A | `FeatureTranslation` logic: Apple's Translation framework and DeepL, the DeepL key in the Keychain | `feature:translation`, about 1,160 | 2, 12 (added by the slice: `TaskScope`, `PreferencesDataStore`) | Done 2026-12-08: 31 Kotlin tests ported (no fixtures: Android module), 38 added; Apple engine behind the Kotlin protocol; 3 review findings and a transport simplification fixed |
 | 19 | A | `FeatureSettings` logic (no `feature:updates`) | `feature:settings`, about 760 | 12, 18 | Done 2026-12-08: 49 Kotlin tests ported (no fixtures: Android module), 3 disabled by name, 22 added; System replaces System Dynamic; review found nothing |
 | 20 | B | `FeatureJournal` logic | `feature:journal`, about 2,050 | 4, 16 | Open |
@@ -2209,3 +2241,16 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   finding), checked the fix's lock order and cache-first routing, ran the full suite outside the sandbox before the
   review and after the fix, and built for the simulator before and after the fix.
 - Claude cost: about 60 tool calls, no subagents.
+
+**2026-12-10, slice 17: `FeatureLibraryCovers` and `FeatureLibraryShelves` logic (Opus orchestrator, lane B)**
+
+- Took line 17 after slice 53 (its needs 12 and 16 done). Line 54 was not eligible before it.
+- The brief decided the file, lock, ImageIO and Observation mappings and left every Compose declaration and the two
+  instrumentation test files for line 54. Rejected: putting the shelves on `FeatureLibraryCovers` (the Android module
+  has no such dependency); making `FeatureLibrary`'s LRU public (it would change an existing target for a copy of
+  twenty lines).
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 28 minutes, 225k tokens; the review 6 minutes, 160k tokens. No
+  Codex fix round: Claude fixed the two review findings (a few lines in `LibraryShelvesText.swift`) with regressions
+  seen failing first. About 34 minutes and 385k tokens.
+- Package checkouts copied from slice 53's worktree `.build`; nothing fetched or installed.
+- Claude cost: about 45 tool calls, no subagents.

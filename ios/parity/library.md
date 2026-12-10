@@ -36,6 +36,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Stale shelves:** each server's last root shelves are kept and shown as "loading" while recomputing, but only if all their books are still in the catalog. — `APP/AppLibraryRetainedPresentations.kt`
 - [ ] **Kavita cold start:** shelves can be computed from the database (progressed items plus their series siblings) before the full catalog loads. — `APP/AppLibraryShelvesInputResolver.kt`
 - 2026-12-09 (slice 16): the reading card's model (overline, chapter or page line, the bar's segments, the generic-chapter rule), the reading-order card value and the series continuation resolver are ported into `FeatureLibrary`. Not ticked: the shelves are `feature:library-shelves`, the card is line 54.
+- 2026-12-10 (slice 17): the shelves logic is ported into `FeatureLibraryShelves`: the three shelves and their series keys (with the computer's 12-entry cache), the tab counts, the tile texts (the relative "finished" label follows `DateUtils`' short style in the device locale, the date after a week) and the preview prefetch targets. Not ticked: the band, the strip and the layout are line 54.
 
 ## "See all" shelf browser
 - [ ] One screen for all shelves; tabs switch shelves in place. The tabs are the shelves with books, plus the open one even when it has emptied. The back arrow and Back work as usual. — `FS/LibraryShelfItemsSheet.kt`
@@ -52,6 +53,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
   - Search: "Nothing matches "q"" with Clear search.
   - Per shelf: "Nothing in progress" / "Up next is empty" / "Nothing finished yet", with "Back to library". — `FS/LibraryShelfItemsSheet.kt`
 - [ ] **Scrolling:** changing tab, query, sort, layout or size scrolls to the top. The bar shows its glass only once the content scrolls under it. Tiles slide in after a tab switch. — `FS/LibraryShelfItemsSheet.kt`
+- 2026-12-10 (slice 17): See all's logic is ported into `FeatureLibraryShelves`: the shelf kinds and states, the tabs, the entries with search and every sort, the per-shelf view state with its saved form (the Kotlin's flat list of strings), and the browser prefetch targets. Not ticked: the screen, the bar and the scrolling are lines 54 to 56.
 
 ## Library grid
 - [ ] **Order from the top:** optional large header (series name plus "3 issues · 1 read · 1 in progress"), then the shelves slot, then the filter row, then the grid. The summary line keeps its space while unknown. — `FL/LibraryHeader.kt`, `FL/LibraryScreen.kt`, `APP/LibraryRoute.kt` (`libraryHeader`)
@@ -239,6 +241,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Cover colours** for the reading card, book page and reader: decoded at 60×90, cached in memory (256 entries) and on disk (`cover_palettes`). The accent is the most saturated cluster with lightness between 0.22 and 0.78; a grey cover has no accent. — `FL/LibraryCoverPalette.kt`
 - 2026-12-09 (slice 15): only the cover-image variant for a grid size is ported (`FeatureLibrary`); the image requests and everything else here are line 16 and later.
 - 2026-12-09 (slice 16): cover request sizes and decode policy, preload and visible-prefetch targets with their delays, the placeholder's spec (palette by Java `String.hashCode`, word splitting, labels) and the cover palette (`coverSwatches` and the memory and file cache, same file format) are ported into `FeatureLibrary`. The image loader that feeds the palette, the drawing and the colour animation are line 54. Not ticked.
+- 2026-12-10 (slice 17): all of `feature:library-covers` is ported into `FeatureLibraryCovers`: the variants and folder names, the per-source disk store (index, warm-up, legacy migration, prefix deletion, per-folder lock) with injected files and cache folders, the thumbnail over ImageIO and CoreGraphics (raw bounds, power-of-two sampling, fit without enlarging, JPEG 95), the resolver and the visible-cover registry as an `@Observable` class. Not ticked: the per-server cover code that uses it is lines 31 and 39 to 42, and the screens line 54.
 
 ## Navigation frame
 - [ ] **Rail vs drawer:** the rail is used when the window is Expanded and not short in height; otherwise a floating drawer. Content keeps its state across the switch, and an open drawer closes when the rail appears. — `FN/SourceNavigationFrame.kt`, `FN/SourceNavigationRail.kt`, `FN/SourceNavigationDrawer.kt`
