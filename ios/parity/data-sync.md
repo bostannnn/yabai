@@ -170,6 +170,11 @@ Lists (`KavitaListsApi.kt`, `KavitaCollectionsApi.kt`):
 - **Import:** takes a SAF URI and holds a persistable permission. The probe validates the archive, parses ComicInfo or EPUB OPF, and lists pages. Page entries skip `__MACOSX/` and dot-files; extensions are png, jpeg, jpg, webp, gif, avif, bmp, heic.
 - **IDs:** `"{comic|document}-{hex(uri.toString().hashCode())}"`. sourceType LOCAL, libraryId `local-imports`. Re-importing the same URI keeps `addedAt`.
 - **Storage:** records persist in `imported_comic_archives` (despite the name, it also holds EPUB/PDF): uri, display name, metadata, page entry names JSON, cover file name, summary. Local items are not in `readable_items`. (Corrected by slice 23: `CompositeCatalogRepository` in `app/RemoteCatalogRepositories.kt` merges only the sample catalog, whose items are empty and whose libraries include `local-imports`, with the remote catalog; it does not merge local items.)
+- iOS (2026-12-10, slice 27): ported into `DataLocal`. Import copies the file into the app's Documents folder (shown in
+  the Files app) instead of holding a URI permission; `documentUri` stores the copy's name relative to that folder and
+  the id hashes that name, so a same-bytes re-import keeps the id and `addedAt`, and a different file with the same
+  name gets `<stem> (2).<ext>` and its own item. Removing an imported item deletes the copy. Not ticked: nothing
+  calls it yet (lines 33, 36, 45) and nothing ran on the phone.
 - **Legacy migration:** a one-time copy from SharedPreferences (`ImportedComicArchiveBootstrapper.kt`, `ReaderStateBootstrapper.kt`, `BootstrapSupport.kt`). Not needed on iOS.
 - **Remote item IDs:** `"{source}:item:{remoteId}"`; libraries `"{source}:library:{id}"`; series containers `kavita:series:{lib::seriesId}` and `stump:series:…`.
   - Kavita: remoteId = chapterId, remoteFileId = volumeId, remoteFileType = seriesId.

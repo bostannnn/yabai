@@ -20,6 +20,37 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-10, slice 27 (lane A, branch `claude/agitated-robinson-362ab4`, Opus): `DataLocal`, done**
+
+- New target `DataLocal` (8 Swift files, about 800 lines) over `FeatureReaderComics`, `FeatureReaderCore`,
+  `DataRepository`, `CoreDatabase`, `CoreCommon` and `CoreModel`: `LocalDocumentRepository` (with `comicPages`, the
+  imported `ArchiveComicPageSource`), `LocalDocumentStore`, `LocalCoverCache`, `LocalDocumentImportProbe`, the archive
+  parsing (a small `XMLParser` DOM, no external entities), the rest of `LocalDocumentSupport` slice 25 left, and
+  `DefaultImportedItemDeletionService`. `LocalDocumentImportCopy.swift` is iOS-only: the copy into the app. The DAO
+  sits behind a `DataLocal` protocol the GRDB DAO conforms to. `ComicAsyncSemaphore` (`FeatureReaderComics`) became
+  `public` (init and `withPermit` too; no behaviour change). Mappings in Decisions (2026-12-10, slice 27).
+- Tests: 30 Kotlin tests accounted for: 29 faithful (the repository test's 18 less one, the writer test's 4, the href
+  test's 7, and `comicArchiveTitle` moved here from `FeatureReaderComicsTests`, where it was disabled), 1 disabled by
+  name (`clear all trim clears copied zip archive cache`: no content-URI copy cache on iOS); 19 added, 5 more in the
+  fix round. `DataLocalTests` 54. Full `kit-test.sh` outside the sandbox after merging lane B's slice 17: 2,101 registered in 23 test targets, all pass (lane B's flaky `anchoredCardStartsItsOwnEntrance` passed this time); the only warning is ZIPFoundation's manifest.
+  `DataLocal` builds for the iOS simulator (`swift build --triple arm64-apple-ios26.0-simulator`), no warnings in our
+  code. **No Kotlin fixtures** (`app` module).
+- The coder never compiled (it stopped to ask whether it could make the semaphore public, which the brief had not
+  allowed); Claude made that change and fixed one name clash (`CoreModel.caseInsensitiveCompare`), after which
+  everything built and passed.
+- Review `ios/reviews/data-local.md` (second Codex session): one P1, two P2, one P3, all reproduced by scratch tests.
+  P1: a removal racing a re-import of the same bytes deleted the copy the import had just installed, leaving a row
+  without its file. P2: a cancelled hydration still published and marked the store hydrated (Kotlin's `withContext`
+  throws on return). P2: text of an entity declared in the document's own internal DTD is dropped, where javax DOM
+  keeps it: **accepted** as exotic input (an OPF or ComicInfo with an internal DTD subset). P3: four test ports had
+  lost their `single()` checks. One Codex fix round fixed the other three, each regression seen failing first:
+  removal takes the import lock before the cover lock; `hydrate`, `upsert` and `remove` check cancellation after the
+  DAO call and before publishing; the cardinality checks are back.
+- Not exercised: the document picker, a real security-scoped URL, iCloud file providers, the Files app showing the
+  copies (the app target must set `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace`, line 45 or 46), a
+  container move on the device. Nothing calls `DataLocal` yet (lines 33, 36, 45).
+- Next in lane A: nothing eligible. 39 to 43 need R, which is on hold until the user says it is finished.
+
 **2026-12-10, slice 17 (lane B, branch `claude/inspiring-solomon-88c181`, Opus): `FeatureLibraryCovers` and `FeatureLibraryShelves` logic, done**
 
 - Two new targets. `FeatureLibraryCovers` (6 Swift files, all of `feature:library-covers`; depends on `CoreModel` and
@@ -1047,6 +1078,7 @@ change, and the reviewer applies it.
 | 2026-12-10 | EPUB text size: Readium Swift has no `useReadiumCssFontSize = false`, so the binding removes ReadiumCSS's `--USER__fontSize` rule and scales text through WebKit's text zoom, keeping the publisher's CSS. | The nearest equivalent of the Kotlin's configuration; to be checked on the phone with Original and Custom typography. |
 | 2026-12-10 | An EPUB hydration failure (slice 52's opener throws while loading positions) shows `NotReadable` with no Try again, as the Kotlin's shared resolver filters retry for that failure; the slice 53 brief's "with its Try again" was wrong. The end-of-book tap at a note saves finished progress and requests completion, as the Kotlin's unguarded `onEndNavigationRequested` does. | The Kotlin is the specification; both found in the slice 53 review and fix round. |
 | 2026-12-10 | `FeatureLibraryCovers` and `FeatureLibraryShelves` mappings. Files are file `URL`s; `PersistentRemoteCoverStore` takes `filesDirectory` and `cacheDirectory` in place of `Context`; its maps sit behind one Synchronization `Mutex`, never across an `await`, with one `AsyncMutex` per storage folder. The thumbnail reads raw ImageIO bounds (no EXIF orientation), samples by powers of two through `CGImageSourceCreateThumbnailAtIndex`, fits in Float maths without enlarging, draws with CoreGraphics at high interpolation and writes JPEG 0.95 through `writeFileAtomically`; a one-pixel sampled-size difference is accepted. `VisibleLibraryCoverRegistry` is `@MainActor @Observable` with only the resolved URI observed. `LibraryShelvesStateComputer` caches like `LibraryDerivedStateComputer` (content keys, 12-entry LRU, one `Mutex`). `LibraryShelfBrowserViewState` is `@MainActor @Observable` with a `Codable` saved form keeping the Kotlin's flat string list. The Recently finished label ports `DateUtils.getRelativeTimeSpanString` with `RelativeDateTimeFormatter` in the device locale, `.short` style, the past form kept at zero minutes. `LocalLibraryCoverGeneration` is a parameter for line 54, not a global. | Decided in the slice 17 brief; the label's style and zero rule from the review (P2, P3). Decided by the slice 17 session (Opus). |
+| 2026-12-10 | `DataLocal` (slice 27). Import copies the picked file into an injected `importsDirectory` (the app passes Documents, which the Files app shows under yabai): through a staging copy in `cacheDirectory/local-import-staging/<UUID>`, probed there and moved into place only when the probe accepts it (a rejected file leaves the folder untouched), inside the source's security-scoped access. The copy keeps the source's file name; the same bytes under that name are the same document imported again (replaced, same id, `addedAt` kept), different bytes get `<stem> (2).<ext>` and so on; a file already directly inside the folder is probed in place. The database's `documentUri` holds the copy's name relative to the folder and the record's `uri` is resolved to an absolute file URL at hydrate, because an iOS container path changes across reinstalls; the item id is the Kotlin rule (`<prefix>-<hex Java hashCode>`) over that relative name. Removing an imported item deletes the app's copy where Android releases its URI permission. Covers live in `filesDirectory/imported-cover-cache` (Application Support). Import and removal share one import lock, taken before the cover lock. An entity declared in a document's internal DTD loses its text (javax keeps it): accepted. | The user chose copying (2026-12-07); a name-based identity replaces the Android URI, and an absolute path would break after a reinstall. Two different files with one name (`Vol 1.cbz` from two series) are realistic, so they must not replace each other. Decided by the slice 27 session (Opus) in the brief; the lock and cancellation rules after the review; the user can reopen them. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -1306,7 +1338,7 @@ says R is finished.
 | 24 | A | `FeatureDownloads` logic, with the download store and queue bridge and `RemoteItemLocalAvailability` (its Grimmory read cache behind a protocol declared here) | `feature:downloads` about 1,230; `app` §19 (233), `RemoteItemLocalAvailability.kt` (26) | 4, 7, 16, 22 | Done 2026-12-09: 48 Kotlin tests ported (no fixtures: Android module), 32 added; WorkManager as an in-process scheduler on the `TaskScope`; one cancellation finding accepted as a deviation |
 | 25 | A | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Line 26 already ported `ComicPageMemoryCaches.kt`, `ComicPagePrefetchJobs.kt` and `ReaderMemoryTrim.kt` with `ComicPagePrefetchJobsTest` into `FeatureReaderComics` (with `ComicSizedLRU` and `ComicAsyncSemaphore`): reuse them, do not port them again. Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14, the user | Done 2026-12-10: ZIPFoundation (Readium's fork) and Unrar.swift approved; 24 Kotlin tests accounted for (15 faithful, 1 adapted, 8 disabled by name), 29 added; four review findings fixed in one round |
 | 26 | A | `FeatureReaderComics`, the remote page-source base | `app`: `RemoteComicPageSource.kt` (956) | 14, 22 | Done 2026-12-09: with `ComicPageMemoryCaches`, `ComicPagePrefetchJobs`, `ReaderMemoryTrim` from line 25 (243); 3 Kotlin tests ported (1 order assertion adapted), 28 added; a final generic class over a driver protocol; two lifetime findings fixed in one round |
-| 27 | A | `DataLocal` (new target): import, the local document store, the local cover cache, imported-item deletion. `LibraryItemActions.kt` (it uses downloads and the library state assembler) is left for line 33 | `app` §15 (1,201) less `LibraryItemActions.kt` (68) | 4, 12, 25 | Open |
+| 27 | A | `DataLocal` (new target): import, the local document store, the local cover cache, imported-item deletion. `LibraryItemActions.kt` (it uses downloads and the library state assembler) is left for line 33 | `app` §15 (1,201) less `LibraryItemActions.kt` (68) | 4, 12, 25 | Done 2026-12-10: 29 Kotlin tests faithful, 1 disabled by name, 24 added; imports copied into the app with a relative stored name; three review findings fixed in one round, one accepted |
 | 28 | A | `AppCore`, source contracts: sync requests, preparations and results, the connect and refresh helpers, the shared session-to-connection helper and error text, the progress-push warning text, the sync-time store | `app`: `SourceSyncResults.kt`, `RemoteCoordinatorSupport.kt`, `AppViewModelSupport.kt:14-39,90-100`, `progressPushWarningMessage` (`AppProgressSyncNoticeController.kt:75`), `SourceSyncTimes.kt`; about 500 | 19, 22 | Done 2026-12-09: 16 Kotlin tests ported (no fixtures: Android module, no SDK), 28 added; new target `AppCore`; review found nothing |
 | 29 | B | `AppCore`, reader persistence, progress-push planning and the journal reader hooks (the two unused constructor parameters of `RemoteAwareJournalReadingSessionRecorder` are dropped) | `app` §13 (707) and §30 (164) | 4, 7, 14, 20, 22 | Open |
 | 30 | B | `AppCore`, app state: `AppUiState` and its helpers, the notice and pending-summary types split from their controllers, the toasts (the kit's toast value types go into `YabaiUI`) | `app`: `AppUiState.kt`, `AppToasts.kt`, the types at `AppProgressSyncNoticeController.kt:7` and `AppPendingRemoteSync.kt:64`; about 450 | 9, 13, 16, 17, 19, 20, 28, R | Hold 2026-12-09 (needs R, the Android server refactor) |
@@ -2253,4 +2285,20 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   Codex fix round: Claude fixed the two review findings (a few lines in `LibraryShelvesText.swift`) with regressions
   seen failing first. About 34 minutes and 385k tokens.
 - Package checkouts copied from slice 53's worktree `.build`; nothing fetched or installed.
+- Claude cost: about 45 tool calls, no subagents.
+
+**2026-12-10, slice 27: `DataLocal` (Opus orchestrator, lane A, no user turns)**
+
+- Took line 27 (its needs 4, 12 and 25 done; 39 to 43 wait for R). The brief decided the copy rules, the relative
+  stored name and the id over it, removal deleting the copy, the three injected folders, the DAO protocol and a
+  `DataLocal`-own XML DOM. Rejected: replacing a same-named file with different bytes (two series' `Vol 1.cbz` would
+  overwrite each other); storing the absolute URL (breaks after a reinstall); keeping the copy after removal (it would
+  stay in the Files app with no book); depending on `FeatureReaderEPUB` for its XML DOM (links Readium for a parser).
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 25 minutes, 168k tokens (stopped before compiling, to ask for
+  the semaphore's access); the review 14 minutes, 142k tokens; one fix round (fresh session) 14 minutes, 128k tokens.
+  About 53 minutes and 438k tokens.
+- In the sandbox both Codex sessions saw the parallel `DataLocalTests` run stop making progress and used
+  `--no-parallel`; outside the sandbox the parallel run passes in about 2 seconds.
+- Package checkouts cloned (APFS) from slice 25's worktree `.build`; nothing fetched or installed.
+- Merged `ios-port` (lane B's slice 17) before step 5: one `Package.swift` conflict, both sides kept.
 - Claude cost: about 45 tool calls, no subagents.

@@ -297,6 +297,11 @@ Path shorthands, all relative to the repo root:
   - Files: `A/LocalDocumentImportProbe.kt`, `A/LocalDocumentSupport.kt`.
 - [ ] Afterwards: toast "imported" or "unreadable file"; the app opens the Local library on the item. Re-importing the same URI refreshes its cover. Delete an imported item. One-time migration from a legacy prefs store into Room. Files: `A/ImportedItemDeletionService.kt`, `A/ImportedComicArchiveBootstrapper.kt`.
 
+- 2026-12-10 (slice 27): detection, metadata, covers, the store and deletion are ported into `DataLocal`, the
+  Kotlin tests faithful. iOS differences: the picked file is copied into the app (Decisions 2026-12-07 and slice 27),
+  not referenced by URI; no legacy migration. Not ticked: the picker, the toasts and opening the item are later
+  lines (36, 46, 60), and nothing ran on the phone.
+
 ## UI component kit (core/ui-components, `K/`)
 - AppAnchoredCard: card placed at an on-screen anchor (e.g. a text selection), below or above it, no scrim.
 - AppBookRow / AppBookRowNumber / AppBookRowLine: book row with a 40 dp cover, optional number slot, trailing slot.
