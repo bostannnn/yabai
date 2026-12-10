@@ -29,7 +29,6 @@ struct ComicArchiveSupportTest {
     #expect(entries.count == 150); #expect(entries.first == "page-000.jpg"); #expect(entries.last == "page-149.jpg")
     #expect(try await codec.readEntryBytes(archiveURL: url, entryName: "page-149.jpg") == Data("image-149".utf8))
   }
-  @Test("comic archive title strips cbz and cbr suffixes case insensitively", .disabled("comicArchiveTitle belongs to line 27 / DataLocal")) func title() {}
   @Test("zip codec caches content uri archive before reading deep entries", .disabled("Content-URI copy cache is excluded by mapping 2")) func contentURI() {}
   @Test("zip codec keeps colliding uri hash archives isolated", .disabled("Content-URI copy cache is excluded by mapping 2")) func collidingURI() {}
   @Test("zip codec keeps previous cached archive when refresh fails", .disabled("Content-URI copy cache is excluded by mapping 2")) func refreshFailure() {}
