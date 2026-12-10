@@ -36,7 +36,8 @@ specification: the port must behave the same. Read these before writing code:
 | `feature:downloads`, `feature:journal`, `feature:lists`, `feature:settings`, `feature:translation` | `FeatureDownloads`, `FeatureJournal`, `FeatureLists`, `FeatureSettings`, `FeatureTranslation` |
 | `app`: local import, local document store, local cover cache | `DataLocal` |
 | `app`: source-neutral coordination, app state, adapters that join two features | `AppCore` (logic, tested on the Mac) |
-| `app`: code for one server (sync services, auth helpers, page sources, coordinators) | `AppKavita`, `AppGrimmory`, `AppStump` |
+| `source:core` (the `RemoteSource` contract, capabilities, preparations; split out of `app` in 2026-12) | `AppCore` |
+| `source:kavita`, `source:grimmory`, `source:stump`: code for one server (sync services, auth helpers, page sources, coordinators; in `app` before 2026-12) | `AppKavita`, `AppGrimmory`, `AppStump` |
 | `app`: screens wiring, navigation, dependency wiring | `ios/Yabai` app target |
 
 The Android `app` module holds about 30k lines, much of it sync and coordination logic that the architecture
