@@ -1,5 +1,5 @@
 {
-  "originHash" : "5d0fe4b2494a710be5a30809ec2e25e7119fcac6c376a53c99afbab780b4919f",
+  "originHash" : "63fe6b5ceb291ccb05440a0f7dfe215e8a36e61326fd826bc29876bfe0a255d4",
   "pins" : [
     {
       "identity" : "cryptoswift",
@@ -71,6 +71,15 @@
       "state" : {
         "revision" : "73399b41161da90a1b1644b04cdd84d2ad2b7679",
         "version" : "2.14.8"
+      }
+    },
+    {
+      "identity" : "unrar.swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/mtgto/Unrar.swift",
+      "state" : {
+        "revision" : "7216007a38ac122dbdeae26cfdaf7f10775c868f",
+        "version" : "0.5.4"
       }
     },
     {
