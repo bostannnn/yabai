@@ -130,15 +130,7 @@ internal fun rememberSourceSettingsEntries(
 
 private val SourceStartRequestSaver: Saver<SourceStartRequest?, String> = Saver(
     save = { request -> request?.let { "${it.mode.name}:${it.server?.name.orEmpty()}" } ?: "" },
-    restore = { saved ->
-        saved.takeIf(String::isNotEmpty)?.let {
-            val (mode, server) = it.split(':', limit = 2)
-            SourceStartRequest(
-                mode = SourceStartMode.valueOf(mode),
-                server = server.takeIf(String::isNotEmpty)?.let(SourceType::valueOf),
-            )
-        }
-    },
+    restore = ::restoreSourceStartRequest,
 )
 
 /**

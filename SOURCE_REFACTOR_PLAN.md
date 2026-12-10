@@ -107,6 +107,15 @@ diff, runs Gradle (Codex's sandbox cannot) and commits. No Claude subagents. Bui
 
 ## Status
 
+**2026-12-10, 4e implementation complete; review/build/test pending.** Unknown stored source names now
+hide download batches, server shelves and all three Journal row kinds at nullable mapping boundaries.
+An unknown nested download action hides its whole batch; saved source-start requests also reject unknown
+servers. Known values retain their mappings. No SQL aggregates/paging exist for downloads, shelves or Journal
+in this checkout: their displayed counts derive from the filtered models. Catalog SQL and its allowlist pinning
+test remain unchanged. Room stays v37. No Gradle runs, baseline edits, git writes, commits or `ios/` changes.
+The reviewing agent owns build, tests, detekt and lint. See the 4e handoff below.
+
+
 **2026-12-10, 4c implementation complete; review/build/test pending.** Per-server collaborators now come from
 SourceType-keyed Hilt maps contributed by the owning source modules. Settings/reader-library actions and
 hydration use loops; failover asset paths use profile facts. All existing orders and strings are preserved.
@@ -130,6 +139,24 @@ status, and new-list order/wording. Source review and `git diff --check` pass. G
 not run (the reviewing agent owns those checks). No dependency or baseline changes, no git writes, no `ios/`
 changes. Next: review/build/test 4a before proceeding to 4b; 4b–4e are not implemented here.
 
+**2026-12-10, step 4: complete (4a-4e); stopped for the user's review. Step 5 (BookOrbit) waits for the user.**
+Outside `source:*` and `data:{kavita,stump,grimmory}`, main code naming a server went from about 250 lines to 24,
+all deliberate: the `SourceProfile` table and the Kavita/Stump `SeriesGrouping` entries (`core:model`), the sample
+catalog (`SampleCatalogRepository`), the saved-route preference keys that must keep their names
+(`AppActiveRouteStore`), the rail icons (`SourceNavigationDrawer`), and Kavita's collections, a Kavita-only feature
+behind `SERVER_COLLECTIONS` (`CollectionSeries`, `UserListPage:315`, `ListsRoute:150`,
+`LibraryDerivedStateComputer:408`, `kavitaCatalogSeriesKey`). Adding BookOrbit now takes: a `SourceType` entry, its
+`SourceProfile` (the compiler asks for every fact), `KNOWN_CATALOG_SOURCE_TYPES_SQL`, an icon, and
+`source:bookorbit` with its `{Server}SourceModule` contributions.
+
+**2026-12-10, 4e (unknown stored source types): done.** Downloads, server shelves and Journal leave out rows whose
+stored source type this build does not know, instead of crashing (downloads) or showing them as Grimmory (shelves)
+or as a device file (Journal). A download batch with any unknown item is left out whole. Nothing is deleted: the
+download cleanup paths only see shown entries, and journal pushes read known-source queries only. A saved
+first-launch request naming an unknown server is dropped instead of crashing. Review fix by Claude: the new
+download decoder failed detekt `ReturnCount`; split into a per-line decoder. 2,030 tests (11 new), 0 failures;
+`detekt lintDebug` pass.
+
 **2026-12-10, 4d (rail order): done.** Every fixed list of servers on screen follows the rail order
 (`Iterable<SourceType>.inRailOrder(sourceOrder)` in `core:model`): Lists (chips, sections, New list, magic shelves,
 smart-list sources), Settings entries, the first-launch choices, Filter chips and Tags tabs, sync-status groups,
@@ -137,7 +164,7 @@ Journal's per-source counts. Default-visible change: only the smart-list source 
 Kavita, Stump, Grimmory). Left as they are because they order by content, not by server: the Source rule picker
 (by book count), a mixed list's header (book order), sync-failure notices (arrival order). 2,019 tests (13 new),
 0 failures; `detekt lintDebug` pass (three existing detekt findings re-keyed because their function gained a
-`sourceOrder` parameter; counts unchanged). Next: 4e (unknown stored source types).
+`sourceOrder` parameter; counts unchanged). 
 
 **2026-12-10, 4c (keyed per-server objects): done.** Each server contributes its parts (covers, health check,
 downloads, progress sync, address preference, page source, descriptions, journal pusher, list stores, read cache)
@@ -198,6 +225,90 @@ KSP "Error while resolving FirRegularClassImpl" caused by `FileNotFoundException
 It is a stale incremental cache, not a code error: delete `app/build/kspCaches` and `app/build/generated/ksp`.
 
 ## For the iOS port: files moved or renamed, signatures changed
+
+### Step 4e (unknown stored source types)
+
+Implemented in place; build, tests, detekt and lint are pending with the reviewing agent. No files moved,
+no dependency or schema changes (v37), no baseline edits, no `ios/` changes. Existing assertions are unchanged.
+
+#### Mapping and conversion audit
+
+Paths abbreviate each module's `src/main/{java,kotlin}/com/example/unifiedreader/` prefix. Lines are after 4e.
+
+| Site | Before → after; boundary |
+|---|---|
+| `feature/downloads/…/DownloadEntryEntityMapper.kt:8,87` | Queue source and encoded action source threw → nullable mapping; an unknown action hides the entire batch so it cannot be partially processed or cleared. `RoomDownloadQueueStore` uses `mapNotNull` and nullable single lookup throughout. |
+| `feature/lists/…/ServerShelves.kt:389,395` | Unknown source fell back to Grimmory → null; shelves use `mapNotNull`. Existing per-source/kind filtering remains. |
+| `core/database/…/JournalEntityMappers.kt:13,58,107,146` | Event, session and review source fell back to LOCAL → null. All repository lists, snapshots (including write state), item lookups and push reads use nullable mapping. |
+| `app/…/SourceStartRoute.kt:133` → `SourceStartRequestRestore.kt:6` | Saved request source threw → omit the request. Empty server and all known mode/source pairs restore as before. |
+| `core/database/…/RemoteCatalogEntityMappers.kt:259` | Already null for unknown sources in all six catalog mappers → unchanged. Other `enumValueOfOrDefault` uses here concern format/kind/content type, not source. |
+| `core/database/…/dao/RemoteCatalogDao.kt:394,415` | Caught `valueOf`, then skipped unknown source rebuild/delta → unchanged; these are synchronous methods. |
+| `app/…/AppActiveRouteStore.kt:58,134` | Generic nullable enum parse drops unknown active route/item → unchanged. |
+| `feature/navigation/…/SourceNavigationPreferencesStore.kt:189` | Null; order/connected/hidden source sets drop unknown names → unchanged. |
+| `feature/library/…/tags/LibraryTagChoiceStore.kt:63` | Null plus `mapNotNull` drops unknown tag-choice source → unchanged. |
+| `feature/lists/…/SmartLists.kt:178`, `UserListStore.kt:218`, `ListPreferences.kt:185` | Unknown legacy smart-list source / list-item source / preference source returns null or is skipped → unchanged. |
+| `feature/lists/…/ListsBrowse.kt:30` | Unknown saved filter opens All (navigation fallback, not a row relabel) → unchanged. |
+| `feature/settings/…/SettingsPage.kt:74` | Unknown source page restores null → unchanged. |
+| `core/model/…/DomainModels.kt:128` | Unknown item-id source prefix returns null → unchanged. |
+| `core/model/…/ListRules.kt:253` | Unknown source rule's display label stays the raw string; no substitute source → unchanged. |
+
+No new SQL filter: `DownloadQueueDao`, `ServerListDao` and `JournalDao` have no count/total/offset/paging
+queries. Download button/list counts and Journal month/year/per-source stats consume mapped lists;
+server-list counts consume mapped shelves. `KNOWN_CATALOG_SOURCE_TYPES_SQL` stays catalog-only with its
+existing `RemoteCatalogSourceGuardTest` pin. Catalog cross-source `countGridRoots` and `getMemberItemIds`
+already filter in SQL. Queries bound to `:sourceType` were not touched.
+
+#### Preservation through cleanup and sync
+
+- Downloads: `ensureScheduled` (including Canceling settlement), `waitingSourceTypes`, retry and
+  `clearCompleted` consume `getEntries`, so unknown batches never participate. `remove` and already-enqueued
+  workers use `getEntry`; null returns before any file deletion, status/progress update or completion effect.
+  The raw DAO still returns/preserves every row. There is no separate orphan-file reconciliation pass in this
+  checkout. Source-owned document deletion requires a known `ReadableItem`; the catalog guard supplies those.
+- Journal: Grimmory session push reads `getDirtyReadingSessionsForSource(GRIMMORY)`, and both servers' review
+  pushes read their own typed source. These reach source-bound DAO queries, then nullable mapping. Local-session
+  clean/retention and cache replacement queries are source-bound too. `KeepUploadsOnDeviceUseCase` iterates
+  known sources. Unknown rows cannot enter these push/settlement paths or be re-dated/re-encoded by them.
+  Item session reads and write-state snapshots also drop unknown rows. No sync protocol or known-source
+  handling changed.
+
+#### Declaration changes for the port
+
+- `DownloadQueueEntryEntity.toDomain(): DownloadEntry` → internal
+  `toDomainOrNull(): DownloadEntry?` in `feature:downloads`.
+- Private `String.decodeQueuedDownloadItems(): List<QueuedDownloadItem>` →
+  `decodeQueuedDownloadItemsOrNull(): List<QueuedDownloadItem>?` (null if any action has an unknown source).
+- Private `ServerListEntity.toModel(List<ServerListItemEntity>): ServerShelf` → internal
+  `toModelOrNull(List<ServerListItemEntity>): ServerShelf?`; visibility permits the focused mapper test.
+- In `core:database` and the forwarding extensions in `feature:journal`, each of
+  `JournalReadingEventEntity`, `JournalReadingSessionEntity`, `ItemJournalEntryEntity` changes its public
+  `toDomain(): T` to `toDomainOrNull(): T?`, where T is the corresponding journal domain type.
+- Private Journal mapper `String.toSourceTypeOrDefault(): SourceType` →
+  `toSourceTypeOrNull(): SourceType?`.
+- Added internal `restoreSourceStartRequest(saved: String): SourceStartRequest?` in new
+  `app/…/SourceStartRequestRestore.kt`; the private Saver delegates its restore lambda to it.
+- No DAO, repository interface, SQL constant or constructor signatures change. No new production class.
+
+#### Tests and verification
+
+Added 11 tests in five files: `core:database/JournalSourceGuardTest` (2),
+`feature:downloads/UnknownDownloadSourceTest` (3), `feature:lists/ServerShelfSourceGuardTest` (3),
+`app/SourceStartRequestRestoreTest` (1), `app/UnknownJournalSourceIntegrationTest` (2).
+The app integration test uses its existing dependencies on Room, Journal and both servers' real push
+implementations; no feature acquires an upward dependency. Mapper/store tests stay in their owning modules.
+
+Coverage: every known SourceType round-trips; BOOKORBIT is omitted; legacy 9-field and current 14-field
+queued actions; whole-batch hiding when known and unknown actions coexist; download button counts;
+all download statuses surviving scheduling, worker invocation, retry, remove and clear; real temporary files
+survive hidden-row cleanup while a known canceled download is removed; shelf fields/order/counts and
+existing non-source enum defaults; Journal snapshots, source counts, finished totals and reading time;
+known session push timestamps preserved, hidden raw event/session/review values unchanged after both
+server push paths and source-cache replacement.
+
+Static caller/signature, SQL/count and cleanup/push-path audits plus `git diff --check` completed.
+No known unresolved Kotlin symbol from source review; compilation and generated Room code remain unverified
+because Gradle is explicitly delegated. No Room query was changed, so there is no new query-validation risk.
+
 
 ### Step 4d (rail order)
 
@@ -959,11 +1070,9 @@ visibility or signature issue from source review. Build, Hilt generation, tests,
 
 ## Open questions
 
-- Other unknown-`SourceType` fallbacks, outside this round's guard, to settle before BookOrbit ships (a build
-  that meets a stored source type it does not know, for example after a downgrade):
-  `feature/downloads/…/DownloadEntryEntityMapper.kt` uses `SourceType.valueOf` (throws: a crash on read);
-  `feature/lists/…/ServerShelves.kt:395` falls back to `GRIMMORY`; `core/database/…/JournalEntityMappers.kt`
-  falls back to `LOCAL` (journal history shows the book as a device file).
+- Kavita's collections still name Kavita in shared code (`CollectionSeries`, `UserListPage`, `ListsRoute`,
+  `LibraryDerivedStateComputer`): fine while only Kavita has collections; generalise if BookOrbit's collections
+  are shown the same way.
 
 - `RemoteSourceConnectionUiState` lives in `feature:settings`, so `source:core` depends on `feature:settings`.
   Acceptable for now; moving the type lower is a later cleanup.

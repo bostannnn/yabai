@@ -3,7 +3,7 @@ package com.example.unifiedreader.feature.journal
 import com.example.unifiedreader.core.database.entity.ItemJournalEntryEntity
 import com.example.unifiedreader.core.database.entity.JournalReadingEventEntity
 import com.example.unifiedreader.core.database.entity.JournalReadingSessionEntity
-import com.example.unifiedreader.core.database.entity.toDomain as journalToDomain
+import com.example.unifiedreader.core.database.entity.toDomainOrNull as journalToDomainOrNull
 import com.example.unifiedreader.core.database.entity.toEntity as journalToEntity
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.journal.periodBounds as journalPeriodBounds
@@ -32,20 +32,20 @@ typealias JournalSnapshot = com.example.unifiedreader.journal.JournalSnapshot
 typealias JournalStats = com.example.unifiedreader.journal.JournalStats
 typealias JournalTimeBucket = com.example.unifiedreader.journal.JournalTimeBucket
 
-fun JournalReadingEventEntity.toDomain(): JournalReadingEvent =
-    journalToDomain()
+fun JournalReadingEventEntity.toDomainOrNull(): JournalReadingEvent? =
+    journalToDomainOrNull()
 
 fun JournalReadingEvent.toEntity(): JournalReadingEventEntity =
     journalToEntity()
 
-fun JournalReadingSessionEntity.toDomain(): JournalReadingSession =
-    journalToDomain()
+fun JournalReadingSessionEntity.toDomainOrNull(): JournalReadingSession? =
+    journalToDomainOrNull()
 
 fun JournalReadingSession.toEntity(): JournalReadingSessionEntity =
     journalToEntity()
 
-fun ItemJournalEntryEntity.toDomain(): ItemJournalEntry =
-    journalToDomain()
+fun ItemJournalEntryEntity.toDomainOrNull(): ItemJournalEntry? =
+    journalToDomainOrNull()
 
 fun ItemJournalEntry.toEntity(): ItemJournalEntryEntity =
     journalToEntity()

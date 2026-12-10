@@ -2,7 +2,6 @@ package com.example.unifiedreader.feature.journal
 
 import com.example.unifiedreader.core.database.dao.JournalDao
 import com.example.unifiedreader.core.database.dao.RemoteCatalogDao
-import com.example.unifiedreader.core.database.entity.toDomain
 import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -43,9 +42,9 @@ class RoomJournalRepository(
     )
 
     private fun snapshotFor(catalogItemsById: Flow<Map<String, ReadableItem>>): Flow<JournalSnapshot> = combine(
-        journalDao.observeReadingEvents().map { entities -> entities.map { it.toDomain() } },
-        journalDao.observeReadingSessions().map { entities -> entities.map { it.toDomain() } },
-        journalDao.observeJournalEntries().map { entities -> entities.map { it.toDomain() } },
+        journalDao.observeReadingEvents().map { entities -> entities.mapNotNull { it.toDomainOrNull() } },
+        journalDao.observeReadingSessions().map { entities -> entities.mapNotNull { it.toDomainOrNull() } },
+        journalDao.observeJournalEntries().map { entities -> entities.mapNotNull { it.toDomainOrNull() } },
         catalogItemsById,
     ) { events, sessions, entries, catalogItemsById ->
         stateComputer.snapshot(
@@ -59,9 +58,9 @@ class RoomJournalRepository(
         .flowOn(Dispatchers.Default)
 
     override fun observeWriteState(): Flow<JournalSnapshot> = combine(
-        journalDao.observeReadingEvents().map { entities -> entities.map { it.toDomain() } },
-        journalDao.observeReadingSessions().map { entities -> entities.map { it.toDomain() } },
-        journalDao.observeJournalEntries().map { entities -> entities.map { it.toDomain() } },
+        journalDao.observeReadingEvents().map { entities -> entities.mapNotNull { it.toDomainOrNull() } },
+        journalDao.observeReadingSessions().map { entities -> entities.mapNotNull { it.toDomainOrNull() } },
+        journalDao.observeJournalEntries().map { entities -> entities.mapNotNull { it.toDomainOrNull() } },
     ) { events, sessions, entries ->
         JournalSnapshot(
             events = events.sortedByDescending(JournalReadingEvent::occurredAtEpochMillis),
@@ -76,7 +75,7 @@ class RoomJournalRepository(
         withContext(ioDispatcher) {
             recordMutex.withLock {
                 val existingEvents = journalDao.getReadingEventsForItem(input.item.id)
-                    .map { entity -> entity.toDomain() }
+                    .mapNotNull { entity -> entity.toDomainOrNull() }
                 val latestEvent = existingEvents.maxByOrNull(JournalReadingEvent::occurredAtEpochMillis)
                 val next = takeBackVisitFinish(
                     input = input,
@@ -108,7 +107,7 @@ class RoomJournalRepository(
         withContext(ioDispatcher) {
             val now = nowEpochMillis()
             val trimmedReview = reviewText.trim()
-            val existingEntry = journalDao.getJournalEntry(item.id)?.toDomain()
+            val existingEntry = journalDao.getJournalEntry(item.id)?.toDomainOrNull()
             journalDao.insertJournalEntry(
                 item.toJournalEntry(
                     rating = rating,
@@ -133,7 +132,7 @@ class RoomJournalRepository(
         withContext(ioDispatcher) {
             val now = nowEpochMillis()
             val trimmedReview = reviewText.trim()
-            val existingEntry = journalDao.getJournalEntry(item.itemId)?.toDomain()
+            val existingEntry = journalDao.getJournalEntry(item.itemId)?.toDomainOrNull()
             journalDao.insertJournalEntry(
                 item.toJournalEntry(
                     rating = rating,
@@ -173,7 +172,7 @@ class RoomJournalRepository(
         itemId: String,
     ): List<JournalReadingSession> = withContext(ioDispatcher) {
         journalDao.getReadingSessionsForItem(itemId)
-            .map { entity -> entity.toDomain() }
+            .mapNotNull { entity -> entity.toDomainOrNull() }
     }
 
     override suspend fun replaceCleanSourceJournalCache(
@@ -214,21 +213,21 @@ class RoomJournalRepository(
         sourceType: SourceType,
     ): List<ItemJournalEntry> = withContext(ioDispatcher) {
         journalDao.getDirtyJournalEntriesForSource(sourceType.name)
-            .map { entity -> entity.toDomain() }
+            .mapNotNull { entity -> entity.toDomainOrNull() }
     }
 
     override suspend fun getCleanJournalEntriesForSource(
         sourceType: SourceType,
     ): List<ItemJournalEntry> = withContext(ioDispatcher) {
         journalDao.getCleanJournalEntriesForSource(sourceType.name)
-            .map { entity -> entity.toDomain() }
+            .mapNotNull { entity -> entity.toDomainOrNull() }
     }
 
     override suspend fun getDirtyReadingSessionsForSource(
         sourceType: SourceType,
     ): List<JournalReadingSession> = withContext(ioDispatcher) {
         journalDao.getDirtyReadingSessionsForSource(sourceType.name)
-            .map { entity -> entity.toDomain() }
+            .mapNotNull { entity -> entity.toDomainOrNull() }
     }
 
     override suspend fun markJournalEntrySyncState(
