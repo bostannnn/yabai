@@ -591,7 +591,7 @@ extension JournalSnapshot {
     entryIndex.value(for: entries)
   }
 }
-private func journalCalendar() -> Calendar {
+public func journalCalendar() -> Calendar {
   var calendar = Calendar(identifier: .gregorian)
   calendar.locale = Locale(identifier: "en_US")
   calendar.timeZone = .current
@@ -607,7 +607,7 @@ public func periodBounds(period: JournalPeriod, nowEpochMillis: Int64) -> (Int64
 }
 
 // Explicit zone for deterministic parity tests; the public API uses the device zone like Kotlin.
-func periodBounds(period: JournalPeriod, nowEpochMillis: Int64, timeZone: TimeZone) -> (
+public func periodBounds(period: JournalPeriod, nowEpochMillis: Int64, timeZone: TimeZone) -> (
   Int64, Int64
 ) {
   var calendar = journalCalendar()

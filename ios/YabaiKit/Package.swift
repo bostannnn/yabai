@@ -10,6 +10,7 @@ let package = Package(
         .macOS("26.0"),
     ],
     products: [
+        .library(name: "FeatureJournal", targets: ["FeatureJournal"]),
         .library(name: "DataLocal", targets: ["DataLocal"]),
         .library(name: "FeatureLibraryCovers", targets: ["FeatureLibraryCovers"]),
         .library(name: "FeatureLibraryShelves", targets: ["FeatureLibraryShelves"]),
@@ -44,6 +45,8 @@ let package = Package(
         .package(url: "https://github.com/mtgto/Unrar.swift", exact: "0.5.4"),
     ],
     targets: [
+        .target(name: "FeatureJournal", dependencies: ["CoreModel", "CoreDatabase", "DataRepository"]),
+        .testTarget(name: "FeatureJournalTests", dependencies: ["FeatureJournal", "CoreDatabase", .product(name: "GRDB", package: "GRDB.swift")]),
         .target(name: "DataLocal", dependencies: ["CoreModel", "CoreCommon", "CoreDatabase", "DataRepository", "FeatureReaderCore", "FeatureReaderComics"]),
         .testTarget(name: "DataLocalTests", dependencies: ["DataLocal",
             .product(name: "ReadiumZIPFoundation", package: "ZIPFoundation"),
