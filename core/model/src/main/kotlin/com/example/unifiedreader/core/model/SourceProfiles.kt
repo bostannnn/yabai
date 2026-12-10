@@ -34,6 +34,10 @@ data class SourceProfile(
     val sharedListsUsePromotedCount: Boolean,
     val emptyListsTitle: String,
     val seriesGrouping: SeriesGrouping?,
+    // The Settings action differs from FAST_SYNC: Grimmory only uses its selective refresh internally.
+    val showsSettingsFastSyncAction: Boolean,
+    val serverAssetPathFragments: List<String>,
+    val serverAssetPathPattern: String?,
 )
 
 val SourceType.profile: SourceProfile
@@ -82,6 +86,9 @@ private val KavitaProfile = SourceProfile(
     sharedListsUsePromotedCount = true,
     emptyListsTitle = "Empty lists",
     seriesGrouping = KavitaSeriesGrouping,
+    showsSettingsFastSyncAction = true,
+    serverAssetPathFragments = listOf("/api/Image/series-cover", "/api/Image/chapter-cover"),
+    serverAssetPathPattern = null,
 )
 
 private val StumpProfile = SourceProfile(
@@ -112,6 +119,9 @@ private val StumpProfile = SourceProfile(
     sharedListsUsePromotedCount = false,
     emptyListsTitle = "Empty lists",
     seriesGrouping = StumpSeriesGrouping,
+    showsSettingsFastSyncAction = false,
+    serverAssetPathFragments = emptyList(),
+    serverAssetPathPattern = """.*/(media|series)/[^/]+/thumbnail$""",
 )
 
 private val GrimmoryProfile = SourceProfile(
@@ -142,6 +152,9 @@ private val GrimmoryProfile = SourceProfile(
     sharedListsUsePromotedCount = false,
     emptyListsTitle = "Empty shelves",
     seriesGrouping = null,
+    showsSettingsFastSyncAction = false,
+    serverAssetPathFragments = emptyList(),
+    serverAssetPathPattern = """.*/api/v1/media/book/[^/]+/thumbnail$""",
 )
 
 private val LocalProfile = SourceProfile(
@@ -165,4 +178,7 @@ private val LocalProfile = SourceProfile(
     sharedListsUsePromotedCount = false,
     emptyListsTitle = "Empty lists",
     seriesGrouping = null,
+    showsSettingsFastSyncAction = false,
+    serverAssetPathFragments = emptyList(),
+    serverAssetPathPattern = null,
 )

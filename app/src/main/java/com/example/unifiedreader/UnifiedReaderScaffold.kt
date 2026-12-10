@@ -28,13 +28,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
+import com.example.unifiedreader.feature.settings.SourceSettingsEntry
+import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.resolveLibraryFilterPanels
 import com.example.unifiedreader.core.model.shortDayLabel
@@ -71,10 +73,8 @@ import com.example.unifiedreader.feature.settings.SyncSettingsGoneItem
 import com.example.unifiedreader.feature.settings.SyncSettingsItemRow
 import com.example.unifiedreader.feature.settings.SyncSettingsSourceGroup
 import com.example.unifiedreader.feature.settings.SyncSettingsUiState
-import com.example.unifiedreader.feature.settings.direction.ReadingDirectionLibraryUiState
 import com.example.unifiedreader.feature.settings.direction.buildComicReadingDirectionLibraryRows
 import com.example.unifiedreader.feature.settings.formatSettingsMoment
-import com.example.unifiedreader.feature.settings.mode.ReaderModeLibraryUiState
 import com.example.unifiedreader.feature.settings.mode.buildComicReaderModeLibraryRows
 import com.example.unifiedreader.feature.settings.parent
 import com.example.unifiedreader.feature.settings.settingsUsesSidePane
@@ -331,45 +331,24 @@ fun UnifiedReaderScaffold(
         updateLibraryDownloadSelectionMode(false)
     }
 
-    val kavitaReadingDirectionLibraries = remember(
-        uiState.connection(SourceType.KAVITA).availableLibraries,
-        uiState.comicReadingDirectionPreferences,
-    ) {
-        buildComicReadingDirectionLibraryRows(
-            availableLibraries = uiState.connection(SourceType.KAVITA).availableLibraries,
-            preferences = uiState.comicReadingDirectionPreferences,
-            sourceType = SourceType.KAVITA,
-        )
+    val comicSources = SourceType.entries.filter { SourceCapability.COMIC_PAGE_STREAMING in it.profile.capabilities }
+    val readingDirectionLibrariesBySource = comicSources.associateWith { source ->
+        remember(uiState.connection(source).availableLibraries, uiState.comicReadingDirectionPreferences) {
+            buildComicReadingDirectionLibraryRows(
+                availableLibraries = uiState.connection(source).availableLibraries,
+                preferences = uiState.comicReadingDirectionPreferences,
+                sourceType = source,
+            )
+        }
     }
-    val stumpReadingDirectionLibraries = remember(
-        uiState.connection(SourceType.STUMP).availableLibraries,
-        uiState.comicReadingDirectionPreferences,
-    ) {
-        buildComicReadingDirectionLibraryRows(
-            availableLibraries = uiState.connection(SourceType.STUMP).availableLibraries,
-            preferences = uiState.comicReadingDirectionPreferences,
-            sourceType = SourceType.STUMP,
-        )
-    }
-    val kavitaReaderModeLibraries = remember(
-        uiState.connection(SourceType.KAVITA).availableLibraries,
-        uiState.comicReaderModePreferences,
-    ) {
-        buildComicReaderModeLibraryRows(
-            availableLibraries = uiState.connection(SourceType.KAVITA).availableLibraries,
-            preferences = uiState.comicReaderModePreferences,
-            sourceType = SourceType.KAVITA,
-        )
-    }
-    val stumpReaderModeLibraries = remember(
-        uiState.connection(SourceType.STUMP).availableLibraries,
-        uiState.comicReaderModePreferences,
-    ) {
-        buildComicReaderModeLibraryRows(
-            availableLibraries = uiState.connection(SourceType.STUMP).availableLibraries,
-            preferences = uiState.comicReaderModePreferences,
-            sourceType = SourceType.STUMP,
-        )
+    val readerModeLibrariesBySource = comicSources.associateWith { source ->
+        remember(uiState.connection(source).availableLibraries, uiState.comicReaderModePreferences) {
+            buildComicReaderModeLibraryRows(
+                availableLibraries = uiState.connection(source).availableLibraries,
+                preferences = uiState.comicReaderModePreferences,
+                sourceType = source,
+            )
+        }
     }
 
     // One glass state for the whole shell: the drawer and the top bar both blur the content.
@@ -585,7 +564,16 @@ fun UnifiedReaderScaffold(
 
                             TopLevelDestination.Settings -> SettingsRoute(
                                 uiState = uiState,
-                                viewModel = viewModel,
+                                sources = rememberSourceSettingsEntries(
+                                    uiState, viewModel, readingDirectionLibrariesBySource, readerModeLibrariesBySource,
+                                ),
+                                onThemeModeSelected = viewModel::onThemeModeSelected,
+                                onSourceOrderChanged = viewModel::reorderSources,
+                                onLibraryFilterPanelsChanged = viewModel::onLibraryFilterPanelsChanged,
+                                onRetrySync = viewModel::retryPendingRemoteSync,
+                                onKeepUploadsOnDevice = viewModel::keepGoneUploadsOnDevice,
+                                onLibraryDirectionSelected = viewModel::onLibraryDirectionSelected,
+                                onLibraryReaderModeSelected = viewModel::onLibraryReaderModeSelected,
                                 page = settingsPage,
                                 onPageChanged = { page ->
                                     if (page == SettingsPage.Tags && settingsPage != page) tagsSettingsSource = uiState.selectedSource
@@ -594,10 +582,6 @@ fun UnifiedReaderScaffold(
                                 tagsPage = tagsViewModel?.let {
                                     rememberSettingsTagsPage(tagSorting, tagsSettingsSource) { source -> tagsSettingsSource = source }
                                 },
-                                kavitaReadingDirectionLibraries = kavitaReadingDirectionLibraries,
-                                stumpReadingDirectionLibraries = stumpReadingDirectionLibraries,
-                                kavitaReaderModeLibraries = kavitaReaderModeLibraries,
-                                stumpReaderModeLibraries = stumpReaderModeLibraries,
                                 updateState = updateState,
                                 updateActions = updateActions,
                                 onScrolledChanged = { scrolled -> settingsScrolled = scrolled },
@@ -795,13 +779,16 @@ fun UnifiedReaderScaffold(
 @Composable
 private fun SettingsRoute(
     uiState: AppUiState,
-    viewModel: AppViewModel,
+    sources: List<SourceSettingsEntry>,
+    onThemeModeSelected: (ThemeMode) -> Unit,
+    onSourceOrderChanged: (List<SourceType>) -> Unit,
+    onLibraryFilterPanelsChanged: (SourceType, List<LibraryFilterPanel>) -> Unit,
+    onRetrySync: () -> Unit,
+    onKeepUploadsOnDevice: () -> Unit,
+    onLibraryDirectionSelected: (String, ComicReadingDirection) -> Unit,
+    onLibraryReaderModeSelected: (String, ComicReaderMode) -> Unit,
     page: SettingsPage?,
     onPageChanged: (SettingsPage?) -> Unit,
-    kavitaReadingDirectionLibraries: List<ReadingDirectionLibraryUiState>,
-    stumpReadingDirectionLibraries: List<ReadingDirectionLibraryUiState>,
-    kavitaReaderModeLibraries: List<ReaderModeLibraryUiState>,
-    stumpReaderModeLibraries: List<ReaderModeLibraryUiState>,
     updateState: AppUpdateState,
     updateActions: AppUpdateActions,
     onScrolledChanged: (Boolean) -> Unit,
@@ -815,14 +802,6 @@ private fun SettingsRoute(
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull().orEmpty()
     }
-    val sources = rememberSourceSettingsEntries(
-        uiState = uiState,
-        viewModel = viewModel,
-        kavitaReadingDirectionLibraries = kavitaReadingDirectionLibraries,
-        stumpReadingDirectionLibraries = stumpReadingDirectionLibraries,
-        kavitaReaderModeLibraries = kavitaReaderModeLibraries,
-        stumpReaderModeLibraries = stumpReaderModeLibraries,
-    )
     AppBackground(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.background,
@@ -831,22 +810,22 @@ private fun SettingsRoute(
             page = page,
             onPageChanged = onPageChanged,
             themeMode = uiState.themeMode,
-            onThemeModeSelected = viewModel::onThemeModeSelected,
+            onThemeModeSelected = onThemeModeSelected,
             sources = sources,
             sourceOrder = uiState.sourceOrder,
-            onSourceOrderChanged = viewModel::reorderSources,
+            onSourceOrderChanged = onSourceOrderChanged,
             libraryFilterPanelsBySource = SourceType.entries.associateWith { sourceType ->
                 resolveLibraryFilterPanels(
                     sourceType = sourceType,
                     preferredPanels = uiState.libraryFilterPanelsBySource[sourceType],
                 )
             },
-            onLibraryFilterPanelsChanged = viewModel::onLibraryFilterPanelsChanged,
+            onLibraryFilterPanelsChanged = onLibraryFilterPanelsChanged,
             syncSettings = uiState.pendingRemoteSyncSummary.toSyncSettingsUiState(),
-            onRetrySync = viewModel::retryPendingRemoteSync,
-            onKeepUploadsOnDevice = viewModel::keepGoneUploadsOnDevice,
-            onLibraryDirectionSelected = viewModel::onLibraryDirectionSelected,
-            onLibraryReaderModeSelected = viewModel::onLibraryReaderModeSelected,
+            onRetrySync = onRetrySync,
+            onKeepUploadsOnDevice = onKeepUploadsOnDevice,
+            onLibraryDirectionSelected = onLibraryDirectionSelected,
+            onLibraryReaderModeSelected = onLibraryReaderModeSelected,
             versionName = versionName,
             contentTopInset = contentTopInset,
             updateState = updateState,

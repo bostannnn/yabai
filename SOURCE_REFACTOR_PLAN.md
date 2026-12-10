@@ -107,6 +107,13 @@ diff, runs Gradle (Codex's sandbox cannot) and commits. No Claude subagents. Bui
 
 ## Status
 
+**2026-12-10, 4c implementation complete; review/build/test pending.** Per-server collaborators now come from
+SourceType-keyed Hilt maps contributed by the owning source modules. Settings/reader-library actions and
+hydration use loops; failover asset paths use profile facts. All existing orders and strings are preserved.
+Stump partial-catalog support and its test moved to source:stump. No Gradle runs, git writes, commits or ios
+changes in this session. See the 4c handoff below; the reviewing agent owns build, tests, detekt and lint.
+Steps 4d/4e are not implemented here.
+
 **2026-12-10, 4b implementation complete; review/build/test pending.** Series grouping now uses the
 `SourceProfile.seriesGrouping` policy and generic model APIs; selection and issue-index state are keyed by
 `SourceType`. Container ids, group keys, cover/metadata shapes, browse keys and legacy active-route preferences
@@ -123,9 +130,18 @@ status, and new-list order/wording. Source review and `git diff --check` pass. G
 not run (the reviewing agent owns those checks). No dependency or baseline changes, no git writes, no `ios/`
 changes. Next: review/build/test 4a before proceeding to 4b; 4b–4e are not implemented here.
 
+**2026-12-10, 4c (keyed per-server objects): done.** Each server contributes its parts (covers, health check,
+downloads, progress sync, address preference, page source, descriptions, journal pusher, list stores, read cache)
+through `@IntoMap @RemoteSourceKey` maps from its own `{Server}SourceModule`; `app` assembles them in `SourceType`
+declaration order. Review fix by Claude: Codex's assembly iterated fixed `listOf(KAVITA, STUMP, GRIMMORY)` lists,
+which would silently drop a new server's parts; now `SourceType.entries` (same order today; download sources
+match only their own server's items, so their order never mattered). `AppModule.kt` 651 → 473 lines.
+`StumpPartialCatalogFetchSupport` moved to `source:stump`. 2,006 tests (8 new), 0 failures; `detekt lintDebug` pass.
+Next: 4d (rail order).
+
 **2026-12-10, 4b (one series-grouping path): done.** Kavita's and Stump's twin series code is one keyed path
 (`SourceProfile.seriesGrouping`, `selectedSeriesKeys: Map<SourceType, String>`); saved routes keep the old
-preference keys. 1,998 tests (14 new), 0 failures; `detekt lintDebug` pass. Next: 4c (keyed per-server objects).
+preference keys. 1,998 tests (14 new), 0 failures; `detekt lintDebug` pass. 
 
 **2026-12-10, 4a (server facts in `SourceProfile`): done.** Codex stopped once at its usage limit; the user chose
 to wait, and it finished the rest after the reset. 1,984 tests (7 new), 0 failures; `detekt lintDebug` pass.
@@ -173,6 +189,186 @@ KSP "Error while resolving FirRegularClassImpl" caused by `FileNotFoundException
 It is a stale incremental cache, not a code error: delete `app/build/kspCaches` and `app/build/generated/ksp`.
 
 ## For the iOS port: files moved or renamed, signatures changed
+
+### Step 4c (keyed server contributions)
+
+Implemented in place; build, tests, detekt and lint belong to the reviewing agent and were not run here.
+No behaviour, UI strings, server order, unknown-source fallback or `ios/` changes. No git writes or commit.
+
+Paths below: `A` = `app/src/main/java/com/example/unifiedreader/`, `AT` = the corresponding `app/src/test/java/`
+package directory, `AS` = the corresponding `app/src/sharedTest/java/` package directory; `C`, `K`, `S`, `G` =
+`source/{core,kavita,stump,grimmory}/src/main/java/com/example/unifiedreader/`; `ST` = Stump's test package;
+`R` / `RT` = `data/repository/src/{main,test}/kotlin/com/example/unifiedreader/`; `M` / `MT` =
+`core/model/src/{main,test}/kotlin/com/example/unifiedreader/core/model/`. Old line numbers refer to pre-4c HEAD.
+
+#### Sites and ownership
+
+| Old site | Replacement |
+|---|---|
+| `A/AppModule.kt:222`: Kavita and Grimmory journal wrappers | `K/KavitaSourceJournalPusher`, `G/GrimmorySourceJournalPusher`, keyed `SourceRemoteJournalPusher` contributions; generic list assembly in `A/RemoteSourceContributionsModule` |
+| `A/AppModule.kt:396`, `:407`, `:418`: named health checks, downloads and progress syncs | Each source module binds its own implementation; generic map-to-list assembly preserves K/S/G, G/K/S, K/S/G respectively |
+| `A/AppModule.kt:537`, `A/ComicPageSourceCacheController.kt:38`, `:162` | `SourceComicPages` map supplied by Kavita/Stump; lookup/iteration uses the original page-source instances for routing, cache retention, clearing and diagnostics |
+| `A/AppModule.kt:588`, `A/RemoteItemLocalAvailability.kt:9`: concrete Grimmory `RemoteDocumentReadCache` | `SourceDocumentReadCache` map, contributed by Grimmory's delegating adapter; factory registration moves to `A/AppReaderModule` |
+| `A/AppListsModule.kt:58`: four named list clients | Each source module's nested `Lists` module constructs its ordered store list; app flattens K then G, preserving reading lists/collections/magic shelves/shelves |
+| `A/BookDescriptionRepository.kt:28`: Grimmory/Kavita description parameters | `Map<SourceType, RemoteBookDescriptionSource>`; Stump/local contribute nothing, preserving catalog-only behaviour |
+| `A/RemoteCoverController.kt:28`, `:392`, `:430`; `A/RemoteCoverPreloader.kt:65` | Keyed cover data sources and `SourceCoverAccess`; source adapters retain session URL rewriting; shared versioning is unchanged; every remote source is marked reachable in the default policy |
+| `A/DownloadedRemoteCoverCacheBackfillSideEffect.kt:44`, `:218` | `SourceCoverAccess.backfillTarget` owns each server's exact storage directories, file names and session-aware legacy names |
+| `A/AppNetworkChangeCoordinator.kt:15` | Keyed `RemoteServerAddressPreference` contributions; generic session adapter clears only activeBaseUrl when invoked; app iterates enum order K/S/G |
+| `R/RemoteServerAddressFailover.kt:187` | Same substring and regex matches from `SourceProfile.serverAssetPathFragments` / `serverAssetPathPattern` |
+| `R/StumpPartialCatalogFetchSupport.kt:19` | Whole file and test move to Stump; only Stump coordinator/catalog sync uses these declarations |
+| `A/SourceStartRoute.kt:88` | Actions built for every remote source, same ViewModel method and source argument; `showsSettingsFastSyncAction` preserves Kavita-only Settings action despite Grimmory's FAST_SYNC capability |
+| `A/UnifiedReaderScaffold.kt:334` | Direction/mode library maps built for COMIC_PAGE_STREAMING sources, exactly Kavita/Stump; Settings receives entries and callbacks instead of forwarding its ViewModel |
+| `A/AppLibraryStateAssembler.kt:188` | All `SourceType.entries` except LOCAL, the same hydrated set |
+
+#### Hilt contributions
+
+Every entry uses `@IntoMap @RemoteSourceKey(SourceType.<server>)` in that server's `{Server}SourceModule`.
+Nested `Pages` and `Lists` modules are installed in SingletonComponent alongside the parent; no dependency
+on `app` or another server module. `A/EmptyRemoteSourceContributionsModule` and nested `Operations` declare
+all maps with `@Multibinds`, including the existing RemoteSource map.
+
+| Value type | Kavita | Stump | Grimmory |
+|---|---|---|---|
+| `RemoteCoverDataSource` | `KavitaCoverDataSource` | `StumpCoverDataSource` | `GrimmoryCoverDataSource` |
+| `SourceCoverAccess` | `KavitaCoverAccess` | `StumpCoverAccess` | `GrimmoryCoverAccess` |
+| `RemoteSourceHealthCheck` | `KavitaRemoteSourceHealthCheck` | `StumpRemoteSourceHealthCheck` | `GrimmoryRemoteSourceHealthCheck` |
+| `RemoteItemDownloadDataSource` | `KavitaContentRepository` | `StumpContentRepository` | `GrimmoryContentRepository` |
+| `SourceProgressSync` | `KavitaProgressSyncService` | `StumpProgressSyncService` | `GrimmoryProgressSyncService` |
+| `RemoteServerAddressPreference` | generic adapter + Kavita store | generic adapter + Stump store | generic adapter + Grimmory store |
+| `SourceComicPages` | wrapper around `KavitaPageSource` | wrapper around `StumpPageSource` | absent |
+| `RemoteBookDescriptionSource` | `KavitaBookDescriptionSource` | absent | `GrimmoryBookDescriptionSource` |
+| `SourceRemoteJournalPusher` | `KavitaSourceJournalPusher` | absent | `GrimmorySourceJournalPusher` |
+| `List<ServerShelfStore>` | reading lists, collections | absent | magic shelves, shelves |
+| `SourceDocumentReadCache` | absent | absent | `GrimmoryDocumentReadCache` |
+
+`SourceComicPages` is a non-generic Hilt value carrying the existing `RemoteComicPageSource<*>`; it does not
+wrap/delegate the ComicPageSource interface, so source identity and diagnostic class names stay unchanged.
+Journal callbacks and address-reset operations run on invocation, never during provider construction.
+
+#### Files moved, created or deleted
+
+Whole-file moves (plain `mv`, byte-for-byte unchanged, packages/visibility/signatures unchanged):
+
+- `R/StumpPartialCatalogFetchSupport.kt` → `S/StumpPartialCatalogFetchSupport.kt`.
+- `RT/StumpPartialCatalogFetchSupportTest.kt` → `ST/StumpPartialCatalogFetchSupportTest.kt`.
+
+New production files:
+
+- `A/AppReaderModule.kt`, `A/RemoteSourceContributionsModule.kt`, `A/EmptyRemoteSourceContributionsModule.kt`.
+- `C/RemoteServerAddressPreference.kt`, `C/SourceComicPages.kt`, `C/SourceCoverAccess.kt`, `C/SourceDocumentReadCache.kt`.
+- `K/KavitaCoverAccess.kt`, `K/KavitaSourceJournalPusher.kt`.
+- `S/StumpCoverAccess.kt`.
+- `G/GrimmoryCoverAccess.kt`, `G/GrimmorySourceJournalPusher.kt`, `G/GrimmoryDocumentReadCache.kt`.
+
+New test files: `AT/RemoteSourceContributionsContractTest.kt`, `AT/RemoteSourceAssemblyTest.kt`.
+No other files deleted. The original source/test locations above disappear only because of the moves.
+
+#### Public/internal declaration changes
+
+Unmentioned parameters/defaults/return types stay unchanged; Kotlin packages remain unchanged.
+
+- New `SourceCoverAccess` interface: `remoteCoverUrl(ReadableItem): String?` and
+  `backfillTarget(ReadableItem): DownloadedRemoteCoverBackfillTarget`.
+- `DownloadedRemoteCoverBackfillTarget(storage: RemoteCoverStorageDirectory, baseFileName: String,
+  legacyBaseFileNames: List<String>)`: private in app → public data class in `C/SourceCoverAccess.kt`;
+  all three properties and constructor unchanged otherwise.
+- `RemoteServerAddressPreference` and its `suspend preferPrimaryAddresses(): Unit`: moved from
+  `A/AppNetworkChangeCoordinator.kt` to `C/RemoteServerAddressPreference.kt`, unchanged.
+- New `SourceSessionServerAddressPreference<Session : StoredSourceSession>(store: SourceSessionStore<Session>,
+  clear: (Session) -> Session) : RemoteServerAddressPreference`, implementing `preferPrimaryAddresses()`.
+  It owns the operation formerly in app's private `clearActiveBaseUrl` extension (that private extension is removed).
+- New `SourceComicPages(val pageSource: RemoteComicPageSource<*>)`.
+- New `SourceDocumentReadCache`: `hasCachedDocument(ReadableItem): Boolean` and
+  `suspend documentUriForReading(ReadableItem): Uri?`.
+- New public `KavitaCoverAccess`, `StumpCoverAccess`, `GrimmoryCoverAccess`: @Inject constructor with their
+  own credential-store type; implement both `SourceCoverAccess` methods with the signatures above.
+- New public `KavitaSourceJournalPusher` / `GrimmorySourceJournalPusher`: @Inject constructors taking their
+  own journal session adapter plus `JournalRepository`; implement `SourceRemoteJournalPusher`, exposing
+  `sourceType: SourceType`, `supportedArtifacts: Set<RemoteSyncArtifact>`, and
+  `suspend pushPendingJournalEntries(List<ReadableItem>, Set<RemoteSyncArtifact>): List<Throwable>`.
+- New public `GrimmoryDocumentReadCache(cache: RemoteDocumentReadCache) : SourceDocumentReadCache`, implementing
+  both interface methods. Existing `RemoteDocumentReadCache` is untouched.
+- All three `{Server}SourceModule` classes gain @Binds methods: `coverDataSource(own CoverDataSource): RemoteCoverDataSource`,
+  `coverAccess(own CoverAccess): SourceCoverAccess`, `healthCheck(own RemoteSourceHealthCheck): RemoteSourceHealthCheck`,
+  `downloadDataSource(own ContentRepository): RemoteItemDownloadDataSource`, `progressSync(own ProgressSyncService): SourceProgressSync`;
+  their companions gain `provideAddressPreference(own CredentialStore): RemoteServerAddressPreference`.
+- Kavita/Grimmory modules additionally gain `description(own BookDescriptionSource): RemoteBookDescriptionSource` and
+  `journalPusher(own SourceJournalPusher): SourceRemoteJournalPusher`. Grimmory additionally gains
+  `documentReadCache(GrimmoryDocumentReadCache): SourceDocumentReadCache`.
+- Kavita/Stump modules gain public nested `Pages` modules with `comicPages(own PageSource): SourceComicPages`.
+- Kavita/Grimmory modules gain public nested `Lists` modules with `provideServerListStores(database, own two clients):
+  List<ServerShelfStore>`; parameter order is database/readingLists/collections or database/magicShelves/shelves.
+- New public `EmptyRemoteSourceContributionsModule` has map declarations `documentReadCaches`, `remoteSources`,
+  `covers`, `coverAccess`, `descriptions`, `comicPages`; nested public `Operations` has `healthChecks`, `downloads`,
+  `progressSyncs`, `journalPushers`, `addressPreferences`, `serverLists`. All are zero-argument functions returning
+  `Map<SourceType, value>` for the value types above (remoteSources uses the existing `RemoteSource`).
+- `AppModule.provideSourceRemoteJournalPushers`, `provideRemoteSourceHealthChecks`, `provideRemoteItemDownloadDataSources`,
+  `provideSourceProgressSyncs` → same names on new public `RemoteSourceContributionsModule`, each replacing
+  named concrete inputs with `Map<SourceType, value>` and preserving its `List<value>` return.
+- `AppModule.provideCompositeComicPageSource` → `RemoteSourceContributionsModule.provideCompositeComicPageSource`;
+  Kavita/Stump parameters become `remotePageSources: Map<SourceType, SourceComicPages>`.
+- `AppModule.provideReaderFactories` → new public `AppReaderModule.provideReaderFactories`;
+  `remoteDocumentReadCache: RemoteDocumentReadCache` becomes `documentReadCaches: Map<SourceType, SourceDocumentReadCache>`.
+- `AppListsModule.provideServerListStores(database, four concrete clients)` →
+  `provideServerListStores(sources: Map<SourceType, List<ServerShelfStore>>): ServerListStores`.
+- `CompositeComicPageSource` constructor: `kavitaPageSource`, `stumpPageSource` →
+  `remotePageSources: Map<SourceType, SourceComicPages>`.
+- `BookDescriptionRepository` @Inject constructor: `(database, grimmory, kavita)` →
+  `(database, sources: Map<SourceType, RemoteBookDescriptionSource>)`; internal test constructor is unchanged.
+- `RemoteCoverController` constructor: three concrete cover sources plus three credential stores →
+  `coverDataSources: Map<SourceType, RemoteCoverDataSource>`, `coverAccess: Map<SourceType, SourceCoverAccess>`.
+- `RemoteCoverPreloader` constructor: three cover sources → `coverDataSources: Map<SourceType, RemoteCoverDataSource>`.
+- `DownloadedRemoteCoverCacheBackfiller` constructor: three credential stores →
+  `coverAccess: Map<SourceType, SourceCoverAccess>`.
+- `StoredSessionServerAddressPreference` constructor: three credential stores →
+  `preferences: Map<SourceType, RemoteServerAddressPreference>`.
+- `RemoteItemLocalAvailability` constructor: optional `remoteDocumentReadCache: RemoteDocumentReadCache? = null` →
+  `documentReadCaches: Map<SourceType, SourceDocumentReadCache> = emptyMap()`.
+- Internal `rememberSourceSettingsEntries`: four named library lists →
+  `readingDirectionLibrariesBySource: Map<SourceType, List<ReadingDirectionLibraryUiState>> = emptyMap()` and
+  `readerModeLibrariesBySource: Map<SourceType, List<ReaderModeLibraryUiState>> = emptyMap()`.
+- `SourceProfile` gains constructor/property fields `showsSettingsFastSyncAction: Boolean`,
+  `serverAssetPathFragments: List<String>`, `serverAssetPathPattern: String?` (including corresponding generated
+  data-class copy/component API changes). Every profile and its expected test instance states all three explicitly.
+- Moved Stump public declarations, unchanged: `StumpPartialCatalogFetchResult`, `StumpPartialCatalogWarning`
+  (including `affectedSeriesCount`), `fetchStumpCatalogWithPartialSeriesRecovery`; test class
+  `StumpPartialCatalogFetchSupportTest` and its existing test method are unchanged.
+- New public test classes: `RemoteSourceContributionsContractTest` (five @Test methods pin cover/connectivity,
+  downloads/progress/journal, reader subsets, list clients, and empty maps) and `RemoteSourceAssemblyTest`
+  (three @Test methods pin order, empty assembly and deferred address reset). Their helpers are private.
+  No existing public/internal test helper signatures changed; only constructor arguments were updated.
+  The new public @Test method names are:
+  `every server contributes its cover and connectivity implementations`,
+  `every server contributes downloads and progress but only journal servers contribute pushers`,
+  `reader contributions preserve each server's implemented subset`,
+  `list contributions retain their server and client order`,
+  `all contribution maps have empty multibinding declarations`,
+  `health checks keep the existing order regardless of map iteration order`,
+  `absent source contributions assemble empty collections`, and
+  `address preferences run only when requested and in existing source order`.
+
+Private `SettingsRoute` now consumes sources and the same seven ViewModel callbacks rather than the ViewModel
+and per-server library parameters. This removes the affected ViewModelForwarding finding without a suppression
+or baseline change. No source-specific callback target changes.
+
+#### Remaining names and validation
+
+Kept: order lists in Settings, Lists, list-store assembly and the new generic assembly module (4d); legacy
+Kavita/Stump active-route persistence keys; Kavita collection/ordered-list-specific paths in ListsRoute,
+LibraryDerivedStateComputer, CollectionSeries and UserListPage; SampleCatalogRepository; SourceNavigationDrawer
+icons; ServerShelves' unknown-source fallback (4e); named session/credential declarations, cover directory
+constants, existing UI wording and explanatory comments. None selects a concrete per-server collaborator in app.
+The existing single-source Want-to-read implementation already comes from KavitaSourceModule.
+
+Dependency changes: none added. Removed `data:repository` → `data:stump` after moving its last API consumer.
+All module edges remain acyclic. Seven exact detekt entries moved from data/repository to source/stump with
+StumpPartialCatalogFetchSupport and its test; the combined finding multiset is unchanged. No lint/design baseline edits.
+
+Static checks: `git diff --check`; both moved files byte-for-byte; 132 complete existing assertion expressions
+unchanged across mechanically edited app tests; no new >140-character lines or literal dp; no ios changes;
+all changed app hotspot files shrink (`AppModule` 651→473, `UnifiedReaderScaffold` 919→898).
+Eight new tests written, not executed. No known unresolved symbol/signature issue from source review; Hilt/KSP,
+Compose compilation, full tests, detekt and lint require the reviewing agent's Gradle run.
 
 ### Step 4b (series grouping)
 

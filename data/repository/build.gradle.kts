@@ -12,7 +12,6 @@ dependencies {
     testImplementation(libs.robolectric)
     implementation(project(":core:model"))
     implementation(project(":core:database"))
-    implementation(project(":data:stump"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.javax.inject)
 

@@ -185,9 +185,7 @@ class AppLibraryStateAssembler @Inject constructor(
             ),
             hydratedSources = buildSet {
                 if (isRemoteCatalogHydrated) {
-                    add(SourceType.KAVITA)
-                    add(SourceType.STUMP)
-                    add(SourceType.GRIMMORY)
+                    addAll(SourceType.entries.filterNot { it == SourceType.LOCAL })
                 }
                 if (isLocalCatalogHydrated) {
                     add(SourceType.LOCAL)

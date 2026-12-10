@@ -38,8 +38,7 @@ interface ComicPageSourceCacheController {
 class CompositeComicPageSource(
     private val localComicPageSource: LocalComicPageSource,
     private val downloadedRemoteComicPageSource: DownloadedRemoteComicPageSource,
-    private val kavitaPageSource: KavitaPageSource,
-    private val stumpPageSource: StumpPageSource,
+    private val remotePageSources: Map<SourceType, SourceComicPages>,
     private val cacheInvalidationDispatcher: DownloadedRemoteComicCacheInvalidationDispatcher,
 ) : ComicPageSource, ComicPageSourceCacheController {
     override fun getPages(
@@ -162,11 +161,7 @@ class CompositeComicPageSource(
     override fun clearSourcePageCache(
         sourceType: SourceType,
     ) {
-        when (sourceType) {
-            SourceType.KAVITA -> kavitaPageSource.clear()
-            SourceType.STUMP -> stumpPageSource.clear()
-            SourceType.LOCAL, SourceType.GRIMMORY -> Unit
-        }
+        remotePageSources[sourceType]?.pageSource?.clear()
     }
 
     override fun clearReaderMemoryCaches() {
@@ -183,12 +178,9 @@ class CompositeComicPageSource(
         downloadedRemoteComicPageSource.trimMemoryCaches(
             request.forSource(downloadedRemoteComicPageSource, retainingSource),
         )
-        kavitaPageSource.trimMemoryCaches(
-            request.forSource(kavitaPageSource, retainingSource),
-        )
-        stumpPageSource.trimMemoryCaches(
-            request.forSource(stumpPageSource, retainingSource),
-        )
+        SourceType.entries.mapNotNull { remotePageSources[it]?.pageSource }.forEach { source ->
+            source.trimMemoryCaches(request.forSource(source, retainingSource))
+        }
     }
 
     private fun pageSourceFor(
@@ -196,9 +188,7 @@ class CompositeComicPageSource(
     ): ComicPageSource? = when {
         item.sourceType == SourceType.LOCAL -> localComicPageSource
         downloadedRemoteComicPageSource.hasStoredDocument(item) -> downloadedRemoteComicPageSource
-        item.sourceType == SourceType.KAVITA -> kavitaPageSource
-        item.sourceType == SourceType.STUMP -> stumpPageSource
-        else -> null
+        else -> remotePageSources[item.sourceType]?.pageSource
     }
 
     private fun ReaderMemoryTrimRequest.forSource(

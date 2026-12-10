@@ -27,19 +27,10 @@ class BookDescriptionRepository internal constructor(
 ) : LibraryBookDescriptionLoader {
     @Inject constructor(
         database: UnifiedReaderDatabase,
-        grimmory: GrimmoryBookDescriptionSource,
-        kavita: KavitaBookDescriptionSource,
+        sources: Map<SourceType, @JvmSuppressWildcards RemoteBookDescriptionSource>,
     ) : this(
         details = RoomItemDetailsStore(database),
-        sourceFor = { sourceType ->
-            when (sourceType) {
-                SourceType.GRIMMORY -> grimmory
-                SourceType.KAVITA -> kavita
-                // Stump sends summaries with its books, and local files carry their own.
-                SourceType.STUMP,
-                SourceType.LOCAL -> null
-            }
-        },
+        sourceFor = sources::get,
     )
 
     override suspend fun description(item: ReadableItem): String? = withContext(ioDispatcher) {

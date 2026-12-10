@@ -16,14 +16,7 @@ import com.example.unifiedreader.core.model.writeFileAtomically
 import com.example.unifiedreader.feature.downloads.DownloadCompletionSideEffect
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.downloads.downloadDataSourceFor
-import com.example.unifiedreader.feature.library.covers.GRIMMORY_COVER_DIRECTORY_NAME
-import com.example.unifiedreader.feature.library.covers.GRIMMORY_LEGACY_COVER_DIRECTORY_NAME
-import com.example.unifiedreader.feature.library.covers.KAVITA_COVER_DIRECTORY_NAME
-import com.example.unifiedreader.feature.library.covers.KAVITA_LEGACY_COVER_DIRECTORY_NAME
 import com.example.unifiedreader.feature.library.covers.PersistentRemoteCoverStore
-import com.example.unifiedreader.feature.library.covers.RemoteCoverStorageDirectory
-import com.example.unifiedreader.feature.library.covers.STUMP_COVER_DIRECTORY_NAME
-import com.example.unifiedreader.feature.library.covers.STUMP_LEGACY_COVER_DIRECTORY_NAME
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
@@ -32,7 +25,6 @@ import javax.inject.Singleton
 import kotlin.jvm.JvmSuppressWildcards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -45,9 +37,7 @@ class DownloadedRemoteCoverCacheBackfiller @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val remoteDownloadDataSources: List<@JvmSuppressWildcards RemoteItemDownloadDataSource>,
     private val coverStore: PersistentRemoteCoverStore,
-    private val kavitaCredentialStore: KavitaCredentialStore,
-    private val stumpCredentialStore: StumpCredentialStore,
-    private val grimmoryCredentialStore: GrimmoryCredentialStore,
+    private val coverAccess: Map<SourceType, @JvmSuppressWildcards SourceCoverAccess>,
     private val pdfCoverRenderer: DownloadedPdfCoverRenderer,
     private val readerWorkCoordinator: ReaderWorkCoordinator = ReaderWorkCoordinator(),
     @ApplicationScope applicationScope: CoroutineScope,
@@ -215,42 +205,8 @@ class DownloadedRemoteCoverCacheBackfiller @Inject constructor(
         )
     }
 
-    private fun ReadableItem.coverBackfillTarget(): DownloadedRemoteCoverBackfillTarget? = when (sourceType) {
-        SourceType.KAVITA -> DownloadedRemoteCoverBackfillTarget(
-            storage = RemoteCoverStorageDirectory(
-                storageDirectoryName = KAVITA_COVER_DIRECTORY_NAME,
-                legacyDirectoryName = KAVITA_LEGACY_COVER_DIRECTORY_NAME,
-            ),
-            baseFileName = remoteCacheFileName("cover"),
-            legacyBaseFileNames = remoteLegacyCacheFileNames(
-                extension = "cover",
-                session = kavitaCredentialStore.activeSessionFor(this),
-            ),
-        )
-        SourceType.STUMP -> DownloadedRemoteCoverBackfillTarget(
-            storage = RemoteCoverStorageDirectory(
-                storageDirectoryName = STUMP_COVER_DIRECTORY_NAME,
-                legacyDirectoryName = STUMP_LEGACY_COVER_DIRECTORY_NAME,
-            ),
-            baseFileName = remoteCacheFileName("cover"),
-            legacyBaseFileNames = remoteLegacyCacheFileNames(
-                extension = "cover",
-                session = stumpCredentialStore.activeSessionFor(this),
-            ),
-        )
-        SourceType.GRIMMORY -> DownloadedRemoteCoverBackfillTarget(
-            storage = RemoteCoverStorageDirectory(
-                storageDirectoryName = GRIMMORY_COVER_DIRECTORY_NAME,
-                legacyDirectoryName = GRIMMORY_LEGACY_COVER_DIRECTORY_NAME,
-            ),
-            baseFileName = grimmoryCacheFileName("cover"),
-            legacyBaseFileNames = grimmoryLegacyCacheFileNames(
-                extension = "cover",
-                session = grimmoryCredentialStore.activeSessionFor(this),
-            ),
-        )
-        SourceType.LOCAL -> null
-    }
+    private fun ReadableItem.coverBackfillTarget(): DownloadedRemoteCoverBackfillTarget? =
+        coverAccess[sourceType]?.backfillTarget(this)
 }
 
 interface DownloadedPdfCoverRenderer {
@@ -297,12 +253,6 @@ class AndroidDownloadedPdfCoverRenderer @Inject constructor(
         }
     }
 }
-
-private data class DownloadedRemoteCoverBackfillTarget(
-    val storage: RemoteCoverStorageDirectory,
-    val baseFileName: String,
-    val legacyBaseFileNames: List<String>,
-)
 
 interface DownloadedRemoteCoverBackfiller {
     fun hasStoredDocument(

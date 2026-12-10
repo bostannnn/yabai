@@ -26,22 +26,13 @@ import kotlinx.coroutines.withContext
 
 @ViewModelScoped
 class RemoteCoverController @Inject constructor(
-    kavitaCoverRepository: KavitaCoverDataSource,
-    stumpCoverRepository: StumpCoverDataSource,
-    grimmoryCoverRepository: GrimmoryCoverDataSource,
-    private val kavitaCredentialStore: KavitaCredentialStore,
-    private val stumpCredentialStore: StumpCredentialStore,
-    private val grimmoryCredentialStore: GrimmoryCredentialStore,
+    private val coverDataSources: Map<SourceType, @JvmSuppressWildcards RemoteCoverDataSource>,
+    private val coverAccess: Map<SourceType, @JvmSuppressWildcards SourceCoverAccess>,
     private val remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy = defaultOnlineCoverConnectivityPolicy(),
     private val visibleLibraryCoverRegistry: VisibleLibraryCoverRegistry,
     private val appDispatchers: AppDispatchers = AppDispatchers(),
     @ApplicationScope applicationScope: CoroutineScope,
 ) {
-    private val coverDataSources = listOf<RemoteCoverDataSource>(
-        kavitaCoverRepository,
-        stumpCoverRepository,
-        grimmoryCoverRepository,
-    ).associateBy(RemoteCoverDataSource::sourceType)
     private val sourceTypeByItemId = mutableMapOf<String, SourceType>()
     private val pendingCoverKeys = mutableSetOf<RemoteCoverRequestKey>()
     private val activeRequestNonceByKey = mutableMapOf<RemoteCoverRequestKey, Long>()
@@ -391,30 +382,10 @@ class RemoteCoverController @Inject constructor(
 
     private fun remoteFallbackCoverUrlFor(
         item: ReadableItem,
-    ): String? = when (item.sourceType) {
-        SourceType.KAVITA -> versionRemoteCoverUrl(
-            sourceType = item.sourceType,
-            url = rewriteRemoteAssetUrlForActiveServer(
-                url = item.coverUrl,
-                session = kavitaCredentialStore.activeSessionFor(item),
-            ),
-        )
-        SourceType.STUMP -> versionRemoteCoverUrl(
-            sourceType = item.sourceType,
-            url = rewriteRemoteAssetUrlForActiveServer(
-                url = item.coverUrl,
-                session = stumpCredentialStore.activeSessionFor(item),
-            ),
-        )
-        SourceType.GRIMMORY -> versionRemoteCoverUrl(
-            sourceType = item.sourceType,
-            url = rewriteRemoteAssetUrlForActiveServer(
-                url = item.coverUrl,
-                session = grimmoryCredentialStore.activeSessionFor(item),
-            ),
-        )
-        SourceType.LOCAL -> null
-    }
+    ): String? = versionRemoteCoverUrl(
+        sourceType = item.sourceType,
+        url = coverAccess[item.sourceType]?.remoteCoverUrl(item),
+    )
 }
 
 private data class RemoteCoverRequestKey(
@@ -429,7 +400,5 @@ private const val NO_COVER_IDENTITY_PREFETCH_SEGMENT = "no-cover-identity"
 
 private fun defaultOnlineCoverConnectivityPolicy(): RemoteSourceConnectivityPolicy =
     RemoteSourceConnectivityPolicy().apply {
-        markReachable(SourceType.KAVITA)
-        markReachable(SourceType.STUMP)
-        markReachable(SourceType.GRIMMORY)
+        SourceType.entries.filterNot { it == SourceType.LOCAL }.forEach(::markReachable)
     }

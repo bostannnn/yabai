@@ -39,6 +39,9 @@ class SourceProfilesTest {
                 sharedListsUsePromotedCount = true,
                 emptyListsTitle = "Empty lists",
                 seriesGrouping = KavitaSeriesGrouping,
+                showsSettingsFastSyncAction = true,
+                serverAssetPathFragments = listOf("/api/Image/series-cover", "/api/Image/chapter-cover"),
+                serverAssetPathPattern = null,
             ),
             SourceType.KAVITA.profile,
         )
@@ -73,6 +76,9 @@ class SourceProfilesTest {
                 sharedListsUsePromotedCount = false,
                 emptyListsTitle = "Empty lists",
                 seriesGrouping = StumpSeriesGrouping,
+                showsSettingsFastSyncAction = false,
+                serverAssetPathFragments = emptyList(),
+                serverAssetPathPattern = """.*/(media|series)/[^/]+/thumbnail$""",
             ),
             SourceType.STUMP.profile,
         )
@@ -109,6 +115,9 @@ class SourceProfilesTest {
                 sharedListsUsePromotedCount = false,
                 emptyListsTitle = "Empty shelves",
                 seriesGrouping = null,
+                showsSettingsFastSyncAction = false,
+                serverAssetPathFragments = emptyList(),
+                serverAssetPathPattern = """.*/api/v1/media/book/[^/]+/thumbnail$""",
             ),
             SourceType.GRIMMORY.profile,
         )
@@ -146,6 +155,9 @@ class SourceProfilesTest {
                 sharedListsUsePromotedCount = false,
                 emptyListsTitle = "Empty lists",
                 seriesGrouping = null,
+                showsSettingsFastSyncAction = false,
+                serverAssetPathFragments = emptyList(),
+                serverAssetPathPattern = null,
             ),
             SourceType.LOCAL.profile,
         )

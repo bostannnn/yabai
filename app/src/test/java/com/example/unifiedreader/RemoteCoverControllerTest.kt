@@ -32,12 +32,16 @@ class RemoteCoverControllerTest {
             cachedUri = cachedUri,
         )
         val controller = RemoteCoverController(
-            kavitaCoverRepository = kavitaDataSource,
-            stumpCoverRepository = EmptyStumpCoverDataSource(),
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to kavitaDataSource,
+                SourceType.STUMP to EmptyStumpCoverDataSource(),
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = immediateAppDispatchers(),
             applicationScope = TestScope(),
@@ -54,12 +58,16 @@ class RemoteCoverControllerTest {
     @Test
     fun `coverImageUrlFor returns a local import's own cover file`() {
         val controller = RemoteCoverController(
-            kavitaCoverRepository = EmptyKavitaCoverDataSource(),
-            stumpCoverRepository = EmptyStumpCoverDataSource(),
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to EmptyKavitaCoverDataSource(),
+                SourceType.STUMP to EmptyStumpCoverDataSource(),
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = immediateAppDispatchers(),
             applicationScope = TestScope(),
@@ -82,12 +90,16 @@ class RemoteCoverControllerTest {
             cachedUri = cachedUri,
         )
         val controller = RemoteCoverController(
-            kavitaCoverRepository = kavitaDataSource,
-            stumpCoverRepository = EmptyStumpCoverDataSource(),
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to kavitaDataSource,
+                SourceType.STUMP to EmptyStumpCoverDataSource(),
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = immediateAppDispatchers(),
             applicationScope = TestScope(),
@@ -114,12 +126,16 @@ class RemoteCoverControllerTest {
         }
         val registry = VisibleLibraryCoverRegistry()
         val controller = RemoteCoverController(
-            kavitaCoverRepository = EmptyKavitaCoverDataSource(),
-            stumpCoverRepository = EmptyStumpCoverDataSource(),
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to EmptyKavitaCoverDataSource(),
+                SourceType.STUMP to EmptyStumpCoverDataSource(),
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             remoteSourceConnectivityPolicy = connectivityPolicy,
             visibleLibraryCoverRegistry = registry,
             appDispatchers = immediateAppDispatchers(),
@@ -146,12 +162,16 @@ class RemoteCoverControllerTest {
             matchesRequestedVariant = true,
         )
         val controller = RemoteCoverController(
-            kavitaCoverRepository = EmptyKavitaCoverDataSource(),
-            stumpCoverRepository = stumpDataSource,
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to EmptyKavitaCoverDataSource(),
+                SourceType.STUMP to stumpDataSource,
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = immediateAppDispatchers(),
             applicationScope = backgroundScope,
@@ -174,12 +194,16 @@ class RemoteCoverControllerTest {
         val cachedUri = Uri.parse("file:///tmp/persistent-stump-cover.png")
         val stumpDataSource = DelayedCoverDataSource(sourceType = SourceType.STUMP)
         val controller = RemoteCoverController(
-            kavitaCoverRepository = EmptyKavitaCoverDataSource(),
-            stumpCoverRepository = stumpDataSource,
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to EmptyKavitaCoverDataSource(),
+                SourceType.STUMP to stumpDataSource,
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = immediateAppDispatchers(),
             applicationScope = backgroundScope,
@@ -216,12 +240,16 @@ class RemoteCoverControllerTest {
             refreshedUri = thumbnailUri,
         )
         val controller = RemoteCoverController(
-            kavitaCoverRepository = EmptyKavitaCoverDataSource(),
-            stumpCoverRepository = stumpDataSource,
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to EmptyKavitaCoverDataSource(),
+                SourceType.STUMP to stumpDataSource,
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = immediateAppDispatchers(),
             applicationScope = backgroundScope,
@@ -245,12 +273,16 @@ class RemoteCoverControllerTest {
     fun `clearSource ignores stale cover fetch completions`() = runTest {
         val stumpDataSource = DelayedCoverDataSource(sourceType = SourceType.STUMP)
         val controller = RemoteCoverController(
-            kavitaCoverRepository = EmptyKavitaCoverDataSource(),
-            stumpCoverRepository = stumpDataSource,
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to EmptyKavitaCoverDataSource(),
+                SourceType.STUMP to stumpDataSource,
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = immediateAppDispatchers(),
             applicationScope = backgroundScope,
@@ -282,12 +314,16 @@ class RemoteCoverControllerTest {
             persistentUri = persistentUri,
         )
         val controller = RemoteCoverController(
-            kavitaCoverRepository = EmptyKavitaCoverDataSource(),
-            stumpCoverRepository = stumpDataSource,
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to EmptyKavitaCoverDataSource(),
+                SourceType.STUMP to stumpDataSource,
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = immediateAppDispatchers(),
             applicationScope = backgroundScope,
@@ -314,12 +350,16 @@ class RemoteCoverControllerTest {
             cachedUri = cachedUri,
         )
         val controller = RemoteCoverController(
-            kavitaCoverRepository = EmptyKavitaCoverDataSource(),
-            stumpCoverRepository = stumpDataSource,
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to EmptyKavitaCoverDataSource(),
+                SourceType.STUMP to stumpDataSource,
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = immediateAppDispatchers(),
             applicationScope = backgroundScope,
@@ -357,12 +397,16 @@ class RemoteCoverControllerTest {
     @Test
     fun `cover reset generation ticks on a catalog sync refresh and on a reset`() = runTest {
         val controller = RemoteCoverController(
-            kavitaCoverRepository = EmptyKavitaCoverDataSource(),
-            stumpCoverRepository = EmptyStumpCoverDataSource(),
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to EmptyKavitaCoverDataSource(),
+                SourceType.STUMP to EmptyStumpCoverDataSource(),
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = immediateAppDispatchers(),
             applicationScope = backgroundScope,
@@ -386,12 +430,16 @@ class RemoteCoverControllerTest {
             cachedUri = cachedUri,
         )
         val controller = RemoteCoverController(
-            kavitaCoverRepository = EmptyKavitaCoverDataSource(),
-            stumpCoverRepository = stumpDataSource,
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to EmptyKavitaCoverDataSource(),
+                SourceType.STUMP to stumpDataSource,
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = immediateAppDispatchers(),
             applicationScope = backgroundScope,
@@ -452,12 +500,16 @@ class RemoteCoverControllerTest {
             ),
         )
         val controller = RemoteCoverController(
-            kavitaCoverRepository = kavitaDataSource,
-            stumpCoverRepository = EmptyStumpCoverDataSource(),
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to kavitaDataSource,
+                SourceType.STUMP to EmptyStumpCoverDataSource(),
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = immediateAppDispatchers(),
             applicationScope = TestScope(),
@@ -474,12 +526,16 @@ class RemoteCoverControllerTest {
     @Test
     fun `kavita cover waits for cached file instead of using remote fallback`() {
         val controller = RemoteCoverController(
-            kavitaCoverRepository = EmptyKavitaCoverDataSource(),
-            stumpCoverRepository = EmptyStumpCoverDataSource(),
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to EmptyKavitaCoverDataSource(),
+                SourceType.STUMP to EmptyStumpCoverDataSource(),
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = immediateAppDispatchers(),
             applicationScope = TestScope(),
@@ -500,12 +556,16 @@ class RemoteCoverControllerTest {
     @Test
     fun `grimmory cover waits for cached file instead of using remote fallback`() {
         val controller = RemoteCoverController(
-            kavitaCoverRepository = EmptyKavitaCoverDataSource(),
-            stumpCoverRepository = EmptyStumpCoverDataSource(),
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to EmptyKavitaCoverDataSource(),
+                SourceType.STUMP to EmptyStumpCoverDataSource(),
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = immediateAppDispatchers(),
             applicationScope = TestScope(),
@@ -528,12 +588,16 @@ class RemoteCoverControllerTest {
         val cachedUri = Uri.parse("file:///tmp/warmed-kavita-cover.png")
         val kavitaDataSource = WarmableKavitaCoverDataSource(cachedUri = cachedUri)
         val controller = RemoteCoverController(
-            kavitaCoverRepository = kavitaDataSource,
-            stumpCoverRepository = EmptyStumpCoverDataSource(),
-            grimmoryCoverRepository = EmptyGrimmoryCoverDataSource(),
-            kavitaCredentialStore = FakeKavitaCredentialStore(),
-            stumpCredentialStore = FakeStumpCredentialStore(),
-            grimmoryCredentialStore = FakeGrimmoryCredentialStore(),
+            coverDataSources = mapOf(
+                SourceType.KAVITA to kavitaDataSource,
+                SourceType.STUMP to EmptyStumpCoverDataSource(),
+                SourceType.GRIMMORY to EmptyGrimmoryCoverDataSource(),
+            ),
+            coverAccess = mapOf(
+                SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
+                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
+                SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
+            ),
             visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
             appDispatchers = AppDispatchers(
                 io = StandardTestDispatcher(testScheduler),

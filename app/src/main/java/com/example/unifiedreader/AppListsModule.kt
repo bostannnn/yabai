@@ -15,7 +15,6 @@ import com.example.unifiedreader.feature.lists.ListsPlaceChoice
 import com.example.unifiedreader.feature.lists.ListsShowing
 import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.RoomListPreferencesStore
-import com.example.unifiedreader.feature.lists.RoomServerShelfStore
 import com.example.unifiedreader.feature.lists.RoomUserListStore
 import com.example.unifiedreader.feature.lists.ServerListStores
 import com.example.unifiedreader.feature.lists.ServerShelf
@@ -56,18 +55,11 @@ object AppListsModule {
     @Provides
     @Singleton
     fun provideServerListStores(
-        database: UnifiedReaderDatabase,
-        grimmoryShelves: GrimmoryShelfClientAdapter,
-        grimmoryMagicShelves: GrimmoryMagicShelfClientAdapter,
-        kavitaReadingLists: KavitaReadingListClientAdapter,
-        kavitaCollections: KavitaCollectionClientAdapter,
+        sources: Map<SourceType, @JvmSuppressWildcards List<ServerShelfStore>>,
     ): ServerListStores = ServerListStores(
-        listOf(
-            RoomServerShelfStore(dao = database.serverListDao(), client = kavitaReadingLists),
-            RoomServerShelfStore(dao = database.serverListDao(), client = kavitaCollections),
-            RoomServerShelfStore(dao = database.serverListDao(), client = grimmoryMagicShelves),
-            RoomServerShelfStore(dao = database.serverListDao(), client = grimmoryShelves),
-        ),
+        // Servers in declaration order, each server's stores in the order it lists them: today Kavita's reading
+        // lists and collections, then Grimmory's magic shelves and shelves.
+        SourceType.entries.flatMap { source -> sources[source].orEmpty() },
     )
 
     @Provides
