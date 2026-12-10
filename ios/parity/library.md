@@ -37,6 +37,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Kavita cold start:** shelves can be computed from the database (progressed items plus their series siblings) before the full catalog loads. — `APP/AppLibraryShelvesInputResolver.kt`
 - 2026-12-09 (slice 16): the reading card's model (overline, chapter or page line, the bar's segments, the generic-chapter rule), the reading-order card value and the series continuation resolver are ported into `FeatureLibrary`. Not ticked: the shelves are `feature:library-shelves`, the card is line 54.
 - 2026-12-10 (slice 17): the shelves logic is ported into `FeatureLibraryShelves`: the three shelves and their series keys (with the computer's 12-entry cache), the tab counts, the tile texts (the relative "finished" label follows `DateUtils`' short style in the device locale, the date after a week) and the preview prefetch targets. Not ticked: the band, the strip and the layout are line 54.
+- 2026-12-11 (slice 54): the reading card (title sized 26 to 20 before it is cut), the top slot and the shelves zone (tabs band, the strip of Small covers up to 12, placeholders spaced by the system: inset 20, 14 cover to text, grid-gap 16) are ported into `FeatureLibrary` and `FeatureLibraryShelves`. See all is a callback (line 56). Not ticked.
 
 ## "See all" shelf browser
 - [ ] One screen for all shelves; tabs switch shelves in place. The tabs are the shelves with books, plus the open one even when it has emptied. The back arrow and Back work as usual. — `FS/LibraryShelfItemsSheet.kt`
@@ -83,6 +84,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Date added:** when the newest item changes, the grid scrolls to the top. — `FL/LibraryScreen.kt`
 - 2026-12-09 (slice 15): the grid's logic is ported into `FeatureLibrary`: the catalog heading and its counts, the cover-size presets, the grid presentation and the adaptive columns (Compose's `GridCells.Adaptive` reproduced in pixels at the display scale), the back-to-top rule and the issue title helpers. Not ticked: the grid itself and its paging window are line 54, and nothing ran on the phone.
 - 2026-12-09 (slice 16): the derived library state (source index with the Kavita and Stump series containers, display progress and ratings, page counts, facets, download availability, the visible-items sort and last-read rollups, the paged-grid branch, its two caches), the series header summary, the tile progress labels, the rating badges and the item cards' actions are ported into `FeatureLibrary`. Not ticked: the grid is line 54.
+- 2026-12-11 (slice 54): the grid screen is ported (`LibraryScreen` with its owner `LibraryScreenState`: three Small columns at 393 points, tiles without ••• on the iPhone, the long-press context menu in the iPhone's order, the A–Z rail for Title, Author and Series and not while searching, back to top, the window badges, the header block); Filters, Sort and view and search are slots that line 55 fills. Not ticked: nothing ran on the phone.
 
 ## Sort
 - [ ] **Modes:** Date added, Last read (default, not stored when default), Author, Title, Series, Number of issues, Pages. Stored per source. — `CM/LibraryFilters.kt`, `FL/LibrarySupport.kt`, `FL/LibraryBrowsePreferencesStore.kt`
@@ -153,6 +155,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Search state:** the query is kept per source in memory and not persisted (inferred: only filters and sort reach the store). Back clears a query before leaving the screen. — `FL/LibraryBrowseStateCoordinator.kt`, `APP/LibraryTopBar.kt`
 - 2026-12-09 (slice 15): the result read-state label and the per-source query in the browse state are ported into `FeatureLibrary`; the search screen is line 55.
 - 2026-12-09 (slice 16): the search panel host's rules (tag pool, placeholder, results for a blank query, what each way of leaving does to the query and filters) and `LibrarySearchPanelOutcome` are ported into `FeatureLibrary`. Not ticked: the panel and its controller are line 54.
+- 2026-12-11 (slice 54): `LibrarySearchPanelController` was not taken by line 54 after all; it goes with the search panel to line 55.
 
 ## Book page (detail sheet)
 - [ ] **Container:** a side sheet, or bottom sheet on phones. It has a back stack: tapping a related cover pushes that book, Back steps back, × closes all. It closes if the item disappears. The top takes colours from the cover. — `FL/LibraryBookPage.kt`, `APP/LibraryBookPageHost.kt`, `APP/LibraryRoute.kt`
@@ -192,12 +195,14 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Picks in the paged grid** survive their page being unloaded, and Select all covers the whole view. In the in-memory grid, picks no longer shown are dropped. — `FL/LibraryDownloadSelection.kt`
 - [ ] **One-time tip** in the top bar's •••: "Long-press a cover to select books for download", shown until the first selection. — `FL/LibraryTopBarControls.kt` (`LibrarySelectionTip`)
 - 2026-12-09 (slice 16): the download selection's reconciliation is ported into `FeatureLibrary`. Not ticked: the selection mode is line 54.
+- 2026-12-11 (slice 54): selection is ported on the iPhone's terms: Select in a cover's long-press menu (book ticked) or in the top ••• (nothing ticked), the selection top bar, the actions in a bottom bar where the tab bar is (`hideTabBar`), each action ending it; leaving at once when nothing is selectable (non-paged path). Not ticked.
 
 ## Top bar, refresh, connection
 - [ ] **Bar:** menu button (or back inside a series), the centred field, Downloads (with downloading/failed states), and •••: "Import a file" plus, on a connected server, "Refresh library". ••• shows a progress ring during any sync. The bar's glass appears only when scrolled. — `APP/LibraryTopBar.kt`, `FL/LibraryTopBarControls.kt`, `APP/AppLibraryRefreshState.kt`
 - [ ] **Connection badge** in the field: "Offline" (neutral; a tap retries) or "Checking". Nothing when online or on Local. — `APP/LibraryTopBar.kt`
 - [ ] **Auto refresh:** each time the library shows, Kavita and Grimmory refresh if their last sync was ≥ 15 minutes ago (also after a failed try). Stump and Local don't auto-refresh. Offline, unconnected or busy servers are skipped. Each server keeps its own timer. — `APP/AppLibraryAutoRefreshCoordinator.kt`
 - 2026-12-09 (slice 16): `LibraryRefreshAction` and `LibraryRefreshTopBarState` are ported (values only); the state's rule over `AppUiState` waits for `AppCore`.
+- 2026-12-11 (slice 54): the phone top bar's pieces (a leading slot for the source button, the Offline/Checking pill, Downloads and ••• with Import a file, Refresh library and Select, the ring while refreshing) and pull to refresh on a server's library are ported. Not ticked: the bar is assembled by the host (line 46).
 
 ## Empty, loading and error states
 - [ ] **Priority:**
@@ -209,6 +214,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
   - — `FL/LibraryEmptyState.kt`
 - [ ] **Loading:** a pulsing 2-row skeleton while the source isn't loaded or local availability is pending. Unloaded paged rows get stand-in cells of the right size. — `FL/LibraryLoadingPlaceholders.kt`, `FL/LibraryGridPlaceholderCard.kt`
 - 2026-12-09 (slice 15): the empty-state reason and its precedence are ported into `FeatureLibrary`; the drawn states are line 54.
+- 2026-12-11 (slice 54): the drawn empty and loading states (grid skeleton, `AppEmptyState` with the reasons and actions) are ported. Not ticked.
 
 ## State retention and navigation back
 - [ ] **Browse context key:** source + series/scope + query + sort + filters. Each key has its own saved scroll position, in memory, last 64 kept (LRU). — `FL/LibraryDerivedStateComputer.kt` (`buildLibraryBrowseContextKey`), `APP/AppReaderCoordinator.kt`
@@ -217,6 +223,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Cold start:** the last landing grid order is saved per source (up to 240 ids, debounced 750 ms) and imposed until the catalog loads, so nothing reshuffles. — `APP/ColdStartLibraryOrderStore.kt`, `APP/AppColdStartLibraryViewCoordinator.kt`
 - [ ] **Screen transitions:** opening a series or See all slides forward, going back slides back, changing source fades through. — `APP/LibraryRoute.kt` (`libraryScreenTransition`)
 - 2026-12-09 (slice 16): the browse context key and the scroll-restore decision are ported into `FeatureLibrary`. Not ticked: the screen hooks and the saved-position store are line 54.
+- 2026-12-11 (slice 54): the screen's scroll reports, restore and `scrollToTopRequest` are ported into the screen owner, with the saved state as a `Codable` value. Not ticked: the per-context store the host keeps is line 46.
 
 ## Paging behaviour
 - [ ] **Only the Kavita root view pages from SQL**, with no search, and either:
@@ -227,6 +234,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
   - iOS (slice 23): the data side is ported (`DataRepository`, `LibraryGridRootsPaging`: the Paging 3 config made explicit, a single-use source per invalidation). The window driver (placeholders, `maxSize` 360, jumps over 180, prefetch) is the library screens' job (line 54). Kotlin's `orderedGridRootIds` uses title order for Author and Series, and filtered queries order Author and Series by title; both kept as they are.
 - [ ] **Early badges:** visible cards' read, rating and download badges are worked out from a bounded early lookup and layered under the full recompute (the recompute wins). — `FL/LibraryWindowBadges.kt`
 - 2026-12-09 (slice 16): the window badges (the prefix of 30, then the whole window, and the overlay of the recompute) are ported as a pure function. Not ticked: the window driver is line 54.
+- 2026-12-11 (slice 54): the window driver is ported into `FeatureLibrary` as `LibraryGridPagingWindow` over a source protocol of its own (Room's offset keys, placeholders, prefetch, `maxSize` dropping, the jump, the refresh key `max(0, anchor - initialLoadSize / 2)` after an invalidation, one load task per window, the latest demand kept while a load runs). Not ticked: the adapter to `DataRepository`'s paging is line 45.
 
 ## Covers
 - [ ] **Disk cache for server covers**, per source (`kavita-covers`, `stump-covers`, `grimmory-covers`):
@@ -242,6 +250,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - 2026-12-09 (slice 15): only the cover-image variant for a grid size is ported (`FeatureLibrary`); the image requests and everything else here are line 16 and later.
 - 2026-12-09 (slice 16): cover request sizes and decode policy, preload and visible-prefetch targets with their delays, the placeholder's spec (palette by Java `String.hashCode`, word splitting, labels) and the cover palette (`coverSwatches` and the memory and file cache, same file format) are ported into `FeatureLibrary`. The image loader that feeds the palette, the drawing and the colour animation are line 54. Not ticked.
 - 2026-12-10 (slice 17): all of `feature:library-covers` is ported into `FeatureLibraryCovers`: the variants and folder names, the per-source disk store (index, warm-up, legacy migration, prefix deletion, per-folder lock) with injected files and cache folders, the thumbnail over ImageIO and CoreGraphics (raw bounds, power-of-two sampling, fit without enlarging, JPEG 95), the resolver and the visible-cover registry as an `@Observable` class. Not ticked: the per-server cover code that uses it is lines 31 and 39 to 42, and the screens line 54.
+- 2026-12-11 (slice 54): the cover view (`LibraryCover` through a cover image loader declared in `FeatureLibrary` and reached through the environment, retained image while a new one loads, As printed on the slot's bottom edge, read fade, badges, progress strip), the placeholder drawing and the visible-cover prefetch passes (rerun when the cover generation changes) are ported. Not ticked: the real loader is the app target's (lines 31, 45), and nothing ran on the phone.
 
 ## Navigation frame
 - [ ] **Rail vs drawer:** the rail is used when the window is Expanded and not short in height; otherwise a floating drawer. Content keeps its state across the switch, and an open drawer closes when the rail appears. — `FN/SourceNavigationFrame.kt`, `FN/SourceNavigationRail.kt`, `FN/SourceNavigationDrawer.kt`

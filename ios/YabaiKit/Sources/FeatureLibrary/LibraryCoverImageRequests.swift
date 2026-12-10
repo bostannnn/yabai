@@ -5,18 +5,18 @@ public enum LibraryCoverImageVariant: CaseIterable, Hashable, Sendable {
   case Grid, GridLarge, GridExtraLarge, Detailed, ShelfPreview, ShelfRow
 }
 
-internal struct IntSize: Hashable, Sendable {
-  var width: Int
-  var height: Int
-  init(width: Int, height: Int) {
+public struct IntSize: Hashable, Sendable {
+  public var width: Int
+  public var height: Int
+  public init(width: Int, height: Int) {
     self.width = width
     self.height = height
   }
 }
-internal enum LibraryBitmapConfig: Hashable, Sendable { case argb8888 }
-internal struct LibraryCoverImageDecodePolicy: Hashable, Sendable {
-  var allowHardware: Bool
-  var bitmapConfig: LibraryBitmapConfig?
+public enum LibraryBitmapConfig: Hashable, Sendable { case argb8888 }
+public struct LibraryCoverImageDecodePolicy: Hashable, Sendable {
+  public var allowHardware: Bool
+  public var bitmapConfig: LibraryBitmapConfig?
 }
 internal func libraryCoverImageDecodePolicy(_ variant: LibraryCoverImageVariant)
   -> LibraryCoverImageDecodePolicy

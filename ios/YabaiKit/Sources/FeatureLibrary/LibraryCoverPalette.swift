@@ -7,20 +7,20 @@ import YabaiUI
 public protocol LibraryCoverPixelSource: Sendable {
   func smallCoverPixels(imageUrl: String, width: Int, height: Int) async -> [Int32]?
 }
-internal final class LibraryCoverPalettes: Sendable {
+public final class LibraryCoverPalettes: Sendable {
   private struct Entry: Sendable { let swatches: AppCoverSwatches? }
   private let memory = Mutex(LibraryLRU<[UInt16], Entry>(limit: 256))
   private let cacheDirectory: URL
   private let pixelSource: any LibraryCoverPixelSource
-  init(cacheDirectory: URL, pixelSource: any LibraryCoverPixelSource) {
+  public init(cacheDirectory: URL, pixelSource: any LibraryCoverPixelSource) {
     self.cacheDirectory = cacheDirectory
     self.pixelSource = pixelSource
   }
-  func inMemory(_ imageUrl: String?) -> AppCoverSwatches? {
+  public func inMemory(_ imageUrl: String?) -> AppCoverSwatches? {
     guard let imageUrl else { return nil }
     return memory.withLock { $0.get(textKey(imageUrl))?.swatches }
   }
-  func swatches(_ imageUrl: String) async -> AppCoverSwatches? {
+  public func swatches(_ imageUrl: String) async -> AppCoverSwatches? {
     let key = textKey(imageUrl)
     if let entry = memory.withLock({ $0.get(key) }) { return entry.swatches }
     if let entry = readStored(imageUrl) {

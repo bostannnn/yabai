@@ -45,8 +45,8 @@ let package = Package(
     targets: [
         .target(name: "FeatureLibraryCovers", dependencies: ["CoreModel", "DataRepository"]),
         .testTarget(name: "FeatureLibraryCoversTests", dependencies: ["FeatureLibraryCovers"]),
-        .target(name: "FeatureLibraryShelves", dependencies: ["CoreModel", "FeatureLibrary"]),
-        .testTarget(name: "FeatureLibraryShelvesTests", dependencies: ["FeatureLibraryShelves"]),
+        .target(name: "FeatureLibraryShelves", dependencies: ["CoreModel", "FeatureLibrary", "YabaiUI"]),
+        .testTarget(name: "FeatureLibraryShelvesTests", dependencies: ["FeatureLibraryShelves", "YabaiUI"]),
         .target(name: "FeatureReaderEPUB", dependencies: [
             "CoreModel", "FeatureReaderCore", "FeatureReaderPreferences", "FeatureTranslation", "YabaiUI",
             .product(name: "ReadiumShared", package: "swift-toolkit", condition: .when(platforms: [.iOS])),
@@ -64,7 +64,7 @@ let package = Package(
         .target(name: "FeatureDownloads", dependencies: ["CoreModel", "CoreCommon", "CoreDatabase", "DataRepository", "FeatureLibrary"]),
         .testTarget(name: "FeatureDownloadsTests", dependencies: ["FeatureDownloads"]),
         .target(name: "FeatureLibrary", dependencies: ["CoreModel", "CoreCommon", "CoreDatabase", "YabaiUI", "FeatureReaderPreferences", .product(name: "GRDB", package: "GRDB.swift")]),
-        .testTarget(name: "FeatureLibraryTests", dependencies: ["FeatureLibrary"]),
+        .testTarget(name: "FeatureLibraryTests", dependencies: ["FeatureLibrary", "YabaiUI"]),
         .target(name: "FeatureReaderComics", dependencies: [
             "CoreModel", "CoreCommon", "FeatureReaderPreferences", "FeatureReaderCore", "DataRepository", "YabaiUI",
             .product(name: "ReadiumZIPFoundation", package: "ZIPFoundation"),

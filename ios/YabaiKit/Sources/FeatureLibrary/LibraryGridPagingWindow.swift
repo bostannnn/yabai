@@ -1,0 +1,313 @@
+import CoreModel
+import Observation
+
+/// The app adapts DataRepository's source here. The feature has no repository dependency.
+public protocol LibraryGridRootsPagingSource: Sendable {
+  func load(key: Int?, loadSize: Int) async throws -> LibraryGridRootsPage
+  /// Like the repository observation, the first event is the initial generation.
+  func invalidations() -> AsyncThrowingStream<Void, Error>
+}
+public struct LibraryGridRootsPage: Sendable {
+  public let data: [ReadableItem]
+  public let prevKey: Int?
+  public let nextKey: Int?
+  public let itemsBefore: Int
+  public let itemsAfter: Int
+  public init(data: [ReadableItem], prevKey: Int?, nextKey: Int?, itemsBefore: Int, itemsAfter: Int)
+  {
+    self.data = data
+    self.prevKey = prevKey
+    self.nextKey = nextKey
+    self.itemsBefore = itemsBefore
+    self.itemsAfter = itemsAfter
+  }
+}
+public struct LibraryGridPagingConfig: Hashable, Sendable {
+  public let pageSize: Int
+  public let prefetchDistance: Int
+  public let enablePlaceholders: Bool
+  public let initialLoadSize: Int
+  public let maxSize: Int?
+  public let jumpThreshold: Int?
+  public init(
+    pageSize: Int = 60, prefetchDistance: Int = 60, enablePlaceholders: Bool,
+    initialLoadSize: Int = 180, maxSize: Int? = nil, jumpThreshold: Int? = nil
+  ) {
+    self.pageSize = max(1, pageSize)
+    self.prefetchDistance = max(0, prefetchDistance)
+    self.enablePlaceholders = enablePlaceholders
+    self.initialLoadSize = max(1, initialLoadSize)
+    self.maxSize = maxSize
+    self.jumpThreshold = jumpThreshold
+  }
+  public init(sortMode: LibrarySortMode) {
+    self.init(
+      enablePlaceholders: sortMode.usesAlphabetRail,
+      maxSize: sortMode.usesAlphabetRail ? 360 : nil,
+      jumpThreshold: sortMode.usesAlphabetRail ? 180 : nil)
+  }
+}
+
+@MainActor @Observable
+public final class LibraryGridPagingWindow {
+  public let config: LibraryGridPagingConfig
+  public private(set) var pages: [LibraryGridRootsPage] = []
+  public private(set) var isRefreshing = true
+  public private(set) var isLoading = false
+  public private(set) var failure: String?
+  public private(set) var anchor = 0
+  public private(set) var revision = 0
+  @ObservationIgnored private let makeSource:
+    @Sendable () async throws -> any LibraryGridRootsPagingSource
+  @ObservationIgnored private var source: (any LibraryGridRootsPagingSource)?
+  @ObservationIgnored private var sourceEvents: AsyncThrowingStream<Void, Error>?
+  @ObservationIgnored private var generation = 0
+  @ObservationIgnored private var loadTask: Task<Void, Error>?
+  @ObservationIgnored private var loadActive = false
+  @ObservationIgnored private var demandedIndex: Int?
+  @ObservationIgnored private var observer: LibraryGridPagingObservation?
+
+  @ObservationIgnored private var failedRequest: (key: Int?, size: Int, refresh: Bool)?
+  public init(
+    config: LibraryGridPagingConfig,
+    makeSource: @escaping @Sendable () async throws -> any LibraryGridRootsPagingSource
+  ) {
+    self.config = config
+    self.makeSource = makeSource
+  }
+  public var loadedItems: [ReadableItem] { pages.flatMap(\.data) }
+  public var loadedStart: Int { pages.first?.itemsBefore ?? 0 }
+  public var loadedEnd: Int { (pages.last.map { $0.itemsBefore + $0.data.count }) ?? 0 }
+  public var itemCount: Int {
+    guard let last = pages.last else { return 0 }
+    return config.enablePlaceholders
+      ? last.itemsBefore + last.data.count + last.itemsAfter
+      : pages.reduce(0) { $0 + $1.data.count }
+  }
+  public var canLoadMore: Bool { pages.last?.nextKey != nil }
+  public func item(at index: Int) -> ReadableItem? {
+    guard index >= 0, index < itemCount else { return nil }
+    let absolute = config.enablePlaceholders ? index : loadedStart + index
+    for page in pages
+    where absolute >= page.itemsBefore && absolute < page.itemsBefore + page.data.count {
+      return page.data[absolute - page.itemsBefore]
+    }
+    return nil
+  }
+  public func setFirstVisibleIndex(_ index: Int) {
+    anchor = max(0, config.enablePlaceholders ? index : loadedStart + index)
+  }
+  public func refresh(invalidated: Bool = false) async throws {
+    let previousLoad = loadTask
+    previousLoad?.cancel()
+    generation += 1
+    let ticket = generation
+    loadActive = true
+    isLoading = true
+    let task = Task {
+      defer {
+        if ticket == self.generation { self.isLoading = false; self.loadActive = false }
+      }
+      _ = await previousLoad?.result
+      try Task.checkCancellation()
+      try await self.refreshSource(invalidated: invalidated)
+      try await self.drainDemand()
+    }
+    loadTask = task
+    observer?.own(task)
+    try await task.value
+  }
+  private func refreshSource(invalidated: Bool) async throws {
+    let ticket = generation
+    isRefreshing = true
+    if invalidated {
+      source = nil
+      sourceEvents = nil
+    }
+    do {
+      if source == nil {
+        let next = try await makeSource()
+        try Task.checkCancellation()
+        guard ticket == generation else { return }
+        sourceEvents = next.invalidations()
+        source = next
+        observer?.wake.continuation.yield(())
+      }
+      try Task.checkCancellation()
+      guard ticket == generation else { return }
+      try await request(
+        key: invalidated ? max(0, anchor - config.initialLoadSize / 2) : nil,
+        size: config.initialLoadSize, refresh: true)
+    } catch {
+      try Task.checkCancellation()
+      if error is CancellationError { throw error }
+      guard ticket == generation else { return }
+      isRefreshing = false
+      failure = String(describing: error)
+      failedRequest = (
+        invalidated ? max(0, anchor - config.initialLoadSize / 2) : nil, config.initialLoadSize,
+        true
+      )
+    }
+  }
+  /// The observer owns the generation's work. Tile hints never own or cancel a shared load.
+  public func observe() async throws {
+    // SwiftUI can start the replacement task before the cancelled task has unwound its load.
+    while let previous = observer {
+      for await _ in previous.completion() {}
+      try Task.checkCancellation()
+    }
+    let lifetime = LibraryGridPagingObservation()
+    observer = lifetime
+    lifetime.own(loadTask)
+    do {
+      try await withTaskCancellationHandler {
+        if source == nil || pages.isEmpty { try await refresh() }
+        while !Task.isCancelled {
+          if let source {
+            // A stream is consumed only once. A retained window subscribes afresh on re-entry.
+            let events = sourceEvents ?? source.invalidations()
+            sourceEvents = nil
+            var first = true
+            var invalidated = false
+            for try await _ in events {
+              try Task.checkCancellation()
+              if first { first = false; continue }
+              invalidated = true
+              try await refresh(invalidated: true)
+              break
+            }
+            if !invalidated { break }
+          } else {
+            // The first factory may fail. Keep the observer alive for access's successful retry.
+            var iterator = lifetime.wake.stream.makeAsyncIterator()
+            guard await iterator.next() != nil else { break }
+          }
+        }
+        try Task.checkCancellation()
+      } onCancel: { lifetime.cancel() }
+    } catch {
+      await endObservation(lifetime)
+      throw error
+    }
+    await endObservation(lifetime)
+  }
+  private func endObservation(_ lifetime: LibraryGridPagingObservation) async {
+    lifetime.cancel()
+    loadTask?.cancel()
+    _ = await loadTask?.result
+    loadTask = nil
+    demandedIndex = nil
+    sourceEvents = nil
+    observer = nil
+    lifetime.finish()
+  }
+  /// Non-suspending tile hint: only a live observer may start screen load work.
+  public func demand(_ index: Int) {
+    guard observer != nil else { return }
+    enqueue(index)
+  }
+  public func access(_ index: Int) async throws {
+    enqueue(index)
+    try await loadTask?.value
+  }
+  private func enqueue(_ index: Int) {
+    guard index >= 0 else { return }
+    demandedIndex = index
+    guard !loadActive else { return }
+    let ticket = generation
+    loadActive = true
+    isLoading = true
+    let task = Task {
+      defer {
+        if ticket == self.generation { self.isLoading = false; self.loadActive = false }
+      }
+      try await self.drainDemand()
+    }
+    loadTask = task
+    observer?.own(task)
+  }
+  private func drainDemand() async throws {
+    while let index = demandedIndex {
+      try Task.checkCancellation()
+      demandedIndex = nil
+      try await serve(index)
+    }
+  }
+  private func serve(_ index: Int) async throws {
+    if let failed = failedRequest {
+      if source == nil {
+        let ticket = generation
+        let next = try await makeSource()
+        try Task.checkCancellation()
+        guard ticket == generation else { return }
+        sourceEvents = next.invalidations()
+        source = next
+        observer?.wake.continuation.yield(())
+      }
+      try await request(key: failed.key, size: failed.size, refresh: failed.refresh)
+      return
+    }
+    if pages.isEmpty {
+      try await refreshSource(invalidated: false)
+      return
+    }
+    let absolute = config.enablePlaceholders ? index : loadedStart + index
+    if let threshold = config.jumpThreshold,
+      max(loadedStart - absolute, absolute - (loadedEnd - 1)) > threshold
+    {
+      try await request(
+        key: max(0, absolute - config.initialLoadSize / 2), size: config.initialLoadSize,
+        refresh: true)
+      return
+    }
+    if absolute < loadedStart + config.prefetchDistance, let key = pages.first?.prevKey {
+      try await request(
+        key: max(0, key - config.pageSize), size: min(config.pageSize, key), refresh: false)
+    } else if absolute >= loadedEnd - config.prefetchDistance, let key = pages.last?.nextKey {
+      try await request(key: key, size: config.pageSize, refresh: false)
+    }
+  }
+  private func request(key: Int?, size: Int, refresh: Bool) async throws {
+    guard let source else { return }
+    let ticket = generation
+    isLoading = true
+    isRefreshing = refresh
+    defer {
+      if ticket == generation {
+        isLoading = false
+        isRefreshing = false
+      }
+    }
+    do {
+      let page = try await source.load(key: key, loadSize: size)
+      try Task.checkCancellation()
+      guard ticket == generation else { return }
+      if refresh {
+        pages = [page]
+      } else {
+        pages.removeAll { $0.itemsBefore == page.itemsBefore }
+        pages.append(page)
+        pages.sort { $0.itemsBefore < $1.itemsBefore }
+      }
+      if let maximum = config.maxSize {
+        while pages.count > 2 && pages.reduce(0, { $0 + $1.data.count }) > maximum {
+          if abs(anchor - loadedStart) > abs(loadedEnd - anchor) {
+            pages.removeFirst()
+          } else {
+            pages.removeLast()
+          }
+        }
+      }
+      failure = nil
+      failedRequest = nil
+      revision += 1
+    } catch {
+      try Task.checkCancellation()
+      if error is CancellationError { throw error }
+      guard ticket == generation else { return }
+      failure = String(describing: error)
+      failedRequest = (key, size, refresh)
+    }
+  }
+}

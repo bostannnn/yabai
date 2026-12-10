@@ -1,0 +1,41 @@
+import CoreModel
+import SwiftUI
+
+public struct VisibleResolvedLibraryCover: View {
+  @Environment(\.libraryCoverGeneration) private var generation
+  let item: ReadableItem
+  let provider: LibraryCoverURLProvider
+  let visible: LibraryCoverVisibleAction
+  let variant: LibraryCoverImageVariant
+  let enabled: Bool
+  let downloaded: Bool
+  let read: Bool
+  public init(
+    item: ReadableItem, coverImageUrlProvider: @escaping LibraryCoverURLProvider,
+    onCoverVisible: @escaping LibraryCoverVisibleAction,
+    imageVariant: LibraryCoverImageVariant = .Grid,
+    enabled: Bool = true, isDownloaded: Bool = false, isRead: Bool = false
+  ) {
+    self.item = item
+    provider = coverImageUrlProvider
+    visible = onCoverVisible
+    variant = imageVariant
+    self.enabled = enabled
+    downloaded = isDownloaded
+    read = isRead
+  }
+  public var body: some View {
+    ResolvedLibraryCover(
+      item: item, coverImageUrlProvider: provider, imageVariant: variant, isDownloaded: downloaded,
+      isRead: read
+    )
+    .task(id: VisibilityKey(item: item, variant: variant, generation: generation, enabled: enabled))
+    { if enabled { visible(item, variant) } }
+  }
+  private struct VisibilityKey: Hashable {
+    let item: ReadableItem
+    let variant: LibraryCoverImageVariant
+    let generation: Int64
+    let enabled: Bool
+  }
+}

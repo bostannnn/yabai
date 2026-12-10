@@ -1,0 +1,56 @@
+import CoreModel
+import FeatureLibrary
+import SwiftUI
+import YabaiUI
+
+struct LibraryShelfTabsBand: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  let state: LibraryShelvesZoneState
+  let provider: LibraryCoverURLProvider
+  let variant: LibraryCoverImageVariant
+  var body: some View {
+    VStack(alignment: .leading, spacing: AppLayout.sheetLabelTop) {
+      HStack(spacing: AppLayout.smallGap) {
+        ScrollView(.horizontal) {
+          HStack(spacing: AppLayout.smallGap) {
+            ForEach(state.tabs, id: \.0) { tab, count in
+              AppTabPill(
+                tab.label, selected: state.selectedTab == tab, count: Int32(clamping: count)
+              ) { state.select(tab.browserKind) }
+            }
+          }
+        }.scrollIndicators(.hidden)
+        AppTextButton("See all", action: state.seeAll)
+      }
+      ScrollView(.horizontal) {
+        HStack(alignment: .top, spacing: AppLayout.gridGap) {
+          ForEach(state.strip, id: \.id) { entry in
+            ShelfStripCard(
+              entry: entry, menu: state.contextActions(for: entry.item),
+              context: state.actionContext, provider: provider, variant: variant
+            ) { state.onItemSelected(entry.item) }
+          }
+        }
+      }.scrollIndicators(.hidden).id(state.selectedShelf).transition(
+        .opacity.combined(with: .offset(x: AppLayout.controlInset)))
+    }.animation(reduceMotion ? nil : AppMotion.effects, value: state.selectedShelf)
+  }
+}
+struct ShelfStripCard: View {
+  let entry: ShelfStripEntry
+  let menu: [AppContextAction]
+  let context: LibraryItemActionContext
+  let provider: LibraryCoverURLProvider
+  let variant: LibraryCoverImageVariant
+  let action: () -> Void
+  var body: some View {
+    ShelfPreviewCard(
+      item: entry.item, title: entry.item.libraryPrimaryText(), supportingText: entry.supporting,
+      trailingText: entry.trailing, coverImageUrlProvider: provider,
+      covers: .init(imageVariant: variant),
+      progressFraction: try? entry.progress?.tileBarFraction,
+      isDownloaded: context.isDownloaded(item: entry.item),
+      isRead: entry.progress.map { $0.isFinished || $0.fraction >= 0.999 } == true,
+      contextActions: menu, onClick: action)
+  }
+}

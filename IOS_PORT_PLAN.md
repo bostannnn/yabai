@@ -20,6 +20,37 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-11, slice 54 (lane B, branch `claude/blissful-snyder-991a3b`, Opus): library screens part 1, done**
+
+- The library home and grid on the iPhone, in `FeatureLibrary` (about 30 new Swift files) and `FeatureLibraryShelves`
+  (6), as `@MainActor @Observable` owners with views that only bind: `LibraryScreen` with `LibraryScreenState` (the
+  grid of three Small columns, the header block, the heading row, the scroll reports and restore, the window badges,
+  the visible-cover prefetch, the A–Z rail and back to top, empty and loading states), `LibraryGridPagingWindow` (the
+  paging window driver over `FeatureLibrary`'s own source protocol), the cover view over an injected image loader,
+  tiles and placeholders, the long-press context menu and selection with its bottom bar (`hideTabBar`), the phone top
+  bar's pieces and pull to refresh, the reading card, and the home's `LibraryShelvesTopSlot` and `LibraryShelvesZone`.
+  `YabaiUI` gained `AppCoverControls.swift` (`AppCoverButton`, `appContextMenu`/`AppContextAction`, `AppCoverBadge`,
+  `AppCoverProgress`, `AppSegmentedProgress`) and `AppTextMeasurement.swift` (Core Text fitting). Two cover logic files
+  only gained `public`. The coder's report `ios/reviews/library-screens-1-swift.md` maps every declaration and lists
+  the seams for lines 55 (filter and search slots), 56 (book page, series page, See all as callbacks), 46 (top bar
+  leading slot for `SourceNavigationMenu`, selection bars, saved state) and 45 (the paging and loader adapters).
+- Tests: of the 16 instrumentation cases this line owns, 13 run on the Mac over the owners (4 rewritten in the fix
+  round to go through the screen's own slot, loading branch and prefetch trigger; `gridMoreActionsOpensTheBookPage`
+  goes through the long-press menu), 3 are disabled by name because their Kotlin assertions no longer match the
+  Kotlin they test (Open questions); `LibraryShelvesZoneActionsTest`'s three See all cases are line 56's. Added: 17 by
+  the coder, 10 by the fix round. `FeatureLibraryTests` 301, `FeatureLibraryShelvesTests` 53 (3 disabled),
+  `YabaiUITests` 126. Full `kit-test.sh` outside the sandbox: 2,094 registered, all pass. The first full run failed `grid_library_loading_state_uses_grid_skeleton` (passes alone): each skeleton card has its own `TimelineView` pulse and under load they sample times a few ms apart; Claude gave its pixel comparison a 16-per-channel drift tolerance (about 50 ms), the other branch still differing by more.
+- Review `ios/reviews/library-screens-1.md` (second Codex session): two P1s in the paging window (a rail jump during a
+  pending append left the new window unloaded when a tile's task was cancelled; a restarted observer or a source made
+  after a failed first one no longer saw invalidations), three P2s (top-menu Select with nothing selectable stayed in
+  selection; the reading card's title was cut at 26 before trying 24 to 20; four instrumentation ports bypassed the
+  boundary they test) and a P3 (scroll-report dedupe leaked across browse contexts). All six fixed in one round
+  (fresh Codex session), each with a regression seen failing first (`ios/reviews/library-screens-1-round-2-swift.md`).
+- Builds for the iOS simulator (`swift build` for `FeatureLibraryShelves`, before and after the fix). Nothing on a
+  device: long-press menu, toolbar grouping, tab bar replacement, refresh gesture, rail hit testing and grid restore
+  under paging are for the phone.
+- Next in lane B: 55 (library screens part 2: Filters, Sort and view, tags, search), whose need 54 is done.
+
 **2026-12-10, slice 17 (lane B, branch `claude/inspiring-solomon-88c181`, Opus): `FeatureLibraryCovers` and `FeatureLibraryShelves` logic, done**
 
 - Two new targets. `FeatureLibraryCovers` (6 Swift files, all of `feature:library-covers`; depends on `CoreModel` and
@@ -1047,6 +1078,7 @@ change, and the reviewer applies it.
 | 2026-12-10 | EPUB text size: Readium Swift has no `useReadiumCssFontSize = false`, so the binding removes ReadiumCSS's `--USER__fontSize` rule and scales text through WebKit's text zoom, keeping the publisher's CSS. | The nearest equivalent of the Kotlin's configuration; to be checked on the phone with Original and Custom typography. |
 | 2026-12-10 | An EPUB hydration failure (slice 52's opener throws while loading positions) shows `NotReadable` with no Try again, as the Kotlin's shared resolver filters retry for that failure; the slice 53 brief's "with its Try again" was wrong. The end-of-book tap at a note saves finished progress and requests completion, as the Kotlin's unguarded `onEndNavigationRequested` does. | The Kotlin is the specification; both found in the slice 53 review and fix round. |
 | 2026-12-10 | `FeatureLibraryCovers` and `FeatureLibraryShelves` mappings. Files are file `URL`s; `PersistentRemoteCoverStore` takes `filesDirectory` and `cacheDirectory` in place of `Context`; its maps sit behind one Synchronization `Mutex`, never across an `await`, with one `AsyncMutex` per storage folder. The thumbnail reads raw ImageIO bounds (no EXIF orientation), samples by powers of two through `CGImageSourceCreateThumbnailAtIndex`, fits in Float maths without enlarging, draws with CoreGraphics at high interpolation and writes JPEG 0.95 through `writeFileAtomically`; a one-pixel sampled-size difference is accepted. `VisibleLibraryCoverRegistry` is `@MainActor @Observable` with only the resolved URI observed. `LibraryShelvesStateComputer` caches like `LibraryDerivedStateComputer` (content keys, 12-entry LRU, one `Mutex`). `LibraryShelfBrowserViewState` is `@MainActor @Observable` with a `Codable` saved form keeping the Kotlin's flat string list. The Recently finished label ports `DateUtils.getRelativeTimeSpanString` with `RelativeDateTimeFormatter` in the device locale, `.short` style, the past form kept at zero minutes. `LocalLibraryCoverGeneration` is a parameter for line 54, not a global. | Decided in the slice 17 brief; the label's style and zero rule from the review (P2, P3). Decided by the slice 17 session (Opus). |
+| 2026-12-11 | Library screens on the iPhone (line 54). `FeatureLibrary` declares its own paging source protocol and config (the shape of `DataRepository`'s `LibraryGridRootsPagingSource` and `LibraryGridPagingConfig`) and `LibraryGridPagingWindow` drives it: one load task per window generation owned by the window, the latest demanded index kept while a load runs, Room's refresh key `max(0, anchor - initialLoadSize / 2)` after an invalidation, a fresh invalidation subscription per `observe()`. Covers load through a cover image loader protocol in `FeatureLibrary`, reached through the SwiftUI environment with a default that loads nothing; `LocalLibraryCoverAsPrinted`, `LocalLibraryCoverGeneration` and `LocalLibraryTagSorting` are environment values. The source button is a leading slot the host fills with `SourceNavigationMenu`. The shelf placeholders use the system's spacing (inset 20, 14, grid-gap 16), not Android's 14/12. The rating badge uses `secondaryContainer`/`onSecondaryContainer` until the system has `secondary`/`on-secondary`. `LibraryScreenContentTypes` is not ported. | `feature:library` depends neither on `data:repository` nor on `feature:navigation` on Android, so neither may `FeatureLibrary`; the app target adapts (line 45) and assembles (line 46). The paging lifecycle rules come from the slice 54 review's two P1s. The spacing follows the rule that the system wins. Decided in the slice 54 brief and fix round (Opus). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -1333,9 +1365,9 @@ says R is finished.
 | 51 | B | `FeatureReaderPDF`, all of it: PDFKit behind the one-page reader with tap zones, plus the two iPhone additions (swipe turns the page; landscape fits the width) | `feature:reader-pdf` 1,112 | 49 | Done 2026-12-09: 3 Kotlin tests ported, 32 added; PDFKit into the Kotlin's pixel buckets; the pager moved into `FeatureReaderCore`; four review findings fixed in one round |
 | 52 | B | `FeatureReaderEPUB` logic on the Readium Swift toolkit. Check its version and licence and stop for the user's yes before adding it. Line 40 (lane A) creates the target with `epubReadingOrderIndexOf`; whichever line runs second adds to the existing target | `feature:reader-epub` logic about 1,870 | 13 | Done 2026-12-09: Readium Swift 3.11.1 on iOS only, logic on plain models tested on the Mac; 110 Kotlin tests accounted for, 21 added; two review findings fixed in one round; the 5 iOS-only tests compile but did not run (simulator runner timeout) |
 | 53 | B | `FeatureReaderEPUB` screens on the phone: the page frame strips, settings in tabs, Contents, footnote card, the selection menu, spreads in landscape | `feature:reader-epub` UI 3,614 | 49, 52 | Done 2026-12-10: three layers over a navigator protocol and the Readium Swift binding; the 6 instrumentation tests run on the Mac, 3 of slice 52's deferred tests enabled, 156 EPUB tests; builds for the iOS simulator; six review findings fixed in one round |
-| 54 | B | Library screens, part 1: the session lists the UI files of `feature:library` and `feature:library-shelves` (10,505 lines), takes the library home and grid (the source button and menu, the reading card, the shelf strip, the grid, the long-press menu and selection, the A–Z strip, pull to refresh, cover placeholders, and the grid's paging window driver over `LibraryGridRootsPaging` from line 23), and writes the exact rest into lines 55 and 56 | `feature:library` UI 8,633, `feature:library-shelves` UI 1,872; about 3,500 | 16, 17, 48 | Open |
-| 55 | B | Library screens, part 2: Filters, Sort and view, tags, search (exact files from line 54) | about 3,500 | 54 | Open |
-| 56 | B | Library screens, part 3: the book page sheet, the series page, the shelf browser (exact files from line 54). Settle the shelf-row open question first | about 3,500 | 55 | Open |
+| 54 | B | Library screens, part 1: the library home and grid (the source button slot and the top bar pieces, the reading card, the shelf strip and top slot, the grid, the long-press menu and selection, the A–Z rail, pull to refresh, covers and placeholders, the paging window driver). Files: `feature:library` `LibraryScreen`, `LibraryCover`, `VisibleResolvedLibraryCover`, `LibraryCoverActionCard`, `LibraryGridCoverCard`, `LibraryGridPlaceholderCard`, `LibraryLoadingPlaceholders`, `LibraryCoverPlaceholder`, `LibraryCoverPalette`, `LibraryCoverImageRequests`, `LibraryNavigationControls`, `LibraryReadingCard`, `LibraryReadingCardText`, `LibraryRatingBadge`, `LibraryReadStatusBadge`, `LibraryProgress`, `LibrarySeriesStack`, `LibraryEmptyState`, `LibraryHeader`, `LibraryWindowBadges`, `LibraryVisibleCoverPrefetcher`, `LibraryTopBarControls`, `menu/LibraryItemMenuButton`, `LibraryDeleteImportedItemDialog`, `LibraryItemPageButton`; `feature:library-shelves` `LibraryShelvesZone`, `LibraryShelvesTopSlot`, `LibraryShelvesSections`, `LibraryShelvesCards` (not `ShelfListRow`), `LibraryShelvesPlaceholders`, `LibraryShelvesPreviewCoverPrefetcher` | `feature:library` UI 8,633, `feature:library-shelves` UI 1,872; this line about 5,400 (about 1,200 of it logic already ported) | 16, 17, 48 | Done 2026-12-11: 13 of 16 instrumentation tests run on the Mac, 3 disabled as stale Kotlin assertions, 27 added; builds for the iOS simulator; six review findings (two P1 in the paging window) fixed in one round |
+| 55 | B | Library screens, part 2: Filters, Sort and view, tags, search. Fill line 54's slots (`LibraryScreenSlots.headingActions`, `appliedFilters`, `searchTagStrip`, `filterSheet`; `dockedPanel` stays undrawn on the iPhone) from the state line 54 already owns (`LibraryScreenState.openFilters`, `dismissFilters`, `filterPanelRequest`, `tagSuggestions`). Files of `feature:library`: `LibraryFilterSheet`, `LibraryFilterOverviewSections`, `LibraryFilterRow`, `LibraryFilterFacetPage`, `LibraryFilterSections`, `LibraryPagesFilterSection`, `LibraryFilterDock` (rules only), `LibraryBrowseControls`, `LibrarySortControls`, `tags/LibraryTagSortSheet`, `tags/LibraryTagsSettingsContent`, `LibrarySearchPanel` (with `LibrarySearchPanelController`), `LibrarySearchResults` (with `LibrarySearchTagStrip`), `LibraryBrowseTopBar`. Instrumentation: `LibraryBrowseOptionsSelectorTest` (5) | about 3,200 | 54 | Open |
+| 56 | B | Library screens, part 3: the book page sheet, the series page (a page pushed in the Library tab around line 54's `LibraryScreen` with its header block and series reading card; the name into the bar on scroll), the shelf browser (See all). Settle the shelf-row open question first. Files: `feature:library` `LibraryBookPage`, `LibraryBookPageAbout`, `LibraryBookPageLists`, `LibraryBookDescription` (the view), `LibraryExpandableText`; `feature:library-shelves` `LibraryShelfItemsSheet`, `LibraryShelfBrowserOptions`, `LibraryShelfBrowserTopBar`, `LibraryShelfBrowserCoverPrefetcher`, `ShelfListRow` from `LibraryShelvesCards`. Seams from line 54: `LibraryItemActionContext.onOpenItemPage`, `LibraryShelvesZoneState.onBrowseShelf`/`seeAll`, `onItemSelected`. Instrumentation: `LibraryBookPageTest` (2), and `LibraryShelvesZoneActionsTest`'s `shelfItemsBrowserMoreActionsOpensTheBookPage`, `seeAllOpensBrowserAndBackReturnsToShelves`, `shelfItemsBrowserExternalSearchFiltersWithoutEmbeddedSearch` | about 1,900 plus the series page | 55 | Open |
 | 57 | B | Downloads sheet and translation UI (the card at the words, the sheet) | `feature:downloads` UI 397, `feature:translation` UI 941 | 18, 24, 48 | Open (needs lane A's 18 and 24) |
 | 58 | B | Journal screens: the period, stats, calendars, the day sheet, the rating editor, the finished screen. Split in two if it stays over about 4,000 lines once tablet-only code is left out | `feature:journal` UI 4,324 | 20, 48 | Open |
 | 59 | B | Lists screens: your lists, a list's page, Add to list, reading orders | `feature:lists` UI 3,468 | 21, 48 | Open |
@@ -1495,6 +1527,19 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **Three Kotlin instrumentation tests look stale** (found 2026-12-11, slice 54). `LibraryShelvesTopSlotTest`'s
+  `reading_card_shows_issue_title_and_page` and `loading_transition_does_not_show_stale_shelves_for_new_browse_context`
+  expect separate "Chapter 7" and "Page 3 of 10" nodes, and `LibraryShelvesZoneActionsTest`'s
+  `readingCardDetailsOpensTheBookPage` expects "CONTINUE READING"; the current Kotlin card draws "Chapter 7 · Page 3
+  of 10" in one line and the overline in sentence case. The Swift ports keep them disabled by name, with active
+  replacements over the current Kotlin text. Run them on the emulator or tablet: if they fail, fix the Android tests.
+- **The rating badge's colour** (found 2026-12-11, slice 54). Android draws it in Material `secondary`/`onSecondary`
+  (the sync accent); `tokens.json` on `ios-port` has no such pair, so the badge uses `secondaryContainer`/
+  `onSecondaryContainer`. The design-system branch `claude/musing-cartwright-8d5408` adds the five palette roles; once
+  it is merged and `gen-tokens.py` rerun, switch the badge.
+- **Slice 54's kit pieces are not in the design system** (2026-12-11). `AppCoverButton`, `appContextMenu`/
+  `AppContextAction` (the long-press menu), `AppCoverBadge`, `AppCoverProgress`, `AppSegmentedProgress` and the Core
+  Text title fitting. For a design-system session, with slice 53's pieces.
 - **Running iOS-only tests** (found 2026-12-09, slice 52). `FeatureReaderEPUB`'s five Readium tests compile for the
   iOS 26 simulator but never ran: `xcodebuild test` timed out "while preparing to run tests" on every simulator
   tried (two booted by other sessions, one freshly booted), and the package scheme cannot test on iOS at all
@@ -2253,4 +2298,21 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   Codex fix round: Claude fixed the two review findings (a few lines in `LibraryShelvesText.swift`) with regressions
   seen failing first. About 34 minutes and 385k tokens.
 - Package checkouts copied from slice 53's worktree `.build`; nothing fetched or installed.
+- Claude cost: about 45 tool calls, no subagents.
+
+**2026-12-11, slice 54: library screens part 1 (Opus orchestrator, lane B, no user turns)**
+
+- Took line 54 (needs 16, 17, 48 done). Claude listed the UI files of both modules and split them: the home and grid
+  to 54, Filters, Sort and view, tags and search to 55, the book page, series page and See all to 56 (exact files in
+  the queue). `LibrarySearchPanelController`, which slice 16 had left to 54, went to 55 with the search panel.
+- The brief decided: no `DataRepository` or `FeatureNavigation` edge for `FeatureLibrary` (a paging protocol of its
+  own, a leading slot for the source button), covers through an environment loader, owners and views as slices 50 to
+  53, the iPhone's long-press menu and selection bottom bar, and the system's shelf spacing. Rejected: making
+  `FeatureLibrary` depend on `DataRepository` for `LibraryGridRootsPaging` (Android's module has no such edge).
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 49 minutes, 434k tokens; the review 19 minutes, 302k tokens; one
+  fix round (fresh session) 25 minutes, 148k tokens. About 93 minutes and 884k tokens.
+- Claude read the paging window and confirmed the two P1s in the code before the fix round, checked one disabled
+  test's claim against the Kotlin card, built for the simulator before and after the fix, and ran the full suite
+  outside the sandbox.
+- Package checkouts copied from slice 17's worktree `.build`; nothing fetched or installed.
 - Claude cost: about 45 tool calls, no subagents.

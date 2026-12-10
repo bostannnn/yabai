@@ -1,0 +1,374 @@
+import CoreModel
+import Foundation
+import Observation
+
+public struct LibraryScreenInput {
+  public var source: SourceType
+  public var browseContextKey: String
+  public var gridIdentityKey: String?
+  public var items: [ReadableItem]
+  public var header: LibraryHeader?
+  public var hasTopContent = false
+  public var isLoadingSource = false
+  public var refreshAction: LibraryRefreshAction?
+  public var sourceUnreachable = false
+  public var sourceNotConnected = false
+  public var filters = LibraryFilterState()
+  public var filterPanels: [LibraryFilterPanel] = []
+  public var filterFacets = LibraryFilterFacets()
+  public var filterPool: [ReadableItem] = []
+  public var libraryTitlesById = ModelStringMap<String>()
+  public var searchPool: [ReadableItem] = []
+  public var searchQuery = ""
+  public var sortMode = defaultLibrarySortMode
+  public var gridCellSizeDp = LibraryCoverSize.Small.cellSizeDp
+  public var showSortControl = true
+  public var preferIssueLabels = false
+  public var includeSeriesInIssueLabels = false
+  public var lockedSortLabel: String?
+  public var fadeReadItems = false
+  public var catalogKind: LibraryCatalogKind? = .Books
+  public var catalogCountKnown = true
+  public var totalItemCount: Int?
+  public var actionContext = LibraryItemActionContext()
+  public var ratings = ModelStringMap<LibraryRatingBadgeState>()
+  public var pageCounts = ModelStringMap<Int>()
+  public var selectAnyItem = false
+  public var viewSelectableItems: [ReadableItem] = []
+  public var initialScrollPosition = LibraryScrollPosition()
+  public var filterPanelRequest = 0
+  public var scrollToTopRequest: Int64 = 0
+  public var resolveWindowBadgesForVisibleItems = false
+  public var windowBadgesNeeded = true
+  public init(source: SourceType, browseContextKey: String, items: [ReadableItem] = []) {
+    self.source = source
+    self.browseContextKey = browseContextKey
+    self.items = items
+  }
+}
+public struct LibraryScreenSavedState: Codable, Equatable, Sendable {
+  public var openFilterPanel: String?
+  public var isFilterSheetOpen: Bool
+  public init(openFilterPanel: String? = nil, isFilterSheetOpen: Bool = false) {
+    self.openFilterPanel = openFilterPanel
+    self.isFilterSheetOpen = isFilterSheetOpen
+  }
+}
+public struct LibraryScreenCallbacks {
+  public var onItemSelected: (ReadableItem) -> Void = { _ in }
+  public var onSelectionModeChanged: (Bool) -> Void = { _ in }
+  public var onSelectedIdsChanged: ([String]) -> Void = { _ in }
+  public var onSelectableItemsChanged: ([ReadableItem]) -> Void = { _ in }
+  public var onScrollPositionChanged: (LibraryScrollPosition) -> Void = { _ in }
+  public var onScrolledChanged: (Bool) -> Void = { _ in }
+  public var onCoverViewportScrollingChanged: (Bool) -> Void = { _ in }
+  public var onDownloadSelection: ([String]) -> Void = { _ in }
+  public var onAddSelectionToList: (([String]) -> Void)?
+  public var onMarkSelectionRead: (([String], Bool) -> Void)?
+  public var onToast: (String) -> Void = { _ in }
+  public var onDeleteImported: ((ReadableItem) -> Void)?
+  public var onClearFilters: () -> Void = {}
+  public var onFilterStateChanged: (LibraryFilterState) -> Void = { _ in }
+  public var onSaveFiltersAsList: ((LibraryFilterState) -> Void)?
+  public var onSortModeChanged: (LibrarySortMode) -> Void = { _ in }
+  public var onViewModeChanged: (LibraryViewMode) -> Void = { _ in }
+  public var onGridCellSizeDpChanged: (Int) -> Void = { _ in }
+  public var onFadeReadItemsChanged: (Bool) -> Void = { _ in }
+  public var onCoverAsPrintedChanged: ((Bool) -> Void)?
+  public var onImportFile: (() -> Void)?
+  public var onConnectServer: (() -> Void)?
+  public var onRetrySource: (() -> Void)?
+  public var onDownloads: () -> Void = {}
+  public var onFilterByTag: ((LibraryBrowseChip) -> Void)?
+  public init() {}
+}
+public struct LibraryScrollCommand: Equatable {
+  public let serial: Int
+  public let position: LibraryScrollPosition
+  public let animated: Bool
+}
+@MainActor @Observable public final class LibraryScreenState {
+  public private(set) var input: LibraryScreenInput
+  public var saved: LibraryScreenSavedState
+  public let paging: LibraryGridPagingWindow?
+  public let badges = LibraryWindowBadgesState()
+  public let prefetch = LibraryVisibleCoverPrefetcherState()
+  public let refresh = LibraryRefreshState()
+  public private(set) var selectionMode = false
+  public private(set) var selectedIds: [String] = []
+  public private(set) var scrollPosition = LibraryScrollPosition()
+  public private(set) var scrollCommand: LibraryScrollCommand?
+  public private(set) var pendingScrollRestore: LibraryScrollPosition?
+  public private(set) var visibleIndices: [Int] = []
+  public private(set) var scrolling = false
+  public private(set) var scrollingForward = false
+  public private(set) var tagSuggestions: [LibrarySearchTagSuggestion] = []
+  public private(set) var alphabetSections: [LibraryAlphabetSection] = []
+  public private(set) var revision = 0
+  public var deleteImportedItem: ReadableItem?
+  @ObservationIgnored public var callbacks: LibraryScreenCallbacks
+  @ObservationIgnored public var coverURL: LibraryCoverURLProvider = { item, _ in item.coverUrl }
+  @ObservationIgnored public var prefetchKey: LibraryCoverURLProvider = { item, _ in item.coverUrl }
+  @ObservationIgnored public var onCoverVisible: LibraryCoverVisibleAction = { _, _ in }
+  @ObservationIgnored public var badgeResolver:
+    (@Sendable ([ReadableItem]) async throws -> LibraryWindowBadges)?
+  @ObservationIgnored public var alphabetProvider:
+    (@Sendable (LibrarySortMode) -> ModelFlow<[LibraryAlphabetSection]>)?
+  @ObservationIgnored private let picks = LibraryContextPicks()
+  @ObservationIgnored private var commandSerial = 0
+  @ObservationIgnored private var tagRevision = 0
+  @ObservationIgnored private var previousPagedTopID: [UInt16]?
+  @ObservationIgnored private var lastReportedPosition: LibraryScrollPosition?
+  @ObservationIgnored private var lastReportedScrolled: Bool?
+  public init(
+    input: LibraryScreenInput, paging: LibraryGridPagingWindow? = nil,
+    saved: LibraryScreenSavedState = .init(), callbacks: LibraryScreenCallbacks = .init()
+  ) {
+    self.input = input
+    self.paging = paging
+    self.saved = saved
+    self.callbacks = callbacks
+    pendingScrollRestore =
+      (input.initialScrollPosition.index > 0 || input.initialScrollPosition.offset > 0)
+      ? input.initialScrollPosition : nil
+    scrollPosition = input.initialScrollPosition
+    refresh.update(source: input.source, action: input.refreshAction)
+    picks.record(contextKey: input.browseContextKey, filters: input.filters)
+    if input.filterPanelRequest != 0 { self.saved.isFilterSheetOpen = true }
+  }
+  public var renderedItems: [ReadableItem] { paging?.loadedItems ?? input.items }
+  public var itemCount: Int { paging?.itemCount ?? input.items.count }
+  public var loading: Bool { input.isLoadingSource || paging?.isRefreshing == true }
+  public var leadingCount: Int { 1 + (input.header == nil ? 0 : 1) + (input.hasTopContent ? 1 : 0) }
+  public var hideTabBar: Bool { selectionMode }
+  public var effectiveContext: LibraryItemActionContext {
+    input.actionContext.withWindowBadges(badges.value)
+  }
+  public var effectiveRatings: ModelStringMap<LibraryRatingBadgeState> {
+    badges.value.displayRatingByItemId.overlaidBy(input.ratings)
+  }
+  public var selectableItems: [ReadableItem] {
+    renderedItems.filter {
+      input.selectAnyItem
+        || (input.actionContext.downloadableItemIds.contains($0.id)
+          && !input.actionContext.downloadingItemIds.contains($0.id))
+    }
+  }
+  public var allSelectableItems: [ReadableItem] {
+    libraryDownloadSelectableItems(
+      screenSelectableItems: selectableItems, viewDownloadableItems: input.viewSelectableItems,
+      isPaged: paging != nil)
+  }
+  public var letters: [String] {
+    if paging != nil { return alphabetSections.map(\.letter) }
+    return alphabetNavigationSections(
+      sectionKeys: input.items.compactMap { $0.sortFilterLetter(sortMode: input.sortMode) })
+  }
+  public var railVisible: Bool {
+    input.showSortControl && input.sortMode.usesAlphabetRail && trimmed(input.searchQuery).isEmpty
+      && !letters.isEmpty
+  }
+  public var activeLetter: String? {
+    let index = scrollPosition.index - leadingCount
+    if paging != nil { return alphabetSections.last { $0.itemOffset <= index }?.letter }
+    guard input.items.indices.contains(index) else { return nil }
+    return input.items[index].sortFilterLetter(sortMode: input.sortMode)
+  }
+  public func item(at index: Int) -> ReadableItem? {
+    if let paging { return paging.item(at: index) }
+    return input.items.indices.contains(index) ? input.items[index] : nil
+  }
+  public func update(_ next: LibraryScreenInput) {
+    let previous = input
+    let oldLeading = leadingCount
+    input = next
+    revision += 1
+    refresh.update(source: next.source, action: next.refreshAction)
+    let contextChanged = !textEquals(previous.browseContextKey, next.browseContextKey)
+    if contextChanged || previous.gridIdentityKey.map(textKey) != next.gridIdentityKey.map(textKey)
+    {
+      previousPagedTopID = nil
+      lastReportedPosition = nil
+      lastReportedScrolled = nil
+      visibleIndices = []
+      scrollingForward = false
+      scrolling = false
+      scrollPosition = next.initialScrollPosition
+      callbacks.onCoverViewportScrollingChanged(false)
+      let start = libraryStartScrollPosition(
+        saved: next.initialScrollPosition,
+        picksChanged: picks.changedFor(contextKey: next.browseContextKey, filters: next.filters),
+        resultsRowIndex: leadingCount - 1)
+      pendingScrollRestore = start.index > 0 ? start : nil
+      if start.index == 0 { requestScroll(start) }
+      prefetch.reset(context: next.browseContextKey)
+    }
+    picks.record(contextKey: next.browseContextKey, filters: next.filters)
+    if next.filterPanelRequest != previous.filterPanelRequest && next.filterPanelRequest != 0 {
+      saved.isFilterSheetOpen = true
+    }
+    if next.scrollToTopRequest > previous.scrollToTopRequest { requestScroll(.init()) }
+    if !contextChanged && next.sortMode == .DATE_ADDED && next.showSortControl,
+      let old = previous.items.first?.id, let new = next.items.first?.id, !textEquals(old, new)
+    {
+      requestScroll(.init())
+    }
+    let added = leadingCount - oldLeading
+    if added > 0 && pendingScrollRestore == nil && scrollPosition.index <= added
+      && scrollPosition.offset == 0
+    {
+      requestScroll(.init())
+    }
+    sanitizeSelection()
+  }
+  public func pagingWindowChanged() {
+    if paging != nil, input.showSortControl, input.sortMode == .DATE_ADDED {
+      let next = renderedItems.first.map { textKey($0.id) }
+      if let previousPagedTopID, let next, previousPagedTopID != next { requestScroll(.init()) }
+      previousPagedTopID = next
+    } else {
+      previousPagedTopID = nil
+    }
+    sanitizeSelection()
+  }
+  public func sanitizeSelection() {
+    let sanitized = sanitizeLibraryDownloadSelection(
+      selectedIds: selectedIds, renderedIds: ModelStringSet(renderedItems.map(\.id)),
+      selectableIds: ModelStringSet(selectableItems.map(\.id)), isPaged: paging != nil)
+    if sanitized != selectedIds { setSelected(sanitized) }
+    callbacks.onSelectableItemsChanged(selectableItems)
+    if selectableItems.isEmpty && selectionMode && paging == nil { closeSelection() }
+  }
+  public func startSelection(item: ReadableItem? = nil) {
+    if let item, !selectableItems.contains(where: { textEquals($0.id, item.id) }) { return }
+    selectionMode = true
+    callbacks.onSelectionModeChanged(true)
+    setSelected(item.map { [$0.id] } ?? [])
+    sanitizeSelection()
+  }
+  public func closeSelection() {
+    selectionMode = false
+    setSelected([])
+    callbacks.onSelectionModeChanged(false)
+  }
+  private func setSelected(_ ids: [String]) {
+    selectedIds = ids
+    callbacks.onSelectedIdsChanged(ids)
+  }
+  public func tap(_ item: ReadableItem) {
+    if selectionMode { toggle(item) } else { callbacks.onItemSelected(item) }
+  }
+  public func toggle(_ item: ReadableItem) {
+    guard selectableItems.contains(where: { textEquals($0.id, item.id) }) else { return }
+    setSelected(
+      orderLibraryDownloadSelection(
+        selectedIds: ModelStringSet(selectedIds).toggle(item.id),
+        renderedIds: renderedItems.map(\.id), isPaged: paging != nil))
+  }
+  public func selectAll() { setSelected(allSelectableItems.map(\.id)) }
+  public enum SelectionAction {
+    case download, addToList
+    case markRead(Bool)
+  }
+  public func performSelection(_ action: SelectionAction) {
+    guard !selectedIds.isEmpty else { return }
+    let ids = selectedIds
+    switch action {
+    case .download: callbacks.onDownloadSelection(ids)
+    case .addToList: callbacks.onAddSelectionToList?(ids)
+    case .markRead(let read):
+      callbacks.onMarkSelectionRead?(ids, read)
+      callbacks.onToast(
+        ids.count == 1
+          ? "Marked as \(read ? "finished" : "unread")"
+          : "\(ids.count) books marked as \(read ? "finished" : "unread")")
+    }
+    closeSelection()
+  }
+  public func openFilters(_ panel: LibraryFilterPanel?) {
+    saved.openFilterPanel = panel?.rawValue
+    saved.isFilterSheetOpen = true
+  }
+  public func dismissFilters() { saved.isFilterSheetOpen = false }
+  public func reportViewport(position: LibraryScrollPosition, visible: [Int], scrolling: Bool) {
+    if position != scrollPosition {
+      scrollingForward =
+        position.index > scrollPosition.index
+        || (position.index == scrollPosition.index && position.offset > scrollPosition.offset)
+    }
+    if scrolling { pendingScrollRestore = nil }
+    scrollPosition = position
+    visibleIndices = visible
+    if self.scrolling != scrolling {
+      self.scrolling = scrolling
+      callbacks.onCoverViewportScrollingChanged(scrolling)
+    }
+    if pendingScrollRestore == nil && lastReportedPosition != position {
+      callbacks.onScrollPositionChanged(position)
+      lastReportedPosition = position
+    }
+    let scrolled = position.index > 0 || position.offset > 0
+    if lastReportedScrolled != scrolled {
+      callbacks.onScrolledChanged(scrolled)
+      lastReportedScrolled = scrolled
+    }
+    paging?.setFirstVisibleIndex(max(0, position.index - leadingCount))
+  }
+  public func restoreIfReady() async throws {
+    guard let saved = pendingScrollRestore else { return }
+    switch libraryScrollRestoreStep(
+      saved: saved, gridItemCount: leadingCount + itemCount,
+      isLoading: loading || paging?.isLoading == true, canLoadMore: paging?.canLoadMore == true)
+    {
+    case .ScrollToSaved:
+      requestScroll(saved)
+      pendingScrollRestore = nil
+    case .LoadMore: if let paging, itemCount > 0 { try await paging.access(itemCount - 1) }
+    case .GiveUp: pendingScrollRestore = nil
+    case .Wait: break
+    }
+  }
+  public func requestScroll(_ position: LibraryScrollPosition, animated: Bool = false) {
+    commandSerial += 1
+    scrollCommand = .init(serial: commandSerial, position: position, animated: animated)
+  }
+  public func backToTop() { requestScroll(.init(), animated: scrollPosition.index <= 80) }
+  public func jump(to letter: String) {
+    let offset: Int?
+    if paging != nil {
+      offset = alphabetSections.first { textEquals($0.letter, letter) }?.itemOffset
+    } else {
+      offset = input.items.firstIndex {
+        $0.sortFilterLetter(sortMode: input.sortMode).map { textEquals($0, letter) } == true
+      }
+    }
+    if let offset { requestScroll(.init(index: leadingCount + offset)) }
+  }
+  public func observeAlphabet() async throws {
+    guard paging != nil, input.sortMode.usesAlphabetRail, let alphabetProvider else {
+      alphabetSections = []
+      return
+    }
+    for try await sections in alphabetProvider(input.sortMode) {
+      try Task.checkCancellation()
+      alphabetSections = sections
+    }
+  }
+  public func updateSuggestions(sorting: LibraryTagSorting) async throws {
+    tagRevision += 1
+    let ticket = tagRevision
+    guard callbacks.onFilterByTag != nil, !trimmed(input.searchQuery).isEmpty else {
+      tagSuggestions = []
+      return
+    }
+    let suggestions = try await Self.suggestions(input.searchPool, input.searchQuery, sorting)
+    try Task.checkCancellation()
+    if ticket == tagRevision { tagSuggestions = suggestions }
+  }
+  @concurrent private static func suggestions(
+    _ items: [ReadableItem], _ query: String, _ sorting: LibraryTagSorting
+  ) async throws -> [LibrarySearchTagSuggestion] {
+    try librarySearchTagSuggestions(items, query, sorting)
+  }
+  public func dispose() { callbacks.onCoverViewportScrollingChanged(false) }
+}
