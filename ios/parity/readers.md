@@ -204,6 +204,13 @@ Paths are relative to the repo root. Short prefixes used below:
   rules (`app/ReaderMemoryTrim.kt`) are in `FeatureReaderComics`. iOS has no trim levels: backgrounding drops
   previews and pages more than 1 away, a memory warning clears everything (`IOS_PORT_PLAN.md`, Decisions 2026-12-09,
   slice 26). Boxes stay open until a real server source (lines 40, 42) and the app's hookup (36, 46) run on the phone.
+- iOS note (slice 25, 2026-12-10): the archive engine is in `FeatureReaderComics`: the imported-comic page source
+  (`app/LocalComicPageSource.kt` over `app/ArchiveComicPageSource.kt`), the page loader (`app/LocalComicPageLoader.kt`),
+  the CBZ codec on Readium's ZIPFoundation and the CBR codec on UnRAR (Unrar.swift), the solid-RAR extraction cache
+  (same folder name, marker and keep-two rule), the image-name filter and natural page order, and the downloaded
+  entry cache and invalidation dispatcher. Corrections: iOS has no content-URI copy cache (archives are always the
+  app's own files), and it opens RAR 5 comics, which Android (junrar) cannot (`IOS_PORT_PLAN.md`, Decisions
+  2026-12-10). The Archives box stays open until import (line 27) and the app's hookup (36, 46) run on the phone.
 - iOS note (slice 50, 2026-12-09): the screens are in `FeatureReaderComics` too (pager, spreads, zoom, curl,
   scroll mode, chrome, strip, panels); the 30 Android instrumentation tests run on the Mac. The boxes stay open
   until a real page source (lines 25, 26, 36) and the app target let them run on the phone. On the iPhone the strip
@@ -378,7 +385,7 @@ Paths are relative to the repo root. Short prefixes used below:
 - Injected JavaScript (same-file links, blank second column, scrolled-to-end, column count, body padding) and the `--RS__` CSS override → port via Readium Swift's user scripts / `evaluateJavaScript`; check the same CSS variables.
 - PDF: `PdfRenderer` and Bitmap buckets → PDFKit (`PDFView` or `PDFPage.thumbnail`/draw). Keep the single-page-with-tap-zones UX rather than PDFView's continuous scroll.
 - Bitmap and LruCache sizing from `Runtime.maxMemory()`, `ComponentCallbacks2` trim levels → NSCache/ImageIO downsampling plus `didReceiveMemoryWarning`.
-- junrar solid-RAR extraction and ZIP → iOS archive libraries (e.g. ZIPFoundation, UnrarKit) (inferred).
+- junrar solid-RAR extraction and ZIP → Readium's ZIPFoundation 3.0.2 and Unrar.swift 0.5.4 over UnRAR 7.23, with the solid extraction cache kept (slice 25, 2026-12-10).
 - `WindowInsetsControllerCompat` immersive mode → `prefersStatusBarHidden` / `prefersHomeIndicatorAutoHidden`.
 - DataStore → UserDefaults; Room session store → SQLite/SwiftData; Android Keystore AES → Keychain.
 - ML Kit translate has an iOS SDK, but the port uses Apple's Translation framework instead (decided 2026-12-08, slice 18); the share hand-off (ACTION_SEND text/plain) → UIActivityViewController. The custom ActionMode toolbar → `UIEditMenuInteraction` / Readium Swift's `editingActions`.

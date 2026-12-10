@@ -34,7 +34,7 @@ public enum RemoteComicPagePreviewStrategy: Sendable {
 }
 
 /// One caller's cancellable wait, independent of the lifetime of the shared request.
-private final class RemoteByteWaiter: Sendable {
+final class RemoteByteWaiter: Sendable {
   private struct State {
     var result: Result<Data?, any Error>?
     var continuation: CheckedContinuation<Data?, any Error>?
@@ -56,7 +56,7 @@ private final class RemoteByteWaiter: Sendable {
     continuation?.resume(with: result)
   }
 }
-private final class RemoteInFlightByteRequest: Sendable {
+final class RemoteInFlightByteRequest: Sendable {
   let priority: ComicPageLoadPriority
   private struct State {
     var task: Task<Void, any Error>?
@@ -116,7 +116,7 @@ private struct PreviewPrefetchJob { let id: UUID; let priorityPageIndex: Int; le
 private let PagePreviewCacheVersion = "v4"
 
 /// A separate cursor for each collector, with no producer task or download-scope lifetime.
-private actor RemotePreviewVersionCursor {
+actor RemotePreviewVersionCursor {
   private var iterator: CurrentValueFlow<ModelStringMap<Int64>>.AsyncIterator
   private let keys: ModelStringSet
   private var previous: Int64?

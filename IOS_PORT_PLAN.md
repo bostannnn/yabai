@@ -41,14 +41,44 @@ change, and the reviewer applies it.
   kept), so this record carries those 11 commits into `ios-port`. `main` is an ancestor of `ios-port` again.
 - Next in lane B: 53 again, after the Codex limit resets.
 
-**2026-12-10, slice 25 (lane A, branch `claude/ios-slice-lane-a-25-070b8b`, Opus): `FeatureReaderComics` local archive engine, blocked at its library gate**
+**2026-12-10, slice 25 (lane A, branch `claude/ios-slice-lane-a-25-070b8b`, Opus): `FeatureReaderComics` local archive engine, done**
 
-- The line asks for the user's yes on the zip and RAR libraries before adding either; the plan recorded none, so the
-  session checked both through the GitHub API (read only, nothing downloaded) and stopped. No brief, no Codex run,
-  no Swift written. The proposal is in Open questions ("The zip and RAR libraries for comics").
-- In short: zip through `readium/ZIPFoundation` 3.0.2 (MIT), which Readium already pins and resolves, so nothing new
-  is fetched; RAR through `mtgto/Unrar.swift` 0.5.4 (MIT wrapper over RARLab's UnRAR 7.23 source, UnRAR licence).
-- Next in lane A: 25 again once the user answers; 27 needs 25; 39 to 43 need R.
+- The slice first stopped at its gate; the user said "Yes, as proposed" to Readium's ZIPFoundation 3.0.2 and
+  Unrar.swift 0.5.4 (Decisions). The session added both to `Package.swift` and resolved once outside Codex's sandbox:
+  only Unrar.swift was fetched (revision `7216007a`, checked against the tag); Readium, GRDB and the rest were copied
+  from lane B's slice 53 worktree `.build`. A probe proved both modules (and UnRAR's C module `Cunrar`) import and build.
+- In `FeatureReaderComics` (8 new Swift files; `RemoteComicPageSource.swift` only had three helper types widened from
+  `private` to `internal` for reuse): `LocalComicPageLoader`, `ArchiveComicPageSource` as a final generic class over
+  `ArchiveComicRecordProvider` (the imported provider `LocalComicPageSource` here, the downloaded one in line 36),
+  `ComicArchiveCodec` with `ZipComicArchiveCodec` (ReadiumZIPFoundation) and `RarComicArchiveCodec` (UnRAR through
+  Unrar.swift's `Cunrar` C API in `ComicRarBridge.swift`), the solid-RAR extraction cache, `LocalDocumentRecord`,
+  `NaturalPageOrderComparator` and `isImageEntryName` (Java string rules), the downloaded entry cache, coordinator and
+  invalidation dispatcher. Mappings in Decisions (2026-12-10, slice 25). The record's database mapping, the import
+  helpers and `comicArchiveTitle` stay for line 27.
+- Tests: the module's 24 Kotlin tests: 15 faithful, 1 adapted (the junrar-limit RAR test now shows the solid flags and
+  the cache path), 8 disabled by name (6 for the content-URI copy cache iOS does not have, `comicArchiveTitle` for 27,
+  the progress summary for an `AppCore` line); junrar's 464-byte `rar4-solid.rar` copied from the Android test
+  resources. 22 added, 7 more in the fix round. `FeatureReaderComicsTests` 290. Full `kit-test.sh` outside the sandbox
+  after the fix round: 1,943 registered, all pass bar lane B's known flaky `PartTwoFixRoundOneTest.anchoredCardStartsItsOwnEntrance`
+  (failed once under load, passed and failed once more when run alone; not touched here); the only warning is
+  ZIPFoundation's manifest. `FeatureReaderComics` with UnRAR's C++ builds for the iOS 26 simulator with
+  `xcodebuild`, no warnings, before and after the fix. **No Kotlin fixtures** (`app` module).
+- Review `ios/reviews/reader-comics-archive.md` (second Codex session, with junrar 7.5.5 and Java `ZipFile` as oracles
+  from the Gradle cache): three P2 and one P3, all reproduced. The RAR header probe opened UnRAR in extract mode, where
+  skipping a file of a solid archive decompresses it, so every page read (cache hits too) decompressed the whole
+  archive (Claude found the same by reading `dll.cpp` before the review); UnRAR's error state is process-wide
+  (`ErrHandler`), so concurrent RAR calls corrupted each other (54 of 300 healthy listings wrong); duplicate ZIP names
+  gave the first entry where `ZipFile.getEntry` gives the last; ZIP names that are not UTF-8 decoded to `""` where
+  Java refuses the archive. One Codex fix round fixed all four, each regression seen failing first
+  (`reader-comics-archive-swift.md`, "Fix round 1"): list-mode header scan, cache check before any native work, one
+  process-wide `AsyncMutex` around every UnRAR session (cache-root lock first), last-match ZIP lookup, raw-name UTF-8
+  check.
+- Kept from the Kotlin on purpose (the coder's questions, not changed): visible page reads are not registered as
+  in-flight requests; replacing a preview warm leaves its started byte request running; `clear` keeps preview versions
+  and the disk preview store; the entry-cache coordinator's generation check and put are not atomic.
+- Not exercised yet: nothing calls the engine before import (27) and the app's composition (36, 46); RAR 5, encrypted
+  and multi-volume archives have no fixture; speed and memory on large archives are for the phone.
+- Next in lane A: 27 (`DataLocal`), whose Needs 4, 12 and 25 are now done; 39 to 43 need R.
 
 **2026-12-09, slice 26 (lane A, branch `claude/interesting-brahmagupta-48ec03`, Opus): `FeatureReaderComics` remote page source, done**
 
@@ -949,6 +979,7 @@ change, and the reviewer applies it.
 | 2026-12-09 | `FeatureReaderEPUB` logic. Readium types never reach the logic: plain models (`EpubLocator` with Readium Kotlin's locator JSON and key order for saved sessions, `EpubLink`, `EpubPublicationModel`) hold what the Kotlin reads, including the answers of Readium services (positions by reading order, `locate(link)`, `locate(progression:)`), which the iOS-only adapter fills and tests fill directly. URL steps are string functions with Readium Kotlin's results for the tested hrefs. Opening uses `EPUBParser` with `PublicationOpener`, because Readium Swift's `DefaultPublicationParser` needs a PDF factory (Kotlin passes none); non-EPUB fallbacks are dropped. The opener hydrates the model before Ready. Footnotes: Foundation `XMLParser` builds the DOM (qualified names kept, external entities off); `Html.fromHtml(COMPACT)` is a small converter with the HTML 4 entity table and quote-aware tags; never `NSAttributedString(html:)`. | Keeps every decision testable on the Mac while Readium stays iOS only. Decided by the slice 52 session (Opus) in the brief; the parser and hydration by the coder from Readium Swift's API, accepted after the review; the entities and quotes after the review. |
 | 2026-12-09 | `FeatureReaderComics` remote page source. Kotlin's abstract `RemoteComicPageSource<Session>` is `public final class RemoteComicPageSource<Driver: RemoteComicPageDriver>`: a non-final class cannot be checked `Sendable`. The driver protocol carries the Kotlin's abstract and open members (`activeSessionFor`, `downloadPageBytes`, `pagePreviewStrategy`, `downloadPagePreviewBytes`, `onReaderContentFailure`, the last three with the Kotlin defaults); Kavita and Stump (lines 40, 42) conform, and Kavita's two overrides (`loadPageMetadata` first from its own map, `clear` then its maps) become a wrapping `ComicPageSource` over the public base methods. `scope.async` requests are unstructured tasks on the injected `TaskScope`, shared through the in-flight maps; a cancelled request wakes every awaiter at once, and each call site applies the Kotlin's live-caller fallback; a preview warm that created its download waits for it to finish before giving back its permit (Kotlin's `coroutineScope`). The version flow is pulled in the collector's own task. `android.util.LruCache` is `ComicSizedLRU` (same eviction rules), `Semaphore` is the FIFO `ComicAsyncSemaphore`; `ioDispatcher` is dropped for `@concurrent`; `Log.d` is an `os` `Logger`. `readerMemoryTrimRequestForAndroid` is not ported: `readerMemoryTrimRequest(for:)` maps `appBackgrounded` to dropping previews and distant pages (UI_HIDDEN) and `memoryWarning` to clear all (RUNNING_CRITICAL); the app target (lines 36, 46) wires it. `ComicPagePrefetchJobsTest`'s window-order test checks visiting order and the set of started jobs, not their start order: a `TaskScope` does not start tasks in launch order the way the Kotlin test's `UnconfinedTestDispatcher` does. Accepted. | Native counterparts that keep the Kotlin's cancellation and cache semantics, testable on the Mac. Decided by the slice 26 session (Opus) in the brief and after the review. |
 | 2026-12-10 | Comic archives: zip through `readium/ZIPFoundation` 3.0.2 (MIT, module `ReadiumZIPFoundation`, the fork Readium already pins; declared `exact` and linked on every platform so the Mac tests run), RAR through `mtgto/Unrar.swift` 0.5.4 (MIT wrapper over RARLab's UnRAR 7.23 source, UnRAR licence; revision `7216007a`, checked against the tag). Both linked only into `FeatureReaderComics`. The UnRAR licence text goes into Open-source licenses (line 60). iOS also opens RAR 5 comics, which junrar cannot: accepted as a superset. | The user said "Yes, as proposed" to slice 25's gate proposal (Open questions, now answered). Upstream ZIPFoundation would clash with Readium's fork on package identity; UnrarKit's package support is a beta; libarchive would be vendored C. |
+| 2026-12-10 | `FeatureReaderComics` archive engine. Archives are always app-owned files (imports are copied in), so `Context` + `Uri` become a file `URL` and an injected `cacheDirectory`; the content-URI copy cache (`ensureReadableArchiveFile`'s copy, the signature and TTL refresh, `queryArchiveSignature`) is not ported and its six tests are kept disabled by name; `cacheIdentity` falls back to `"<uri>::unknown::<pageCount>::<entries>"` for a missing or non-file record. The abstract `ArchiveComicPageSource` is `public final class ArchiveComicPageSource<Provider: ArchiveComicRecordProvider>` (`getPages`, `recordFor`, `knownRecordFor`, `entryNameFor`); `LocalComicPageSource` is the imported provider with a `makePageSource` factory, the downloaded provider is line 36's. `clearMemoryCaches` and `trimMemoryCaches` are `async throws`: the loader clears first, then the RAR cache under its lock. Zip: `ReadiumZIPFoundation` with UTF-8 names (Java `ZipFile`'s rule, the flag ignored), an archive with a name that is not UTF-8 refused as Java does, the CRC compared, the last entry of a duplicated name. RAR: names, flags and extraction through UnRAR's C API (`Cunrar`), headers read in list mode only, one process-wide `AsyncMutex` around every UnRAR session because UnRAR's error state is global (the cache-root lock taken first); the solid extraction cache keeps the Kotlin's folder, `.complete` marker and keep-two rule, and a completed extraction answers without opening UnRAR. The comparator and image filter follow Java string rules (ASCII digits, `Locale.ROOT` lowercase, UTF-16 order). The invalidation dispatcher's `observeInvalidations` is a hot per-observer `AsyncStream<Void>`, 16 buffered, no replay. | Native counterparts that keep the Kotlin's cache and cancellation semantics, testable on the Mac. Decided by the slice 25 session (Opus) in the brief; the zip name and lookup rules and the RAR locking after the review. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -1103,11 +1134,10 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 - Lane A: 25, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10). 15, 16, 24 and 26 are done.
 - Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 20, 58, 21, 59, 29 to 38, 44, 57, 60, 45, 46.
-- Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library).
+- Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library; said yes 2026-12-10).
 
 **Waiting on the user** (detail in Open questions)
 
-- The zip/RAR yes above, when line 25 asks (Readium: yes, 2026-12-09).
 - Gaps in the design system, to fill before the screens that use them: three themes, five palette roles,
   `inverse-primary`, and the shelf row's padding.
 - Manrope's licence text, before line 60.
@@ -1202,7 +1232,7 @@ compiles, and adds lines for BookOrbit.
 | 22 | A | `DataRepository`, shared server access: sessions and the Keychain session store, address failover, token renewal, URL validation, the connectivity policy and monitor, and the shared cache-name helpers | `app` §11 (659) and §12 (262); `GrimmoryCacheHelpers.kt:9-65` | 2, 7 | Done 2026-12-08: 15 Kotlin tests ported (no fixtures: Android module, no SDK); Keychain store; one cancellation and two URL findings fixed |
 | 23 | A | `DataRepository`, catalog repositories | `app`: `RemoteCatalogRepositories.kt` (585; its test has 835) | 4, 7 | Done 2026-12-08: 10 Kotlin tests ported (no fixtures: Android module, no SDK); paging as a config plus a source factory; review found nothing |
 | 24 | A | `FeatureDownloads` logic, with the download store and queue bridge and `RemoteItemLocalAvailability` (its Grimmory read cache behind a protocol declared here) | `feature:downloads` about 1,230; `app` §19 (233), `RemoteItemLocalAvailability.kt` (26) | 4, 7, 16, 22 | Done 2026-12-09: 48 Kotlin tests ported (no fixtures: Android module), 32 added; WorkManager as an in-process scheduler on the `TaskScope`; one cancellation finding accepted as a deviation |
-| 25 | A | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Line 26 already ported `ComicPageMemoryCaches.kt`, `ComicPagePrefetchJobs.kt` and `ReaderMemoryTrim.kt` with `ComicPagePrefetchJobsTest` into `FeatureReaderComics` (with `ComicSizedLRU` and `ComicAsyncSemaphore`): reuse them, do not port them again. Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14, the user | Blocked 2026-12-10: checked, waiting for the user's yes on `readium/ZIPFoundation` 3.0.2 and `mtgto/Unrar.swift` 0.5.4 (Open questions) |
+| 25 | A | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Line 26 already ported `ComicPageMemoryCaches.kt`, `ComicPagePrefetchJobs.kt` and `ReaderMemoryTrim.kt` with `ComicPagePrefetchJobsTest` into `FeatureReaderComics` (with `ComicSizedLRU` and `ComicAsyncSemaphore`): reuse them, do not port them again. Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14, the user | Done 2026-12-10: ZIPFoundation (Readium's fork) and Unrar.swift approved; 24 Kotlin tests accounted for (15 faithful, 1 adapted, 8 disabled by name), 29 added; four review findings fixed in one round |
 | 26 | A | `FeatureReaderComics`, the remote page-source base | `app`: `RemoteComicPageSource.kt` (956) | 14, 22 | Done 2026-12-09: with `ComicPageMemoryCaches`, `ComicPagePrefetchJobs`, `ReaderMemoryTrim` from line 25 (243); 3 Kotlin tests ported (1 order assertion adapted), 28 added; a final generic class over a driver protocol; two lifetime findings fixed in one round |
 | 27 | A | `DataLocal` (new target): import, the local document store, the local cover cache, imported-item deletion. `LibraryItemActions.kt` (it uses downloads and the library state assembler) is left for line 33 | `app` §15 (1,201) less `LibraryItemActions.kt` (68) | 4, 12, 25 | Open |
 | 28 | A | `AppCore`, source contracts: sync requests, preparations and results, the connect and refresh helpers, the shared session-to-connection helper and error text, the progress-push warning text, the sync-time store | `app`: `SourceSyncResults.kt`, `RemoteCoordinatorSupport.kt`, `AppViewModelSupport.kt:14-39,90-100`, `progressPushWarningMessage` (`AppProgressSyncNoticeController.kt:75`), `SourceSyncTimes.kt`; about 500 | 19, 22 | Done 2026-12-09: 16 Kotlin tests ported (no fixtures: Android module, no SDK), 28 added; new target `AppCore`; review found nothing |
@@ -1417,33 +1447,6 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   `LibraryShelvesCards.kt` and `LibraryShelvesPlaceholders.kt`); the system says `inset` 20 and `grid-gap` 16. By
   the rule the system wins, so the iPhone would look different from the tablet there. Settle it before the shelves
   screen is built: change the system or the Android app.
-- **The zip and RAR libraries for comics** (2026-12-08, line 11; checked 2026-12-10, slice 25). Line 25 stops for
-  the user's yes, as line 4 did for GRDB. Until then `DataLocal` (27), the cover backfill (31) and everything after
-  them in `AppCore` wait. Android uses `java.util.zip.ZipFile` and junrar 7.5.5. iOS has no public unzip API, so both
-  need a package. Checked through the GitHub API, read only:
-  - **Zip: `readium/ZIPFoundation` 3.0.2 (proposed).** MIT. Readium's fork of ZIPFoundation over Apple's
-    Compression framework, module `ReadiumZIPFoundation`, macOS 11 and iOS 13 up. Readium Swift 3.11.1 already
-    depends on it and `Package.resolved` already pins 3.0.2 (revision `4f8ac5b2`), so adding it to
-    `FeatureReaderComics` (declared `exact: "3.0.2"`, unconditional so the Mac tests run) fetches nothing new and
-    adds no licence. Rejected: upstream `weichsel/ZIPFoundation` 0.9.21 (MIT, 2026-11-21): its package identity
-    `zipfoundation` is the same as Readium's fork's, so SwiftPM would refuse or warn on the two URLs, and it would be
-    a second copy of the same code. `marmelroy/Zip` 2.1.2 (also already in the graph through Readium) wraps minizip
-    and extracts to disk, not to memory.
-  - **RAR: `mtgto/Unrar.swift` 0.5.4 (proposed, 2026-06-30).** The Swift wrapper is MIT; it compiles RARLab's UnRAR
-    7.23 C++ source (2026-06-27) as a target. The UnRAR licence is freeware: any software may use the source to
-    read RAR archives free of charge, but not to build a RAR-compatible archiver or re-create the compression; the
-    licence text goes into Settings › About › Open-source licenses (line 60), next to Manrope's. Swift Package
-    Manager, `Sendable` `Archive`, lists entries and extracts one entry to memory; no platforms declared (defaults
-    cover iOS and macOS), so it builds for the Mac tests. One wrapper with 43 stars, updated with each UnRAR release.
-    Its `Entry` has no solid flag; the brief would read it through the wrapper's `Cunrar` module (`ROADF_SOLID`,
-    `RHDF_SOLID`) and keep the Kotlin's one-pass extraction to a directory for solid archives. Rejected:
-    `abbeycode/UnrarKit` (BSD-2 wrapper over the same UnRAR source; Swift Package Manager only from 2.11.0-beta2,
-    2026-12-03, a beta whose manifest runs `git` processes); libarchive 3.8.11 (BSD, reads zip and RAR in one
-    library, but has no Swift package of its own, so its C sources and build configuration would be vendored, and
-    the iOS SDK has no public headers for the system copy).
-  - **One parity difference to accept:** junrar reads RAR 1.5 to 4 only and fails on RAR 5, so Android shows no
-    pages for a RAR 5 CBR; UnRAR reads both. The iPhone would open RAR 5 comics Android cannot. Proposed: accept it
-    as a superset, not port the failure.
 - **Where the UI lines go in lane B's order** (2026-12-08, line 11). Line 10 sits before the feature logic in
   lane B, as before. If the phone should show something early, the session that splits line 10 can place a
   Kavita-only path first; nothing in lines 12 to 46 assumes an order for the screens.
@@ -2133,4 +2136,13 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   only maintained Swift package on a stable release; UnrarKit's package support is a beta from a week ago, and
   libarchive would be vendored C. Proposal and rejected options in Open questions.
 - Stopped with `SLICE BLOCKED 25`. No Codex run, nothing downloaded, no Swift changed.
-- Claude cost: about 20 tool calls, no subagents.
+- The user answered "Yes, as proposed" in the same session, which then ran the slice. The brief decided the record
+  provider protocol, file URLs in place of content URIs, the C API for the solid flag and the one-pass extraction,
+  and Java string rules for the comparator. Rejected: keeping the content-URI copy cache (iOS never has such URIs);
+  extracting solid pages one at a time through Unrar.swift (each read would decompress every page before it).
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 20 minutes, 191k tokens; the review 17 minutes, 193k tokens;
+  one fix round (fresh session) 13 minutes, 93k tokens. About 50 minutes and 477k tokens.
+- Claude read the RAR bridge and codecs before the review and found the extract-mode header scan (the review's first
+  finding), checked the fix's lock order and cache-first routing, ran the full suite outside the sandbox before the
+  review and after the fix, and built for the simulator before and after the fix.
+- Claude cost: about 60 tool calls, no subagents.
