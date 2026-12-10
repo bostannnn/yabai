@@ -47,3 +47,24 @@ private func viewportScript(clampedPaddingPx: Int, lineLength: String) -> String
     })();
     """#
 }
+
+/// Android uses WebView.textZoom without replacing the publisher's root font size.
+/// Readium Swift always emits a --USER__fontSize rule. Remove only that toolkit rule,
+/// preserve the publisher's CSS, and use WebKit's text-only scaling instead.
+func epubNativeTextScaleScript(_ percent: Double) -> String {
+    #"""
+    (() => {
+      function clean(rules) {
+        for (const rule of rules) {
+          if (rule.style && rule.style.getPropertyValue('font-size').includes('--USER__fontSize'))
+            rule.style.removeProperty('font-size');
+          if (rule.cssRules) clean(rule.cssRules);
+        }
+      }
+      for (const sheet of document.styleSheets) {
+        if (sheet.href && sheet.href.includes('ReadiumCSS')) { try { clean(sheet.cssRules); } catch (_) {} }
+      }
+      document.documentElement.style.setProperty('-webkit-text-size-adjust', '\#(percent)%', 'important');
+    })();
+    """#
+}

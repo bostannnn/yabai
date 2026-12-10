@@ -47,8 +47,15 @@ struct EpubFootnotesTest {
         #expect(extractEpubNoteText(star, targetId: "fn1fm1") == "*No current treatment is a panacea.")
         #expect(extractEpubNoteText(page(##"<p id="intro">3D printing changed the workshop.</p>"##), targetId: "intro") == nil)
     }
-    @Test("web links open in another app and other schemes are ignored", .disabled("Launching external apps is explicitly left to line 53; no UIApplication/view plumbing in this slice."))
-    func test4() throws {
-
+    @Test("web links open in another app and other schemes are ignored")
+    @MainActor func test4() async {
+        var opened: [String] = []
+        for url in ["https://example.com/note", "http://example.com", "mailto:reader@example.com"] {
+            #expect(await openEpubExternalLink(url, opener: { opened.append($0.absoluteString); return true }))
+        }
+        for url in ["javascript:alert(1)", "file:///private/book.epub", "custom:book"] {
+            #expect(await openEpubExternalLink(url, opener: { opened.append($0.absoluteString); return true }) == false)
+        }
+        #expect(opened == ["https://example.com/note", "http://example.com", "mailto:reader@example.com"])
     }
 }

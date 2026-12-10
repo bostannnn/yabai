@@ -156,9 +156,16 @@ struct EpubReaderSessionCodecTest {
     func test19() throws {
         #expect(formatEpubFontSizeValue(1.25, locale: Locale(identifier: "en_US")) == "125%")
     }
-    @Test("navigator configuration does not force readium css root font size", .disabled("EpubNavigatorConfiguration is explicitly left to line 53; useReadiumCssFontSize is Android navigator configuration."))
-    func test20() throws {
-
+    @Test("navigator configuration does not force readium css root font size")
+    @MainActor func test20() {
+        let configuration = EpubNavigatorConfiguration()
+        #expect(!configuration.useReadiumCssFontSize)
+        #expect(epubNativeTextScaleScript(125).contains("removeProperty('font-size')"))
+        #expect(epubNativeTextScaleScript(125).contains("'125.0%'"))
+        #if canImport(ReadiumNavigator)
+        #expect(configuration.readium(preferences: .init(typographyMode: .Original)).preferences.fontSize == nil)
+        #expect(configuration.readium(preferences: .init()).readiumCSSRSProperties.overrides[SelectionBackgroundProperty] == EpubSelectionHighlight.css)
+        #endif
     }
     @Test("viewport padding script applies vertical body padding inside navigator")
     func test21() throws {

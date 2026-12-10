@@ -1,4 +1,7 @@
 import Testing
+#if canImport(ReadiumNavigator)
+import ReadiumNavigator
+#endif
 import Foundation
 import CoreModel
 import FeatureReaderCore
@@ -22,8 +25,13 @@ struct EpubSpreadMarginsTest {
         #expect(epubSpreadSideStrip(usesSpreadMargins: true, pageMargins: nil) == 32)
         #expect(epubSpreadSideStrip(usesSpreadMargins: false, pageMargins: 1) == 0)
     }
-    @Test("the spread's gutter goes to Readium only when asked", .disabled("Navigator CSS configuration belongs to line 53; the gutter value and width decisions are covered above."))
-    func test3() throws {
-
+    @Test("the spread's gutter goes to Readium only when asked")
+    @MainActor func test3() {
+        #expect(EpubNavigatorConfiguration().pageGutterPx == nil)
+        let spread = EpubNavigatorConfiguration(pageGutterPx: EpubSpreadPageGutterPx)
+        #expect(spread.pageGutterPx == EpubSpreadPageGutterPx)
+        #if canImport(ReadiumNavigator)
+        #expect((spread.readium(preferences: .init()).readiumCSSRSProperties.pageGutter as? CSSPxLength)?.value == EpubSpreadPageGutterPx)
+        #endif
     }
 }

@@ -7,7 +7,7 @@ import YabaiUI
 
 struct EpubNavigatorFragmentRestoreTest {
 
-    @Test("recreating the activity with a navigator added drops the restored navigator", .disabled("Android FragmentActivity restoration and dummy fragment factories have no iOS counterpart; line 53."))
+    @Test("recreating the activity with a navigator added drops the restored navigator", .disabled("Android FragmentActivity restoration and dummy fragment factories have no iOS counterpart."))
     func test1() throws {
 
     }

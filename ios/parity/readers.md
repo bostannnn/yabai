@@ -323,6 +323,14 @@ Paths are relative to the repo root. Short prefixes used below:
   through `Html.fromHtml` (TagSoup), which decodes every HTML 4 named entity and respects quoted attributes; Readium
   Swift's `DefaultPublicationParser` needs a PDF factory, so the port opens EPUBs with `EPUBParser` alone (no
   non-EPUB fallbacks). The boxes stay open until line 53 builds the screens and a real book runs on the phone.
+- iOS note (slice 53, 2026-12-10): the screens are in `FeatureReaderEPUB` over a navigator protocol, with the
+  Readium Swift binding iOS-only; the 6 instrumentation tests run on the Mac over a fake navigator. Mappings: curl
+  snapshots draw the whole navigator view (`drawHierarchy`), not `WKWebView.takeSnapshot`; Readium Swift has no
+  `useReadiumCssFontSize`, so the binding removes ReadiumCSS's font-size rule and scales text through WebKit; the
+  bundled fonts come from a directory the app supplies (line 45); the translation card and sheet are line 57's.
+  Corrections found while porting: taps use the navigator's resolved reading progression (an AUTO book in Arabic is
+  right-to-left), not the publication's metadata; a note Readium recognizes uses the content Readium supplies; a
+  hydration failure is "not readable", with no Try again. The boxes stay open until a real book runs on the phone.
 
 ## 5. Reader preferences storage (DataStore)
 - [ ] Comic reader mode and reading direction inherit item override → series override → library default → Paged/LTR.

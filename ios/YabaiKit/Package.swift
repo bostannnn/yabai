@@ -45,7 +45,7 @@ let package = Package(
             .product(name: "ReadiumNavigator", package: "swift-toolkit", condition: .when(platforms: [.iOS])),
         ]),
         .testTarget(name: "FeatureReaderEPUBTests", dependencies: [
-            "FeatureReaderEPUB",
+            "FeatureReaderEPUB", "YabaiUI",
             .product(name: "ReadiumShared", package: "swift-toolkit", condition: .when(platforms: [.iOS])),
             .product(name: "ReadiumStreamer", package: "swift-toolkit", condition: .when(platforms: [.iOS])),
             .product(name: "ReadiumNavigator", package: "swift-toolkit", condition: .when(platforms: [.iOS])),

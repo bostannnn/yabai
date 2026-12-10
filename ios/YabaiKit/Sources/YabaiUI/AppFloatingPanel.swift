@@ -23,7 +23,7 @@ public func resolveAppFloatingPanelLayout(container: CGSize) -> AppFloatingPanel
         ? .init(mode: .edgePanel, alignment: .centerEnd, width: 360, fillHeight: true)
         : .init(mode: .bottomSheet, alignment: .bottomCenter, width: nil, fillHeight: false)
 }
-public func appFloatingPanelFrame(container: CGSize, contentHeight: CGFloat, topBarInset: CGFloat = 0, maxHeight: CGFloat? = nil, windowHeight: CGFloat? = nil) -> CGRect {
+public func appFloatingPanelFrame(container: CGSize, contentHeight: CGFloat, topBarInset: CGFloat = 0, maxHeight: CGFloat? = nil, windowHeight: CGFloat? = nil, expanded: Bool = false) -> CGRect {
     let layout = resolveAppFloatingPanelLayout(container: container)
     let available = max(0, container.height - topBarInset)
     if layout.mode == .edgePanel {
@@ -31,7 +31,7 @@ public func appFloatingPanelFrame(container: CGSize, contentHeight: CGFloat, top
         let height = min(available, maxHeight ?? available)
         return CGRect(x: container.width - width, y: topBarInset, width: width, height: height)
     }
-    let height = min(max(0, contentHeight), available, (windowHeight ?? container.height) * 0.7, maxHeight ?? .infinity)
+    let height = min(max(0, contentHeight), available, (windowHeight ?? container.height) * (expanded ? 1 : 0.7), maxHeight ?? .infinity)
     return CGRect(x: 0, y: container.height - height, width: container.width, height: height)
 }
 public enum AppFloatingPanelDefaults {
@@ -43,7 +43,16 @@ public enum AppFloatingPanelDefaults {
     public static let handleHeight: CGFloat = 4
     public static func width(_ placement: AppFloatingPanelPlacement) -> CGFloat { placement == .start ? 360 : AppLayout.sheetWidth }
 }
+private struct ExpandingReaderPanelKey: EnvironmentKey { static let defaultValue = false }
+public extension View {
+    func appFloatingPanelExpandsToFullHeight(_ enabled: Bool = true) -> some View { environment(\.expandingReaderPanel, enabled) }
+}
+extension EnvironmentValues {
+    var expandingReaderPanel: Bool { get { self[ExpandingReaderPanelKey.self] } set { self[ExpandingReaderPanelKey.self] = newValue } }
+}
 public struct AppFloatingPanel<Content: View>: View {
+    @Environment(\.expandingReaderPanel) private var expandable
+    @State private var expanded = false
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let visible: Bool; let placement: AppFloatingPanelPlacement; let onDismissRequest: () -> Void
@@ -66,7 +75,7 @@ public struct AppFloatingPanel<Content: View>: View {
             let bottom = layout.mode == .bottomSheet
             ZStack(alignment: .topLeading) {
                 if showsScrim { AppFloatingPanelScrim(visible: visible, color: scrimColor, onDismissRequest: onDismissRequest) }
-                PhoneFloatingPanelLayout(container: proxy.size, topBarInset: topBarInset, maxHeight: maxHeight, windowHeight: windowHeight) {
+                PhoneFloatingPanelLayout(container: proxy.size, topBarInset: expanded && expandable && bottom ? 0 : topBarInset, maxHeight: expanded && expandable && bottom ? nil : maxHeight, windowHeight: windowHeight, expanded: expanded && expandable && bottom) {
                     if visible {
                         panel(bottom: bottom)
                             .transition(reduceMotion ? .opacity : appFloatingPanelTransition(bottom: bottom))
@@ -75,7 +84,7 @@ public struct AppFloatingPanel<Content: View>: View {
                 }
             }.environment(\.layoutDirection, .leftToRight) // Right edge is physical on the iPhone.
                 .animation(reduceMotion ? nil : AppMotion.effects, value: visible)
-        }.accessibilityAction(.escape) { if visible { onDismissRequest() } }
+        }.onChange(of: visible) { _, value in if !value { expanded = false } }.accessibilityAction(.escape) { if visible { onDismissRequest() } }
             #if os(macOS)
             .onExitCommand { if visible { onDismissRequest() } }
             #endif
@@ -87,8 +96,17 @@ public struct AppFloatingPanel<Content: View>: View {
             bottomTrailingRadius: bottom ? 0 : DesignTokens.Radius.radiusContainer, topTrailingRadius: DesignTokens.Radius.radiusSheet)
         return VStack(spacing: 0) {
             if bottom {
-                Capsule().fill(theme.colors[.outline].color).frame(width: AppFloatingPanelDefaults.handleWidth, height: AppFloatingPanelDefaults.handleHeight)
-                    .padding(.top, 10).padding(.bottom, 2).accessibilityHidden(true)
+                let handle = Capsule().fill(theme.colors[.outline].color)
+                    .frame(width: AppFloatingPanelDefaults.handleWidth, height: AppFloatingPanelDefaults.handleHeight)
+                    .padding(.top, 10).padding(.bottom, 2)
+                if expandable {
+                    handle.frame(maxWidth: .infinity).contentShape(Rectangle())
+                        .gesture(DragGesture().onEnded { value in
+                            withAnimation(AppMotion.spatial) { expanded = appFloatingPanelExpanded(current: expanded, translation: value.translation.height) }
+                        })
+                        .accessibilityLabel("Resize panel")
+                        .accessibilityAction { expanded.toggle() }
+                } else { handle }
             }
             AppPanelHeader(title, subtitle: subtitle, onBack: onBack, onClose: onDismissRequest)
             ViewThatFits(in: .vertical) {
@@ -121,13 +139,13 @@ public struct AppFloatingPanelScrim: View {
 
 /// Measures the same panel it places; ViewThatFits uses a scrolling body only when it exceeds the cap.
 private struct PhoneFloatingPanelLayout: Layout {
-    let container: CGSize; let topBarInset: CGFloat; let maxHeight: CGFloat?; let windowHeight: CGFloat?
+    let container: CGSize; let topBarInset: CGFloat; let maxHeight: CGFloat?; let windowHeight: CGFloat?; var expanded = false
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { container }
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard let panel = subviews.first else { return }
         let width = min(container.width, resolveAppFloatingPanelLayout(container: container).width ?? container.width)
         let natural = panel.sizeThatFits(.init(width: width, height: nil))
-        let frame = appFloatingPanelFrame(container: container, contentHeight: natural.height, topBarInset: topBarInset, maxHeight: maxHeight, windowHeight: windowHeight)
+        let frame = appFloatingPanelFrame(container: container, contentHeight: expanded ? container.height : natural.height, topBarInset: topBarInset, maxHeight: maxHeight, windowHeight: windowHeight, expanded: expanded)
         panel.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: .init(frame.size))
     }
 }
@@ -146,4 +164,8 @@ func appFloatingPanelTransition(bottom: Bool) -> AnyTransition {
     .modifier(active: FloatingPanelOffset(progress: 1, bottom: bottom), identity: FloatingPanelOffset(progress: 0, bottom: bottom))
         .animation(AppMotion.spatial)
         .combined(with: .opacity.animation(AppMotion.effects))
+}
+
+public func appFloatingPanelExpanded(current: Bool, translation: CGFloat) -> Bool {
+    translation < -48 ? true : translation > 48 ? false : current
 }
