@@ -21,7 +21,7 @@ class ReadableItemManualReadStatusActionTest {
 
     @Test
     fun `kavita series containers still hide manual read status actions`() {
-        val container = readableItem(SourceType.KAVITA).copy(id = kavitaSeriesContainerId("series-1"))
+        val container = readableItem(SourceType.KAVITA).copy(id = seriesContainerId(SourceType.KAVITA, "series-1"))
         assertFalse(container.supportsManualReadStatusAction())
     }
 

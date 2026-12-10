@@ -2,7 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.data.stump.StumpApi
 import com.example.unifiedreader.feature.library.covers.RemoteCoverCacheResolver
@@ -40,7 +40,7 @@ class StumpCoverRepository @Inject constructor(
         sessionRequestRunner.run(api = api, session = session) { accessToken ->
             val coverUrl = item.coverUrl?.takeIf(String::isNotBlank)
             when {
-                item.isStumpSeriesContainer() -> api.downloadSeriesThumbnail(
+                item.sourceType == SourceType.STUMP && item.isSeriesContainer() -> api.downloadSeriesThumbnail(
                     accessToken = accessToken,
                     seriesId = item.remoteFileId ?: error("Unable to resolve Stump series id."),
                 )

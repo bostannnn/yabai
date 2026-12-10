@@ -38,6 +38,7 @@ class SourceProfilesTest {
                 sharedListsTitle = "Lists other people share",
                 sharedListsUsePromotedCount = true,
                 emptyListsTitle = "Empty lists",
+                seriesGrouping = KavitaSeriesGrouping,
             ),
             SourceType.KAVITA.profile,
         )
@@ -71,6 +72,7 @@ class SourceProfilesTest {
                 sharedListsTitle = "Public shelves of other people",
                 sharedListsUsePromotedCount = false,
                 emptyListsTitle = "Empty lists",
+                seriesGrouping = StumpSeriesGrouping,
             ),
             SourceType.STUMP.profile,
         )
@@ -106,6 +108,7 @@ class SourceProfilesTest {
                 sharedListsTitle = "Public shelves of other people",
                 sharedListsUsePromotedCount = false,
                 emptyListsTitle = "Empty shelves",
+                seriesGrouping = null,
             ),
             SourceType.GRIMMORY.profile,
         )
@@ -142,6 +145,7 @@ class SourceProfilesTest {
                 sharedListsTitle = "Public shelves of other people",
                 sharedListsUsePromotedCount = false,
                 emptyListsTitle = "Empty lists",
+                seriesGrouping = null,
             ),
             SourceType.LOCAL.profile,
         )

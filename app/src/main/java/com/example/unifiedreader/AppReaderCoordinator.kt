@@ -4,8 +4,7 @@ import android.util.Log
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.feature.library.LibraryScrollPosition
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
@@ -60,8 +59,7 @@ class AppReaderCoordinator @Inject constructor(
                 activeReader = null,
                 selectedReaderOpenMode = ReaderOpenMode.Default,
                 selectedReaderItem = null,
-                selectedKavitaSeriesKey = null,
-                selectedStumpSeriesKey = null,
+                selectedSeriesKeys = emptyMap(),
             )
         }
     }
@@ -77,26 +75,10 @@ class AppReaderCoordinator @Inject constructor(
         skipProgressSyncBeforeOpen: Boolean = false,
     ) {
         val requestId = ++readerSelectionRequestId
-        if (item.isKavitaSeriesContainer()) {
+        if (item.isSeriesContainer()) {
             updateState { state ->
                 state.copy(
-                    selectedKavitaSeriesKey = item.remoteId,
-                    selectedStumpSeriesKey = null,
-                    selectedItemId = null,
-                    activeReader = null,
-                    selectedReaderOpenMode = ReaderOpenMode.Default,
-                    selectedReaderItem = null,
-                    readerCompletionState = null,
-                )
-            }
-            refreshProgress()
-            return
-        }
-        if (item.isStumpSeriesContainer()) {
-            updateState { state ->
-                state.copy(
-                    selectedStumpSeriesKey = item.remoteId,
-                    selectedKavitaSeriesKey = null,
+                    selectedSeriesKeys = item.remoteId?.let { mapOf(item.sourceType to it) }.orEmpty(),
                     selectedItemId = null,
                     activeReader = null,
                     selectedReaderOpenMode = ReaderOpenMode.Default,
@@ -327,11 +309,10 @@ class AppReaderCoordinator @Inject constructor(
                     selectedReaderItem = null,
                     readerCompletionState = null,
                 )
-                it.selectedKavitaSeriesKey != null -> it.copy(
-                    selectedKavitaSeriesKey = null,
-                )
-                it.selectedStumpSeriesKey != null -> it.copy(
-                    selectedStumpSeriesKey = null,
+                it.selectedSeriesKeys.isNotEmpty() -> it.copy(
+                    selectedSeriesKeys = it.selectedSeriesKeys - SourceType.entries.first { source ->
+                        source in it.selectedSeriesKeys
+                    },
                 )
                 it.selectedItemId != null -> it.copy(selectedItemId = null)
                 else -> it

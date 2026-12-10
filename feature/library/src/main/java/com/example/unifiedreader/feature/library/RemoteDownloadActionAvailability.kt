@@ -1,8 +1,7 @@
 package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.resolveRemoteDownloadActionItems
 import com.example.unifiedreader.core.model.trackedRemoteDownloadItemIds
 import com.example.unifiedreader.core.model.profile
@@ -80,4 +79,4 @@ private fun buildActiveDownloadingItemIds(
 }
 
 fun ReadableItem.supportsOfflineDownload(): Boolean =
-    format in sourceType.profile.downloadFormats || isKavitaSeriesContainer() || isStumpSeriesContainer()
+    format in sourceType.profile.downloadFormats || isSeriesContainer()

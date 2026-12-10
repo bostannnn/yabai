@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.reader.comics.ComicPageLoadPriority
 import com.example.unifiedreader.feature.reader.comics.ComicPageLoadResult
@@ -64,7 +65,7 @@ class CompositeComicPageSource(
             )
         val selectedDiagnostic = selectedPageSource.pagesUnavailableDiagnostic(item)
         val downloadedDiagnostic = when {
-            item.sourceType == SourceType.KAVITA || item.sourceType == SourceType.STUMP ->
+            SourceCapability.COMIC_PAGE_STREAMING in item.sourceType.profile.capabilities ->
                 downloadedRemoteComicPageSource.pagesUnavailableDiagnostic(item)
             else -> null
         }

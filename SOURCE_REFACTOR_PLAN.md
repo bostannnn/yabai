@@ -107,6 +107,15 @@ diff, runs Gradle (Codex's sandbox cannot) and commits. No Claude subagents. Bui
 
 ## Status
 
+**2026-12-10, 4b implementation complete; review/build/test pending.** Series grouping now uses the
+`SourceProfile.seriesGrouping` policy and generic model APIs; selection and issue-index state are keyed by
+`SourceType`. Container ids, group keys, cover/metadata shapes, browse keys and legacy active-route preferences
+are preserved. Added 14 tests across model, library and route persistence; existing tests were mechanically
+updated without dropping assertions. No Gradle/build/test/detekt/lint execution in this session. Static import,
+call-site, hotspot, baseline and `git diff --check` audits pass. No dependencies or `ios/` changes, no git writes
+or commit. Only one existing detekt entry moved with the unchanged cover helper (details below). Steps 4c–4e
+remain out of scope. The reviewing agent builds, tests and decides the commit.
+
 **2026-12-10, 4a implementation complete, validation pending.** Resumed the uncommitted partial tree and
 finished the profile-backed capability default, list destinations and callers. `SourceProfilesTest` pins every
 fact for all four sources; additional assertions cover cross-source filter order, Kavita series-container manual
@@ -114,9 +123,13 @@ status, and new-list order/wording. Source review and `git diff --check` pass. G
 not run (the reviewing agent owns those checks). No dependency or baseline changes, no git writes, no `ios/`
 changes. Next: review/build/test 4a before proceeding to 4b; 4b–4e are not implemented here.
 
+**2026-12-10, 4b (one series-grouping path): done.** Kavita's and Stump's twin series code is one keyed path
+(`SourceProfile.seriesGrouping`, `selectedSeriesKeys: Map<SourceType, String>`); saved routes keep the old
+preference keys. 1,998 tests (14 new), 0 failures; `detekt lintDebug` pass. Next: 4c (keyed per-server objects).
+
 **2026-12-10, 4a (server facts in `SourceProfile`): done.** Codex stopped once at its usage limit; the user chose
 to wait, and it finished the rest after the reset. 1,984 tests (7 new), 0 failures; `detekt lintDebug` pass.
-Next: 4b (series grouping).
+
 
 **2026-12-10, step 4: started** on `claude/source-refactor-step4` from `739ff39d`. Decisions above.
 
@@ -160,6 +173,108 @@ KSP "Error while resolving FirRegularClassImpl" caused by `FileNotFoundException
 It is a stale incremental cache, not a code error: delete `app/build/kspCaches` and `app/build/generated/ksp`.
 
 ## For the iOS port: files moved or renamed, signatures changed
+
+### Step 4b (series grouping)
+
+All packages and module dependencies stay unchanged. `ios/` is untouched. New production file:
+`core/model/src/main/kotlin/com/example/unifiedreader/core/model/SeriesGrouping.kt`. No production file is
+removed. Every added/removed/renamed public or internal production declaration and changed signature follows.
+
+Model API (all public unless noted):
+
+| Removed twins | Replacement |
+|---|---|
+| `ReadableItem.kavitaSeriesGroupKey()` / `stumpSeriesGroupKey(): String?` | `ReadableItem.seriesGroupKey(): String?` |
+| `ReadableItem.isKavitaSeriesContainer()` / `isStumpSeriesContainer(): Boolean` | `ReadableItem.isSeriesContainer(): Boolean` |
+| `kavitaSeriesContainerId(seriesKey)` / `stumpSeriesContainerId(seriesKey): String` | `seriesContainerId(sourceType: SourceType, seriesKey: String): String` |
+| `ReadableItem.belongsToKavitaSeries(seriesKey)` / `belongsToStumpSeries(seriesKey): Boolean` | `ReadableItem.belongsToSeries(seriesKey: String): Boolean` |
+| `buildKavitaSeriesContainer(seriesKey, issues)` / `buildStumpSeriesContainer(seriesKey, issues): ReadableItem` | `buildSeriesContainer(sourceType: SourceType, seriesKey: String, issues: List<ReadableItem>): ReadableItem` |
+| `deriveKavitaSeriesGrouping(kavitaItems)` / `deriveStumpSeriesGrouping(stumpItems): LibrarySeriesGrouping` | `deriveSeriesGrouping(sourceType: SourceType, items: List<ReadableItem>): LibrarySeriesGrouping` |
+
+- `SourceProfile` adds the required public constructor property `seriesGrouping: SeriesGrouping?` (and the
+  corresponding generated data-class constructor/copy/component API). Kavita and Stump have a policy;
+  Grimmory and Local have null. The generic grouping of an unsupported source returns its original items
+  list and an empty issue map; its items have no series key/container status/preference key. Explicit container
+  construction/id creation requires a non-null policy.
+- Added public `class SeriesGrouping` with an **internal** constructor and four internal properties:
+  `containerIdPrefix: String`, `coverUrl: (ReadableItem) -> String?`, `usesRemoteFileId: Boolean`,
+  `includesLocations: Boolean`. Added internal `KavitaSeriesGrouping: SeriesGrouping` and
+  `StumpSeriesGrouping: SeriesGrouping`. Prefixes are cached `${source.name.lowercase()}:series:` strings.
+  Kavita retains derived image URL/fallback and aggregated locations; Stump retains `remoteFileType` as
+  container `remoteFileId`, its nonblank `seriesCoverUrl`, and no locations.
+- `ReadableItem.comicSeriesPreferenceKey()`, `kavitaCatalogSeriesKey()`,
+  `supportsManualReadStatusAction()`, `deriveGridRootsWithMembers()`, `resolveRemoteDownloadActionItems()`
+  and `trackedRemoteDownloadItemIds()` retain their signatures and behavior. `kavitaCatalogSeriesKey()`
+  remains Kavita-only and still accepts books. Private `kavitaSeriesCoverUrl()` moves unchanged from
+  `DomainModels.kt` to `SeriesGrouping.kt`.
+
+State and wiring:
+
+- Public `AppUiState`, `AppActiveRouteSnapshot`, and `LibraryDerivedStateInput` replace public constructor
+  properties `selectedKavitaSeriesKey: String?` / `selectedStumpSeriesKey: String?` with
+  `selectedSeriesKeys: Map<SourceType, String> = emptyMap()`; their generated constructor/copy/component
+  APIs change accordingly. Absent entries represent null; blank strings remain values.
+- `AppUiState.selectedKavitaSeriesTitle` / `selectedStumpSeriesTitle` are removed. Added public
+  `AppUiState.selectedSeriesTitle(sourceType: SourceType): String?`. The existing public
+  `selectedSeriesTitle: String?` property remains and delegates for the selected source. Titles are resolved
+  on demand from the keyed selections, keeping the previous one-source catalog scan.
+- Internal `LibrarySourceIndex` constructor replaces private `kavitaIssuesBySeriesKey` /
+  `stumpIssuesBySeriesKey: Map<String, List<ReadableItem>>` with private
+  `issuesBySource: Map<SourceType, Map<String, List<ReadableItem>>>`. Its effectively internal
+  `sourceItems(selectedSource, selectedKavitaSeriesKey, selectedStumpSeriesKey)` becomes
+  `sourceItems(selectedSource: SourceType, selectedSeriesKeys: Map<SourceType, String>): List<ReadableItem>`.
+  Generated constructor/copy/component signatures change; `issueGroupsFor` and other method signatures do not.
+- Internal `retainedSeriesKey(seriesKey: String?, seriesSource: SourceType, selectedSource: SourceType,
+  items: List<ReadableItem>, hydratedSources: Set<SourceType>, belongsToSeries: (ReadableItem, String) -> Boolean): String?`
+  becomes `retainedSeriesKeys(seriesKeys: Map<SourceType, String>, selectedSource: SourceType,
+  items: List<ReadableItem>, hydratedSources: Set<SourceType>): Map<SourceType, String>`. It retains only the
+  selected source just as before, verifies source plus membership after hydration, and reuses a retained
+  one-entry map.
+- Public `AppCatalogStateCoordinator.updateLibraryState` removes unused override parameters `themeMode`,
+  `selectedKavitaSeriesKey`, `selectedStumpSeriesKey`, and the `topLevel` override parameter. It now takes
+  `(currentState: AppUiState, updateState: AppUiStateUpdater, selectedSource: SourceType = currentState.selectedSource,
+  selectedItemId: String? = currentState.selectedItemId, activeReader: FormatType? = currentState.activeReader): Unit`.
+  Theme, series selections and top-level destination come from `currentState`; the sole top-level override
+  caller passes that field in `currentState.copy(...)`. This keeps the changed method below detekt's parameter
+  threshold without changing a baseline allowance; `AppViewModel.kt` shrinks by one line.
+- Private cache/signature classes `LibraryFilterFacetsCacheKey`, `LibraryDerivedStateCacheKey` (including its
+  secondary constructor), `LibraryPresentationViewKey`, and `AppLibraryDerivedStateSignature` replace the
+  same two keys with the content-compared map. Both selections still participate in identity. Ordered
+  browse keys remain Kavita-only; root/series prefixes and the entire suffix format are unchanged.
+
+Persistence and source-specific remnants:
+
+- `SharedPreferencesAppActiveRouteStore` still writes/reads exactly `selected_kavita_series_key` and
+  `selected_stump_series_key`, including empty strings and removal for absent values. Both can coexist.
+  No JSON format or preference filename changes. `RemoteSourceConnectionForm` subtracts exactly
+  `remoteSource.seriesToCloseOnSync`; Kavita closes Kavita, Stump closes both, Grimmory closes neither.
+- Named code remains for the two profile policies, the private Kavita cover-URL rule, and the independent
+  `kavitaCatalogSeriesKey`. `CollectionSeries.kt` retains `KavitaSeriesIdPrefix` and explicit Kavita container
+  construction for Kavita collections, which may contain book series. `ListsRoute`/`UserListPage` keep their
+  Kavita-only collection-series navigation/display guards. `LibraryDerivedStateComputer` keeps the Kavita-only
+  ordered-list browse-key guard. Legacy preference constants remain named. Source-owned API implementations,
+  test fixture names and explanatory comments retain their source names.
+- `AddToListHost` uses generic container recognition within the existing `newListKind` guard. The downloaded
+  comic diagnostic gate in `ComicPageSourceCacheController` reads `COMIC_PAGE_STREAMING`, preserving the same
+  two eligible sources. No step 4c object-routing changes are made.
+
+Validation and cost:
+
+- Grouping retains its existing map/filter/group/metadata passes and list ordering; no new catalog pass or
+  item-list copy. The index groups raw items once and derives each grouping-capable source once. Container
+  and browse prefixes are initialized once. Paging, bounded badge resolution, presentation commit timing,
+  sorting and memo identity policies are unchanged.
+- Existing tests retain all assertions (container assertions retain their original source check). Added
+  public test classes `SeriesGroupingTest` (8 test methods), `LibrarySeriesStateTest` (3), and
+  `AppActiveRouteStoreTest` (3 plus public `clearPreferences(): Unit` setup); their descriptive zero-argument
+  test method names are in the files. Helpers/fixtures in these new files are private.
+- Only baseline edit: move `ReturnCount:DomainModels.kt$private fun ReadableItem.kavitaSeriesCoverUrl(): String?`
+  to `ReturnCount:SeriesGrouping.kt$private fun ReadableItem.kavitaSeriesCoverUrl(): String?`. No new suppression
+  or finding. No lint/design baseline edits.
+- Touched hotspots shrink: `AppViewModel.kt` 1039 → 1038, `AppLibraryStateRecomputeCoordinator.kt` 407 → 405,
+  `AppReaderCoordinator.kt` 528 → 509. Other listed hotspots are unchanged.
+- Static import/call-site audit and `git diff --check` pass. No known unresolved compile symbol or signature
+  issue from source review. Build/tests/detekt/lint are **not run** and remain the reviewing agent's gate.
 
 ### Step 4a (server facts)
 

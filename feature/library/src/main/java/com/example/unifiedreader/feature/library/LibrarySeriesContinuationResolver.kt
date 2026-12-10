@@ -2,9 +2,9 @@ package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.kavitaSeriesGroupKey
-import com.example.unifiedreader.core.model.stumpSeriesGroupKey
+import com.example.unifiedreader.core.model.seriesGroupKey
 import javax.inject.Inject
 
 class LibrarySeriesContinuationResolver @Inject constructor() {
@@ -125,23 +125,12 @@ private data class SeriesIssueGroupKey(
     val key: String,
 )
 
-private fun ReadableItem.seriesIssueGroupKey(): SeriesIssueGroupKey? = when (sourceType) {
-    SourceType.KAVITA -> kavitaSeriesGroupKey()?.let { seriesKey ->
-        SeriesIssueGroupKey(sourceType, seriesKey)
-    }
-
-    SourceType.STUMP -> stumpSeriesGroupKey()?.let { seriesKey ->
-        SeriesIssueGroupKey(sourceType, seriesKey)
-    }
-
-    SourceType.GRIMMORY,
-    SourceType.LOCAL -> if (kind == ReadableItemKind.COMIC) {
-        localMetadataSeriesKey()?.let { seriesKey ->
-            SeriesIssueGroupKey(sourceType, "$libraryId::$seriesKey")
-        }
-    } else {
-        null
-    }
+private fun ReadableItem.seriesIssueGroupKey(): SeriesIssueGroupKey? = if (sourceType.profile.seriesGrouping != null) {
+    seriesGroupKey()?.let { seriesKey -> SeriesIssueGroupKey(sourceType, seriesKey) }
+} else if (kind == ReadableItemKind.COMIC) {
+    localMetadataSeriesKey()?.let { seriesKey -> SeriesIssueGroupKey(sourceType, "$libraryId::$seriesKey") }
+} else {
+    null
 }
 
 private fun ReadableItem.isContinuationCandidate(

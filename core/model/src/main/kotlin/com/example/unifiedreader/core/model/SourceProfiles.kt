@@ -33,6 +33,7 @@ data class SourceProfile(
     val sharedListsTitle: String,
     val sharedListsUsePromotedCount: Boolean,
     val emptyListsTitle: String,
+    val seriesGrouping: SeriesGrouping?,
 )
 
 val SourceType.profile: SourceProfile
@@ -80,6 +81,7 @@ private val KavitaProfile = SourceProfile(
     sharedListsTitle = "Lists other people share",
     sharedListsUsePromotedCount = true,
     emptyListsTitle = "Empty lists",
+    seriesGrouping = KavitaSeriesGrouping,
 )
 
 private val StumpProfile = SourceProfile(
@@ -109,6 +111,7 @@ private val StumpProfile = SourceProfile(
     sharedListsTitle = "Public shelves of other people",
     sharedListsUsePromotedCount = false,
     emptyListsTitle = "Empty lists",
+    seriesGrouping = StumpSeriesGrouping,
 )
 
 private val GrimmoryProfile = SourceProfile(
@@ -138,6 +141,7 @@ private val GrimmoryProfile = SourceProfile(
     sharedListsTitle = "Public shelves of other people",
     sharedListsUsePromotedCount = false,
     emptyListsTitle = "Empty shelves",
+    seriesGrouping = null,
 )
 
 private val LocalProfile = SourceProfile(
@@ -160,4 +164,5 @@ private val LocalProfile = SourceProfile(
     sharedListsTitle = "Public shelves of other people",
     sharedListsUsePromotedCount = false,
     emptyListsTitle = "Empty lists",
+    seriesGrouping = null,
 )

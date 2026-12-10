@@ -2,6 +2,7 @@
 
 package com.example.unifiedreader.feature.lists
 
+import com.example.unifiedreader.core.model.SourceType
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.ui.unit.IntOffset
@@ -72,7 +73,7 @@ import com.example.unifiedreader.feature.library.libraryAppliedFilterCount
 import com.example.unifiedreader.core.model.ListRules
 import com.example.unifiedreader.core.model.pill
 import com.example.unifiedreader.core.model.displayName
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.AllLibraryFilterPanels
 import com.example.unifiedreader.feature.library.ItemProgressSummary
@@ -311,7 +312,7 @@ fun UserListPage(
                 isNext = book == next && numbered,
                 showSource = mixesSources,
                 cover = cover,
-                isSeries = book.item?.isKavitaSeriesContainer() == true,
+                isSeries = book.item?.let { it.sourceType == SourceType.KAVITA && it.isSeriesContainer() } == true,
                 selected = selection?.contains(itemId),
                 onClick = {
                     when {

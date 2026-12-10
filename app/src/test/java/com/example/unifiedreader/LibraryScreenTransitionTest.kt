@@ -12,7 +12,7 @@ class LibraryScreenTransitionTest {
     @Test
     fun `opening a series slides forward and leaving it slides back`() {
         val root = libraryScreenKey(kavitaRoot, shelvesOpen = false)
-        val series = libraryScreenKey(kavitaRoot.copy(selectedKavitaSeriesKey = "series-1"), shelvesOpen = false)
+        val series = libraryScreenKey(kavitaRoot.copy(selectedSeriesKeys = mapOf(SourceType.KAVITA to "series-1")), shelvesOpen = false)
 
         assertEquals(AppScreenTransition.Forward, libraryScreenTransition(root, series))
         assertEquals(AppScreenTransition.Backward, libraryScreenTransition(series, root))
@@ -31,15 +31,21 @@ class LibraryScreenTransitionTest {
 
     @Test
     fun `switching between peers fades through`() {
-        val oneSeries = libraryScreenKey(kavitaRoot.copy(selectedKavitaSeriesKey = "lib::1"), shelvesOpen = false)
-        val anotherSeries = libraryScreenKey(kavitaRoot.copy(selectedKavitaSeriesKey = "lib::2"), shelvesOpen = false)
+        val oneSeries = libraryScreenKey(kavitaRoot.copy(selectedSeriesKeys = mapOf(SourceType.KAVITA to "lib::1")), shelvesOpen = false)
+        val anotherSeries = libraryScreenKey(
+            kavitaRoot.copy(selectedSeriesKeys = mapOf(SourceType.KAVITA to "lib::2")),
+            shelvesOpen = false,
+        )
 
         assertEquals(AppScreenTransition.FadeThrough, libraryScreenTransition(oneSeries, anotherSeries))
     }
 
     @Test
     fun `another source fades through whatever the depth`() {
-        val kavitaSeries = libraryScreenKey(kavitaRoot.copy(selectedKavitaSeriesKey = "series-1"), shelvesOpen = false)
+        val kavitaSeries = libraryScreenKey(
+            kavitaRoot.copy(selectedSeriesKeys = mapOf(SourceType.KAVITA to "series-1")),
+            shelvesOpen = false,
+        )
         val local = libraryScreenKey(AppUiState(selectedSource = SourceType.LOCAL), shelvesOpen = false)
 
         assertEquals(AppScreenTransition.FadeThrough, libraryScreenTransition(kavitaSeries, local))
@@ -48,7 +54,7 @@ class LibraryScreenTransitionTest {
 
     @Test
     fun `a series key from another source does not count`() {
-        val local = AppUiState(selectedSource = SourceType.LOCAL, selectedKavitaSeriesKey = "series-1")
+        val local = AppUiState(selectedSource = SourceType.LOCAL, selectedSeriesKeys = mapOf(SourceType.KAVITA to "series-1"))
 
         assertEquals(0, libraryScreenKey(local, shelvesOpen = false).depth)
     }

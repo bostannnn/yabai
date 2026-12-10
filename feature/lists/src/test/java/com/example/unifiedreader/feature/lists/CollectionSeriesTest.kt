@@ -4,7 +4,7 @@ import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,7 +32,7 @@ class CollectionSeriesTest {
         val itemsById = listItemsById(items, listOf(collection))
 
         val comic = itemsById.getValue(series("100"))
-        assertTrue(comic.isKavitaSeriesContainer())
+        assertTrue(comic.sourceType == SourceType.KAVITA && comic.isSeriesContainer())
         assertEquals("Saga", comic.title)
         assertEquals(2, comic.issueCount)
         assertEquals(novel, itemsById[series("200")])

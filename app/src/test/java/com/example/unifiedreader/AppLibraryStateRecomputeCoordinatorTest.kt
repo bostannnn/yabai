@@ -399,7 +399,7 @@ class AppLibraryStateRecomputeCoordinatorTest {
         coordinator.updateState(
             currentState = initialState,
             transform = { state ->
-                state.copy(selectedKavitaSeriesKey = "series-1")
+                state.copy(selectedSeriesKeys = mapOf(SourceType.KAVITA to "series-1"))
             },
             scope = this,
             publishState = seriesStates::add,
@@ -415,7 +415,7 @@ class AppLibraryStateRecomputeCoordinatorTest {
             currentState = seriesState,
             transform = { state ->
                 state.copy(
-                    selectedKavitaSeriesKey = null,
+                    selectedSeriesKeys = emptyMap(),
                     progressByItemId = mapOf(
                         item.id to ItemProgressSummary(
                             label = "Continue",
@@ -432,7 +432,7 @@ class AppLibraryStateRecomputeCoordinatorTest {
         // The root's last presentation shows at once, as it was when the series opened.
         assertEquals(1, backStates.size)
         val reopenedState = backStates.single()
-        assertEquals(null, reopenedState.selectedKavitaSeriesKey)
+        assertEquals(null, reopenedState.selectedSeriesKeys[SourceType.KAVITA])
         assertTrue(reopenedState.shouldReserveLibraryShelvesSlot)
         assertEquals(1, reopenedState.visibleItems.size)
         assertTrue(reopenedState.libraryShelvesState.hasContent)
@@ -503,7 +503,7 @@ class AppLibraryStateRecomputeCoordinatorTest {
         coordinator.updateState(
             currentState = rootRefreshingState,
             transform = { state ->
-                state.copy(selectedKavitaSeriesKey = "series-1")
+                state.copy(selectedSeriesKeys = mapOf(SourceType.KAVITA to "series-1"))
             },
             scope = this,
             publishState = seriesStates::add,
@@ -518,7 +518,7 @@ class AppLibraryStateRecomputeCoordinatorTest {
             currentState = seriesState,
             transform = { state ->
                 state.copy(
-                    selectedKavitaSeriesKey = null,
+                    selectedSeriesKeys = emptyMap(),
                     progressByItemId = mapOf(
                         refreshedItem.id to ItemProgressSummary(
                             label = "Continue",

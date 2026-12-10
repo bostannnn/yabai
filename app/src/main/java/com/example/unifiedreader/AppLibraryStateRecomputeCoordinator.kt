@@ -358,8 +358,7 @@ private data class AppLibraryDerivedStateSignature(
     val downloadedRemoteItemIds: Set<*>,
     val locallyAvailableRemoteItemIds: Set<*>,
     val downloadingRemoteItemIds: Set<*>,
-    val selectedKavitaSeriesKey: String?,
-    val selectedStumpSeriesKey: String?,
+    val selectedSeriesKeys: Map<SourceType, String>,
 )
 
 private data class AppLibraryShelvesStateSignature(
@@ -380,8 +379,7 @@ private fun AppUiState.libraryDerivedStateSignature(): AppLibraryDerivedStateSig
     downloadedRemoteItemIds = downloadedRemoteItemIds,
     locallyAvailableRemoteItemIds = locallyAvailableRemoteItemIds,
     downloadingRemoteItemIds = downloadingRemoteItemIds,
-    selectedKavitaSeriesKey = selectedKavitaSeriesKey,
-    selectedStumpSeriesKey = selectedStumpSeriesKey,
+    selectedSeriesKeys = selectedSeriesKeys,
 )
 
 private fun AppUiState.libraryShelvesStateSignature(): AppLibraryShelvesStateSignature = AppLibraryShelvesStateSignature(

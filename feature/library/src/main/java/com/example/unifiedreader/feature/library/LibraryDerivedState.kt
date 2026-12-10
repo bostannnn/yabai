@@ -19,8 +19,7 @@ data class LibraryDerivedStateInput(
     val downloadedRemoteItemIds: Set<String> = emptySet(),
     val locallyAvailableRemoteItemIds: Set<String> = emptySet(),
     val downloadingRemoteItemIds: Set<String> = emptySet(),
-    val selectedKavitaSeriesKey: String? = null,
-    val selectedStumpSeriesKey: String? = null,
+    val selectedSeriesKeys: Map<SourceType, String> = emptyMap(),
     val orderedItemScope: LibraryOrderedItemScope? = null,
     // When true, the grid is served by Room paging, so the in-memory last-read/date-added sort for
     // `visibleItems` is redundant (Room already sorts the window). The computer then leaves

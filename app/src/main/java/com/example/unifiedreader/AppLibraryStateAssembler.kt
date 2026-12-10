@@ -3,10 +3,8 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.kavitaSeriesContainerId
-import com.example.unifiedreader.core.model.kavitaSeriesGroupKey
-import com.example.unifiedreader.core.model.stumpSeriesContainerId
-import com.example.unifiedreader.core.model.stumpSeriesGroupKey
+import com.example.unifiedreader.core.model.seriesContainerId
+import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.feature.downloads.downloadDataSourceFor
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.library.ItemProgressSummary
@@ -82,12 +80,7 @@ class AppLibraryStateAssembler @Inject constructor(
         items.forEach { item ->
             if (item.id !in this@downloadedSeriesContainerIds) return@forEach
             if (remoteDownloadDataSources.downloadDataSourceFor(item) == null) return@forEach
-            when (item.sourceType) {
-                SourceType.KAVITA -> item.kavitaSeriesGroupKey()?.let(::kavitaSeriesContainerId)
-                SourceType.STUMP -> item.stumpSeriesGroupKey()?.let(::stumpSeriesContainerId)
-                SourceType.GRIMMORY,
-                SourceType.LOCAL -> null
-            }?.let(::add)
+            item.seriesGroupKey()?.let { key -> seriesContainerId(item.sourceType, key) }?.let(::add)
         }
     }
 

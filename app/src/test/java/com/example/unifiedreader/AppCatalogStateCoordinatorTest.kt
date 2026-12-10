@@ -10,8 +10,8 @@ import com.example.unifiedreader.core.model.LibraryFileLocation
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.kavitaSeriesContainerId
-import com.example.unifiedreader.core.model.kavitaSeriesGroupKey
+import com.example.unifiedreader.core.model.seriesContainerId
+import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.library.LibraryDerivedStateComputer
@@ -74,7 +74,7 @@ class AppCatalogStateCoordinatorTest {
                 issueTitle = "Issue 1",
             ),
         )
-        val seriesContainerId = kavitaSeriesContainerId(requireNotNull(issue.kavitaSeriesGroupKey()))
+        val seriesContainerId = seriesContainerId(SourceType.KAVITA, requireNotNull(issue.seriesGroupKey()))
         val libraries = listOf(
             Library(
                 id = libraryId,
@@ -662,8 +662,8 @@ class AppCatalogStateCoordinatorTest {
             ),
         )
         val newIssue = oldIssue.copy(remoteFileType = "series-new")
-        val oldSeriesContainerId = kavitaSeriesContainerId(requireNotNull(oldIssue.kavitaSeriesGroupKey()))
-        val newSeriesContainerId = kavitaSeriesContainerId(requireNotNull(newIssue.kavitaSeriesGroupKey()))
+        val oldSeriesContainerId = seriesContainerId(SourceType.KAVITA, requireNotNull(oldIssue.seriesGroupKey()))
+        val newSeriesContainerId = seriesContainerId(SourceType.KAVITA, requireNotNull(newIssue.seriesGroupKey()))
         val libraries = listOf(
             Library(
                 id = libraryId,
@@ -792,7 +792,7 @@ class AppCatalogStateCoordinatorTest {
                 issueTitle = "Issue 1",
             ),
         )
-        val seriesContainerId = kavitaSeriesContainerId(requireNotNull(issue.kavitaSeriesGroupKey()))
+        val seriesContainerId = seriesContainerId(SourceType.KAVITA, requireNotNull(issue.seriesGroupKey()))
         val libraries = listOf(
             Library(
                 id = libraryId,

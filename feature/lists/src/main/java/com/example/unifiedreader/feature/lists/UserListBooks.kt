@@ -1,8 +1,7 @@
 package com.example.unifiedreader.feature.lists
 
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryItemListMembership
@@ -66,7 +65,7 @@ fun stalledList(
     val cutoff = nowEpochMillis - stalledAfterMillis
     val stalled = items
         .asSequence()
-        .filterNot { item -> item.isKavitaSeriesContainer() || item.isStumpSeriesContainer() }
+        .filterNot { item -> item.isSeriesContainer() }
         .mapNotNull { item -> progressByItemId[item.id]?.let { progress -> item to progress } }
         .filter { (_, progress) ->
             !progress.isFinished &&

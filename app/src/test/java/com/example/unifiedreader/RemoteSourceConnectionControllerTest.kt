@@ -24,8 +24,8 @@ class RemoteSourceConnectionControllerTest {
 
         assertNotNull(fixture.kavitaSyncer.lastSyncRequest)
         assertNull(fixture.kavitaSyncer.lastFastSyncRequest)
-        assertNull(fixture.state.selectedKavitaSeriesKey)
-        assertEquals("stump-series", fixture.state.selectedStumpSeriesKey)
+        assertNull(fixture.state.selectedSeriesKeys[SourceType.KAVITA])
+        assertEquals("stump-series", fixture.state.selectedSeriesKeys[SourceType.STUMP])
         assertNull(fixture.state.selectedItemId)
         assertEquals(SourceType.KAVITA, fixture.state.selectedSource)
         assertEquals(TopLevelDestination.Library, fixture.state.topLevel)
@@ -41,8 +41,8 @@ class RemoteSourceConnectionControllerTest {
 
         assertNotNull(fixture.kavitaSyncer.lastFastSyncRequest)
         assertNull(fixture.kavitaSyncer.lastSyncRequest)
-        assertNull(fixture.state.selectedKavitaSeriesKey)
-        assertEquals("stump-series", fixture.state.selectedStumpSeriesKey)
+        assertNull(fixture.state.selectedSeriesKeys[SourceType.KAVITA])
+        assertEquals("stump-series", fixture.state.selectedSeriesKeys[SourceType.STUMP])
         assertEquals(emptyList<SourceType>(), fixture.pages.clearedSourceTypes)
     }
 
@@ -54,8 +54,8 @@ class RemoteSourceConnectionControllerTest {
 
         assertNotNull(fixture.kavitaSyncer.lastFastSyncRequest)
         assertNull(fixture.kavitaSyncer.lastSyncRequest)
-        assertEquals("kavita-series", fixture.state.selectedKavitaSeriesKey)
-        assertEquals("stump-series", fixture.state.selectedStumpSeriesKey)
+        assertEquals("kavita-series", fixture.state.selectedSeriesKeys[SourceType.KAVITA])
+        assertEquals("stump-series", fixture.state.selectedSeriesKeys[SourceType.STUMP])
         assertEquals("open-item", fixture.state.selectedItemId)
         assertEquals(TopLevelDestination.Settings, fixture.state.topLevel)
     }
@@ -66,14 +66,14 @@ class RemoteSourceConnectionControllerTest {
         fixture.state = fixture.state.copy(selectedSource = SourceType.STUMP)
         fixture.coordinator.refreshSelectedRemoteLibrary(fixture.stateProvider, fixture.updateState, this)
         advanceUntilIdle()
-        assertEquals("kavita-series", fixture.state.selectedKavitaSeriesKey)
-        assertEquals("stump-series", fixture.state.selectedStumpSeriesKey)
+        assertEquals("kavita-series", fixture.state.selectedSeriesKeys[SourceType.KAVITA])
+        assertEquals("stump-series", fixture.state.selectedSeriesKeys[SourceType.STUMP])
         assertNotNull(fixture.stumpSyncer.lastSyncRequest)
 
         fixture.coordinator.refreshServerLibrary(SourceType.STUMP, fixture.stateProvider, fixture.updateState, this)
         advanceUntilIdle()
-        assertNull(fixture.state.selectedKavitaSeriesKey)
-        assertNull(fixture.state.selectedStumpSeriesKey)
+        assertNull(fixture.state.selectedSeriesKeys[SourceType.KAVITA])
+        assertNull(fixture.state.selectedSeriesKeys[SourceType.STUMP])
         assertEquals(SourceType.STUMP, fixture.state.selectedSource)
     }
 
@@ -92,8 +92,8 @@ class RemoteSourceConnectionControllerTest {
         advanceUntilIdle()
         assertEquals(1, fixture.grimmorySyncer.refreshCount)
         assertEquals(1, fixture.grimmorySyncer.syncCount)
-        assertEquals("kavita-series", fixture.state.selectedKavitaSeriesKey)
-        assertEquals("stump-series", fixture.state.selectedStumpSeriesKey)
+        assertEquals("kavita-series", fixture.state.selectedSeriesKeys[SourceType.KAVITA])
+        assertEquals("stump-series", fixture.state.selectedSeriesKeys[SourceType.STUMP])
         assertEquals(emptyList<SourceType>(), fixture.pages.clearedSourceTypes)
     }
 
@@ -118,7 +118,7 @@ class RemoteSourceConnectionControllerTest {
         advanceUntilIdle()
         assertEquals("Connect to Kavita before fast syncing the library.", fixture.state.connection(SourceType.KAVITA).message)
         assertEquals(true, fixture.state.connection(SourceType.KAVITA).isError)
-        assertEquals("kavita-series", fixture.state.selectedKavitaSeriesKey)
+        assertEquals("kavita-series", fixture.state.selectedSeriesKeys[SourceType.KAVITA])
         assertNull(fixture.kavitaSyncer.lastFastSyncRequest)
     }
 }

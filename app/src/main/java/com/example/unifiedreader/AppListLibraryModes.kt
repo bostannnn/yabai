@@ -16,12 +16,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
-import com.example.unifiedreader.core.model.kavitaSeriesContainerId
-import com.example.unifiedreader.core.model.kavitaSeriesGroupKey
-import com.example.unifiedreader.core.model.stumpSeriesContainerId
-import com.example.unifiedreader.core.model.stumpSeriesGroupKey
+import com.example.unifiedreader.core.model.isSeriesContainer
+import com.example.unifiedreader.core.model.seriesContainerId
+import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.LibraryFilterListMode
@@ -152,7 +149,7 @@ internal fun finishAddingBooks(
  * order: a list holds books and issues, not whole series. Each book once.
  */
 internal fun List<ReadableItem>.withSeriesIssues(catalog: List<ReadableItem>): List<ReadableItem> {
-    val seriesIds = filter { item -> item.isKavitaSeriesContainer() || item.isStumpSeriesContainer() }.mapTo(HashSet(), ReadableItem::id)
+    val seriesIds = filter { item -> item.isSeriesContainer() }.mapTo(HashSet(), ReadableItem::id)
     if (seriesIds.isEmpty()) return this
     val issuesBySeries = catalog
         .filter { item -> item.seriesContainerId() in seriesIds }
@@ -162,12 +159,7 @@ internal fun List<ReadableItem>.withSeriesIssues(catalog: List<ReadableItem>): L
     }.distinctBy(ReadableItem::id)
 }
 
-private fun ReadableItem.seriesContainerId(): String? = when (sourceType) {
-    SourceType.KAVITA -> kavitaSeriesGroupKey()?.let(::kavitaSeriesContainerId)
-    SourceType.STUMP -> stumpSeriesGroupKey()?.let(::stumpSeriesContainerId)
-    SourceType.GRIMMORY,
-    SourceType.LOCAL -> null
-}
+private fun ReadableItem.seriesContainerId(): String? = seriesGroupKey()?.let { key -> seriesContainerId(sourceType, key) }
 
 /** What Done in the adding mode changes: the books to put in the list, and those to take out. */
 internal data class AddingChange(val added: List<ReadableItem>, val removed: List<ReadableItem>)

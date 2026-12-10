@@ -52,8 +52,8 @@ class RemoteSourceConnectionLifecycleTest {
         assertNotNull(fixture.stumpSyncer.lastConnectRequest)
         assertNotNull(fixture.grimmorySyncer.lastConnectRequest)
         assertEquals(TopLevelDestination.Settings, fixture.state.topLevel)
-        assertEquals("kavita-series", fixture.state.selectedKavitaSeriesKey)
-        assertEquals("stump-series", fixture.state.selectedStumpSeriesKey)
+        assertEquals("kavita-series", fixture.state.selectedSeriesKeys[SourceType.KAVITA])
+        assertEquals("stump-series", fixture.state.selectedSeriesKeys[SourceType.STUMP])
         assertEquals(setOf(SourceType.KAVITA, SourceType.STUMP), fixture.pages.clearedSourceTypes.toSet())
     }
 }

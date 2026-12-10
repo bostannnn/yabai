@@ -131,174 +131,39 @@ fun remoteItemSourceType(
     itemId.startsWith("${sourceType.name.lowercase()}:item:")
 }
 
-fun kavitaSeriesContainerId(
+fun seriesContainerId(
+    sourceType: SourceType,
     seriesKey: String,
-): String = "kavita:series:$seriesKey"
+): String = requireNotNull(sourceType.profile.seriesGrouping).containerIdPrefix + seriesKey
 
-fun stumpSeriesContainerId(
-    seriesKey: String,
-): String = "stump:series:$seriesKey"
-
-fun ReadableItem.isKavitaSeriesContainer(): Boolean =
-    sourceType == SourceType.KAVITA && id.startsWith("kavita:series:")
-
-fun ReadableItem.isStumpSeriesContainer(): Boolean =
-    sourceType == SourceType.STUMP && id.startsWith("stump:series:")
+fun ReadableItem.isSeriesContainer(): Boolean =
+    sourceType.profile.seriesGrouping?.let { grouping -> id.startsWith(grouping.containerIdPrefix) } == true
 
 fun ReadableItem.supportsManualReadStatusAction(): Boolean =
-    sourceType.profile.supportsManualReadStatus && !isKavitaSeriesContainer()
+    sourceType.profile.supportsManualReadStatus && !isSeriesContainer()
 
-fun ReadableItem.kavitaSeriesGroupKey(): String? {
-    if (sourceType != SourceType.KAVITA || kind != ReadableItemKind.COMIC || isKavitaSeriesContainer()) {
+fun ReadableItem.seriesGroupKey(): String? {
+    if (sourceType.profile.seriesGrouping == null || kind != ReadableItemKind.COMIC || isSeriesContainer()) {
         return null
     }
     val seriesKey = remoteFileType?.takeIf(String::isNotBlank)
         ?: comicMetadata?.series?.takeIf(String::isNotBlank)
         ?: title.takeIf(String::isNotBlank)
-        ?: return null
-    return "$libraryId::$seriesKey"
-}
-
-fun ReadableItem.stumpSeriesGroupKey(): String? {
-    if (sourceType != SourceType.STUMP || kind != ReadableItemKind.COMIC || isStumpSeriesContainer()) {
-        return null
-    }
-    val seriesKey = remoteFileType?.takeIf(String::isNotBlank)
-        ?: comicMetadata?.series?.takeIf(String::isNotBlank)
-        ?: title.takeIf(String::isNotBlank)
-        ?: return null
-    return "$libraryId::$seriesKey"
+    return seriesKey?.let { "$libraryId::$it" }
 }
 
 fun ReadableItem.comicSeriesPreferenceKey(): String? {
-    if (kind != ReadableItemKind.COMIC) return null
-    return when (sourceType) {
-        SourceType.KAVITA -> {
-            when {
-                isKavitaSeriesContainer() -> remoteId?.takeIf(String::isNotBlank)
-                else -> kavitaSeriesGroupKey()
-            }
-        }
-
-        SourceType.STUMP -> {
-            when {
-                isStumpSeriesContainer() -> remoteId?.takeIf(String::isNotBlank)
-                else -> stumpSeriesGroupKey()
-            }
-        }
-
-        SourceType.GRIMMORY,
-        SourceType.LOCAL -> null
-    }
+    if (kind != ReadableItemKind.COMIC || sourceType.profile.seriesGrouping == null) return null
+    return if (isSeriesContainer()) remoteId?.takeIf(String::isNotBlank) else seriesGroupKey()
 }
 
-fun ReadableItem.belongsToKavitaSeries(
+fun ReadableItem.belongsToSeries(
     seriesKey: String,
-): Boolean = kavitaSeriesGroupKey() == seriesKey
+): Boolean = seriesGroupKey() == seriesKey
 
 fun ReadableItem.kavitaCatalogSeriesKey(): String? {
     if (sourceType != SourceType.KAVITA) return null
-    if (isKavitaSeriesContainer()) return remoteId?.takeIf(String::isNotBlank)
+    if (isSeriesContainer()) return remoteId?.takeIf(String::isNotBlank)
     val seriesId = remoteFileType?.takeIf(String::isNotBlank) ?: return null
     return "$libraryId::$seriesId"
-}
-
-fun ReadableItem.belongsToStumpSeries(
-    seriesKey: String,
-): Boolean = stumpSeriesGroupKey() == seriesKey
-
-fun buildKavitaSeriesContainer(
-    seriesKey: String,
-    issues: List<ReadableItem>,
-): ReadableItem {
-    val firstIssue = issues.first()
-    val aggregatedMetadata = issues.aggregateFacetMetadata()
-    val seriesTitle = issues.firstNotNullOfOrNull { issue ->
-        issue.comicMetadata?.series?.takeIf(String::isNotBlank)
-    } ?: firstIssue.title
-    val issueCount = issues.size
-    return ReadableItem(
-        id = kavitaSeriesContainerId(seriesKey),
-        sourceType = SourceType.KAVITA,
-        libraryId = firstIssue.libraryId,
-        remoteId = seriesKey,
-        title = seriesTitle,
-        format = firstIssue.format,
-        kind = ReadableItemKind.COMIC,
-        coverUrl = firstIssue.kavitaSeriesCoverUrl() ?: firstIssue.coverUrl,
-        description = issues.firstNotNullOfOrNull { issue ->
-            issue.description?.takeIf(String::isNotBlank)
-        },
-        addedAtEpochMillis = issues.mapNotNull(ReadableItem::addedAtEpochMillis).maxOrNull(),
-        // A series came out when its first issue did.
-        publishedYear = issues.mapNotNull(ReadableItem::publishedYear).minOrNull(),
-        issueCount = issueCount,
-        comicMetadata = ComicMetadata(
-            series = seriesTitle,
-            issueTitle = if (issueCount == 1) "1 issue" else "$issueCount issues",
-            publishers = aggregatedMetadata.publishers,
-            genres = aggregatedMetadata.genres,
-            tags = aggregatedMetadata.tags,
-            languages = aggregatedMetadata.languages,
-            locations = aggregatedMetadata.locations,
-        ),
-    )
-}
-
-fun buildStumpSeriesContainer(
-    seriesKey: String,
-    issues: List<ReadableItem>,
-): ReadableItem {
-    val firstIssue = issues.first()
-    val aggregatedMetadata = issues.aggregateFacetMetadata()
-    val seriesTitle = issues.firstNotNullOfOrNull { issue ->
-        issue.comicMetadata?.series?.takeIf(String::isNotBlank)
-    } ?: firstIssue.title
-    val issueCount = issues.size
-    return ReadableItem(
-        id = stumpSeriesContainerId(seriesKey),
-        sourceType = SourceType.STUMP,
-        libraryId = firstIssue.libraryId,
-        remoteId = seriesKey,
-        remoteFileId = firstIssue.remoteFileType,
-        title = seriesTitle,
-        format = firstIssue.format,
-        kind = ReadableItemKind.COMIC,
-        coverUrl = firstIssue.seriesCoverUrl?.takeIf(String::isNotBlank),
-        description = issues.firstNotNullOfOrNull { issue ->
-            issue.description?.takeIf(String::isNotBlank)
-        },
-        addedAtEpochMillis = issues.mapNotNull(ReadableItem::addedAtEpochMillis).maxOrNull(),
-        // A series came out when its first issue did.
-        publishedYear = issues.mapNotNull(ReadableItem::publishedYear).minOrNull(),
-        issueCount = issueCount,
-        comicMetadata = ComicMetadata(
-            series = seriesTitle,
-            issueTitle = if (issueCount == 1) "1 issue" else "$issueCount issues",
-            publishers = aggregatedMetadata.publishers,
-            genres = aggregatedMetadata.genres,
-            tags = aggregatedMetadata.tags,
-            languages = aggregatedMetadata.languages,
-        ),
-    )
-}
-
-private fun ReadableItem.kavitaSeriesCoverUrl(): String? {
-    val seriesId = remoteFileType?.takeIf(String::isNotBlank) ?: return null
-    val existingCoverUrl = coverUrl?.takeIf(String::isNotBlank) ?: return null
-    val baseUrl = existingCoverUrl.substringBefore("/api/Image/", missingDelimiterValue = "")
-        .takeIf(String::isNotBlank)
-        ?: return null
-    val apiKey = existingCoverUrl.substringAfter("apiKey=", missingDelimiterValue = "")
-        .substringBefore('&')
-        .takeIf(String::isNotBlank)
-    return buildString {
-        append(baseUrl.trimEnd('/'))
-        append("/api/Image/series-cover?seriesId=")
-        append(seriesId)
-        apiKey?.let { key ->
-            append("&apiKey=")
-            append(key)
-        }
-    }
 }

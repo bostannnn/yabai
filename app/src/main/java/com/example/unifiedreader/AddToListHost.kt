@@ -11,7 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.feature.lists.AddToListSheet
@@ -42,7 +42,7 @@ internal fun AddToListHost(
     // A server's lists show when every book going in is that server's (Kavita's: issues, not whole series).
     val server = items.firstOrNull()?.sourceType?.takeIf { source ->
         source in connectedSources && source.profile.newListKind != null &&
-            items.all { item -> item.sourceType == source && !item.isKavitaSeriesContainer() }
+            items.all { item -> item.sourceType == source && !item.isSeriesContainer() }
     }
     LaunchedEffect(server) { if (server != null) listsViewModel.refreshShelves() }
     val itemsById = remember(libraryItems) { libraryItems.associateBy(ReadableItem::id) }

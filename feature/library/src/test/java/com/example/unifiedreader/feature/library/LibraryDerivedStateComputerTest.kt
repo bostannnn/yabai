@@ -142,7 +142,7 @@ class LibraryDerivedStateComputerTest {
             selectedSource = SourceType.KAVITA,
             libraries = libraries,
             items = listOf(item),
-            selectedKavitaSeriesKey = item.libraryId + "::akira",
+            selectedSeriesKeys = mapOf(SourceType.KAVITA to item.libraryId + "::akira"),
             progressByItemId = mapOf(
                 item.id to ItemProgressSummary(
                     label = "Finished",
@@ -714,7 +714,7 @@ class LibraryDerivedStateComputerTest {
                 selectedSource = SourceType.KAVITA,
                 libraries = emptyList(),
                 items = listOf(item),
-                selectedKavitaSeriesKey = item.libraryId + "::akira",
+                selectedSeriesKeys = mapOf(SourceType.KAVITA to item.libraryId + "::akira"),
                 progressByItemId = mapOf(
                     item.id to ItemProgressSummary(
                         label = "Finished",

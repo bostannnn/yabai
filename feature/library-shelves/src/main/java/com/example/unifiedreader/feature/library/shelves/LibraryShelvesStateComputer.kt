@@ -2,9 +2,9 @@ package com.example.unifiedreader.feature.library.shelves
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.kavitaSeriesGroupKey
-import com.example.unifiedreader.core.model.stumpSeriesGroupKey
+import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibrarySeriesContinuationResolver
 import javax.inject.Inject
@@ -150,11 +150,10 @@ private val ItemProgressSummary.hasActivity: Boolean
 
 private fun NextInSeriesShelfItem.seriesGroupKey(
     selectedSource: SourceType,
-): String? = when (selectedSource) {
-    SourceType.KAVITA -> item.kavitaSeriesGroupKey()
-    SourceType.STUMP -> item.stumpSeriesGroupKey()
-    SourceType.GRIMMORY,
-    SourceType.LOCAL -> item.localSeriesGroupKey()
+): String? = if (selectedSource.profile.seriesGrouping != null) {
+    item.seriesGroupKey()
+} else {
+    item.localSeriesGroupKey()
 }
 
 private fun ReadableItem.localSeriesGroupKey(): String? {

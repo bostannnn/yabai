@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.feature.lists.SmartListDraft
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import com.example.unifiedreader.ui.components.AppTextButton
@@ -7,7 +8,6 @@ import com.example.unifiedreader.feature.lists.ListLibraryMode
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.feature.lists.toSmartDraft
 import com.example.unifiedreader.feature.lists.SmartListEditor
-import com.example.unifiedreader.feature.lists.SmartListDraft
 import com.example.unifiedreader.ui.components.AppMenuItem
 import com.example.unifiedreader.ui.components.AppMenu
 import androidx.compose.runtime.setValue
@@ -39,7 +39,7 @@ import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.SourceListKind
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.LibraryBrowseTopBarSearchField
@@ -143,7 +143,11 @@ internal fun ListsRoute(
     fun openBook(list: UserList, book: UserListBook) {
         val item = book.item ?: return
         // A collection's comic series opens in the library; a book (a book series' first) opens as any list's does.
-        if (item.isKavitaSeriesContainer()) onOpenSeries(item) else openBookFromList(viewModel, listsViewModel, list, item)
+        if (item.sourceType == SourceType.KAVITA && item.isSeriesContainer()) {
+            onOpenSeries(item)
+        } else {
+            openBookFromList(viewModel, listsViewModel, list, item)
+        }
     }
 
     // Change a list: a smart list saved from Filters opens them in its library; an older smart list

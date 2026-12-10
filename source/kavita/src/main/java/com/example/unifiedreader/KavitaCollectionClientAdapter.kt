@@ -1,7 +1,7 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.kavitaSeriesContainerId
+import com.example.unifiedreader.core.model.seriesContainerId
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.data.kavita.KavitaCollection
 import com.example.unifiedreader.data.kavita.KavitaListsApi
@@ -36,7 +36,7 @@ class KavitaCollectionClientAdapter @Inject constructor(
 
     override suspend fun fetchItems(remoteId: String): List<String> = withLists { lists, token ->
         lists.getCollectionSeries(token, remoteId).map { series ->
-            kavitaSeriesContainerId("${SourceType.KAVITA.remoteLibraryId(series.libraryId)}::${series.seriesId}")
+            seriesContainerId(SourceType.KAVITA, "${SourceType.KAVITA.remoteLibraryId(series.libraryId)}::${series.seriesId}")
         }
     }
 

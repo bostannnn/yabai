@@ -3,7 +3,7 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.buildKavitaSeriesContainer
+import com.example.unifiedreader.core.model.buildSeriesContainer
 import com.example.unifiedreader.feature.downloads.RemoteDownloadQueueController
 import com.example.unifiedreader.feature.downloads.RemoteDownloadWorkerRunner
 import kotlinx.coroutines.launch
@@ -46,7 +46,8 @@ class LibraryItemActionsTest {
             scheduler = scheduler,
             remoteDownloadDataSources = listOf(dataSource),
         )
-        val seriesItem = buildKavitaSeriesContainer(
+        val seriesItem = buildSeriesContainer(
+            sourceType = SourceType.KAVITA,
             seriesKey = "kavita:library:k-comics::series-7",
             issues = listOf(firstIssue, secondIssue),
         )

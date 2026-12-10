@@ -70,8 +70,7 @@ internal class RemoteSourceTestFixture(scope: TestScope) {
     val coordinator = AppRemoteSourcesCoordinator(sources, factory)
     var state = AppUiState(
         topLevel = TopLevelDestination.Settings,
-        selectedKavitaSeriesKey = "kavita-series",
-        selectedStumpSeriesKey = "stump-series",
+        selectedSeriesKeys = mapOf(SourceType.KAVITA to "kavita-series", SourceType.STUMP to "stump-series"),
         selectedItemId = "open-item",
     )
     val stateProvider: AppUiStateProvider = { state }

@@ -3,8 +3,7 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.deriveKavitaSeriesGrouping
-import com.example.unifiedreader.core.model.deriveStumpSeriesGrouping
+import com.example.unifiedreader.core.model.deriveSeriesGrouping
 import com.example.unifiedreader.feature.library.LibraryWindowBadges
 import com.example.unifiedreader.feature.library.computeLibraryWindowBadges
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
@@ -52,12 +51,7 @@ class AppPagedWindowBadgeResolver @Inject constructor(
         val membersNanos = perfStartNanos()
         // Group members by series key using the same core derivation the in-memory index uses, so the
         // container ids the rollups key by match the grid roots exactly.
-        val issuesBySeriesKey = when (source) {
-            SourceType.KAVITA -> deriveKavitaSeriesGrouping(memberItems).issuesBySeriesKey
-            SourceType.STUMP -> deriveStumpSeriesGrouping(memberItems).issuesBySeriesKey
-            SourceType.GRIMMORY,
-            SourceType.LOCAL -> emptyMap()
-        }
+        val issuesBySeriesKey = deriveSeriesGrouping(source, memberItems).issuesBySeriesKey
         val windowItems = (rootItems + memberItems).distinctBy(ReadableItem::id)
         // Progress summaries from the reader-session store's raw progress — the same pre-hydration
         // source the shelf cold-start seed uses (see AppLibraryShelvesInputResolver).

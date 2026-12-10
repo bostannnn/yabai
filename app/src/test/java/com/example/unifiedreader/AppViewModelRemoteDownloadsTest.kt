@@ -1,19 +1,18 @@
 package com.example.unifiedreader
 
+import org.junit.Assert.assertNull
 import android.os.Looper
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFileLocation
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.feature.downloads.DownloadEntry
 import com.example.unifiedreader.feature.downloads.DownloadEntryStatus
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -235,7 +234,10 @@ class AppViewModelRemoteDownloadsTest {
             LibraryFilterState(fileLocations = setOf(LibraryFileLocation.LOCAL)),
         )
         assertEquals(1, viewModel.uiState.visibleItems.size)
-        assertTrue(viewModel.uiState.visibleItems.single().isKavitaSeriesContainer())
+        assertTrue(
+            viewModel.uiState.visibleItems.single().sourceType == SourceType.KAVITA &&
+                viewModel.uiState.visibleItems.single().isSeriesContainer(),
+        )
     }
 
     @Test
@@ -646,7 +648,7 @@ class AppViewModelRemoteDownloadsTest {
         }
         val seriesItem = viewModel.uiState.visibleItems.single()
 
-        assertTrue(seriesItem.isStumpSeriesContainer())
+        assertTrue(seriesItem.sourceType == SourceType.STUMP && seriesItem.isSeriesContainer())
         assertEquals(
             setOf(firstIssue.id, secondIssue.id),
             viewModel.uiState.downloadedRemoteItemIds,

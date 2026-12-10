@@ -11,7 +11,7 @@ class LibrarySeriesRootsTest {
         val issueA2 = kavitaIssue(id = "kavita:item:2", libraryId = "libA", seriesId = "s1", title = "Series A #2")
         val standaloneBook = kavitaBook(id = "kavita:item:3", libraryId = "libA", title = "A Standalone Book")
 
-        val grouping = deriveKavitaSeriesGrouping(listOf(issueA1, issueA2, standaloneBook))
+        val grouping = deriveSeriesGrouping(SourceType.KAVITA, listOf(issueA1, issueA2, standaloneBook))
 
         // The two issues collapse into a single synthetic container; the book stays a direct root.
         val rootIds = grouping.rootItems.map(ReadableItem::id)
@@ -29,7 +29,7 @@ class LibrarySeriesRootsTest {
         val s1 = kavitaIssue(id = "kavita:item:1", libraryId = "libA", seriesId = "s1", title = "One")
         val s2 = kavitaIssue(id = "kavita:item:2", libraryId = "libA", seriesId = "s2", title = "Two")
 
-        val grouping = deriveKavitaSeriesGrouping(listOf(s1, s2))
+        val grouping = deriveSeriesGrouping(SourceType.KAVITA, listOf(s1, s2))
 
         assertEquals(
             setOf("kavita:series:libA::s1", "kavita:series:libA::s2"),
@@ -43,7 +43,7 @@ class LibrarySeriesRootsTest {
         val issue1 = stumpIssue(id = "stump:item:1", libraryId = "libS", seriesId = "sx", title = "X #1")
         val issue2 = stumpIssue(id = "stump:item:2", libraryId = "libS", seriesId = "sx", title = "X #2")
 
-        val grouping = deriveStumpSeriesGrouping(listOf(issue1, issue2))
+        val grouping = deriveSeriesGrouping(SourceType.STUMP, listOf(issue1, issue2))
 
         assertEquals(listOf("stump:series:libS::sx"), grouping.rootItems.map(ReadableItem::id))
         assertEquals(2, grouping.rootItems.single().issueCount)
@@ -52,7 +52,7 @@ class LibrarySeriesRootsTest {
 
     @Test
     fun `empty input yields empty grouping`() {
-        val grouping = deriveKavitaSeriesGrouping(emptyList())
+        val grouping = deriveSeriesGrouping(SourceType.KAVITA, emptyList())
         assertEquals(emptyList<ReadableItem>(), grouping.rootItems)
         assertEquals(emptyMap<String, List<ReadableItem>>(), grouping.issuesBySeriesKey)
     }

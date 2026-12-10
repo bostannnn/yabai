@@ -16,8 +16,7 @@ fun buildLibraryCoverPreloadTargets(
     )
     val rootItems = sourceIndex.sourceItems(
         selectedSource = sourceType,
-        selectedKavitaSeriesKey = null,
-        selectedStumpSeriesKey = null,
+        selectedSeriesKeys = emptyMap(),
     )
     val seriesChildren = sourceIndex.issueGroupsFor(sourceType)
         .values

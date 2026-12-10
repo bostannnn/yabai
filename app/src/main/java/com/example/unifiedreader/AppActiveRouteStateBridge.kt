@@ -2,8 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.belongsToKavitaSeries
-import com.example.unifiedreader.core.model.belongsToStumpSeries
+import com.example.unifiedreader.core.model.belongsToSeries
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 
 internal fun AppUiState.toActiveRouteSnapshot(): AppActiveRouteSnapshot {
@@ -12,8 +11,7 @@ internal fun AppUiState.toActiveRouteSnapshot(): AppActiveRouteSnapshot {
     return AppActiveRouteSnapshot(
         topLevel = topLevel,
         selectedSource = readerItem?.sourceType ?: selectedSource,
-        selectedKavitaSeriesKey = selectedKavitaSeriesKey,
-        selectedStumpSeriesKey = selectedStumpSeriesKey,
+        selectedSeriesKeys = selectedSeriesKeys,
         readerItemId = readerItem?.id,
         readerFormat = readerItem?.format ?: activeReader,
         // Always kept, not only for items outside the catalog: after process death the catalog
@@ -39,21 +37,11 @@ internal fun AppUiState.withActiveRouteSnapshot(
             ?: sourceOrder.firstOrNull()
             ?: SourceType.entries.first()
     }
-    val selectedKavitaSeriesKey = retainedSeriesKey(
-        seriesKey = snapshot.selectedKavitaSeriesKey,
-        seriesSource = SourceType.KAVITA,
+    val selectedSeriesKeys = retainedSeriesKeys(
+        seriesKeys = snapshot.selectedSeriesKeys,
         selectedSource = selectedSource,
         items = items,
         hydratedSources = hydratedSources,
-        belongsToSeries = ReadableItem::belongsToKavitaSeries,
-    )
-    val selectedStumpSeriesKey = retainedSeriesKey(
-        seriesKey = snapshot.selectedStumpSeriesKey,
-        seriesSource = SourceType.STUMP,
-        selectedSource = selectedSource,
-        items = items,
-        hydratedSources = hydratedSources,
-        belongsToSeries = ReadableItem::belongsToStumpSeries,
     )
     return copy(
         topLevel = if (shouldRestoreReader) {
@@ -68,8 +56,7 @@ internal fun AppUiState.withActiveRouteSnapshot(
         selectedReaderItem = restoredReaderItem
             ?.takeIf { shouldRestoreReader }
             ?.takeIf { item -> items.none { catalogItem -> catalogItem.id == item.id } },
-        selectedKavitaSeriesKey = selectedKavitaSeriesKey,
-        selectedStumpSeriesKey = selectedStumpSeriesKey,
+        selectedSeriesKeys = selectedSeriesKeys,
         readerCompletionState = null,
     )
 }
@@ -78,16 +65,20 @@ internal fun AppUiState.withActiveRouteSnapshot(
  * Keeps a series sub-screen while its source's catalog is still loading (a cold start lists only
  * part of it, or nothing), and drops it once the loaded catalog has no item in that series.
  */
-internal fun retainedSeriesKey(
-    seriesKey: String?,
-    seriesSource: SourceType,
+internal fun retainedSeriesKeys(
+    seriesKeys: Map<SourceType, String>,
     selectedSource: SourceType,
     items: List<ReadableItem>,
     hydratedSources: Set<SourceType>,
-    belongsToSeries: (ReadableItem, String) -> Boolean,
-): String? = seriesKey?.takeIf { key ->
-    selectedSource == seriesSource &&
-        (seriesSource !in hydratedSources || items.any { item -> belongsToSeries(item, key) })
+): Map<SourceType, String> {
+    val key = seriesKeys[selectedSource] ?: return emptyMap()
+    val retained = selectedSource !in hydratedSources ||
+        items.any { item -> item.sourceType == selectedSource && item.belongsToSeries(key) }
+    return when {
+        !retained -> emptyMap()
+        seriesKeys.size == 1 -> seriesKeys
+        else -> mapOf(selectedSource to key)
+    }
 }
 
 private fun AppUiState.itemById(

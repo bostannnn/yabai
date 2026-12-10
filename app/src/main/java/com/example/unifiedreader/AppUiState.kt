@@ -10,13 +10,11 @@ import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SourceConnectivityState
-import com.example.unifiedreader.core.model.belongsToKavitaSeries
-import com.example.unifiedreader.core.model.belongsToStumpSeries
-import com.example.unifiedreader.core.model.kavitaSeriesContainerId
-import com.example.unifiedreader.core.model.kavitaSeriesGroupKey
+import com.example.unifiedreader.core.model.profile
+import com.example.unifiedreader.core.model.belongsToSeries
+import com.example.unifiedreader.core.model.seriesContainerId
+import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.core.model.resolveLibraryFilterPanels
-import com.example.unifiedreader.core.model.stumpSeriesContainerId
-import com.example.unifiedreader.core.model.stumpSeriesGroupKey
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryRatingBadgeState
 import com.example.unifiedreader.feature.library.RemoteDownloadActionAvailability
@@ -99,8 +97,7 @@ data class AppUiState(
     val comicReaderModePreferences: ComicReaderModePreferences = ComicReaderModePreferences(),
     val connections: Map<SourceType, RemoteSourceConnectionUiState> = SourceType.entries
         .filter { it != SourceType.LOCAL }.associateWith { RemoteSourceConnectionUiState(it) },
-    val selectedKavitaSeriesKey: String? = null,
-    val selectedStumpSeriesKey: String? = null,
+    val selectedSeriesKeys: Map<SourceType, String> = emptyMap(),
     val sourceItems: List<ReadableItem> = emptyList(),
     val selectedLibraryFilterFacets: LibraryFilterFacets = LibraryFilterFacets(),
     val selectedSourceLibraryTitlesById: Map<String, String> = emptyMap(),
@@ -157,39 +154,21 @@ data class AppUiState(
         }
 
     val isSeriesBrowseActive: Boolean
-        get() = when (selectedSource) {
-            SourceType.KAVITA -> selectedKavitaSeriesKey != null
-            SourceType.STUMP -> selectedStumpSeriesKey != null
-            SourceType.GRIMMORY,
-            SourceType.LOCAL -> false
-        }
+        get() = selectedSource.profile.seriesGrouping != null && selectedSeriesKeys[selectedSource] != null
 
     val selectedItem: ReadableItem?
         get() = items.firstOrNull { it.id == selectedItemId } ?: selectedReaderItem?.takeIf { item ->
             item.id == selectedItemId
         }
 
-    val selectedKavitaSeriesTitle: String?
-        get() = selectedKavitaSeriesKey?.let { seriesKey ->
-            items.firstOrNull { item -> item.belongsToKavitaSeries(seriesKey) }?.let { item ->
-                item.comicMetadata?.series?.takeIf(String::isNotBlank) ?: item.title
-            }
+    fun selectedSeriesTitle(sourceType: SourceType): String? = selectedSeriesKeys[sourceType]?.let { seriesKey ->
+        items.firstOrNull { item -> item.sourceType == sourceType && item.belongsToSeries(seriesKey) }?.let { item ->
+            item.comicMetadata?.series?.takeIf(String::isNotBlank) ?: item.title
         }
-
-    val selectedStumpSeriesTitle: String?
-        get() = selectedStumpSeriesKey?.let { seriesKey ->
-            items.firstOrNull { item -> item.belongsToStumpSeries(seriesKey) }?.let { item ->
-                item.comicMetadata?.series?.takeIf(String::isNotBlank) ?: item.title
-            }
-        }
+    }
 
     val selectedSeriesTitle: String?
-        get() = when (selectedSource) {
-            SourceType.KAVITA -> selectedKavitaSeriesTitle
-            SourceType.STUMP -> selectedStumpSeriesTitle
-            SourceType.GRIMMORY,
-            SourceType.LOCAL -> null
-        }
+        get() = selectedSeriesTitle(selectedSource)
 
     val selectedLibraryContextTitle: String?
         get() = selectedSeriesTitle
@@ -320,12 +299,7 @@ internal fun List<ReadableItem>.computeRemoteItemLocalAvailabilityScopeIds(
 ): Set<String> = buildSet {
     addAll(itemIds)
     this@computeRemoteItemLocalAvailabilityScopeIds.forEach { item ->
-        when (item.sourceType) {
-            SourceType.KAVITA -> item.kavitaSeriesGroupKey()?.let(::kavitaSeriesContainerId)
-            SourceType.STUMP -> item.stumpSeriesGroupKey()?.let(::stumpSeriesContainerId)
-            SourceType.GRIMMORY,
-            SourceType.LOCAL -> null
-        }?.let(::add)
+        item.seriesGroupKey()?.let { key -> seriesContainerId(item.sourceType, key) }?.let(::add)
     }
 }
 

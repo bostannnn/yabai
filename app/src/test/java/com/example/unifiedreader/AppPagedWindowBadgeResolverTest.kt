@@ -6,8 +6,8 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.deriveKavitaSeriesGrouping
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
+import com.example.unifiedreader.core.model.deriveSeriesGrouping
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
@@ -27,9 +27,9 @@ class AppPagedWindowBadgeResolverTest {
     private val standalone = book("book-1", "A Standalone Book")
 
     // The grid roots the paged window renders: the akira container + the standalone book root.
-    private val grouping = deriveKavitaSeriesGrouping(listOf(issueOne, issueTwo, standalone))
+    private val grouping = deriveSeriesGrouping(SourceType.KAVITA, listOf(issueOne, issueTwo, standalone))
     private val rootItems = grouping.rootItems
-    private val containerId = rootItems.first(ReadableItem::isKavitaSeriesContainer).id
+    private val containerId = rootItems.first(ReadableItem::isSeriesContainer).id
 
     @Test
     fun `resolves container badges from bounded progress, ratings and downloads`() = runBlocking {

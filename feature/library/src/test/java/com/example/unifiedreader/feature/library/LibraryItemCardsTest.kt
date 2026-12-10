@@ -4,8 +4,7 @@ import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.buildKavitaSeriesContainer
-import com.example.unifiedreader.core.model.buildStumpSeriesContainer
+import com.example.unifiedreader.core.model.buildSeriesContainer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -137,7 +136,8 @@ class LibraryItemCardsTest {
 
     @Test
     fun `kavita series container exposes download action`() {
-        val seriesItem = buildKavitaSeriesContainer(
+        val seriesItem = buildSeriesContainer(
+            sourceType = SourceType.KAVITA,
             seriesKey = "kavita:library:k-comics::series-7",
             issues = listOf(
                 kavitaIssue(id = "chapter-1", title = "Akira 001", seriesKey = "series-7"),
@@ -159,7 +159,8 @@ class LibraryItemCardsTest {
 
     @Test
     fun `stump series container exposes delete downloaded action when stored`() {
-        val seriesItem = buildStumpSeriesContainer(
+        val seriesItem = buildSeriesContainer(
+            sourceType = SourceType.STUMP,
             seriesKey = "stump:library:stump-comics::series-7",
             issues = listOf(
                 stumpIssue(id = "issue-1", title = "Akira 001", seriesKey = "series-7"),
@@ -184,7 +185,8 @@ class LibraryItemCardsTest {
     @Test
     fun `stump series container keeps series cover identity`() {
         val seriesCoverUrl = "https://stump.example/api/v2/series/series-7/thumbnail?updated=2"
-        val seriesItem = buildStumpSeriesContainer(
+        val seriesItem = buildSeriesContainer(
+            sourceType = SourceType.STUMP,
             seriesKey = "stump:library:stump-comics::series-7",
             issues = listOf(
                 stumpIssue(
@@ -204,7 +206,8 @@ class LibraryItemCardsTest {
         val firstIssue = kavitaIssue(id = "chapter-1", title = "Akira 001", seriesKey = "series-7")
         val secondIssue = kavitaIssue(id = "chapter-2", title = "Akira 002", seriesKey = "series-7")
 
-        val seriesItem = buildKavitaSeriesContainer(
+        val seriesItem = buildSeriesContainer(
+            sourceType = SourceType.KAVITA,
             seriesKey = "kavita:library:k-comics::series-7",
             issues = listOf(firstIssue, secondIssue),
         )
@@ -216,7 +219,8 @@ class LibraryItemCardsTest {
     fun `partially downloaded series keeps both download and delete actions`() {
         val firstIssue = kavitaIssue(id = "chapter-1", title = "Akira 001", seriesKey = "series-7")
         val secondIssue = kavitaIssue(id = "chapter-2", title = "Akira 002", seriesKey = "series-7")
-        val seriesItem = buildKavitaSeriesContainer(
+        val seriesItem = buildSeriesContainer(
+            sourceType = SourceType.KAVITA,
             seriesKey = "kavita:library:k-comics::series-7",
             issues = listOf(firstIssue, secondIssue),
         )
@@ -246,7 +250,8 @@ class LibraryItemCardsTest {
     fun `series container download marks child issues as actively downloading`() {
         val firstIssue = kavitaIssue(id = "chapter-1", title = "Akira 001", seriesKey = "series-7")
         val secondIssue = kavitaIssue(id = "chapter-2", title = "Akira 002", seriesKey = "series-7")
-        val seriesItem = buildKavitaSeriesContainer(
+        val seriesItem = buildSeriesContainer(
+            sourceType = SourceType.KAVITA,
             seriesKey = "kavita:library:k-comics::series-7",
             issues = listOf(firstIssue, secondIssue),
         )
@@ -267,7 +272,8 @@ class LibraryItemCardsTest {
 
     @Test
     fun `series containers do not expose read status toggle`() {
-        val seriesItem = buildKavitaSeriesContainer(
+        val seriesItem = buildSeriesContainer(
+            sourceType = SourceType.KAVITA,
             seriesKey = "kavita:library:k-comics::series-7",
             issues = listOf(kavitaIssue(id = "chapter-1", title = "Akira 001", seriesKey = "series-7")),
         )

@@ -1,10 +1,11 @@
 package com.example.unifiedreader.feature.lists
 
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.buildKavitaSeriesContainer
+import com.example.unifiedreader.core.model.buildSeriesContainer
 import com.example.unifiedreader.core.model.kavitaCatalogSeriesKey
-import com.example.unifiedreader.core.model.kavitaSeriesContainerId
-import com.example.unifiedreader.core.model.kavitaSeriesGroupKey
+import com.example.unifiedreader.core.model.seriesContainerId
+import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.SourceCapability
 
@@ -27,11 +28,13 @@ fun listItemsById(items: List<ReadableItem>, shelves: List<ServerShelf>): Map<St
     if (seriesKeys.isEmpty()) return byId
     val membersByKey = items.asSequence()
         .filter { item -> SourceCapability.SERVER_COLLECTIONS in item.sourceType.profile.capabilities }
-        .mapNotNull { item -> (item.kavitaSeriesGroupKey() ?: item.kavitaCatalogSeriesKey())?.takeIf(seriesKeys::contains)?.let { key -> key to item } }
+        .mapNotNull { item ->
+            (item.seriesGroupKey() ?: item.kavitaCatalogSeriesKey())?.takeIf(seriesKeys::contains)?.let { key -> key to item }
+        }
         .groupBy(keySelector = { (key, _) -> key }, valueTransform = { (_, item) -> item })
     return byId + membersByKey.mapNotNull { (key, members) ->
-        val issues = members.filter { item -> item.kavitaSeriesGroupKey() == key }
-        val row = if (issues.isNotEmpty()) buildKavitaSeriesContainer(key, issues) else members.firstOrNull()
-        row?.let { kavitaSeriesContainerId(key) to it }
+        val issues = members.filter { item -> item.seriesGroupKey() == key }
+        val row = if (issues.isNotEmpty()) buildSeriesContainer(SourceType.KAVITA, key, issues) else members.firstOrNull()
+        row?.let { seriesContainerId(SourceType.KAVITA, key) to it }
     }
 }
