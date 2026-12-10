@@ -2,7 +2,7 @@ import Foundation
 import Synchronization
 
 /// FIFO permits. Continuations are always resumed after releasing the state lock.
-final class ComicAsyncSemaphore: Sendable {
+public final class ComicAsyncSemaphore: Sendable {
   private final class Ticket: Sendable {
     let id = UUID()
     let cancelled = Mutex(false)
@@ -10,7 +10,7 @@ final class ComicAsyncSemaphore: Sendable {
   private struct Waiter { let id: UUID; let continuation: CheckedContinuation<Void, any Error> }
   private struct State { var permits: Int; var waiters: [Waiter] = [] }
   private let state: Mutex<State>
-  init(permits: Int) { state = Mutex(State(permits: permits)) }
+  public init(permits: Int) { state = Mutex(State(permits: permits)) }
   var queuedWaiterCount: Int { state.withLock { $0.waiters.count } }
   func acquire() async throws {
     let ticket = Ticket()
@@ -40,7 +40,7 @@ final class ComicAsyncSemaphore: Sendable {
     }
     continuation?.resume()
   }
-  func withPermit<T: Sendable>(_ operation: @Sendable () async throws -> T) async throws -> T {
+  public func withPermit<T: Sendable>(_ operation: @Sendable () async throws -> T) async throws -> T {
     try await acquire(); defer { release() }; return try await operation()
   }
 }

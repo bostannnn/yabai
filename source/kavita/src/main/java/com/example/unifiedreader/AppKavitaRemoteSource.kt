@@ -11,17 +11,6 @@ class AppKavitaRemoteSource @Inject constructor(
 ) : TypedRemoteSource<KavitaCatalogSyncRequest, KavitaStoredSession>() {
     override val sourceType = SourceType.KAVITA
     override val sessionFlow = kavitaCredentialStore.sessionFlow
-    override val capabilities = setOf(
-        SourceCapability.LIBRARY_LIST,
-        SourceCapability.FAST_SYNC,
-        SourceCapability.COMIC_PAGE_STREAMING,
-        SourceCapability.SERVER_COLLECTIONS,
-        SourceCapability.READING_LISTS,
-        SourceCapability.WANT_TO_READ,
-        SourceCapability.JOURNAL_SESSION_PUSH,
-        SourceCapability.BOOK_DESCRIPTIONS,
-        SourceCapability.PROGRESS_SYNC,
-    )
 
     override val libraryRefreshAction = ServerConnectionAction.FastSync
 

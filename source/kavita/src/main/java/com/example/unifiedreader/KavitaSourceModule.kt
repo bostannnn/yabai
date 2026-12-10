@@ -3,9 +3,14 @@ package com.example.unifiedreader
 import android.content.Context
 import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.common.ApplicationScope
+import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.kavita.KtorKavitaApi
+import com.example.unifiedreader.data.repository.SourceRemoteJournalPusher
+import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.library.covers.RemoteCoverCacheResolver
+import com.example.unifiedreader.feature.lists.RoomServerShelfStore
+import com.example.unifiedreader.feature.lists.ServerShelfStore
 import com.example.unifiedreader.feature.lists.ServerWantToRead
 import com.example.unifiedreader.feature.reader.comics.PersistentComicPagePreviewStore
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
@@ -31,7 +36,74 @@ abstract class KavitaSourceModule {
     @RemoteSourceKey(SourceType.KAVITA)
     abstract fun kavita(source: AppKavitaRemoteSource): RemoteSource
 
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.KAVITA)
+    abstract fun coverDataSource(source: KavitaCoverDataSource): RemoteCoverDataSource
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.KAVITA)
+    abstract fun coverAccess(source: KavitaCoverAccess): SourceCoverAccess
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.KAVITA)
+    abstract fun healthCheck(source: KavitaRemoteSourceHealthCheck): RemoteSourceHealthCheck
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.KAVITA)
+    abstract fun downloadDataSource(source: KavitaContentRepository): RemoteItemDownloadDataSource
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.KAVITA)
+    abstract fun progressSync(source: KavitaProgressSyncService): SourceProgressSync
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.KAVITA)
+    abstract fun description(source: KavitaBookDescriptionSource): RemoteBookDescriptionSource
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.KAVITA)
+    abstract fun journalPusher(source: KavitaSourceJournalPusher): SourceRemoteJournalPusher
+
+    @Module
+    @InstallIn(SingletonComponent::class)
+    object Lists {
+        @Provides
+        @Singleton
+        @IntoMap
+        @RemoteSourceKey(SourceType.KAVITA)
+        fun provideServerListStores(
+            database: UnifiedReaderDatabase,
+            readingLists: KavitaReadingListClientAdapter,
+            collections: KavitaCollectionClientAdapter,
+        ): List<ServerShelfStore> = listOf(
+            RoomServerShelfStore(dao = database.serverListDao(), client = readingLists),
+            RoomServerShelfStore(dao = database.serverListDao(), client = collections),
+        )
+    }
+
+    @Module
+    @InstallIn(SingletonComponent::class)
+    object Pages {
+        @Provides
+        @IntoMap
+        @RemoteSourceKey(SourceType.KAVITA)
+        fun comicPages(source: KavitaPageSource): SourceComicPages = SourceComicPages(source)
+    }
+
     companion object {
+        @Provides
+        @IntoMap
+        @RemoteSourceKey(SourceType.KAVITA)
+        fun provideAddressPreference(store: KavitaCredentialStore): RemoteServerAddressPreference =
+            SourceSessionServerAddressPreference(store) { it.copy(activeBaseUrl = null) }
+
         @Provides
         @Singleton
         fun provideKavitaCredentialStore(

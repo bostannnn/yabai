@@ -11,19 +11,13 @@ import com.example.unifiedreader.core.database.dao.ImportedComicArchiveDao
 import com.example.unifiedreader.core.database.dao.JournalDao
 import com.example.unifiedreader.core.database.dao.ReadingProgressDao
 import com.example.unifiedreader.core.database.dao.ReaderSessionStateDao
-import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.network.buildHttpClient
-import com.example.unifiedreader.data.grimmory.GrimmoryRemoteJournalPusher
-import com.example.unifiedreader.data.kavita.KavitaRemoteJournalPusher
 import com.example.unifiedreader.core.model.progress.ProgressSyncStore
 import com.example.unifiedreader.data.repository.RemoteJournalPusher
 import com.example.unifiedreader.data.repository.RemoteJournalPusherRegistry
-import com.example.unifiedreader.data.repository.RemoteSyncArtifact
 import com.example.unifiedreader.data.repository.LibraryRepository
 import com.example.unifiedreader.data.repository.ReadableItemRepository
 import com.example.unifiedreader.data.repository.SampleCatalogRepository
-import com.example.unifiedreader.data.repository.SourceRemoteJournalPusher
 import com.example.unifiedreader.feature.downloads.DownloadCompletionSideEffect
 import com.example.unifiedreader.feature.downloads.DownloadQueueStore
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
@@ -34,10 +28,8 @@ import com.example.unifiedreader.journal.JournalEventRecorder
 import com.example.unifiedreader.journal.JournalRepository
 import com.example.unifiedreader.journal.JournalReadingSessionRecorder
 import com.example.unifiedreader.feature.journal.RoomJournalRepository
-import com.example.unifiedreader.feature.library.DataStoreLibraryBrowsePreferencesStore
 import com.example.unifiedreader.feature.library.LibraryBrowseStateCoordinator
 import com.example.unifiedreader.feature.library.LibraryBrowsePreferencesStore
-import com.example.unifiedreader.feature.navigation.DataStoreSourceNavigationPreferencesStore
 import com.example.unifiedreader.feature.navigation.SourceNavigationPreferencesStore
 import com.example.unifiedreader.feature.navigation.SourceNavigationStateCoordinator
 import com.example.unifiedreader.feature.reader.comics.ComicPageSource
@@ -45,19 +37,10 @@ import com.example.unifiedreader.feature.reader.comics.ComicReaderPreferencesSto
 import com.example.unifiedreader.feature.reader.comics.ComicReaderProgressStore
 import com.example.unifiedreader.feature.reader.comics.ComicsReaderSessionAdapter
 import com.example.unifiedreader.feature.reader.comics.PersistentComicPagePreviewStore
-import com.example.unifiedreader.feature.reader.comics.comicsReaderFactory
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderModePreferencesStore
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirectionPreferencesStore
-import com.example.unifiedreader.feature.reader.preferences.DataStoreComicReaderModePreferencesStore
-import com.example.unifiedreader.feature.reader.preferences.ReaderDisplayPreferences
-import com.example.unifiedreader.feature.reader.preferences.DataStoreComicReadingDirectionPreferencesStore
-import com.example.unifiedreader.feature.reader.core.ReaderScreenFactory
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
-import com.example.unifiedreader.feature.reader.epub.epubReaderFactory
-import com.example.unifiedreader.feature.translation.TranslationService
-import com.example.unifiedreader.feature.reader.pdf.pdfReaderFactory
-import com.example.unifiedreader.feature.settings.DataStoreSettingsPreferencesStore
 import com.example.unifiedreader.feature.settings.SettingsPreferencesStore
 import com.example.unifiedreader.feature.settings.SettingsStateCoordinator
 import dagger.Module
@@ -219,52 +202,6 @@ object AppModule {
     ): RemoteJournalPusher = registry
 
     @Provides
-    fun provideSourceRemoteJournalPushers(
-        kavitaSessionClient: KavitaJournalSessionClientAdapter,
-        grimmorySessionClient: GrimmoryJournalSessionClientAdapter,
-        journalRepository: JournalRepository,
-    ): List<@JvmSuppressWildcards SourceRemoteJournalPusher> {
-        val kavitaPusher = KavitaRemoteJournalPusher(
-            sessionClient = kavitaSessionClient,
-            journalRepository = journalRepository,
-        )
-        val grimmoryPusher = GrimmoryRemoteJournalPusher(
-            sessionClient = grimmorySessionClient,
-            journalRepository = journalRepository,
-        )
-        return listOf(
-            object : SourceRemoteJournalPusher {
-                override val sourceType = SourceType.KAVITA
-                override val supportedArtifacts = setOf(RemoteSyncArtifact.JOURNAL_ENTRY)
-
-                override suspend fun pushPendingJournalEntries(
-                    items: List<ReadableItem>,
-                    artifacts: Set<RemoteSyncArtifact>,
-                ) = kavitaPusher.pushPendingJournalEntries(
-                    items = items,
-                    pushJournalEntries = RemoteSyncArtifact.JOURNAL_ENTRY in artifacts,
-                )
-            },
-            object : SourceRemoteJournalPusher {
-                override val sourceType = SourceType.GRIMMORY
-                override val supportedArtifacts = setOf(
-                    RemoteSyncArtifact.JOURNAL_ENTRY,
-                    RemoteSyncArtifact.READING_SESSION,
-                )
-
-                override suspend fun pushPendingJournalEntries(
-                    items: List<ReadableItem>,
-                    artifacts: Set<RemoteSyncArtifact>,
-                ) = grimmoryPusher.pushPendingJournalEntries(
-                    items = items,
-                    pushJournalEntries = RemoteSyncArtifact.JOURNAL_ENTRY in artifacts,
-                    pushReadingSessions = RemoteSyncArtifact.READING_SESSION in artifacts,
-                )
-            },
-        )
-    }
-
-    @Provides
     @Singleton
     fun provideDownloadWorkScheduler(
         workManager: WorkManager,
@@ -393,39 +330,6 @@ object AppModule {
     ): ProgressSyncStore = ReaderSessionProgressStoreAdapter(readerSessionStore)
 
     @Provides
-    fun provideRemoteSourceHealthChecks(
-        kavitaHealthCheck: KavitaRemoteSourceHealthCheck,
-        stumpHealthCheck: StumpRemoteSourceHealthCheck,
-        grimmoryHealthCheck: GrimmoryRemoteSourceHealthCheck,
-    ): List<@JvmSuppressWildcards RemoteSourceHealthCheck> = listOf(
-        kavitaHealthCheck,
-        stumpHealthCheck,
-        grimmoryHealthCheck,
-    )
-
-    @Provides
-    fun provideRemoteItemDownloadDataSources(
-        grimmoryContentRepository: GrimmoryContentRepository,
-        kavitaContentRepository: KavitaContentRepository,
-        stumpContentRepository: StumpContentRepository,
-    ): List<@JvmSuppressWildcards RemoteItemDownloadDataSource> = listOf(
-        grimmoryContentRepository,
-        kavitaContentRepository,
-        stumpContentRepository,
-    )
-
-    @Provides
-    fun provideSourceProgressSyncs(
-        kavitaProgressSyncService: KavitaProgressSyncService,
-        stumpProgressSyncService: StumpProgressSyncService,
-        grimmoryProgressSyncService: GrimmoryProgressSyncService,
-    ): List<@JvmSuppressWildcards SourceProgressSync> = listOf(
-        kavitaProgressSyncService,
-        stumpProgressSyncService,
-        grimmoryProgressSyncService,
-    )
-
-    @Provides
     @Singleton
     fun provideCompositeCatalogRepository(
         sampleCatalogRepository: SampleCatalogRepository,
@@ -533,22 +437,6 @@ object AppModule {
     )
 
     @Provides
-    @Singleton
-    fun provideCompositeComicPageSource(
-        localComicPageSource: LocalComicPageSource,
-        downloadedRemoteComicPageSource: DownloadedRemoteComicPageSource,
-        kavitaPageSource: KavitaPageSource,
-        stumpPageSource: StumpPageSource,
-        cacheInvalidationDispatcher: DownloadedRemoteComicCacheInvalidationDispatcher,
-    ): CompositeComicPageSource = CompositeComicPageSource(
-        localComicPageSource = localComicPageSource,
-        downloadedRemoteComicPageSource = downloadedRemoteComicPageSource,
-        kavitaPageSource = kavitaPageSource,
-        stumpPageSource = stumpPageSource,
-        cacheInvalidationDispatcher = cacheInvalidationDispatcher,
-    )
-
-    @Provides
     fun provideCompositeComicPageSourceAsComicPageSource(
         compositeComicPageSource: CompositeComicPageSource,
     ): ComicPageSource = compositeComicPageSource
@@ -582,70 +470,4 @@ object AppModule {
     fun provideComicReaderPreferencesStore(
         adapter: ComicsReaderSessionAdapter,
     ): ComicReaderPreferencesStore = adapter
-
-    @Provides
-    @Singleton
-    fun provideReaderFactories(
-        comicPageSource: ComicPageSource,
-        adapter: ComicsReaderSessionAdapter,
-        journalEventRecorder: JournalEventRecorder,
-        journalReadingSessionRecorder: JournalReadingSessionRecorder,
-        readerSessionStore: ReaderSessionStore,
-        localDocumentRepository: LocalDocumentRepository,
-        remoteDownloadDataSources: List<@JvmSuppressWildcards RemoteItemDownloadDataSource>,
-        remoteDocumentReadCache: RemoteDocumentReadCache,
-        readerDisplay: ReaderDisplayPreferences,
-        readerWorkCoordinator: ReaderWorkCoordinator,
-        translationService: TranslationService,
-        @ApplicationScope applicationScope: CoroutineScope,
-        appDispatchers: AppDispatchers,
-    ): List<@JvmSuppressWildcards ReaderScreenFactory> = listOf(
-        comicsReaderFactory(
-            pageSource = comicPageSource,
-            progressStore = JournalRecordingComicReaderProgressStore(
-                delegate = adapter,
-                journalEventRecorder = journalEventRecorder,
-                visitStartedAt = readerWorkCoordinator::readerVisitStartedAt,
-                scope = applicationScope + appDispatchers.io,
-            ),
-            preferencesStore = adapter,
-            journalReadingSessionRecorder = journalReadingSessionRecorder,
-            pageNumberPreferences = readerDisplay.pageNumbers,
-        ),
-        epubReaderFactory(
-            sessionStore = JournalRecordingReaderSessionStore(
-                delegate = readerSessionStore,
-                journalEventRecorder = journalEventRecorder,
-                visitStartedAt = readerWorkCoordinator::readerVisitStartedAt,
-                scope = applicationScope + appDispatchers.io,
-            ),
-            journalReadingSessionRecorder = journalReadingSessionRecorder,
-            documentUriProvider = { item ->
-                localDocumentRepository.getDocumentUri(item)
-                    ?: remoteDownloadDataSources.firstOrNull { dataSource ->
-                        dataSource.supports(item)
-                    }?.storedDocumentUri(item)
-                    ?: remoteDocumentReadCache.documentUriForReading(item)
-            },
-            displayPreferences = readerDisplay,
-            translation = translationService,
-        ),
-        pdfReaderFactory(
-            sessionStore = JournalRecordingReaderSessionStore(
-                delegate = readerSessionStore,
-                journalEventRecorder = journalEventRecorder,
-                visitStartedAt = readerWorkCoordinator::readerVisitStartedAt,
-                scope = applicationScope + appDispatchers.io,
-            ),
-            journalReadingSessionRecorder = journalReadingSessionRecorder,
-            documentUriProvider = { item ->
-                localDocumentRepository.getDocumentUri(item)
-                    ?: remoteDownloadDataSources.firstOrNull { dataSource ->
-                        dataSource.supports(item)
-                    }?.storedDocumentUri(item)
-                    ?: remoteDocumentReadCache.documentUriForReading(item)
-            },
-            pageNumberPreferences = readerDisplay.pageNumbers,
-        ),
-    )
 }

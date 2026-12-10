@@ -92,6 +92,16 @@ Path shorthands, all relative to the repo root:
 - [ ] Journal books are matched to the library catalog by id, falling back to normalised titles, to get covers and series names. File: `J/JournalStateComputer.kt`.
 - [ ] The snapshot is warmed 1.5 s after the library loads so the tab opens ready. File: `A/AppJournalWarmup.kt`.
 
+- 2026-12-11 (slice 20): the logic of this section is ported into `FeatureJournal` from the Kotlin as it was before
+  refactor step 4: recording rules (`buildJournalEvent`, `takeBackVisitFinish`, sessions), finishes once per read,
+  page counting and its caps, the snapshot and period overviews (summary, calendars' data, hourly and monthly
+  buckets, what you read, ratings, most read, matching to the catalog), the formatting, the layout groups, the
+  rating editor's values and labels, `RoomJournalRepository` over the GRDB DAOs; all 85 Kotlin tests faithful.
+  Dates follow Java's US calendar in the device zone (Sunday weeks); a session across the autumn clock change is
+  bucketed as Java does (the repeated 01:00 resolves to standard time, so hour 00 takes 1.5 h of a 00:30 to 02:30
+  session). Not ticked: the step-4 changes (unknown sources hidden, the rail order) are line 62, the reader hooks
+  line 29, uploads line 34, the warm-up and screens line 58, and nothing ran on the phone.
+
 ## Lists
 - [ ] Lists tab in the rail and drawer. Place row: All, Your lists, Kavita, Grimmory. Counts exclude hidden lists. An old saved "Smart" key opens All; Back from a place returns to All. Files: `L/ListsScreen.kt`, `L/ListsBrowse.kt`.
 - [ ] All (overview):
@@ -296,6 +306,11 @@ Path shorthands, all relative to the repo root:
   - CBZ/CBR codec picked by extension first; pages are image entries in natural sort order, skipping `__MACOSX` and dot-files; ComicInfo.xml gives series, issue, volume, number, writer, summary; an archive with no pages is rejected.
   - Files: `A/LocalDocumentImportProbe.kt`, `A/LocalDocumentSupport.kt`.
 - [ ] Afterwards: toast "imported" or "unreadable file"; the app opens the Local library on the item. Re-importing the same URI refreshes its cover. Delete an imported item. One-time migration from a legacy prefs store into Room. Files: `A/ImportedItemDeletionService.kt`, `A/ImportedComicArchiveBootstrapper.kt`.
+
+- 2026-12-10 (slice 27): detection, metadata, covers, the store and deletion are ported into `DataLocal`, the
+  Kotlin tests faithful. iOS differences: the picked file is copied into the app (Decisions 2026-12-07 and slice 27),
+  not referenced by URI; no legacy migration. Not ticked: the picker, the toasts and opening the item are later
+  lines (36, 46, 60), and nothing ran on the phone.
 
 ## UI component kit (core/ui-components, `K/`)
 - AppAnchoredCard: card placed at an on-screen anchor (e.g. a text selection), below or above it, no scrim.

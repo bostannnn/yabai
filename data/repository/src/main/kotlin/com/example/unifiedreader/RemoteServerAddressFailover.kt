@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.network.isRetryableNetworkFailure
 import java.net.URI
 
@@ -186,15 +187,8 @@ private fun joinBasePath(
 
 private fun String.isKnownServerAssetPath(
     sourceType: SourceType,
-): Boolean = when (sourceType) {
-    SourceType.KAVITA ->
-        contains("/api/Image/series-cover") || contains("/api/Image/chapter-cover")
-    SourceType.STUMP ->
-        matches(Regex(""".*/(media|series)/[^/]+/thumbnail$"""))
-    SourceType.GRIMMORY ->
-        matches(Regex(""".*/api/v1/media/book/[^/]+/thumbnail$"""))
-    SourceType.LOCAL -> false
-}
+): Boolean = sourceType.profile.serverAssetPathFragments.any { contains(it) } ||
+    sourceType.profile.serverAssetPathPattern?.let { matches(Regex(it)) } == true
 
 private fun originKeyOrNull(
     url: String,

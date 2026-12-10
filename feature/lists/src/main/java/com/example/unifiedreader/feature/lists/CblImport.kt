@@ -5,8 +5,7 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 
 /** A reading order from a .cbl file (ComicRack's format, which Kavita imports too): its name and its issues in order. */
 data class CblReadingList(
@@ -60,7 +59,7 @@ fun matchCbl(
     fallbackName: String,
 ): CblImport {
     val comics = library
-        .filter { item -> item.comicMetadata?.issueNumber != null && !item.isKavitaSeriesContainer() && !item.isStumpSeriesContainer() }
+        .filter { item -> item.comicMetadata?.issueNumber != null && !item.isSeriesContainer() }
         .groupBy { item -> seriesKey(item.comicMetadata?.series ?: item.title) to numberKey(item.comicMetadata?.issueNumber.orEmpty()) }
     var found = 0
     val items = cbl.books.map { book ->

@@ -61,7 +61,7 @@ class LibraryWindowBadgesTest {
 
     private fun windowBadges(): LibraryWindowBadges {
         val index = LibrarySourceIndex.build(libraries = libraries, items = items)
-        val rootItems = index.sourceItems(SourceType.KAVITA, selectedKavitaSeriesKey = null, selectedStumpSeriesKey = null)
+        val rootItems = index.sourceItems(SourceType.KAVITA, selectedSeriesKeys = emptyMap())
         val issuesBySeriesKey = index.issueGroupsFor(SourceType.KAVITA)
         return computeLibraryWindowBadges(
             source = SourceType.KAVITA,

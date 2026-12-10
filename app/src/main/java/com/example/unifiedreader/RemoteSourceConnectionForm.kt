@@ -1,6 +1,5 @@
 package com.example.unifiedreader
 
-import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 
 /** Form edits and app-state access for one remote source. */
@@ -66,8 +65,7 @@ class RemoteSourceConnectionForm(private val remoteSource: RemoteSource) {
             selectedSource = source,
             selectedItemId = null,
             activeReader = null,
-            selectedKavitaSeriesKey = state.selectedKavitaSeriesKey.takeUnless { SourceType.KAVITA in seriesToClose },
-            selectedStumpSeriesKey = state.selectedStumpSeriesKey.takeUnless { SourceType.STUMP in seriesToClose },
+            selectedSeriesKeys = state.selectedSeriesKeys - seriesToClose,
         ).withConnection(source, connection)
     }
 }

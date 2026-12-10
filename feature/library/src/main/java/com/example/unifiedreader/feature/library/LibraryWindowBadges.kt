@@ -5,9 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.kavitaSeriesContainerId
-import com.example.unifiedreader.core.model.stumpSeriesContainerId
+import com.example.unifiedreader.core.model.seriesContainerId
 
 /**
  * The per-card badge state for a bounded set of grid roots — the visible paged window. Computed from
@@ -165,9 +165,5 @@ fun computeLibraryWindowBadges(
     )
 }
 
-private fun SourceType.seriesContainerIdOrNull(): ((String) -> String)? = when (this) {
-    SourceType.KAVITA -> ::kavitaSeriesContainerId
-    SourceType.STUMP -> ::stumpSeriesContainerId
-    SourceType.GRIMMORY,
-    SourceType.LOCAL -> null
-}
+private fun SourceType.seriesContainerIdOrNull(): ((String) -> String)? =
+    if (profile.seriesGrouping == null) null else { key -> seriesContainerId(this, key) }

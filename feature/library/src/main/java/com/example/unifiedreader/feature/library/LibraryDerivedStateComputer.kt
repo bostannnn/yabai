@@ -6,12 +6,11 @@ import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.buildContextualLibraryFilterFacets
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
-import com.example.unifiedreader.core.model.kavitaSeriesContainerId
-import com.example.unifiedreader.core.model.stumpSeriesContainerId
+import com.example.unifiedreader.core.model.isSeriesContainer
+import com.example.unifiedreader.core.model.seriesContainerId
 import java.util.Base64
 import javax.inject.Inject
 
@@ -45,8 +44,7 @@ class LibraryDerivedStateComputer @Inject constructor() {
         val cacheKey = LibraryDerivedStateCacheKey(
             sourceIndexKey = cachedSourceIndexKey ?: SourceIndexCacheKey(input.libraries, input.items),
             selectedSource = input.selectedSource,
-            selectedKavitaSeriesKey = input.selectedKavitaSeriesKey,
-            selectedStumpSeriesKey = input.selectedStumpSeriesKey,
+            selectedSeriesKeys = input.selectedSeriesKeys,
             orderedItemScope = input.orderedItemScope,
             selectedLibraryFilters = input.selectedLibraryFilters,
             selectedLibrarySearchQuery = input.selectedLibrarySearchQuery,
@@ -240,8 +238,7 @@ class LibraryDerivedStateComputer @Inject constructor() {
         val key = LibraryFilterFacetsCacheKey(
             sourceIndexKey = cachedSourceIndexKey ?: SourceIndexCacheKey(input.libraries, input.items),
             selectedSource = input.selectedSource,
-            selectedKavitaSeriesKey = input.selectedKavitaSeriesKey,
-            selectedStumpSeriesKey = input.selectedStumpSeriesKey,
+            selectedSeriesKeys = input.selectedSeriesKeys,
             orderedItemScope = input.orderedItemScope,
             selectedLibraryFilters = input.selectedLibraryFilters,
             locallyAvailableRemoteItemIds = input.locallyAvailableRemoteItemIds,
@@ -263,21 +260,14 @@ class LibraryDerivedStateComputer @Inject constructor() {
         sourceIndex: LibrarySourceIndex,
     ): Map<String, ItemProgressSummary> {
         if (input.isSeriesBrowseActive) return input.progressByItemId
-        val rootSeriesProgressByItemId = when (input.selectedSource) {
-            SourceType.KAVITA -> buildCompletedRootSeriesProgressByItemId(
-                issuesBySeriesKey = sourceIndex.issueGroupsFor(SourceType.KAVITA),
+        val rootSeriesProgressByItemId = if (input.selectedSource.profile.seriesGrouping == null) {
+            emptyMap()
+        } else {
+            buildCompletedRootSeriesProgressByItemId(
+                issuesBySeriesKey = sourceIndex.issueGroupsFor(input.selectedSource),
                 progressByItemId = input.progressByItemId,
-                seriesContainerId = ::kavitaSeriesContainerId,
+                seriesContainerId = { key -> seriesContainerId(input.selectedSource, key) },
             )
-
-            SourceType.STUMP -> buildCompletedRootSeriesProgressByItemId(
-                issuesBySeriesKey = sourceIndex.issueGroupsFor(SourceType.STUMP),
-                progressByItemId = input.progressByItemId,
-                seriesContainerId = ::stumpSeriesContainerId,
-            )
-
-            SourceType.GRIMMORY,
-            SourceType.LOCAL -> emptyMap()
         }
         if (rootSeriesProgressByItemId.isEmpty()) return input.progressByItemId
         return input.progressByItemId + rootSeriesProgressByItemId
@@ -306,8 +296,7 @@ private fun LibrarySourceIndex.sourceItems(
     }
     return sourceItems(
         selectedSource = input.selectedSource,
-        selectedKavitaSeriesKey = input.selectedKavitaSeriesKey,
-        selectedStumpSeriesKey = input.selectedStumpSeriesKey,
+        selectedSeriesKeys = input.selectedSeriesKeys,
     )
 }
 
@@ -322,21 +311,12 @@ private fun buildDisplayRatingByItemId(
         }
     }
     if (input.isSeriesBrowseActive) return@buildMap
-    when (input.selectedSource) {
-        SourceType.KAVITA -> putSeriesAverageRatings(
-            issuesBySeriesKey = sourceIndex.issueGroupsFor(SourceType.KAVITA),
+    if (input.selectedSource.profile.seriesGrouping != null) {
+        putSeriesAverageRatings(
+            issuesBySeriesKey = sourceIndex.issueGroupsFor(input.selectedSource),
             ratingByItemId = input.ratingByItemId,
-            seriesContainerId = ::kavitaSeriesContainerId,
+            seriesContainerId = { key -> seriesContainerId(input.selectedSource, key) },
         )
-
-        SourceType.STUMP -> putSeriesAverageRatings(
-            issuesBySeriesKey = sourceIndex.issueGroupsFor(SourceType.STUMP),
-            ratingByItemId = input.ratingByItemId,
-            seriesContainerId = ::stumpSeriesContainerId,
-        )
-
-        SourceType.GRIMMORY,
-        SourceType.LOCAL -> Unit
     }
 }
 
@@ -359,16 +339,10 @@ private fun ReadableItem.libraryReadingStatus(
     progressByItemId: Map<String, ItemProgressSummary>,
 ): LibraryReadingStatus {
     if (!input.isSeriesBrowseActive) {
-        val seriesIssueProgress = when {
-            isKavitaSeriesContainer() -> remoteId?.let { seriesKey ->
-                sourceIndex.issueGroupsFor(SourceType.KAVITA)[seriesKey]
-            }
-
-            isStumpSeriesContainer() -> remoteId?.let { seriesKey ->
-                sourceIndex.issueGroupsFor(SourceType.STUMP)[seriesKey]
-            }
-
-            else -> null
+        val seriesIssueProgress = if (isSeriesContainer()) {
+            remoteId?.let { seriesKey -> sourceIndex.issueGroupsFor(sourceType)[seriesKey] }
+        } else {
+            null
         }?.map { issue -> progressByItemId[issue.id] }
         if (!seriesIssueProgress.isNullOrEmpty()) {
             return when {
@@ -419,28 +393,21 @@ internal fun buildCompletedRootSeriesProgressByItemId(
 }.toMap()
 
 internal val LibraryDerivedStateInput.isSeriesBrowseActive: Boolean
-    get() = when (selectedSource) {
-        SourceType.KAVITA -> selectedKavitaSeriesKey != null
-        SourceType.STUMP -> selectedStumpSeriesKey != null
-        SourceType.GRIMMORY,
-        SourceType.LOCAL -> false
-    }
+    get() = selectedSource.profile.seriesGrouping != null && selectedSeriesKeys[selectedSource] != null
+
+private val LibraryBrowseSourcePrefixes = SourceType.entries.associateWith { it.name.lowercase() }
 
 private fun buildLibraryBrowseContextKey(
     input: LibraryDerivedStateInput,
-): String = when (input.selectedSource) {
-    SourceType.KAVITA -> input.selectedKavitaSeriesKey?.let { seriesKey ->
-        "kavita:series:${seriesKey.keyComponent()}:${libraryBrowseStateKeySuffix(input)}"
-    } ?: input.orderedItemScope?.let { scope ->
-        "kavita:ordered:${scope.key.keyComponent()}:${libraryBrowseStateKeySuffix(input)}"
-    } ?: "kavita:root:${libraryBrowseStateKeySuffix(input)}"
-
-    SourceType.STUMP -> input.selectedStumpSeriesKey?.let { seriesKey ->
-        "stump:series:${seriesKey.keyComponent()}:${libraryBrowseStateKeySuffix(input)}"
-    } ?: "stump:root:${libraryBrowseStateKeySuffix(input)}"
-
-    SourceType.GRIMMORY -> "grimmory:root:${libraryBrowseStateKeySuffix(input)}"
-    SourceType.LOCAL -> "local:root:${libraryBrowseStateKeySuffix(input)}"
+): String {
+    val source = input.selectedSource
+    val prefix = LibraryBrowseSourcePrefixes.getValue(source)
+    val seriesKey = input.selectedSeriesKeys[source].takeIf { source.profile.seriesGrouping != null }
+    return seriesKey?.let { key ->
+        "$prefix:series:${key.keyComponent()}:${libraryBrowseStateKeySuffix(input)}"
+    } ?: input.orderedItemScope?.takeIf { source == SourceType.KAVITA }?.let { scope ->
+        "$prefix:ordered:${scope.key.keyComponent()}:${libraryBrowseStateKeySuffix(input)}"
+    } ?: "$prefix:root:${libraryBrowseStateKeySuffix(input)}"
 }
 
 private fun libraryBrowseStateKeySuffix(
@@ -503,21 +470,14 @@ private fun lastReadAtEpochMillisByItemId(
     if (input.isSeriesBrowseActive) {
         return itemLastReadAt
     }
-    val rootSeriesLastReadAt = when (input.selectedSource) {
-        SourceType.KAVITA -> buildRootSeriesLastReadAtEpochMillisByItemId(
-            issuesBySeriesKey = sourceIndex.issueGroupsFor(SourceType.KAVITA),
+    val rootSeriesLastReadAt = if (input.selectedSource.profile.seriesGrouping == null) {
+        emptyMap()
+    } else {
+        buildRootSeriesLastReadAtEpochMillisByItemId(
+            issuesBySeriesKey = sourceIndex.issueGroupsFor(input.selectedSource),
             progressByItemId = progressByItemId,
-            seriesContainerId = ::kavitaSeriesContainerId,
+            seriesContainerId = { key -> seriesContainerId(input.selectedSource, key) },
         )
-
-        SourceType.STUMP -> buildRootSeriesLastReadAtEpochMillisByItemId(
-            issuesBySeriesKey = sourceIndex.issueGroupsFor(SourceType.STUMP),
-            progressByItemId = progressByItemId,
-            seriesContainerId = ::stumpSeriesContainerId,
-        )
-
-        SourceType.GRIMMORY,
-        SourceType.LOCAL -> emptyMap()
     }
     return itemLastReadAt + rootSeriesLastReadAt
 }
@@ -555,8 +515,7 @@ private data class SourceIndexCacheKey(
 private data class LibraryFilterFacetsCacheKey(
     val sourceIndexKey: SourceIndexCacheKey,
     val selectedSource: SourceType,
-    val selectedKavitaSeriesKey: String?,
-    val selectedStumpSeriesKey: String?,
+    val selectedSeriesKeys: Map<SourceType, String>,
     val orderedItemScope: LibraryOrderedItemScope?,
     val selectedLibraryFilters: LibraryFilterState,
     val locallyAvailableRemoteItemIds: Set<*>,
@@ -567,8 +526,7 @@ private data class LibraryFilterFacetsCacheKey(
 private data class LibraryDerivedStateCacheKey(
     val sourceIndexKey: SourceIndexCacheKey,
     val selectedSource: SourceType,
-    val selectedKavitaSeriesKey: String?,
-    val selectedStumpSeriesKey: String?,
+    val selectedSeriesKeys: Map<SourceType, String>,
     val orderedItemScope: LibraryOrderedItemScope?,
     val selectedLibraryFilters: LibraryFilterState,
     val selectedLibrarySearchQuery: String,
@@ -585,8 +543,7 @@ private data class LibraryDerivedStateCacheKey(
     constructor(
         sourceIndexKey: SourceIndexCacheKey,
         selectedSource: SourceType,
-        selectedKavitaSeriesKey: String?,
-        selectedStumpSeriesKey: String?,
+        selectedSeriesKeys: Map<SourceType, String>,
         orderedItemScope: LibraryOrderedItemScope?,
         selectedLibraryFilters: LibraryFilterState,
         selectedLibrarySearchQuery: String,
@@ -600,8 +557,7 @@ private data class LibraryDerivedStateCacheKey(
     ) : this(
         sourceIndexKey = sourceIndexKey,
         selectedSource = selectedSource,
-        selectedKavitaSeriesKey = selectedKavitaSeriesKey,
-        selectedStumpSeriesKey = selectedStumpSeriesKey,
+        selectedSeriesKeys = selectedSeriesKeys,
         orderedItemScope = orderedItemScope,
         selectedLibraryFilters = selectedLibraryFilters,
         selectedLibrarySearchQuery = selectedLibrarySearchQuery,

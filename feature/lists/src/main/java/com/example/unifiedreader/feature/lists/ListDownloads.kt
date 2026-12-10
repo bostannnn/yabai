@@ -1,8 +1,7 @@
 package com.example.unifiedreader.feature.lists
 
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.feature.library.supportsOfflineDownload
@@ -22,7 +21,7 @@ fun UserList.nextToKeepDownloaded(
     .asSequence()
     .filterNot(UserListBook::isFinished)
     .mapNotNull(UserListBook::item)
-    .filter { item -> item.supportsOfflineDownload() && !item.isKavitaSeriesContainer() && !item.isStumpSeriesContainer() }
+    .filter { item -> item.supportsOfflineDownload() && !item.isSeriesContainer() }
     .take(count)
     .toList()
 

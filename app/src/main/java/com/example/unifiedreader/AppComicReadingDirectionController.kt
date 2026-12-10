@@ -2,8 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.comicSeriesPreferenceKey
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.data.repository.ReadableItemRepository
 import com.example.unifiedreader.feature.reader.comics.ComicsReadingDirectionKey
 import com.example.unifiedreader.feature.reader.comics.restoreComicReadingDirectionOverride
@@ -110,7 +109,7 @@ class AppComicReadingDirectionController @Inject constructor(
         item: ReadableItem,
         currentPreferences: ComicReadingDirectionPreferences,
     ): ComicReadingDirection? = item
-        .takeIf { current -> current.isKavitaSeriesContainer() || current.isStumpSeriesContainer() }
+        .takeIf { current -> current.isSeriesContainer() }
         ?.comicSeriesPreferenceKey()
         ?.let {
             resolveInheritedComicReadingDirection(

@@ -159,8 +159,7 @@ fun UnifiedReaderAppContent(
         val isReaderMode = uiState.activeReader != null && uiState.selectedItem != null
         // Leaving the reader is handled by the screen host below, with the predictive gesture.
         BackHandler(
-            enabled = uiState.selectedKavitaSeriesKey != null ||
-                uiState.selectedStumpSeriesKey != null,
+            enabled = uiState.selectedSeriesKeys.isNotEmpty(),
             onBack = viewModel::onBackPressed,
         )
         // One toast state for the app: the shell, a book and every sheet show it where they are.

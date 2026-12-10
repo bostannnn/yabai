@@ -63,17 +63,10 @@ data class RemoteCoverPreloadFailure(
 )
 
 class RemoteCoverPreloader @Inject constructor(
-    kavitaCoverRepository: KavitaCoverDataSource,
-    stumpCoverRepository: StumpCoverDataSource,
-    grimmoryCoverRepository: GrimmoryCoverDataSource,
+    private val coverDataSources: Map<SourceType, @JvmSuppressWildcards RemoteCoverDataSource>,
     private val remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy,
     private val appDispatchers: AppDispatchers = AppDispatchers(),
 ) {
-    private val coverDataSources = listOf<RemoteCoverDataSource>(
-        kavitaCoverRepository,
-        stumpCoverRepository,
-        grimmoryCoverRepository,
-    ).associateBy(RemoteCoverDataSource::sourceType)
 
     suspend fun preload(
         sourceType: SourceType,

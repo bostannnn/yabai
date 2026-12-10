@@ -28,13 +28,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
+import com.example.unifiedreader.feature.settings.SourceSettingsEntry
+import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.inRailOrder
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.resolveLibraryFilterPanels
 import com.example.unifiedreader.core.model.shortDayLabel
@@ -71,10 +74,8 @@ import com.example.unifiedreader.feature.settings.SyncSettingsGoneItem
 import com.example.unifiedreader.feature.settings.SyncSettingsItemRow
 import com.example.unifiedreader.feature.settings.SyncSettingsSourceGroup
 import com.example.unifiedreader.feature.settings.SyncSettingsUiState
-import com.example.unifiedreader.feature.settings.direction.ReadingDirectionLibraryUiState
 import com.example.unifiedreader.feature.settings.direction.buildComicReadingDirectionLibraryRows
 import com.example.unifiedreader.feature.settings.formatSettingsMoment
-import com.example.unifiedreader.feature.settings.mode.ReaderModeLibraryUiState
 import com.example.unifiedreader.feature.settings.mode.buildComicReaderModeLibraryRows
 import com.example.unifiedreader.feature.settings.parent
 import com.example.unifiedreader.feature.settings.settingsUsesSidePane
@@ -331,45 +332,24 @@ fun UnifiedReaderScaffold(
         updateLibraryDownloadSelectionMode(false)
     }
 
-    val kavitaReadingDirectionLibraries = remember(
-        uiState.connection(SourceType.KAVITA).availableLibraries,
-        uiState.comicReadingDirectionPreferences,
-    ) {
-        buildComicReadingDirectionLibraryRows(
-            availableLibraries = uiState.connection(SourceType.KAVITA).availableLibraries,
-            preferences = uiState.comicReadingDirectionPreferences,
-            sourceType = SourceType.KAVITA,
-        )
+    val comicSources = SourceType.entries.filter { SourceCapability.COMIC_PAGE_STREAMING in it.profile.capabilities }
+    val readingDirectionLibrariesBySource = comicSources.associateWith { source ->
+        remember(uiState.connection(source).availableLibraries, uiState.comicReadingDirectionPreferences) {
+            buildComicReadingDirectionLibraryRows(
+                availableLibraries = uiState.connection(source).availableLibraries,
+                preferences = uiState.comicReadingDirectionPreferences,
+                sourceType = source,
+            )
+        }
     }
-    val stumpReadingDirectionLibraries = remember(
-        uiState.connection(SourceType.STUMP).availableLibraries,
-        uiState.comicReadingDirectionPreferences,
-    ) {
-        buildComicReadingDirectionLibraryRows(
-            availableLibraries = uiState.connection(SourceType.STUMP).availableLibraries,
-            preferences = uiState.comicReadingDirectionPreferences,
-            sourceType = SourceType.STUMP,
-        )
-    }
-    val kavitaReaderModeLibraries = remember(
-        uiState.connection(SourceType.KAVITA).availableLibraries,
-        uiState.comicReaderModePreferences,
-    ) {
-        buildComicReaderModeLibraryRows(
-            availableLibraries = uiState.connection(SourceType.KAVITA).availableLibraries,
-            preferences = uiState.comicReaderModePreferences,
-            sourceType = SourceType.KAVITA,
-        )
-    }
-    val stumpReaderModeLibraries = remember(
-        uiState.connection(SourceType.STUMP).availableLibraries,
-        uiState.comicReaderModePreferences,
-    ) {
-        buildComicReaderModeLibraryRows(
-            availableLibraries = uiState.connection(SourceType.STUMP).availableLibraries,
-            preferences = uiState.comicReaderModePreferences,
-            sourceType = SourceType.STUMP,
-        )
+    val readerModeLibrariesBySource = comicSources.associateWith { source ->
+        remember(uiState.connection(source).availableLibraries, uiState.comicReaderModePreferences) {
+            buildComicReaderModeLibraryRows(
+                availableLibraries = uiState.connection(source).availableLibraries,
+                preferences = uiState.comicReaderModePreferences,
+                sourceType = source,
+            )
+        }
     }
 
     // One glass state for the whole shell: the drawer and the top bar both blur the content.
@@ -566,6 +546,7 @@ fun UnifiedReaderScaffold(
                                 // rememberWarmJournalSnapshot); until the first one, the lightweight
                                 // write-state stands in (the journal shows its books as loading).
                                 JournalScreen(
+                                    sourceOrder = uiState.sourceOrder,
                                     snapshot = warmJournalSnapshot?.value ?: uiState.journalSnapshot,
                                     coverImageUrlProvider = viewModel::coverImageUrlFor,
                                     onCoverVisible = viewModel::ensureCoverCached,
@@ -585,19 +566,26 @@ fun UnifiedReaderScaffold(
 
                             TopLevelDestination.Settings -> SettingsRoute(
                                 uiState = uiState,
-                                viewModel = viewModel,
+                                sources = rememberSourceSettingsEntries(
+                                    uiState, viewModel, readingDirectionLibrariesBySource, readerModeLibrariesBySource,
+                                ),
+                                onThemeModeSelected = viewModel::onThemeModeSelected,
+                                onSourceOrderChanged = viewModel::reorderSources,
+                                onLibraryFilterPanelsChanged = viewModel::onLibraryFilterPanelsChanged,
+                                onRetrySync = viewModel::retryPendingRemoteSync,
+                                onKeepUploadsOnDevice = viewModel::keepGoneUploadsOnDevice,
+                                onLibraryDirectionSelected = viewModel::onLibraryDirectionSelected,
+                                onLibraryReaderModeSelected = viewModel::onLibraryReaderModeSelected,
                                 page = settingsPage,
                                 onPageChanged = { page ->
                                     if (page == SettingsPage.Tags && settingsPage != page) tagsSettingsSource = uiState.selectedSource
                                     settingsPage = page
                                 },
                                 tagsPage = tagsViewModel?.let {
-                                    rememberSettingsTagsPage(tagSorting, tagsSettingsSource) { source -> tagsSettingsSource = source }
+                                    rememberSettingsTagsPage(tagSorting, tagsSettingsSource, uiState.sourceOrder) { source ->
+                                        tagsSettingsSource = source
+                                    }
                                 },
-                                kavitaReadingDirectionLibraries = kavitaReadingDirectionLibraries,
-                                stumpReadingDirectionLibraries = stumpReadingDirectionLibraries,
-                                kavitaReaderModeLibraries = kavitaReaderModeLibraries,
-                                stumpReaderModeLibraries = stumpReaderModeLibraries,
                                 updateState = updateState,
                                 updateActions = updateActions,
                                 onScrolledChanged = { scrolled -> settingsScrolled = scrolled },
@@ -755,8 +743,7 @@ fun UnifiedReaderScaffold(
                     AddToListHost(
                         items = addToList,
                         libraryItems = uiState.items,
-                        grimmoryConnected = uiState.connection(SourceType.GRIMMORY).hasStoredSession,
-                        kavitaConnected = uiState.connection(SourceType.KAVITA).hasStoredSession,
+                        connectedSources = connectedListServers(uiState),
                         listsViewModel = listsViewModel,
                         onDismiss = { addToListItems = null },
                         onBack = if (addToListFromBookPage) {
@@ -796,13 +783,16 @@ fun UnifiedReaderScaffold(
 @Composable
 private fun SettingsRoute(
     uiState: AppUiState,
-    viewModel: AppViewModel,
+    sources: List<SourceSettingsEntry>,
+    onThemeModeSelected: (ThemeMode) -> Unit,
+    onSourceOrderChanged: (List<SourceType>) -> Unit,
+    onLibraryFilterPanelsChanged: (SourceType, List<LibraryFilterPanel>) -> Unit,
+    onRetrySync: () -> Unit,
+    onKeepUploadsOnDevice: () -> Unit,
+    onLibraryDirectionSelected: (String, ComicReadingDirection) -> Unit,
+    onLibraryReaderModeSelected: (String, ComicReaderMode) -> Unit,
     page: SettingsPage?,
     onPageChanged: (SettingsPage?) -> Unit,
-    kavitaReadingDirectionLibraries: List<ReadingDirectionLibraryUiState>,
-    stumpReadingDirectionLibraries: List<ReadingDirectionLibraryUiState>,
-    kavitaReaderModeLibraries: List<ReaderModeLibraryUiState>,
-    stumpReaderModeLibraries: List<ReaderModeLibraryUiState>,
     updateState: AppUpdateState,
     updateActions: AppUpdateActions,
     onScrolledChanged: (Boolean) -> Unit,
@@ -816,14 +806,6 @@ private fun SettingsRoute(
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull().orEmpty()
     }
-    val sources = rememberSourceSettingsEntries(
-        uiState = uiState,
-        viewModel = viewModel,
-        kavitaReadingDirectionLibraries = kavitaReadingDirectionLibraries,
-        stumpReadingDirectionLibraries = stumpReadingDirectionLibraries,
-        kavitaReaderModeLibraries = kavitaReaderModeLibraries,
-        stumpReaderModeLibraries = stumpReaderModeLibraries,
-    )
     AppBackground(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.background,
@@ -832,22 +814,22 @@ private fun SettingsRoute(
             page = page,
             onPageChanged = onPageChanged,
             themeMode = uiState.themeMode,
-            onThemeModeSelected = viewModel::onThemeModeSelected,
+            onThemeModeSelected = onThemeModeSelected,
             sources = sources,
             sourceOrder = uiState.sourceOrder,
-            onSourceOrderChanged = viewModel::reorderSources,
+            onSourceOrderChanged = onSourceOrderChanged,
             libraryFilterPanelsBySource = SourceType.entries.associateWith { sourceType ->
                 resolveLibraryFilterPanels(
                     sourceType = sourceType,
                     preferredPanels = uiState.libraryFilterPanelsBySource[sourceType],
                 )
             },
-            onLibraryFilterPanelsChanged = viewModel::onLibraryFilterPanelsChanged,
-            syncSettings = uiState.pendingRemoteSyncSummary.toSyncSettingsUiState(),
-            onRetrySync = viewModel::retryPendingRemoteSync,
-            onKeepUploadsOnDevice = viewModel::keepGoneUploadsOnDevice,
-            onLibraryDirectionSelected = viewModel::onLibraryDirectionSelected,
-            onLibraryReaderModeSelected = viewModel::onLibraryReaderModeSelected,
+            onLibraryFilterPanelsChanged = onLibraryFilterPanelsChanged,
+            syncSettings = uiState.pendingRemoteSyncSummary.toSyncSettingsUiState(uiState.sourceOrder),
+            onRetrySync = onRetrySync,
+            onKeepUploadsOnDevice = onKeepUploadsOnDevice,
+            onLibraryDirectionSelected = onLibraryDirectionSelected,
+            onLibraryReaderModeSelected = onLibraryReaderModeSelected,
             versionName = versionName,
             contentTopInset = contentTopInset,
             updateState = updateState,
@@ -858,44 +840,47 @@ private fun SettingsRoute(
     }
 }
 
-private fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(): SyncSettingsUiState = SyncSettingsUiState(
-    pendingCount = totalCount,
-    queuedCount = queuedCount,
-    failedCount = failedCount,
-    waitingSinceLabel = groups.flatMap { it.items }.mapNotNull { it.updatedAtEpochMillis }.minOrNull()?.let { shortDayLabel(it) },
-    lastAttemptLabel = groups.mapNotNull { it.lastAttempt?.attemptedAtEpochMillis }.maxOrNull()?.let { formatSettingsMoment(it) },
-    sourceGroups = groups.map { group ->
-        SyncSettingsSourceGroup(
-            sourceLabel = group.sourceType.displayName(),
-            stateLabel = group.syncStatusLabel(),
-            queuedCount = group.queuedCount,
-            failedCount = group.failedCount,
-            lastAttemptLabel = group.lastAttempt?.attemptedAtEpochMillis?.let { attemptedAt ->
-                "Last attempt: ${attemptedAt.toSettingsDateTimeLabel()}"
-            },
-            lastError = group.lastAttempt?.errorMessage,
-            items = group.items.map { item ->
-                SyncSettingsItemRow(
-                    title = item.itemTitle,
-                    subtitle = item.itemSubtitle,
-                    artifactLabel = item.artifact.settingsLabel(),
-                    stateLabel = item.state.settingsLabel(),
-                    updatedAtLabel = item.updatedAtEpochMillis?.let { updatedAt -> "since ${shortDayLabel(updatedAt)}" },
-                )
-            },
-        )
-    },
-    goneItems = goneItems
-        .sortedWith(compareBy({ item -> item.itemTitle.lowercase() }, { item -> item.artifact.ordinal }))
-        .map { item ->
-            SyncSettingsGoneItem(
-                bookKey = item.itemId,
-                title = item.itemTitle,
-                sourceLabel = item.sourceType.displayName(),
-                artifactLabel = item.artifact.settingsLabel(),
+internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(sourceOrder: List<SourceType>): SyncSettingsUiState {
+    val order = groups.map { it.sourceType }.inRailOrder(sourceOrder)
+    return SyncSettingsUiState(
+        pendingCount = totalCount,
+        queuedCount = queuedCount,
+        failedCount = failedCount,
+        waitingSinceLabel = groups.flatMap { it.items }.mapNotNull { it.updatedAtEpochMillis }.minOrNull()?.let { shortDayLabel(it) },
+        lastAttemptLabel = groups.mapNotNull { it.lastAttempt?.attemptedAtEpochMillis }.maxOrNull()?.let { formatSettingsMoment(it) },
+        sourceGroups = groups.sortedBy { order.indexOf(it.sourceType) }.map { group ->
+            SyncSettingsSourceGroup(
+                sourceLabel = group.sourceType.displayName(),
+                stateLabel = group.syncStatusLabel(),
+                queuedCount = group.queuedCount,
+                failedCount = group.failedCount,
+                lastAttemptLabel = group.lastAttempt?.attemptedAtEpochMillis?.let { attemptedAt ->
+                    "Last attempt: ${attemptedAt.toSettingsDateTimeLabel()}"
+                },
+                lastError = group.lastAttempt?.errorMessage,
+                items = group.items.map { item ->
+                    SyncSettingsItemRow(
+                        title = item.itemTitle,
+                        subtitle = item.itemSubtitle,
+                        artifactLabel = item.artifact.settingsLabel(),
+                        stateLabel = item.state.settingsLabel(),
+                        updatedAtLabel = item.updatedAtEpochMillis?.let { updatedAt -> "since ${shortDayLabel(updatedAt)}" },
+                    )
+                },
             )
         },
-)
+        goneItems = goneItems
+            .sortedWith(compareBy({ item -> item.itemTitle.lowercase() }, { item -> item.artifact.ordinal }))
+            .map { item ->
+                SyncSettingsGoneItem(
+                    bookKey = item.itemId,
+                    title = item.itemTitle,
+                    sourceLabel = item.sourceType.displayName(),
+                    artifactLabel = item.artifact.settingsLabel(),
+                )
+            },
+    )
+}
 
 private fun AppPendingRemoteSyncSourceGroup.syncStatusLabel(): String = when {
     failedCount > 0 -> "Needs retry"

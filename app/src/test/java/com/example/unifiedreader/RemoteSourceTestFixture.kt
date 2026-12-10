@@ -55,12 +55,16 @@ internal class RemoteSourceTestFixture(scope: TestScope) {
     val libraries = FakeRemoteLibraryCacheStore()
     private val dispatcher = StandardTestDispatcher(scope.testScheduler)
     val covers = RemoteCoverController(
-        kavitaCoverRepository = FakeKavitaCoverRepository(),
-        stumpCoverRepository = FakeStumpCoverRepository(),
-        grimmoryCoverRepository = FakeGrimmoryCoverRepository(),
-        kavitaCredentialStore = kavitaCredentials,
-        stumpCredentialStore = stumpCredentials,
-        grimmoryCredentialStore = grimmoryCredentials,
+        coverDataSources = mapOf(
+            SourceType.KAVITA to FakeKavitaCoverRepository(),
+            SourceType.STUMP to FakeStumpCoverRepository(),
+            SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
+        ),
+        coverAccess = mapOf(
+            SourceType.KAVITA to KavitaCoverAccess(kavitaCredentials),
+            SourceType.STUMP to StumpCoverAccess(stumpCredentials),
+            SourceType.GRIMMORY to GrimmoryCoverAccess(grimmoryCredentials),
+        ),
         remoteSourceConnectivityPolicy = connectivity,
         visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
         appDispatchers = AppDispatchers(io = dispatcher, default = dispatcher),
@@ -70,8 +74,7 @@ internal class RemoteSourceTestFixture(scope: TestScope) {
     val coordinator = AppRemoteSourcesCoordinator(sources, factory)
     var state = AppUiState(
         topLevel = TopLevelDestination.Settings,
-        selectedKavitaSeriesKey = "kavita-series",
-        selectedStumpSeriesKey = "stump-series",
+        selectedSeriesKeys = mapOf(SourceType.KAVITA to "kavita-series", SourceType.STUMP to "stump-series"),
         selectedItemId = "open-item",
     )
     val stateProvider: AppUiStateProvider = { state }

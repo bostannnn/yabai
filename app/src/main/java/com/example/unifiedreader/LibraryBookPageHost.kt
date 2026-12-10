@@ -9,10 +9,8 @@ import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.facetMetadata
-import com.example.unifiedreader.core.model.kavitaSeriesContainerId
-import com.example.unifiedreader.core.model.kavitaSeriesGroupKey
-import com.example.unifiedreader.core.model.stumpSeriesContainerId
-import com.example.unifiedreader.core.model.stumpSeriesGroupKey
+import com.example.unifiedreader.core.model.seriesContainerId
+import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.feature.library.LibraryBookPage
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
@@ -55,8 +53,7 @@ internal fun LibraryBookPageHost(
     val filters = uiState.selectedLibraryFilters
     val panels = uiState.selectedLibraryFilterPanels
     val seriesContainer = remember(item, uiState.sourceItems) {
-        val containerId = item.kavitaSeriesGroupKey()?.let(::kavitaSeriesContainerId)
-            ?: item.stumpSeriesGroupKey()?.let(::stumpSeriesContainerId)
+        val containerId = item.seriesGroupKey()?.let { key -> seriesContainerId(item.sourceType, key) }
         containerId?.let { id -> uiState.sourceItems.firstOrNull { it.id == id } }
     }
     LibraryBookPage(

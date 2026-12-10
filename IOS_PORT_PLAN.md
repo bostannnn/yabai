@@ -49,7 +49,85 @@ change, and the reviewer applies it.
 - Builds for the iOS simulator (`swift build` for `FeatureLibraryShelves`, before and after the fix). Nothing on a
   device: long-press menu, toolbar grouping, tab bar replacement, refresh gesture, rail hit testing and grid restore
   under paging are for the phone.
+- Merged `ios-port` at step 5 (slices 27 and 20, and the Android server refactor R from `main`). R changed none of the
+  UI files ported here; the logic files it changed (`LibraryWindowBadges`, `LibrarySourceIndex` and others) are line
+  62's catch-up. The new screen code branches on a source only as `== .LOCAL` (empty state, pull to refresh), as the
+  Kotlin does.
 - Next in lane B: 55 (library screens part 2: Filters, Sort and view, tags, search), whose need 54 is done.
+
+**2026-12-11, slice 20 (lane A, branch `claude/ios-slice-lane-a-20-869b50`, Opus): `FeatureJournal` logic, done**
+
+- New target `FeatureJournal` (19 Swift files) over `CoreModel`, `CoreDatabase` and `DataRepository`: the nine
+  Compose-free files of `feature:journal` whole (`JournalStateComputer`, `JournalStore` with `RoomJournalRepository`,
+  the overview and reading models, finishes, page counting, formatting, layout, models) and the pure parts of seven
+  Compose files (rating editor values and labels, finished lists, review state, current time, cover art,
+  `journalYearMonthColumns` and `formatJournalCellMinutes`, `finishedItemsNeedingRating`). `CoreModel` gained
+  `javaFixedDecimal` (Java's `%.Nf`) and made `journalCalendar()` and `periodBounds(…timeZone:)` public, with no
+  behaviour change. Mappings in Decisions (2026-12-11, slice 20). The coder's report
+  `ios/reviews/feature-journal-swift.md` lists the public surface and the non-view declarations left for line 58.
+- **Ported from the Kotlin before refactor step 4** (this worktree was cut before R was merged into `ios-port`). The
+  step-4 changes to `feature:journal` (+45 −33: the nullable mappers hiding unknown servers, `sourceOrder`,
+  `JournalSourceOrderTest`) are line 62's, as that line already says.
+- Tests: all 85 Kotlin unit tests faithful (no fixtures: Android module), none disabled; 17 added (Java decimals,
+  daylight-saving days and the autumn hour buckets, the repository over the real DAOs on an in-memory database, the
+  combine rule and its failure). Kotlin's tests run in `America/New_York`, not UTC. `FeatureJournalTests` 102.
+  Full `kit-test.sh` outside the sandbox after merging `ios-port`: 2,203 registered in 24 test targets, all pass;
+  the only warnings are ZIPFoundation's manifest and the UnRAR sources. `FeatureJournal` builds for the iOS
+  simulator. The instrumentation test `JournalRatingEditorComposeTest` is line 58's.
+- Review `ios/reviews/feature-journal.md` (second Codex session): one P1, one P2, one P3, each reproduced by a scratch
+  test. P1: the combine waited for every upstream to end, so a failed database observation left the journal running
+  on stale data. P2: a session across the autumn clock change was bucketed by elapsed time, where Java's lenient
+  `Calendar` resolves the repeated 01:00 to standard time (checked by the reviewer with OpenJDK). P3: eleven test
+  ports had lost Kotlin's `single()`. One Codex fix round fixed all three, each regression seen failing first, and
+  ported the three helpers the brief had wrongly left for line 58 (`ios/reviews/feature-journal-round-1.md`).
+- Not exercised: nothing calls `FeatureJournal` yet (lines 29, 34, 58; the warm-up in `app`), no simulator run.
+- Next in lane A: line 61 (R catch-up, part 1), then 62, then 21.
+
+**2026-12-10, session 1 (the orchestrator, Fable): the server refactor is merged, the hold is lifted**
+
+- `main` at Release 0.49.0 (`09029a17`: refactor steps 1 to 4) is merged into `ios-port` as `3e5391bd`, no conflicts.
+  The user walked through 0.49.0 on the tablet ("everything looks like it is working correctly") and released the
+  held lines. Step 5 (BookOrbit) is not started on Android.
+- Queue: lines 30, 31, 33, 35, 36, 38, 39 to 43 and 45 are Open again, each now needing line 62 instead of "R".
+  New lines 61 and 62 (lane A, after 20, before 21) are the catch-up. The note above the queue table says what a
+  session taking a released line does first.
+- **Known break:** `:core:model:test` does not compile until line 61 (`IosFixtureWriterTest.kt` against the series
+  functions step 4b replaced). `:core:network:test :data:grimmory:test :data:kavita:test :data:stump:test` pass on
+  the merged tree. `kit-test.sh` was not run here: the merge changes no Swift.
+- `ios/AGENTS.md`: the module-to-target table names the new `source:` modules.
+- Next: lane A takes 61 after 20, then 62; lane B continues with its open lines and gets the released ones as 62
+  and their other needs close. BookOrbit lines come with Android's step 5.
+
+**2026-12-10, slice 27 (lane A, branch `claude/agitated-robinson-362ab4`, Opus): `DataLocal`, done**
+
+- New target `DataLocal` (8 Swift files, about 800 lines) over `FeatureReaderComics`, `FeatureReaderCore`,
+  `DataRepository`, `CoreDatabase`, `CoreCommon` and `CoreModel`: `LocalDocumentRepository` (with `comicPages`, the
+  imported `ArchiveComicPageSource`), `LocalDocumentStore`, `LocalCoverCache`, `LocalDocumentImportProbe`, the archive
+  parsing (a small `XMLParser` DOM, no external entities), the rest of `LocalDocumentSupport` slice 25 left, and
+  `DefaultImportedItemDeletionService`. `LocalDocumentImportCopy.swift` is iOS-only: the copy into the app. The DAO
+  sits behind a `DataLocal` protocol the GRDB DAO conforms to. `ComicAsyncSemaphore` (`FeatureReaderComics`) became
+  `public` (init and `withPermit` too; no behaviour change). Mappings in Decisions (2026-12-10, slice 27).
+- Tests: 30 Kotlin tests accounted for: 29 faithful (the repository test's 18 less one, the writer test's 4, the href
+  test's 7, and `comicArchiveTitle` moved here from `FeatureReaderComicsTests`, where it was disabled), 1 disabled by
+  name (`clear all trim clears copied zip archive cache`: no content-URI copy cache on iOS); 19 added, 5 more in the
+  fix round. `DataLocalTests` 54. Full `kit-test.sh` outside the sandbox after merging lane B's slice 17: 2,101 registered in 23 test targets, all pass (lane B's flaky `anchoredCardStartsItsOwnEntrance` passed this time); the only warning is ZIPFoundation's manifest.
+  `DataLocal` builds for the iOS simulator (`swift build --triple arm64-apple-ios26.0-simulator`), no warnings in our
+  code. **No Kotlin fixtures** (`app` module).
+- The coder never compiled (it stopped to ask whether it could make the semaphore public, which the brief had not
+  allowed); Claude made that change and fixed one name clash (`CoreModel.caseInsensitiveCompare`), after which
+  everything built and passed.
+- Review `ios/reviews/data-local.md` (second Codex session): one P1, two P2, one P3, all reproduced by scratch tests.
+  P1: a removal racing a re-import of the same bytes deleted the copy the import had just installed, leaving a row
+  without its file. P2: a cancelled hydration still published and marked the store hydrated (Kotlin's `withContext`
+  throws on return). P2: text of an entity declared in the document's own internal DTD is dropped, where javax DOM
+  keeps it: **accepted** as exotic input (an OPF or ComicInfo with an internal DTD subset). P3: four test ports had
+  lost their `single()` checks. One Codex fix round fixed the other three, each regression seen failing first:
+  removal takes the import lock before the cover lock; `hydrate`, `upsert` and `remove` check cancellation after the
+  DAO call and before publishing; the cardinality checks are back.
+- Not exercised: the document picker, a real security-scoped URL, iCloud file providers, the Files app showing the
+  copies (the app target must set `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace`, line 45 or 46), a
+  container move on the device. Nothing calls `DataLocal` yet (lines 33, 36, 45).
+- Next in lane A: nothing eligible. 39 to 43 need R, which is on hold until the user says it is finished.
 
 **2026-12-10, slice 17 (lane B, branch `claude/inspiring-solomon-88c181`, Opus): `FeatureLibraryCovers` and `FeatureLibraryShelves` logic, done**
 
@@ -1078,6 +1156,8 @@ change, and the reviewer applies it.
 | 2026-12-10 | EPUB text size: Readium Swift has no `useReadiumCssFontSize = false`, so the binding removes ReadiumCSS's `--USER__fontSize` rule and scales text through WebKit's text zoom, keeping the publisher's CSS. | The nearest equivalent of the Kotlin's configuration; to be checked on the phone with Original and Custom typography. |
 | 2026-12-10 | An EPUB hydration failure (slice 52's opener throws while loading positions) shows `NotReadable` with no Try again, as the Kotlin's shared resolver filters retry for that failure; the slice 53 brief's "with its Try again" was wrong. The end-of-book tap at a note saves finished progress and requests completion, as the Kotlin's unguarded `onEndNavigationRequested` does. | The Kotlin is the specification; both found in the slice 53 review and fix round. |
 | 2026-12-10 | `FeatureLibraryCovers` and `FeatureLibraryShelves` mappings. Files are file `URL`s; `PersistentRemoteCoverStore` takes `filesDirectory` and `cacheDirectory` in place of `Context`; its maps sit behind one Synchronization `Mutex`, never across an `await`, with one `AsyncMutex` per storage folder. The thumbnail reads raw ImageIO bounds (no EXIF orientation), samples by powers of two through `CGImageSourceCreateThumbnailAtIndex`, fits in Float maths without enlarging, draws with CoreGraphics at high interpolation and writes JPEG 0.95 through `writeFileAtomically`; a one-pixel sampled-size difference is accepted. `VisibleLibraryCoverRegistry` is `@MainActor @Observable` with only the resolved URI observed. `LibraryShelvesStateComputer` caches like `LibraryDerivedStateComputer` (content keys, 12-entry LRU, one `Mutex`). `LibraryShelfBrowserViewState` is `@MainActor @Observable` with a `Codable` saved form keeping the Kotlin's flat string list. The Recently finished label ports `DateUtils.getRelativeTimeSpanString` with `RelativeDateTimeFormatter` in the device locale, `.short` style, the past form kept at zero minutes. `LocalLibraryCoverGeneration` is a parameter for line 54, not a global. | Decided in the slice 17 brief; the label's style and zero rule from the review (P2, P3). Decided by the slice 17 session (Opus). |
+| 2026-12-10 | `DataLocal` (slice 27). Import copies the picked file into an injected `importsDirectory` (the app passes Documents, which the Files app shows under yabai): through a staging copy in `cacheDirectory/local-import-staging/<UUID>`, probed there and moved into place only when the probe accepts it (a rejected file leaves the folder untouched), inside the source's security-scoped access. The copy keeps the source's file name; the same bytes under that name are the same document imported again (replaced, same id, `addedAt` kept), different bytes get `<stem> (2).<ext>` and so on; a file already directly inside the folder is probed in place. The database's `documentUri` holds the copy's name relative to the folder and the record's `uri` is resolved to an absolute file URL at hydrate, because an iOS container path changes across reinstalls; the item id is the Kotlin rule (`<prefix>-<hex Java hashCode>`) over that relative name. Removing an imported item deletes the app's copy where Android releases its URI permission. Covers live in `filesDirectory/imported-cover-cache` (Application Support). Import and removal share one import lock, taken before the cover lock. An entity declared in a document's internal DTD loses its text (javax keeps it): accepted. | The user chose copying (2026-12-07); a name-based identity replaces the Android URI, and an absolute path would break after a reinstall. Two different files with one name (`Vol 1.cbz` from two series) are realistic, so they must not replace each other. Decided by the slice 27 session (Opus) in the brief; the lock and cancellation rules after the review; the user can reopen them. |
+| 2026-12-11 | `FeatureJournal` (slice 20). Depends on `CoreModel`, `CoreDatabase` and `DataRepository` (for `AsyncMutex`), not on `FeatureLibrary`: only the Android module's Compose files use it. Dates go through `CoreModel`'s `journalCalendar()` (now `public`, as is `periodBounds(period:nowEpochMillis:timeZone:)`): Gregorian, US rules, Sunday weeks, the device zone, with an internal zone parameter so tests pin `America/New_York`. Java's lenient `Calendar` is ported field by field, including the autumn clock change: an hour boundary rebuilt from wall-clock fields resolves a repeated 01:00 to standard time, as Java does, so a 00:30 to 02:30 session that night puts 1.5 h in hour 00 (Android's quirk, kept). `String.format("%.1f")` is Java's: half up on the shortest decimal form (`javaFixedDecimal` in `CoreModel`; 0.25 gives 0.3, 0.35 gives 0.4). `RoomJournalRepository` takes its two DAOs through protocols in `FeatureJournal` that the GRDB DAOs conform to; Kotlin `combine` is `combineJournalFlows` (no value before every input has emitted; the first upstream error ends it at once and cancels the others), computed off the main actor. The pure helpers the module's unit tests reach in Compose files (`journalYearMonthColumns`, `formatJournalCellMinutes`, `finishedItemsNeedingRating`, the rating editor's values and labels, `JournalFinishedList`'s lines, `shouldSaveJournalReview`, `millisUntilNextLocalDay`, `toReadableItem`) are in `FeatureJournal`; the views are line 58's. Ported from the Kotlin before refactor step 4; line 62 brings the step-4 changes. | The Kotlin is the specification; one target per Android module. The DST rule and the combine failure came from the slice 20 review, the rest from the brief. Decided by the slice 20 session (Opus); the user can reopen the DST quirk with an Android fix first. |
 | 2026-12-11 | Library screens on the iPhone (line 54). `FeatureLibrary` declares its own paging source protocol and config (the shape of `DataRepository`'s `LibraryGridRootsPagingSource` and `LibraryGridPagingConfig`) and `LibraryGridPagingWindow` drives it: one load task per window generation owned by the window, the latest demanded index kept while a load runs, Room's refresh key `max(0, anchor - initialLoadSize / 2)` after an invalidation, a fresh invalidation subscription per `observe()`. Covers load through a cover image loader protocol in `FeatureLibrary`, reached through the SwiftUI environment with a default that loads nothing; `LocalLibraryCoverAsPrinted`, `LocalLibraryCoverGeneration` and `LocalLibraryTagSorting` are environment values. The source button is a leading slot the host fills with `SourceNavigationMenu`. The shelf placeholders use the system's spacing (inset 20, 14, grid-gap 16), not Android's 14/12. The rating badge uses `secondaryContainer`/`onSecondaryContainer` until the system has `secondary`/`on-secondary`. `LibraryScreenContentTypes` is not ported. | `feature:library` depends neither on `data:repository` nor on `feature:navigation` on Android, so neither may `FeatureLibrary`; the app target adapts (line 45) and assembles (line 46). The paging lifecycle rules come from the slice 54 review's two P1s. The spacing follows the rule that the system wins. Decided in the slice 54 brief and fix round (Opus). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
@@ -1231,8 +1311,8 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 **Next, in lane order**
 
-- Lane A: 25, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10). 15, 16, 24 and 26 are done.
-- Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 20, 58, 21, 59, 29 to 38, 44, 57, 60, 45, 46.
+- Lane A: 20, 21, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
+- Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 44, 57, 60, 45, 46.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library; said yes 2026-12-10).
 
 **Waiting on the user** (detail in Open questions)
@@ -1281,9 +1361,9 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 One line is one session. Two lanes run side by side (see "The chain"): a session is given its lane and takes the
 first line of that lane, in the order the lane lists, that is not done and whose "Needs" are done. A line whose
 "Needs" are open is skipped, not waited for. Lane A (the servers, the data targets and what the servers stand
-on): 5, 6, 7, 22, 23, 18, 19, 28, 15, 16, 24, 26, 25, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, and 25 on 2026-12-10, by the user, so lane A is not idle while its own lines wait on lane B). Lane B (reader and library logic, journal,
-lists, the rest of `AppCore`, the UI): 4, 10, 47, 48, 12, 13, 49, 14, 50, 51, 52, 53, 17, 54, 55, 56, 20, 58,
-21, 59, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 57, 60, 45, 46. The session that splits line 10 gives its new lines numbers from 47 and says where they go in
+on): 5, 6, 7, 22, 23, 18, 19, 28, 15, 16, 24, 26, 25, 27, 20, 61, 62, 21, 39, 40, 41, 42, 43 (lines 61 and 62, the R catch-up, added 2026-12-10; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, and 20 and 21 on 2026-12-10, by the user, so lane A is not idle while its own lines wait on lane B). Lane B (reader and library logic, journal,
+lists, the rest of `AppCore`, the UI): 4, 10, 47, 48, 12, 13, 49, 14, 50, 51, 52, 53, 17, 54, 55, 56, 58,
+59, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 57, 60, 45, 46. The session that splits line 10 gives its new lines numbers from 47 and says where they go in
 lane B's order (a screen after the logic line of its feature). New lines get a lane when they are added; a line
 that needs work from the other lane names it under "Needs". The session that finishes a line marks it with the
 date and commit; the session that takes the last open line also adds the next lines from the phases above,
@@ -1294,21 +1374,30 @@ lines "§N" is a section of `ios/reviews/app-core-survey.md`, which has the exac
 module means its Kotlin files with no `@Composable` plus the state holders the screens need, with their tests.
 Sizes are Kotlin main lines.
 
-**Hold for the Android server refactor ("R"), 2026-12-09.** The Android app is being refactored on its own
-branch so that each server sits behind one contract (`RemoteSource`), connection state is keyed by server instead
-of three named fields, and each server's classes move out of `app` into that server's module; BookOrbit is then
-added as a fourth server, and Grimmory stays. The lines marked "needs R" port exactly the code that refactor
-reshapes, so they wait: a session skips them like any line whose "Needs" are not done and takes the lane's next
-eligible line. When R is merged into `ios-port`, the session that does the merge removes "R" from these lines,
-re-reads their Kotlin scope (file names and owners will have moved), adds a catch-up line for what was already
-ported from the reshaped code (`DataKavita`, `DataGrimmory`, `DataStump`, lines 22, 23, 28, and the server
-references in `FeatureLibrary` and `FeatureSettings`), fixes any `IosFixtureWriterTest.kt` that no longer
-compiles, and adds lines for BookOrbit.
+**The Android server refactor ("R"): steps 1 to 4 are in, the hold is lifted (2026-12-10, the user).** From 2026-12-09
+the lines that port server wiring waited while Android was reshaped (`SOURCE_REFACTOR_PLAN.md`): each server sits
+behind one `RemoteSource` contract, connection state is keyed by `SourceType`, each server's classes moved out of
+`app` into `source:kavita`, `source:grimmory` and `source:stump` (contracts in `source:core`), server facts live in
+`SourceProfile` in `core:model`, Kavita and Stump share one series-grouping path, and unknown stored source types
+are left out. Steps 1 to 3 came with Release 0.48.0, step 4 with Release 0.49.0 (merged here as `3e5391bd`); the
+user walked through 0.49.0 on the tablet and released the lines. Step 5 (BookOrbit, a fourth server beside
+Grimmory) is not started; its iOS lines are added when it lands. **Step 5 is paused by the user (2026-12-10): the port
+continues with three servers, and BookOrbit is added on Android and then on iOS after the port.** No line waits for it.
 
-**R is not done yet (2026-12-10, the user).** Steps 1 to 3 of `SOURCE_REFACTOR_PLAN.md` and its unknown-`SourceType`
-guard reached `ios-port` with Release 0.48.0 (merged by slice 53's first run), but steps 4 and 5 are still to come.
-So the hold stays: every "needs R" line keeps waiting, and no session does the R catch-up above until the user
-says R is finished.
+- **Lines 61 and 62 are the catch-up** for Swift that was ported from the Kotlin before R. Every released line
+  needs 62.
+- **`./gradlew :core:model:test` does not compile on this branch until line 61 is done**:
+  `core/model/.../IosFixtureWriterTest.kt` calls the per-server series functions step 4b replaced
+  (`isKavitaSeriesContainer`, `buildStumpSeriesContainer`, `deriveKavitaSeriesGrouping` and nine more). The four
+  other fixture writers (`core:network`, `data:grimmory`, `data:kavita`, `data:stump`) pass, and the checked-in
+  Swift fixtures are untouched, so `kit-test.sh` is not affected.
+- **The "Kotlin" column of lines 30 to 45 was written before R.** File names and owners moved: the session that
+  takes a released line first maps its scope through `SOURCE_REFACTOR_PLAN.md`, "For the iOS port" (one section
+  per step, every moved, renamed or split file and every changed signature), and says in its report what the
+  scope became. Known already: the three `App…RemoteSourceController` files are gone (each server's
+  `RemoteSource` is in its `source:` module), `RemoteSourcesModule` is gone, the named connection fields in
+  `AppUiState` are one keyed map, and per-server collaborators come from `SourceType`-keyed maps. The open lines
+  that were never held (29, 32, 34, 37) port `app` code too and use the same section.
 
 | # | Lane | Slice | Kotlin | Needs | State |
 |---|---|---|---|---|---|
@@ -1331,32 +1420,32 @@ says R is finished.
 | 17 | B | `FeatureLibraryCovers` (all of it) and `FeatureLibraryShelves` logic | `feature:library-covers` 814, `feature:library-shelves` about 500 | 12, 16 | Done 2026-12-10: 47 Kotlin tests ported (no fixtures: Android modules), 27 added; thumbnails over ImageIO and CoreGraphics; the relative-label review findings (P2, P3) fixed |
 | 18 | A | `FeatureTranslation` logic: Apple's Translation framework and DeepL, the DeepL key in the Keychain | `feature:translation`, about 1,160 | 2, 12 (added by the slice: `TaskScope`, `PreferencesDataStore`) | Done 2026-12-08: 31 Kotlin tests ported (no fixtures: Android module), 38 added; Apple engine behind the Kotlin protocol; 3 review findings and a transport simplification fixed |
 | 19 | A | `FeatureSettings` logic (no `feature:updates`) | `feature:settings`, about 760 | 12, 18 | Done 2026-12-08: 49 Kotlin tests ported (no fixtures: Android module), 3 disabled by name, 22 added; System replaces System Dynamic; review found nothing |
-| 20 | B | `FeatureJournal` logic | `feature:journal`, about 2,050 | 4, 16 | Open |
-| 21 | B | `FeatureLists` logic | `feature:lists`, about 2,400 | 4, 16 | Open |
+| 20 | A | `FeatureJournal` logic | `feature:journal`, about 2,050 | 4, 16 | Done 2026-12-11: all 85 Kotlin tests ported (no fixtures: Android module), 17 added; the Kotlin from before refactor step 4 (line 62 brings step 4); three review findings fixed in one round |
+| 21 | A | `FeatureLists` logic | `feature:lists`, about 2,400 | 4, 16 | Open |
 | 22 | A | `DataRepository`, shared server access: sessions and the Keychain session store, address failover, token renewal, URL validation, the connectivity policy and monitor, and the shared cache-name helpers | `app` §11 (659) and §12 (262); `GrimmoryCacheHelpers.kt:9-65` | 2, 7 | Done 2026-12-08: 15 Kotlin tests ported (no fixtures: Android module, no SDK); Keychain store; one cancellation and two URL findings fixed |
 | 23 | A | `DataRepository`, catalog repositories | `app`: `RemoteCatalogRepositories.kt` (585; its test has 835) | 4, 7 | Done 2026-12-08: 10 Kotlin tests ported (no fixtures: Android module, no SDK); paging as a config plus a source factory; review found nothing |
 | 24 | A | `FeatureDownloads` logic, with the download store and queue bridge and `RemoteItemLocalAvailability` (its Grimmory read cache behind a protocol declared here) | `feature:downloads` about 1,230; `app` §19 (233), `RemoteItemLocalAvailability.kt` (26) | 4, 7, 16, 22 | Done 2026-12-09: 48 Kotlin tests ported (no fixtures: Android module), 32 added; WorkManager as an in-process scheduler on the `TaskScope`; one cancellation finding accepted as a deviation |
 | 25 | A | `FeatureReaderComics`, local archive engine, with the archive inputs moved in (`LocalDocumentRecord`, the image-name predicate and the natural comparator from `LocalDocumentSupport.kt`). Line 26 already ported `ComicPageMemoryCaches.kt`, `ComicPagePrefetchJobs.kt` and `ReaderMemoryTrim.kt` with `ComicPagePrefetchJobsTest` into `FeatureReaderComics` (with `ComicSizedLRU` and `ComicAsyncSemaphore`): reuse them, do not port them again. Check the zip and the RAR library (version, licence) and stop for the user's yes before adding either | `app` §14 (1,946) | 14, the user | Done 2026-12-10: ZIPFoundation (Readium's fork) and Unrar.swift approved; 24 Kotlin tests accounted for (15 faithful, 1 adapted, 8 disabled by name), 29 added; four review findings fixed in one round |
 | 26 | A | `FeatureReaderComics`, the remote page-source base | `app`: `RemoteComicPageSource.kt` (956) | 14, 22 | Done 2026-12-09: with `ComicPageMemoryCaches`, `ComicPagePrefetchJobs`, `ReaderMemoryTrim` from line 25 (243); 3 Kotlin tests ported (1 order assertion adapted), 28 added; a final generic class over a driver protocol; two lifetime findings fixed in one round |
-| 27 | A | `DataLocal` (new target): import, the local document store, the local cover cache, imported-item deletion. `LibraryItemActions.kt` (it uses downloads and the library state assembler) is left for line 33 | `app` §15 (1,201) less `LibraryItemActions.kt` (68) | 4, 12, 25 | Open |
+| 27 | A | `DataLocal` (new target): import, the local document store, the local cover cache, imported-item deletion. `LibraryItemActions.kt` (it uses downloads and the library state assembler) is left for line 33 | `app` §15 (1,201) less `LibraryItemActions.kt` (68) | 4, 12, 25 | Done 2026-12-10: 29 Kotlin tests faithful, 1 disabled by name, 24 added; imports copied into the app with a relative stored name; three review findings fixed in one round, one accepted |
 | 28 | A | `AppCore`, source contracts: sync requests, preparations and results, the connect and refresh helpers, the shared session-to-connection helper and error text, the progress-push warning text, the sync-time store | `app`: `SourceSyncResults.kt`, `RemoteCoordinatorSupport.kt`, `AppViewModelSupport.kt:14-39,90-100`, `progressPushWarningMessage` (`AppProgressSyncNoticeController.kt:75`), `SourceSyncTimes.kt`; about 500 | 19, 22 | Done 2026-12-09: 16 Kotlin tests ported (no fixtures: Android module, no SDK), 28 added; new target `AppCore`; review found nothing |
 | 29 | B | `AppCore`, reader persistence, progress-push planning and the journal reader hooks (the two unused constructor parameters of `RemoteAwareJournalReadingSessionRecorder` are dropped) | `app` §13 (707) and §30 (164) | 4, 7, 14, 20, 22 | Open |
-| 30 | B | `AppCore`, app state: `AppUiState` and its helpers, the notice and pending-summary types split from their controllers, the toasts (the kit's toast value types go into `YabaiUI`) | `app`: `AppUiState.kt`, `AppToasts.kt`, the types at `AppProgressSyncNoticeController.kt:7` and `AppPendingRemoteSync.kt:64`; about 450 | 9, 13, 16, 17, 19, 20, 28, R | Hold 2026-12-09 (needs R, the Android server refactor) |
-| 31 | B | `AppCore`, covers: the cover contracts and shared server-cover cache, the backfill from downloaded files (per-server cover information behind a protocol, not three credential stores), preload coordination | `app` §18 (512) and §26 (1,006) | 17, 22, 24, 25, 30, R | Hold 2026-12-09 (needs R, the Android server refactor) |
+| 30 | B | `AppCore`, app state: `AppUiState` and its helpers, the notice and pending-summary types split from their controllers, the toasts (the kit's toast value types go into `YabaiUI`) | `app`: `AppUiState.kt`, `AppToasts.kt`, the types at `AppProgressSyncNoticeController.kt:7` and `AppPendingRemoteSync.kt:64`; about 450 | 9, 13, 16, 17, 19, 20, 28, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
+| 31 | B | `AppCore`, covers: the cover contracts and shared server-cover cache, the backfill from downloaded files (per-server cover information behind a protocol, not three credential stores), preload coordination | `app` §18 (512) and §26 (1,006) | 17, 22, 24, 25, 30, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 32 | B | `AppCore`, navigation, preferences and tag sorting | `app` §25 (754) and §33 (114) | 7, 14, 19, 29, 30 | Open |
-| 33 | B | `AppCore`, library state and paging, with the library item actions (`DeleteRemoteLocalFileUseCase`) | `app` §24 (2,657), `LibraryItemActions.kt` (68) | 23, 24, 27, 29, 30, 31, 32, R | Hold 2026-12-09 (needs R, the Android server refactor) |
+| 33 | B | `AppCore`, library state and paging, with the library item actions (`DeleteRemoteLocalFileUseCase`) | `app` §24 (2,657), `LibraryItemActions.kt` (68) | 23, 24, 27, 29, 30, 31, 32, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 34 | B | `AppCore`, pending progress and journal uploads | `app` §27 (1,019) less what lines 28 and 30 took | 20, 22, 23, 24, 29, 30, 33 | Open |
-| 35 | B | `AppCore`, source lifecycle and startup: the controller protocol and the shared sequencing. The three `App…RemoteSourceController` files and the three health checks in `RemoteSourceConnectivityStartupCoordinator.kt` are left for lines 40 to 42. Of `AppStartupInitializer` only the download recovery is ported | `app` §28 (1,101) less 200 | 22, 23, 24, 27, 30, 31, 33, 34, R | Hold 2026-12-09 (needs R, the Android server refactor) |
-| 36 | B | `AppCore`, comic source composition and reader and download actions: the downloaded page source, the composite source over a list of page sources, reader open, close and completion, download actions, and the local, downloaded, remote-cache access choice now inside `AppModule.kt:820-882` | `app` §29 (962) less `RemoteItemLocalAvailability.kt`; `DownloadedRemoteComicPageSource.kt` (318), `ComicPageSourceCacheController.kt` (210) | 24, 25, 26, 27, 29, 30, 32, 33, 34, 35, R | Hold 2026-12-09 (needs R, the Android server refactor) |
+| 35 | B | `AppCore`, source lifecycle and startup: the controller protocol and the shared sequencing. The three `App…RemoteSourceController` files and the three health checks in `RemoteSourceConnectivityStartupCoordinator.kt` are left for lines 40 to 42. Of `AppStartupInitializer` only the download recovery is ported | `app` §28 (1,101) less 200 | 22, 23, 24, 27, 30, 31, 33, 34, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
+| 36 | B | `AppCore`, comic source composition and reader and download actions: the downloaded page source, the composite source over a list of page sources, reader open, close and completion, download actions, and the local, downloaded, remote-cache access choice now inside `AppModule.kt:820-882` | `app` §29 (962) less `RemoteItemLocalAvailability.kt`; `DownloadedRemoteComicPageSource.kt` (318), `ComicPageSourceCacheController.kt` (210) | 24, 25, 26, 27, 29, 30, 32, 33, 34, 35, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 37 | B | `AppCore`, lists integration: the list state, server mirroring, CBL import and keep-downloaded behind protocols, not `AppViewModel`. Pure list rules that need nothing beyond `FeatureLists`' own dependencies go into `FeatureLists`. The Compose routes and hosts are left for line 46 | `app` §31 (2,138), non-UI part | 20, 21, 30, 32, 33, 36 | Open |
-| 38 | B | `AppCore`, the state owner: the `AppViewModel` counterpart, split so no type passes 250 lines of coordination, with the tests that need no real server code | `app` §32 (1,271) less `AppToasts.kt` | 30, 31, 32, 33, 34, 35, 36, 37, R | Hold 2026-12-09 (needs R, the Android server refactor) |
-| 39 | A | `AppKavita` (new target), part 1: session, auth and catalog sync. Adds `appCount` to `YabaiUI` if it is not there | `app`: `KavitaSessionContracts`, `SharedPreferencesKavitaCredentialStore`, `KavitaSessionSaving`, `KavitaAuthHelpers`, `KavitaCatalogFetch`, `KavitaCatalogSyncService`, `KavitaSeriesMetadataFetch`, `KavitaSyncSteps`; 1,230 | 3, 4, 7, 9, 13, 20, 22, 23, 28, 29, R | Hold 2026-12-09 (needs R, the Android server refactor) |
-| 40 | A | `AppKavita`, part 2: progress, content, pages, covers, descriptions, the list and journal adapters, the coordinator, the source controller and the health check. Creates `FeatureReaderEPUB` with `epubReadingOrderIndexOf` only (no Readium) | `app`: the other 11 files of §20, `AppKavitaRemoteSourceController.kt`, `AppViewModelSupport.kt:57-72`; 1,233 | 16, 21, 24, 26, 31, 35, 39, R | Hold 2026-12-09 (needs R, the Android server refactor) |
-| 41 | A | `AppGrimmory` (new target): §22 without the cipher and the shared cache helpers, plus the source controller and the health check | `app` §22 (1,723), `AppGrimmoryRemoteSourceController.kt`, `AppViewModelSupport.kt:41-55`; about 1,700 | 4, 5, 7, 9, 13, 16, 20, 21, 22, 23, 24, 28, 29, 31, 35, R | Hold 2026-12-09 (needs R, the Android server refactor) |
-| 42 | A | `AppStump` (new target): §21, plus the source controller and the health check | `app` §21 (1,137), `AppStumpRemoteSourceController.kt`, `AppViewModelSupport.kt:74-88`; about 1,220 | 4, 6, 7, 13, 22, 23, 24, 26, 28, 29, 31, 35, R | Hold 2026-12-09 (needs R, the Android server refactor) |
-| 43 | A | App integration tests: a test target over `AppCore` and the three server targets, for the tests built on `AppViewModelTestSupport` and any test lines 29 to 38 set aside because it builds real server code. Tests only; split in two if it passes about 4,000 test lines | `app` tests of §32 (6,750 with the 1,746 of shared support) | 38, 40, 41, 42, R | Hold 2026-12-09 (needs R, the Android server refactor) |
+| 38 | B | `AppCore`, the state owner: the `AppViewModel` counterpart, split so no type passes 250 lines of coordination, with the tests that need no real server code | `app` §32 (1,271) less `AppToasts.kt` | 30, 31, 32, 33, 34, 35, 36, 37, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
+| 39 | A | `AppKavita` (new target), part 1: session, auth and catalog sync. Adds `appCount` to `YabaiUI` if it is not there | `app`: `KavitaSessionContracts`, `SharedPreferencesKavitaCredentialStore`, `KavitaSessionSaving`, `KavitaAuthHelpers`, `KavitaCatalogFetch`, `KavitaCatalogSyncService`, `KavitaSeriesMetadataFetch`, `KavitaSyncSteps`; 1,230 | 3, 4, 7, 9, 13, 20, 22, 23, 28, 29, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
+| 40 | A | `AppKavita`, part 2: progress, content, pages, covers, descriptions, the list and journal adapters, the coordinator, the source controller and the health check. Creates `FeatureReaderEPUB` with `epubReadingOrderIndexOf` only (no Readium) | `app`: the other 11 files of §20, `AppKavitaRemoteSourceController.kt`, `AppViewModelSupport.kt:57-72`; 1,233 | 16, 21, 24, 26, 31, 35, 39, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
+| 41 | A | `AppGrimmory` (new target): §22 without the cipher and the shared cache helpers, plus the source controller and the health check | `app` §22 (1,723), `AppGrimmoryRemoteSourceController.kt`, `AppViewModelSupport.kt:41-55`; about 1,700 | 4, 5, 7, 9, 13, 16, 20, 21, 22, 23, 24, 28, 29, 31, 35, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
+| 42 | A | `AppStump` (new target): §21, plus the source controller and the health check | `app` §21 (1,137), `AppStumpRemoteSourceController.kt`, `AppViewModelSupport.kt:74-88`; about 1,220 | 4, 6, 7, 13, 22, 23, 24, 26, 28, 29, 31, 35, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
+| 43 | A | App integration tests: a test target over `AppCore` and the three server targets, for the tests built on `AppViewModelTestSupport` and any test lines 29 to 38 set aside because it builds real server code. Tests only; split in two if it passes about 4,000 test lines | `app` tests of §32 (6,750 with the 1,746 of shared support) | 38, 40, 41, 42, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 44 | B | `YabaiUI`, the theme from the app's `ui/theme` (the generated tokens stay the authority; System maps to Paper and Graphite) | `app` §35 (804) | 9, 19 | Open |
-| 45 | B | Yabai app, dependency assembly: builds every kit object, no root screen. Construction only, no policy; starts the long-lived observers such as `observeCatalog()` (line 23) in the application scope | `app` §34 (1,126) less `MainActivity.kt` | 18, 38, 40, 41, 42, 51, 52, R | Hold 2026-12-09 (needs R, the Android server refactor) |
+| 45 | B | Yabai app, dependency assembly: builds every kit object, no root screen. Construction only, no policy; starts the long-lived observers such as `observeCatalog()` (line 23) in the application scope | `app` §34 (1,126) less `MainActivity.kt` | 18, 38, 40, 41, 42, 51, 52, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 46 | B | Yabai app, screen hosts, navigation frame and the root hookup, on the phone layout. The sync-settings projection in `UnifiedReaderScaffold.kt:861-920` goes to `FeatureSettings` | `app` §36 (2,529 without the two library hosts), `MainActivity.kt`, the Compose part of §31 | 44, 45, 47 to 60 | Open |
 | 47 | B | `YabaiUI` kit, part 1: theme in the environment, Manrope, text styles, `AppLayout`, icons (generated from the Android drawables), ground, glass, press, buttons, controls, fields, chips, pill, progress, panels, panel header, sheets, top bar, screen host, segmented row, menu, dialog, `appCount`; and the `AppTabBar` frame. Rail, drawer, window size, insets and the splash hold are not ported | `core:ui-components` about 3,660 of 7,616; `core:ui-theme` about 270 | 9 | Done 2026-12-08: 70 `YabaiUI` tests, icons generated, builds for the iOS simulator; 9 review findings fixed |
 | 48 | B | `YabaiUI` kit, part 2: rows (settings, form, check, list, book), covers (list cover, cover stack, cover colours), tile and letter grids, the A–Z strip, timeline, anchored card, range slider, reorder, empty state, tab pill, search panel, the reader panel (`AppFloatingPanel` as the phone's bottom sheet and landscape right-edge sheet), toast, snackbar | `core:ui-components` about 3,510; `AppCoverColors.kt` 217 | 47 | Done 2026-12-08: 20 Kotlin tests ported, 125 `YabaiUI` tests, builds for the iOS simulator; 7 review findings fixed; the flaky spine test fixed |
@@ -1372,6 +1461,8 @@ says R is finished.
 | 58 | B | Journal screens: the period, stats, calendars, the day sheet, the rating editor, the finished screen. Split in two if it stays over about 4,000 lines once tablet-only code is left out | `feature:journal` UI 4,324 | 20, 48 | Open |
 | 59 | B | Lists screens: your lists, a list's page, Add to list, reading orders | `feature:lists` UI 3,468 | 21, 48 | Open |
 | 60 | B | Settings screens and first launch: the hub and its pages, the sign-in form, Source order, the Files import picker, first launch (`SourceStartFlow.kt`). The theme picker waits for the three missing themes (Open questions) | `feature:settings` UI 2,799 | 19, 44, 48 | Open (needs lane A's 19) |
+| 61 | A | R catch-up, part 1: `CoreModel` and `CoreDatabase` follow the refactor. `CoreModel`: `SourceProfile` and the profiles, `SourceCapability` (moved into `core:model`), `SeriesGrouping` with the one keyed series path (`seriesContainerId`, `isSeriesContainer`, `seriesGroupKey`, `belongsToSeries`, `buildSeriesContainer`, `deriveSeriesGrouping`) in place of the Kavita and Stump twins, `SourceOrder` (`inRailOrder`), the filter-panel, download-scope and `SourceTypeSupport` changes. First fix `core/model/.../IosFixtureWriterTest.kt` so it compiles against the keyed API (case names change with the functions), regenerate the fixtures, then make Swift pass them; callers of the removed Swift twins in other targets are updated to compile, their own logic is line 62. `CoreDatabase`: the unknown-source guard (mappers return nil, the SQL allowlist of `CatalogSourceTypes`), the nullable journal mappers, with the new Kotlin tests | `core:model` (+358 −239 in step 4), `core:database` (+195 −157 over R); `SOURCE_REFACTOR_PLAN.md` sections 4a, 4b, Guard, 4e | | Open |
+| 62 | A | R catch-up, part 2: the ported feature, data and `AppCore` targets follow the refactor, target by target from the Kotlin diff `0f474ad9..09029a17` and `SOURCE_REFACTOR_PLAN.md`, "For the iOS port": `FeatureLibrary` (+108 −184), `FeatureDownloads` (+57 −44, unknown sources hide a batch), `FeatureSettings` (+21 −33), `FeatureLibraryShelves`, `FeatureNavigation`, `FeatureReaderComics` (`RemoteComicPageSource` now lives there on Android too), `DataRepository` (shared server access moved in from `app`), `AppCore` (line 28's contracts, now `source:core`), and `FeatureJournal` (+45 −33) if line 20 ported the Kotlin from before step 4. `FeatureLists` is not here: line 21 runs after this one and ports the new Kotlin. `DataKavita`, `DataGrimmory`, `DataStump`: R did not touch `data:kavita`, `data:grimmory` or `data:stump`; confirm with the diff and say so. Ends with the server-named references left in Swift outside the three server targets listed and justified, as Android's plan does | the diff above, about 800 changed Kotlin lines outside `app` and `core`, plus the moved `app` pieces | 20, 61 | Open |
 
 ### The `app` split (line 11, decided 2026-12-08)
 
@@ -1611,6 +1702,9 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   `fromPercent` inside the launched coroutine but sets them to the new page right after launching, so with a queued
   dispatcher the journal records a session starting on the page it ended on. Both need a look on the tablet; if they
   are bugs, fix Android first and the Swift port follows.
+  (3) Found 2026-12-11 (slice 20), minor: on the night clocks go back, `JournalStateComputer`'s hourly buckets give
+  a session from 00:30 to 02:30 1.5 h in hour 00, 1 h in hour 01 and 0.5 h in hour 02, because Java resolves the
+  repeated 01:00 to standard time. One night a year; ported as it is.
 - **Android Studio and the Android SDK are not on this Mac** (found 2026-12-07), so `CLAUDE.md` ("Build and test")
   is out of date here. The fixture route does not need them (Decisions); Android builds and the emulator do.
 - **Bundle identifier and display name.** A free account needs an identifier nobody else uses.
@@ -2172,6 +2266,24 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - GRDB: the pinned checkout copied from slice 14's worktree `.build`; nothing fetched.
 - Claude cost: about 45 tool calls, no subagents.
 
+**2026-12-10, session 1: the refactor landed in two releases; hold lifted**
+
+- The refactor ran in the BookOrbit analysis session with Codex as coder: steps 1 to 3 and the unknown-source
+  guard (1,977 tests), then step 4 in five parts (2,030 tests; server-named lines outside the server modules about
+  250 → 24, each listed in `SOURCE_REFACTOR_PLAN.md`). The user had each stage merged to `main` and released
+  (0.48.0, 0.49.0) to test on the tablet instead of a local build.
+- Asked whether to release the iOS lines right after the merge or after the tablet test, the user chose after
+  the test; the test passed, so they are released. Reason for waiting on step 4 as well as steps 1 to 3: step 4
+  rewrites the shared code the held lines port (`core:model`, the `app` wiring), so releasing earlier meant
+  porting it twice.
+- The broken `core:model` fixture writer was left for line 61 on purpose: the keyed series functions do not map
+  one to one onto the old per-server ones (the old ones answered for any item, the new ones follow the item's own
+  server), so a compile-only patch would have changed fixture meaning without the Swift side following.
+- The user paused step 5 (BookOrbit) the same day: finish the port first, add BookOrbit after it. The refactor
+  makes that cheap on both sides: one `source:bookorbit` module on Android, one `AppBookOrbit` target on iOS.
+- Not decided: whether the catch-up Swift keeps per-server wrappers; line 61's brief decides, following
+  `ios/AGENTS.md` ("`AppCore` never names a server").
+
 **2026-12-09, session 1: hold for the Android server refactor; BookOrbit**
 
 - Another conversation of the user's (adding BookOrbit as a server) found that every server is wired in by hand:
@@ -2299,6 +2411,38 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   seen failing first. About 34 minutes and 385k tokens.
 - Package checkouts copied from slice 53's worktree `.build`; nothing fetched or installed.
 - Claude cost: about 45 tool calls, no subagents.
+
+**2026-12-10, slice 27: `DataLocal` (Opus orchestrator, lane A, no user turns)**
+
+- Took line 27 (its needs 4, 12 and 25 done; 39 to 43 wait for R). The brief decided the copy rules, the relative
+  stored name and the id over it, removal deleting the copy, the three injected folders, the DAO protocol and a
+  `DataLocal`-own XML DOM. Rejected: replacing a same-named file with different bytes (two series' `Vol 1.cbz` would
+  overwrite each other); storing the absolute URL (breaks after a reinstall); keeping the copy after removal (it would
+  stay in the Files app with no book); depending on `FeatureReaderEPUB` for its XML DOM (links Readium for a parser).
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 25 minutes, 168k tokens (stopped before compiling, to ask for
+  the semaphore's access); the review 14 minutes, 142k tokens; one fix round (fresh session) 14 minutes, 128k tokens.
+  About 53 minutes and 438k tokens.
+- In the sandbox both Codex sessions saw the parallel `DataLocalTests` run stop making progress and used
+  `--no-parallel`; outside the sandbox the parallel run passes in about 2 seconds.
+- Package checkouts cloned (APFS) from slice 25's worktree `.build`; nothing fetched or installed.
+- Merged `ios-port` (lane B's slice 17) before step 5: one `Package.swift` conflict, both sides kept.
+- Claude cost: about 45 tool calls, no subagents.
+
+**2026-12-11, slice 20: `FeatureJournal` logic (Opus orchestrator, lane A, no user turns)**
+
+- Took line 20 (moved to lane A on 2026-12-10; needs 4 and 16 done). The brief took the module's nine Compose-free
+  files and named the pure parts of five Compose files; it left every other Compose file to line 58, which held back
+  three tests whose helpers sit in Compose files. Corrected in the fix round: a helper a unit test of the module
+  reaches is logic. The brief decided the US calendar in the device zone with a pinned zone in tests, Java's `%.1f`,
+  the DAO protocols, the combine helper and `AsyncMutex` from `DataRepository`. Rejected: depending on
+  `FeatureLibrary` (only the Compose files use it); "fixing" the autumn bucket quirk in Swift alone (the Kotlin is the
+  specification; an Android fix comes first if the user wants one).
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 31 minutes, 370k tokens; the review 7 minutes, 172k tokens; one
+  fix round (fresh session) 10 minutes, 166k tokens. About 48 minutes and 708k tokens.
+- `ios-port` had moved during the slice (R merged, held lines released): merged before step 5 with no conflict and no
+  Swift change; the journal's step-4 changes stay with line 62.
+- Package checkouts copied from slice 27's worktree `.build`; nothing fetched or installed.
+- Claude cost: about 50 tool calls, no subagents.
 
 **2026-12-11, slice 54: library screens part 1 (Opus orchestrator, lane B, no user turns)**
 

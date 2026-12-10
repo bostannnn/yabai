@@ -11,6 +11,5 @@ fun trackedRemoteDownloadItemIds(
             items = items,
         ).map(ReadableItem::id),
     )
-    selectedItem.kavitaSeriesGroupKey()?.let(::kavitaSeriesContainerId)?.let(::add)
-    selectedItem.stumpSeriesGroupKey()?.let(::stumpSeriesContainerId)?.let(::add)
+    selectedItem.seriesGroupKey()?.let { key -> add(seriesContainerId(selectedItem.sourceType, key)) }
 }
