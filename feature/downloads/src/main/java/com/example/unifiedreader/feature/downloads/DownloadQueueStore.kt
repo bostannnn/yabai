@@ -59,16 +59,16 @@ class RoomDownloadQueueStore(
     private val enqueueMutex = Mutex()
 
     override fun observeEntries(): Flow<DownloadEntriesSnapshot> = downloadQueueDao.observeAll()
-        .map { entities -> DownloadEntriesSnapshot(entities.map { entity -> entity.toDomain() }) }
+        .map { entities -> DownloadEntriesSnapshot(entities.mapNotNull { entity -> entity.toDomainOrNull() }) }
 
     override suspend fun getEntries(): List<DownloadEntry> = withContext(ioDispatcher) {
-        downloadQueueDao.getAll().map { entity -> entity.toDomain() }
+        downloadQueueDao.getAll().mapNotNull { entity -> entity.toDomainOrNull() }
     }
 
     override suspend fun getEntry(
         entryId: String,
     ): DownloadEntry? = withContext(ioDispatcher) {
-        downloadQueueDao.getById(entryId)?.toDomain()
+        downloadQueueDao.getById(entryId)?.toDomainOrNull()
     }
 
     override suspend fun putEntry(
@@ -84,7 +84,7 @@ class RoomDownloadQueueStore(
     ): Boolean = withContext(ioDispatcher) {
         enqueueMutex.withLock {
             val hasOverlap = downloadQueueDao.getAll()
-                .map { entity -> entity.toDomain() }
+                .mapNotNull { entity -> entity.toDomainOrNull() }
                 .hasActiveTrackedItemOverlap(
                     trackedItemIds = entry.trackedItemIds,
                     ignoredEntryId = null,
@@ -102,7 +102,7 @@ class RoomDownloadQueueStore(
         entryId: String,
     ): Boolean = withContext(ioDispatcher) {
         enqueueMutex.withLock {
-            val entries = downloadQueueDao.getAll().map { entity -> entity.toDomain() }
+            val entries = downloadQueueDao.getAll().mapNotNull { entity -> entity.toDomainOrNull() }
             val entry = entries.firstOrNull { candidate -> candidate.id == entryId } ?: return@withLock false
             val hasOverlap = entries.hasActiveTrackedItemOverlap(
                 trackedItemIds = entry.trackedItemIds,

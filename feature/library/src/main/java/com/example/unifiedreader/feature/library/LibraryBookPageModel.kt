@@ -5,8 +5,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.comicVolumeLabel
 import com.example.unifiedreader.core.model.facetMetadata
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.normalizedAuthors
@@ -44,7 +43,7 @@ internal data class LibraryBookPageText(
 )
 
 internal val ReadableItem.isSeriesContainer: Boolean
-    get() = isKavitaSeriesContainer() || isStumpSeriesContainer()
+    get() = isSeriesContainer()
 
 /**
  * A book's own title, as its page and a list's rows show it: a book's title; an issue's own title,

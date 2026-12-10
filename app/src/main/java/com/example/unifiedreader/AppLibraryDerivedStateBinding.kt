@@ -16,8 +16,7 @@ internal fun AppUiState.toLibraryDerivedStateInput(): LibraryDerivedStateInput =
     downloadedRemoteItemIds = downloadedRemoteItemIds,
     locallyAvailableRemoteItemIds = locallyAvailableRemoteItemIds,
     downloadingRemoteItemIds = downloadingRemoteItemIds,
-    selectedKavitaSeriesKey = selectedKavitaSeriesKey,
-    selectedStumpSeriesKey = selectedStumpSeriesKey,
+    selectedSeriesKeys = selectedSeriesKeys,
     // When the grid pages from Room AND there's no filter, skip the redundant in-memory sort for
     // `visibleItems` (M2). A filtered paged view still pages its grid from Room, but keeps `visibleItems`
     // as the filtered in-memory set (computed async) so its consumers stay correct.
@@ -66,8 +65,7 @@ internal fun AppUiState.withQuickLibraryDerivedState(
 ): AppUiState {
     val keepsAvailability = previousState.libraryHasAllBadges &&
         previousState.selectedSource == selectedSource &&
-        previousState.selectedKavitaSeriesKey == selectedKavitaSeriesKey &&
-        previousState.selectedStumpSeriesKey == selectedStumpSeriesKey
+        previousState.selectedSeriesKeys == selectedSeriesKeys
     if (!keepsAvailability) return withLibraryDerivedState(derivedState)
     return withLibraryDerivedState(
         derivedState.copy(

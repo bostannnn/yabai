@@ -8,8 +8,8 @@ import com.example.unifiedreader.core.model.ListRuleField
 import com.example.unifiedreader.core.model.toListRules
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.kavitaSeriesContainerId
-import com.example.unifiedreader.core.model.kavitaSeriesGroupKey
+import com.example.unifiedreader.core.model.seriesContainerId
+import com.example.unifiedreader.core.model.seriesGroupKey
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -31,7 +31,7 @@ class AppListLibraryModesTest {
         val first = issue("issue-1", "1")
         val other = issue("other-1", "1", series = "series-9")
         val series = ReadableItem(
-            id = kavitaSeriesContainerId(requireNotNull(first.kavitaSeriesGroupKey())),
+            id = seriesContainerId(SourceType.KAVITA, requireNotNull(first.seriesGroupKey())),
             sourceType = SourceType.KAVITA,
             libraryId = first.libraryId,
             title = "Akira",

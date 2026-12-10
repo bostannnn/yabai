@@ -11,12 +11,6 @@ class AppStumpRemoteSource @Inject constructor(
 ) : TypedRemoteSource<StumpCatalogSyncRequest, StumpStoredSession>() {
     override val sourceType = SourceType.STUMP
     override val sessionFlow = stumpCredentialStore.sessionFlow
-    override val capabilities = setOf(
-        SourceCapability.LIBRARY_LIST,
-        SourceCapability.COMIC_PAGE_STREAMING,
-        SourceCapability.BOOK_DESCRIPTIONS,
-        SourceCapability.PROGRESS_SYNC,
-    )
 
     override fun prepareConnectRequest(connection: RemoteSourceConnectionUiState) = stumpCoordinator.prepareConnect(connection)
 

@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.ui.components.AppDialog
 import com.example.unifiedreader.ui.components.AppDialogConfirmButton
@@ -21,6 +22,7 @@ import com.example.unifiedreader.ui.components.LocalAppToastState
 @Composable
 fun JournalScreen(
     snapshot: JournalSnapshot,
+    sourceOrder: List<SourceType>,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = { item, _ -> item.coverUrl },
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
     onDeleteItemJournal: (String) -> Unit,
@@ -38,6 +40,7 @@ fun JournalScreen(
     var deleteTarget by remember { mutableStateOf<JournalDeleteTarget?>(null) }
     JournalStatsContent(
         snapshot = snapshot,
+        sourceOrder = sourceOrder,
         coverImageUrlProvider = coverImageUrlProvider,
         onCoverVisible = onCoverVisible,
         onDeleteItemJournal = { itemId -> deleteTarget = JournalDeleteTarget.Item(itemId) },

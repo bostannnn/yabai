@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.reader.comics.ComicPageLoadPriority
 import com.example.unifiedreader.feature.reader.comics.ComicPageLoadResult
@@ -37,8 +38,7 @@ interface ComicPageSourceCacheController {
 class CompositeComicPageSource(
     private val localComicPageSource: LocalComicPageSource,
     private val downloadedRemoteComicPageSource: DownloadedRemoteComicPageSource,
-    private val kavitaPageSource: KavitaPageSource,
-    private val stumpPageSource: StumpPageSource,
+    private val remotePageSources: Map<SourceType, SourceComicPages>,
     private val cacheInvalidationDispatcher: DownloadedRemoteComicCacheInvalidationDispatcher,
 ) : ComicPageSource, ComicPageSourceCacheController {
     override fun getPages(
@@ -64,7 +64,7 @@ class CompositeComicPageSource(
             )
         val selectedDiagnostic = selectedPageSource.pagesUnavailableDiagnostic(item)
         val downloadedDiagnostic = when {
-            item.sourceType == SourceType.KAVITA || item.sourceType == SourceType.STUMP ->
+            SourceCapability.COMIC_PAGE_STREAMING in item.sourceType.profile.capabilities ->
                 downloadedRemoteComicPageSource.pagesUnavailableDiagnostic(item)
             else -> null
         }
@@ -161,11 +161,7 @@ class CompositeComicPageSource(
     override fun clearSourcePageCache(
         sourceType: SourceType,
     ) {
-        when (sourceType) {
-            SourceType.KAVITA -> kavitaPageSource.clear()
-            SourceType.STUMP -> stumpPageSource.clear()
-            SourceType.LOCAL, SourceType.GRIMMORY -> Unit
-        }
+        remotePageSources[sourceType]?.pageSource?.clear()
     }
 
     override fun clearReaderMemoryCaches() {
@@ -182,12 +178,9 @@ class CompositeComicPageSource(
         downloadedRemoteComicPageSource.trimMemoryCaches(
             request.forSource(downloadedRemoteComicPageSource, retainingSource),
         )
-        kavitaPageSource.trimMemoryCaches(
-            request.forSource(kavitaPageSource, retainingSource),
-        )
-        stumpPageSource.trimMemoryCaches(
-            request.forSource(stumpPageSource, retainingSource),
-        )
+        SourceType.entries.mapNotNull { remotePageSources[it]?.pageSource }.forEach { source ->
+            source.trimMemoryCaches(request.forSource(source, retainingSource))
+        }
     }
 
     private fun pageSourceFor(
@@ -195,9 +188,7 @@ class CompositeComicPageSource(
     ): ComicPageSource? = when {
         item.sourceType == SourceType.LOCAL -> localComicPageSource
         downloadedRemoteComicPageSource.hasStoredDocument(item) -> downloadedRemoteComicPageSource
-        item.sourceType == SourceType.KAVITA -> kavitaPageSource
-        item.sourceType == SourceType.STUMP -> stumpPageSource
-        else -> null
+        else -> remotePageSources[item.sourceType]?.pageSource
     }
 
     private fun ReaderMemoryTrimRequest.forSource(

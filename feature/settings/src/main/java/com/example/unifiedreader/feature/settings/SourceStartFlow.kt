@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.navigation.navigationIcon
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppDivider
@@ -376,11 +377,6 @@ private fun SourceStartLead(text: String) {
     )
 }
 
-private fun SourceType.startChoiceLine(): String = when (this) {
-    SourceType.KAVITA -> "Manga, comics and books from a Kavita server"
-    SourceType.STUMP -> "Comics, manga and books from a Stump server"
-    SourceType.GRIMMORY -> "Books from a Grimmory server"
-    SourceType.LOCAL -> "Import EPUB, PDF, CBZ or CBR files"
-}
+private fun SourceType.startChoiceLine(): String = profile.startChoiceLine
 
 private val SourceStartColumnMaxWidth = 560.dp

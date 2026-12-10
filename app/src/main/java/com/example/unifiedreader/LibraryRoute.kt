@@ -421,12 +421,7 @@ internal fun libraryScreenKey(
     val source = uiState.selectedSource
     return LibraryScreenKey(
         source = source,
-        seriesKey = when (source) {
-            SourceType.KAVITA -> uiState.selectedKavitaSeriesKey
-            SourceType.STUMP -> uiState.selectedStumpSeriesKey
-            SourceType.GRIMMORY,
-            SourceType.LOCAL -> null
-        },
+        seriesKey = uiState.selectedSeriesKeys[source],
         shelves = shelvesOpen,
     )
 }

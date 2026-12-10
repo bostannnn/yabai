@@ -9,7 +9,7 @@ package com.example.unifiedreader.core.model
  *
  * This is the source-agnostic derivation that both [feature:library]'s in-memory index and the
  * persisted `library_grid_roots` projection reuse, so series grouping stays defined in exactly one
- * place. See [buildKavitaSeriesContainer] / [buildStumpSeriesContainer] for container shape.
+ * place. See [buildSeriesContainer] for container shape.
  */
 data class LibrarySeriesGrouping(
     val rootItems: List<ReadableItem> = emptyList(),
@@ -35,16 +35,15 @@ data class LibraryGridRoot(
 fun deriveGridRootsWithMembers(
     sourceType: SourceType,
     sourceItems: List<ReadableItem>,
-): List<LibraryGridRoot> = when (sourceType) {
-    SourceType.KAVITA -> deriveKavitaSeriesGrouping(sourceItems).toGridRoots()
-    SourceType.STUMP -> deriveStumpSeriesGrouping(sourceItems).toGridRoots()
-    SourceType.GRIMMORY,
-    SourceType.LOCAL -> sourceItems.map { item -> LibraryGridRoot(item, listOf(item.id)) }
+): List<LibraryGridRoot> = if (sourceType.profile.seriesGrouping != null) {
+    deriveSeriesGrouping(sourceType, sourceItems).toGridRoots()
+} else {
+    sourceItems.map { item -> LibraryGridRoot(item, listOf(item.id)) }
 }
 
 private fun LibrarySeriesGrouping.toGridRoots(): List<LibraryGridRoot> = rootItems.map { root ->
     val seriesKey = root.remoteId?.takeIf {
-        root.isKavitaSeriesContainer() || root.isStumpSeriesContainer()
+        root.isSeriesContainer()
     }
     val memberItemIds = seriesKey
         ?.let { key -> issuesBySeriesKey[key]?.map(ReadableItem::id) }
@@ -52,21 +51,17 @@ private fun LibrarySeriesGrouping.toGridRoots(): List<LibraryGridRoot> = rootIte
     LibraryGridRoot(root, memberItemIds)
 }
 
-fun deriveKavitaSeriesGrouping(
-    kavitaItems: List<ReadableItem>,
-): LibrarySeriesGrouping = kavitaItems.deriveSeriesGrouping(
-    seriesKeyProvider = ReadableItem::kavitaSeriesGroupKey,
-    membershipCheck = ReadableItem::belongsToKavitaSeries,
-    seriesContainerFactory = ::buildKavitaSeriesContainer,
-)
-
-fun deriveStumpSeriesGrouping(
-    stumpItems: List<ReadableItem>,
-): LibrarySeriesGrouping = stumpItems.deriveSeriesGrouping(
-    seriesKeyProvider = ReadableItem::stumpSeriesGroupKey,
-    membershipCheck = ReadableItem::belongsToStumpSeries,
-    seriesContainerFactory = ::buildStumpSeriesContainer,
-)
+fun deriveSeriesGrouping(
+    sourceType: SourceType,
+    items: List<ReadableItem>,
+): LibrarySeriesGrouping {
+    if (sourceType.profile.seriesGrouping == null) return LibrarySeriesGrouping(rootItems = items)
+    return items.deriveSeriesGrouping(
+        seriesKeyProvider = { item -> item.takeIf { it.sourceType == sourceType }?.seriesGroupKey() },
+        membershipCheck = ReadableItem::belongsToSeries,
+        seriesContainerFactory = { key, issues -> buildSeriesContainer(sourceType, key, issues) },
+    )
+}
 
 private fun List<ReadableItem>.deriveSeriesGrouping(
     seriesKeyProvider: (ReadableItem) -> String?,
@@ -91,7 +86,7 @@ private fun List<ReadableItem>.groupIssuesBySeriesKey(
     val seriesKey = seriesKeyProvider(item)
     when {
         seriesKey == null -> null
-        item.isKavitaSeriesContainer() || item.isStumpSeriesContainer() -> null
+        item.isSeriesContainer() -> null
         else -> seriesKey to item
     }
 }.groupBy(

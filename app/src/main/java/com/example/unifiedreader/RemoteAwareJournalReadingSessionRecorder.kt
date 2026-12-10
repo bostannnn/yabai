@@ -1,7 +1,7 @@
 package com.example.unifiedreader
 
-import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.journal.JournalReadingSessionInput
 import com.example.unifiedreader.journal.JournalReadingSessionRecorder
 import javax.inject.Inject
@@ -23,10 +23,6 @@ class RemoteAwareJournalReadingSessionRecorder @Inject constructor(
         )
     }
 
-    private fun JournalReadingSessionInput.remoteReadingSessionSyncState(): SyncState = when (item.sourceType) {
-        SourceType.GRIMMORY -> SyncState.DIRTY
-        SourceType.KAVITA -> SyncState.CLEAN
-        SourceType.STUMP,
-        SourceType.LOCAL -> SyncState.CLEAN
-    }
+    private fun JournalReadingSessionInput.remoteReadingSessionSyncState(): SyncState =
+        item.sourceType.profile.remoteReadingSessionSyncState
 }

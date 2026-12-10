@@ -1,5 +1,19 @@
 package com.example.unifiedreader
 
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
+import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
+import com.example.unifiedreader.feature.reader.comics.ComicReaderProgressStore
+import com.example.unifiedreader.feature.reader.comics.ComicPageSpec
+import com.example.unifiedreader.feature.reader.comics.ComicPageSource
+import com.example.unifiedreader.feature.reader.comics.ComicReaderPreferencesSnapshot
+import com.example.unifiedreader.feature.reader.comics.ComicReaderPreferencesStore
+import com.example.unifiedreader.feature.reader.comics.ComicPageLoadResult
+import com.example.unifiedreader.feature.reader.comics.ComicPageLoadPriority
+import com.example.unifiedreader.data.repository.ReadableItemRepository
+import com.example.unifiedreader.data.repository.LibraryRepository
+import com.example.unifiedreader.core.model.LibraryFileLocation
 import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.Context
@@ -11,7 +25,6 @@ import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.LibraryContentType
-import com.example.unifiedreader.core.model.LibraryFileLocation
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibrarySortMode
@@ -20,33 +33,19 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
-import com.example.unifiedreader.core.model.buildKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isKavitaSeriesContainer
-import com.example.unifiedreader.core.model.isStumpSeriesContainer
+import com.example.unifiedreader.core.model.buildSeriesContainer
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.remoteItemId
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
-import com.example.unifiedreader.data.repository.LibraryRepository
-import com.example.unifiedreader.data.repository.ReadableItemRepository
 import com.example.unifiedreader.data.grimmory.GrimmorySession
 import com.example.unifiedreader.feature.library.LibraryBrowsePreferences
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
-import com.example.unifiedreader.feature.reader.comics.ComicPageLoadPriority
-import com.example.unifiedreader.feature.reader.comics.ComicPageLoadResult
-import com.example.unifiedreader.feature.reader.comics.ComicReaderPreferencesStore
-import com.example.unifiedreader.feature.reader.comics.ComicReaderPreferencesSnapshot
-import com.example.unifiedreader.feature.reader.comics.ComicPageSource
-import com.example.unifiedreader.feature.reader.comics.ComicPageSpec
-import com.example.unifiedreader.feature.reader.comics.ComicReaderProgressStore
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
-import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.feature.library.LibraryScrollPosition
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.journal.JournalItemRef
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -214,14 +213,14 @@ class AppViewModelTest {
 
         firstViewModel.onItemSelected(seriesItem)
 
-        assertEquals(seriesKey, activeRouteStore.snapshot?.selectedKavitaSeriesKey)
+        assertEquals(seriesKey, activeRouteStore.snapshot?.selectedSeriesKeys?.get(SourceType.KAVITA))
 
         val recreatedViewModel = createViewModel(
             sampleItems = listOf(firstIssue, secondIssue),
             activeRouteStore = activeRouteStore,
         )
 
-        assertEquals(seriesKey, recreatedViewModel.uiState.selectedKavitaSeriesKey)
+        assertEquals(seriesKey, recreatedViewModel.uiState.selectedSeriesKeys[SourceType.KAVITA])
         assertEquals(
             listOf(firstIssue.id, secondIssue.id),
             recreatedViewModel.uiState.visibleItems.map(ReadableItem::id),
@@ -286,7 +285,7 @@ class AppViewModelTest {
             activeRouteStore = activeRouteStore,
         )
         firstViewModel.onItemSelected(firstViewModel.uiState.visibleItems.single())
-        assertEquals(seriesKey, activeRouteStore.snapshot?.selectedKavitaSeriesKey)
+        assertEquals(seriesKey, activeRouteStore.snapshot?.selectedSeriesKeys?.get(SourceType.KAVITA))
 
         val itemRepository = FakeReadableItemRepository(items = emptyList())
         val remoteCatalogReadiness = FakeRemoteCatalogReadiness(
@@ -300,19 +299,19 @@ class AppViewModelTest {
         )
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(seriesKey, recreatedViewModel.uiState.selectedKavitaSeriesKey)
-        assertEquals(seriesKey, activeRouteStore.snapshot?.selectedKavitaSeriesKey)
+        assertEquals(seriesKey, recreatedViewModel.uiState.selectedSeriesKeys[SourceType.KAVITA])
+        assertEquals(seriesKey, activeRouteStore.snapshot?.selectedSeriesKeys?.get(SourceType.KAVITA))
 
         // Part of the catalog can arrive before hydration finishes; the series isn't in it yet.
         itemRepository.emitItems(listOf(sampleItem(id = "other-book", format = FormatType.EPUB)))
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(seriesKey, recreatedViewModel.uiState.selectedKavitaSeriesKey)
+        assertEquals(seriesKey, recreatedViewModel.uiState.selectedSeriesKeys[SourceType.KAVITA])
 
         itemRepository.emitItems(listOf(issue))
         remoteCatalogReadiness.emit(true)
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(seriesKey, recreatedViewModel.uiState.selectedKavitaSeriesKey)
+        assertEquals(seriesKey, recreatedViewModel.uiState.selectedSeriesKeys[SourceType.KAVITA])
         assertEquals(listOf(issue.id), recreatedViewModel.uiState.visibleItems.map(ReadableItem::id))
     }
 
@@ -324,7 +323,7 @@ class AppViewModelTest {
                 AppActiveRouteSnapshot(
                     topLevel = TopLevelDestination.Library,
                     selectedSource = SourceType.KAVITA,
-                    selectedKavitaSeriesKey = seriesKey,
+                    selectedSeriesKeys = mapOf(SourceType.KAVITA to seriesKey),
                 ),
             )
         }
@@ -339,13 +338,13 @@ class AppViewModelTest {
             readableItemRepository = itemRepository,
         )
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(seriesKey, viewModel.uiState.selectedKavitaSeriesKey)
+        assertEquals(seriesKey, viewModel.uiState.selectedSeriesKeys[SourceType.KAVITA])
 
         itemRepository.emitItems(listOf(sampleItem(id = "other-book", format = FormatType.EPUB)))
         remoteCatalogReadiness.emit(true)
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertNull(viewModel.uiState.selectedKavitaSeriesKey)
+        assertNull(viewModel.uiState.selectedSeriesKeys[SourceType.KAVITA])
     }
 
     @Test
@@ -1276,7 +1275,7 @@ class AppViewModelTest {
         progressSync.allowCompletion()
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals("Akira", viewModel.uiState.selectedKavitaSeriesTitle)
+        assertEquals("Akira", viewModel.uiState.selectedSeriesTitle(SourceType.KAVITA))
         assertNull(viewModel.uiState.selectedItemId)
         assertNull(viewModel.uiState.activeReader)
     }
@@ -1838,7 +1837,10 @@ class AppViewModelTest {
         viewModel.onLibrarySearchQueryChanged("akira")
 
         assertEquals(1, viewModel.uiState.visibleItems.size)
-        assertTrue(viewModel.uiState.visibleItems.single().isKavitaSeriesContainer())
+        assertTrue(
+            viewModel.uiState.visibleItems.single().sourceType == SourceType.KAVITA &&
+                viewModel.uiState.visibleItems.single().isSeriesContainer(),
+        )
         assertEquals("Akira", viewModel.uiState.visibleItems.single().title)
 
         viewModel.onLibrarySearchQueryChanged("петербурга")
@@ -2088,20 +2090,23 @@ class AppViewModelTest {
 
         assertEquals(1, viewModel.uiState.visibleItems.size)
         val seriesItem = viewModel.uiState.visibleItems.single()
-        assertTrue(seriesItem.isKavitaSeriesContainer())
+        assertTrue(seriesItem.sourceType == SourceType.KAVITA && seriesItem.isSeriesContainer())
         assertEquals("Akira", seriesItem.title)
         assertNull(viewModel.uiState.activeReader)
 
         viewModel.onItemSelected(seriesItem)
 
-        assertEquals("Akira", viewModel.uiState.selectedKavitaSeriesTitle)
+        assertEquals("Akira", viewModel.uiState.selectedSeriesTitle(SourceType.KAVITA))
         assertEquals(listOf(firstIssue, secondIssue), viewModel.uiState.visibleItems)
         assertNull(viewModel.uiState.activeReader)
 
         viewModel.onBackPressed()
 
         assertEquals(1, viewModel.uiState.visibleItems.size)
-        assertTrue(viewModel.uiState.visibleItems.single().isKavitaSeriesContainer())
+        assertTrue(
+            viewModel.uiState.visibleItems.single().sourceType == SourceType.KAVITA &&
+                viewModel.uiState.visibleItems.single().isSeriesContainer(),
+        )
     }
 
     @Test
@@ -2297,7 +2302,7 @@ class AppViewModelTest {
         val seriesItem = viewModel.uiState.visibleItems.single()
         val progress = viewModel.uiState.displayProgressByItemId[seriesItem.id]
 
-        assertEquals(true, seriesItem.isKavitaSeriesContainer())
+        assertEquals(true, seriesItem.sourceType == SourceType.KAVITA && seriesItem.isSeriesContainer())
         assertNull(progress)
     }
 
@@ -2345,7 +2350,7 @@ class AppViewModelTest {
         val seriesItem = viewModel.uiState.visibleItems.single()
         val progress = viewModel.uiState.displayProgressByItemId[seriesItem.id]
 
-        assertEquals(true, seriesItem.isKavitaSeriesContainer())
+        assertEquals(true, seriesItem.sourceType == SourceType.KAVITA && seriesItem.isSeriesContainer())
         assertEquals(true, progress?.isFinished)
         assertEquals(1f, progress?.fraction)
         assertEquals(1_001L, progress?.lastReadAtEpochMillis)
@@ -2402,7 +2407,7 @@ class AppViewModelTest {
         val seriesItem = viewModel.uiState.visibleItems.single()
         val progress = viewModel.uiState.displayProgressByItemId[seriesItem.id]
 
-        assertEquals(true, seriesItem.isKavitaSeriesContainer())
+        assertEquals(true, seriesItem.sourceType == SourceType.KAVITA && seriesItem.isSeriesContainer())
         assertNull(progress)
     }
 
@@ -2455,7 +2460,7 @@ class AppViewModelTest {
         val seriesItem = viewModel.uiState.visibleItems.single()
         val progress = viewModel.uiState.displayProgressByItemId[seriesItem.id]
 
-        assertTrue(seriesItem.isStumpSeriesContainer())
+        assertTrue(seriesItem.sourceType == SourceType.STUMP && seriesItem.isSeriesContainer())
         assertEquals(true, progress?.isFinished)
         assertEquals(1f, progress?.fraction)
         assertEquals(1_001L, progress?.lastReadAtEpochMillis)
@@ -2751,7 +2756,8 @@ class AppViewModelTest {
             comicMetadata = ComicMetadata(series = "Series 1"),
         )
         val seriesKey = "${kavitaIssue.libraryId}::series-1"
-        val seriesContainer = buildKavitaSeriesContainer(
+        val seriesContainer = buildSeriesContainer(
+            sourceType = SourceType.KAVITA,
             seriesKey = seriesKey,
             issues = listOf(kavitaIssue),
         )
@@ -2767,7 +2773,7 @@ class AppViewModelTest {
         viewModel.refreshSelectedRemoteLibrary()
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(seriesKey, viewModel.uiState.selectedKavitaSeriesKey)
+        assertEquals(seriesKey, viewModel.uiState.selectedSeriesKeys[SourceType.KAVITA])
         assertEquals(TopLevelDestination.Library, viewModel.uiState.topLevel)
         assertEquals(SourceType.KAVITA, viewModel.uiState.selectedSource)
         assertEquals(false, syncer.lastFastSyncRequest?.pullUnchangedProgressDuringFastSync)

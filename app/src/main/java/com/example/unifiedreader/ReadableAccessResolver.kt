@@ -2,8 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.isBookReaderFormat
-import com.example.unifiedreader.core.model.isComicReaderFormat
+import com.example.unifiedreader.core.model.profile
 import javax.inject.Inject
 
 sealed interface ReadableAccessDecision {
@@ -42,9 +41,4 @@ class ReadableAccessResolver @Inject constructor(
     }
 }
 
-private fun ReadableItem.canOpenRemoteStream(): Boolean = when (sourceType) {
-    SourceType.GRIMMORY -> format.isBookReaderFormat()
-    SourceType.KAVITA,
-    SourceType.STUMP -> format.isComicReaderFormat()
-    SourceType.LOCAL -> true
-}
+private fun ReadableItem.canOpenRemoteStream(): Boolean = format in sourceType.profile.remoteStreamFormats

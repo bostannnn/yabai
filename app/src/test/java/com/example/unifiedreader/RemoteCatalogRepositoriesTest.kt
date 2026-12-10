@@ -17,7 +17,7 @@ import com.example.unifiedreader.core.model.LibraryContentType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.kavitaSeriesContainerId
+import com.example.unifiedreader.core.model.seriesContainerId
 import com.example.unifiedreader.core.model.remoteItemId
 import com.example.unifiedreader.core.model.remoteLibraryId
 import kotlinx.coroutines.CoroutineScope
@@ -401,7 +401,7 @@ class RemoteCatalogRepositoriesTest {
         val expectedIds = setOf(SourceType.KAVITA.remoteItemId("1"), SourceType.KAVITA.remoteItemId("2"))
 
         val container = ReadableItem(
-            id = kavitaSeriesContainerId(seriesKey),
+            id = seriesContainerId(SourceType.KAVITA, seriesKey),
             sourceType = SourceType.KAVITA,
             libraryId = libraryId,
             remoteId = seriesKey,

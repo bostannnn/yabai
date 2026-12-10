@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.availableLibraryFilterPanels
 import com.example.unifiedreader.core.model.defaultVisibleLibraryFilterPanels
 import com.example.unifiedreader.core.model.displayName
@@ -46,6 +47,7 @@ import com.example.unifiedreader.ui.components.rememberAppReorderState
 /** Which filter panels each library's filter sheet shows, and in what order. */
 @Composable
 internal fun FilterChipsSettingsPage(
+    sourceOrder: List<SourceType>,
     filterPanelsBySource: Map<SourceType, List<LibraryFilterPanel>>,
     onFilterPanelsChanged: (SourceType, List<LibraryFilterPanel>) -> Unit,
     contentTopInset: Dp,
@@ -66,7 +68,7 @@ internal fun FilterChipsSettingsPage(
         horizontalPadding = horizontalPadding,
     ) {
         AppSegmentedRow(modifier = Modifier.fillMaxWidth()) {
-            SourceType.entries.forEach { sourceType ->
+            SourceType.entries.inRailOrder(sourceOrder).forEach { sourceType ->
                 AppSegment(
                     selected = sourceType == selectedSource,
                     onClick = { selectedSource = sourceType },

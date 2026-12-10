@@ -858,9 +858,8 @@ class AppViewModel @Inject constructor(
         val result = libraryActionsCoordinator.importDocument(uri)
         val importedItem = result.importedItem
         catalogStateCoordinator.updateLibraryState(
-            currentState = uiState,
+            currentState = uiState.copy(topLevel = if (importedItem != null) TopLevelDestination.Library else uiState.topLevel),
             updateState = ::updateUiState,
-            topLevel = if (importedItem != null) TopLevelDestination.Library else uiState.topLevel,
             selectedSource = importedItem?.sourceType ?: uiState.selectedSource,
             selectedItemId = importedItem?.id,
             activeReader = importedItem?.format,
