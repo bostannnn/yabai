@@ -1316,7 +1316,8 @@ behind one `RemoteSource` contract, connection state is keyed by `SourceType`, e
 `SourceProfile` in `core:model`, Kavita and Stump share one series-grouping path, and unknown stored source types
 are left out. Steps 1 to 3 came with Release 0.48.0, step 4 with Release 0.49.0 (merged here as `3e5391bd`); the
 user walked through 0.49.0 on the tablet and released the lines. Step 5 (BookOrbit, a fourth server beside
-Grimmory) is not started; its iOS lines are added when it lands.
+Grimmory) is not started; its iOS lines are added when it lands. **Step 5 is paused by the user (2026-12-10): the port
+continues with three servers, and BookOrbit is added on Android and then on iOS after the port.** No line waits for it.
 
 - **Lines 61 and 62 are the catch-up** for Swift that was ported from the Kotlin before R. Every released line
   needs 62.
@@ -2197,6 +2198,8 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - The broken `core:model` fixture writer was left for line 61 on purpose: the keyed series functions do not map
   one to one onto the old per-server ones (the old ones answered for any item, the new ones follow the item's own
   server), so a compile-only patch would have changed fixture meaning without the Swift side following.
+- The user paused step 5 (BookOrbit) the same day: finish the port first, add BookOrbit after it. The refactor
+  makes that cheap on both sides: one `source:bookorbit` module on Android, one `AppBookOrbit` target on iOS.
 - Not decided: whether the catch-up Swift keeps per-server wrappers; line 61's brief decides, following
   `ios/AGENTS.md` ("`AppCore` never names a server").
 
