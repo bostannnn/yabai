@@ -20,6 +20,34 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-11, slice 20 (lane A, branch `claude/ios-slice-lane-a-20-869b50`, Opus): `FeatureJournal` logic, done**
+
+- New target `FeatureJournal` (19 Swift files) over `CoreModel`, `CoreDatabase` and `DataRepository`: the nine
+  Compose-free files of `feature:journal` whole (`JournalStateComputer`, `JournalStore` with `RoomJournalRepository`,
+  the overview and reading models, finishes, page counting, formatting, layout, models) and the pure parts of seven
+  Compose files (rating editor values and labels, finished lists, review state, current time, cover art,
+  `journalYearMonthColumns` and `formatJournalCellMinutes`, `finishedItemsNeedingRating`). `CoreModel` gained
+  `javaFixedDecimal` (Java's `%.Nf`) and made `journalCalendar()` and `periodBounds(…timeZone:)` public, with no
+  behaviour change. Mappings in Decisions (2026-12-11, slice 20). The coder's report
+  `ios/reviews/feature-journal-swift.md` lists the public surface and the non-view declarations left for line 58.
+- **Ported from the Kotlin before refactor step 4** (this worktree was cut before R was merged into `ios-port`). The
+  step-4 changes to `feature:journal` (+45 −33: the nullable mappers hiding unknown servers, `sourceOrder`,
+  `JournalSourceOrderTest`) are line 62's, as that line already says.
+- Tests: all 85 Kotlin unit tests faithful (no fixtures: Android module), none disabled; 17 added (Java decimals,
+  daylight-saving days and the autumn hour buckets, the repository over the real DAOs on an in-memory database, the
+  combine rule and its failure). Kotlin's tests run in `America/New_York`, not UTC. `FeatureJournalTests` 102.
+  Full `kit-test.sh` outside the sandbox after merging `ios-port`: 2,203 registered in 24 test targets, all pass;
+  the only warnings are ZIPFoundation's manifest and the UnRAR sources. `FeatureJournal` builds for the iOS
+  simulator. The instrumentation test `JournalRatingEditorComposeTest` is line 58's.
+- Review `ios/reviews/feature-journal.md` (second Codex session): one P1, one P2, one P3, each reproduced by a scratch
+  test. P1: the combine waited for every upstream to end, so a failed database observation left the journal running
+  on stale data. P2: a session across the autumn clock change was bucketed by elapsed time, where Java's lenient
+  `Calendar` resolves the repeated 01:00 to standard time (checked by the reviewer with OpenJDK). P3: eleven test
+  ports had lost Kotlin's `single()`. One Codex fix round fixed all three, each regression seen failing first, and
+  ported the three helpers the brief had wrongly left for line 58 (`ios/reviews/feature-journal-round-1.md`).
+- Not exercised: nothing calls `FeatureJournal` yet (lines 29, 34, 58; the warm-up in `app`), no simulator run.
+- Next in lane A: line 61 (R catch-up, part 1), then 62, then 21.
+
 **2026-12-10, session 1 (the orchestrator, Fable): the server refactor is merged, the hold is lifted**
 
 - `main` at Release 0.49.0 (`09029a17`: refactor steps 1 to 4) is merged into `ios-port` as `3e5391bd`, no conflicts.
@@ -1094,6 +1122,7 @@ change, and the reviewer applies it.
 | 2026-12-10 | An EPUB hydration failure (slice 52's opener throws while loading positions) shows `NotReadable` with no Try again, as the Kotlin's shared resolver filters retry for that failure; the slice 53 brief's "with its Try again" was wrong. The end-of-book tap at a note saves finished progress and requests completion, as the Kotlin's unguarded `onEndNavigationRequested` does. | The Kotlin is the specification; both found in the slice 53 review and fix round. |
 | 2026-12-10 | `FeatureLibraryCovers` and `FeatureLibraryShelves` mappings. Files are file `URL`s; `PersistentRemoteCoverStore` takes `filesDirectory` and `cacheDirectory` in place of `Context`; its maps sit behind one Synchronization `Mutex`, never across an `await`, with one `AsyncMutex` per storage folder. The thumbnail reads raw ImageIO bounds (no EXIF orientation), samples by powers of two through `CGImageSourceCreateThumbnailAtIndex`, fits in Float maths without enlarging, draws with CoreGraphics at high interpolation and writes JPEG 0.95 through `writeFileAtomically`; a one-pixel sampled-size difference is accepted. `VisibleLibraryCoverRegistry` is `@MainActor @Observable` with only the resolved URI observed. `LibraryShelvesStateComputer` caches like `LibraryDerivedStateComputer` (content keys, 12-entry LRU, one `Mutex`). `LibraryShelfBrowserViewState` is `@MainActor @Observable` with a `Codable` saved form keeping the Kotlin's flat string list. The Recently finished label ports `DateUtils.getRelativeTimeSpanString` with `RelativeDateTimeFormatter` in the device locale, `.short` style, the past form kept at zero minutes. `LocalLibraryCoverGeneration` is a parameter for line 54, not a global. | Decided in the slice 17 brief; the label's style and zero rule from the review (P2, P3). Decided by the slice 17 session (Opus). |
 | 2026-12-10 | `DataLocal` (slice 27). Import copies the picked file into an injected `importsDirectory` (the app passes Documents, which the Files app shows under yabai): through a staging copy in `cacheDirectory/local-import-staging/<UUID>`, probed there and moved into place only when the probe accepts it (a rejected file leaves the folder untouched), inside the source's security-scoped access. The copy keeps the source's file name; the same bytes under that name are the same document imported again (replaced, same id, `addedAt` kept), different bytes get `<stem> (2).<ext>` and so on; a file already directly inside the folder is probed in place. The database's `documentUri` holds the copy's name relative to the folder and the record's `uri` is resolved to an absolute file URL at hydrate, because an iOS container path changes across reinstalls; the item id is the Kotlin rule (`<prefix>-<hex Java hashCode>`) over that relative name. Removing an imported item deletes the app's copy where Android releases its URI permission. Covers live in `filesDirectory/imported-cover-cache` (Application Support). Import and removal share one import lock, taken before the cover lock. An entity declared in a document's internal DTD loses its text (javax keeps it): accepted. | The user chose copying (2026-12-07); a name-based identity replaces the Android URI, and an absolute path would break after a reinstall. Two different files with one name (`Vol 1.cbz` from two series) are realistic, so they must not replace each other. Decided by the slice 27 session (Opus) in the brief; the lock and cancellation rules after the review; the user can reopen them. |
+| 2026-12-11 | `FeatureJournal` (slice 20). Depends on `CoreModel`, `CoreDatabase` and `DataRepository` (for `AsyncMutex`), not on `FeatureLibrary`: only the Android module's Compose files use it. Dates go through `CoreModel`'s `journalCalendar()` (now `public`, as is `periodBounds(period:nowEpochMillis:timeZone:)`): Gregorian, US rules, Sunday weeks, the device zone, with an internal zone parameter so tests pin `America/New_York`. Java's lenient `Calendar` is ported field by field, including the autumn clock change: an hour boundary rebuilt from wall-clock fields resolves a repeated 01:00 to standard time, as Java does, so a 00:30 to 02:30 session that night puts 1.5 h in hour 00 (Android's quirk, kept). `String.format("%.1f")` is Java's: half up on the shortest decimal form (`javaFixedDecimal` in `CoreModel`; 0.25 gives 0.3, 0.35 gives 0.4). `RoomJournalRepository` takes its two DAOs through protocols in `FeatureJournal` that the GRDB DAOs conform to; Kotlin `combine` is `combineJournalFlows` (no value before every input has emitted; the first upstream error ends it at once and cancels the others), computed off the main actor. The pure helpers the module's unit tests reach in Compose files (`journalYearMonthColumns`, `formatJournalCellMinutes`, `finishedItemsNeedingRating`, the rating editor's values and labels, `JournalFinishedList`'s lines, `shouldSaveJournalReview`, `millisUntilNextLocalDay`, `toReadableItem`) are in `FeatureJournal`; the views are line 58's. Ported from the Kotlin before refactor step 4; line 62 brings the step-4 changes. | The Kotlin is the specification; one target per Android module. The DST rule and the combine failure came from the slice 20 review, the rest from the brief. Decided by the slice 20 session (Opus); the user can reopen the DST quirk with an Android fix first. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -1355,7 +1384,7 @@ continues with three servers, and BookOrbit is added on Android and then on iOS 
 | 17 | B | `FeatureLibraryCovers` (all of it) and `FeatureLibraryShelves` logic | `feature:library-covers` 814, `feature:library-shelves` about 500 | 12, 16 | Done 2026-12-10: 47 Kotlin tests ported (no fixtures: Android modules), 27 added; thumbnails over ImageIO and CoreGraphics; the relative-label review findings (P2, P3) fixed |
 | 18 | A | `FeatureTranslation` logic: Apple's Translation framework and DeepL, the DeepL key in the Keychain | `feature:translation`, about 1,160 | 2, 12 (added by the slice: `TaskScope`, `PreferencesDataStore`) | Done 2026-12-08: 31 Kotlin tests ported (no fixtures: Android module), 38 added; Apple engine behind the Kotlin protocol; 3 review findings and a transport simplification fixed |
 | 19 | A | `FeatureSettings` logic (no `feature:updates`) | `feature:settings`, about 760 | 12, 18 | Done 2026-12-08: 49 Kotlin tests ported (no fixtures: Android module), 3 disabled by name, 22 added; System replaces System Dynamic; review found nothing |
-| 20 | A | `FeatureJournal` logic | `feature:journal`, about 2,050 | 4, 16 | Open |
+| 20 | A | `FeatureJournal` logic | `feature:journal`, about 2,050 | 4, 16 | Done 2026-12-11: all 85 Kotlin tests ported (no fixtures: Android module), 17 added; the Kotlin from before refactor step 4 (line 62 brings step 4); three review findings fixed in one round |
 | 21 | A | `FeatureLists` logic | `feature:lists`, about 2,400 | 4, 16 | Open |
 | 22 | A | `DataRepository`, shared server access: sessions and the Keychain session store, address failover, token renewal, URL validation, the connectivity policy and monitor, and the shared cache-name helpers | `app` §11 (659) and §12 (262); `GrimmoryCacheHelpers.kt:9-65` | 2, 7 | Done 2026-12-08: 15 Kotlin tests ported (no fixtures: Android module, no SDK); Keychain store; one cancellation and two URL findings fixed |
 | 23 | A | `DataRepository`, catalog repositories | `app`: `RemoteCatalogRepositories.kt` (585; its test has 835) | 4, 7 | Done 2026-12-08: 10 Kotlin tests ported (no fixtures: Android module, no SDK); paging as a config plus a source factory; review found nothing |
@@ -1624,6 +1653,9 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   `fromPercent` inside the launched coroutine but sets them to the new page right after launching, so with a queued
   dispatcher the journal records a session starting on the page it ended on. Both need a look on the tablet; if they
   are bugs, fix Android first and the Swift port follows.
+  (3) Found 2026-12-11 (slice 20), minor: on the night clocks go back, `JournalStateComputer`'s hourly buckets give
+  a session from 00:30 to 02:30 1.5 h in hour 00, 1 h in hour 01 and 0.5 h in hour 02, because Java resolves the
+  repeated 01:00 to standard time. One night a year; ported as it is.
 - **Android Studio and the Android SDK are not on this Mac** (found 2026-12-07), so `CLAUDE.md` ("Build and test")
   is out of date here. The fixture route does not need them (Decisions); Android builds and the emulator do.
 - **Bundle identifier and display name.** A free account needs an identifier nobody else uses.
@@ -2346,3 +2378,19 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Package checkouts cloned (APFS) from slice 25's worktree `.build`; nothing fetched or installed.
 - Merged `ios-port` (lane B's slice 17) before step 5: one `Package.swift` conflict, both sides kept.
 - Claude cost: about 45 tool calls, no subagents.
+
+**2026-12-11, slice 20: `FeatureJournal` logic (Opus orchestrator, lane A, no user turns)**
+
+- Took line 20 (moved to lane A on 2026-12-10; needs 4 and 16 done). The brief took the module's nine Compose-free
+  files and named the pure parts of five Compose files; it left every other Compose file to line 58, which held back
+  three tests whose helpers sit in Compose files. Corrected in the fix round: a helper a unit test of the module
+  reaches is logic. The brief decided the US calendar in the device zone with a pinned zone in tests, Java's `%.1f`,
+  the DAO protocols, the combine helper and `AsyncMutex` from `DataRepository`. Rejected: depending on
+  `FeatureLibrary` (only the Compose files use it); "fixing" the autumn bucket quirk in Swift alone (the Kotlin is the
+  specification; an Android fix comes first if the user wants one).
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 31 minutes, 370k tokens; the review 7 minutes, 172k tokens; one
+  fix round (fresh session) 10 minutes, 166k tokens. About 48 minutes and 708k tokens.
+- `ios-port` had moved during the slice (R merged, held lines released): merged before step 5 with no conflict and no
+  Swift change; the journal's step-4 changes stay with line 62.
+- Package checkouts copied from slice 27's worktree `.build`; nothing fetched or installed.
+- Claude cost: about 50 tool calls, no subagents.

@@ -92,6 +92,16 @@ Path shorthands, all relative to the repo root:
 - [ ] Journal books are matched to the library catalog by id, falling back to normalised titles, to get covers and series names. File: `J/JournalStateComputer.kt`.
 - [ ] The snapshot is warmed 1.5 s after the library loads so the tab opens ready. File: `A/AppJournalWarmup.kt`.
 
+- 2026-12-11 (slice 20): the logic of this section is ported into `FeatureJournal` from the Kotlin as it was before
+  refactor step 4: recording rules (`buildJournalEvent`, `takeBackVisitFinish`, sessions), finishes once per read,
+  page counting and its caps, the snapshot and period overviews (summary, calendars' data, hourly and monthly
+  buckets, what you read, ratings, most read, matching to the catalog), the formatting, the layout groups, the
+  rating editor's values and labels, `RoomJournalRepository` over the GRDB DAOs; all 85 Kotlin tests faithful.
+  Dates follow Java's US calendar in the device zone (Sunday weeks); a session across the autumn clock change is
+  bucketed as Java does (the repeated 01:00 resolves to standard time, so hour 00 takes 1.5 h of a 00:30 to 02:30
+  session). Not ticked: the step-4 changes (unknown sources hidden, the rail order) are line 62, the reader hooks
+  line 29, uploads line 34, the warm-up and screens line 58, and nothing ran on the phone.
+
 ## Lists
 - [ ] Lists tab in the rail and drawer. Place row: All, Your lists, Kavita, Grimmory. Counts exclude hidden lists. An old saved "Smart" key opens All; Back from a place returns to All. Files: `L/ListsScreen.kt`, `L/ListsBrowse.kt`.
 - [ ] All (overview):
