@@ -52,7 +52,8 @@ change, and the reviewer applies it.
 - Merged `ios-port` at step 5 (slices 27 and 20, and the Android server refactor R from `main`). R changed none of the
   UI files ported here; the logic files it changed (`LibraryWindowBadges`, `LibrarySourceIndex` and others) are line
   62's catch-up. The new screen code branches on a source only as `== .LOCAL` (empty state, pull to refresh), as the
-  Kotlin does.
+  Kotlin does. After the merge the full `kit-test.sh` outside the sandbox: 2,249 registered, all pass (the only
+  warnings are older ones in `DataGrimmoryTests`).
 - Next in lane B: 55 (library screens part 2: Filters, Sort and view, tags, search), whose need 54 is done.
 
 **2026-12-11, slice 20 (lane A, branch `claude/ios-slice-lane-a-20-869b50`, Opus): `FeatureJournal` logic, done**
