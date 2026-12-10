@@ -1231,8 +1231,8 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 **Next, in lane order**
 
-- Lane A: 25, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10). 15, 16, 24 and 26 are done.
-- Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 20, 58, 21, 59, 29 to 38, 44, 57, 60, 45, 46.
+- Lane A: 20, 21, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-11). 15, 16, 24, 25, 26 and 27 are done.
+- Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 44, 57, 60, 45, 46.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library; said yes 2026-12-10).
 
 **Waiting on the user** (detail in Open questions)
@@ -1281,9 +1281,9 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 One line is one session. Two lanes run side by side (see "The chain"): a session is given its lane and takes the
 first line of that lane, in the order the lane lists, that is not done and whose "Needs" are done. A line whose
 "Needs" are open is skipped, not waited for. Lane A (the servers, the data targets and what the servers stand
-on): 5, 6, 7, 22, 23, 18, 19, 28, 15, 16, 24, 26, 25, 27, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, and 25 on 2026-12-10, by the user, so lane A is not idle while its own lines wait on lane B). Lane B (reader and library logic, journal,
-lists, the rest of `AppCore`, the UI): 4, 10, 47, 48, 12, 13, 49, 14, 50, 51, 52, 53, 17, 54, 55, 56, 20, 58,
-21, 59, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 57, 60, 45, 46. The session that splits line 10 gives its new lines numbers from 47 and says where they go in
+on): 5, 6, 7, 22, 23, 18, 19, 28, 15, 16, 24, 26, 25, 27, 20, 21, 39, 40, 41, 42, 43 (15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, and 20 and 21 on 2026-12-11, by the user, so lane A is not idle while its own lines wait on lane B). Lane B (reader and library logic, journal,
+lists, the rest of `AppCore`, the UI): 4, 10, 47, 48, 12, 13, 49, 14, 50, 51, 52, 53, 17, 54, 55, 56, 58,
+59, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 57, 60, 45, 46. The session that splits line 10 gives its new lines numbers from 47 and says where they go in
 lane B's order (a screen after the logic line of its feature). New lines get a lane when they are added; a line
 that needs work from the other lane names it under "Needs". The session that finishes a line marks it with the
 date and commit; the session that takes the last open line also adds the next lines from the phases above,
@@ -1331,8 +1331,8 @@ says R is finished.
 | 17 | B | `FeatureLibraryCovers` (all of it) and `FeatureLibraryShelves` logic | `feature:library-covers` 814, `feature:library-shelves` about 500 | 12, 16 | Done 2026-12-10: 47 Kotlin tests ported (no fixtures: Android modules), 27 added; thumbnails over ImageIO and CoreGraphics; the relative-label review findings (P2, P3) fixed |
 | 18 | A | `FeatureTranslation` logic: Apple's Translation framework and DeepL, the DeepL key in the Keychain | `feature:translation`, about 1,160 | 2, 12 (added by the slice: `TaskScope`, `PreferencesDataStore`) | Done 2026-12-08: 31 Kotlin tests ported (no fixtures: Android module), 38 added; Apple engine behind the Kotlin protocol; 3 review findings and a transport simplification fixed |
 | 19 | A | `FeatureSettings` logic (no `feature:updates`) | `feature:settings`, about 760 | 12, 18 | Done 2026-12-08: 49 Kotlin tests ported (no fixtures: Android module), 3 disabled by name, 22 added; System replaces System Dynamic; review found nothing |
-| 20 | B | `FeatureJournal` logic | `feature:journal`, about 2,050 | 4, 16 | Open |
-| 21 | B | `FeatureLists` logic | `feature:lists`, about 2,400 | 4, 16 | Open |
+| 20 | A | `FeatureJournal` logic | `feature:journal`, about 2,050 | 4, 16 | Open |
+| 21 | A | `FeatureLists` logic | `feature:lists`, about 2,400 | 4, 16 | Open |
 | 22 | A | `DataRepository`, shared server access: sessions and the Keychain session store, address failover, token renewal, URL validation, the connectivity policy and monitor, and the shared cache-name helpers | `app` §11 (659) and §12 (262); `GrimmoryCacheHelpers.kt:9-65` | 2, 7 | Done 2026-12-08: 15 Kotlin tests ported (no fixtures: Android module, no SDK); Keychain store; one cancellation and two URL findings fixed |
 | 23 | A | `DataRepository`, catalog repositories | `app`: `RemoteCatalogRepositories.kt` (585; its test has 835) | 4, 7 | Done 2026-12-08: 10 Kotlin tests ported (no fixtures: Android module, no SDK); paging as a config plus a source factory; review found nothing |
 | 24 | A | `FeatureDownloads` logic, with the download store and queue bridge and `RemoteItemLocalAvailability` (its Grimmory read cache behind a protocol declared here) | `feature:downloads` about 1,230; `app` §19 (233), `RemoteItemLocalAvailability.kt` (26) | 4, 7, 16, 22 | Done 2026-12-09: 48 Kotlin tests ported (no fixtures: Android module), 32 added; WorkManager as an in-process scheduler on the `TaskScope`; one cancellation finding accepted as a deviation |
