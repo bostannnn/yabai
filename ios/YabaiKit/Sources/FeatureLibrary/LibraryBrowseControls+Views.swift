@@ -5,10 +5,11 @@ import YabaiUI
 public struct LibraryBrowseOptionsMenu: View {
     let state: LibraryBrowseControlsState
     let iconOnly: Bool
-    public init(state: LibraryBrowseControlsState, iconOnly: Bool = false) { self.state = state; self.iconOnly = iconOnly }
+    let icon: AppIcons
+    public init(state: LibraryBrowseControlsState, iconOnly: Bool = false, icon: AppIcons = .Tune) { self.state = state; self.iconOnly = iconOnly; self.icon = icon }
     public var body: some View {
         Group {
-            if iconOnly { AppIconButton(.Tune, label: "Sort and view: \(state.label)", action: state.open) }
+            if iconOnly { AppIconButton(icon, label: "Sort and view: \(state.label)", action: state.open) }
             else { AppChip(state.label, selected: state.selected, leadingIcon: .Tune, onClick: state.open) }
         }.appSheet(isPresented: Binding(get: { state.saved.expanded }, set: { state.saved.expanded = $0 }),
                    title: "Sort and view", height: .half) {

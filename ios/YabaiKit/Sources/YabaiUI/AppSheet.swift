@@ -7,18 +7,18 @@ public struct AppSheet<Body: View, PrimaryAction: View>: ViewModifier {
     @Binding var isPresented: Bool
     let title: String?; let subtitle: String?; let height: AppSheetHeight
     let scrollsContent: Bool
-    let onBack: (() -> Void)?; let headerActions: AnyView?
+    let onBack: (() -> Void)?; let headerActions: AnyView?; let headerContent: AnyView?
     let onDismiss: (() -> Void)?; let sheetContent: () -> Body; let primaryAction: () -> PrimaryAction
-    public init(isPresented: Binding<Bool>, title: String?, subtitle: String? = nil, height: AppSheetHeight = .full, scrollsContent: Bool = true, onBack: (() -> Void)? = nil, headerActions: AnyView? = nil,
+    public init(isPresented: Binding<Bool>, title: String?, subtitle: String? = nil, height: AppSheetHeight = .full, scrollsContent: Bool = true, onBack: (() -> Void)? = nil, headerActions: AnyView? = nil, headerContent: AnyView? = nil,
                 onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> Body,
                 @ViewBuilder primaryAction: @escaping () -> PrimaryAction = { EmptyView() }) {
         _isPresented = isPresented; self.title = title; self.subtitle = subtitle; self.height = height
-        self.scrollsContent = scrollsContent; self.onBack = onBack; self.headerActions = headerActions
+        self.scrollsContent = scrollsContent; self.onBack = onBack; self.headerActions = headerActions; self.headerContent = headerContent
         self.onDismiss = onDismiss; sheetContent = content; self.primaryAction = primaryAction
     }
     public func body(content: Content) -> some View {
         content.sheet(isPresented: $isPresented, onDismiss: onDismiss) {
-            AppSheetLayout(title: title, subtitle: subtitle, height: height, scrollsContent: scrollsContent, onBack: onBack, headerActions: headerActions, content: sheetContent, primaryAction: primaryAction)
+            AppSheetLayout(title: title, subtitle: subtitle, height: height, scrollsContent: scrollsContent, onBack: onBack, headerActions: headerActions, headerContent: headerContent, content: sheetContent, primaryAction: primaryAction)
         }
     }
 }
@@ -27,22 +27,22 @@ public struct AppSheetLayout<Content: View, PrimaryAction: View>: View {
     @Environment(\.appTheme) private var theme
     let title: String?; let subtitle: String?; let height: AppSheetHeight
     let scrollsContent: Bool
-    let onBack: (() -> Void)?; let headerActions: AnyView?
+    let onBack: (() -> Void)?; let headerActions: AnyView?; let headerContent: AnyView?
     let content: Content; let primaryAction: PrimaryAction
     @State private var selectedDetent: PresentationDetent = .medium
     @State private var contentHeight: CGFloat = AppLayout.rowHeight
     @State private var headerHeight: CGFloat = 0
     @State private var actionHeight: CGFloat = 0
     private var measuredHeight: CGFloat { max(AppLayout.rowHeight, headerHeight + contentHeight + actionHeight) }
-    public init(title: String?, subtitle: String? = nil, height: AppSheetHeight = .full, scrollsContent: Bool = true, onBack: (() -> Void)? = nil, headerActions: AnyView? = nil,
+    public init(title: String?, subtitle: String? = nil, height: AppSheetHeight = .full, scrollsContent: Bool = true, onBack: (() -> Void)? = nil, headerActions: AnyView? = nil, headerContent: AnyView? = nil,
                 @ViewBuilder content: () -> Content, @ViewBuilder primaryAction: () -> PrimaryAction = { EmptyView() }) {
-        self.title = title; self.subtitle = subtitle; self.height = height; self.content = content(); self.primaryAction = primaryAction(); self.scrollsContent = scrollsContent; self.onBack = onBack; self.headerActions = headerActions
+        self.title = title; self.subtitle = subtitle; self.height = height; self.content = content(); self.primaryAction = primaryAction(); self.scrollsContent = scrollsContent; self.onBack = onBack; self.headerActions = headerActions; self.headerContent = headerContent
         _selectedDetent = State(initialValue: height == .full ? .large : height == .content ? .height(AppLayout.rowHeight) : .medium)
     }
     private var detents: Set<PresentationDetent> {
         switch height { case .full: [.large]; case .halfToFull: [.medium, .large]; case .half: [.medium]; case .content: [.height(measuredHeight)] }
     }
-    private var header: some View { AppPanelHeader(title, subtitle: subtitle, onBack: onBack, onClose: { dismiss() }) { headerActions } }
+    @ViewBuilder private var header: some View { if let headerContent { headerContent } else { AppPanelHeader(title, subtitle: subtitle, onBack: onBack, onClose: { dismiss() }) { headerActions } } }
     public var body: some View {
         VStack(spacing: 0) {
             header.fixedSize(horizontal: false, vertical: height == .content)
@@ -76,10 +76,10 @@ public struct AppSheetLayout<Content: View, PrimaryAction: View>: View {
 }
 public extension View {
     func appSheet<Body: View, Action: View>(isPresented: Binding<Bool>, title: String?, subtitle: String? = nil,
-                                           height: AppSheetHeight = .full, scrollsContent: Bool = true, onBack: (() -> Void)? = nil, headerActions: AnyView? = nil, onDismiss: (() -> Void)? = nil,
+                                           height: AppSheetHeight = .full, scrollsContent: Bool = true, onBack: (() -> Void)? = nil, headerActions: AnyView? = nil, headerContent: AnyView? = nil, onDismiss: (() -> Void)? = nil,
                                            @ViewBuilder content: @escaping () -> Body,
                                            @ViewBuilder primaryAction: @escaping () -> Action = { EmptyView() }) -> some View {
-        modifier(AppSheet(isPresented: isPresented, title: title, subtitle: subtitle, height: height, scrollsContent: scrollsContent, onBack: onBack, headerActions: headerActions,
+        modifier(AppSheet(isPresented: isPresented, title: title, subtitle: subtitle, height: height, scrollsContent: scrollsContent, onBack: onBack, headerActions: headerActions, headerContent: headerContent,
                           onDismiss: onDismiss, content: content, primaryAction: primaryAction))
     }
 }

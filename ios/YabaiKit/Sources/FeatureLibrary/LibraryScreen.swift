@@ -41,6 +41,7 @@ public struct LibraryScreen: View {
   let contentTopInset: CGFloat
   @State private var scroll = ScrollPosition(idType: LibraryRowID.self)
   @State private var frames: [LibraryRowFrame] = []
+  @State private var headerTitleHeight: CGFloat = 0
   @State private var offset: CGFloat = 0
   @State private var viewport: CGFloat = 0
   @State private var moving = false
@@ -156,7 +157,7 @@ public struct LibraryScreen: View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: AppLayout.gridGap) {
         if let header = state.input.header {
-          LibraryHeaderBlock(header: header).id(LibraryRowID.header).modifier(measure(0))
+          LibraryHeaderBlock(header: header, onTitleHeightChanged: { headerTitleHeight = $0; report() }).id(LibraryRowID.header).modifier(measure(0))
         }
         if state.input.hasTopContent, let top = slots.topContent {
           top(.init(cellSizeDp: LibraryCoverSize.Small.cellSizeDp)).id(LibraryRowID.top).modifier(
@@ -263,7 +264,8 @@ public struct LibraryScreen: View {
     state.reportViewport(
       position: .init(
         index: first.index, offset: max(0, Int(((top - first.frame.minY) * scale).rounded()))),
-      visible: visible.map(\.index), scrolling: moving)
+      visible: visible.map(\.index), scrolling: moving,
+      headerTitleVisible: frames.first(where: { $0.index == 0 }).map { $0.frame.minY + headerTitleHeight > top })
   }
   private func execute(_ command: LibraryScrollCommand) {
     pendingNativeRestore = command.position

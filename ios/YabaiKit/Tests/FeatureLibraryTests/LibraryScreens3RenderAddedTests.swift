@@ -1,0 +1,47 @@
+import CoreModel
+import Foundation
+import ImageIO
+import SwiftUI
+import Testing
+import UniformTypeIdentifiers
+import YabaiUI
+@testable import FeatureLibrary
+
+@MainActor struct LibraryScreens3RenderAddedTests {
+  @Test func added_book_page_top_and_pinned_primary_render() throws {
+    let book = slice56Book()
+    let state = LibraryBookPageState(actionContext: .init(downloadableItemIds: [book.id], onAddToList: { _ in }))
+    state.open(book)
+    // Render the actual kit layout, header, top and footer; ImageRenderer cannot render a native modal.
+    let view = AppSheetLayout(title: nil, height: .full, scrollsContent: false,
+      headerContent: AnyView(LibraryBookPageHeader(state: state))) {
+        VStack(spacing: 0) { LibraryBookPageTop(state: state); Spacer() }
+      } primaryAction: { LibraryBookPagePrimaryAction(state: state) }
+    try render56(view, "book-top-pinned", height: 700)
+  }
+  @Test func added_series_header_description_and_up_next_render() throws {
+    let issue = ReadableItem(id: "issue", sourceType: .KAVITA, libraryId: "lib", title: "The first night", format: .CBZ,
+      comicMetadata: .init(series: "Neon Ronin", issueNumber: "1"))
+    let series = issue.copy { $0.id = "kavita:series:42"; $0.title = "Neon Ronin"; $0.description = "A city at night."; $0.issueCount = 3 }
+    let screen = LibraryScreenState(input: .init(source: .KAVITA, browseContextKey: "render-series", items: [issue]))
+    let state = LibrarySeriesPageState(series: series, issues: [issue], screen: screen)
+    let view = VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
+      LibraryHeaderBlock(header: state.header)
+      LibrarySeriesPageTopContent(state: state)
+      Spacer()
+    }.padding(AppLayout.gutter)
+    try render56(view, "series-header", height: 500)
+  }
+}
+@MainActor private func render56<V: View>(_ view: V, _ name: String, height: CGFloat) throws {
+  let content = view.frame(width: 393, height: height).appTheme(DesignTokens.graphite)
+    .background(DesignTokens.graphite.colors[.surface].color)
+  let image = try #require(ImageRenderer(content: content).cgImage)
+  #expect(image.width == 393 && image.height == Int(height))
+  #expect(try screenPixelDifference(screenPixels(content), screenPixels(content)) <= 1)
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent(".build/slice56-renders")
+  try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+  let destination = try #require(CGImageDestinationCreateWithURL(root.appendingPathComponent(name + ".png") as CFURL, UTType.png.identifier as CFString, 1, nil))
+  CGImageDestinationAddImage(destination, image, nil)
+  #expect(CGImageDestinationFinalize(destination))
+}

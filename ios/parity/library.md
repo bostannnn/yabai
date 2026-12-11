@@ -55,6 +55,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
   - Per shelf: "Nothing in progress" / "Up next is empty" / "Nothing finished yet", with "Back to library". — `FS/LibraryShelfItemsSheet.kt`
 - [ ] **Scrolling:** changing tab, query, sort, layout or size scrolls to the top. The bar shows its glass only once the content scrolls under it. Tiles slide in after a tab switch. — `FS/LibraryShelfItemsSheet.kt`
 - 2026-12-10 (slice 17): See all's logic is ported into `FeatureLibraryShelves`: the shelf kinds and states, the tabs, the entries with search and every sort, the per-shelf view state with its saved form (the Kotlin's flat list of strings), and the browser prefetch targets. Not ticked: the screen, the bar and the scrolling are lines 54 to 56.
+- 2026-12-11 (slice 56): See all is drawn as a page pushed in the Library tab on the iPhone (system bar with Back, the shelf's name and •••; the tabs; grid or `ShelfListRow` list after the system's row spacing). Correction for the iPhone: no embedded search field, the tab bar's search searches the open shelf, and Back still clears a query first. Not ticked: phone.
 
 ## Library grid
 - [ ] **Order from the top:** optional large header (series name plus "3 issues · 1 read · 1 in progress"), then the shelves slot, then the filter row, then the grid. The summary line keeps its space while unknown. — `FL/LibraryHeader.kt`, `FL/LibraryScreen.kt`, `APP/LibraryRoute.kt` (`libraryHeader`)
@@ -187,6 +188,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
   - A book appears in only one row. Series tiles are compared only with series tiles.
   - — `FL/LibraryBookPageModel.kt` (`libraryBookPageRelated`)
 - 2026-12-09 (slice 16): the book page's model (text, facts, dates and day counts, language names, plain-text descriptions, tag rows, read and file actions, related books, See all in series), the host's lookup and tag/series rules, and the description repository over `item_details` (30-day refresh, source-neutral; the Kavita and Grimmory sources come with their app targets) are ported into `FeatureLibrary`. Not ticked: the sheet is line 54.
+- 2026-12-11 (slice 56): the book page is drawn as the iPhone's full-height sheet with its own stack of related books and the primary button pinned to its bottom; the series page wraps the library grid with the header hidden while a search is applied, as the Kotlin route. Not ticked: phone.
 
 ## Reading status actions
 - [ ] **Where manual mark read/unread is allowed:** Kavita (not series tiles), Grimmory, Local (device only). **Not Stump** (deliberately disabled). — `CM/DomainModels.kt` (`supportsManualReadStatusAction`), `FL/LibraryBookPageModel.kt`

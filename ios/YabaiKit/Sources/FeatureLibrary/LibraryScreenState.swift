@@ -97,6 +97,7 @@ public struct LibraryScrollCommand: Equatable {
   public private(set) var selectionMode = false
   public private(set) var selectedIds: [String] = []
   public private(set) var scrollPosition = LibraryScrollPosition()
+  public private(set) var headerTitleVisible = true
   public private(set) var scrollCommand: LibraryScrollCommand?
   public private(set) var pendingScrollRestore: LibraryScrollPosition?
   public private(set) var visibleIndices: [Int] = []
@@ -132,6 +133,7 @@ public struct LibraryScrollCommand: Equatable {
       (input.initialScrollPosition.index > 0 || input.initialScrollPosition.offset > 0)
       ? input.initialScrollPosition : nil
     scrollPosition = input.initialScrollPosition
+    headerTitleVisible = input.initialScrollPosition.index == 0
     refresh.update(source: input.source, action: input.refreshAction)
     picks.record(contextKey: input.browseContextKey, filters: input.filters)
     if input.filterPanelRequest != 0 { self.saved.isFilterSheetOpen = true }
@@ -194,6 +196,7 @@ public struct LibraryScrollCommand: Equatable {
       scrollingForward = false
       scrolling = false
       scrollPosition = next.initialScrollPosition
+      headerTitleVisible = next.initialScrollPosition.index == 0
       callbacks.onCoverViewportScrollingChanged(false)
       let start = libraryStartScrollPosition(
         saved: next.initialScrollPosition,
@@ -290,7 +293,8 @@ public struct LibraryScrollCommand: Equatable {
     saved.isFilterSheetOpen = true
   }
   public func dismissFilters() { saved.isFilterSheetOpen = false }
-  public func reportViewport(position: LibraryScrollPosition, visible: [Int], scrolling: Bool) {
+  public func reportViewport(position: LibraryScrollPosition, visible: [Int], scrolling: Bool, headerTitleVisible: Bool? = nil) {
+    self.headerTitleVisible = headerTitleVisible ?? (position.index == 0)
     if position != scrollPosition {
       scrollingForward =
         position.index > scrollPosition.index
