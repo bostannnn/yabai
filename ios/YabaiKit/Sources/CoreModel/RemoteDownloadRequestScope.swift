@@ -8,7 +8,9 @@ public func trackedRemoteDownloadItemIds(selectedItem: ReadableItem, items: [Rea
   for item in resolveRemoteDownloadActionItems(selectedItem: selectedItem, items: items) {
     result.insert(item.id)
   }
-  if let key = selectedItem.kavitaSeriesGroupKey() { result.insert(kavitaSeriesContainerId(key)) }
-  if let key = selectedItem.stumpSeriesGroupKey() { result.insert(stumpSeriesContainerId(key)) }
+  // seriesGroupKey only exists when this source has a grouping policy.
+  if let key = selectedItem.seriesGroupKey(),
+    let id = try? seriesContainerId(sourceType: selectedItem.sourceType, seriesKey: key)
+  { result.insert(id) }
   return result
 }

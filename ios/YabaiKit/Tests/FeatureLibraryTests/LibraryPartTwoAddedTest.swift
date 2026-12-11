@@ -196,8 +196,8 @@ struct LibraryPartTwoAddedTest {
         comicMetadata: ComicMetadata(series: "Series"))
       let container =
         try source == .KAVITA
-        ? buildKavitaSeriesContainer(seriesKey: "library::series", issues: [issue])
-        : buildStumpSeriesContainer(seriesKey: "library::series", issues: [issue])
+        ? buildSeriesContainer(sourceType: .KAVITA, seriesKey: "library::series", issues: [issue])
+        : buildSeriesContainer(sourceType: .STUMP, seriesKey: "library::series", issues: [issue])
       let model = try #require(
         libraryBookPageHostModel(
           itemId: issue.id, sourceItems: [container], items: [issue], shelfItems: []))

@@ -298,7 +298,7 @@ public struct RemoteCatalogDao: Sendable {
     try await database.read { db in try Self.countGridRoots(db) }
   }
   static func countGridRoots(_ db: Database) throws -> Int {
-    let query = DatabaseQuery(sql: "SELECT COUNT(*) FROM library_grid_roots")
+    let query = DatabaseQuery(sql: "SELECT COUNT(*) FROM library_grid_roots WHERE sourceType IN \(KNOWN_CATALOG_SOURCE_TYPES_SQL)")
     return try Int.fetchOne(db, sql: query.sql, arguments: query.arguments) ?? 0
   }
 
@@ -399,7 +399,7 @@ public struct RemoteCatalogDao: Sendable {
   }
   static func getMemberItemIds(_ db: Database, rootId: String) throws -> [String] {
     let query = DatabaseQuery(
-      sql: "SELECT itemId FROM library_root_members WHERE rootId = :rootId",
+      sql: "SELECT itemId FROM library_root_members WHERE rootId = :rootId AND sourceType IN \(KNOWN_CATALOG_SOURCE_TYPES_SQL)",
       bindings: ["rootId": .value(rootId.databaseValue)])
     return try String.fetchAll(db, sql: query.sql, arguments: query.arguments)
   }

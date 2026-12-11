@@ -213,9 +213,13 @@ public final class LibraryDerivedStateComputer: Sendable {
 }
 internal func containerFactory(_ source: SourceType) -> (@Sendable (String) -> String)? {
   switch source {
-  case .KAVITA: kavitaSeriesContainerId
-  case .STUMP: stumpSeriesContainerId
-  default: nil
+  case .KAVITA:
+    guard let prefix = try? seriesContainerId(sourceType: .KAVITA, seriesKey: "") else { return nil }
+    return { prefix + $0 }
+  case .STUMP:
+    guard let prefix = try? seriesContainerId(sourceType: .STUMP, seriesKey: "") else { return nil }
+    return { prefix + $0 }
+  default: return nil
   }
 }
 extension ModelStringMap where Value == LibraryRatingBadgeState {
@@ -261,7 +265,7 @@ private func readingStatus(
 ) -> LibraryReadingStatus {
   if !input.isSeriesBrowseActive {
     let source: SourceType? =
-      item.isKavitaSeriesContainer() ? .KAVITA : item.isStumpSeriesContainer() ? .STUMP : nil
+      (item.sourceType == .KAVITA && item.isSeriesContainer()) ? .KAVITA : (item.sourceType == .STUMP && item.isSeriesContainer()) ? .STUMP : nil
     if let source, let key = item.remoteId, let issues = index.issueGroupsFor(source)[key],
       !issues.isEmpty
     {

@@ -182,8 +182,7 @@ struct LibraryBookPageModelTest {
         item: book, progress: ItemProgressSummary(label: "", fraction: 1, isFinished: true),
         seriesPosition: nil, nowMillis: now, zone: zone
       ).primaryAction)
-    let series = try buildKavitaSeriesContainer(
-      seriesKey: "kavita:library:k::7", issues: [kavitaIssue(id: "1"), kavitaIssue(id: "2")])
+    let series = try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "kavita:library:k::7", issues: [kavitaIssue(id: "1"), kavitaIssue(id: "2")])
     libraryAssertEqual(
       "Show issues",
       try libraryBookPageText(
@@ -298,8 +297,7 @@ struct LibraryBookPageModelTest {
   }
 
   @Test("a series container is compared with other series, not with issues") func test15() throws {
-    let container = try buildKavitaSeriesContainer(
-      seriesKey: "kavita:library:k::7", issues: [kavitaIssue(id: "1")])
+    let container = try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "kavita:library:k::7", issues: [kavitaIssue(id: "1")])
     let related = libraryBookPageRelated(
       item: container, pool: [container, kavitaIssue(id: "1"), kavitaIssue(id: "2")])
 

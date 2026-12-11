@@ -15,20 +15,14 @@ struct DomainModelsFixtureTest {
       "ReadableItem.libraryDisplayLabel": { i in
         try ((i.value("item", ReadableItem.self)).libraryDisplayLabel()).fixtureJSON
       },
-      "ReadableItem.isKavitaSeriesContainer": { i in
-        try ((i.value("item", ReadableItem.self)).isKavitaSeriesContainer()).fixtureJSON
-      },
-      "ReadableItem.isStumpSeriesContainer": { i in
-        try ((i.value("item", ReadableItem.self)).isStumpSeriesContainer()).fixtureJSON
+      "ReadableItem.isSeriesContainer": { i in
+        try ((i.value("item", ReadableItem.self)).isSeriesContainer()).fixtureJSON
       },
       "ReadableItem.supportsManualReadStatusAction": { i in
         try ((i.value("item", ReadableItem.self)).supportsManualReadStatusAction()).fixtureJSON
       },
-      "ReadableItem.kavitaSeriesGroupKey": { i in
-        try ((i.value("item", ReadableItem.self)).kavitaSeriesGroupKey()).fixtureJSON
-      },
-      "ReadableItem.stumpSeriesGroupKey": { i in
-        try ((i.value("item", ReadableItem.self)).stumpSeriesGroupKey()).fixtureJSON
+      "ReadableItem.seriesGroupKey": { i in
+        try ((i.value("item", ReadableItem.self)).seriesGroupKey()).fixtureJSON
       },
       "ReadableItem.comicSeriesPreferenceKey": { i in
         try ((i.value("item", ReadableItem.self)).comicSeriesPreferenceKey()).fixtureJSON
@@ -36,11 +30,8 @@ struct DomainModelsFixtureTest {
       "ReadableItem.kavitaCatalogSeriesKey": { i in
         try ((i.value("item", ReadableItem.self)).kavitaCatalogSeriesKey()).fixtureJSON
       },
-      "ReadableItem.belongsToKavitaSeries": { i in
-        try ((i.value("item", ReadableItem.self)).belongsToKavitaSeries(i.value("seriesKey"))).fixtureJSON
-      },
-      "ReadableItem.belongsToStumpSeries": { i in
-        try ((i.value("item", ReadableItem.self)).belongsToStumpSeries(i.value("seriesKey"))).fixtureJSON
+      "ReadableItem.belongsToSeries": { i in
+        try ((i.value("item", ReadableItem.self)).belongsToSeries(i.value("seriesKey"))).fixtureJSON
       },
       "SourceType.remoteLibraryId": { i in
         try ((i.value("sourceType", SourceType.self)).remoteLibraryId(i.value("remoteId"))).fixtureJSON
@@ -51,17 +42,11 @@ struct DomainModelsFixtureTest {
       "remoteItemSourceType": { i in
         try (remoteItemSourceType(i.value("itemId"))).fixtureJSON
       },
-      "kavitaSeriesContainerId": { i in
-        try (kavitaSeriesContainerId(i.value("seriesKey"))).fixtureJSON
+      "seriesContainerId": { i in
+        try (seriesContainerId(sourceType: i.value("sourceType"), seriesKey: i.value("seriesKey"))).fixtureJSON
       },
-      "stumpSeriesContainerId": { i in
-        try (stumpSeriesContainerId(i.value("seriesKey"))).fixtureJSON
-      },
-      "buildKavitaSeriesContainer": { i in
-        try (buildKavitaSeriesContainer(seriesKey: i.value("seriesKey"), issues: i.value("issues"))).fixtureJSON
-      },
-      "buildStumpSeriesContainer": { i in
-        try (buildStumpSeriesContainer(seriesKey: i.value("seriesKey"), issues: i.value("issues"))).fixtureJSON
+      "buildSeriesContainer": { i in
+        try (buildSeriesContainer(sourceType: i.value("sourceType"), seriesKey: i.value("seriesKey"), issues: i.value("issues"))).fixtureJSON
       },
     ])
   }

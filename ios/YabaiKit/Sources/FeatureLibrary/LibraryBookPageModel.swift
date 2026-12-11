@@ -19,7 +19,7 @@ internal struct LibraryBookPageText: Hashable, Sendable {
   let facts: [LibraryBookPageFact]
 }
 extension ReadableItem {
-  var isSeriesContainer: Bool { isKavitaSeriesContainer() || isStumpSeriesContainer() }
+  var isSeriesContainer: Bool { (sourceType == .KAVITA && isSeriesContainer()) || (sourceType == .STUMP && isSeriesContainer()) }
 }
 extension ReadableItem {
   public func libraryBookTitle() -> String {

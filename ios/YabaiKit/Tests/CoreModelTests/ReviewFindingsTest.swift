@@ -31,10 +31,10 @@ struct ReviewFindingsTest {
 
   // review finding 3: run separately against the old implementation, which terminates the process.
   @Test func finding3EmptyKavitaContainerThrows() {
-    #expect(throws: (any Error).self) { try buildKavitaSeriesContainer(seriesKey: "s", issues: []) }
+    #expect(throws: (any Error).self) { try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "s", issues: []) }
   }
   @Test func finding3EmptyStumpContainerThrows() {
-    #expect(throws: (any Error).self) { try buildStumpSeriesContainer(seriesKey: "s", issues: []) }
+    #expect(throws: (any Error).self) { try buildSeriesContainer(sourceType: .STUMP, seriesKey: "s", issues: []) }
   }
   @Test func finding3NegativeSuggestionLimitThrows() throws {
     #expect(throws: (any Error).self) {
@@ -147,14 +147,14 @@ struct ReviewFindingsTest {
   }
 
   // review finding 5
-  @Test func finding5SelectedDownloadIdComesFirst() {
+  @Test func finding5SelectedDownloadIdComesFirst() throws {
     for source in [SourceType.KAVITA, .STUMP] {
       let issue = ReadableItem(
         id: "issue1", sourceType: source, libraryId: "l", remoteFileType: "s",
         title: "Issue", format: .CBZ)
       let second = issue.copy { $0.id = "issue2" }
       let containerId =
-        source == .KAVITA ? kavitaSeriesContainerId("l::s") : stumpSeriesContainerId("l::s")
+        source == .KAVITA ? (try seriesContainerId(sourceType: .KAVITA, seriesKey: "l::s")) : (try seriesContainerId(sourceType: .STUMP, seriesKey: "l::s"))
       let container = issue.copy {
         $0.id = containerId
         $0.remoteId = "l::s"

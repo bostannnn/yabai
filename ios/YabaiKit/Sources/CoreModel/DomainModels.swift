@@ -156,8 +156,12 @@ extension SourceType {
 public func remoteItemSourceType(_ itemId: String) -> SourceType? {
   SourceType.allCases.first { literalPrefix(itemId, "\(rootLower($0.rawValue)):item:") }
 }
-public func kavitaSeriesContainerId(_ seriesKey: String) -> String { "kavita:series:\(seriesKey)" }
-public func stumpSeriesContainerId(_ seriesKey: String) -> String { "stump:series:\(seriesKey)" }
+public func seriesContainerId(sourceType: SourceType, seriesKey: String) throws -> String {
+  guard let grouping = sourceType.profile.seriesGrouping else {
+    throw SeriesContainerError.missingSeriesGrouping
+  }
+  return grouping.containerIdPrefix + seriesKey
+}
 extension ReadableItem {
   public func libraryPrimaryText() -> String {
     kind == .BOOK ? title : nonblank(comicMetadata?.series) ?? title
@@ -175,98 +179,30 @@ extension ReadableItem {
       distinctText([nonblank(libraryPrimaryText()), librarySecondaryText()].compactMap { $0 })
         .joined(separator: ": ")) ?? title
   }
-  public func isKavitaSeriesContainer() -> Bool {
-    sourceType == .KAVITA && literalPrefix(id, "kavita:series:")
-  }
-  public func isStumpSeriesContainer() -> Bool {
-    sourceType == .STUMP && literalPrefix(id, "stump:series:")
+  public func isSeriesContainer() -> Bool {
+    sourceType.profile.seriesGrouping.map { literalPrefix(id, $0.containerIdPrefix) } == true
   }
   public func supportsManualReadStatusAction() -> Bool {
-    switch sourceType {
-    case .KAVITA: !isKavitaSeriesContainer()
-    case .STUMP: false
-    case .GRIMMORY, .LOCAL: true
-    }
+    sourceType.profile.supportsManualReadStatus && !isSeriesContainer()
   }
-  public func kavitaSeriesGroupKey() -> String? {
-    seriesGroupKey(.KAVITA, isContainer: isKavitaSeriesContainer())
-  }
-  public func stumpSeriesGroupKey() -> String? {
-    seriesGroupKey(.STUMP, isContainer: isStumpSeriesContainer())
-  }
-  private func seriesGroupKey(_ source: SourceType, isContainer: Bool) -> String? {
-    guard sourceType == source, kind == .COMIC, !isContainer,
+  public func seriesGroupKey() -> String? {
+    guard sourceType.profile.seriesGrouping != nil, kind == .COMIC, !isSeriesContainer(),
       let key = nonblank(remoteFileType) ?? nonblank(comicMetadata?.series) ?? nonblank(title)
     else { return nil }
     return "\(libraryId)::\(key)"
   }
   public func comicSeriesPreferenceKey() -> String? {
-    guard kind == .COMIC else { return nil }
-    switch sourceType {
-    case .KAVITA: return isKavitaSeriesContainer() ? nonblank(remoteId) : kavitaSeriesGroupKey()
-    case .STUMP: return isStumpSeriesContainer() ? nonblank(remoteId) : stumpSeriesGroupKey()
-    case .GRIMMORY, .LOCAL: return nil
-    }
+    guard kind == .COMIC, sourceType.profile.seriesGrouping != nil else { return nil }
+    return isSeriesContainer() ? nonblank(remoteId) : seriesGroupKey()
   }
-  public func belongsToKavitaSeries(_ seriesKey: String) -> Bool {
-    kavitaSeriesGroupKey().map { textEquals($0, seriesKey) } ?? false
-  }
-  public func belongsToStumpSeries(_ seriesKey: String) -> Bool {
-    stumpSeriesGroupKey().map { textEquals($0, seriesKey) } ?? false
+  public func belongsToSeries(_ seriesKey: String) -> Bool {
+    seriesGroupKey().map { textEquals($0, seriesKey) } ?? false
   }
   public func kavitaCatalogSeriesKey() -> String? {
     guard sourceType == .KAVITA else { return nil }
-    if isKavitaSeriesContainer() { return nonblank(remoteId) }
+    if isSeriesContainer() { return nonblank(remoteId) }
     return nonblank(remoteFileType).map { "\(libraryId)::\($0)" }
   }
-  fileprivate func kavitaSeriesCoverUrl() -> String? {
-    guard let seriesId = nonblank(remoteFileType), let cover = nonblank(coverUrl),
-      let range = cover.range(of: "/api/Image/"),
-      let base = nonblank(String(cover[..<range.lowerBound]))
-    else { return nil }
-    let key = cover.range(of: "apiKey=").flatMap {
-      nonblank(String(cover[$0.upperBound...].prefix { $0 != "&" }))
-    }
-    return String(base.reversed().drop(while: { $0 == "/" }).reversed())
-      + "/api/Image/series-cover?seriesId=" + seriesId + (key.map { "&apiKey=\($0)" } ?? "")
-  }
-}
-
-/// Kotlin first() throws NoSuchElementException for an empty issue list.
-public enum SeriesContainerError: Error { case emptyIssues }
-public func buildKavitaSeriesContainer(seriesKey: String, issues: [ReadableItem]) throws
-  -> ReadableItem
-{
-  try buildSeriesContainer(seriesKey: seriesKey, issues: issues, source: .KAVITA)
-}
-public func buildStumpSeriesContainer(seriesKey: String, issues: [ReadableItem]) throws
-  -> ReadableItem
-{
-  try buildSeriesContainer(seriesKey: seriesKey, issues: issues, source: .STUMP)
-}
-private func buildSeriesContainer(seriesKey: String, issues: [ReadableItem], source: SourceType)
-  throws -> ReadableItem
-{
-  guard let first = issues.first else { throw SeriesContainerError.emptyIssues }
-  let metadata = issues.aggregateFacetMetadata()
-  let title = issues.compactMap { nonblank($0.comicMetadata?.series) }.first ?? first.title
-  let kavita = source == .KAVITA
-  return ReadableItem(
-    id: kavita ? kavitaSeriesContainerId(seriesKey) : stumpSeriesContainerId(seriesKey),
-    sourceType: source, libraryId: first.libraryId, remoteId: seriesKey,
-    remoteFileId: kavita ? nil : first.remoteFileType, title: title, format: first.format,
-    kind: .COMIC,
-    coverUrl: kavita
-      ? first.kavitaSeriesCoverUrl() ?? first.coverUrl : nonblank(first.seriesCoverUrl),
-    description: issues.compactMap { nonblank($0.description) }.first,
-    addedAtEpochMillis: issues.compactMap(\.addedAtEpochMillis).max(),
-    publishedYear: issues.compactMap(\.publishedYear).min(), issueCount: issues.count,
-    comicMetadata: ComicMetadata(
-      series: title, issueTitle: issues.count == 1 ? "1 issue" : "\(issues.count) issues",
-      publishers: metadata.publishers, genres: metadata.genres, tags: metadata.tags,
-      languages: metadata.languages,
-      locations: kavita ? metadata.locations : [])
-  )
 }
 
 extension Library {

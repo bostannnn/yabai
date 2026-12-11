@@ -95,7 +95,7 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
     JournalSnapshot
   > {
     let catalog = mapJournalFlow(remoteCatalogDao.observeLibraryItems()) {
-      $0.compactMap { SourceType(rawValue: $0.sourceType) == nil ? nil : $0.toDomain() }
+      $0.compactMap { SourceType(rawValue: $0.sourceType) == nil ? nil : $0.toDomainOrNull() }
     }
     return snapshotFor(
       mapJournalFlow(combineJournalFlows([catalog, extraCatalogItems])) {
@@ -130,9 +130,9 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
   }
   private func journalInputs() -> [ModelFlow<JournalInput>] {
     [
-      mapJournalFlow(journalDao.observeReadingEvents()) { .events($0.map { $0.toDomain() }) },
-      mapJournalFlow(journalDao.observeReadingSessions()) { .sessions($0.map { $0.toDomain() }) },
-      mapJournalFlow(journalDao.observeJournalEntries()) { .entries($0.map { $0.toDomain() }) },
+      mapJournalFlow(journalDao.observeReadingEvents()) { .events($0.compactMap { $0.toDomainOrNull() }) },
+      mapJournalFlow(journalDao.observeReadingSessions()) { .sessions($0.compactMap { $0.toDomainOrNull() }) },
+      mapJournalFlow(journalDao.observeJournalEntries()) { .entries($0.compactMap { $0.toDomainOrNull() }) },
     ]
   }
   public func observeWriteState() -> ModelFlow<JournalSnapshot> {
@@ -154,8 +154,8 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
   }
   public func recordReaderProgress(input: JournalProgressInput) async throws {
     try await recordMutex.withLock {
-      let events = try await self.journalDao.getReadingEventsForItem(itemId: input.item.id).map {
-        $0.toDomain()
+      let events = try await self.journalDao.getReadingEventsForItem(itemId: input.item.id).compactMap {
+        $0.toDomainOrNull()
       }
       let latestTime = events.map(\.occurredAtEpochMillis).max()
       let latest = events.first { $0.occurredAtEpochMillis == latestTime }
@@ -174,7 +174,7 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
   public func saveJournalEntry(item: ReadableItem, rating: Int?, reviewText: String) async throws {
     let now = nowEpochMillis()
     let review = trimmed(reviewText)
-    let existing = try await journalDao.getJournalEntry(itemId: item.id)?.toDomain()
+    let existing = try await journalDao.getJournalEntry(itemId: item.id)?.toDomainOrNull()
     var entry = item.toJournalEntry(
       rating: rating, reviewText: review,
       reviewedAtEpochMillis: nonblank(review) == nil ? nil : now, updatedAtEpochMillis: now)
@@ -188,7 +188,7 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
   {
     let now = nowEpochMillis()
     let review = trimmed(reviewText)
-    let existing = try await journalDao.getJournalEntry(itemId: item.itemId)?.toDomain()
+    let existing = try await journalDao.getJournalEntry(itemId: item.itemId)?.toDomainOrNull()
     var entry = item.toJournalEntry(
       rating: rating, reviewText: review,
       reviewedAtEpochMillis: nonblank(review) == nil ? nil : now, updatedAtEpochMillis: now)
@@ -208,7 +208,7 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
       itemId: itemId, sinceEpochMillis: sinceEpochMillis)
   }
   public func getReadingSessionsForItem(itemId: String) async throws -> [JournalReadingSession] {
-    try await journalDao.getReadingSessionsForItem(itemId: itemId).map { $0.toDomain() }
+    try await journalDao.getReadingSessionsForItem(itemId: itemId).compactMap { $0.toDomainOrNull() }
   }
   public func replaceCleanSourceJournalCache(
     sourceType: SourceType, events: [JournalReadingEvent], entries: [ItemJournalEntry],
@@ -240,22 +240,22 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
   public func getDirtyJournalEntriesForSource(sourceType: SourceType) async throws
     -> [ItemJournalEntry]
   {
-    try await journalDao.getDirtyJournalEntriesForSource(sourceType: sourceType.rawValue).map {
-      $0.toDomain()
+    try await journalDao.getDirtyJournalEntriesForSource(sourceType: sourceType.rawValue).compactMap {
+      $0.toDomainOrNull()
     }
   }
   public func getCleanJournalEntriesForSource(sourceType: SourceType) async throws
     -> [ItemJournalEntry]
   {
-    try await journalDao.getCleanJournalEntriesForSource(sourceType: sourceType.rawValue).map {
-      $0.toDomain()
+    try await journalDao.getCleanJournalEntriesForSource(sourceType: sourceType.rawValue).compactMap {
+      $0.toDomainOrNull()
     }
   }
   public func getDirtyReadingSessionsForSource(sourceType: SourceType) async throws
     -> [JournalReadingSession]
   {
-    try await journalDao.getDirtyReadingSessionsForSource(sourceType: sourceType.rawValue).map {
-      $0.toDomain()
+    try await journalDao.getDirtyReadingSessionsForSource(sourceType: sourceType.rawValue).compactMap {
+      $0.toDomainOrNull()
     }
   }
   public func markJournalEntrySyncState(itemId: String, syncState: SyncState) async throws {

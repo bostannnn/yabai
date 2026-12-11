@@ -72,7 +72,7 @@ struct RoomJournalRepositoryAddedTests {
       }
       try await dao.insertJournalEntry(entry: old.toEntity())
       try await repo.saveJournalEntry(item: item, rating: 8, reviewText: "  review  ")
-      let saved = try #require(try await dao.getJournalEntry(itemId: item.id)?.toDomain())
+      let saved = try #require(try await dao.getJournalEntry(itemId: item.id)?.toDomainOrNull())
       #expect(saved.remoteEntryId == "remote")
       #expect(saved.remoteReviewNoteId == "note")
       #expect(saved.remoteUpdatedAtEpochMillis == 50)
@@ -81,7 +81,7 @@ struct RoomJournalRepositoryAddedTests {
       #expect(saved.updatedAtEpochMillis == 999)
       #expect(saved.syncState == (source == .KAVITA || source == .GRIMMORY ? .DIRTY : .CLEAN))
       try await repo.saveJournalEntry(item: saved.toItemRef(), rating: nil, reviewText: "  ")
-      let blank = try #require(try await dao.getJournalEntry(itemId: item.id)?.toDomain())
+      let blank = try #require(try await dao.getJournalEntry(itemId: item.id)?.toDomainOrNull())
       #expect(blank.remoteEntryId == saved.remoteEntryId)
       #expect(blank.remoteReviewNoteId == saved.remoteReviewNoteId)
       #expect(blank.remoteUpdatedAtEpochMillis == saved.remoteUpdatedAtEpochMillis)

@@ -54,7 +54,7 @@ struct RemoteCatalogRepositoriesTest {
     let observer = Task { await repository.observeCatalog() }
     defer { observer.cancel() }
     try await waitForCatalog(
-      repository, libraries: [existingLibrary.toDomain()], items: [existingItem.toDomain()])
+      repository, libraries: [(try #require(existingLibrary.toDomainOrNull()))], items: [(try #require(existingItem.toDomainOrNull()))])
     try await repository.seedForStartupSource(sourceType: .KAVITA)
     #expect(Set(repository.getLibraries().map(\.title)) == ["Existing Books", "Cached Comics"])
     #expect(Set(repository.getItems().map(\.title)) == ["Existing Book", "Cached Issue"])
@@ -174,7 +174,7 @@ struct RemoteCatalogRepositoriesTest {
       SourceType.KAVITA.remoteItemId("1"), SourceType.KAVITA.remoteItemId("2"),
     ]
     let container = ReadableItem(
-      id: kavitaSeriesContainerId(seriesKey), sourceType: .KAVITA,
+      id: (try seriesContainerId(sourceType: .KAVITA, seriesKey: seriesKey)), sourceType: .KAVITA,
       libraryId: libraryId, remoteId: seriesKey, title: "Series", format: .CBZ, kind: .COMIC)
     #expect(Set(try await repository.getSeriesMemberItems(item: container).map(\.id)) == expected)
     let issue = ReadableItem(

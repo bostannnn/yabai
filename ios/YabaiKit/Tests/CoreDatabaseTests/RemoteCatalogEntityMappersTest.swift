@@ -15,7 +15,7 @@ struct RemoteCatalogEntityMappersTest {
       id: SourceType.GRIMMORY.remoteLibraryId("g-books"), sourceType: SourceType.GRIMMORY,
       title: "Books", remoteId: "g-books", contentType: LibraryContentType.BOOKS)
 
-    expectEqual(library, library.toEntity().toDomain())
+    expectEqual(library, library.toEntity().toDomainOrNull())
 
   }
   @Test("maps readable item domain model through entity")
@@ -38,7 +38,7 @@ struct RemoteCatalogEntityMappersTest {
         pencillers: ["Fiona Staples"], publishers: ["Image"], genres: ["Sci-Fi"],
         tags: ["Space Opera"], languages: ["English"]))
 
-    expectEqual(item, item.toEntity(updatedAtEpochMillis: 1_775_046_600_000).toDomain())
+    expectEqual(item, item.toEntity(updatedAtEpochMillis: 1_775_046_600_000).toDomainOrNull())
 
   }
 }

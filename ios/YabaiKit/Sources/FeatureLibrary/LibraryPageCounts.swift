@@ -12,9 +12,9 @@ internal func buildPageCountByItemId(
   for item in sourceItems {
     var issues: [ReadableItem] = []
     if !input.isSeriesBrowseActive {
-      if item.isKavitaSeriesContainer() {
+      if (item.sourceType == .KAVITA && item.isSeriesContainer()) {
         issues = item.remoteId.flatMap { sourceIndex.issueGroupsFor(.KAVITA)[$0] } ?? []
-      } else if item.isStumpSeriesContainer() {
+      } else if (item.sourceType == .STUMP && item.isSeriesContainer()) {
         issues = item.remoteId.flatMap { sourceIndex.issueGroupsFor(.STUMP)[$0] } ?? []
       }
     }

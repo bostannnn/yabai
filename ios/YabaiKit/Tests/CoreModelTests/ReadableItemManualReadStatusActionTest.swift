@@ -29,3 +29,12 @@ struct ReadableItemManualReadStatusActionTest {
     #expect(item(.GRIMMORY).supportsManualReadStatusAction())
   }
 }
+
+extension ReadableItemManualReadStatusActionTest {
+  @Test("kavita series containers still hide manual read status actions")
+  func seriesContainer() throws {
+    let id = try seriesContainerId(sourceType: .KAVITA, seriesKey: "series-1")
+    let container = item(.KAVITA).copy { $0.id = id }
+    #expect(!container.supportsManualReadStatusAction())
+  }
+}

@@ -237,7 +237,7 @@ struct SwiftParityTests {
       $0.publishedYear = 2001
       $0.description = "Description"
     }
-    let container = try buildKavitaSeriesContainer(seriesKey: "l::12", issues: [a, b])
+    let container = try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "l::12", issues: [a, b])
     #expect(container.coverUrl == "https://server/api/Image/series-cover?seriesId=12&apiKey=key")
     #expect(container.description == "Description")
     #expect(container.addedAtEpochMillis == 300)
@@ -249,7 +249,7 @@ struct SwiftParityTests {
       $0.sourceType = .STUMP
       $0.seriesCoverUrl = " https://series "
     }
-    let stumpContainer = try buildStumpSeriesContainer(seriesKey: "l::12", issues: [stump])
+    let stumpContainer = try buildSeriesContainer(sourceType: .STUMP, seriesKey: "l::12", issues: [stump])
     #expect(stumpContainer.coverUrl == " https://series ")
     #expect(stumpContainer.remoteFileId == "12")
     #expect(stumpContainer.comicMetadata?.locations == [])

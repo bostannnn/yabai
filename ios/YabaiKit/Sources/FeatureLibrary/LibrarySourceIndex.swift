@@ -35,18 +35,20 @@ internal struct LibrarySourceIndex: Hashable, Sendable {
   }
   func rawSourceItems(_ source: SourceType) -> [ReadableItem] { rawItemsBySource[source] ?? [] }
   func resolveDownloadActionItems(_ item: ReadableItem) -> [ReadableItem] {
-    if item.isKavitaSeriesContainer() {
+    if (item.sourceType == .KAVITA && item.isSeriesContainer()) {
       return item.remoteId.flatMap { kavitaIssuesBySeriesKey[$0] } ?? []
     }
-    if item.isStumpSeriesContainer() {
+    if (item.sourceType == .STUMP && item.isSeriesContainer()) {
       return item.remoteId.flatMap { stumpIssuesBySeriesKey[$0] } ?? []
     }
     return [item]
   }
   func trackedRemoteDownloadItemIds(_ item: ReadableItem) -> ModelStringSet {
     var ids = ModelStringSet([item.id] + resolveDownloadActionItems(item).map(\.id))
-    if let key = item.kavitaSeriesGroupKey() { ids.insert(kavitaSeriesContainerId(key)) }
-    if let key = item.stumpSeriesGroupKey() { ids.insert(stumpSeriesContainerId(key)) }
+    if let key = (item.sourceType == .KAVITA ? item.seriesGroupKey() : nil),
+      let id = try? seriesContainerId(sourceType: .KAVITA, seriesKey: key) { ids.insert(id) }
+    if let key = (item.sourceType == .STUMP ? item.seriesGroupKey() : nil),
+      let id = try? seriesContainerId(sourceType: .STUMP, seriesKey: key) { ids.insert(id) }
     return ids
   }
   func itemById(_ id: String) -> ReadableItem? { itemsById[id] }
@@ -64,8 +66,8 @@ internal struct LibrarySourceIndex: Hashable, Sendable {
     }
     var raw = ModelOrderedMap<SourceType, [ReadableItem]>()
     for item in items { raw[item.sourceType, default: []].append(item) }
-    let kavita = try deriveKavitaSeriesGrouping(raw[.KAVITA] ?? [])
-    let stump = try deriveStumpSeriesGrouping(raw[.STUMP] ?? [])
+    let kavita = try deriveSeriesGrouping(sourceType: .KAVITA, items: raw[.KAVITA] ?? [])
+    let stump = try deriveSeriesGrouping(sourceType: .STUMP, items: raw[.STUMP] ?? [])
     return Self(
       librariesBySource: titles, rawItemsBySource: raw,
       rootItemsBySource: [

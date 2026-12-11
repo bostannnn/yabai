@@ -2,11 +2,12 @@ import CoreModel
 import Foundation
 
 extension JournalReadingEventEntity {
-  public func toDomain() -> JournalReadingEvent {
-    JournalReadingEvent(
+  public func toDomainOrNull() -> JournalReadingEvent? {
+    guard let source = SourceType(rawValue: sourceType) else { return nil }
+    return JournalReadingEvent(
       id: id,
       itemId: itemId,
-      sourceType: SourceType(rawValue: sourceType) ?? .LOCAL,
+      sourceType: source,
       libraryId: libraryId,
       itemTitle: itemTitle,
       coverUrl: coverUrl,
@@ -52,11 +53,12 @@ extension JournalReadingEvent {
 }
 
 extension JournalReadingSessionEntity {
-  public func toDomain() -> JournalReadingSession {
-    JournalReadingSession(
+  public func toDomainOrNull() -> JournalReadingSession? {
+    guard let source = SourceType(rawValue: sourceType) else { return nil }
+    return JournalReadingSession(
       id: id,
       itemId: itemId,
-      sourceType: SourceType(rawValue: sourceType) ?? .LOCAL,
+      sourceType: source,
       libraryId: libraryId,
       itemTitle: itemTitle,
       coverUrl: coverUrl,
@@ -106,10 +108,11 @@ extension JournalReadingSession {
 }
 
 extension ItemJournalEntryEntity {
-  public func toDomain() -> ItemJournalEntry {
-    ItemJournalEntry(
+  public func toDomainOrNull() -> ItemJournalEntry? {
+    guard let source = SourceType(rawValue: sourceType) else { return nil }
+    return ItemJournalEntry(
       itemId: itemId,
-      sourceType: SourceType(rawValue: sourceType) ?? .LOCAL,
+      sourceType: source,
       libraryId: libraryId,
       itemTitle: itemTitle,
       coverUrl: coverUrl,

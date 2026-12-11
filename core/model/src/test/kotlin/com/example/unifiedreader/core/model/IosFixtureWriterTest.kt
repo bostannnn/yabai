@@ -2,6 +2,7 @@
 
 package com.example.unifiedreader.core.model
 
+import com.example.unifiedreader.SourceCapability
 import com.example.unifiedreader.journal.ItemJournalEntry
 import com.example.unifiedreader.journal.JournalFacetRow
 import com.example.unifiedreader.journal.JournalItemRef
@@ -53,6 +54,8 @@ class IosFixtureWriterTest {
     @Test fun serverTimestamps() = fixture("ServerTimestamps", ::timestampCases)
     @Test fun shortDayLabel() = fixture("ShortDayLabel", ::dayCases)
     @Test fun sourceTypeSupport() = fixture("SourceTypeSupport", ::sourceCases)
+    @Test fun sourceProfiles() = fixture("SourceProfiles", ::profileCases)
+    @Test fun sourceOrder() = fixture("SourceOrder", ::sourceOrderCases)
     @Test fun finishedProgressJournalEvent() = fixture("FinishedProgressJournalEvent", ::finishedEventCases)
     @Test fun journalModels() = fixture("JournalModels", ::journalCases)
     @Test fun journalReadingPace() = fixture("JournalReadingPace", ::paceCases)
@@ -312,10 +315,9 @@ private fun metadataCases(out: FixtureCases) {
 private fun domainCases(out: FixtureCases) {
     val operations: Map<String, (ReadableItem) -> Any?> = linkedMapOf(
         "libraryPrimaryText" to { it.libraryPrimaryText() }, "librarySecondaryText" to { it.librarySecondaryText() },
-        "libraryDisplayLabel" to { it.libraryDisplayLabel() }, "isKavitaSeriesContainer" to { it.isKavitaSeriesContainer() },
-        "isStumpSeriesContainer" to { it.isStumpSeriesContainer() },
+        "libraryDisplayLabel" to { it.libraryDisplayLabel() }, "isSeriesContainer" to { it.isSeriesContainer() },
         "supportsManualReadStatusAction" to { it.supportsManualReadStatusAction() },
-        "kavitaSeriesGroupKey" to { it.kavitaSeriesGroupKey() }, "stumpSeriesGroupKey" to { it.stumpSeriesGroupKey() },
+        "seriesGroupKey" to { it.seriesGroupKey() },
         "comicSeriesPreferenceKey" to { it.comicSeriesPreferenceKey() }, "kavitaCatalogSeriesKey" to { it.kavitaCatalogSeriesKey() },
     )
     itemSamples().forEachIndexed { index, item ->
@@ -324,15 +326,15 @@ private fun domainCases(out: FixtureCases) {
         }
         val key = if (index % 2 == 0) "${item.libraryId}::series:1" else "missing"
         val input = obj("item" to item, "seriesKey" to key)
-        out.case("ReadableItem.belongsToKavitaSeries", "item-$index", input) { item.belongsToKavitaSeries(key) }
-        out.case("ReadableItem.belongsToStumpSeries", "item-$index", input) { item.belongsToStumpSeries(key) }
+        out.case("ReadableItem.belongsToSeries", "item-$index", input) { item.belongsToSeries(key) }
     }
     domainIdCases(out)
     catalogLists().forEachIndexed { index, items ->
         val key = "lib:comics::series:$index"
-        val input = obj("seriesKey" to key, "issues" to items)
-        out.case("buildKavitaSeriesContainer", "issues-$index", input) { buildKavitaSeriesContainer(key, items) }
-        out.case("buildStumpSeriesContainer", "issues-$index", input) { buildStumpSeriesContainer(key, items) }
+        SourceType.entries.forEach { source ->
+            val input = obj("sourceType" to source, "seriesKey" to key, "issues" to items)
+            out.case("buildSeriesContainer", "${source.name}-issues-$index", input) { buildSeriesContainer(source, key, items) }
+        }
     }
 }
 
@@ -351,8 +353,11 @@ private fun domainIdCases(out: FixtureCases) {
         out.case("remoteItemSourceType", "id-$index", obj("itemId" to id)) { remoteItemSourceType(id) }
     }
     (TITLES + listOf("lib::1", "lib:東京::2")).forEachIndexed { index, key ->
-        out.case("kavitaSeriesContainerId", "key-$index", obj("seriesKey" to key)) { kavitaSeriesContainerId(key) }
-        out.case("stumpSeriesContainerId", "key-$index", obj("seriesKey" to key)) { stumpSeriesContainerId(key) }
+        SourceType.entries.forEach { source ->
+            out.case("seriesContainerId", "${source.name}-key-$index", obj("sourceType" to source, "seriesKey" to key)) {
+                seriesContainerId(source, key)
+            }
+        }
     }
 }
 
@@ -511,11 +516,71 @@ private fun sourceCases(out: FixtureCases) {
     }
 }
 
+/** Every scalar fact of each profile; the series policy holds lambdas, so its observable fields are written instead. */
+private fun profileCases(out: FixtureCases) {
+    SourceType.entries.forEach { source ->
+        val profile = source.profile
+        out.case("SourceType.profile", source.name, obj("sourceType" to source)) {
+            obj(
+                "displayName" to profile.displayName,
+                "startChoiceLine" to profile.startChoiceLine,
+                "defaultServerUrl" to profile.defaultServerUrl,
+                "defaultBackupServerUrl" to profile.defaultBackupServerUrl,
+                "capabilities" to SourceCapability.entries.filter { it in profile.capabilities },
+                "remoteStreamFormats" to FormatType.entries.filter { it in profile.remoteStreamFormats },
+                "downloadFormats" to FormatType.entries.filter { it in profile.downloadFormats },
+                "supportsManualReadStatus" to profile.supportsManualReadStatus,
+                "epubHasPrintedPageCount" to profile.epubHasPrintedPageCount,
+                "filterPanels" to profile.filterPanels,
+                "localJournalWriteSyncState" to profile.localJournalWriteSyncState,
+                "remoteReadingSessionSyncState" to profile.remoteReadingSessionSyncState,
+                "libraryGridPagesFromDatabase" to profile.libraryGridPagesFromDatabase,
+                "libraryRecomputeOffMain" to profile.libraryRecomputeOffMain,
+                "libraryShelvesFromDatabase" to profile.libraryShelvesFromDatabase,
+                "newListKind" to profile.newListKind,
+                "sharedListsTitle" to profile.sharedListsTitle,
+                "sharedListsUsePromotedCount" to profile.sharedListsUsePromotedCount,
+                "emptyListsTitle" to profile.emptyListsTitle,
+                "seriesGrouping" to profile.seriesGrouping?.let { grouping ->
+                    obj(
+                        "containerIdPrefix" to grouping.containerIdPrefix,
+                        "usesRemoteFileId" to grouping.usesRemoteFileId,
+                        "includesLocations" to grouping.includesLocations,
+                    )
+                },
+                "showsSettingsFastSyncAction" to profile.showsSettingsFastSyncAction,
+                "serverAssetPathFragments" to profile.serverAssetPathFragments,
+                "serverAssetPathPattern" to profile.serverAssetPathPattern,
+            )
+        }
+    }
+    out.case("AllLibraryFilterPanels", "all", obj()) { AllLibraryFilterPanels }
+}
+
+private fun sourceOrderCases(out: FixtureCases) {
+    val k = SourceType.KAVITA
+    val s = SourceType.STUMP
+    val g = SourceType.GRIMMORY
+    val l = SourceType.LOCAL
+    val sources = listOf(emptyList(), SourceType.entries, SourceType.entries.reversed(), listOf(l, g, l, k), listOf(s))
+    val orders = listOf(emptyList(), SourceType.entries, listOf(g, l), listOf(l, s, g, k), listOf(s, s, k))
+    sources.forEachIndexed { i, present ->
+        orders.forEachIndexed { j, order ->
+            out.case("Iterable.inRailOrder", "sources-$i-order-$j", obj("sources" to present, "sourceOrder" to order)) {
+                present.inRailOrder(order)
+            }
+        }
+    }
+}
+
 private fun seriesRootCases(out: FixtureCases) {
     seriesLists().forEachIndexed { index, items ->
         val input = obj("items" to items)
-        out.case("deriveKavitaSeriesGrouping", "catalog-$index", input) { deriveKavitaSeriesGrouping(items) }
-        out.case("deriveStumpSeriesGrouping", "catalog-$index", input) { deriveStumpSeriesGrouping(items) }
+        SourceType.entries.forEach { grouping ->
+            out.case("deriveSeriesGrouping", "${grouping.name}-catalog-$index", obj("sourceType" to grouping, "items" to items)) {
+                deriveSeriesGrouping(grouping, items)
+            }
+        }
         val source = SourceType.entries[index % SourceType.entries.size]
         val sourceItems = items.map { it.copy(sourceType = source) }
         out.case("deriveGridRootsWithMembers", "catalog-$index", obj("sourceType" to source, "sourceItems" to sourceItems)) {
@@ -558,11 +623,14 @@ private fun downloadInputs(): List<Pair<ReadableItem, List<ReadableItem>>> {
     val issues = seriesLists()[1]
     val stump = seriesLists()[3]
     return itemSamples().map { it to catalog() } + listOf(
-        buildKavitaSeriesContainer("lib:comics::series:1", issues) to issues,
-        buildStumpSeriesContainer("lib:comics::series:1", stump) to stump,
-        buildKavitaSeriesContainer("missing", issues) to issues,
-        buildStumpSeriesContainer("missing", stump) to emptyList(),
+        buildSeriesContainer(SourceType.KAVITA, "lib:comics::series:1", issues) to issues,
+        buildSeriesContainer(SourceType.STUMP, "lib:comics::series:1", stump) to stump,
+        buildSeriesContainer(SourceType.KAVITA, "missing", issues) to issues,
+        buildSeriesContainer(SourceType.STUMP, "missing", stump) to emptyList(),
         issues.first() to (issues + issues.first()),
+        // A container only collects issues of its own server (step 4b): both servers' issues share the key.
+        buildSeriesContainer(SourceType.KAVITA, "lib:comics::series:1", issues) to (issues + stump),
+        buildSeriesContainer(SourceType.STUMP, "lib:comics::series:1", stump) to (stump + issues),
     )
 }
 

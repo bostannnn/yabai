@@ -21,7 +21,7 @@ extension RemoteCatalogDao {
     try deleteRootFacetsForSourceType(db, sourceType: sourceType)
     try deleteRootMembersForSourceType(db, sourceType: sourceType)
     guard let source = SourceType(rawValue: sourceType) else { return }
-    let items = try getLibraryItemsForSourceType(db, sourceType: sourceType).map { $0.toDomain() }
+    let items = try getLibraryItemsForSourceType(db, sourceType: sourceType).compactMap { $0.toDomainOrNull() }
     try persistDerivedRoots(db, source: source, items: items)
   }
 
@@ -40,7 +40,7 @@ extension RemoteCatalogDao {
       try deleteGridRootsForLibrary(db, libraryId: libraryId)
       try deleteRootFacetsForLibrary(db, libraryId: libraryId)
       try deleteRootMembersForLibrary(db, libraryId: libraryId)
-      let items = try getLibraryItemsForLibrary(db, libraryId: libraryId).map { $0.toDomain() }
+      let items = try getLibraryItemsForLibrary(db, libraryId: libraryId).compactMap { $0.toDomainOrNull() }
       try persistDerivedRoots(db, source: source, items: items)
     }
   }

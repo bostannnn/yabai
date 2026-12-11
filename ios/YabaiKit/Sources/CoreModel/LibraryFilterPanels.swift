@@ -46,20 +46,21 @@ extension LibraryFilterPanel {
   }
 }
 public func availableLibraryFilterPanels(_ sourceType: SourceType) -> [LibraryFilterPanel] {
-  switch sourceType {
-  case .KAVITA, .STUMP:
-    [
-      .Library, .ReadingStatus, .Language, .Format, .Location, .Genre, .Tag, .Series, .SetIn, .When,
-      .Publisher, .Pages,
-    ]
-  case .GRIMMORY:
-    [
-      .Library, .ReadingStatus, .Language, .Format, .Location, .Genre, .Tag, .Mood, .Author,
-      .Series, .SetIn, .When, .Publisher, .Pages,
-    ]
-  case .LOCAL: [.Library, .ReadingStatus, .Format, .Location, .Author, .Series, .Pages]
-  }
+  sourceType.profile.filterPanels
 }
+
+let ComicLibraryFilterPanels: [LibraryFilterPanel] = [
+  .Library, .ReadingStatus, .Language, .Format, .Location, .Genre, .Tag, .Series, .SetIn, .When,
+  .Publisher, .Pages,
+]
+public let AllLibraryFilterPanels: [LibraryFilterPanel] = [
+  .Library, .ReadingStatus, .Language, .Format, .Location, .Genre, .Tag, .Mood, .Author,
+  .Series, .SetIn, .When, .Publisher, .Pages,
+]
+let LocalLibraryFilterPanels: [LibraryFilterPanel] = [
+  .Library, .ReadingStatus, .Format, .Location, .Author, .Series, .Pages,
+]
+
 public func defaultVisibleLibraryFilterPanels(_ sourceType: SourceType) -> [LibraryFilterPanel] {
   availableLibraryFilterPanels(sourceType)
 }

@@ -30,10 +30,11 @@ extension Library {
 }
 
 extension LibraryEntity {
-  public func toDomain() -> Library {
-    Library(
+  public func toDomainOrNull() -> Library? {
+    guard let source = SourceType(rawValue: sourceType) else { return nil }
+    return Library(
       id: id,
-      sourceType: SourceType(rawValue: sourceType) ?? .KAVITA,
+      sourceType: source,
       title: title,
       remoteId: remoteId,
       contentType: LibraryContentType(rawValue: contentType) ?? .UNKNOWN
@@ -42,10 +43,11 @@ extension LibraryEntity {
 }
 
 extension RemoteLibraryCacheEntity {
-  public func toDomain() -> Library {
-    Library(
+  public func toDomainOrNull() -> Library? {
+    guard let source = SourceType(rawValue: sourceType) else { return nil }
+    return Library(
       id: libraryId,
-      sourceType: SourceType(rawValue: sourceType) ?? .KAVITA,
+      sourceType: source,
       title: title,
       remoteId: remoteId,
       contentType: LibraryContentType(rawValue: contentType) ?? .UNKNOWN
@@ -97,10 +99,11 @@ extension ReadableItem {
 }
 
 extension ReadableItemEntity {
-  public func toDomain() -> ReadableItem {
-    ReadableItem(
+  public func toDomainOrNull() -> ReadableItem? {
+    guard let source = SourceType(rawValue: sourceType) else { return nil }
+    return ReadableItem(
       id: id,
-      sourceType: SourceType(rawValue: sourceType) ?? .KAVITA,
+      sourceType: source,
       libraryId: libraryId,
       remoteId: remoteId,
       isLocalImport: isLocalImport,
@@ -122,10 +125,11 @@ extension ReadableItemEntity {
 }
 
 extension ReadableItemLibraryEntity {
-  public func toDomain() -> ReadableItem {
-    ReadableItem(
+  public func toDomainOrNull() -> ReadableItem? {
+    guard let source = SourceType(rawValue: sourceType) else { return nil }
+    return ReadableItem(
       id: id,
-      sourceType: SourceType(rawValue: sourceType) ?? .KAVITA,
+      sourceType: source,
       libraryId: libraryId,
       remoteId: remoteId,
       isLocalImport: isLocalImport,
@@ -190,10 +194,11 @@ extension ReadableItem {
 }
 
 extension LibraryGridRootEntity {
-  public func toDomain() -> ReadableItem {
-    ReadableItem(
+  public func toDomainOrNull() -> ReadableItem? {
+    guard let source = SourceType(rawValue: sourceType) else { return nil }
+    return ReadableItem(
       id: id,
-      sourceType: SourceType(rawValue: sourceType) ?? .KAVITA,
+      sourceType: source,
       libraryId: libraryId,
       remoteId: remoteId,
       isLocalImport: isLocalImport,
@@ -215,10 +220,11 @@ extension LibraryGridRootEntity {
 }
 
 extension LibraryMemberBadgeProjection {
-  public func toDomain() -> ReadableItem {
-    ReadableItem(
+  public func toDomainOrNull() -> ReadableItem? {
+    guard let source = SourceType(rawValue: sourceType) else { return nil }
+    return ReadableItem(
       id: id,
-      sourceType: SourceType(rawValue: sourceType) ?? .KAVITA,
+      sourceType: source,
       libraryId: libraryId,
       remoteId: remoteId,
 

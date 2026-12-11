@@ -73,7 +73,7 @@ public struct LibraryGridRootsPagingSource: Sendable {
   public func load(key: Int? = nil, loadSize: Int) async throws -> LibraryGridRootsPage {
     let page = try await source.load(key: key, loadSize: loadSize)
     return LibraryGridRootsPage(
-      data: page.data.map { $0.toDomain() }, prevKey: page.prevKey, nextKey: page.nextKey,
+      data: page.data.compactMap { $0.toDomainOrNull() }, prevKey: page.prevKey, nextKey: page.nextKey,
       itemsBefore: page.itemsBefore, itemsAfter: page.itemsAfter)
   }
   public func invalidations() -> AsyncValueObservation<Void> { source.invalidations() }

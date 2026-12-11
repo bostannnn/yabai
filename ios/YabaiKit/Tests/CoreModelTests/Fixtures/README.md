@@ -11,4 +11,5 @@ Then run `ios/scripts/kit-test.sh`. SwiftPM copies this directory into `Bundle.m
 Each Swift fixture test is disabled only while its JSON file is absent. Present files must
 contain the complete set of mapped function keys and nonempty case arrays; unknown keys,
 malformed data and mismatched whole outputs fail with the file, function and case name.
-No oracle JSON has been generated yet; skipped fixture tests do not establish parity.
+The JSON here was last regenerated on 2026-12-11 (slice 61, after the server refactor); skipped fixture
+tests do not establish parity.

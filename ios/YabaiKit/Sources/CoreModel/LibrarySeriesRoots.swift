@@ -29,41 +29,35 @@ public struct LibraryGridRoot: Hashable, Sendable, ModelCopying {
 public func deriveGridRootsWithMembers(sourceType: SourceType, sourceItems: [ReadableItem])
   throws -> [LibraryGridRoot]
 {
-  switch sourceType {
-  case .KAVITA: try deriveKavitaSeriesGrouping(sourceItems).toGridRoots()
-  case .STUMP: try deriveStumpSeriesGrouping(sourceItems).toGridRoots()
-  case .GRIMMORY, .LOCAL: sourceItems.map { LibraryGridRoot(root: $0, memberItemIds: [$0.id]) }
+  if sourceType.profile.seriesGrouping != nil {
+    return try deriveSeriesGrouping(sourceType: sourceType, items: sourceItems).toGridRoots()
   }
+  return sourceItems.map { LibraryGridRoot(root: $0, memberItemIds: [$0.id]) }
 }
+
 extension LibrarySeriesGrouping {
   fileprivate func toGridRoots() -> [LibraryGridRoot] {
     rootItems.map { root in
       let key =
-        root.isKavitaSeriesContainer() || root.isStumpSeriesContainer() ? root.remoteId : nil
+        root.isSeriesContainer() ? root.remoteId : nil
       return LibraryGridRoot(
         root: root, memberItemIds: key.flatMap { issuesBySeriesKey[$0]?.map(\.id) } ?? [root.id])
     }
   }
 }
-public func deriveKavitaSeriesGrouping(_ kavitaItems: [ReadableItem]) throws
+public func deriveSeriesGrouping(sourceType: SourceType, items: [ReadableItem]) throws
   -> LibrarySeriesGrouping
 {
-  try deriveSeriesGrouping(
-    kavitaItems, keyOf: { $0.kavitaSeriesGroupKey() }, factory: buildKavitaSeriesContainer)
-}
-public func deriveStumpSeriesGrouping(_ stumpItems: [ReadableItem]) throws -> LibrarySeriesGrouping
-{
-  try deriveSeriesGrouping(
-    stumpItems, keyOf: { $0.stumpSeriesGroupKey() }, factory: buildStumpSeriesContainer)
-}
-private func deriveSeriesGrouping(
-  _ items: [ReadableItem], keyOf: (ReadableItem) -> String?,
-  factory: (String, [ReadableItem]) throws -> ReadableItem
-) throws -> LibrarySeriesGrouping {
+  guard sourceType.profile.seriesGrouping != nil else {
+    return LibrarySeriesGrouping(rootItems: items)
+  }
+  let keyOf: (ReadableItem) -> String? = {
+    $0.sourceType == sourceType ? $0.seriesGroupKey() : nil
+  }
   var groups: ModelStringMap<[ReadableItem]> = [:]
   var order: [String] = []
   for item in items {
-    guard let key = keyOf(item), !item.isKavitaSeriesContainer(), !item.isStumpSeriesContainer()
+    guard let key = keyOf(item), !item.isSeriesContainer()
     else { continue }
     if groups[key] == nil { order.append(key) }
     groups[key, default: []].append(item)
@@ -71,7 +65,7 @@ private func deriveSeriesGrouping(
   let direct = items.filter { keyOf($0) == nil }
   return LibrarySeriesGrouping(
     rootItems: direct
-      + (try order.compactMap { key in try groups[key].map { try factory(key, $0) } }),
+      + (try order.compactMap { key in try groups[key].map { try buildSeriesContainer(sourceType: sourceType, seriesKey: key, issues: $0.filter { $0.belongsToSeries(key) }) } }),
     issuesBySeriesKey: groups)
 }
 

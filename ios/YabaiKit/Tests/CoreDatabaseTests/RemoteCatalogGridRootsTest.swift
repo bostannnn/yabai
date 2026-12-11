@@ -22,11 +22,11 @@ struct RemoteCatalogGridRootsTest {
 
     let projectedItems = try await dao.getLibraryItemsForSourceType(
       sourceType: SourceType.KAVITA.rawValue
-    ).map { $0.toDomain() }
-    let expectedRoots = try deriveKavitaSeriesGrouping(projectedItems).rootItems.byID()
+    ).map { try #require($0.toDomainOrNull()) }
+    let expectedRoots = try deriveSeriesGrouping(sourceType: .KAVITA, items: projectedItems).rootItems.byID()
     let persistedRoots = try await dao.getGridRootsForSourceType(
       sourceType: SourceType.KAVITA.rawValue
-    ).map { $0.toDomain() }.byID()
+    ).map { try #require($0.toDomainOrNull()) }.byID()
 
     expectEqual(expectedRoots, persistedRoots)
 
@@ -50,8 +50,8 @@ struct RemoteCatalogGridRootsTest {
 
     let projectedItems = try await dao.getLibraryItemsForSourceType(
       sourceType: SourceType.KAVITA.rawValue
-    ).map { $0.toDomain() }
-    let expectedRoots = try deriveKavitaSeriesGrouping(projectedItems).rootItems.byID()
+    ).map { try #require($0.toDomainOrNull()) }
+    let expectedRoots = try deriveSeriesGrouping(sourceType: .KAVITA, items: projectedItems).rootItems.byID()
     let persisted = try await dao.getGridRootsForSourceType(sourceType: SourceType.KAVITA.rawValue)
 
     expectEqual(["kavita:series:libA::s1", "kavita:item:book-1"], persisted.map { $0.id }.asSet())
@@ -127,7 +127,7 @@ struct RemoteCatalogGridRootsTest {
 
     let projectedItems = try await dao.getLibraryItemsForSourceType(
       sourceType: SourceType.KAVITA.rawValue
-    ).map { $0.toDomain() }
+    ).map { try #require($0.toDomainOrNull()) }
     let roots = try deriveGridRootsWithMembers(
       sourceType: SourceType.KAVITA, sourceItems: projectedItems
     ).map(\.root)

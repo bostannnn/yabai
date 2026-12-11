@@ -69,7 +69,7 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
     do {
       for try await rows in dao.observeLibraries() {
         try Task.checkCancellation()
-        librariesState.set(rows.map { $0.toDomain() })
+        librariesState.set(rows.compactMap { $0.toDomainOrNull() })
       }
     } catch is CancellationError {
     } catch {
@@ -80,7 +80,7 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
     do {
       for try await rows in dao.observeLibraryItems() {
         try Task.checkCancellation()
-        itemsState.set(rows.map { $0.toDomain() })
+        itemsState.set(rows.compactMap { $0.toDomainOrNull() })
       }
     } catch is CancellationError {
     } catch {
@@ -94,7 +94,7 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
       if isHydratedFlow.value { return }
       defer { isHydratedFlow.set(true) }
       do {
-        let libraries = try await remoteCatalogDao.getLibraries().map { $0.toDomain() }
+        let libraries = try await remoteCatalogDao.getLibraries().compactMap { $0.toDomainOrNull() }
         try Task.checkCancellation()
         librariesState.set(libraries)
       } catch {
@@ -102,7 +102,7 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
         logSeedFailure("Unable to seed remote catalog libraries.", error)
       }
       do {
-        let items = try await remoteCatalogDao.getLibraryItems().map { $0.toDomain() }
+        let items = try await remoteCatalogDao.getLibraryItems().compactMap { $0.toDomainOrNull() }
         try Task.checkCancellation()
         itemsState.set(items)
       } catch {
@@ -116,7 +116,7 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
     if sourceType == .LOCAL { return }
     do {
       let libraries = try await remoteCatalogDao.getLibraries()
-        .filter { textEquals($0.sourceType, sourceType.rawValue) }.map { $0.toDomain() }
+        .filter { textEquals($0.sourceType, sourceType.rawValue) }.compactMap { $0.toDomainOrNull() }
       try Task.checkCancellation()
       librariesState.update { $0 = replaceSource($0, sourceType, libraries, { $0.sourceType }) }
     } catch {
@@ -127,7 +127,7 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
       let items = try await remoteCatalogDao.getLibraryItemsForSourceType(
         sourceType: sourceType.rawValue
       )
-      .map { $0.toDomain() }
+      .compactMap { $0.toDomainOrNull() }
       try Task.checkCancellation()
       itemsState.update { $0 = replaceSource($0, sourceType, items, { $0.sourceType }) }
     } catch {
@@ -143,7 +143,7 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
     }
     do {
       let libraries = try await remoteCatalogDao.getLibraries()
-        .filter { textEquals($0.sourceType, sourceType.rawValue) }.map { $0.toDomain() }
+        .filter { textEquals($0.sourceType, sourceType.rawValue) }.compactMap { $0.toDomainOrNull() }
       try Task.checkCancellation()
       librariesState.update { current in
         if !current.contains(where: { $0.sourceType == sourceType }) {
@@ -156,7 +156,7 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
     }
     do {
       let items = try await remoteCatalogDao.getLibraryItemsByIds(itemIds: orderedItemIds)
-        .map { $0.toDomain() }.filter { $0.sourceType == sourceType }
+        .compactMap { $0.toDomainOrNull() }.filter { $0.sourceType == sourceType }
       try Task.checkCancellation()
       // The full catalog wins if it arrived while the bounded read was suspended.
       itemsState.update { current in
@@ -255,8 +255,8 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
   }
 
   public func getItemsForSourceType(sourceType: SourceType) async throws -> [ReadableItem] {
-    try await remoteCatalogDao.getLibraryItemsForSourceType(sourceType: sourceType.rawValue).map {
-      $0.toDomain()
+    try await remoteCatalogDao.getLibraryItemsForSourceType(sourceType: sourceType.rawValue).compactMap {
+      $0.toDomainOrNull()
     }
   }
   public func getStoredSourceCatalog(sourceType: SourceType) async throws -> StoredRemoteCatalog? {
@@ -267,30 +267,30 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
     return StoredRemoteCatalog(libraries: libraries, items: items)
   }
   public func getItemById(itemId: String) async throws -> ReadableItem? {
-    try await remoteCatalogDao.getLibraryItemById(itemId: itemId)?.toDomain()
+    try await remoteCatalogDao.getLibraryItemById(itemId: itemId)?.toDomainOrNull()
   }
   public func shelvesInputItems(source: SourceType) async throws -> [ReadableItem] {
-    try await remoteCatalogDao.getShelvesInputItems(sourceType: source.rawValue).map {
-      $0.toDomain()
+    try await remoteCatalogDao.getShelvesInputItems(sourceType: source.rawValue).compactMap {
+      $0.toDomainOrNull()
     }
   }
   public func getItemsByIds(itemIds: [String]) async throws -> [ReadableItem] {
     var result: [ReadableItem] = []
     for chunk in itemIdChunks(itemIds) {
-      result += try await remoteCatalogDao.getLibraryItemsByIds(itemIds: chunk).map {
-        $0.toDomain()
+      result += try await remoteCatalogDao.getLibraryItemsByIds(itemIds: chunk).compactMap {
+        $0.toDomainOrNull()
       }
     }
     return result
   }
   public func getSeriesMemberItems(item: ReadableItem) async throws -> [ReadableItem] {
     let containerId =
-      item.isKavitaSeriesContainer() || item.isStumpSeriesContainer()
+      (item.sourceType == .KAVITA && item.isSeriesContainer()) || (item.sourceType == .STUMP && item.isSeriesContainer())
       ? item.id : item.seriesContainerIdOrNull()
     guard let containerId else { return [] }
     let ids = try await remoteCatalogDao.getMemberItemIds(rootId: containerId)
     if ids.isEmpty { return [] }
-    return try await remoteCatalogDao.getLibraryItemsByIds(itemIds: ids).map { $0.toDomain() }
+    return try await remoteCatalogDao.getLibraryItemsByIds(itemIds: ids).compactMap { $0.toDomainOrNull() }
   }
   public func getMemberItemsForRoots(source: SourceType, rootIds: [String]) async throws
     -> [ReadableItem]
@@ -300,7 +300,7 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
       result += try await remoteCatalogDao.getMemberBadgeProjectionsForRoots(
         sourceType: source.rawValue, rootIds: chunk
       )
-      .map { $0.toDomain() }
+      .compactMap { $0.toDomainOrNull() }
     }
     return distinctBy(result) { textKey($0.id) }
   }
@@ -332,7 +332,7 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
     try await remoteCatalogDao.getCachedLibraries(
       sourceType: sourceType.rawValue, baseUrl: baseUrl, username: username
     )
-    .map { $0.toDomain() }
+    .compactMap { $0.toDomainOrNull() }
   }
   public func replaceCachedLibraries(
     sourceType: SourceType, baseUrl: String, username: String, libraries: [Library]
@@ -441,8 +441,8 @@ private func rethrowCancellation(_ error: any Error) throws {
 extension ReadableItem {
   fileprivate func seriesContainerIdOrNull() -> String? {
     switch sourceType {
-    case .KAVITA: return kavitaSeriesGroupKey().map(kavitaSeriesContainerId)
-    case .STUMP: return stumpSeriesGroupKey().map(stumpSeriesContainerId)
+    case .KAVITA: return (sourceType == .KAVITA ? seriesGroupKey() : nil).flatMap { try? seriesContainerId(sourceType: .KAVITA, seriesKey: $0) }
+    case .STUMP: return (sourceType == .STUMP ? seriesGroupKey() : nil).flatMap { try? seriesContainerId(sourceType: .STUMP, seriesKey: $0) }
     case .GRIMMORY, .LOCAL: return nil
     }
   }

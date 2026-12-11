@@ -41,8 +41,8 @@ struct RemoteCatalogRepositoriesAddedTests {
     #expect(beyond.itemsBefore == 10 && beyond.itemsAfter == 0)
     await #expect(throws: PagingError.self) { try await source.load(key: -1, loadSize: 2) }
     // Compare every mapped field, not just the ordering ids.
-    let roots = try await dao.getGridRootsForSourceType(sourceType: "GRIMMORY").map {
-      $0.toDomain()
+    let roots = try await dao.getGridRootsForSourceType(sourceType: "GRIMMORY").compactMap {
+      $0.toDomainOrNull()
     }
     #expect(first.data + last.data == expected.compactMap { id in roots.first { $0.id == id } })
 
@@ -190,12 +190,12 @@ struct RemoteCatalogRepositoriesAddedTests {
     defer { observer.cancel() }
     try await repository.replaceSourceCatalog(
       sourceType: .GRIMMORY, libraries: [library], items: [item])
-    try await waitForCatalog(repository, libraries: [library.toDomain()], items: [item.toDomain()])
+    try await waitForCatalog(repository, libraries: [(try #require(library.toDomainOrNull()))], items: [(try #require(item.toDomainOrNull()))])
     observer.cancel()
     await observer.value
     try await repository.replaceSourceCatalog(sourceType: .GRIMMORY, libraries: [], items: [])
-    #expect(repository.getLibraries() == [library.toDomain()])
-    #expect(repository.getItems() == [item.toDomain()])
+    #expect(repository.getLibraries() == [(try #require(library.toDomainOrNull()))])
+    #expect(repository.getItems() == [(try #require(item.toDomainOrNull()))])
     #expect(!repository.isHydratedFlow.value)
   }
 
@@ -234,7 +234,7 @@ struct RemoteCatalogRepositoriesAddedTests {
     ] {
       try await repository.replaceCachedLibraries(
         sourceType: source, baseUrl: url, username: user,
-        libraries: [library.toDomain().copy { $0.sourceType = source }])
+        libraries: [(try #require(library.toDomainOrNull())).copy { $0.sourceType = source }])
     }
     try await repository.replaceCachedLibraries(
       sourceType: .GRIMMORY, baseUrl: "https://one", username: "one", libraries: [])
@@ -337,10 +337,10 @@ struct RemoteCatalogRepositoriesAddedTests {
     }
     try await gate.waitUntilEntered()
     dao.observedItemsState.set(items.map { $0.toCatalogTestLibraryEntity() })
-    try await waitForCatalog(repository, libraries: [], items: items.map { $0.toDomain() })
+    try await waitForCatalog(repository, libraries: [], items: items.map { try #require($0.toDomainOrNull()) })
     gate.release()
     try await seed.value
-    #expect(repository.getItems() == items.map { $0.toDomain() })
+    #expect(repository.getItems() == (try items.map { try #require($0.toDomainOrNull()) }))
     observer.cancel()
     await observer.value
   }
@@ -368,14 +368,14 @@ struct RemoteCatalogRepositoriesAddedTests {
     let observer = Task { await repository.observeCatalog() }
     defer { observer.cancel() }
     try await waitForCatalog(
-      repository, libraries: oldLibraries.map { $0.toDomain() },
-      items: oldItems.map { $0.toDomain() })
+      repository, libraries: oldLibraries.map { try #require($0.toDomainOrNull()) },
+      items: oldItems.map { try #require($0.toDomainOrNull()) })
     try await repository.seedForStartupSource(sourceType: .KAVITA)
     #expect(
       repository.getLibraries()
-        == ([oldLibraries[0], oldLibraries[2]] + freshLibraries).map { $0.toDomain() })
+        == (try ([oldLibraries[0], oldLibraries[2]] + freshLibraries).map { try #require($0.toDomainOrNull()) }))
     #expect(
-      repository.getItems() == ([oldItems[0], oldItems[2]] + freshItems).map { $0.toDomain() })
+      repository.getItems() == (try ([oldItems[0], oldItems[2]] + freshItems).map { try #require($0.toDomainOrNull()) }))
     #expect(!repository.isHydratedFlow.value)
     observer.cancel()
     await observer.value
@@ -389,25 +389,25 @@ struct RemoteCatalogRepositoriesAddedTests {
     for item in [kavita, stump] {
       let source = try #require(SourceType(rawValue: item.sourceType))
       let key = "\(item.libraryId)::series"
-      let root = source == .KAVITA ? kavitaSeriesContainerId(key) : stumpSeriesContainerId(key)
+      let root = source == .KAVITA ? (try seriesContainerId(sourceType: .KAVITA, seriesKey: key)) : (try seriesContainerId(sourceType: .STUMP, seriesKey: key))
       dao.state.update { $0.memberIds[root] = [item.id] }
       let container = ReadableItem(
         id: root, sourceType: source, libraryId: item.libraryId,
         remoteId: key, title: "Series", format: .CBZ, kind: .COMIC)
-      #expect(try await repository.getSeriesMemberItems(item: container) == [item.toDomain()])
-      #expect(try await repository.getSeriesMemberItems(item: item.toDomain()) == [item.toDomain()])
+      #expect(try await repository.getSeriesMemberItems(item: container) == [(try #require(item.toDomainOrNull()))])
+      #expect(try await repository.getSeriesMemberItems(item: (try #require(item.toDomainOrNull()))) == [(try #require(item.toDomainOrNull()))])
     }
     let callCount = dao.state.value.memberCalls.count
     for source in [SourceType.GRIMMORY, .LOCAL] {
       #expect(
         try await repository.getSeriesMemberItems(
-          item: remoteCatalogItem(source, "x", "X").toDomain()
+          item: (try #require(remoteCatalogItem(source, "x", "X").toDomainOrNull()))
         ).isEmpty)
     }
     #expect(dao.state.value.memberCalls.count == callCount)
     #expect(
       try await repository.getSeriesMemberItems(
-        item: kavita.toDomain().copy { $0.remoteFileType = "empty-series" }
+        item: (try #require(kavita.toDomainOrNull())).copy { $0.remoteFileType = "empty-series" }
       ).isEmpty)
     #expect(dao.state.value.getLibraryItemsByIdsCalls.count == 4)
   }
@@ -456,8 +456,8 @@ struct RemoteCatalogRepositoriesAddedTests {
     dao.observedLibrariesState.set([library])
     dao.observedItemsState.set([item.toCatalogTestLibraryEntity()])
     try await waitForCatalog(
-      repository, libraries: failItems ? [library.toDomain()] : [],
-      items: failItems ? [] : [item.toDomain()])
+      repository, libraries: failItems ? [(try #require(library.toDomainOrNull()))] : [],
+      items: failItems ? [] : [(try #require(item.toDomainOrNull()))])
     observer.cancel()
     await observer.value
   }
@@ -475,10 +475,10 @@ struct RemoteCatalogRepositoriesAddedTests {
     #expect(try await libraries.next() == sample.getLibraries())
     #expect(try await items.next() == sample.getItems())
     try await remote.hydrate()
-    #expect(try await libraries.next() == sample.getLibraries() + [library.toDomain()])
-    #expect(try await items.next() == sample.getItems() + [item.toDomain()])
-    #expect(composite.getLibraries() == sample.getLibraries() + [library.toDomain()])
-    #expect(composite.getItems() == sample.getItems() + [item.toDomain()])
+    #expect(try await libraries.next() == sample.getLibraries() + [(try #require(library.toDomainOrNull()))])
+    #expect(try await items.next() == sample.getItems() + [(try #require(item.toDomainOrNull()))])
+    #expect(composite.getLibraries() == sample.getLibraries() + [(try #require(library.toDomainOrNull()))])
+    #expect(composite.getItems() == sample.getItems() + [(try #require(item.toDomainOrNull()))])
   }
 
   @Test func combineWaitsForBothFirstEmissionsAndRetainsEachLatestValue() async throws {

@@ -111,8 +111,8 @@ extension ItemProgressSummary {
 extension NextInSeriesShelfItem {
   fileprivate func seriesGroupKey(_ source: SourceType) -> String? {
     switch source {
-    case .KAVITA: item.kavitaSeriesGroupKey()
-    case .STUMP: item.stumpSeriesGroupKey()
+    case .KAVITA: (item.sourceType == .KAVITA ? item.seriesGroupKey() : nil)
+    case .STUMP: (item.sourceType == .STUMP ? item.seriesGroupKey() : nil)
     case .GRIMMORY, .LOCAL: item.localSeriesGroupKey()
     }
   }

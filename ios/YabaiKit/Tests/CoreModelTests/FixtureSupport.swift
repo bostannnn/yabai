@@ -274,6 +274,7 @@ func runFixtures(
         let actual: FixtureJSON
         do { actual = try handler(input) }
         catch SeriesContainerError.emptyIssues { actual = .object([("throws", .string("NoSuchElementException"))]) }
+        catch SeriesContainerError.missingSeriesGrouping { actual = .object([("throws", .string("IllegalArgumentException"))]) }
         catch LibrarySearchError.negativeLimit { actual = .object([("throws", .string("IllegalArgumentException"))]) }
         catch ListRulesDecodingError.malformedPercentEscape { actual = .object([("throws", .string("IllegalArgumentException"))]) }
         catch JournalPaceError.notANumber { actual = .object([("throws", .string("IllegalArgumentException"))]) }

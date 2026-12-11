@@ -92,8 +92,7 @@ struct LibraryItemCardsTest {
   }
 
   @Test("kavita series container exposes download action") func test6() throws {
-    let seriesItem = try buildKavitaSeriesContainer(
-      seriesKey: "kavita:library:k-comics::series-7",
+    let seriesItem = try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "kavita:library:k-comics::series-7",
       issues: [
         kavitaIssue(id: "chapter-1", title: "Akira 001", seriesKey: "series-7")
       ])
@@ -110,8 +109,7 @@ struct LibraryItemCardsTest {
   }
 
   @Test("stump series container exposes delete downloaded action when stored") func test7() throws {
-    let seriesItem = try buildStumpSeriesContainer(
-      seriesKey: "stump:library:stump-comics::series-7",
+    let seriesItem = try buildSeriesContainer(sourceType: .STUMP, seriesKey: "stump:library:stump-comics::series-7",
       issues: [
         stumpIssue(id: "issue-1", title: "Akira 001", seriesKey: "series-7")
       ])
@@ -130,8 +128,7 @@ struct LibraryItemCardsTest {
 
   @Test("stump series container keeps series cover identity") func test8() throws {
     let seriesCoverUrl = "https://stump.example/api/v2/series/series-7/thumbnail?updated=2"
-    let seriesItem = try buildStumpSeriesContainer(
-      seriesKey: "stump:library:stump-comics::series-7",
+    let seriesItem = try buildSeriesContainer(sourceType: .STUMP, seriesKey: "stump:library:stump-comics::series-7",
       issues: [
         stumpIssue(
           id: "issue-1", title: "Akira 001", seriesKey: "series-7", seriesCoverUrl: seriesCoverUrl)
@@ -144,8 +141,7 @@ struct LibraryItemCardsTest {
     let firstIssue = kavitaIssue(id: "chapter-1", title: "Akira 001", seriesKey: "series-7")
     let secondIssue = kavitaIssue(id: "chapter-2", title: "Akira 002", seriesKey: "series-7")
 
-    let seriesItem = try buildKavitaSeriesContainer(
-      seriesKey: "kavita:library:k-comics::series-7", issues: [firstIssue, secondIssue])
+    let seriesItem = try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "kavita:library:k-comics::series-7", issues: [firstIssue, secondIssue])
 
     libraryAssertEqual(2, seriesItem.issueCount)
   }
@@ -153,8 +149,7 @@ struct LibraryItemCardsTest {
   @Test("partially downloaded series keeps both download and delete actions") func test10() throws {
     let firstIssue = kavitaIssue(id: "chapter-1", title: "Akira 001", seriesKey: "series-7")
     let secondIssue = kavitaIssue(id: "chapter-2", title: "Akira 002", seriesKey: "series-7")
-    let seriesItem = try buildKavitaSeriesContainer(
-      seriesKey: "kavita:library:k-comics::series-7", issues: [firstIssue, secondIssue])
+    let seriesItem = try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "kavita:library:k-comics::series-7", issues: [firstIssue, secondIssue])
 
     let actionAvailability = buildRemoteDownloadActionAvailability(
       sourceItems: [seriesItem], allItems: [firstIssue, secondIssue],
@@ -175,8 +170,7 @@ struct LibraryItemCardsTest {
   {
     let firstIssue = kavitaIssue(id: "chapter-1", title: "Akira 001", seriesKey: "series-7")
     let secondIssue = kavitaIssue(id: "chapter-2", title: "Akira 002", seriesKey: "series-7")
-    let seriesItem = try buildKavitaSeriesContainer(
-      seriesKey: "kavita:library:k-comics::series-7", issues: [firstIssue, secondIssue])
+    let seriesItem = try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "kavita:library:k-comics::series-7", issues: [firstIssue, secondIssue])
 
     let actionAvailability = buildRemoteDownloadActionAvailability(
       sourceItems: [seriesItem, firstIssue, secondIssue], allItems: [firstIssue, secondIssue],
@@ -190,8 +184,7 @@ struct LibraryItemCardsTest {
   }
 
   @Test("series containers do not expose read status toggle") func test12() throws {
-    let seriesItem = try buildKavitaSeriesContainer(
-      seriesKey: "kavita:library:k-comics::series-7",
+    let seriesItem = try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "kavita:library:k-comics::series-7",
       issues: [kavitaIssue(id: "chapter-1", title: "Akira 001", seriesKey: "series-7")])
 
     libraryAssertNil(libraryBookReadAction(item: seriesItem, progress: nil))
