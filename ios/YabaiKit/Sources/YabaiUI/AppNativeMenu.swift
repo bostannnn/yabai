@@ -11,20 +11,21 @@ public struct AppNativeMenuSection: Identifiable {
 }
 public struct AppNativeMenu: View {
   let label: String
+  let icon: AppIcons
   let sections: [AppNativeMenuSection]
-  public init(_ label: String, sections: [AppNativeMenuSection]) { self.label = label; self.sections = sections }
+  public init(_ label: String, icon: AppIcons = .MoreHoriz, sections: [AppNativeMenuSection]) { self.label = label; self.icon = icon; self.sections = sections }
   public var body: some View {
     Menu {
       ForEach(sections) { section in
         Section(section.title) {
           ForEach(section.actions) { item in
             Button(role: item.destructive ? .destructive : nil, action: item.action) {
-              HStack { Text(item.title); if let icon = item.icon { AppIcon(icon) } }
+              HStack { VStack(alignment: .leading) { Text(item.title); if let supporting = item.supporting { Text(supporting) } }; if let icon = item.icon { AppIcon(icon) } }
             }.disabled(!item.enabled)
           }
         }
       }
-    } label: { AppIcon(.MoreHoriz).frame(width: AppLayout.iconButtonSize, height: AppLayout.iconButtonSize) }
+    } label: { AppIcon(icon).frame(width: AppLayout.iconButtonSize, height: AppLayout.iconButtonSize) }
       .accessibilityLabel(label)
   }
 }

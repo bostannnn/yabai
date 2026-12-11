@@ -45,7 +45,7 @@ let package = Package(
         .package(url: "https://github.com/mtgto/Unrar.swift", exact: "0.5.4"),
     ],
     targets: [
-        .target(name: "FeatureLists", dependencies: ["CoreModel", "CoreDatabase", "FeatureLibrary", "DataRepository"]),
+        .target(name: "FeatureLists", dependencies: ["CoreModel", "CoreDatabase", "FeatureLibrary", "DataRepository", "YabaiUI"]),
         .testTarget(name: "FeatureListsTests", dependencies: ["FeatureLists", "CoreDatabase", .product(name: "GRDB", package: "GRDB.swift")]),
         .target(name: "FeatureJournal", dependencies: ["CoreModel", "CoreDatabase", "DataRepository", "FeatureLibrary", "YabaiUI"]),
         .testTarget(name: "FeatureJournalTests", dependencies: ["FeatureJournal", "CoreDatabase", .product(name: "GRDB", package: "GRDB.swift")]),

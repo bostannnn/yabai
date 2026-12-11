@@ -1,0 +1,206 @@
+import CoreModel
+import FeatureLibrary
+import Foundation
+import Testing
+import YabaiUI
+
+@testable import FeatureLists
+
+@MainActor struct ListsPageAndSheetsAddedTest {
+  func page(_ list: UserList, _ books: [UserListBook] = []) throws -> UserListPageState {
+    try .init(
+      list: list, books: books, canSelect: true, onOpenBook: { _ in }, onEdit: {}, onAddBooks: {},
+      onFilters: { _ in })
+  }
+  @Test(arguments: UserListKind.allCases) func addedHeaderAndEmptyStatePerKind(kind: UserListKind)
+    throws
+  {
+    var list = testList(kind: kind)
+    if [.ServerShelf, .ServerReadingList, .ServerCollection, .ServerMagicShelf].contains(kind) {
+      list.server = .init(
+        sourceType: kind == .ServerCollection || kind == .ServerReadingList ? .KAVITA : .GRIMMORY,
+        remoteId: "1", isOwned: true)
+    }
+    let state = try page(list)
+    let captions: [UserListKind: String] = [
+      .User: "Your list · on this device", .WantToRead: "Built in · on this device",
+      .Stalled: "Updates itself · every source", .Smart: "Smart list · updates itself",
+      .ServerShelf: "Grimmory shelf · on the server",
+      .ServerMagicShelf: "Grimmory magic shelf · updates itself",
+      .ServerCollection: "Kavita collection · on the server",
+      .ServerReadingList: "Kavita reading list · on the server",
+    ]
+    #expect(state.caption == captions[kind])
+    #expect(state.summary == (kind == .ServerCollection ? "0 series" : "No books yet"))
+    #expect(state.emptyTitle == "No books yet")
+    if kind == .Smart {
+      #expect(state.emptyLine == "Nothing in your library matches these filters now.")
+    }
+    if kind == .Stalled { #expect(state.emptyLine.contains("three weeks")) }
+    if kind == .ServerCollection {
+      #expect(state.emptyLine == "Nothing in this collection that your library holds.")
+    }
+  }
+  @Test func addedNumberNextMissingFinishedAndHideFinished() throws {
+    let list = testList(entries: [entry("a", 0), entry("b", 1), entry("c", 2)])
+    let books = list.books(items("a", "b"), ["a": finished()])
+    let state = try page(list, books)
+    #expect(state.shown.map(\.number) == [1, 2, 3])
+    #expect(state.shown[0].book.isFinished)
+    #expect(state.shown[1].line.hasPrefix("Next · "))
+    #expect(state.shown[2].line == "Not in your library")
+    #expect(state.shown[2].book.isMissing)
+    let missingMenu = state.bookMenu(state.shown[2].book, context: nil, onDeleteImported: nil)
+    #expect(missingMenu.map(\.title) == ["Select"])
+    missingMenu.first?.action()
+    #expect(state.selection == ["c"])
+    state.select(nil)
+    try state.update(list: list.copy { $0.hideFinished = true }, books: books)
+    #expect(state.shown.map(\.number) == [2, 3])
+    try state.update(list: list.copy { $0.order = .Title }, books: books)
+    #expect(state.shown.allSatisfy { $0.number == nil && !$0.isNext })
+    let allRead = books.map { $0.copy { $0.progress = finished() } }
+    try state.update(list: list.copy { $0.hideFinished = true }, books: allRead)
+    #expect(state.shown.isEmpty)
+    #expect(state.emptyTitle == "Every book here is finished")
+  }
+  @Test(arguments: UserListKind.allCases) func addedPageMenusPerKind(kind: UserListKind) throws {
+    var list = testList(kind: kind)
+    if kind == .Smart { list.smart = .init(rules: ListRules()) }
+    if [.ServerShelf, .ServerReadingList, .ServerCollection, .ServerMagicShelf].contains(kind) {
+      list.server = .init(sourceType: .KAVITA, remoteId: "1", isOwned: true)
+    }
+    let state = try page(list)
+    let menu = state.menu(preference: .init(), onPin: { _ in }, onHide: { _ in })
+    #expect(menu.contains { $0.id == "rename" } == (list.isEditable && kind != .WantToRead))
+    #expect(
+      menu.contains { $0.id == "delete" }
+        == (list.isEditable && (kind == .User || kind == .Smart || list.server != nil)))
+    #expect(menu.first?.id == (kind == .Smart ? "filters" : "add"))
+    if let delete = menu.first(where: { $0.id == "delete" }) {
+      #expect(delete.destructive)
+      delete.action()
+      #expect(state.deleteOpen)
+    }
+  }
+  @Test func addedRenameAndPageSelection() throws {
+    let state = try page(testList(entries: [entry("a", 0), entry("b", 1)]))
+    state.startRename()
+    state.renameName = "  New name  "
+    state.renameDescription = "  Note  "
+    var result: [String] = []
+    state.rename { result = [$0, $1] }
+    #expect(result == ["New name", "Note"])
+    #expect(!state.renameOpen)
+    state.selectAll()
+    #expect(state.selection == ["a", "b"])
+  }
+  @Test func addedManualEditorMoveRemoveDragAndDelete() throws {
+    var changed: UserListDraft?
+    let draft = UserListDraft(
+      listId: "one", name: "Before", description: "", order: .Title, itemIds: ["a", "b", "c"])
+    let state = UserListEditorState(
+      draft: draft, entriesById: [:], itemsById: items("a", "b", "c"), canDelete: true
+    ) { changed = $0 }
+    state.rename("After")
+    #expect(changed?.name == "After")
+    #expect(state.menu(index: 1).map(\.title) == ["Move up", "Move to the top", "Move down"])
+    state.move(from: 2, to: 0)
+    #expect(state.draft.itemIds == ["c", "a", "b"])
+    #expect(state.draft.order == .Custom)
+    state.move(from: 0, to: 1)
+    #expect(state.draft.itemIds == ["a", "c", "b"])
+    state.reorder.updateBounds(index: 0, top: 0, height: 64)
+    state.reorder.updateBounds(index: 1, top: 64, height: 64)
+    state.reorder.onDragStart(index: 0)
+    state.reorder.onDrag(deltaY: 70)
+    state.reorder.onDragEnd()
+    #expect(state.draft.itemIds == ["c", "a", "b"])
+    state.remove("a")
+    #expect(state.draft.itemIds == ["c", "b"])
+    #expect(state.draft.removedItemIds.contains("a"))
+    var deleted = false
+    state.requestDelete()
+    #expect(state.confirmDelete)
+    state.delete { deleted = true }
+    #expect(deleted && !state.confirmDelete)
+    let saved = try JSONDecoder().decode(
+      UserListEditorState.Snapshot.self, from: JSONEncoder().encode(state.save()))
+    #expect(UserListEditorState.restoreDraft(saved) == state.draft)
+    state.rename("  ")
+    #expect(!state.canSave)
+  }
+  @Test func addedAddToListTicksNumberAndServerContract() throws {
+    let list = testList(entries: (0..<14).map { entry("\($0)", $0) })
+    let server = list.copy {
+      $0.id = "server"
+      $0.kind = .ServerReadingList
+      $0.server = .init(sourceType: .KAVITA, remoteId: "one", isOwned: true)
+    }
+    let state = AddToListState(items: [listBook("6")], lists: [list], serverLists: [server])
+    let row = try #require(state.sections.first?.rows.first)
+    #expect(row.checked)
+    #expect(row.line == "Number 7 of 14")
+    #expect(state.sections.count == 2)
+    var tick: Bool?
+    state.toggle(row) { _, value in tick = value }
+    #expect(tick == false)
+    #expect(row.checked)
+    state.update(items: [listBook("6"), listBook("absent")], lists: [list], serverLists: [server])
+    #expect(state.sections.first?.rows.first?.checked == false)
+    state.update(
+      items: [listBook("6"), listBook("7", source: .GRIMMORY)], lists: [list], serverLists: [server]
+    )
+    #expect(state.sections.count == 1)
+    state.update(items: [listBook("6"), listBook("7")], lists: [list], serverLists: [server])
+    #expect(state.sections.first?.rows.first?.checked == true)
+  }
+  @Test func addedNewListKeepItFocusEmptyNameAndSnapshot() throws {
+    let state = NewListDialogState(servers: [.readingList(.KAVITA), .shelf(.GRIMMORY)])
+    #expect(!state.canCreate)
+    state.appear()
+    #expect(state.focusName)
+    #expect(
+      state.servers.map(\.description) == [
+        "A reading list, also in Kavita's web reader. Kavita issues only.",
+        "A shelf, also in Grimmory's web app. Grimmory books only.",
+      ])
+    state.name = "  Books  "
+    state.chosen = "Kavita"
+    var result = ""
+    state.create { name, server in result = name + ":" + (server?.name ?? "device") }
+    #expect(result == "Books:Kavita")
+    let saved = try JSONDecoder().decode(
+      NewListDialogState.Snapshot.self, from: JSONEncoder().encode(state.save()))
+    #expect(NewListDialogState(servers: state.servers, saved: saved).server?.sourceType == .KAVITA)
+    state.update(servers: [])
+    #expect(state.server == nil)
+  }
+  @Test func addedWhatShowsSwitchesFinishedAndFirstFive() throws {
+    let fixture = ListsBrowseTest()
+    let hidden = (0..<7).map { testList("hidden:\($0)") }
+    let other = fixture.shelf.copy { $0.server?.isOwned = false }
+    let catalog = fixture.catalog(
+      own: hidden, servers: [other, fixture.collection, fixture.magic.copy { $0.entries = [] }],
+      preferences: ModelStringMap(hidden.map { ($0.id, ListPreference(hidden: true)) }))
+    let state = WhatListsShowsState(catalog: catalog)
+    #expect(state.named.count == 5 && state.canSeeAll)
+    state.seeAll()
+    #expect(state.named.count == 7 && !state.canSeeAll)
+    let rows = state.sections.flatMap(\.rows)
+    let others = try #require(rows.first { $0.id == .others(.GRIMMORY) })
+    var changed = ListsShowing()
+    state.change(others) { changed = $0 }
+    #expect(changed.hideOthers.contains(.GRIMMORY))
+    let collections = try #require(rows.first { $0.id == .collections })
+    state.change(collections) { changed = $0 }
+    #expect(changed.hideCollections)
+    let empty = try #require(rows.first { $0.id == .empty(.GRIMMORY) })
+    state.change(empty) { changed = $0 }
+    #expect(changed.hideEmpty.contains(.GRIMMORY))
+    for mode in ListsFinished.allCases {
+      state.finish(mode) { changed = $0 }
+      #expect(changed.finished == mode)
+    }
+  }
+}

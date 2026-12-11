@@ -218,6 +218,10 @@ Path shorthands, all relative to the repo root:
   and their rules, reading orders and keep-downloaded, server shelves with the refresh cooldown, the Kavita Want to
   read mirror, CBL import, the browse model and cells; all 60 Kotlin tests. Not ticked: the app-side integration
   (server mirroring, CBL import flow, Add to list host) is line 37, the screens line 59, and nothing ran on the phone.
+- 2026-12-11 (slice 59): the screens of this section are drawn in `FeatureLists`: the Lists tab, search, a list's page
+  pushed in the tab, the long-press menus and selection, the editors and rule sheets, Add to list, the New list dialog
+  and What Lists shows (place pages as tiles; tablet layouts not drawn). Not ticked: the hosts, store writes, toasts and
+  Undo are line 37 and 46, and nothing ran on the phone.
 
 ## Downloads
 - [ ] Download states: Queued, PausedConnectivity ("Waiting for <server>"), Running, Canceling ("Stopping after this file"), Completed, Failed, Canceled. Only one active entry may track a given item. File: `D/DownloadEntry.kt`.

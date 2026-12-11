@@ -49,7 +49,7 @@ public struct AppTextField<Leading: View, Trailing: View>: View {
                 }
             if let supportingText { Text(supportingText).appTextStyle(DesignTokens.Typography.bodySmall).foregroundStyle(isError ? theme.colors.error.color : contentColor?.opacity(0.74) ?? theme.colors.onSurfaceVariant.color) }
         }.onChange(of: focused) { _, value in onFocusChanged(value) }
-        .task(id: focusRequest) { if focusRequest { focused = true } }
+        .task(id: focusRequest) { focused = focusRequest }
         .foregroundStyle(contentColor ?? theme.colors[.onSurface].color).disabled(!enabled).opacity(enabled ? 1 : AppLayout.disabledAlpha)
     }
 }
