@@ -12,11 +12,10 @@ class AppLibraryRefreshStateTest {
         val connected = AppUiState(
             connections = mapOf(
                 SourceType.KAVITA to RemoteSourceConnectionUiState(source = SourceType.KAVITA, hasStoredSession = true),
-                SourceType.STUMP to RemoteSourceConnectionUiState(source = SourceType.STUMP, hasStoredSession = true),
                 SourceType.GRIMMORY to RemoteSourceConnectionUiState(source = SourceType.GRIMMORY, hasStoredSession = true),
             ),
         )
-        listOf(SourceType.KAVITA, SourceType.STUMP, SourceType.GRIMMORY).forEach { source ->
+        listOf(SourceType.KAVITA, SourceType.GRIMMORY).forEach { source ->
             assertEquals(
                 LibraryRefreshTopBarState(isVisible = true, isEnabled = true, isRefreshing = false),
                 connected.copy(selectedSource = source).libraryRefreshTopBarState(),

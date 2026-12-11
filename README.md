@@ -15,7 +15,6 @@ It was made for my tablet and I didn't test it on a phone.
 ## Main features
 
 - Connect to Kavita and Grimmory libraries
-- Basic Stump integration
 - Read books, PDFs, manga, and comics
 - Download items for offline reading
 - Track reading progress locally

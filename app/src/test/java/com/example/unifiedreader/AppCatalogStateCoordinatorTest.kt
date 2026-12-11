@@ -115,12 +115,10 @@ class AppCatalogStateCoordinatorTest {
             remoteCoverController = RemoteCoverController(
                 coverDataSources = mapOf(
                     SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.STUMP to FakeStumpCoverRepository(),
                     SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
                 ),
                 coverAccess = mapOf(
                     SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
                     SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
                 ),
                 remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
@@ -219,12 +217,10 @@ class AppCatalogStateCoordinatorTest {
             remoteCoverController = RemoteCoverController(
                 coverDataSources = mapOf(
                     SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.STUMP to FakeStumpCoverRepository(),
                     SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
                 ),
                 coverAccess = mapOf(
                     SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
                     SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
                 ),
                 remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
@@ -340,12 +336,10 @@ class AppCatalogStateCoordinatorTest {
             remoteCoverController = RemoteCoverController(
                 coverDataSources = mapOf(
                     SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.STUMP to FakeStumpCoverRepository(),
                     SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
                 ),
                 coverAccess = mapOf(
                     SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
                     SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
                 ),
                 remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
@@ -467,12 +461,10 @@ class AppCatalogStateCoordinatorTest {
             remoteCoverController = RemoteCoverController(
                 coverDataSources = mapOf(
                     SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.STUMP to FakeStumpCoverRepository(),
                     SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
                 ),
                 coverAccess = mapOf(
                     SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
                     SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
                 ),
                 remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
@@ -592,12 +584,10 @@ class AppCatalogStateCoordinatorTest {
             remoteCoverController = RemoteCoverController(
                 coverDataSources = mapOf(
                     SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.STUMP to FakeStumpCoverRepository(),
                     SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
                 ),
                 coverAccess = mapOf(
                     SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
                     SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
                 ),
                 remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
@@ -724,12 +714,10 @@ class AppCatalogStateCoordinatorTest {
             remoteCoverController = RemoteCoverController(
                 coverDataSources = mapOf(
                     SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.STUMP to FakeStumpCoverRepository(),
                     SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
                 ),
                 coverAccess = mapOf(
                     SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
                     SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
                 ),
                 remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
@@ -856,12 +844,10 @@ class AppCatalogStateCoordinatorTest {
             remoteCoverController = RemoteCoverController(
                 coverDataSources = mapOf(
                     SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.STUMP to FakeStumpCoverRepository(),
                     SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
                 ),
                 coverAccess = mapOf(
                     SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
                     SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
                 ),
                 remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
@@ -973,12 +959,10 @@ class AppCatalogStateCoordinatorTest {
             remoteCoverController = RemoteCoverController(
                 coverDataSources = mapOf(
                     SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.STUMP to FakeStumpCoverRepository(),
                     SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
                 ),
                 coverAccess = mapOf(
                     SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
                     SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
                 ),
                 remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
@@ -1054,12 +1038,10 @@ class AppCatalogStateCoordinatorTest {
             remoteCoverController = RemoteCoverController(
                 coverDataSources = mapOf(
                     SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.STUMP to FakeStumpCoverRepository(),
                     SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
                 ),
                 coverAccess = mapOf(
                     SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
                     SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
                 ),
                 remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
@@ -1161,12 +1143,10 @@ class AppCatalogStateCoordinatorTest {
             remoteCoverController = RemoteCoverController(
                 coverDataSources = mapOf(
                     SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.STUMP to FakeStumpCoverRepository(),
                     SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
                 ),
                 coverAccess = mapOf(
                     SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
                     SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
                 ),
                 remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
@@ -1247,12 +1227,10 @@ class AppCatalogStateCoordinatorTest {
             remoteCoverController = RemoteCoverController(
                 coverDataSources = mapOf(
                     SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.STUMP to FakeStumpCoverRepository(),
                     SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
                 ),
                 coverAccess = mapOf(
                     SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
                     SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
                 ),
                 remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),

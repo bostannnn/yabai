@@ -17,7 +17,7 @@ data class RemoteSourceConnectionUiState(
     val backupBaseUrl: String = source.defaultBackupServerUrl(),
     val username: String = "",
     val password: String = "",
-    /** The server's libraries after a sign-in; Kavita and Stump list them, Grimmory does not. */
+    /** The server's libraries after a sign-in; Kavita lists them, Grimmory does not. */
     val availableLibraries: List<Library> = emptyList(),
     val hasStoredSession: Boolean = false,
     /** False until the stored session (or its absence) has loaded after launch. */

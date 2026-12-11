@@ -2,7 +2,6 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.ReadingProgress
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.grimmory.GrimmoryApi
@@ -18,10 +17,6 @@ import com.example.unifiedreader.data.kavita.KavitaProgressUpdate
 import com.example.unifiedreader.data.kavita.KavitaSeriesEntry
 import com.example.unifiedreader.data.kavita.KavitaSession
 import com.example.unifiedreader.data.kavita.KavitaUnauthorizedException
-import com.example.unifiedreader.data.stump.StumpApi
-import com.example.unifiedreader.data.stump.StumpMediaCatalogEntry
-import com.example.unifiedreader.data.stump.StumpSeriesEntry
-import com.example.unifiedreader.data.stump.StumpSession
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
@@ -162,7 +157,6 @@ class RemoteSourceConnectivityStartupCoordinatorTest {
     @Test
     fun `startup probe does not call configured source APIs without source budget`() = runTest {
         val kavitaApi = RecordingStartupKavitaApi()
-        val stumpApi = RecordingStartupStumpApi()
         val grimmoryApi = RecordingStartupGrimmoryApi()
         val coordinator = RemoteSourceConnectivityStartupCoordinator(
             healthChecks = listOf(
@@ -176,18 +170,6 @@ class RemoteSourceConnectivityStartupCoordinatorTest {
                             accessToken = "kavita-access",
                             refreshToken = "kavita-refresh",
                             apiKey = "kavita-api-key",
-                        ),
-                    ),
-                ),
-                StumpRemoteSourceHealthCheck(
-                    stumpApiFactory = StumpApiFactory { stumpApi },
-                    stumpCredentialStore = FakeStumpCredentialStore(
-                        initialSession = StumpStoredSession(
-                            displayName = "Stump",
-                            baseUrl = "https://stump",
-                            username = "reader",
-                            accessToken = "stump-access",
-                            refreshToken = "stump-refresh",
                         ),
                     ),
                 ),
@@ -211,7 +193,6 @@ class RemoteSourceConnectivityStartupCoordinatorTest {
 
         assertEquals(0, kavitaApi.getLibrariesCalls)
         assertEquals(0, kavitaApi.refreshSessionCalls)
-        assertEquals(0, stumpApi.refreshSessionCalls)
         assertEquals(0, grimmoryApi.refreshSessionCalls)
         assertEquals(emptyMap<SourceType, SourceConnectivityState>(), coordinator.currentStates())
     }
@@ -268,18 +249,8 @@ class RemoteSourceConnectivityStartupCoordinatorTest {
     }
 
     @Test
-    fun `non-kavita source startup health checks refresh sessions without fetching catalogs`() = runTest {
-        val stumpApi = RecordingStartupStumpApi()
+    fun `grimmory startup health check refreshes its session without fetching catalogs`() = runTest {
         val grimmoryApi = RecordingStartupGrimmoryApi()
-        val stumpStore = FakeStumpCredentialStore(
-            initialSession = StumpStoredSession(
-                displayName = "Stump",
-                baseUrl = "https://stump",
-                username = "reader",
-                accessToken = "old-access",
-                refreshToken = "old-refresh",
-            ),
-        )
         val grimmoryStore = FakeGrimmoryCredentialStore(
             initialSession = GrimmoryStoredSession(
                 displayName = "Grimmory",
@@ -290,18 +261,11 @@ class RemoteSourceConnectivityStartupCoordinatorTest {
             ),
         )
 
-        StumpRemoteSourceHealthCheck(
-            stumpApiFactory = StumpApiFactory { stumpApi },
-            stumpCredentialStore = stumpStore,
-        ).check()
         GrimmoryRemoteSourceHealthCheck(
             grimmoryApiFactory = GrimmoryApiFactory { grimmoryApi },
             grimmoryCredentialStore = grimmoryStore,
         ).check()
 
-        assertEquals(1, stumpApi.refreshSessionCalls)
-        assertEquals(0, stumpApi.getLibrariesCalls)
-        assertEquals("new-access", stumpStore.sessionFlow.value?.accessToken)
         assertEquals(1, grimmoryApi.refreshSessionCalls)
         assertEquals(0, grimmoryApi.getLibrariesCalls)
         assertEquals("new-access", grimmoryStore.sessionFlow.value?.accessToken)
@@ -369,37 +333,6 @@ private class RecordingStartupKavitaApi(
     override suspend fun downloadPageThumbnail(accessToken: String, chapterId: String, pageNumber: Int, apiKey: String?): ByteArray = error("Not used")
     override suspend fun downloadCover(accessToken: String, coverUrl: String, apiKey: String?): ByteArray = error("Not used")
     override suspend fun downloadChapter(accessToken: String, chapterId: String, apiKey: String?, destination: File) = error("Not used")
-}
-
-private class RecordingStartupStumpApi : StumpApi {
-    var refreshSessionCalls = 0
-    var getLibrariesCalls = 0
-
-    override suspend fun login(username: String, password: String): StumpSession = error("Not used")
-
-    override suspend fun refreshSession(refreshToken: String): StumpSession {
-        refreshSessionCalls += 1
-        return StumpSession(
-            accessToken = "new-access",
-            refreshToken = "new-refresh",
-        )
-    }
-
-    override suspend fun getLibraries(accessToken: String): List<Library> {
-        getLibrariesCalls += 1
-        return emptyList()
-    }
-
-    override suspend fun getSeries(accessToken: String, libraryId: String): List<StumpSeriesEntry> = error("Not used")
-    override suspend fun getSeriesDetail(accessToken: String, series: StumpSeriesEntry): List<StumpMediaCatalogEntry> = error("Not used")
-    override suspend fun getProgress(accessToken: String, mediaId: String, itemId: String, pageCount: Int?): ReadingProgress? = error("Not used")
-    override suspend fun updatePagedProgress(accessToken: String, mediaId: String, pageIndex: Int) = error("Not used")
-    override suspend fun markMediaComplete(accessToken: String, mediaId: String, isComplete: Boolean, pageIndex: Int?) = error("Not used")
-    override suspend fun downloadPageImage(accessToken: String, mediaId: String, pageIndex: Int): ByteArray = error("Not used")
-    override suspend fun downloadThumbnail(accessToken: String, mediaId: String): ByteArray = error("Not used")
-    override suspend fun downloadSeriesThumbnail(accessToken: String, seriesId: String): ByteArray = error("Not used")
-    override suspend fun downloadUrl(accessToken: String, url: String): ByteArray = error("Not used")
-    override suspend fun downloadMediaFile(accessToken: String, mediaId: String, destination: File) = error("Not used")
 }
 
 private class RecordingStartupGrimmoryApi : GrimmoryApi {

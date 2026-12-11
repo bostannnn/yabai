@@ -37,7 +37,7 @@ class CblImportTest {
         val library = listOf(
             comic("k1", "Long Eclipse (2016)", "1", SourceType.KAVITA, year = 2016),
             comic("k1-old", "Long Eclipse", "1", SourceType.KAVITA, year = 1990),
-            comic("s7", "Neon Ronin", "7", SourceType.STUMP),
+            comic("s7", "Neon Ronin", "7", SourceType.GRIMMORY),
         )
 
         val imported = matchCbl(parseCbl(cbl)!!, library, fallbackName = "file")

@@ -56,7 +56,7 @@ val LibraryFilterPanel.group: LibraryFilterGroup
  * The panels a source's filter sheet offers, in their default order, group by group
  * ([LibraryFilterGroup]): the short choices picked most (library, reading status, language, format,
  * location) first, then genre, tags and moods, then people, series, places and times, then Pages, whose
- * slider is half a docked panel tall. Kavita and Stump have no moods or authors; a local library has
+ * slider is half a docked panel tall. Kavita has no moods or authors; a local library has
  * only its files' authors and series.
  */
 fun availableLibraryFilterPanels(

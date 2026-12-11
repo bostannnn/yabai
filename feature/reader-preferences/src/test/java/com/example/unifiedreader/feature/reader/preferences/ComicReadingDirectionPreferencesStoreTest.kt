@@ -93,7 +93,7 @@ class ComicReadingDirectionPreferencesStoreTest {
             scope = backgroundScope + Dispatchers.IO,
         )
 
-        val seriesKey = "stump:library:manga::Berserk"
+        val seriesKey = "kavita:library:manga::Berserk"
         // preferencesFlow is collected on Dispatchers.IO, so wait for each edit to land instead of
         // reading whatever value the collector has reached (the saved override, on a slow machine).
         store.setSeriesDirectionOverride(

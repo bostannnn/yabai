@@ -32,12 +32,12 @@ class LibraryCoverPrefetchSmokeTest {
         composeRule.setContent {
             MaterialTheme {
                 LibraryScreen(
-                    selectedSource = SourceType.STUMP,
-                    browseContextKey = "stump",
+                    selectedSource = SourceType.KAVITA,
+                    browseContextKey = "kavita",
                     items = items,
                     viewMode = LibraryViewMode.Grid,
                     coverImageUrlProvider = { _, _ -> null },
-                    coverPrefetchKeyProvider = { item, _ -> "remote-cover:stump:${item.id}:coverv=$coverPrefetchVersion" },
+                    coverPrefetchKeyProvider = { item, _ -> "remote-cover:kavita:${item.id}:coverv=$coverPrefetchVersion" },
                     onCoverVisible = { item, _ -> signaledItemIds += item.id },
                     onItemSelected = {},
                 )
@@ -54,7 +54,7 @@ class LibraryCoverPrefetchSmokeTest {
 
         composeRule.waitUntil(timeoutMillis = 5_000) { signaledItemIds.size == 3 }
         assertEquals(
-            listOf(seriesItem.id, seriesItem.id, "stump:series:series-2"),
+            listOf(seriesItem.id, seriesItem.id, "kavita:series:series-2"),
             listOf(signaledItemIds[0]) + signaledItemIds.drop(1).sorted(),
         )
     }
@@ -75,7 +75,7 @@ class LibraryCoverPrefetchSmokeTest {
         val items = listOf(seriesItem)
         val coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = { _, _ -> null }
         val coverPrefetchKeyProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = { item, _ ->
-            "remote-cover:stump:${item.id}:coverv=$coverVersion"
+            "remote-cover:kavita:${item.id}:coverv=$coverVersion"
         }
         val onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { item, _ -> signaledItemIds += item.id }
         val onItemSelected: (ReadableItem) -> Unit = {}
@@ -84,8 +84,8 @@ class LibraryCoverPrefetchSmokeTest {
             CompositionLocalProvider(LocalLibraryCoverGeneration provides coverGeneration) {
                 MaterialTheme {
                     LibraryScreen(
-                        selectedSource = SourceType.STUMP,
-                        browseContextKey = "stump",
+                        selectedSource = SourceType.KAVITA,
+                        browseContextKey = "kavita",
                         items = items,
                         viewMode = LibraryViewMode.Grid,
                         coverImageUrlProvider = coverImageUrlProvider,
@@ -109,9 +109,9 @@ class LibraryCoverPrefetchSmokeTest {
     }
 
     private fun seriesItem(remoteId: String) = ReadableItem(
-        id = "stump:series:$remoteId",
-        sourceType = SourceType.STUMP,
-        libraryId = "stump:library:comics",
+        id = "kavita:series:$remoteId",
+        sourceType = SourceType.KAVITA,
+        libraryId = "kavita:library:comics",
         remoteId = remoteId,
         remoteFileId = remoteId,
         title = "Series $remoteId",
@@ -119,4 +119,3 @@ class LibraryCoverPrefetchSmokeTest {
         coverUrl = null,
     )
 }
-

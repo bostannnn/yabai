@@ -64,8 +64,8 @@ private fun String.toCoverCacheIdentity(): String = runCatching {
 }.getOrDefault(this)
 
 /**
- * The cache file name of a server item's [extension] file: the item's id, its [fileKey] (Kavita and Stump use the
- * file type, Grimmory the file id) and the cover's identity, so a changed cover gets a new file.
+ * The cache file name of a server item's [extension] file: the item's id, its [fileKey] (Kavita uses the file
+ * type, Grimmory the file id) and the cover's identity, so a changed cover gets a new file.
  */
 fun ReadableItem.remoteCacheFileName(
     extension: String,

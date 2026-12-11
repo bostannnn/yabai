@@ -11,9 +11,8 @@ import javax.inject.Inject
  * back, another source picked, a reader or a sheet closed); it refreshes once the server last
  * synced [LIBRARY_AUTO_REFRESH_AFTER_MILLIS] ago or more, and not sooner after a try that failed.
  *
- * Kavita and Grimmory only: their refresh saves just the books that changed. Stump's loads every
- * series again, so it waits for Refresh library. A server that is offline, not connected or
- * already syncing is left alone.
+ * Servers whose refresh saves just the books that changed (Kavita and Grimmory). A server that is
+ * offline, not connected or already syncing is left alone.
  */
 class AppLibraryAutoRefreshCoordinator internal constructor(
     private val lastSyncedAt: (SourceType) -> Long?,

@@ -28,11 +28,9 @@ class RemoteSourceConnectionLifecycleTest {
         assertEquals(listOf(library), fixture.state.connection(SourceType.KAVITA).availableLibraries)
 
         fixture.kavitaCredentials.save(requireNotNull(fixture.kavitaCredentials.sessionFlow.value).copy(displayName = "K"))
-        fixture.stumpCredentials.save(requireNotNull(fixture.stumpCredentials.sessionFlow.value).copy(displayName = "S"))
         fixture.grimmoryCredentials.save(requireNotNull(fixture.grimmoryCredentials.sessionFlow.value).copy(displayName = "G"))
         runCurrent()
         assertEquals("K", fixture.state.connection(SourceType.KAVITA).displayName)
-        assertEquals("S", fixture.state.connection(SourceType.STUMP).displayName)
         assertEquals("G", fixture.state.connection(SourceType.GRIMMORY).displayName)
         assertEquals(listOf(library), fixture.state.connection(SourceType.KAVITA).availableLibraries)
     }
@@ -41,19 +39,15 @@ class RemoteSourceConnectionLifecycleTest {
     fun `connect delegates through the map without navigating or syncing`() = runTest {
         val fixture = RemoteSourceTestFixture(this)
         fixture.coordinator.connectServer(SourceType.KAVITA, fixture.stateProvider, fixture.updateState, this)
-        fixture.coordinator.connectServer(SourceType.STUMP, fixture.stateProvider, fixture.updateState, this)
         fixture.coordinator.connectServer(SourceType.GRIMMORY, fixture.stateProvider, fixture.updateState, this)
         assertEquals("Connecting to Kavita.", fixture.state.connection(SourceType.KAVITA).message)
-        assertEquals("Connecting to Stump.", fixture.state.connection(SourceType.STUMP).message)
         assertEquals("Connecting to Grimmory.", fixture.state.connection(SourceType.GRIMMORY).message)
         advanceUntilIdle()
 
         assertNotNull(fixture.kavitaSyncer.lastConnectRequest)
-        assertNotNull(fixture.stumpSyncer.lastConnectRequest)
         assertNotNull(fixture.grimmorySyncer.lastConnectRequest)
         assertEquals(TopLevelDestination.Settings, fixture.state.topLevel)
         assertEquals("kavita-series", fixture.state.selectedSeriesKeys[SourceType.KAVITA])
-        assertEquals("stump-series", fixture.state.selectedSeriesKeys[SourceType.STUMP])
-        assertEquals(setOf(SourceType.KAVITA, SourceType.STUMP), fixture.pages.clearedSourceTypes.toSet())
+        assertEquals(setOf(SourceType.KAVITA), fixture.pages.clearedSourceTypes.toSet())
     }
 }

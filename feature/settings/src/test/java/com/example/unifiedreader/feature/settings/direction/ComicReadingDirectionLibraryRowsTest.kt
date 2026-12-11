@@ -90,9 +90,9 @@ class ComicReadingDirectionLibraryRowsTest {
                     contentType = LibraryContentType.COMICS,
                 ),
                 library(
-                    sourceType = SourceType.STUMP,
+                    sourceType = SourceType.GRIMMORY,
                     remoteId = "s-comics",
-                    title = "Stump Comics",
+                    title = "Grimmory Comics",
                     contentType = LibraryContentType.COMICS,
                 ),
             ),

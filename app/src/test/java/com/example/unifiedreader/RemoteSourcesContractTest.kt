@@ -15,7 +15,6 @@ class RemoteSourcesContractTest {
         // Every Hilt module that binds a server into the map; a server module moving out of app joins this list.
         val bindings = listOf(
             KavitaSourceModule::class.java,
-            StumpSourceModule::class.java,
             GrimmorySourceModule::class.java,
         )
             .flatMap { module -> module.declaredMethods.toList() }
@@ -49,19 +48,6 @@ class RemoteSourcesContractTest {
                 SourceCapability.PROGRESS_SYNC,
             ),
             RemoteSourceTestFixture(this).kavita.capabilities,
-        )
-    }
-
-    @Test
-    fun `Stump capabilities include catalog descriptions but no server lists or journal push`() = runTest {
-        assertEquals(
-            setOf(
-                SourceCapability.LIBRARY_LIST,
-                SourceCapability.COMIC_PAGE_STREAMING,
-                SourceCapability.BOOK_DESCRIPTIONS,
-                SourceCapability.PROGRESS_SYNC,
-            ),
-            RemoteSourceTestFixture(this).stump.capabilities,
         )
     }
 
