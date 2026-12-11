@@ -136,7 +136,7 @@ private data class TestAccessTokenSession(
     override val accessToken: String,
     override val refreshToken: String?,
 ) : AccessTokenStoredSession {
-    override val sourceType: SourceType = SourceType.STUMP
+    override val sourceType: SourceType = SourceType.GRIMMORY
 }
 
 private class TestAccessTokenSessionStore(

@@ -200,7 +200,6 @@ private fun SourceNavigationItem(
 @Composable
 fun SourceType.navigationIcon(): ImageVector = when (this) {
     SourceType.KAVITA -> AppIcons.CollectionsBookmark
-    SourceType.STUMP -> AppIcons.MenuBook
     SourceType.GRIMMORY -> AppIcons.Cloud
     SourceType.LOCAL -> AppIcons.Folder
 }

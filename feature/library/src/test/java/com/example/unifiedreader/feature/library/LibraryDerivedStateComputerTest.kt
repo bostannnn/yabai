@@ -34,9 +34,9 @@ class LibraryDerivedStateComputerTest {
                 contentType = LibraryContentType.COMICS,
             ),
             Library(
-                id = SourceType.STUMP.remoteLibraryId("s-comics"),
-                sourceType = SourceType.STUMP,
-                title = "Stump Comics",
+                id = SourceType.GRIMMORY.remoteLibraryId("s-comics"),
+                sourceType = SourceType.GRIMMORY,
+                title = "Grimmory Comics",
                 contentType = LibraryContentType.COMICS,
             ),
         )
@@ -50,8 +50,8 @@ class LibraryDerivedStateComputerTest {
             ),
             issue(
                 id = "s-1",
-                sourceType = SourceType.STUMP,
-                libraryId = SourceType.STUMP.remoteLibraryId("s-comics"),
+                sourceType = SourceType.GRIMMORY,
+                libraryId = SourceType.GRIMMORY.remoteLibraryId("s-comics"),
                 seriesKey = "berserk",
                 title = "Berserk 1",
             ),
@@ -66,7 +66,7 @@ class LibraryDerivedStateComputerTest {
         )
 
         val first = computer.compute(baseInput)
-        computer.compute(baseInput.copy(selectedSource = SourceType.STUMP))
+        computer.compute(baseInput.copy(selectedSource = SourceType.GRIMMORY))
         val second = computer.compute(baseInput)
 
         assertSame(first, second)
@@ -507,56 +507,6 @@ class LibraryDerivedStateComputerTest {
         val seriesProgress = derivedState.displayProgressByItemId["kavita:series:${libraryId}::akira"]
         assertTrue(seriesProgress?.isComplete == true)
         assertEquals(20L, seriesProgress?.lastReadAtEpochMillis)
-    }
-
-    @Test
-    fun `stump root series containers expose read progress when every issue is finished`() {
-        val libraryId = SourceType.STUMP.remoteLibraryId("s-comics")
-        val libraries = listOf(
-            Library(
-                id = libraryId,
-                sourceType = SourceType.STUMP,
-                title = "Stump Comics",
-                contentType = LibraryContentType.COMICS,
-            ),
-        )
-        val issueOne = issue(
-            id = "s-1",
-            sourceType = SourceType.STUMP,
-            libraryId = libraryId,
-            seriesKey = "blame",
-            title = "Blame 1",
-        )
-        val issueTwo = issue(
-            id = "s-2",
-            sourceType = SourceType.STUMP,
-            libraryId = libraryId,
-            seriesKey = "blame",
-            title = "Blame 2",
-        )
-
-        val derivedState = computer.compute(
-            LibraryDerivedStateInput(
-                selectedSource = SourceType.STUMP,
-                libraries = libraries,
-                items = listOf(issueOne, issueTwo),
-                selectedLibrarySortMode = LibrarySortMode.TITLE,
-                progressByItemId = mapOf(
-                    issueOne.id to ItemProgressSummary(
-                        label = "Finished",
-                        fraction = 1f,
-                        isFinished = true,
-                    ),
-                    issueTwo.id to ItemProgressSummary(
-                        label = "Finished",
-                        fraction = 1f,
-                        isFinished = true,
-                    ),
-                ),
-            ),
-        )
-
-        assertTrue(derivedState.displayProgressByItemId["stump:series:${libraryId}::blame"]?.isComplete == true)
     }
 
     @Test

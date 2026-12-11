@@ -53,7 +53,7 @@ class SettingsHubLabelsTest {
             "Connecting",
             remoteSourceHubStatus(
                 RemoteSourceConnectionUiState(
-                    source = SourceType.STUMP,
+                    source = SourceType.GRIMMORY,
                     isConnecting = true,
                     activeAction = ServerConnectionAction.Connect,
                 ),
@@ -65,7 +65,7 @@ class SettingsHubLabelsTest {
             "Syncing",
             remoteSourceHubStatus(
                 RemoteSourceConnectionUiState(
-                    source = SourceType.STUMP,
+                    source = SourceType.GRIMMORY,
                     hasStoredSession = true,
                     isConnecting = true,
                     activeAction = ServerConnectionAction.FastSync,
@@ -118,7 +118,7 @@ class SettingsHubLabelsTest {
 
     @Test
     fun `drawer order summary is the order itself`() {
-        assertEquals("Stump, Kavita", drawerOrderSummary(listOf(SourceType.STUMP, SourceType.KAVITA)))
+        assertEquals("Grimmory, Kavita", drawerOrderSummary(listOf(SourceType.GRIMMORY, SourceType.KAVITA)))
         assertEquals("The order of your sources", drawerOrderSummary(emptyList()))
     }
 

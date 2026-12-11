@@ -186,7 +186,7 @@ A labelled group of rows on a panel: the settings hub and every settings page, t
 <div class="yb yb-ground" style="padding:24px;width:520px">
   <div class="yb-stack">
     {group("Appearance", [row("Theme", "Graphite", "palette", theme_preview() + chev(), selected=True)])}
-    {group("Sources", [row("Kavita", ("Synced 09:12", "good"), "collections_bookmark"), row("Grimmory", ("Offline", "neutral"), "cloud"), row("Stump", ("Not connected", "neutral"), "menu_book")])}
+    {group("Sources", [row("Kavita", ("Synced 09:12", "good"), "collections_bookmark"), row("Grimmory", ("Offline", "neutral"), "cloud")])}
     {group("Library", [row("Sync", "Synced today, 09:12", None, '<button class="yb-btn is-filled">Sync now</button><button class="yb-icon-btn">' + ic("more_vert") + '</button>')])}
     {group("About", [row("Check for updates daily", "When yabai opens", "history", "switch-on"), row("Open-source licenses", None, "description")])}
   </div>
@@ -766,7 +766,7 @@ comp("Icons", "Foundations", 520, """
 
 Material Symbols Rounded, 24, unfilled, from `core:ui-components/src/main/res/drawable/ic_*.xml` through `AppIcons`. Icons take the colour of the text beside them.
 
-- Sources: Kavita `collections_bookmark`, Stump `menu_book`, Grimmory `cloud`, Local `folder`.
+- Sources: Kavita `collections_bookmark`, Grimmory `cloud`, Local `folder`.
 - Chevrons in rows are `navigate_next` everywhere; `keyboard_arrow_*` is for the journal's period arrows and its expand arrow.
 - Add an icon by copying its Rounded drawable into the kit and naming it in `AppIcons`; never use the Material Icons artifacts.
 """, """

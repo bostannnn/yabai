@@ -48,43 +48,6 @@ class SourceProfilesTest {
     }
 
     @Test
-    fun `stump profile preserves every adapter fact`() {
-        assertEquals(
-            SourceProfile(
-                displayName = "Stump",
-                startChoiceLine = "Comics, manga and books from a Stump server",
-                defaultServerUrl = "http://192.168.50.60:10801/",
-                defaultBackupServerUrl = "http://100.84.32.88:10801/",
-                capabilities = setOf(
-                    SourceCapability.LIBRARY_LIST,
-                    SourceCapability.COMIC_PAGE_STREAMING,
-                    SourceCapability.BOOK_DESCRIPTIONS,
-                    SourceCapability.PROGRESS_SYNC,
-                ),
-                remoteStreamFormats = setOf(FormatType.CBZ, FormatType.CBR),
-                downloadFormats = setOf(FormatType.CBZ, FormatType.CBR),
-                supportsManualReadStatus = false,
-                epubHasPrintedPageCount = false,
-                filterPanels = comicPanels,
-                localJournalWriteSyncState = SyncState.CLEAN,
-                remoteReadingSessionSyncState = SyncState.CLEAN,
-                libraryGridPagesFromDatabase = false,
-                libraryRecomputeOffMain = false,
-                libraryShelvesFromDatabase = false,
-                newListKind = null,
-                sharedListsTitle = "Public shelves of other people",
-                sharedListsUsePromotedCount = false,
-                emptyListsTitle = "Empty lists",
-                seriesGrouping = StumpSeriesGrouping,
-                showsSettingsFastSyncAction = false,
-                serverAssetPathFragments = emptyList(),
-                serverAssetPathPattern = """.*/(media|series)/[^/]+/thumbnail$""",
-            ),
-            SourceType.STUMP.profile,
-        )
-    }
-
-    @Test
     fun `grimmory profile preserves every adapter fact`() {
         assertEquals(
             SourceProfile(

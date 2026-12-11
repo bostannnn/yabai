@@ -1,6 +1,6 @@
 # yabai (Android reader)
 
-Kotlin + Jetpack Compose reader for EPUB/PDF/CBZ/CBR from Kavita, Grimmory, Stump, or local files.
+Kotlin + Jetpack Compose reader for EPUB/PDF/CBZ/CBR from Kavita, Grimmory, or local files.
 Package `com.example.unifiedreader`. Hilt DI, Room DB, Ktor networking, Readium (EPUB),
 `PdfRenderer` (PDF). 24 Gradle modules; ownership map in `ARCHITECTURE_RULES.md`.
 Screens are built from the component kit in `core:ui-components` (`AppPanel`, `AppDialog`,
@@ -65,11 +65,11 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21
 export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
 ./gradlew :app:assembleDebug
 ./gradlew testDebugUnitTest                      # the Android modules, ~1125 tests
-./gradlew :core:model:test :core:network:test :data:grimmory:test :data:kavita:test :data:stump:test   # the JVM modules, ~123
+./gradlew :core:model:test :core:network:test :data:grimmory:test :data:kavita:test   # the JVM modules
 ./gradlew :feature:library:testDebugUnitTest     # one module
 ```
 
-- `testDebugUnitTest` skips `core:model`, `core:network`, `data:grimmory`, `data:kavita` and `data:stump`, which are
+- `testDebugUnitTest` skips `core:model`, `core:network`, `data:grimmory` and `data:kavita`, which are
   plain Kotlin modules with a `test` task; run both lines for the full suite (CI runs both).
 - CI also runs `./gradlew detekt lintDebug`. Each module's `detekt-baseline.xml` and `lint-baseline.xml` hold the
   findings from before they ran (2026-11-06): new code must pass. Regenerate a baseline (`:module:detektBaseline`,

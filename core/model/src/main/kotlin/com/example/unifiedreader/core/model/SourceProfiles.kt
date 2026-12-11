@@ -43,7 +43,6 @@ data class SourceProfile(
 val SourceType.profile: SourceProfile
     get() = when (this) {
         SourceType.KAVITA -> KavitaProfile
-        SourceType.STUMP -> StumpProfile
         SourceType.GRIMMORY -> GrimmoryProfile
         SourceType.LOCAL -> LocalProfile
     }
@@ -52,8 +51,6 @@ internal const val DefaultKavitaServerUrl = "http://192.168.50.60:5000/"
 internal const val DefaultKavitaBackupServerUrl = "http://100.84.32.88:5000/"
 internal const val DefaultGrimmoryServerUrl = "http://192.168.50.60:6060/"
 internal const val DefaultGrimmoryBackupServerUrl = "http://100.84.32.88:6060/"
-internal const val DefaultStumpServerUrl = "http://192.168.50.60:10801/"
-internal const val DefaultStumpBackupServerUrl = "http://100.84.32.88:10801/"
 
 private val KavitaProfile = SourceProfile(
     displayName = "Kavita",
@@ -89,39 +86,6 @@ private val KavitaProfile = SourceProfile(
     showsSettingsFastSyncAction = true,
     serverAssetPathFragments = listOf("/api/Image/series-cover", "/api/Image/chapter-cover"),
     serverAssetPathPattern = null,
-)
-
-private val StumpProfile = SourceProfile(
-    displayName = "Stump",
-    startChoiceLine = "Comics, manga and books from a Stump server",
-    defaultServerUrl = DefaultStumpServerUrl,
-    defaultBackupServerUrl = DefaultStumpBackupServerUrl,
-    capabilities = setOf(
-        SourceCapability.LIBRARY_LIST,
-        SourceCapability.COMIC_PAGE_STREAMING,
-        SourceCapability.BOOK_DESCRIPTIONS,
-        SourceCapability.PROGRESS_SYNC,
-    ),
-    remoteStreamFormats = ComicReaderFormats,
-    downloadFormats = ComicReaderFormats,
-    // Stump completion/unread mutations are unreliable for direct actions. Keep this
-    // source-scoped workaround until that mutation path matures.
-    supportsManualReadStatus = false,
-    epubHasPrintedPageCount = false,
-    filterPanels = ComicLibraryFilterPanels,
-    localJournalWriteSyncState = SyncState.CLEAN,
-    remoteReadingSessionSyncState = SyncState.CLEAN,
-    libraryGridPagesFromDatabase = false,
-    libraryRecomputeOffMain = false,
-    libraryShelvesFromDatabase = false,
-    newListKind = null,
-    sharedListsTitle = "Public shelves of other people",
-    sharedListsUsePromotedCount = false,
-    emptyListsTitle = "Empty lists",
-    seriesGrouping = StumpSeriesGrouping,
-    showsSettingsFastSyncAction = false,
-    serverAssetPathFragments = emptyList(),
-    serverAssetPathPattern = """.*/(media|series)/[^/]+/thumbnail$""",
 )
 
 private val GrimmoryProfile = SourceProfile(

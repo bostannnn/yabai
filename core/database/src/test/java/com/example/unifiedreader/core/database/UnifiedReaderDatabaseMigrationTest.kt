@@ -1295,7 +1295,7 @@ class UnifiedReaderDatabaseMigrationTest {
             database.execSQL(
                 """
                 INSERT INTO libraries (id, sourceType, title, remoteId)
-                VALUES ('stump:library:manga', 'STUMP', 'Manga', 'manga')
+                VALUES ('kavita:library:manga', 'KAVITA', 'Manga', 'manga')
                 """.trimIndent(),
             )
             database.execSQL(
@@ -1334,9 +1334,9 @@ class UnifiedReaderDatabaseMigrationTest {
                     comicIssueNumber,
                     updatedAtEpochMillis
                 ) VALUES (
-                    'stump:item:berserk-1',
-                    'STUMP',
-                    'stump:library:manga',
+                    'kavita:item:berserk-1',
+                    'KAVITA',
+                    'kavita:library:manga',
                     'berserk-1',
                     0,
                     '1',
@@ -1371,7 +1371,7 @@ class UnifiedReaderDatabaseMigrationTest {
                 }
                 assertEquals(LibraryContentType.BOOKS.name, values["grimmory:library:books"])
                 assertEquals(LibraryContentType.UNKNOWN.name, values["kavita:library:empty-comics"])
-                assertEquals(LibraryContentType.COMICS.name, values["stump:library:manga"])
+                assertEquals(LibraryContentType.COMICS.name, values["kavita:library:manga"])
             }
         }
     }

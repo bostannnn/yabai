@@ -50,7 +50,6 @@ import kotlinx.coroutines.runBlocking
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -1336,10 +1335,10 @@ class AppViewModelTest {
         val viewModel = createViewModel()
 
         viewModel.onTopLevelSelected(TopLevelDestination.Settings)
-        viewModel.openLibrarySource(SourceType.STUMP)
+        viewModel.openLibrarySource(SourceType.GRIMMORY)
 
         assertEquals(TopLevelDestination.Library, viewModel.uiState.topLevel)
-        assertEquals(SourceType.STUMP, viewModel.uiState.selectedSource)
+        assertEquals(SourceType.GRIMMORY, viewModel.uiState.selectedSource)
         assertNull(viewModel.uiState.selectedItemId)
         assertNull(viewModel.uiState.activeReader)
     }
@@ -2412,61 +2411,6 @@ class AppViewModelTest {
     }
 
     @Test
-    fun `stump root series exposes completed progress when every issue is finished`() {
-        val firstIssue = sampleItem(
-            id = "stump-issue-1",
-            title = "Akira 001",
-            format = FormatType.CBZ,
-        ).copy(
-            sourceType = SourceType.STUMP,
-            remoteId = "stump-issue-1",
-            remoteFileType = "series-7",
-            pageCount = 10,
-            comicMetadata = ComicMetadata(series = "Akira", issueTitle = "Issue 1"),
-        )
-        val secondIssue = sampleItem(
-            id = "stump-issue-2",
-            title = "Akira 002",
-            format = FormatType.CBZ,
-        ).copy(
-            sourceType = SourceType.STUMP,
-            remoteId = "stump-issue-2",
-            remoteFileType = "series-7",
-            pageCount = 10,
-            comicMetadata = ComicMetadata(series = "Akira", issueTitle = "Issue 2"),
-        )
-        val readerSessionStore = FakeReaderSessionStore().apply {
-            listOf(firstIssue, secondIssue).forEachIndexed { index, issue ->
-                saveProgress(
-                    item = issue,
-                    locator = com.example.unifiedreader.feature.reader.core.ReaderLocator(
-                        locatorType = LocatorType.PAGE,
-                        page = 9,
-                    ),
-                    isFinished = true,
-                    pageCount = 10,
-                    updatedAtEpochMillis = 1_000L + index,
-                )
-            }
-        }
-        val viewModel = createViewModel(
-            sampleItems = listOf(firstIssue, secondIssue),
-            readerSessionStore = readerSessionStore,
-        )
-
-        viewModel.onSourceSelected(SourceType.STUMP)
-        shadowOf(Looper.getMainLooper()).idle()
-
-        val seriesItem = viewModel.uiState.visibleItems.single()
-        val progress = viewModel.uiState.displayProgressByItemId[seriesItem.id]
-
-        assertTrue(seriesItem.sourceType == SourceType.STUMP && seriesItem.isSeriesContainer())
-        assertEquals(true, progress?.isFinished)
-        assertEquals(1f, progress?.fraction)
-        assertEquals(1_001L, progress?.lastReadAtEpochMillis)
-    }
-
-    @Test
     fun `theme mode selection updates ui state`() {
         val preferencesStore = FakeSettingsPreferencesStore()
         val viewModel = createViewModel(
@@ -2819,89 +2763,6 @@ class AppViewModelTest {
     }
 
     @Test
-    fun `connect stump authenticates quickly and waits for explicit sync`() {
-        val syncer = FakeStumpCatalogSyncer(
-            connectionResult = StumpCatalogConnectionResult(
-                libraryCount = 3,
-                libraries = listOf(
-                    Library(
-                        id = SourceType.STUMP.remoteLibraryId("comics"),
-                        sourceType = SourceType.STUMP,
-                        title = "Comics",
-                        remoteId = "comics",
-                        contentType = LibraryContentType.COMICS,
-                    ),
-                ),
-                session = com.example.unifiedreader.data.stump.StumpSession(
-                    accessToken = "access-token",
-                    refreshToken = "refresh-token",
-                ),
-            ),
-        )
-        val credentialStore = FakeStumpCredentialStore()
-        val viewModel = createViewModel(
-            stumpCatalogSyncer = syncer,
-            stumpCredentialStore = credentialStore,
-        )
-
-        viewModel.onServerDisplayNameChanged(SourceType.STUMP, "Home Stump")
-        viewModel.onServerBaseUrlChanged(SourceType.STUMP, "https://stump.example/")
-        viewModel.onServerUsernameChanged(SourceType.STUMP, "reader")
-        viewModel.onServerPasswordChanged(SourceType.STUMP, "secret")
-        viewModel.connectServer(SourceType.STUMP)
-        shadowOf(Looper.getMainLooper()).idle()
-
-        assertEquals("Home Stump", syncer.lastConnectRequest?.displayName)
-        assertEquals("https://stump.example", syncer.lastConnectRequest?.baseUrl)
-        assertEquals("reader", syncer.lastConnectRequest?.username)
-        assertEquals("secret", syncer.lastConnectRequest?.password)
-        assertNull(syncer.lastSyncRequest)
-        assertEquals("access-token", credentialStore.sessionFlow.value?.accessToken)
-        assertEquals("refresh-token", credentialStore.sessionFlow.value?.refreshToken)
-        assertEquals(
-            "Connected to Stump. Tap Sync now to get your library. $HTTP_WARNING_MESSAGE",
-            viewModel.uiState.connection(SourceType.STUMP).message,
-        )
-        assertTrue(viewModel.uiState.connection(SourceType.STUMP).hasStoredSession)
-        assertFalse(viewModel.uiState.connection(SourceType.STUMP).isError)
-        assertEquals("", viewModel.uiState.connection(SourceType.STUMP).password)
-        assertEquals(1, viewModel.uiState.connection(SourceType.STUMP).availableLibraries.size)
-    }
-
-    @Test
-    fun `connect stump with stored session reuses saved credentials for quick connect`() {
-        val credentialStore = FakeStumpCredentialStore(
-            StumpStoredSession(
-                displayName = "Home Stump",
-                baseUrl = "https://stump.example",
-                username = "reader",
-                accessToken = "saved-access-token",
-                refreshToken = "saved-refresh-token",
-            ),
-        )
-        val syncer = FakeStumpCatalogSyncer(
-            connectionResult = StumpCatalogConnectionResult(libraryCount = 2),
-        )
-        val viewModel = createViewModel(
-            stumpCatalogSyncer = syncer,
-            stumpCredentialStore = credentialStore,
-        )
-        shadowOf(Looper.getMainLooper()).idle()
-
-        viewModel.connectServer(SourceType.STUMP)
-        shadowOf(Looper.getMainLooper()).idle()
-
-        assertNull(syncer.lastSyncRequest)
-        assertNull(syncer.lastConnectRequest?.password)
-        assertEquals("saved-access-token", syncer.lastConnectRequest?.accessToken)
-        assertEquals("saved-refresh-token", syncer.lastConnectRequest?.refreshToken)
-        assertEquals(
-            "Connected to Stump. Tap Sync now to get your library.",
-            viewModel.uiState.connection(SourceType.STUMP).message,
-        )
-    }
-
-    @Test
     fun `stored kavita session restores cached libraries without live fetch`() {
         val credentialStore = FakeKavitaCredentialStore(
             KavitaStoredSession(
@@ -3044,177 +2905,6 @@ class AppViewModelTest {
                 ),
             )
         }
-    }
-
-    @Test
-    fun `stored stump session keeps cached libraries without observed live fetch`() {
-        val credentialStore = FakeStumpCredentialStore(
-            StumpStoredSession(
-                displayName = "Home Stump",
-                baseUrl = "https://stump.example",
-                username = "reader",
-                accessToken = "saved-access-token",
-                refreshToken = "saved-refresh-token",
-            ),
-        )
-        val cachedLibraries = listOf(
-            Library(
-                id = SourceType.STUMP.remoteLibraryId("comics"),
-                sourceType = SourceType.STUMP,
-                title = "Comics",
-                remoteId = "comics",
-                contentType = LibraryContentType.COMICS,
-            ),
-        )
-        val syncer = FakeStumpCatalogSyncer(
-            connectionResult = StumpCatalogConnectionResult(
-                libraryCount = 0,
-                libraries = emptyList(),
-            ),
-        )
-        val cacheStore = FakeRemoteLibraryCacheStore().apply {
-            runBlocking {
-                replaceCachedLibraries(
-                    sourceType = SourceType.STUMP,
-                    baseUrl = "https://stump.example",
-                    username = "reader",
-                    libraries = cachedLibraries,
-                )
-            }
-        }
-        val viewModel = createViewModel(
-            stumpCatalogSyncer = syncer,
-            stumpCredentialStore = credentialStore,
-            remoteLibraryCacheStore = cacheStore,
-            libraryRepository = FakeLibraryRepository(libraries = emptyList()),
-        )
-
-        shadowOf(Looper.getMainLooper()).idle()
-
-        assertEquals(cachedLibraries, viewModel.uiState.connection(SourceType.STUMP).availableLibraries)
-        assertNull(syncer.lastConnectRequest)
-        runBlocking {
-            assertEquals(
-                cachedLibraries,
-                cacheStore.getCachedLibraries(
-                    sourceType = SourceType.STUMP,
-                    baseUrl = "https://stump.example",
-                    username = "reader",
-                ),
-            )
-        }
-    }
-
-    @Test
-    fun `refresh stump uses stored session and preserves stump cover cache`() {
-        val credentialStore = FakeStumpCredentialStore(
-            StumpStoredSession(
-                displayName = "Home Stump",
-                baseUrl = "https://stump.example",
-                username = "reader",
-                accessToken = "saved-access-token",
-                refreshToken = "saved-refresh-token",
-            ),
-        )
-        val syncer = FakeStumpCatalogSyncer(
-            result = StumpCatalogSyncResult(
-                libraryCount = 2,
-                itemCount = 7,
-                supportedFormatCounts = mapOf(FormatType.CBZ to 7),
-                session = com.example.unifiedreader.data.stump.StumpSession(
-                    accessToken = "refreshed-access-token",
-                    refreshToken = "refreshed-refresh-token",
-                ),
-            ),
-        )
-        val stumpCoverRepository = FakeStumpCoverRepository(
-            coverUri = Uri.parse("file:///tmp/stump-cover.png"),
-        )
-        val pageCacheController = FakeComicPageSourceCacheController()
-        val stumpItem = sampleItem(
-            id = "stump-issue-1",
-            title = "Stump Issue",
-            format = FormatType.CBZ,
-        ).copy(
-            sourceType = SourceType.STUMP,
-            libraryId = SourceType.STUMP.remoteLibraryId("stump-library"),
-            remoteId = "stump-issue-1",
-        )
-        val viewModel = createViewModel(
-            sampleItems = listOf(stumpItem),
-            stumpCatalogSyncer = syncer,
-            stumpCredentialStore = credentialStore,
-            stumpCoverRepository = stumpCoverRepository,
-            comicPageSourceCacheController = pageCacheController,
-        )
-        shadowOf(Looper.getMainLooper()).idle()
-
-        viewModel.ensureCoverCached(stumpItem, LibraryCoverImageVariant.Grid)
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(
-            "file:///tmp/stump-cover.png",
-            viewModel.coverImageUrlFor(stumpItem, LibraryCoverImageVariant.Grid),
-        )
-
-        viewModel.refreshServerLibrary(SourceType.STUMP)
-        shadowOf(Looper.getMainLooper()).idle()
-
-        assertNull(syncer.lastConnectRequest)
-        assertNull(syncer.lastSyncRequest?.password)
-        assertEquals("saved-access-token", syncer.lastSyncRequest?.accessToken)
-        assertEquals("saved-refresh-token", syncer.lastSyncRequest?.refreshToken)
-        assertEquals("refreshed-access-token", credentialStore.sessionFlow.value?.accessToken)
-        assertEquals("refreshed-refresh-token", credentialStore.sessionFlow.value?.refreshToken)
-        assertEquals(SourceType.STUMP, viewModel.uiState.selectedSource)
-        assertEquals("Stump library synced.", viewModel.uiState.connection(SourceType.STUMP).message)
-        assertEquals(listOf(SourceType.STUMP), pageCacheController.clearedSourceTypes)
-        assertEquals(0, stumpCoverRepository.clearCachedCoversCalls)
-        assertEquals(
-            "file:///tmp/stump-cover.png",
-            viewModel.coverImageUrlFor(stumpItem, LibraryCoverImageVariant.Grid),
-        )
-    }
-
-    @Test
-    fun `cached stump cover is published after visible prefetch`() {
-        val credentialStore = FakeStumpCredentialStore(
-            StumpStoredSession(
-                displayName = "Home Stump",
-                baseUrl = "https://stump.example",
-                username = "reader",
-                accessToken = "saved-access-token",
-                refreshToken = "saved-refresh-token",
-            ),
-        )
-        val stumpItem = sampleItem(
-            id = "stump:item:issue-1",
-            title = "Stump Issue",
-            format = FormatType.CBZ,
-        ).copy(
-            sourceType = SourceType.STUMP,
-            libraryId = SourceType.STUMP.remoteLibraryId("stump-library"),
-            remoteId = "issue-1",
-            coverUrl = "https://stump.example/api/v1/media/issue-1/thumbnail",
-        )
-        val viewModel = createViewModel(
-            sampleItems = listOf(stumpItem),
-            stumpCredentialStore = credentialStore,
-            stumpCoverRepository = FakeStumpCoverRepository(
-                coverUri = Uri.parse("file:///tmp/stump-cover-immediate.png"),
-            ),
-        )
-        shadowOf(Looper.getMainLooper()).idle()
-
-        assertEquals(
-            "file:///tmp/stump-cover-immediate.png",
-            viewModel.coverImageUrlFor(stumpItem, LibraryCoverImageVariant.Grid),
-        )
-        viewModel.ensureCoverCached(stumpItem, LibraryCoverImageVariant.Grid)
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(
-            "file:///tmp/stump-cover-immediate.png",
-            viewModel.coverImageUrlFor(stumpItem, LibraryCoverImageVariant.Grid),
-        )
     }
 
     @Test

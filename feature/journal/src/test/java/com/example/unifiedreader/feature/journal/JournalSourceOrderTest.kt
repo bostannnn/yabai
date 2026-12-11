@@ -8,7 +8,7 @@ import org.junit.Test
 
 class JournalSourceOrderTest {
     private val now = 1_800_000_000_000L
-    private val order = listOf(SourceType.LOCAL, SourceType.GRIMMORY, SourceType.STUMP, SourceType.KAVITA)
+    private val order = listOf(SourceType.LOCAL, SourceType.GRIMMORY, SourceType.KAVITA)
     private val events = SourceType.entries.map { source ->
         JournalReadingEvent(
             id = source.name, itemId = source.name, sourceType = source, libraryId = "library",
@@ -48,7 +48,7 @@ class JournalSourceOrderTest {
             sourceOrder = listOf(SourceType.GRIMMORY),
         )
         assertEquals(
-            listOf(SourceType.GRIMMORY, SourceType.KAVITA, SourceType.STUMP),
+            listOf(SourceType.GRIMMORY, SourceType.KAVITA),
             snapshot.monthStats.sourceCounts.keys.toList(),
         )
         assertEquals(emptyMap<SourceType, Int>(), computeStats(emptyList()).withSourceOrder(order).sourceCounts)

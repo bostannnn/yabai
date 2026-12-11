@@ -62,7 +62,6 @@ class SharedPreferencesAppActiveRouteStore @Inject constructor(
             selectedSource = selectedSource,
             selectedSeriesKeys = buildMap {
                 preferences.getString(KEY_SELECTED_KAVITA_SERIES_KEY, null)?.let { put(SourceType.KAVITA, it) }
-                preferences.getString(KEY_SELECTED_STUMP_SERIES_KEY, null)?.let { put(SourceType.STUMP, it) }
             },
             readerItemId = preferences.getString(KEY_READER_ITEM_ID, null),
             readerFormat = readerFormat,
@@ -79,7 +78,8 @@ class SharedPreferencesAppActiveRouteStore @Inject constructor(
         // Kavita no longer has sections; drop the one older versions saved.
         .remove(KEY_KAVITA_LIBRARY_SECTION)
         .putNullableString(KEY_SELECTED_KAVITA_SERIES_KEY, snapshot.selectedSeriesKeys[SourceType.KAVITA])
-        .putNullableString(KEY_SELECTED_STUMP_SERIES_KEY, snapshot.selectedSeriesKeys[SourceType.STUMP])
+        // Stump was removed; drop the series it kept.
+        .remove(KEY_SELECTED_STUMP_SERIES_KEY)
         // A Kavita list picked in the library was kept before lists moved to Lists; cleared with any save.
         .remove(KEY_SELECTED_KAVITA_READING_LIST_ID)
         .remove(KEY_SELECTED_KAVITA_COLLECTION_ID)

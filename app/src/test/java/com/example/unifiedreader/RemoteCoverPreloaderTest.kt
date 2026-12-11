@@ -26,7 +26,6 @@ class RemoteCoverPreloaderTest {
         val preloader = RemoteCoverPreloader(
             coverDataSources = mapOf(
                 SourceType.KAVITA to kavitaDataSource,
-                SourceType.STUMP to EmptyPreloadStumpCoverDataSource(),
                 SourceType.GRIMMORY to EmptyPreloadGrimmoryCoverDataSource(),
             ),
             remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy().apply {
@@ -61,7 +60,6 @@ class RemoteCoverPreloaderTest {
         val preloader = RemoteCoverPreloader(
             coverDataSources = mapOf(
                 SourceType.KAVITA to kavitaDataSource,
-                SourceType.STUMP to EmptyPreloadStumpCoverDataSource(),
                 SourceType.GRIMMORY to EmptyPreloadGrimmoryCoverDataSource(),
             ),
             remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
@@ -91,7 +89,6 @@ class RemoteCoverPreloaderTest {
         val preloader = RemoteCoverPreloader(
             coverDataSources = mapOf(
                 SourceType.KAVITA to kavitaDataSource,
-                SourceType.STUMP to EmptyPreloadStumpCoverDataSource(),
                 SourceType.GRIMMORY to EmptyPreloadGrimmoryCoverDataSource(),
             ),
             remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy().apply {
@@ -124,7 +121,6 @@ class RemoteCoverPreloaderTest {
         val preloader = RemoteCoverPreloader(
             coverDataSources = mapOf(
                 SourceType.KAVITA to RecordingKavitaCoverDataSource(cancelVariant = LibraryCoverImageVariant.Grid),
-                SourceType.STUMP to EmptyPreloadStumpCoverDataSource(),
                 SourceType.GRIMMORY to EmptyPreloadGrimmoryCoverDataSource(),
             ),
             remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy().apply {
@@ -179,22 +175,6 @@ private class RecordingKavitaCoverDataSource(
         }
         return Uri.parse("file:///tmp/${variant.name}-downloaded.jpg")
     }
-
-    override suspend fun clearCachedCovers() = Unit
-}
-
-private class EmptyPreloadStumpCoverDataSource : StumpCoverDataSource {
-    override val sourceType: SourceType = SourceType.STUMP
-
-    override fun cachedCover(
-        item: ReadableItem,
-        variant: LibraryCoverImageVariant,
-    ): CachedRemoteCover? = null
-
-    override suspend fun getCoverUri(
-        item: ReadableItem,
-        variant: LibraryCoverImageVariant,
-    ): Uri? = null
 
     override suspend fun clearCachedCovers() = Unit
 }

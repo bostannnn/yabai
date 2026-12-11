@@ -89,7 +89,7 @@ internal fun LibraryEmptyState(
         LibraryEmptyReason.Empty -> AppEmptyState(
             title = "Nothing here yet",
             body = if (isLocal) {
-                "Import an EPUB, PDF or comic from this device, or connect a Kavita, Stump or Grimmory server."
+                "Import an EPUB, PDF or comic from this device, or connect a Kavita or Grimmory server."
             } else {
                 "Books added to $sourceName show up here after the next sync."
             },

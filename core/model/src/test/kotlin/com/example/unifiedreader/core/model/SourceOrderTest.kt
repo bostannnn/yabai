@@ -6,14 +6,14 @@ import org.junit.Test
 class SourceOrderTest {
     @Test
     fun `a non-default rail order wins over the input order`() {
-        val order = listOf(SourceType.LOCAL, SourceType.GRIMMORY, SourceType.STUMP, SourceType.KAVITA)
+        val order = listOf(SourceType.LOCAL, SourceType.GRIMMORY, SourceType.KAVITA)
         assertEquals(order, SourceType.entries.inRailOrder(order))
     }
 
     @Test
     fun `sources missing from a saved order are appended in declaration order`() {
         assertEquals(
-            listOf(SourceType.GRIMMORY, SourceType.KAVITA, SourceType.STUMP, SourceType.LOCAL),
+            listOf(SourceType.GRIMMORY, SourceType.KAVITA, SourceType.LOCAL),
             SourceType.entries.reversed().inRailOrder(listOf(SourceType.GRIMMORY)),
         )
         assertEquals(SourceType.entries.toList(), SourceType.entries.reversed().inRailOrder(emptyList()))

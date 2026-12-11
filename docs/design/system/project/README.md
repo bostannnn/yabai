@@ -1,4 +1,4 @@
-yabai is a reader for books and comics from Kavita, Grimmory, Stump and local files, on Android tablets first and phones second. Its look is **glass chrome over flat content, books that look like books, colour from the covers**. This system is the source of truth for every screen: when the app and this system disagree, the app is wrong. Build every screen from the kit in `core:ui-components` (the components below carry the same names), never from raw Material `Card`, `Surface`, `Button` or the Material Icons artifacts.
+yabai is a reader for books and comics from Kavita, Grimmory and local files, on Android tablets first and phones second. Its look is **glass chrome over flat content, books that look like books, colour from the covers**. This system is the source of truth for every screen: when the app and this system disagree, the app is wrong. Build every screen from the kit in `core:ui-components` (the components below carry the same names), never from raw Material `Card`, `Surface`, `Button` or the Material Icons artifacts.
 
 Read the Layout and spacing and the Names and titles sections before changing any screen: they are where the app drifted.
 

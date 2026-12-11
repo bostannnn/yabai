@@ -21,7 +21,7 @@ class LibraryShelvesStateComputerTest {
         val older = issue(id = "older", issueNumber = "1")
         val newer = issue(id = "newer", issueNumber = "2")
         val finished = issue(id = "finished", issueNumber = "4")
-        val otherSource = issue(id = "other", issueNumber = "3", sourceType = SourceType.STUMP)
+        val otherSource = issue(id = "other", issueNumber = "3", sourceType = SourceType.GRIMMORY)
 
         val state = computer.compute(
             LibraryShelvesInput(

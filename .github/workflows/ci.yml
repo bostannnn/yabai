@@ -41,7 +41,7 @@ jobs:
 
       - name: Run unit tests
         # The plain Kotlin modules have a `test` task, not `testDebugUnitTest`.
-        run: ./gradlew testDebugUnitTest :core:model:test :core:network:test :data:grimmory:test :data:kavita:test :data:stump:test --continue
+        run: ./gradlew testDebugUnitTest :core:model:test :core:network:test :data:grimmory:test :data:kavita:test --continue
 
       - name: Upload test reports
         if: failure()

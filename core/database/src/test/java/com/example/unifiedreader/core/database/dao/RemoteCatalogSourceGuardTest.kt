@@ -59,6 +59,34 @@ class RemoteCatalogSourceGuardTest {
     }
 
     @Test
+    fun `a stored STUMP row is hidden without being relabelled or deleted`() = runBlocking {
+        val removedSource = "STUMP"
+        seed(removedSource)
+        SourceType.entries.forEach { seed(it.name) }
+
+        val storedItems = dao.getItemsForSourceType(removedSource)
+        assertEquals(3, storedItems.size)
+        assertTrue(storedItems.all { it.sourceType == removedSource })
+        assertTrue(storedItems.all { it.toDomainOrNull() == null })
+        val storedLibraries = dao.getCachedLibraries(removedSource, "url", "user")
+        assertEquals(1, storedLibraries.size)
+        assertEquals(removedSource, storedLibraries.single().sourceType)
+        assertNull(storedLibraries.single().toDomainOrNull())
+        assertEquals(SourceType.entries.size * 3, dao.countGridRoots())
+        assertEquals(
+            SourceType.entries.map { library(it.name) }.toSet(),
+            dao.observeLibraries().first().mapNotNull { it.toDomainOrNull() }.toSet(),
+        )
+        assertEquals(
+            SourceType.entries.flatMap { source -> (1..3).map { item(source.name, it) } }.toSet(),
+            dao.observeLibraryItems().first().mapNotNull { it.toDomainOrNull() }.toSet(),
+        )
+        SourceType.entries.forEach { source ->
+            assertPages(dao.pagingGridRootsByTitle(source.name), (1..3).map { item(source.name, it) })
+        }
+    }
+
+    @Test
     fun `all six mappers reject unknown source strings and preserve every known source`() {
         SourceType.entries.forEach { source ->
             val library = library(source.name)

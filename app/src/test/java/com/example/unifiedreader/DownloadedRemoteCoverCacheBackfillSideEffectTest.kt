@@ -67,7 +67,6 @@ class DownloadedRemoteCoverCacheBackfillSideEffectTest {
             coverStore = PersistentRemoteCoverStore(context),
             coverAccess = mapOf(
                 SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
                 SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
             ),
             pdfCoverRenderer = FakeDownloadedPdfCoverRenderer(),
@@ -112,7 +111,6 @@ class DownloadedRemoteCoverCacheBackfillSideEffectTest {
             coverStore = PersistentRemoteCoverStore(context),
             coverAccess = mapOf(
                 SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
                 SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
             ),
             pdfCoverRenderer = pdfRenderer,
@@ -164,7 +162,6 @@ class DownloadedRemoteCoverCacheBackfillSideEffectTest {
             coverStore = PersistentRemoteCoverStore(context),
             coverAccess = mapOf(
                 SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                SourceType.STUMP to StumpCoverAccess(FakeStumpCredentialStore()),
                 SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
             ),
             pdfCoverRenderer = FakeDownloadedPdfCoverRenderer(),

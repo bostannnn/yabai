@@ -19,22 +19,18 @@ class RemoteSourceContributionsContractTest {
     fun `every server contributes its cover and connectivity implementations`() {
         assertBindings(RemoteCoverDataSource::class.java, mapOf(
             SourceType.KAVITA to KavitaCoverDataSource::class.java,
-            SourceType.STUMP to StumpCoverDataSource::class.java,
             SourceType.GRIMMORY to GrimmoryCoverDataSource::class.java,
         ))
         assertBindings(SourceCoverAccess::class.java, mapOf(
             SourceType.KAVITA to KavitaCoverAccess::class.java,
-            SourceType.STUMP to StumpCoverAccess::class.java,
             SourceType.GRIMMORY to GrimmoryCoverAccess::class.java,
         ))
         assertBindings(RemoteSourceHealthCheck::class.java, mapOf(
             SourceType.KAVITA to KavitaRemoteSourceHealthCheck::class.java,
-            SourceType.STUMP to StumpRemoteSourceHealthCheck::class.java,
             SourceType.GRIMMORY to GrimmoryRemoteSourceHealthCheck::class.java,
         ))
         assertBindings(RemoteServerAddressPreference::class.java, mapOf(
             SourceType.KAVITA to KavitaCredentialStore::class.java,
-            SourceType.STUMP to StumpCredentialStore::class.java,
             SourceType.GRIMMORY to GrimmoryCredentialStore::class.java,
         ))
     }
@@ -43,12 +39,10 @@ class RemoteSourceContributionsContractTest {
     fun `every server contributes downloads and progress but only journal servers contribute pushers`() {
         assertBindings(RemoteItemDownloadDataSource::class.java, mapOf(
             SourceType.KAVITA to KavitaContentRepository::class.java,
-            SourceType.STUMP to StumpContentRepository::class.java,
             SourceType.GRIMMORY to GrimmoryContentRepository::class.java,
         ))
         assertBindings(SourceProgressSync::class.java, mapOf(
             SourceType.KAVITA to KavitaProgressSyncService::class.java,
-            SourceType.STUMP to StumpProgressSyncService::class.java,
             SourceType.GRIMMORY to GrimmoryProgressSyncService::class.java,
         ))
         assertBindings(SourceRemoteJournalPusher::class.java, mapOf(
@@ -61,7 +55,6 @@ class RemoteSourceContributionsContractTest {
     fun `reader contributions preserve each server's implemented subset`() {
         assertBindings(SourceComicPages::class.java, mapOf(
             SourceType.KAVITA to KavitaPageSource::class.java,
-            SourceType.STUMP to StumpPageSource::class.java,
         ))
         assertBindings(RemoteBookDescriptionSource::class.java, mapOf(
             SourceType.KAVITA to KavitaBookDescriptionSource::class.java,
@@ -121,7 +114,6 @@ class RemoteSourceContributionsContractTest {
 
     private fun contributions(): List<Pair<SourceType, Method>> = listOf(
         SourceType.KAVITA to KavitaSourceModule::class.java,
-        SourceType.STUMP to StumpSourceModule::class.java,
         SourceType.GRIMMORY to GrimmorySourceModule::class.java,
     ).flatMap { (source, module) ->
         moduleMethods(module).filter { it.isAnnotationPresent(IntoMap::class.java) }.map { source to it }

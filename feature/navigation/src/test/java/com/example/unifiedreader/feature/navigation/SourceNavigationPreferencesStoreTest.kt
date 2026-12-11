@@ -42,7 +42,6 @@ class SourceNavigationPreferencesStoreTest {
             listOf(
                 SourceType.LOCAL,
                 SourceType.KAVITA,
-                SourceType.STUMP,
                 SourceType.GRIMMORY,
             ),
         )
@@ -51,7 +50,6 @@ class SourceNavigationPreferencesStoreTest {
             listOf(
                 SourceType.LOCAL,
                 SourceType.KAVITA,
-                SourceType.STUMP,
                 SourceType.GRIMMORY,
             ),
             fixture.store.preferencesFlow.first {
@@ -62,7 +60,6 @@ class SourceNavigationPreferencesStoreTest {
             listOf(
                 SourceType.LOCAL,
                 SourceType.KAVITA,
-                SourceType.STUMP,
                 SourceType.GRIMMORY,
             ),
             SourceNavigationPreferencesStoreTestAccess.loadStartupPreferences(
@@ -87,7 +84,6 @@ class SourceNavigationPreferencesStoreTest {
             listOf(
                 SourceType.LOCAL,
                 SourceType.KAVITA,
-                SourceType.STUMP,
                 SourceType.GRIMMORY,
             ),
             SourceNavigationPreferencesStoreTestAccess.loadStartupPreferences(
@@ -105,9 +101,9 @@ class SourceNavigationPreferencesStoreTest {
             Context.MODE_PRIVATE,
         )
         startupPreferences.edit()
-            .putString(SourceNavigationPreferencesStoreTestAccess.sourceOrderKey, "LOCAL,KAVITA,STUMP,GRIMMORY")
+            .putString(SourceNavigationPreferencesStoreTestAccess.sourceOrderKey, "LOCAL,KAVITA,GRIMMORY")
             .commit()
-        val failingDataStore = RecoveringPreferencesDataStore(initialSourceOrder = "KAVITA,STUMP,GRIMMORY,LOCAL")
+        val failingDataStore = RecoveringPreferencesDataStore(initialSourceOrder = "KAVITA,GRIMMORY,LOCAL")
         val store = DataStoreSourceNavigationPreferencesStore(
             dataStore = failingDataStore,
             startupPreferences = startupPreferences,
@@ -118,14 +114,14 @@ class SourceNavigationPreferencesStoreTest {
         assertEquals(SourceType.LOCAL, store.preferencesFlow.value.startupSource)
         failingDataStore.awaitCollection()
         startupPreferences.edit()
-            .putString(SourceNavigationPreferencesStoreTestAccess.sourceOrderKey, "GRIMMORY,KAVITA,STUMP,LOCAL")
+            .putString(SourceNavigationPreferencesStoreTestAccess.sourceOrderKey, "GRIMMORY,KAVITA,LOCAL")
             .commit()
         failingDataStore.fail()
         assertEquals(
             SourceType.GRIMMORY,
             store.preferencesFlow.first { it.startupSource == SourceType.GRIMMORY }.startupSource,
         )
-        failingDataStore.setSourceOrder("LOCAL,KAVITA,STUMP,GRIMMORY")
+        failingDataStore.setSourceOrder("LOCAL,KAVITA,GRIMMORY")
         assertEquals(
             SourceType.LOCAL,
             store.preferencesFlow.first { it.startupSource == SourceType.LOCAL }.startupSource,

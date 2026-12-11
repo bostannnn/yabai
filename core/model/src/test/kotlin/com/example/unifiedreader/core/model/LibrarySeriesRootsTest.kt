@@ -39,18 +39,6 @@ class LibrarySeriesRootsTest {
     }
 
     @Test
-    fun `stump comic issues collapse into one series container root`() {
-        val issue1 = stumpIssue(id = "stump:item:1", libraryId = "libS", seriesId = "sx", title = "X #1")
-        val issue2 = stumpIssue(id = "stump:item:2", libraryId = "libS", seriesId = "sx", title = "X #2")
-
-        val grouping = deriveSeriesGrouping(SourceType.STUMP, listOf(issue1, issue2))
-
-        assertEquals(listOf("stump:series:libS::sx"), grouping.rootItems.map(ReadableItem::id))
-        assertEquals(2, grouping.rootItems.single().issueCount)
-        assertEquals(listOf(issue1, issue2), grouping.issuesBySeriesKey.getValue("libS::sx"))
-    }
-
-    @Test
     fun `empty input yields empty grouping`() {
         val grouping = deriveSeriesGrouping(SourceType.KAVITA, emptyList())
         assertEquals(emptyList<ReadableItem>(), grouping.rootItems)
@@ -85,20 +73,4 @@ private fun kavitaBook(
     title = title,
     format = FormatType.EPUB,
     kind = ReadableItemKind.BOOK,
-)
-
-private fun stumpIssue(
-    id: String,
-    libraryId: String,
-    seriesId: String,
-    title: String,
-): ReadableItem = ReadableItem(
-    id = id,
-    sourceType = SourceType.STUMP,
-    libraryId = libraryId,
-    remoteFileType = seriesId,
-    title = title,
-    format = FormatType.CBZ,
-    kind = ReadableItemKind.COMIC,
-    comicMetadata = ComicMetadata(series = "Series $seriesId"),
 )

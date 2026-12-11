@@ -9,14 +9,14 @@ import org.junit.Test
 class RemoteSourceAssemblyTest {
     @Test
     fun `health checks keep the existing order regardless of map iteration order`() {
-        val checks = listOf(SourceType.GRIMMORY, SourceType.STUMP, SourceType.KAVITA).associateWith { source ->
+        val checks = listOf(SourceType.GRIMMORY, SourceType.KAVITA).associateWith { source ->
             object : RemoteSourceHealthCheck {
                 override val sourceType = source
                 override suspend fun check() = RemoteSourceHealthCheckResult.NotConfigured
             }
         }
         assertEquals(
-            listOf(SourceType.KAVITA, SourceType.STUMP, SourceType.GRIMMORY),
+            listOf(SourceType.KAVITA, SourceType.GRIMMORY),
             RemoteSourceContributionsModule.provideRemoteSourceHealthChecks(checks).map { it.sourceType },
         )
     }
@@ -33,7 +33,7 @@ class RemoteSourceAssemblyTest {
     @Test
     fun `address preferences run only when requested and in existing source order`() = runTest {
         val calls = mutableListOf<SourceType>()
-        val preferences = listOf(SourceType.GRIMMORY, SourceType.STUMP, SourceType.KAVITA).associateWith { source ->
+        val preferences = listOf(SourceType.GRIMMORY, SourceType.KAVITA).associateWith { source ->
             object : RemoteServerAddressPreference {
                 override suspend fun preferPrimaryAddresses() {
                     calls += source
@@ -43,8 +43,8 @@ class RemoteSourceAssemblyTest {
         val preference = StoredSessionServerAddressPreference(preferences)
         assertTrue(calls.isEmpty())
         preference.preferPrimaryAddresses()
-        assertEquals(listOf(SourceType.KAVITA, SourceType.STUMP, SourceType.GRIMMORY), calls)
+        assertEquals(listOf(SourceType.KAVITA, SourceType.GRIMMORY), calls)
         StoredSessionServerAddressPreference(emptyMap()).preferPrimaryAddresses()
-        assertEquals(listOf(SourceType.KAVITA, SourceType.STUMP, SourceType.GRIMMORY), calls)
+        assertEquals(listOf(SourceType.KAVITA, SourceType.GRIMMORY), calls)
     }
 }

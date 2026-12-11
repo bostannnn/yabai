@@ -56,7 +56,7 @@ If startup work is needed, create an explicit bootstrapper or startup use case a
 
 ### Source-specific behavior
 
-Kavita, Stump, and Grimmory logic must live with the source that owns it.
+Kavita and Grimmory logic must live with the source that owns it.
 
 Prefer:
 
@@ -67,7 +67,7 @@ Prefer:
 Avoid:
 
 - adding another `when (sourceType)` branch to app-shell code if the behavior can live in a per-source class
-- adding parallel `onKavita...`, `onStump...`, `onGrimmory...` methods unless they are simple delegation and already part of an existing thin adapter
+- adding parallel `onKavita...`, `onGrimmory...` methods unless they are simple delegation and already part of an existing thin adapter
 
 ### App coordinators and controllers
 
@@ -83,7 +83,7 @@ Allowed app coordinator work:
 Avoid:
 
 - placing source policy, reader policy, cache policy, or heavy presentation computation in `app`
-- adding repeated `Kavita` / `Stump` / `Grimmory` branches in app code
+- adding repeated `Kavita` / `Grimmory` branches in app code
 - creating a new large `App...Coordinator` when a feature module can own the behavior
 - growing an app coordinator past 250 lines without an explicit extraction plan
 
@@ -191,8 +191,6 @@ Use this ownership map when deciding where code goes.
   - Room database, entities, DAOs, migrations
 - `data:kavita`
   - Kavita DTOs, API client, source-specific mapping
-- `data:stump`
-  - Stump DTOs, API client, source-specific mapping
 - `data:grimmory`
   - Grimmory DTOs, API client, source-specific mapping
 - `data:repository`

@@ -55,7 +55,7 @@ class RemoteSourceConnectionFormTest {
         edit: (AppRemoteSourcesCoordinator, SourceType, AppUiStateUpdater) -> Unit,
     ) = runTest {
         val fixture = RemoteSourceTestFixture(this)
-        listOf(SourceType.KAVITA, SourceType.STUMP, SourceType.GRIMMORY).forEach { source ->
+        listOf(SourceType.KAVITA, SourceType.GRIMMORY).forEach { source ->
             val before = fixture.state
             edit(fixture.coordinator, source, fixture.updateState)
             val changed = fixture.state.connection(source)

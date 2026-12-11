@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 class AppActiveRouteStoreTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val preferences = context.getSharedPreferences("unified_reader_active_route", Context.MODE_PRIVATE)
-    private val seriesKeys = mapOf(SourceType.KAVITA to "kavita:library:1::12", SourceType.STUMP to "stump:library:2::34")
+    private val seriesKeys = mapOf(SourceType.KAVITA to "kavita:library:1::12")
 
     @Before
     fun clearPreferences() {
@@ -22,7 +22,7 @@ class AppActiveRouteStoreTest {
     }
 
     @Test
-    fun `both series selections round trip using the old preference keys`() {
+    fun `kavita series selection round trips using the existing preference key`() {
         val snapshot = AppActiveRouteSnapshot(
             topLevel = TopLevelDestination.Library,
             selectedSource = SourceType.KAVITA,
@@ -31,24 +31,22 @@ class AppActiveRouteStoreTest {
         SharedPreferencesAppActiveRouteStore(context).save(snapshot)
 
         assertEquals(seriesKeys[SourceType.KAVITA], preferences.getString("selected_kavita_series_key", null))
-        assertEquals(seriesKeys[SourceType.STUMP], preferences.getString("selected_stump_series_key", null))
         assertEquals(snapshot, SharedPreferencesAppActiveRouteStore(context).restore())
     }
 
     @Test
-    fun `route written by 0_48_0 restores both selections and preserves blank values`() {
+    fun `route written by 0_48_0 restores kavita selection and preserves blank values`() {
         preferences.edit()
             .putBoolean("has_snapshot", true)
             .putString("top_level", TopLevelDestination.Library.name)
-            .putString("selected_source", SourceType.STUMP.name)
+            .putString("selected_source", SourceType.GRIMMORY.name)
             .putString("selected_kavita_series_key", "")
-            .putString("selected_stump_series_key", seriesKeys.getValue(SourceType.STUMP))
             .commit()
 
         val restored = SharedPreferencesAppActiveRouteStore(context).restore()
-        assertEquals(SourceType.STUMP, restored?.selectedSource)
+        assertEquals(SourceType.GRIMMORY, restored?.selectedSource)
         assertEquals(
-            mapOf(SourceType.KAVITA to "", SourceType.STUMP to seriesKeys.getValue(SourceType.STUMP)),
+            mapOf(SourceType.KAVITA to ""),
             restored?.selectedSeriesKeys,
         )
         val switched = requireNotNull(restored).copy(selectedSource = SourceType.KAVITA)
@@ -58,19 +56,17 @@ class AppActiveRouteStoreTest {
     }
 
     @Test
-    fun `clearing one selection removes only its old key`() {
+    fun `clearing the kavita selection removes its preference key`() {
         val store = SharedPreferencesAppActiveRouteStore(context)
-        val snapshot = AppActiveRouteSnapshot(TopLevelDestination.Library, SourceType.STUMP, seriesKeys)
+        val snapshot = AppActiveRouteSnapshot(TopLevelDestination.Library, SourceType.GRIMMORY, seriesKeys)
         store.save(snapshot)
         val remaining = snapshot.copy(selectedSeriesKeys = seriesKeys - SourceType.KAVITA)
         store.save(remaining)
 
         assertFalse(preferences.contains("selected_kavita_series_key"))
-        assertEquals(seriesKeys[SourceType.STUMP], preferences.getString("selected_stump_series_key", null))
         assertEquals(remaining, SharedPreferencesAppActiveRouteStore(context).restore())
 
         store.save(remaining.copy(selectedSeriesKeys = emptyMap()))
-        assertFalse(preferences.contains("selected_stump_series_key"))
         assertEquals(emptyMap<SourceType, String>(), SharedPreferencesAppActiveRouteStore(context).restore()?.selectedSeriesKeys)
     }
 }

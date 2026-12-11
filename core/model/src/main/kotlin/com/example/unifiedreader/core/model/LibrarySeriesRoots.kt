@@ -27,8 +27,8 @@ data class LibraryGridRoot(
 )
 
 /**
- * The grid root set for a single source's items, each with its member item ids. Kavita/Stump
- * collapse issues into series containers; Grimmory/Local items are already roots (member = self).
+ * The grid root set for a single source's items, each with its member item ids. Kavita
+ * collapses issues into series containers; Grimmory/Local items are already roots (member = self).
  * Input must be the items for exactly [sourceType]. Shared by the persisted projection and the
  * in-memory index.
  */

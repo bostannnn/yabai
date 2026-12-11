@@ -74,9 +74,9 @@ class ObserveAppCatalogSnapshotsUseCaseTest {
             libraryId = SourceType.KAVITA.remoteLibraryId("other-library"),
         )
         val otherSourceItem = item.copy(
-            id = "stump-1",
-            sourceType = SourceType.STUMP,
-            libraryId = SourceType.STUMP.remoteLibraryId("k-comics"),
+            id = "grimmory-1",
+            sourceType = SourceType.GRIMMORY,
+            libraryId = SourceType.GRIMMORY.remoteLibraryId("k-comics"),
         )
         val cache = InMemoryRemoteItemLocalStateCache()
         cache.store(

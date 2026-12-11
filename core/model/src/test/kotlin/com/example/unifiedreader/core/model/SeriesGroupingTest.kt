@@ -9,7 +9,7 @@ import org.junit.Test
 
 class SeriesGroupingTest {
     @Test
-    fun `both sources preserve group key fallbacks and container recognition`() {
+    fun `kavita preserves group key fallbacks and container recognition`() {
         groupedSources.forEach { source ->
             val issue = seriesIssue(source)
             val key = "library::series-id"
@@ -46,21 +46,9 @@ class SeriesGroupingTest {
     }
 
     @Test
-    fun `stump container keeps its exact field shape`() {
-        val issues = seriesIssues(SourceType.STUMP)
-        val expected = expectedContainer(SourceType.STUMP).copy(
-            remoteFileId = "series-id",
-            coverUrl = "https://example.test/series-cover",
-        )
-        assertEquals(expected, buildSeriesContainer(SourceType.STUMP, "library::series-id", issues))
-    }
-
-    @Test
-    fun `cover fallbacks and single issue wording stay source specific`() {
+    fun `kavita cover fallback and single issue wording are preserved`() {
         val kavita = seriesIssue(SourceType.KAVITA).copy(coverUrl = "https://example.test/fallback")
-        val stump = seriesIssue(SourceType.STUMP).copy(seriesCoverUrl = " ")
         assertEquals(kavita.coverUrl, buildSeriesContainer(SourceType.KAVITA, "key", listOf(kavita)).coverUrl)
-        assertNull(buildSeriesContainer(SourceType.STUMP, "key", listOf(stump)).coverUrl)
         groupedSources.forEach { source ->
             val container = buildSeriesContainer(source, "key", listOf(seriesIssue(source)))
             assertEquals("1 issue", container.comicMetadata?.issueTitle)
@@ -105,8 +93,8 @@ class SeriesGroupingTest {
     @Test
     fun `same group key on different servers never mixes download members`() {
         val kavita = seriesIssue(SourceType.KAVITA)
-        val stump = seriesIssue(SourceType.STUMP)
-        val items = listOf(kavita, stump)
+        val grimmory = seriesIssue(SourceType.GRIMMORY)
+        val items = listOf(kavita, grimmory)
         groupedSources.forEach { source ->
             val issue = items.first { it.sourceType == source }
             val container = buildSeriesContainer(source, "library::series-id", listOf(issue))
@@ -122,11 +110,11 @@ class SeriesGroupingTest {
         val book = seriesIssue(SourceType.KAVITA).copy(kind = ReadableItemKind.BOOK)
         assertNull(book.seriesGroupKey())
         assertEquals("library::series-id", book.kavitaCatalogSeriesKey())
-        assertNull(book.copy(sourceType = SourceType.STUMP).kavitaCatalogSeriesKey())
+        assertNull(book.copy(sourceType = SourceType.GRIMMORY).kavitaCatalogSeriesKey())
     }
 }
 
-private val groupedSources = listOf(SourceType.KAVITA, SourceType.STUMP)
+private val groupedSources = listOf(SourceType.KAVITA)
 private val expectedMetadata = ComicMetadata(
     series = "Series",
     issueTitle = "2 issues",

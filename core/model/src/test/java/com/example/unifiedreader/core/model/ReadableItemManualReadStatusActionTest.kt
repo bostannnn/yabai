@@ -6,13 +6,6 @@ import org.junit.Test
 
 class ReadableItemManualReadStatusActionTest {
     @Test
-    fun `stump items hide manual read status actions while workaround is active`() {
-        assertFalse(
-            readableItem(sourceType = SourceType.STUMP).supportsManualReadStatusAction(),
-        )
-    }
-
-    @Test
     fun `kavita items still expose manual read status actions`() {
         assertTrue(
             readableItem(sourceType = SourceType.KAVITA).supportsManualReadStatusAction(),

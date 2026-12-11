@@ -145,7 +145,7 @@ internal fun finishAddingBooks(
 }
 
 /**
- * [this] with each Kavita or Stump series in it opened out into its issues from [catalog], in issue
+ * [this] with each Kavita series in it opened out into its issues from [catalog], in issue
  * order: a list holds books and issues, not whole series. Each book once.
  */
 internal fun List<ReadableItem>.withSeriesIssues(catalog: List<ReadableItem>): List<ReadableItem> {

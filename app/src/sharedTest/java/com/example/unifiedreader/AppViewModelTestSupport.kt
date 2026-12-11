@@ -100,9 +100,6 @@ internal fun createViewModel(
     kavitaCatalogSyncer: KavitaCatalogSyncer = FakeKavitaCatalogSyncer(),
     kavitaCredentialStore: KavitaCredentialStore = FakeKavitaCredentialStore(),
     kavitaCoverRepository: KavitaCoverDataSource = FakeKavitaCoverRepository(),
-    stumpCatalogSyncer: StumpCatalogSyncer = FakeStumpCatalogSyncer(),
-    stumpCredentialStore: StumpCredentialStore = FakeStumpCredentialStore(),
-    stumpCoverRepository: StumpCoverDataSource = FakeStumpCoverRepository(),
     remoteLibraryCacheStore: RemoteLibraryCacheStore = FakeRemoteLibraryCacheStore(),
     grimmoryCatalogSyncer: GrimmoryCatalogSyncer = FakeGrimmoryCatalogSyncer(),
     grimmoryCredentialStore: GrimmoryCredentialStore = FakeGrimmoryCredentialStore(),
@@ -153,12 +150,10 @@ internal fun createViewModel(
     val remoteCoverController = RemoteCoverController(
         coverDataSources = mapOf(
             SourceType.KAVITA to kavitaCoverRepository,
-            SourceType.STUMP to stumpCoverRepository,
             SourceType.GRIMMORY to grimmoryCoverRepository,
         ),
         coverAccess = mapOf(
             SourceType.KAVITA to KavitaCoverAccess(kavitaCredentialStore),
-            SourceType.STUMP to StumpCoverAccess(stumpCredentialStore),
             SourceType.GRIMMORY to GrimmoryCoverAccess(grimmoryCredentialStore),
         ),
         remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
@@ -381,14 +376,6 @@ internal fun createViewModel(
                     ),
                     kavitaCredentialStore = kavitaCredentialStore,
                 ),
-                SourceType.STUMP to AppStumpRemoteSource(
-                    stumpCoordinator = AppStumpCoordinator(
-                        stumpCatalogSyncer = stumpCatalogSyncer,
-                        stumpCredentialStore = stumpCredentialStore,
-                        remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
-                    ),
-                    stumpCredentialStore = stumpCredentialStore,
-                ),
                 SourceType.GRIMMORY to AppGrimmoryRemoteSource(
                     grimmoryCoordinator = AppGrimmoryCoordinator(
                         grimmoryCatalogSyncer = grimmoryCatalogSyncer,
@@ -442,7 +429,6 @@ internal fun createViewModel(
             remoteCoverPreloader = RemoteCoverPreloader(
                 coverDataSources = mapOf(
                     SourceType.KAVITA to kavitaCoverRepository,
-                    SourceType.STUMP to stumpCoverRepository,
                     SourceType.GRIMMORY to grimmoryCoverRepository,
                 ),
                 remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
@@ -500,7 +486,6 @@ internal fun clearViewModel(viewModel: ViewModel) {
 private fun onlineRemoteSourceConnectivityPolicy(): RemoteSourceConnectivityPolicy =
     RemoteSourceConnectivityPolicy().apply {
         markReachable(SourceType.KAVITA)
-        markReachable(SourceType.STUMP)
         markReachable(SourceType.GRIMMORY)
     }
 
@@ -774,38 +759,6 @@ class FakeKavitaCatalogSyncer(
     }
 }
 
-class FakeStumpCatalogSyncer(
-    private val connectionResult: StumpCatalogConnectionResult = StumpCatalogConnectionResult(
-        libraryCount = 0,
-    ),
-    private val result: StumpCatalogSyncResult = StumpCatalogSyncResult(
-        libraryCount = 0,
-        itemCount = 0,
-        supportedFormatCounts = emptyMap(),
-    ),
-    private val failure: Throwable? = null,
-) : StumpCatalogSyncer {
-    var lastConnectRequest: StumpCatalogSyncRequest? = null
-    var lastSyncRequest: StumpCatalogSyncRequest? = null
-
-    override suspend fun connect(
-        request: StumpCatalogSyncRequest,
-    ): StumpCatalogConnectionResult {
-        lastConnectRequest = request
-        failure?.let { throw it }
-        return connectionResult
-    }
-
-    override suspend fun sync(
-        request: StumpCatalogSyncRequest,
-        onProgress: (StumpSyncProgress) -> Unit,
-    ): StumpCatalogSyncResult {
-        lastSyncRequest = request
-        failure?.let { throw it }
-        return result
-    }
-}
-
 class FakeGrimmoryCatalogSyncer(
     private val connectionResult: GrimmoryCatalogConnectionResult = GrimmoryCatalogConnectionResult(
         libraryCount = 0,
@@ -911,63 +864,6 @@ class FakeKavitaCredentialStore(
 
     override suspend fun clear() {
         sessionState.value = null
-    }
-}
-
-class FakeStumpCredentialStore(
-    initialSession: StumpStoredSession? = null,
-) : StumpCredentialStore {
-    private val sessionState = MutableStateFlow(initialSession)
-
-    override val sessionFlow: StateFlow<StumpStoredSession?> = sessionState
-
-    override suspend fun save(
-        session: StumpStoredSession,
-    ) {
-        sessionState.value = session
-    }
-
-    override suspend fun clear() {
-        sessionState.value = null
-    }
-}
-
-class FakeStumpCoverRepository : StumpCoverDataSource {
-    override val sourceType: SourceType = SourceType.STUMP
-    var clearCachedCoversCalls: Int = 0
-
-    constructor(
-        coverUri: Uri? = null,
-        isPersistent: Boolean = true,
-    ) {
-        this.coverUri = coverUri
-        this.isPersistent = isPersistent
-    }
-
-    private var coverUri: Uri? = null
-    private var isPersistent: Boolean = true
-
-    override fun cachedCover(
-        item: ReadableItem,
-        variant: LibraryCoverImageVariant,
-    ): CachedRemoteCover? = coverUri?.let { uri ->
-        CachedRemoteCover(
-            uri = uri,
-            isPersistent = isPersistent,
-        )
-    }
-
-    override suspend fun getCoverUri(
-        item: ReadableItem,
-        variant: LibraryCoverImageVariant,
-    ): Uri? {
-        isPersistent = true
-        return coverUri
-    }
-
-    override suspend fun clearCachedCovers() {
-        clearCachedCoversCalls += 1
-        coverUri = null
     }
 }
 
@@ -1382,7 +1278,6 @@ class FakeJournalRepository : JournalRepository {
 private fun SourceType.localJournalWriteSyncState(): SyncState = when (this) {
     SourceType.KAVITA,
     SourceType.GRIMMORY -> SyncState.DIRTY
-    SourceType.STUMP,
     SourceType.LOCAL -> SyncState.CLEAN
 }
 

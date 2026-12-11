@@ -49,14 +49,14 @@ class SourceStartModelTest {
     @Test
     fun `a failed sync shows the server's answer`() {
         val connection = RemoteSourceConnectionUiState(
-            source = SourceType.STUMP,
+            source = SourceType.GRIMMORY,
             hasStoredSession = true,
             isError = true,
-            message = "Stump sync failed: timeout",
+            message = "Grimmory sync failed: timeout",
         )
 
         assertEquals(
-            FirstSyncState(title = "The library didn't sync", detail = "Stump sync failed: timeout", running = false, failed = true),
+            FirstSyncState(title = "The library didn't sync", detail = "Grimmory sync failed: timeout", running = false, failed = true),
             firstSyncState(connection, lastSyncedAtEpochMillis = null, nowEpochMillis = now),
         )
     }

@@ -267,8 +267,6 @@ class LibraryBookPageModelTest {
         )
         val local = book(id = "l", title = "Local")
         assertEquals(LibraryBookReadAction.MarkFinished, libraryBookReadAction(local, null))
-        val stump = book(id = "s", title = "Stump").copy(sourceType = SourceType.STUMP, isLocalImport = false)
-        assertNull(libraryBookReadAction(stump, null))
         assertEquals(listOf(LibraryBookFileAction.RemoveImported), libraryBookFileActions(local, LibraryItemActionContext()))
         assertEquals(
             listOf(LibraryBookFileAction.Downloading),

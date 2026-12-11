@@ -113,7 +113,7 @@ class LibraryVisibleCoverPrefetcherTest {
         index: Int,
     ): ReadableItem = ReadableItem(
         id = "item-$index",
-        sourceType = SourceType.STUMP,
+        sourceType = SourceType.KAVITA,
         libraryId = "library",
         remoteId = "remote-$index",
         remoteFileId = "file-$index",

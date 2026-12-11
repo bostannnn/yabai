@@ -17,11 +17,11 @@ class ColdStartLibraryOrderStoreTest {
         val store = SharedPreferencesColdStartLibraryOrderStore(context)
 
         store.save(SourceType.KAVITA, listOf("k-3", "k-1", "k-2"))
-        store.save(SourceType.STUMP, listOf("s-9"))
+        store.save(SourceType.GRIMMORY, listOf("s-9"))
 
         assertEquals(listOf("k-3", "k-1", "k-2"), store.restore(SourceType.KAVITA))
-        assertEquals(listOf("s-9"), store.restore(SourceType.STUMP))
-        assertEquals(emptyList<String>(), store.restore(SourceType.GRIMMORY))
+        assertEquals(listOf("s-9"), store.restore(SourceType.GRIMMORY))
+        assertEquals(emptyList<String>(), store.restore(SourceType.LOCAL))
     }
 
     @Test
