@@ -395,7 +395,7 @@ extension ListRuleOperator {
   }
 }
 public enum ListRulesDecodingError: Error, Equatable { case malformedPercentEscape }
-private func formEncode(_ text: String) -> String {
+public func formEncode(_ text: String) -> String {
   text.utf8.map { byte in
     if (65...90).contains(byte) || (97...122).contains(byte) || (48...57).contains(byte)
       || [45, 95, 46, 42].contains(byte)
@@ -405,7 +405,7 @@ private func formEncode(_ text: String) -> String {
     return byte == 32 ? "+" : String(format: "%%%02X", byte)
   }.joined()
 }
-private func formDecode(_ text: String) throws -> String {
+public func formDecode(_ text: String) throws -> String {
   let bytes = Array(text.utf8)
   var out: [UInt8] = []
   var i = 0

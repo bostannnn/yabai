@@ -211,6 +211,11 @@ Path shorthands, all relative to the repo root:
   - Files: `L/CblImport.kt`, `A/AppCblImport.kt`.
 - [ ] Book page "In your lists": every list holding the book except Stalled; "Number 6 of 14 · Read next follows this list". File: `L/UserListBooks.kt`, `A/AppBookPageLists.kt`.
 
+- 2026-12-11 (slice 21): the logic of this section is ported into `FeatureLists`: list models and stores, smart lists
+  and their rules, reading orders and keep-downloaded, server shelves with the refresh cooldown, the Kavita Want to
+  read mirror, CBL import, the browse model and cells; all 60 Kotlin tests. Not ticked: the app-side integration
+  (server mirroring, CBL import flow, Add to list host) is line 37, the screens line 59, and nothing ran on the phone.
+
 ## Downloads
 - [ ] Download states: Queued, PausedConnectivity ("Waiting for <server>"), Running, Canceling ("Stopping after this file"), Completed, Failed, Canceled. Only one active entry may track a given item. File: `D/DownloadEntry.kt`.
 - [ ] Enqueue rules:

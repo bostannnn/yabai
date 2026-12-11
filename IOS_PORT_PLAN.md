@@ -20,6 +20,31 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-11, slice 21 (lane A, branch `claude/ios-slice-lane-a-62-0cd5bb`, Opus): `FeatureLists` logic, done**
+
+- New target `FeatureLists` (25 Swift files, about 3,400 lines) on `CoreModel`, `CoreDatabase`, `FeatureLibrary` and
+  `DataRepository` (`AsyncMutex` for the server shelves' refresh lock): the 14 non-Compose Kotlin files whole
+  (`CblImport`, `CollectionSeries`, `FinishedLists`, `HomeReadingOrder`, `ListDownloads`, `ListPreferences`,
+  `ListsBrowse`, `ListsCells`, `ServerShelves`, `SmartLists`, `UserListBooks`, `UserListModels`, `UserListStore`,
+  `WantToReadMirror`) and the non-view parts of the Compose files (`ListsRouteState` as an `@Observable` owner with
+  a `Codable` snapshot, the smart-list draft and rule helpers, `ListRule.phrase`, `ruleValueCounts`, the list page's
+  text helpers and `pills`, `ListsFold`, `namesLine`, `ListsScreenActions`). The stores (`RoomUserListStore`,
+  `RoomListPreferencesStore`, `RoomServerShelfStore`) take their DAOs through protocols declared here; the GRDB DAOs
+  conform in extensions. It follows the Kotlin after the server refactor (rail order, unknown sources left out of
+  server shelves). `CoreModel`'s `formEncode`/`formDecode` became `public` (no behaviour change).
+- The coder's report `ios/reviews/feature-lists-swift.md` maps every declaration and lists what lines 37 (the
+  app-side lists integration) and 59 (screens) need, including the non-view leftovers of the Compose files.
+- Tests: all 60 Kotlin tests ported (48 faithful, 12 coroutine tests adapted to async fakes), 12 added (real GRDB
+  stores, the combine helper, the route snapshot, CBL with a BOM and an entity, the empty-volume regression).
+  `FeatureListsTests` 72. Full `kit-test.sh` outside the sandbox after merging lane B's slice 55: 2,415 tests in 25
+  targets, all pass (23 skips, all older). `FeatureLists` builds for the iOS simulator.
+- Review `ios/reviews/feature-lists.md`: a CBL with an empty `Volume` picked a different issue than Kotlin (Swift's
+  `range(of: "")` is nil where Kotlin's `contains("")` is true), six tests had dropped `single()`, and sixteen used
+  shared helpers that changed the Kotlin fixture values. All three fixed in one Codex round
+  (`ios/reviews/feature-lists-round-1.md`).
+- Lane A has no eligible line now: 39 needs 29 (lane B), 40 needs 39, 41 and 42 need 29, 31 and 35, 43 needs 38 and
+  40 to 42.
+
 **2026-12-11, slice 62 (lane A, branch `claude/ios-slice-lane-a-62-0cd5bb`, Opus): R catch-up part 2, done**
 
 - The ported targets follow the Kotlin at `09029a17` (Release 0.49.0): `FeatureLibrary` uses the keyed series path
@@ -1282,6 +1307,7 @@ change, and the reviewer applies it.
 | 2026-12-11 | Library screens part 2 on the iPhone (line 55). Filters is the kit's full-height sheet with its own page stack (facet pages and Exact pages pushed inside it, a custom page range opening on its page); Sort and view the half-height sheet; the tag sort sheet content height, and a content-height sheet scrolls its body when taller than its container (in the kit, for every caller). Search is full-screen content the host shows from the tab bar's search role; edits go through at once, with no debounce, as the Kotlin. Filters' tag-sort long press addresses the real tag: a grouped value (a country, an era pile) offers it only when it stands for exactly one tag or location among the source's books. | The phone decisions of 2026-12-07 and the kit's sheet heights; the debounce was a brief error found against the Kotlin; the long press is the `LibraryTags` guideline's, and sorting a display label wrote a tag no book has (slice 55 review). Decided in the slice 55 brief and fix round (Opus). |
 | 2026-12-11 | R catch-up part 1 (line 61). A Kotlin `requireNotNull` on a missing series policy (`seriesContainerId`, `buildSeriesContainer` for Grimmory or Local) is a Swift `throws` (`SeriesContainerError.missingSeriesGrouping`, checked before `.emptyIssues`, as Kotlin checks the policy before `first()`); the fixtures map it to `IllegalArgumentException`. Callers that pass a known server use `try?`. `SeriesGrouping` is a final class with identity equality, as the Kotlin class has. The Swift twins were removed, not kept as wrappers; callers in other targets were kept on their old behaviour with explicit source checks so line 62 does the reshaping. | The port has modelled Kotlin crashes in fixtures as throws since slice 1; a trap would make the fixture cases untestable. Keeping callers unchanged keeps line 61 small and reviewable. Decided by the slice 61 session (Opus). |
 | 2026-12-11 | R catch-up part 2 (line 62). Kotlin's abstract `TypedRemoteSource<Request, Session>` is a Swift protocol with associated types whose extension implements `prepareConnect`/`prepareRefresh` by binding the typed preparation into a `RemoteSourcePreparation.Ready` value (request, active connection and two closures); Kotlin's `final` on those two cannot be enforced, so conformers must not reimplement them. `RemoteSource.sessionFlow` is a read-only `RemoteSourceSessionFlow` (synchronous `value` plus an async sequence) over the typed `CurrentValueFlow<Session?>`, with no forwarding task. `RemoteItemLocalAvailability` takes `documentReadCaches: [SourceType: any RemoteDocumentReadCache]` (Kotlin's keyed map) over the existing small protocol in `FeatureDownloads`. Small review findings in tests or reports may be fixed by Claude directly as the slice's fix round. | Keeps the typed request and session on each server's side without casts, as the Kotlin does, and adds no target dependency. Decided by the slice 62 session (Opus). |
+| 2026-12-11 | `FeatureLists` (slice 21). Depends on `CoreModel`, `CoreDatabase`, `FeatureLibrary` (the Android module's own dependency) and `DataRepository` (`AsyncMutex`). Store DAOs are protocols in `FeatureLists` whose observations are associated `AsyncSequence` types, so production code does not import GRDB. `ListsRouteState` is a `@MainActor @Observable` class; Compose's `Saver` is a `Codable` `Snapshot` with the same three fields. Kotlin `Pair` keys are `ListsPair` (a tuple cannot be `Hashable`). CBL import keeps Kotlin's regex tokenising (it accepts fragments, duplicate attributes and only five named entities, which a whole-document `XMLParser` pass would reject) and decodes text through `XMLParser` with external entities off. | Each keeps the Kotlin's observable behaviour on the inputs its tests and real `.cbl` files use. Decided by the slice 21 session (Opus). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -1549,7 +1575,7 @@ continues with three servers, and BookOrbit is added on Android and then on iOS 
 | 18 | A | `FeatureTranslation` logic: Apple's Translation framework and DeepL, the DeepL key in the Keychain | `feature:translation`, about 1,160 | 2, 12 (added by the slice: `TaskScope`, `PreferencesDataStore`) | Done 2026-12-08: 31 Kotlin tests ported (no fixtures: Android module), 38 added; Apple engine behind the Kotlin protocol; 3 review findings and a transport simplification fixed |
 | 19 | A | `FeatureSettings` logic (no `feature:updates`) | `feature:settings`, about 760 | 12, 18 | Done 2026-12-08: 49 Kotlin tests ported (no fixtures: Android module), 3 disabled by name, 22 added; System replaces System Dynamic; review found nothing |
 | 20 | A | `FeatureJournal` logic | `feature:journal`, about 2,050 | 4, 16 | Done 2026-12-11: all 85 Kotlin tests ported (no fixtures: Android module), 17 added; the Kotlin from before refactor step 4 (line 62 brings step 4); three review findings fixed in one round |
-| 21 | A | `FeatureLists` logic | `feature:lists`, about 2,400 | 4, 16 | Open |
+| 21 | A | `FeatureLists` logic | `feature:lists`, about 2,400 | 4, 16 | Done 2026-12-11: 60 Kotlin tests ported (12 adapted to async fakes), 12 added; the Kotlin after the server refactor; three review findings (one CBL tie-break, two test fidelity) fixed in one round |
 | 22 | A | `DataRepository`, shared server access: sessions and the Keychain session store, address failover, token renewal, URL validation, the connectivity policy and monitor, and the shared cache-name helpers | `app` §11 (659) and §12 (262); `GrimmoryCacheHelpers.kt:9-65` | 2, 7 | Done 2026-12-08: 15 Kotlin tests ported (no fixtures: Android module, no SDK); Keychain store; one cancellation and two URL findings fixed |
 | 23 | A | `DataRepository`, catalog repositories | `app`: `RemoteCatalogRepositories.kt` (585; its test has 835) | 4, 7 | Done 2026-12-08: 10 Kotlin tests ported (no fixtures: Android module, no SDK); paging as a config plus a source factory; review found nothing |
 | 24 | A | `FeatureDownloads` logic, with the download store and queue bridge and `RemoteItemLocalAvailability` (its Grimmory read cache behind a protocol declared here) | `feature:downloads` about 1,230; `app` §19 (233), `RemoteItemLocalAvailability.kt` (26) | 4, 7, 16, 22 | Done 2026-12-09: 48 Kotlin tests ported (no fixtures: Android module), 32 added; WorkManager as an in-process scheduler on the `TaskScope`; one cancellation finding accepted as a deviation |
@@ -2656,3 +2682,18 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   sandbox twice and built `FeatureLibrary` for the iOS simulator twice (scratch path with the checkouts copied in).
 - Package checkouts copied from slice 54's worktree `.build`; nothing fetched or installed.
 - Claude cost: about 70 tool calls, no subagents.
+
+**2026-12-11, slice 21: `FeatureLists` logic (Opus orchestrator, lane A, same session as slice 62, no user turns)**
+
+- The second slice of this session, on the dispatcher's word that the user wants up to three lane-A slices per
+  session; line 21 was lane A's only eligible line after 62.
+- Brief: the 14 non-Compose files whole, the non-view parts of six Compose files named one by one, the app-side
+  list files left to line 37; DAOs behind protocols as `FeatureJournal` did; a CBL via `XMLParser`.
+- Codex (`gpt-6-astra`, high, from `ios/`, each run detached with `nohup` so an app quit could not stop it): the coder
+  32 minutes, 273k tokens; the review 21 minutes, 207k tokens (it survived one app quit and a short network drop);
+  the fix round 5 minutes, 129k tokens. About 58 minutes and 609k tokens.
+- Claude checked the CBL tie-break fix and one restored fixture against the Kotlin, confirmed that "a saved Rows view
+  reads as Covers" is deliberate in the Kotlin (`.copy(view = ListsView.Covers)`), ran the full suite outside the
+  sandbox before and after merging lane B's slice 55 (`9268b491`, a fast-forward), and built `FeatureLists` for the
+  simulator (checkouts copied into the scratch path; nothing fetched).
+- Claude cost: about 30 tool calls for this slice, no subagents.
