@@ -101,6 +101,9 @@ Path shorthands, all relative to the repo root:
   bucketed as Java does (the repeated 01:00 resolves to standard time, so hour 00 takes 1.5 h of a 00:30 to 02:30
   session). Not ticked: the step-4 changes (unknown sources hidden, the rail order) are line 62, the reader hooks
   line 29, uploads line 34, the warm-up and screens line 58, and nothing ran on the phone.
+- 2026-12-11 (slice 62): the step-4 changes are in: journal rows of an unknown source are left out, the period views
+  list sources in the rail order (`JournalSourceOrder`), and the local-write sync state comes from the profile.
+  Still not ticked, for the same reasons as above.
 
 ## Lists
 - [ ] Lists tab in the rail and drawer. Place row: All, Your lists, Kavita, Grimmory. Counts exclude hidden lists. An old saved "Smart" key opens All; Back from a place returns to All. Files: `L/ListsScreen.kt`, `L/ListsBrowse.kt`.
@@ -238,6 +241,9 @@ Path shorthands, all relative to the repo root:
 - [ ] Completed entries are auto-cleared from the list after a run. Deleting a downloaded file hides it at once, with an Undo toast; the real delete happens when the toast leaves. "Download again" for a broken file. File: `A/AppRemoteDownloadController.kt`.
 - [ ] Offline availability: downloaded server comics (CBZ/CBR) read from the local archive. Diagnostics: not connected, file gone, no pages, still loading. Files: `A/DownloadedRemoteComicPageSource.kt`, `A/RemoteDocumentDownloadRepository.kt`.
 - 2026-12-09 (slice 24): the logic of this section is ported into `FeatureDownloads` (entry states and the one-active-entry rule, enqueue rules, the worker, `ensureScheduled`, the button state, the sheet model, the download repository and local availability); the 48 Kotlin tests are faithful. iOS differences: WorkManager is an in-process scheduler on the application scope (KEEP, waits for a network, no rerun of a stopped task; downloads run only while the app runs), and a cancel before the worker's first read stores Queued. Not ticked: the sheet is line 57, the app controller (auto-clear, Undo, Download again) and the reconnect wiring are later `AppCore` lines, cover backfill is line 31, and nothing ran on the phone.
+- 2026-12-11 (slice 62): refactor step 4e is in: a stored batch with any row from a server this build does not know is
+  hidden whole (from the sheet, the button states, scheduling and retries) and kept on disk; local availability
+  picks the read cache by the item's source. Not ticked, as above.
 
 ## Settings
 - [ ] Hub groups:

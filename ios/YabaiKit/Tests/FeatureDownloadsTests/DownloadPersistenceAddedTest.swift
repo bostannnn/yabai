@@ -63,7 +63,7 @@ struct DownloadPersistenceAddedTest {
         }
       }
     }
-    let result = try entry.toEntity().toDomain()
+    let result = try #require(try entry.toEntity().toDomainOrNull())
     #expect(result == entry)
     #expect(Array(result.trackedItemIds) == ids)
     #expect(Array(result.completedItemIds) == ids.reversed())
@@ -77,20 +77,23 @@ struct DownloadPersistenceAddedTest {
     #expect(entity.sourceType == "KAVITA")
     #expect(entity.status == "Queued")
     #expect(
-      try entity.copy { $0.actionItemsEncoded = "YQ|S0FWSVRB|bGlicmFyeQ|YQ|||YQ|Q0Ja|" }.toDomain()
+      try entity.copy { $0.actionItemsEncoded = "YQ|S0FWSVRB|bGlicmFyeQ|YQ|||YQ|Q0Ja|" }
+        .toDomainOrNull()
         == entry)
   }
-  @Test func added_mapperRejectsUnknownNamesAndInvalidNumbers() {
+  @Test func added_mapperRejectsUnknownNamesAndInvalidNumbers() throws {
     let entity = testEntry().toEntity()
-    #expect(throws: DownloadError.self) { try entity.copy { $0.sourceType = "UNKNOWN" }.toDomain() }
-    #expect(throws: DownloadError.self) { try entity.copy { $0.status = "Unknown" }.toDomain() }
+    #expect(try entity.copy { $0.sourceType = "UNKNOWN" }.toDomainOrNull() == nil)
+    #expect(throws: DownloadError.self) {
+      try entity.copy { $0.status = "Unknown" }.toDomainOrNull()
+    }
     #expect(throws: DownloadError.self) {
       try entity.copy {
         $0.actionItemsEncoded = "YQ|S0FWSVRB|bGlicmFyeQ|YQ|||YQ|Q0Ja|MjE0NzQ4MzY0OA"
-      }.toDomain()
+      }.toDomainOrNull()
     }
     #expect(throws: DownloadError.self) {
-      try entity.copy { $0.actionItemsEncoded = "YQ|" }.toDomain()
+      try entity.copy { $0.actionItemsEncoded = "YQ|" }.toDomainOrNull()
     }
     #expect(throws: DownloadError.self) {
       try testQueuedItem("a").copy { $0.formatName = "invalid" }.toReadableItem()

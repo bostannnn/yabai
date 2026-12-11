@@ -108,22 +108,18 @@ public struct RemoteSourceConnectionUiState: Hashable, Sendable {
 }
 
 extension SourceType {
-  fileprivate var defaultServerName: String { self == .LOCAL ? "" : displayName() }
-  fileprivate var defaultServerUrl: String {
-    switch self {
-    case .KAVITA: DefaultKavitaServerUrl
-    case .GRIMMORY: DefaultGrimmoryServerUrl
-    case .STUMP: DefaultStumpServerUrl
-    case .LOCAL: ""
-    }
-  }
-  fileprivate var defaultBackupServerUrl: String {
-    switch self {
-    case .KAVITA: DefaultKavitaBackupServerUrl
-    case .GRIMMORY: DefaultGrimmoryBackupServerUrl
-    case .STUMP: DefaultStumpBackupServerUrl
-    case .LOCAL: ""
-    }
+  fileprivate var defaultServerName: String { self == .LOCAL ? "" : profile.displayName }
+  fileprivate var defaultServerUrl: String { profile.defaultServerUrl }
+  fileprivate var defaultBackupServerUrl: String { profile.defaultBackupServerUrl }
+}
+
+public func orderedSourceSettingsEntries(
+  _ entries: [SourceSettingsEntry], sourceOrder: [SourceType]
+) -> [SourceSettingsEntry] {
+  let order = entries.map(\.sourceType).inRailOrder(sourceOrder)
+  return entries.sorted {
+    (order.firstIndex(of: $0.sourceType) ?? Int.max)
+      < (order.firstIndex(of: $1.sourceType) ?? Int.max)
   }
 }
 

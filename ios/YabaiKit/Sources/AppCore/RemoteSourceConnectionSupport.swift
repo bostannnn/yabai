@@ -23,27 +23,3 @@ extension RemoteSourceConnectionUiState {
     return result
   }
 }
-
-extension Error {
-  public func userFacingMessage() -> String {
-    let message =
-      (self as? any LocalizedError)?.errorDescription
-      ?? (self as NSError).userInfo[NSLocalizedDescriptionKey] as? String
-    if let message = nonblank(message) { return message }
-    let name = String(describing: type(of: self))
-    return name.isEmpty ? "unknown error" : name
-  }
-}
-
-extension Sequence {
-  public func associateNotNull<R: Hashable & Sendable>(
-    transform: (Element) -> (String, R)?
-  ) -> ModelStringMap<R> {
-    var result = ModelStringMap<R>()
-    for element in self {
-      guard let (key, value) = transform(element) else { continue }
-      result[key] = value
-    }
-    return result
-  }
-}

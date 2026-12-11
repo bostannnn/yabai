@@ -92,7 +92,7 @@ struct LibraryDerivedStateComputerTest {
       progressByItemId: ModelStringMap([
         (item.id, ItemProgressSummary(label: "Finished", fraction: 1, isFinished: true))
       ]), ratingByItemId: ModelStringMap([(item.id, 9)]),
-      selectedKavitaSeriesKey: item.libraryId + "::akira")
+      selectedSeriesKeys: [.KAVITA: item.libraryId + "::akira"])
 
     let first = try computer.compute(baseInput)
     let second = try computer.compute(
@@ -490,7 +490,7 @@ struct LibraryDerivedStateComputerTest {
         progressByItemId: ModelStringMap([
           (item.id, ItemProgressSummary(label: "Finished", fraction: 1, isFinished: true))
         ]), ratingByItemId: ModelStringMap([(item.id, 9)]),
-        selectedKavitaSeriesKey: item.libraryId + "::akira"))
+        selectedSeriesKeys: [.KAVITA: item.libraryId + "::akira"]))
 
     libraryAssertEqual("4.5", derivedState.displayRatingByItemId[item.id]?.label)
   }

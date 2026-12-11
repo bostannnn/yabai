@@ -181,7 +181,7 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
     entry.remoteEntryId = existing?.remoteEntryId
     entry.remoteReviewNoteId = existing?.remoteReviewNoteId
     entry.remoteUpdatedAtEpochMillis = existing?.remoteUpdatedAtEpochMillis
-    entry.syncState = item.sourceType == .KAVITA || item.sourceType == .GRIMMORY ? .DIRTY : .CLEAN
+    entry.syncState = item.sourceType.profile.localJournalWriteSyncState
     try await journalDao.insertJournalEntry(entry: entry.toEntity())
   }
   public func saveJournalEntry(item: JournalItemRef, rating: Int?, reviewText: String) async throws
@@ -195,7 +195,7 @@ public final class RoomJournalRepository<J: JournalStore, C: JournalCatalogStore
     entry.remoteEntryId = existing?.remoteEntryId
     entry.remoteReviewNoteId = existing?.remoteReviewNoteId
     entry.remoteUpdatedAtEpochMillis = existing?.remoteUpdatedAtEpochMillis
-    entry.syncState = item.sourceType == .KAVITA || item.sourceType == .GRIMMORY ? .DIRTY : .CLEAN
+    entry.syncState = item.sourceType.profile.localJournalWriteSyncState
     try await journalDao.insertJournalEntry(entry: entry.toEntity())
   }
   public func deleteItemJournal(itemId: String) async throws {

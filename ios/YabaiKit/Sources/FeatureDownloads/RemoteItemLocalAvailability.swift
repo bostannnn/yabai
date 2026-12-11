@@ -5,18 +5,18 @@ public protocol RemoteDocumentReadCache: Sendable {
 }
 public final class RemoteItemLocalAvailability: Sendable {
   private let remoteDownloadDataSources: [any RemoteItemDownloadDataSource]
-  private let remoteDocumentReadCache: (any RemoteDocumentReadCache)?
+  private let documentReadCaches: [SourceType: any RemoteDocumentReadCache]
   public init(
     remoteDownloadDataSources: [any RemoteItemDownloadDataSource],
-    remoteDocumentReadCache: (any RemoteDocumentReadCache)? = nil
+    documentReadCaches: [SourceType: any RemoteDocumentReadCache] = [:]
   ) {
     self.remoteDownloadDataSources = remoteDownloadDataSources
-    self.remoteDocumentReadCache = remoteDocumentReadCache
+    self.documentReadCaches = documentReadCaches
   }
   public func hasStoredDocument(item: ReadableItem) -> Bool {
     remoteDownloadDataSources.downloadDataSourceFor(item: item)?.storedDocumentUri(item: item)
       != nil
-      || remoteDocumentReadCache?.hasCachedDocument(item) == true
+      || documentReadCaches[item.sourceType]?.hasCachedDocument(item) == true
   }
   public func canStoreDocument(item: ReadableItem) -> Bool {
     remoteDownloadDataSources.downloadDataSourceFor(item: item) != nil

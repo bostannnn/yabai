@@ -22,7 +22,7 @@ struct DownloadAdaptersAddedTest {
   }
   @Test func added_localAvailabilityWithReadCache() {
     let sut = RemoteItemLocalAvailability(
-      remoteDownloadDataSources: [], remoteDocumentReadCache: TestReadCache())
+      remoteDownloadDataSources: [], documentReadCaches: [.KAVITA: TestReadCache()])
     let a = testReadableItem("cached")
     let b = testReadableItem("b")
     #expect(sut.hasStoredDocument(item: a))
