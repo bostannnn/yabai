@@ -1270,10 +1270,12 @@ could be noise. Reviewers derived most Kotlin results by reading, not by running
 
 A long Codex run goes in the background; never guess its result before it reports.
 
-The standing prompt for a slice session (Claude Opus):
+The standing prompt for a slice session (Claude Opus). Since 2026-12-11 a session runs up to three slices of its
+lane in a row (the user's choice): the app lets the dispatcher start a session only on the user's own message, so
+each session that runs longer means fewer clicks.
 
 ```text
-Run the next slice of the iOS port.
+Run the next slices of the iOS port: up to three, one after another.
 
 First run `git merge --ff-only ios-port` in your worktree. Then read `CLAUDE.md` ("iOS port") and
 `IOS_PORT_PLAN.md`: Status, Decisions, "How a slice runs" and the slice queue. Read `ios/AGENTS.md` only as far
@@ -1283,14 +1285,19 @@ Your lane is <A or B>. Take the first slice of your lane, in the lane's order, t
 "Needs" are done. If it is blocked on a decision of mine, stop and tell me what you need; do not pick other
 work and do not take a line from the other lane.
 
-Run it exactly by "How a slice runs". At most one fix round.
+Run each slice exactly by "How a slice runs". At most one fix round per slice.
 
-Limits: no Claude subagents. No model comparisons. No hunting for exotic-input differences. One slice, then
-stop. Touch only `ios/`, `IOS_PORT_PLAN.md` and, for fixtures, the one Kotlin test file the plan allows.
+After a slice's step 5 is done in full (its commit on `ios-port`), start the next one: merge `ios-port` into
+your branch again, re-read the queue (the other lane may have moved it) and take your lane's next eligible
+line as above, with a fresh Codex brief. Stop after three slices, at the first slice that is blocked or
+failed, or when your lane has no eligible line.
 
-Before you finish: do step 5 of "How a slice runs" in full. End with a short report whose first line is one
-of `SLICE DONE <number>`, `SLICE BLOCKED <number>: <what is needed>` or `SLICE FAILED <number>: <why>`, then
-what is done, what is open, what you need from me.
+Limits: no Claude subagents. No model comparisons. No hunting for exotic-input differences. Touch only `ios/`,
+`IOS_PORT_PLAN.md` and, for fixtures, the one Kotlin test file the plan allows.
+
+End with a short report that starts with one line per slice you ran, in order, each one of
+`SLICE DONE <number>`, `SLICE BLOCKED <number>: <what is needed>` or `SLICE FAILED <number>: <why>`, then
+what is done, what is open, what you need from me. Between slices, a one-line progress note is enough.
 ```
 
 ### The chain
