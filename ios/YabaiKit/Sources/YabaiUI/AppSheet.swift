@@ -71,6 +71,7 @@ public struct AppSheetLayout<Content: View, PrimaryAction: View>: View {
         .presentationDragIndicator(.visible)
         .presentationBackground((coverColors?.tintStart ?? theme.colors[.surface]).color)
         .presentationCornerRadius(DesignTokens.Radius.radiusSheet)
+        .onChange(of: height) { _, value in selectedDetent = value == .full ? .large : value == .content ? .height(measuredHeight) : .medium }
         .onChange(of: measuredHeight) { _, value in if height == .content { selectedDetent = .height(value) } }
         .onAppear { selectedDetent = height == .full ? .large : height == .content ? .height(measuredHeight) : .medium }
     }

@@ -20,17 +20,19 @@ public struct AppCoverButton<Content: View>: View {
 public struct AppContextAction: Identifiable {
   public let id: String
   public let title: String
+  public let supporting: String?
   public let icon: AppIcons?
   public let enabled: Bool
   public let destructive: Bool
   public let dividerBefore: Bool
   public let action: () -> Void
   public init(
-    id: String, title: String, icon: AppIcons? = nil, enabled: Bool = true,
+    id: String, title: String, supporting: String? = nil, icon: AppIcons? = nil, enabled: Bool = true,
     destructive: Bool = false, dividerBefore: Bool = false, action: @escaping () -> Void
   ) {
     self.id = id
     self.title = title
+    self.supporting = supporting
     self.icon = icon
     self.enabled = enabled
     self.destructive = destructive
@@ -45,7 +47,10 @@ extension View {
         if item.dividerBefore { Divider() }
         Button(role: item.destructive ? .destructive : nil, action: item.action) {
           HStack {
-            Text(item.title)
+            VStack(alignment: .leading) {
+              Text(item.title)
+              if let supporting = item.supporting { Text(supporting) }
+            }
             if let icon = item.icon { AppIcon(icon) }
           }
         }.disabled(!item.enabled)
