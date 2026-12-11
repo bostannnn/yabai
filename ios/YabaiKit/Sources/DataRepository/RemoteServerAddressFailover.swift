@@ -95,12 +95,10 @@ private func hasBasePathPrefix(_ path: String, _ base: String) -> Bool {
   return textEquals(path, base) || path.utf16.starts(with: (base + "/").utf16)
 }
 private func isKnownServerAssetPath(_ path: String, sourceType: SourceType) -> Bool {
-  switch sourceType {
-  case .KAVITA:
-    return path.range(of: "/api/Image/series-cover", options: .literal) != nil ||
-      path.range(of: "/api/Image/chapter-cover", options: .literal) != nil
-  case .STUMP: return regexGroups(".*/(media|series)/[^/]+/thumbnail$", path) != nil
-  case .GRIMMORY: return regexGroups(".*/api/v1/media/book/[^/]+/thumbnail$", path) != nil
-  case .LOCAL: return false
+  let profile = sourceType.profile
+  if profile.serverAssetPathFragments.contains(where: { path.range(of: $0, options: .literal) != nil }) {
+    return true
   }
+  guard let pattern = profile.serverAssetPathPattern else { return false }
+  return regexGroups(pattern, path) != nil
 }

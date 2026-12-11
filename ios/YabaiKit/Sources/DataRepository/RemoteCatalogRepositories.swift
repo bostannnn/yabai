@@ -285,7 +285,7 @@ public final class DatabaseRemoteCatalogRepository: LibraryRepository, ReadableI
   }
   public func getSeriesMemberItems(item: ReadableItem) async throws -> [ReadableItem] {
     let containerId =
-      (item.sourceType == .KAVITA && item.isSeriesContainer()) || (item.sourceType == .STUMP && item.isSeriesContainer())
+      item.isSeriesContainer()
       ? item.id : item.seriesContainerIdOrNull()
     guard let containerId else { return [] }
     let ids = try await remoteCatalogDao.getMemberItemIds(rootId: containerId)
@@ -440,11 +440,7 @@ private func rethrowCancellation(_ error: any Error) throws {
 }
 extension ReadableItem {
   fileprivate func seriesContainerIdOrNull() -> String? {
-    switch sourceType {
-    case .KAVITA: return (sourceType == .KAVITA ? seriesGroupKey() : nil).flatMap { try? seriesContainerId(sourceType: .KAVITA, seriesKey: $0) }
-    case .STUMP: return (sourceType == .STUMP ? seriesGroupKey() : nil).flatMap { try? seriesContainerId(sourceType: .STUMP, seriesKey: $0) }
-    case .GRIMMORY, .LOCAL: return nil
-    }
+    seriesGroupKey().flatMap { try? seriesContainerId(sourceType: sourceType, seriesKey: $0) }
   }
 }
 private func replaceSource<T>(

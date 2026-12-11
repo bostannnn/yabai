@@ -5,7 +5,7 @@ import Foundation
 public struct SourceNavigationPreferences: Hashable, Sendable {
   public var sourceOrder: [SourceType]
   public init(sourceOrder: [SourceType] = SourceType.allCases) { self.sourceOrder = sourceOrder }
-  public var startupSource: SourceType { sourceOrder.first ?? .KAVITA }
+  public var startupSource: SourceType { sourceOrder.first ?? SourceType.allCases.first ?? .LOCAL }
 }
 
 public protocol SourceNavigationPreferencesStore: Sendable {

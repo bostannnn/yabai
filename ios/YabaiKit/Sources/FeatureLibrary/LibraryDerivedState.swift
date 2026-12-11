@@ -13,8 +13,7 @@ public struct LibraryDerivedStateInput: Hashable, Sendable, ModelCopying {
   public var downloadedRemoteItemIds: ModelStringSet
   public var locallyAvailableRemoteItemIds: ModelStringSet
   public var downloadingRemoteItemIds: ModelStringSet
-  public var selectedKavitaSeriesKey: String?
-  public var selectedStumpSeriesKey: String?
+  public var selectedSeriesKeys: ModelOrderedMap<SourceType, String>
   public var orderedItemScope: LibraryOrderedItemScope?
   public var pagedGridActive: Bool
   public init(
@@ -25,8 +24,9 @@ public struct LibraryDerivedStateInput: Hashable, Sendable, ModelCopying {
     progressByItemId: ModelStringMap<ItemProgressSummary> = [:],
     ratingByItemId: ModelStringMap<Int> = [:], downloadedRemoteItemIds: ModelStringSet = [],
     locallyAvailableRemoteItemIds: ModelStringSet = [],
-    downloadingRemoteItemIds: ModelStringSet = [], selectedKavitaSeriesKey: String? = nil,
-    selectedStumpSeriesKey: String? = nil, orderedItemScope: LibraryOrderedItemScope? = nil,
+    downloadingRemoteItemIds: ModelStringSet = [],
+    selectedSeriesKeys: ModelOrderedMap<SourceType, String> = [:],
+    orderedItemScope: LibraryOrderedItemScope? = nil,
     pagedGridActive: Bool = false
   ) {
     self.selectedSource = selectedSource
@@ -40,8 +40,7 @@ public struct LibraryDerivedStateInput: Hashable, Sendable, ModelCopying {
     self.downloadedRemoteItemIds = downloadedRemoteItemIds
     self.locallyAvailableRemoteItemIds = locallyAvailableRemoteItemIds
     self.downloadingRemoteItemIds = downloadingRemoteItemIds
-    self.selectedKavitaSeriesKey = selectedKavitaSeriesKey
-    self.selectedStumpSeriesKey = selectedStumpSeriesKey
+    self.selectedSeriesKeys = selectedSeriesKeys
     self.orderedItemScope = orderedItemScope
     self.pagedGridActive = pagedGridActive
   }
@@ -82,6 +81,9 @@ public struct LibraryDerivedState: Hashable, Sendable, ModelCopying {
 }
 
 extension LibraryDerivedStateInput {
+  internal var literalSeriesKeys: ModelOrderedMap<SourceType, [UInt16]> {
+    ModelOrderedMap(selectedSeriesKeys.map { ($0.key, textKey($0.value)) })
+  }
   public static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.selectedSource == rhs.selectedSource
       && lhs.libraries == rhs.libraries
@@ -94,8 +96,7 @@ extension LibraryDerivedStateInput {
       && lhs.downloadedRemoteItemIds == rhs.downloadedRemoteItemIds
       && lhs.locallyAvailableRemoteItemIds == rhs.locallyAvailableRemoteItemIds
       && lhs.downloadingRemoteItemIds == rhs.downloadingRemoteItemIds
-      && lhs.selectedKavitaSeriesKey.map(textKey) == rhs.selectedKavitaSeriesKey.map(textKey)
-      && lhs.selectedStumpSeriesKey.map(textKey) == rhs.selectedStumpSeriesKey.map(textKey)
+      && lhs.literalSeriesKeys == rhs.literalSeriesKeys
       && lhs.orderedItemScope == rhs.orderedItemScope
       && lhs.pagedGridActive == rhs.pagedGridActive
   }
@@ -111,8 +112,7 @@ extension LibraryDerivedStateInput {
     hasher.combine(self.downloadedRemoteItemIds)
     hasher.combine(self.locallyAvailableRemoteItemIds)
     hasher.combine(self.downloadingRemoteItemIds)
-    hasher.combine(self.selectedKavitaSeriesKey.map(textKey))
-    hasher.combine(self.selectedStumpSeriesKey.map(textKey))
+    hasher.combine(literalSeriesKeys)
     hasher.combine(self.orderedItemScope)
     hasher.combine(self.pagedGridActive)
   }

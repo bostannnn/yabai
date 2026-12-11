@@ -35,8 +35,7 @@ private struct DerivedKey: Hashable, Sendable {
     h.combine(input.libraries.count)
     h.combine(input.items.count)
     h.combine(input.selectedSource)
-    h.combine(input.selectedKavitaSeriesKey.map(textKey))
-    h.combine(input.selectedStumpSeriesKey.map(textKey))
+    h.combine(input.literalSeriesKeys)
     h.combine(input.orderedItemScope)
     h.combine(input.selectedLibraryFilters)
     h.combine(textKey(input.selectedLibrarySearchQuery))
@@ -52,8 +51,7 @@ private struct DerivedKey: Hashable, Sendable {
 private struct FacetsKey: Hashable, Sendable {
   let source: SourceIndexCacheKey
   let selectedSource: SourceType
-  let kavitaKey: [UInt16]?
-  let stumpKey: [UInt16]?
+  let seriesKeys: ModelOrderedMap<SourceType, [UInt16]>
   let scope: LibraryOrderedItemScope?
   let filters: LibraryFilterState
   let local: ModelStringSet
@@ -83,8 +81,7 @@ public final class LibraryDerivedStateComputer: Sendable {
       let key = FacetsKey(
         source: sourceKey ?? SourceIndexCacheKey(libraries: input.libraries, items: input.items),
         selectedSource: input.selectedSource,
-        kavitaKey: input.selectedKavitaSeriesKey.map(textKey),
-        stumpKey: input.selectedStumpSeriesKey.map(textKey), scope: input.orderedItemScope,
+        seriesKeys: input.literalSeriesKeys, scope: input.orderedItemScope,
         filters: input.selectedLibraryFilters, local: input.locallyAvailableRemoteItemIds,
         statuses: statuses, pages: pages)
       if let cached = facets.get(key) {
@@ -212,16 +209,12 @@ public final class LibraryDerivedStateComputer: Sendable {
   }
 }
 internal func containerFactory(_ source: SourceType) -> (@Sendable (String) -> String)? {
-  switch source {
-  case .KAVITA:
-    guard let prefix = try? seriesContainerId(sourceType: .KAVITA, seriesKey: "") else { return nil }
-    return { prefix + $0 }
-  case .STUMP:
-    guard let prefix = try? seriesContainerId(sourceType: .STUMP, seriesKey: "") else { return nil }
-    return { prefix + $0 }
-  default: return nil
-  }
+  guard source.profile.seriesGrouping != nil,
+    let prefix = try? seriesContainerId(sourceType: source, seriesKey: "")
+  else { return nil }
+  return { prefix + $0 }
 }
+
 extension ModelStringMap where Value == LibraryRatingBadgeState {
   mutating func putSeriesAverageRatings(
     issuesBySeriesKey: ModelStringMap<[ReadableItem]>, ratingByItemId: ModelStringMap<Int>,
@@ -252,22 +245,17 @@ internal func buildCompletedRootSeriesProgressByItemId(
 }
 extension LibraryDerivedStateInput {
   var isSeriesBrowseActive: Bool {
-    switch selectedSource {
-    case .KAVITA: selectedKavitaSeriesKey != nil
-    case .STUMP: selectedStumpSeriesKey != nil
-    default: false
-    }
+    selectedSource.profile.seriesGrouping != nil && selectedSeriesKeys[selectedSource] != nil
   }
 }
+
 private func readingStatus(
   _ item: ReadableItem, input: LibraryDerivedStateInput, index: LibrarySourceIndex,
   progress: ModelStringMap<ItemProgressSummary>
 ) -> LibraryReadingStatus {
   if !input.isSeriesBrowseActive {
-    let source: SourceType? =
-      (item.sourceType == .KAVITA && item.isSeriesContainer()) ? .KAVITA : (item.sourceType == .STUMP && item.isSeriesContainer()) ? .STUMP : nil
-    if let source, let key = item.remoteId, let issues = index.issueGroupsFor(source)[key],
-      !issues.isEmpty
+    if item.isSeriesContainer(), let key = item.remoteId,
+      let issues = index.issueGroupsFor(item.sourceType)[key], !issues.isEmpty
     {
       let values = issues.map { progress[$0.id] }
       if values.allSatisfy({ $0?.isComplete == true }) { return .FINISHED }
@@ -301,21 +289,15 @@ internal func libraryKeyComponent(_ value: String) -> String {
       of: "=", with: "", options: .literal)
 }
 private func buildLibraryBrowseContextKey(_ input: LibraryDerivedStateInput) -> String {
+  let source = input.selectedSource
+  let sourcePrefix = rootLower(source.rawValue)
   let prefix: String
-  switch input.selectedSource {
-  case .KAVITA:
-    if let key = input.selectedKavitaSeriesKey {
-      prefix = "kavita:series:\(libraryKeyComponent(key))"
-    } else if let scope = input.orderedItemScope {
-      prefix = "kavita:ordered:\(libraryKeyComponent(scope.key))"
-    } else {
-      prefix = "kavita:root"
-    }
-  case .STUMP:
-    prefix =
-      input.selectedStumpSeriesKey.map { "stump:series:\(libraryKeyComponent($0))" } ?? "stump:root"
-  case .GRIMMORY: prefix = "grimmory:root"
-  case .LOCAL: prefix = "local:root"
+  if source.profile.seriesGrouping != nil, let key = input.selectedSeriesKeys[source] {
+    prefix = "\(sourcePrefix):series:\(libraryKeyComponent(key))"
+  } else if source == .KAVITA, let scope = input.orderedItemScope {
+    prefix = "\(sourcePrefix):ordered:\(libraryKeyComponent(scope.key))"
+  } else {
+    prefix = "\(sourcePrefix):root"
   }
   return
     "\(prefix):query=\(libraryKeyComponent(input.selectedLibrarySearchQuery))|sort=\(input.selectedLibrarySortMode.rawValue)|filters=\(input.selectedLibraryFilters.keyFragment())"

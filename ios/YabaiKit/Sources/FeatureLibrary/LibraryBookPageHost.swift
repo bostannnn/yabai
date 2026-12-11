@@ -16,9 +16,7 @@ public func libraryBookPageHostModel(
   let pool = distinctBy((sourceItems + items).filter { $0.sourceType == item.sourceType }) {
     textKey($0.id)
   }
-  let id =
-    (item.sourceType == .KAVITA ? item.seriesGroupKey() : nil).flatMap { try? seriesContainerId(sourceType: .KAVITA, seriesKey: $0) }
-    ?? (item.sourceType == .STUMP ? item.seriesGroupKey() : nil).flatMap { try? seriesContainerId(sourceType: .STUMP, seriesKey: $0) }
+  let id = item.seriesGroupKey().flatMap { key in containerFactory(item.sourceType)?(key) }
   let container = id.flatMap { id in sourceItems.first { textEquals($0.id, id) } }
   return LibraryBookPageHostModel(item: item, relatedPool: pool, seriesContainer: container)
 }

@@ -53,7 +53,7 @@ final class LibraryWindowBadgesTest {
   private func windowBadges() throws -> LibraryWindowBadges {
     let index = try LibrarySourceIndex.build(libraries: libraries, items: items)
     let rootItems = index.sourceItems(
-      selectedSource: SourceType.KAVITA, selectedKavitaSeriesKey: nil, selectedStumpSeriesKey: nil)
+      selectedSource: SourceType.KAVITA, selectedSeriesKeys: [:])
     let issuesBySeriesKey = index.issueGroupsFor(SourceType.KAVITA)
     return computeLibraryWindowBadges(
       source: SourceType.KAVITA, rootItems: rootItems, issuesBySeriesKey: issuesBySeriesKey,

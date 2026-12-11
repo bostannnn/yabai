@@ -71,10 +71,9 @@ private struct SeriesIssueGroupKey: Hashable, Sendable {
 }
 private func seriesIssueGroupKey(_ item: ReadableItem) -> SeriesIssueGroupKey? {
   let key: String?
-  switch item.sourceType {
-  case .KAVITA: key = (item.sourceType == .KAVITA ? item.seriesGroupKey() : nil)
-  case .STUMP: key = (item.sourceType == .STUMP ? item.seriesGroupKey() : nil)
-  case .GRIMMORY, .LOCAL:
+  if item.sourceType.profile.seriesGrouping != nil {
+    key = item.seriesGroupKey()
+  } else {
     key =
       item.kind == .COMIC
       ? item.comicMetadata?.series.flatMap { nonblank(trimmed($0)) }.map {

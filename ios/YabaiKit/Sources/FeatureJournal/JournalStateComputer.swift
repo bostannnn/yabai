@@ -9,7 +9,7 @@ public struct JournalStateComputer: Sendable {
   public func snapshot(
     events: [JournalReadingEvent], sessions: [JournalReadingSession] = [],
     entries: [ItemJournalEntry], catalogItemsById: ModelStringMap<ReadableItem> = [:],
-    timeZone: TimeZone = .current
+    sourceOrder: [SourceType] = SourceType.allCases, timeZone: TimeZone = .current
   ) -> JournalSnapshot {
     let once = events.withFinishesOncePerRead()
     let month = periodBounds(period: .MONTH, nowEpochMillis: nowEpochMillis(), timeZone: timeZone)
@@ -28,7 +28,8 @@ public struct JournalStateComputer: Sendable {
       entries: entries.sorted { $0.updatedAtEpochMillis > $1.updatedAtEpochMillis },
       itemSummaries: computeItemSummaries(
         events: once, sessions: sessions, entries: entries, catalogItemsById: catalogItemsById),
-      monthStats: stats(month), yearStats: stats(year))
+      monthStats: stats(month).withSourceOrder(sourceOrder),
+      yearStats: stats(year).withSourceOrder(sourceOrder))
   }
 }
 public func computeItemSummaries(
@@ -126,7 +127,7 @@ public func computeStats(
 }
 public func computePeriodOverview(
   snapshot: JournalSnapshot, period: JournalPeriod, referenceEpochMillis: Int64,
-  timeZone: TimeZone = .current
+  sourceOrder: [SourceType] = SourceType.allCases, timeZone: TimeZone = .current
 ) -> JournalPeriodOverview {
   let (start, end) = periodBounds(
     period: period, nowEpochMillis: referenceEpochMillis, timeZone: timeZone)
@@ -145,7 +146,8 @@ public func computePeriodOverview(
     period: period, periodStartEpochMillis: start, periodEndEpochMillis: end,
     stats: computeStats(
       events: events, sessions: sessions, entries: entries, catalogItemsById: catalog,
-      periodStart: start, periodEnd: end, timeZone: timeZone),
+      periodStart: start, periodEnd: end, timeZone: timeZone
+    ).withSourceOrder(sourceOrder),
     activityDays: computeActivityDays(
       events: events, sessions: sessions, periodStart: start, periodEnd: end, timeZone: timeZone),
     finishedItems: finished, activeItems: active,

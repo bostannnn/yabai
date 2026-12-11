@@ -56,11 +56,6 @@ internal func buildRemoteDownloadActionAvailability(
 }
 extension ReadableItem {
   public func supportsOfflineDownload() -> Bool {
-    switch sourceType {
-    case .GRIMMORY: AppReadableFormats.contains(format)
-    case .KAVITA: AppReadableFormats.contains(format) || (sourceType == .KAVITA && isSeriesContainer())
-    case .STUMP: ComicReaderFormats.contains(format) || (sourceType == .STUMP && isSeriesContainer())
-    case .LOCAL: false
-    }
+    sourceType.profile.downloadFormats.contains(format) || isSeriesContainer()
   }
 }

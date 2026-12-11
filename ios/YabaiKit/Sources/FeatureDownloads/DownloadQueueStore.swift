@@ -66,7 +66,8 @@ public final class DatabaseDownloadQueueStore: DownloadQueueStore {
           do {
             for try await entities in downloadQueueDao.observeAll() {
               continuation.yield(
-                try DownloadEntriesSnapshot(entries: entities.map { try $0.toDomain() }))
+                try DownloadEntriesSnapshot(
+                  entries: entities.compactMap { try $0.toDomainOrNull() }))
             }
             continuation.finish()
           } catch { continuation.finish(throwing: error) }
@@ -76,10 +77,10 @@ public final class DatabaseDownloadQueueStore: DownloadQueueStore {
     }
   }
   public func getEntries() async throws -> [DownloadEntry] {
-    try await downloadQueueDao.getAll().map { try $0.toDomain() }
+    try await downloadQueueDao.getAll().compactMap { try $0.toDomainOrNull() }
   }
   public func getEntry(entryId: String) async throws -> DownloadEntry? {
-    try await downloadQueueDao.getById(entryId: entryId)?.toDomain()
+    try await downloadQueueDao.getById(entryId: entryId)?.toDomainOrNull()
   }
   public func putEntry(entry: DownloadEntry) async throws {
     try await downloadQueueDao.insertOrReplace(entry: entry.toEntity())

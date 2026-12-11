@@ -20,6 +20,44 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-11, slice 62 (lane A, branch `claude/ios-slice-lane-a-62-0cd5bb`, Opus): R catch-up part 2, done**
+
+- The ported targets follow the Kotlin at `09029a17` (Release 0.49.0): `FeatureLibrary` uses the keyed series path
+  (`LibrarySourceIndex` keeps issue groups per source; `LibraryDerivedStateInput.selectedSeriesKeys` replaces the
+  Kavita and Stump keys; browse keys, page counts, continuation, download tracking and window badges read the
+  profile), `FeatureLibraryShelves` and `FeatureNavigation` read the profile, `FeatureDownloads` hides a whole batch
+  when any of its rows names an unknown source (rows kept on disk) and picks the read cache by the item's source,
+  `FeatureJournal` gains `JournalSourceOrder` (rail order in the period views) and the profile's local-write sync
+  state, `FeatureSettings` orders entries by the rail (`orderedSourceSettingsEntries`) and takes defaults from the
+  profiles (the six URL constants and `SettingsScreen.swift` are gone, as in the Kotlin), `FeatureReaderComics` gets
+  `ReaderMemoryTrimRequest.swift` split out, `DataRepository` gets `RemoteCacheNames.swift` (renamed from
+  `RemoteCacheNameHelpers.swift`, with Kotlin's receiver-dependent defaults), the failover's profile-based asset
+  paths, and grid paging that throws on an unknown row as Kotlin's `checkNotNull` does. All 89 sites of slice 61's
+  handoff now follow the Kotlin callers.
+- `AppCore` follows `source:core`: files renamed to the Kotlin names (`RemoteSourceConnectionSupport`,
+  `RemoteSourceErrorMessage`, `ProgressPushWarningMessage`, `AssociateNotNull`), and the server contract lines 39 to
+  42 implement is ported: `RemoteSource` (protocol with extension defaults), `TypedRemoteSource`,
+  `RemoteSourcePreparation`, `RemoteSourceHealthCheck`, `RemoteServerAddressPreference`, plus
+  `RemoteSourceSessionFlow` (Decisions). Not ported here, left to the lines that port their `app` sections:
+  `RemoteSourceKey` (Hilt), `SourceComicPages`, the cover contracts, `SourceDocumentReadCache`, `PendingProgressPush`,
+  `ProgressPushPlan`, `ReaderProgressEntityCodec`, `ReaderSessionProgressStoreAdapter`.
+- R did not touch `data:kavita`, `data:grimmory` or `data:stump` (empty diff). `StumpPartialCatalogFetchSupport` stays
+  in `DataRepository` until line 42 creates `AppStump`. The server names left outside the server targets are listed
+  with reasons in `ios/reviews/r-catch-up-2-swift.md` (production: the profiles and grouping in `CoreModel`, the SQL
+  allowlist, the Stump fetch support, sample data, the Kavita-only ordered browse key, empty-state copy, persisted
+  cover directories, the source icons).
+- Tests: `UnknownDownloadSourceTest` 3, `JournalSourceOrderTest` 3, `LibrarySeriesStateTest` 3,
+  `SourceSettingsOrderTest` 3, `TypedRemoteSourceTest` 3 new and faithful; `UnknownJournalSourceIntegrationTest` 1
+  faithful and 1 partial (its server-push half needs the server targets; lines 34 and 39 to 42 should finish it);
+  changes in `LibraryDerivedStateComputerTest` and `LibraryWindowBadgesTest` folded in; the 35 moved Kotlin tests
+  were already ported. 3 Swift tests added. Full `kit-test.sh` outside the sandbox: 2,299 tests in 24 targets, all
+  pass (23 skips, all older). `AppCore`, `FeatureLibrary`, `FeatureDownloads`, `FeatureJournal`,
+  `FeatureLibraryShelves`, `FeatureReaderComics` and `FeatureNavigation` build for the iOS simulator.
+- Review `ios/reviews/r-catch-up-2.md` (second Codex session): no production mismatch; two test ports asserted less
+  than the Kotlin (`TypedRemoteSourceTest`, `SourceSettingsOrderTest`) and the server-name list was incomplete.
+  Claude fixed all three directly as the fix round.
+- Next in lane A: 21 (`FeatureLists` logic). 39 to 43 wait on lane B lines (29, 31, 35, 38).
+
 **2026-12-11, slice 55 (lane B, branch `claude/ios-slice-lane-b-55-2d9091`, Opus): library screens part 2, done**
 
 - Filters, Sort and view, tags and search on the iPhone, in `FeatureLibrary` (23 new Swift files) over slices 15 and
@@ -59,7 +97,8 @@ change, and the reviewer applies it.
 - Nothing on a device: sheet detents, the half sheet over the live grid, the keyboard and number pad, search focus,
   scroll-to-letter, tap versus hold in scrollers, VoiceOver actions and Dynamic Type are for the phone.
 - The app closed four times during this slice (two coder and two review sessions cut off); each was continued by a
-  fresh Codex session from the files on disk. From the second review on, Codex ran detached so it survived a close.
+  fresh Codex session from the files on disk. From the third review on, Codex ran detached so it survived a close.
+- Merged `ios-port` at step 5 (lane A's slice 62, the feature, data and `AppCore` targets following the server refactor); only this file conflicted (two sessions' entries). After the merge the full `kit-test.sh` outside the sandbox: 2,343 tests in 24 targets, all pass; `FeatureLibrary` builds for the iOS simulator.
 - Next in lane B: 56 (library screens part 3: book page, series page, See all), whose need 55 is done.
 
 **2026-12-11, slice 61 (lane A, branch `claude/ios-slice-lane-a-61-cb82b0`, Opus): R catch-up part 1, `CoreModel` and `CoreDatabase`, done**
@@ -1242,6 +1281,7 @@ change, and the reviewer applies it.
 | 2026-12-11 | Library screens on the iPhone (line 54). `FeatureLibrary` declares its own paging source protocol and config (the shape of `DataRepository`'s `LibraryGridRootsPagingSource` and `LibraryGridPagingConfig`) and `LibraryGridPagingWindow` drives it: one load task per window generation owned by the window, the latest demanded index kept while a load runs, Room's refresh key `max(0, anchor - initialLoadSize / 2)` after an invalidation, a fresh invalidation subscription per `observe()`. Covers load through a cover image loader protocol in `FeatureLibrary`, reached through the SwiftUI environment with a default that loads nothing; `LocalLibraryCoverAsPrinted`, `LocalLibraryCoverGeneration` and `LocalLibraryTagSorting` are environment values. The source button is a leading slot the host fills with `SourceNavigationMenu`. The shelf placeholders use the system's spacing (inset 20, 14, grid-gap 16), not Android's 14/12. The rating badge uses `secondaryContainer`/`onSecondaryContainer` until the system has `secondary`/`on-secondary`. `LibraryScreenContentTypes` is not ported. | `feature:library` depends neither on `data:repository` nor on `feature:navigation` on Android, so neither may `FeatureLibrary`; the app target adapts (line 45) and assembles (line 46). The paging lifecycle rules come from the slice 54 review's two P1s. The spacing follows the rule that the system wins. Decided in the slice 54 brief and fix round (Opus). |
 | 2026-12-11 | Library screens part 2 on the iPhone (line 55). Filters is the kit's full-height sheet with its own page stack (facet pages and Exact pages pushed inside it, a custom page range opening on its page); Sort and view the half-height sheet; the tag sort sheet content height, and a content-height sheet scrolls its body when taller than its container (in the kit, for every caller). Search is full-screen content the host shows from the tab bar's search role; edits go through at once, with no debounce, as the Kotlin. Filters' tag-sort long press addresses the real tag: a grouped value (a country, an era pile) offers it only when it stands for exactly one tag or location among the source's books. | The phone decisions of 2026-12-07 and the kit's sheet heights; the debounce was a brief error found against the Kotlin; the long press is the `LibraryTags` guideline's, and sorting a display label wrote a tag no book has (slice 55 review). Decided in the slice 55 brief and fix round (Opus). |
 | 2026-12-11 | R catch-up part 1 (line 61). A Kotlin `requireNotNull` on a missing series policy (`seriesContainerId`, `buildSeriesContainer` for Grimmory or Local) is a Swift `throws` (`SeriesContainerError.missingSeriesGrouping`, checked before `.emptyIssues`, as Kotlin checks the policy before `first()`); the fixtures map it to `IllegalArgumentException`. Callers that pass a known server use `try?`. `SeriesGrouping` is a final class with identity equality, as the Kotlin class has. The Swift twins were removed, not kept as wrappers; callers in other targets were kept on their old behaviour with explicit source checks so line 62 does the reshaping. | The port has modelled Kotlin crashes in fixtures as throws since slice 1; a trap would make the fixture cases untestable. Keeping callers unchanged keeps line 61 small and reviewable. Decided by the slice 61 session (Opus). |
+| 2026-12-11 | R catch-up part 2 (line 62). Kotlin's abstract `TypedRemoteSource<Request, Session>` is a Swift protocol with associated types whose extension implements `prepareConnect`/`prepareRefresh` by binding the typed preparation into a `RemoteSourcePreparation.Ready` value (request, active connection and two closures); Kotlin's `final` on those two cannot be enforced, so conformers must not reimplement them. `RemoteSource.sessionFlow` is a read-only `RemoteSourceSessionFlow` (synchronous `value` plus an async sequence) over the typed `CurrentValueFlow<Session?>`, with no forwarding task. `RemoteItemLocalAvailability` takes `documentReadCaches: [SourceType: any RemoteDocumentReadCache]` (Kotlin's keyed map) over the existing small protocol in `FeatureDownloads`. Small review findings in tests or reports may be fixed by Claude directly as the slice's fix round. | Keeps the typed request and session on each server's side without casts, as the Kotlin does, and adds no target dependency. Decided by the slice 62 session (Opus). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -1550,7 +1590,7 @@ continues with three servers, and BookOrbit is added on Android and then on iOS 
 | 59 | B | Lists screens: your lists, a list's page, Add to list, reading orders | `feature:lists` UI 3,468 | 21, 48 | Open |
 | 60 | B | Settings screens and first launch: the hub and its pages, the sign-in form, Source order, the Files import picker, first launch (`SourceStartFlow.kt`). The theme picker waits for the three missing themes (Open questions) | `feature:settings` UI 2,799 | 19, 44, 48 | Open (needs lane A's 19) |
 | 61 | A | R catch-up, part 1: `CoreModel` and `CoreDatabase` follow the refactor. `CoreModel`: `SourceProfile` and the profiles, `SourceCapability` (moved into `core:model`), `SeriesGrouping` with the one keyed series path (`seriesContainerId`, `isSeriesContainer`, `seriesGroupKey`, `belongsToSeries`, `buildSeriesContainer`, `deriveSeriesGrouping`) in place of the Kavita and Stump twins, `SourceOrder` (`inRailOrder`), the filter-panel, download-scope and `SourceTypeSupport` changes. First fix `core/model/.../IosFixtureWriterTest.kt` so it compiles against the keyed API (case names change with the functions), regenerate the fixtures, then make Swift pass them; callers of the removed Swift twins in other targets are updated to compile, their own logic is line 62. `CoreDatabase`: the unknown-source guard (mappers return nil, the SQL allowlist of `CatalogSourceTypes`), the nullable journal mappers, with the new Kotlin tests | `core:model` (+358 −239 in step 4), `core:database` (+195 −157 over R); `SOURCE_REFACTOR_PLAN.md` sections 4a, 4b, Guard, 4e | | Done 2026-12-11: writer fixed, fixtures regenerated (two new files), all 29 fixture suites pass; 45 Kotlin tests ported or updated (1 adapted: array identity); callers in five targets kept to the old behaviour; review found nothing |
-| 62 | A | R catch-up, part 2: the ported feature, data and `AppCore` targets follow the refactor, target by target from the Kotlin diff `0f474ad9..09029a17` and `SOURCE_REFACTOR_PLAN.md`, "For the iOS port": `FeatureLibrary` (+108 −184), `FeatureDownloads` (+57 −44, unknown sources hide a batch), `FeatureSettings` (+21 −33), `FeatureLibraryShelves`, `FeatureNavigation`, `FeatureReaderComics` (`RemoteComicPageSource` now lives there on Android too), `DataRepository` (shared server access moved in from `app`), `AppCore` (line 28's contracts, now `source:core`), and `FeatureJournal` (+45 −33) if line 20 ported the Kotlin from before step 4. Line 61 left every caller of the removed twins and the renamed mappers on its old behaviour with explicit source checks (`sourceType == .KAVITA && isSeriesContainer()`, `try?` over `seriesContainerId` for a known source); the list of those sites is in `ios/reviews/r-catch-up-1-swift.md`, "Caller-site handoff for slice 62", and they are where this line starts. `FeatureLists` is not here: line 21 runs after this one and ports the new Kotlin. `DataKavita`, `DataGrimmory`, `DataStump`: R did not touch `data:kavita`, `data:grimmory` or `data:stump`; confirm with the diff and say so. Ends with the server-named references left in Swift outside the three server targets listed and justified, as Android's plan does | the diff above, about 800 changed Kotlin lines outside `app` and `core`, plus the moved `app` pieces | 20, 61 | Open |
+| 62 | A | R catch-up, part 2: the ported feature, data and `AppCore` targets follow the refactor, target by target from the Kotlin diff `0f474ad9..09029a17` and `SOURCE_REFACTOR_PLAN.md`, "For the iOS port": `FeatureLibrary` (+108 −184), `FeatureDownloads` (+57 −44, unknown sources hide a batch), `FeatureSettings` (+21 −33), `FeatureLibraryShelves`, `FeatureNavigation`, `FeatureReaderComics` (`RemoteComicPageSource` now lives there on Android too), `DataRepository` (shared server access moved in from `app`), `AppCore` (line 28's contracts, now `source:core`), and `FeatureJournal` (+45 −33) if line 20 ported the Kotlin from before step 4. Line 61 left every caller of the removed twins and the renamed mappers on its old behaviour with explicit source checks (`sourceType == .KAVITA && isSeriesContainer()`, `try?` over `seriesContainerId` for a known source); the list of those sites is in `ios/reviews/r-catch-up-1-swift.md`, "Caller-site handoff for slice 62", and they are where this line starts. `FeatureLists` is not here: line 21 runs after this one and ports the new Kotlin. `DataKavita`, `DataGrimmory`, `DataStump`: R did not touch `data:kavita`, `data:grimmory` or `data:stump`; confirm with the diff and say so. Ends with the server-named references left in Swift outside the three server targets listed and justified, as Android's plan does | the diff above, about 800 changed Kotlin lines outside `app` and `core`, plus the moved `app` pieces | 20, 61 | Done 2026-12-11: every ported target follows `09029a17`; the `source:core` server contract in `AppCore`; 16 new Kotlin tests faithful, 1 partial; review found no production mismatch, three test and report findings fixed by Claude |
 
 ### The `app` split (line 11, decided 2026-12-08)
 
@@ -2572,6 +2612,30 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - The session was cut by the app closing after the review; the dispatcher resumed it, and it reran only the
   simulator build before committing.
 - Claude cost: about 55 tool calls, no subagents.
+
+**2026-12-11, slice 62: R catch-up part 2, the feature, data and `AppCore` targets (Opus orchestrator, lane A, no user turns)**
+
+- Took line 62 (needs 20 and 61 done). Scoped from `git diff 0f474ad9..09029a17` per module and by comparing each file
+  that moved out of `app` with its old copy: most moves into `data:repository`, `source:core` and
+  `feature:reader-comics` carry no content change. Brief decision: `AppCore` also takes the new source-neutral
+  contract from `source:core` (`RemoteSource` and its preparation, health check and address preference), since
+  lines 39 to 42 implement it and no other line names it; the cover, progress-push, codec and read-cache contracts
+  stay with the lines that port their `app` sections. Rejected: moving `StumpPartialCatalogFetchSupport` now (its
+  owner `AppStump` does not exist before line 42).
+- Codex (`gpt-6-astra`, high, from `ios/`): the coder 21 minutes, 224k tokens; the review needed three runs because
+  the user closed the app twice (runs 1 and 2 cut off after 4 and 3 minutes, their scratch tests deleted); run 3 was
+  started detached with `nohup` so a quit could not stop it, and took 11 minutes, 180k tokens. About 39 minutes and
+  over 400k tokens in all.
+- The coder deleted `FeatureSettings/SettingsScreen.swift`: Claude checked that it held only the six default-URL
+  constants, which the Kotlin also dropped. The coder's server-name inventory was a 2,400-row table that still missed
+  lines; Claude replaced it with a per-file list and test counts.
+- Fix round by Claude (no Codex): the two weakened test ports compare the whole prepared value and the entries'
+  actions; the inventory is regenerated. Claude checked the browse-key and download-tracking code against the
+  Kotlin, ran the full suite outside the sandbox, and built the seven touched targets for the simulator (pinned
+  checkouts copied into the scratch path first; nothing fetched).
+- From the dispatcher, mid-slice: the user wants up to three lane-A slices per session (`f7068c3a`); next is line 21.
+- Package checkouts copied from slice 61's worktree `.build`; nothing fetched or installed.
+- Claude cost: about 75 tool calls, no subagents.
 
 **2026-12-11, slice 55: library screens part 2, Filters, Sort and view, tags, search (Opus orchestrator, lane B, no user turns)**
 

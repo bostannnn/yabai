@@ -73,7 +73,10 @@ public struct LibraryGridRootsPagingSource: Sendable {
   public func load(key: Int? = nil, loadSize: Int) async throws -> LibraryGridRootsPage {
     let page = try await source.load(key: key, loadSize: loadSize)
     return LibraryGridRootsPage(
-      data: page.data.compactMap { $0.toDomainOrNull() }, prevKey: page.prevKey, nextKey: page.nextKey,
+      data: try page.data.map { entity in
+        guard let item = entity.toDomainOrNull() else { throw UnknownPagedSource() }
+        return item
+      }, prevKey: page.prevKey, nextKey: page.nextKey,
       itemsBefore: page.itemsBefore, itemsAfter: page.itemsAfter)
   }
   public func invalidations() -> AsyncValueObservation<Void> { source.invalidations() }
@@ -90,3 +93,5 @@ extension LibrarySortMode {
 
 private let GRID_PAGE_SIZE = 60
 private let RAIL_SORT_MAX_LOADED_ROOTS = GRID_PAGE_SIZE * 6
+
+private struct UnknownPagedSource: Error {}
