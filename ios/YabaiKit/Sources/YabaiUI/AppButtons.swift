@@ -96,7 +96,7 @@ public struct AppButtonSpinner: View {
 
 private struct AppButtonFullWidthKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues {
-    var appButtonFullWidth: Bool {
+    public var appButtonFullWidth: Bool {
         get { self[AppButtonFullWidthKey.self] }
         set { self[AppButtonFullWidthKey.self] = newValue }
     }

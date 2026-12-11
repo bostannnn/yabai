@@ -3,9 +3,9 @@ import SwiftUI
 public struct AppProgressBar: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let fraction: Double?; let height: CGFloat; let progressColor: AppColorToken; let trackColor: AppColorToken
-    public init(fraction: Double?, height: CGFloat = AppLayout.progressHeight, progressColor: AppColorToken = .primary, trackColor: AppColorToken = .surfaceContainerHighest) {
-        self.fraction = fraction; self.height = height; self.progressColor = progressColor; self.trackColor = trackColor
+    let fraction: Double?; let height: CGFloat; let progressOpacity: Double; let progressColor: AppColorToken; let trackColor: AppColorToken
+    public init(fraction: Double?, height: CGFloat = AppLayout.progressHeight, progressColor: AppColorToken = .primary, trackColor: AppColorToken = .surfaceContainerHighest, progressOpacity: Double = 1) {
+        self.fraction = fraction; self.height = height; self.progressOpacity = progressOpacity; self.progressColor = progressColor; self.trackColor = trackColor
     }
     public var body: some View {
         TimelineView(.animation(paused: fraction != nil || reduceMotion)) { clock in
@@ -14,7 +14,7 @@ public struct AppProgressBar: View {
                 let turn = reduceMotion ? 0 : clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) / 1.2
                 ZStack(alignment: .leading) {
                     Rectangle().fill(theme.colors[trackColor].color)
-                    Rectangle().fill(theme.colors[progressColor].color).frame(width: proxy.size.width * progress)
+                    Rectangle().fill(theme.colors[progressColor].color.opacity(progressOpacity)).frame(width: proxy.size.width * progress)
                         .offset(x: fraction == nil ? proxy.size.width * (1 + progress) * turn - proxy.size.width * progress : 0)
                 }.clipShape(Capsule()).animation(reduceMotion ? nil : AppMotion.effects, value: fraction)
             }

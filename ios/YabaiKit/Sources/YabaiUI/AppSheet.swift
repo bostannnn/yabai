@@ -23,6 +23,7 @@ public struct AppSheet<Body: View, PrimaryAction: View>: ViewModifier {
     }
 }
 public struct AppSheetLayout<Content: View, PrimaryAction: View>: View {
+    @Environment(\.appCoverColors) private var coverColors
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appTheme) private var theme
     let title: String?; let subtitle: String?; let height: AppSheetHeight
@@ -42,7 +43,7 @@ public struct AppSheetLayout<Content: View, PrimaryAction: View>: View {
     private var detents: Set<PresentationDetent> {
         switch height { case .full: [.large]; case .halfToFull: [.medium, .large]; case .half: [.medium]; case .content: [.height(measuredHeight)] }
     }
-    @ViewBuilder private var header: some View { if let headerContent { headerContent } else { AppPanelHeader(title, subtitle: subtitle, onBack: onBack, onClose: { dismiss() }) { headerActions } } }
+    @ViewBuilder private var header: some View { if let headerContent { headerContent } else { AppPanelHeader(title, subtitle: subtitle, onBack: onBack, onClose: { dismiss() }, contentColor: coverColors?.content.color) { headerActions } } }
     public var body: some View {
         VStack(spacing: 0) {
             header.fixedSize(horizontal: false, vertical: height == .content)
@@ -65,10 +66,10 @@ public struct AppSheetLayout<Content: View, PrimaryAction: View>: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
                     .layoutPriority(height == .content ? 1 : 0)
             }
-        }.background { if height == .content { theme.colors[.surface].color } }
+        }.background { if height == .content { (coverColors?.tintStart ?? theme.colors[.surface]).color } }
         .presentationDetents(detents, selection: $selectedDetent)
         .presentationDragIndicator(.visible)
-        .presentationBackground(theme.colors[.surface].color)
+        .presentationBackground((coverColors?.tintStart ?? theme.colors[.surface]).color)
         .presentationCornerRadius(DesignTokens.Radius.radiusSheet)
         .onChange(of: measuredHeight) { _, value in if height == .content { selectedDetent = .height(value) } }
         .onAppear { selectedDetent = height == .full ? .large : height == .content ? .height(measuredHeight) : .medium }

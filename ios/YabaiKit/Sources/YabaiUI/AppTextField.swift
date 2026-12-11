@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct AppTextField<Leading: View, Trailing: View>: View {
     @Binding var value: String
+    let focusRequest: Bool; let contentColor: Color?; let labelBackground: Color?
     let label: String; let placeholder: String; let supportingText: String?
     let enabled: Bool; let readOnly: Bool; let isError: Bool; let secure: Bool
     let singleLine: Bool; let minLines: Int; let maxLines: Int; let onSubmit: () -> Void
@@ -11,8 +12,10 @@ public struct AppTextField<Leading: View, Trailing: View>: View {
     @FocusState private var focused: Bool
     public init(_ label: String, value: Binding<String>, placeholder: String = "", supportingText: String? = nil,
                 enabled: Bool = true, readOnly: Bool = false, isError: Bool = false, secure: Bool = false,
+                focusRequest: Bool = false, contentColor: Color? = nil, labelBackground: Color? = nil,
                 numeric: Bool = false, onFocusChanged: @escaping (Bool) -> Void = { _ in }, singleLine: Bool = false, minLines: Int = 1, maxLines: Int = Int.max, onSubmit: @escaping () -> Void = {},
                 @ViewBuilder leading: () -> Leading = { EmptyView() }, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
+        self.focusRequest = focusRequest; self.contentColor = contentColor; self.labelBackground = labelBackground
         _value = value; self.label = label; self.placeholder = placeholder; self.supportingText = supportingText
         self.enabled = enabled; self.readOnly = readOnly; self.isError = isError; self.secure = secure
         self.singleLine = singleLine; self.minLines = max(1, minLines); self.maxLines = max(maxLines, max(1, minLines))
@@ -39,14 +42,15 @@ public struct AppTextField<Leading: View, Trailing: View>: View {
                 .overlay(alignment: .topLeading) {
                     if !label.isEmpty {
                         Text(label).appTextStyle(DesignTokens.Typography.bodySmall)
-                            .foregroundStyle(theme.colors[isError ? .error : .onSurfaceVariant].color)
-                            .padding(.horizontal, AppLayout.smallGap).background(theme.colors[.surface].color)
+                            .foregroundStyle(isError ? theme.colors.error.color : contentColor?.opacity(0.74) ?? theme.colors.onSurfaceVariant.color)
+                            .padding(.horizontal, AppLayout.smallGap).background(labelBackground ?? theme.colors[.surface].color)
                             .offset(x: AppLayout.controlInset, y: -AppLayout.headingGap).accessibilityHidden(true)
                     }
                 }
-            if let supportingText { Text(supportingText).appTextStyle(DesignTokens.Typography.bodySmall).foregroundStyle(theme.colors[isError ? .error : .onSurfaceVariant].color) }
+            if let supportingText { Text(supportingText).appTextStyle(DesignTokens.Typography.bodySmall).foregroundStyle(isError ? theme.colors.error.color : contentColor?.opacity(0.74) ?? theme.colors.onSurfaceVariant.color) }
         }.onChange(of: focused) { _, value in onFocusChanged(value) }
-        .foregroundStyle(theme.colors[.onSurface].color).disabled(!enabled).opacity(enabled ? 1 : AppLayout.disabledAlpha)
+        .task(id: focusRequest) { if focusRequest { focused = true } }
+        .foregroundStyle(contentColor ?? theme.colors[.onSurface].color).disabled(!enabled).opacity(enabled ? 1 : AppLayout.disabledAlpha)
     }
 }
 #Preview { KitPreview { AppTextField("Server", value: .constant("https://books.example")); AppTextField("Name", value: .constant(""), supportingText: "Required", isError: true) } }

@@ -15,13 +15,13 @@ public struct AppPanelHeader<Actions: View>: View {
     }
     public var body: some View {
         HStack(spacing: AppLayout.smallGap) {
-            if let onBack { AppIconButton(.ArrowBack, label: backLabel, action: onBack) }
+            if let onBack { AppIconButton(.ArrowBack, label: backLabel, contentColor: contentColor, action: onBack) }
             VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
                 if let title { Text(title).appTextStyle(DesignTokens.Typography.panelTitle).lineLimit(1).accessibilityAddTraits(.isHeader) }
-                if let subtitle { Text(subtitle).appTextStyle(DesignTokens.Typography.labelMedium).foregroundStyle(theme.colors[.onSurfaceVariant].color).lineLimit(2) }
+                if let subtitle { Text(subtitle).appTextStyle(DesignTokens.Typography.labelMedium).foregroundStyle(contentColor?.opacity(0.74) ?? theme.colors[.onSurfaceVariant].color).lineLimit(2) }
             }.frame(maxWidth: .infinity, alignment: .leading)
             actions
-            if let onClose { AppIconButton(.Close, label: closeLabel, action: onClose) }
+            if let onClose { AppIconButton(.Close, label: closeLabel, contentColor: contentColor, action: onClose) }
         }.modifier(AppForegroundColor(color: contentColor))
             .padding(.leading, onBack == nil ? AppLayout.inset : AppLayout.headingGap)
             .padding(.trailing, AppLayout.headingGap)

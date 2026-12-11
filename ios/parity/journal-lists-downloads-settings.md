@@ -104,6 +104,7 @@ Path shorthands, all relative to the repo root:
 - 2026-12-11 (slice 62): the step-4 changes are in: journal rows of an unknown source are left out, the period views
   list sources in the rail order (`JournalSourceOrder`), and the local-write sync state comes from the profile.
   Still not ticked, for the same reasons as above.
+- 2026-12-11 (slice 58): the Journal tab, the day sheet, the rating editor and the phone Finished screen are drawn in `FeatureJournal` (no top buttons; the day a half-to-full sheet; What you read six rows then Show all on the iPhone, where the Kotlin shows eight; tablet layouts not drawn). Not ticked: phone.
 
 ## Lists
 - [ ] Lists tab in the rail and drawer. Place row: All, Your lists, Kavita, Grimmory. Counts exclude hidden lists. An old saved "Smart" key opens All; Back from a place returns to All. Files: `L/ListsScreen.kt`, `L/ListsBrowse.kt`.

@@ -48,7 +48,7 @@ let package = Package(
     targets: [
         .target(name: "FeatureLists", dependencies: ["CoreModel", "CoreDatabase", "FeatureLibrary", "DataRepository"]),
         .testTarget(name: "FeatureListsTests", dependencies: ["FeatureLists", "CoreDatabase", .product(name: "GRDB", package: "GRDB.swift")]),
-        .target(name: "FeatureJournal", dependencies: ["CoreModel", "CoreDatabase", "DataRepository"]),
+        .target(name: "FeatureJournal", dependencies: ["CoreModel", "CoreDatabase", "DataRepository", "FeatureLibrary", "YabaiUI"]),
         .testTarget(name: "FeatureJournalTests", dependencies: ["FeatureJournal", "CoreDatabase", .product(name: "GRDB", package: "GRDB.swift")]),
         .target(name: "DataLocal", dependencies: ["CoreModel", "CoreCommon", "CoreDatabase", "DataRepository", "FeatureReaderCore", "FeatureReaderComics"]),
         .testTarget(name: "DataLocalTests", dependencies: ["DataLocal",
