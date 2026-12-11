@@ -1,0 +1,96 @@
+import CoreModel
+import FeatureLibrary
+import Testing
+
+@testable import FeatureLists
+
+struct SmartListsTest {
+  @Test("a smart list's filters come back as they were saved") func filterRoundtrip() throws {
+    let filter = SmartListFilter(
+      sourceType: .KAVITA,
+      filters: LibraryFilterState(
+        formats: [.CBZ], libraries: ["kavita:library:2"], readingStatuses: [.NOT_STARTED],
+        pages: LibraryPageRange(max: 60, includeUnknown: true),
+        genres: ["Science fiction", "a,b=c\nd"]))
+    #expect(try decodeSmartListFilter(filter.encode()) == filter)
+    #expect(try decodeSmartListFilter("not a filter") == nil)
+  }
+  @Test("a list saved from filters picks what they did, from that library only, newest first")
+  func oldFilter() throws {
+    func book(_ id: String, _ source: SourceType, _ pages: Int, _ added: Int64) -> ReadableItem {
+      ReadableItem(
+        id: id, sourceType: source, libraryId: "lib", title: id, format: .CBZ,
+        pageCount: pages, addedAtEpochMillis: added)
+    }
+    let all = [
+      book("short-new", .KAVITA, 40, 30), book("short-old", .KAVITA, 50, 10),
+      book("long", .KAVITA, 400, 20), book("short-read", .KAVITA, 30, 40),
+      book("elsewhere", .GRIMMORY, 20, 50),
+    ]
+    let spec = try decodeSmartListSpec(
+      SmartListFilter(
+        sourceType: .KAVITA,
+        filters: LibraryFilterState(
+          readingStatuses: [.NOT_STARTED], pages: LibraryPageRange(max: 60))
+      ).encode())
+    let smart = testList("list:smart", name: "Short reads", kind: .Smart).copy {
+      $0.order = .DateAdded
+      $0.smart = spec
+    }
+    let progress: ModelStringMap<ItemProgressSummary> = [
+      "short-read": ItemProgressSummary(label: "Finished", fraction: 1, isFinished: true)
+    ]
+    let resolved = try single([smart].withSmartBooks(all, progress, onDevice: []))
+    #expect(resolved.sortedEntries().map(\.itemId) == ["short-new", "short-old"])
+    #expect(resolved.tileCaption(progress) == "Updates itself · 2")
+  }
+  @Test("rules pick from every source, in the list's order, as many as it keeps") func allSources()
+    throws
+  {
+    func tagged(_ id: String, _ source: SourceType, _ year: Int, _ tags: [String]) -> ReadableItem {
+      ReadableItem(
+        id: id, sourceType: source, libraryId: "lib", title: id, format: .EPUB,
+        publishedYear: year, bookMetadata: BookMetadata(tags: tags))
+    }
+    let all = [
+      tagged("kavita-old", .KAVITA, 1850, ["Russia"]),
+      tagged("grimmory-new", .GRIMMORY, 1990, ["russia", "Space"]),
+      tagged("local-mid", .LOCAL, 1920, ["Russia"]),
+      tagged("elsewhere", .GRIMMORY, 1900, ["France"]),
+    ]
+    let smart = testList("list:smart", name: "Russia", kind: .Smart).copy {
+      $0.order = .Published
+      $0.smart = SmartListSpec(
+        rules: ListRules(rules: [ListRule(field: .Tag, operator: .AnyOf, values: ["Russia"])]),
+        limit: 2)
+    }
+    let resolved = try single([smart].withSmartBooks(all, [:], onDevice: []))
+    #expect(resolved.sortedEntries().map(\.itemId) == ["kavita-old", "local-mid"])
+  }
+  @Test("a smart list's text keeps its rules and how many") func rulesRoundtrip() throws {
+    let spec = SmartListSpec(
+      rules: ListRules(
+        matchAll: false, rules: [ListRule(field: .Pages, operator: .Under, high: 500)],
+        groups: [
+          ListRuleGroup(
+            matchAll: true,
+            rules: [ListRule(field: .Tag, operator: .AllOf, values: ["Russia", "19th century"])])
+        ]), limit: 25)
+    #expect(try decodeSmartListSpec(spec.encode()) == spec)
+    #expect(try decodeSmartListSpec("not a list") == nil)
+  }
+  @Test("a smart list saved from Filters keeps its picks beside its rules") func picks() throws {
+    let picks = SmartListFilter(
+      sourceType: .GRIMMORY,
+      filters: LibraryFilterState(
+        readingStatuses: [.NOT_STARTED],
+        pages: LibraryPageRange(min: 100, max: 400, includeUnknown: false),
+        genres: ["Fantasy", "Horror"], places: ["Russia"], times: ["1800s"], moods: ["Dark"]))
+    let spec = SmartListSpec(
+      rules: ListRules(rules: [
+        ListRule(field: .Genre, operator: .AnyOf, values: ["Fantasy", "Horror"])
+      ]), filter: picks)
+    #expect(try decodeSmartListSpec(spec.encode()) == spec)
+    #expect(try decodeListRules(spec.encode()) == spec.rules)
+  }
+}
