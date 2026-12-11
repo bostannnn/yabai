@@ -41,7 +41,7 @@ class ReaderOpeningTest {
         assertEquals("yabai can’t open CBR files", ReaderOpenFailure.Unsupported(FormatType.CBR).title())
         assertEquals("Couldn’t open this book", ReaderOpenFailure.LocalFileGone.title())
         val everyFailure = listOf(
-            ReaderOpenFailure.ServerUnreachable(SourceType.STUMP),
+            ReaderOpenFailure.ServerUnreachable(SourceType.GRIMMORY),
             ReaderOpenFailure.ServerNotConnected(SourceType.KAVITA),
             ReaderOpenFailure.LocalFileGone,
             ReaderOpenFailure.DownloadGone,

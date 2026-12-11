@@ -107,7 +107,6 @@ class LibraryItemCardsTest {
     @Test
     fun `remote cover prefetch includes every remote source`() {
         assertTrue(shouldPrefetchRemoteCover(kavitaIssue(id = "chapter-1", title = "Akira 001", seriesKey = "series-7")))
-        assertTrue(shouldPrefetchRemoteCover(stumpIssue(id = "issue-1", title = "Akira 001", seriesKey = "series-7")))
         assertTrue(
             shouldPrefetchRemoteCover(
                 ReadableItem(
@@ -155,50 +154,6 @@ class LibraryItemCardsTest {
         )
 
         assertEquals(listOf(LibraryBookFileAction.Download), actions)
-    }
-
-    @Test
-    fun `stump series container exposes delete downloaded action when stored`() {
-        val seriesItem = buildSeriesContainer(
-            sourceType = SourceType.STUMP,
-            seriesKey = "stump:library:stump-comics::series-7",
-            issues = listOf(
-                stumpIssue(id = "issue-1", title = "Akira 001", seriesKey = "series-7"),
-            ),
-        )
-        val actionAvailability = buildRemoteDownloadActionAvailability(
-            sourceItems = listOf(seriesItem),
-            allItems = listOf(stumpIssue(id = "issue-1", title = "Akira 001", seriesKey = "series-7")),
-            downloadedItemIds = setOf("stump:item:issue-1"),
-            downloadingItemIds = emptySet(),
-        )
-        val actions = libraryBookFileActions(
-            item = seriesItem,
-            actionContext = LibraryItemActionContext(
-                deletableDownloadedItemIds = actionAvailability.deletableDownloadedItemIds,
-            ),
-        )
-
-        assertEquals(listOf(LibraryBookFileAction.RemoveDownload), actions)
-    }
-
-    @Test
-    fun `stump series container keeps series cover identity`() {
-        val seriesCoverUrl = "https://stump.example/api/v2/series/series-7/thumbnail?updated=2"
-        val seriesItem = buildSeriesContainer(
-            sourceType = SourceType.STUMP,
-            seriesKey = "stump:library:stump-comics::series-7",
-            issues = listOf(
-                stumpIssue(
-                    id = "issue-1",
-                    title = "Akira 001",
-                    seriesKey = "series-7",
-                    seriesCoverUrl = seriesCoverUrl,
-                ),
-            ),
-        )
-
-        assertEquals(seriesCoverUrl, seriesItem.coverUrl)
     }
 
     @Test
@@ -294,26 +249,6 @@ private fun kavitaIssue(
     remoteFileType = seriesKey,
     title = title,
     format = FormatType.CBZ,
-    comicMetadata = ComicMetadata(
-        series = "Akira",
-        issueTitle = title,
-    ),
-)
-
-private fun stumpIssue(
-    id: String,
-    title: String,
-    seriesKey: String,
-    seriesCoverUrl: String? = null,
-): ReadableItem = ReadableItem(
-    id = "stump:item:$id",
-    sourceType = SourceType.STUMP,
-    libraryId = "stump:library:stump-comics",
-    remoteId = id,
-    remoteFileType = seriesKey,
-    title = title,
-    format = FormatType.CBZ,
-    seriesCoverUrl = seriesCoverUrl,
     comicMetadata = ComicMetadata(
         series = "Akira",
         issueTitle = title,

@@ -184,13 +184,13 @@ class RemoteCatalogSyncSupportTest {
         val progressMessages = mutableListOf<String>()
 
         val entries = fetchSeriesEntriesWithProgress<String, String>(
-            sourceLabel = "Stump",
+            sourceLabel = "Kavita",
             series = emptyList(),
             onProgress = { message, _ -> progressMessages += message },
         ) { error("Unexpected") }
 
         assertTrue(entries.isEmpty())
-        assertEquals(listOf("No Stump series to import."), progressMessages)
+        assertEquals(listOf("No Kavita series to import."), progressMessages)
     }
 
     @Test

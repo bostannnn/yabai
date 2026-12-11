@@ -15,13 +15,6 @@ internal val KavitaSeriesGrouping = SeriesGrouping(
     includesLocations = true,
 )
 
-internal val StumpSeriesGrouping = SeriesGrouping(
-    containerIdPrefix = "${SourceType.STUMP.name.lowercase()}:series:",
-    coverUrl = { item -> item.seriesCoverUrl?.takeIf(String::isNotBlank) },
-    usesRemoteFileId = true,
-    includesLocations = false,
-)
-
 fun buildSeriesContainer(
     sourceType: SourceType,
     seriesKey: String,

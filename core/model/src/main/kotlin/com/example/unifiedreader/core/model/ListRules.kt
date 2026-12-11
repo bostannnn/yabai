@@ -52,7 +52,7 @@ enum class ListRuleField(
     Format("Format", ListRuleValues.Names, ListRuleSection.InYourLibrary, "EPUB, PDF, CBZ, CBR"),
     Shelf("Grimmory shelf", ListRuleValues.Names, ListRuleSection.InYourLibrary, "Any of, all of, none of", canMatchAll = true),
     Downloaded("Downloaded", ListRuleValues.YesNo, ListRuleSection.InYourLibrary, "On this device or not", onDeviceOnly = true),
-    Source("Source", ListRuleValues.Names, ListRuleSection.InYourLibrary, "Kavita, Grimmory, Local, Stump", onDeviceOnly = true),
+    Source("Source", ListRuleValues.Names, ListRuleSection.InYourLibrary, "Kavita, Grimmory, Local", onDeviceOnly = true),
     Library("Library", ListRuleValues.Names, ListRuleSection.InYourLibrary, "Any of, none of", isPickable = false),
 }
 

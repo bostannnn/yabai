@@ -32,6 +32,17 @@ decides the merge.
   never relabelled and never a crash. Downloads, server shelves and Journal history hide such rows; nothing is
   deleted, and they come back after updating to a build that knows the server. Same rule as the 0.48.0 catalog guard.
 
+## Decisions (by the user, 2026-12-10 and 2026-12-11)
+
+- 2026-12-10: step 5 (BookOrbit) is paused until the iOS port is done ("Let's pause step 5 for now. We can continue
+  with port and add book orbit after that.").
+- 2026-12-11: Stump is removed from the app ("Let's remove stump"). Its modules, `SourceType.STUMP`, profile, icon and
+  default addresses go; stored Stump rows (catalog, downloads, server shelves, Journal) are left in the database and
+  hidden by the unknown-source guard from 4e, not deleted. The iOS port mirrors the removal in a catch-up slice.
+- 2026-12-11, proposed and not yet decided: Grimmory and BookOrbit read the same book folder, so the app should keep
+  one of them active (a "Book server" choice), carrying downloads, lists, Journal and reading positions over by
+  matching books (file path, then ISBN, then title and author) on a switch.
+
 ## Target layout
 
 | Layer | Android module | iOS counterpart | Holds |
@@ -106,6 +117,17 @@ diff, runs Gradle (Codex's sandbox cannot) and commits. No Claude subagents. Bui
 `JAVA_HOME=/opt/homebrew/opt/openjdk@21`, `ANDROID_HOME=/opt/homebrew/share/android-commandlinetools`.
 
 ## Status
+
+**2026-12-11, Stump removed** on branch `claude/remove-stump` from `main` at `09029a17` (0.49.0). Not merged: the user
+decides the merge. Removed `source:stump`, `data:stump`, `SourceType.STUMP`, `StumpProfile`, `StumpSeriesGrouping`,
+the Stump cover directory names, the rail icon branch and the CI test task; `KNOWN_CATALOG_SOURCE_TYPES_SQL` no longer
+lists `STUMP`; the saved Stump series key is removed on the next route save. Room stays v37 (the 2026-era migration
+that names `'STUMP'` in SQL is history and stays). The servers left are Kavita, Grimmory and Local. Codex rewrote 55 test files (17
+Stump-only tests deleted, one guard test added for a stored `STUMP` catalog row); Claude fixed three of its
+expectations and deleted a cover-fallback test that only Stump could reach (Kavita and Grimmory both turn the remote
+display fallback off). 1,969 tests, 0 failures; `detekt lintDebug` pass. The `app` and `feature:library` detekt
+baselines were re-keyed for two changed signatures (`createViewModel`, `GridCoverCard`); the regenerated `app`
+baseline adds no finding and drops entries that matched nothing.
 
 **2026-12-10, 4e implementation complete; review/build/test pending.** Unknown stored source names now
 hide download batches, server shelves and all three Journal row kinds at nullable mapping boundaries.

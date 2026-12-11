@@ -44,7 +44,7 @@ internal fun LibraryBookPageHost(
         LaunchedEffect(itemId) { onDismiss() }
         return
     }
-    // The books of its source: the issues and books, and on Kavita and Stump the series too.
+    // The books of its source: the issues and books, and on Kavita the series too.
     val pool = remember(item.sourceType, uiState.items, uiState.sourceItems) {
         (uiState.sourceItems + uiState.items)
             .filter { other -> other.sourceType == item.sourceType }
@@ -74,7 +74,7 @@ internal fun LibraryBookPageHost(
                 onDismiss()
             }
         },
-        // On Kavita and Stump the series is a screen of its own; elsewhere it is a filter.
+        // On Kavita the series is a screen of its own; elsewhere it is a filter.
         onSeeAllInSeries = when {
             seriesContainer != null -> { _: ReadableItem -> onItemSelected(seriesContainer) }
             LibraryFilterPanel.Series in panels && !uiState.isSeriesBrowseActive -> { book: ReadableItem ->

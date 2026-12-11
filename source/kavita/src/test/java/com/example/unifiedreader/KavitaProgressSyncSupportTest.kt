@@ -371,12 +371,12 @@ class KavitaProgressSyncSupportTest {
 
     @Test
     fun `other sources' pending progress is left for their own sync`() = runTest {
-        val stumpItem = ReadableItem(
-            id = "stump:item:abc",
-            sourceType = SourceType.STUMP,
-            libraryId = "stump:library:1",
+        val grimmoryComic = ReadableItem(
+            id = "grimmory:item:abc",
+            sourceType = SourceType.GRIMMORY,
+            libraryId = "grimmory:library:1",
             remoteId = "abc",
-            title = "Stump Issue",
+            title = "Grimmory Issue",
             format = FormatType.CBZ,
             pageCount = 20,
         )
@@ -391,7 +391,7 @@ class KavitaProgressSyncSupportTest {
         )
         val store = TestKavitaReaderSessionStore()
         store.saveProgress(
-            item = stumpItem,
+            item = grimmoryComic,
             locator = ReaderLocator(locatorType = LocatorType.PAGE, page = 5),
             syncState = SyncState.DIRTY,
             updatedAtEpochMillis = 100L,
@@ -422,7 +422,7 @@ class KavitaProgressSyncSupportTest {
 
         assertTrue(result.isEmpty())
         assertTrue(api.progressUpdates.isEmpty())
-        assertEquals(SyncState.DIRTY, store.progressByItemIdFlow.value[stumpItem.id]?.syncState)
+        assertEquals(SyncState.DIRTY, store.progressByItemIdFlow.value[grimmoryComic.id]?.syncState)
         val grimmoryReset = checkNotNull(store.progressByItemIdFlow.value[grimmoryItem.id])
         assertTrue(grimmoryReset.isExplicitUnreadReset)
         assertEquals(SyncState.FAILED, grimmoryReset.syncState)

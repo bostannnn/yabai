@@ -34,7 +34,7 @@ internal fun GridCoverCard(
     fadeRead: Boolean,
     imageVariant: LibraryCoverImageVariant,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    // A series tile (Kavita or Stump): its issue count draws the stack (a comic's pile) and fills the meta line.
+    // A series tile (Kavita): its issue count draws the stack (a comic's pile) and fills the meta line.
     seriesIssueCount: Int? = null,
     // The tile's length while the grid is sorted by pages; it takes the meta line's place.
     lengthLabel: String? = null,

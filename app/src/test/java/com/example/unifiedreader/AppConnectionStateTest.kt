@@ -9,10 +9,10 @@ import com.example.unifiedreader.feature.lists.NewListServer
 
 class AppConnectionStateTest {
     @Test
-    fun `default connections contain exactly the three remote sources with their original defaults`() {
+    fun `default connections contain exactly the two remote sources with their original defaults`() {
         val state = AppUiState()
 
-        assertEquals(setOf(SourceType.KAVITA, SourceType.STUMP, SourceType.GRIMMORY), state.connections.keys)
+        assertEquals(setOf(SourceType.KAVITA, SourceType.GRIMMORY), state.connections.keys)
         state.connections.forEach { (source, connection) ->
             assertEquals(RemoteSourceConnectionUiState(source), connection)
             assertSame(connection, state.connection(source))
@@ -32,19 +32,18 @@ class AppConnectionStateTest {
     @Test
     fun `replacing a connection preserves every other entry and app field`() {
         val state = AppUiState(topLevel = TopLevelDestination.Settings, selectedItemId = "open-item")
-        val replacement = state.connection(SourceType.STUMP).copy(displayName = "Home Stump")
-        val changed = state.withConnection(SourceType.STUMP, replacement)
+        val replacement = state.connection(SourceType.GRIMMORY).copy(displayName = "Home Grimmory")
+        val changed = state.withConnection(SourceType.GRIMMORY, replacement)
 
-        assertSame(replacement, changed.connection(SourceType.STUMP))
+        assertSame(replacement, changed.connection(SourceType.GRIMMORY))
         assertSame(state.connection(SourceType.KAVITA), changed.connection(SourceType.KAVITA))
-        assertSame(state.connection(SourceType.GRIMMORY), changed.connection(SourceType.GRIMMORY))
-        assertEquals(state.copy(connections = state.connections + (SourceType.STUMP to replacement)), changed)
+        assertEquals(state.copy(connections = state.connections + (SourceType.GRIMMORY to replacement)), changed)
         assertSame(state, state.withConnection(SourceType.LOCAL, RemoteSourceConnectionUiState(SourceType.LOCAL)))
     }
 
     @Test
     fun `ordered connections and visible source lists ignore map insertion order`() {
-        val expected = listOf(SourceType.KAVITA, SourceType.STUMP, SourceType.GRIMMORY)
+        val expected = listOf(SourceType.KAVITA, SourceType.GRIMMORY)
         val state = AppUiState(
             connections = expected.reversed().associateWith { source ->
                 RemoteSourceConnectionUiState(source, hasStoredSession = true, isSessionKnown = true)
@@ -56,7 +55,7 @@ class AppConnectionStateTest {
         assertEquals(expected, state.navigationConnectedServers.toList())
         // Smart lists follow the default rail order, with this device last.
         assertEquals(
-            listOf(SourceType.KAVITA, SourceType.STUMP, SourceType.GRIMMORY, SourceType.LOCAL),
+            listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.LOCAL),
             smartListSources(state),
         )
         assertEquals(listOf(SourceType.KAVITA, SourceType.GRIMMORY), connectedListServers(state).toList())
@@ -69,7 +68,7 @@ class AppConnectionStateTest {
         )
 
         assertEquals(
-            listOf(SourceType.KAVITA, SourceType.STUMP, SourceType.GRIMMORY).map { RemoteSourceConnectionUiState(it) },
+            listOf(SourceType.KAVITA, SourceType.GRIMMORY).map { RemoteSourceConnectionUiState(it) },
             state.orderedRemoteConnections(),
         )
         assertEquals(listOf(SourceType.LOCAL), smartListSources(state))
@@ -82,9 +81,9 @@ class AppConnectionStateTest {
                 NewListServer(SourceType.KAVITA, "A reading list, also in Kavita's web reader. Kavita issues only."),
                 NewListServer(SourceType.GRIMMORY, "A shelf, also in Grimmory's web app. Grimmory books only."),
             ),
-            newListServers(linkedSetOf(SourceType.LOCAL, SourceType.GRIMMORY, SourceType.STUMP, SourceType.KAVITA)),
+            newListServers(linkedSetOf(SourceType.LOCAL, SourceType.GRIMMORY, SourceType.KAVITA)),
         )
-        assertEquals(emptyList<NewListServer>(), newListServers(setOf(SourceType.LOCAL, SourceType.STUMP)))
+        assertEquals(emptyList<NewListServer>(), newListServers(setOf(SourceType.LOCAL)))
         assertEquals(
             listOf(NewListServer(SourceType.GRIMMORY, "A shelf, also in Grimmory's web app. Grimmory books only.")),
             newListServers(setOf(SourceType.GRIMMORY)),

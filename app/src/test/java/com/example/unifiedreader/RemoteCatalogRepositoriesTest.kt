@@ -125,8 +125,8 @@ class RemoteCatalogRepositoriesTest {
             remoteId = "cached-comics",
             title = "Cached Comics",
         )
-        val otherStumpLibrary = remoteCatalogLibrary(
-            sourceType = SourceType.STUMP,
+        val otherGrimmoryLibrary = remoteCatalogLibrary(
+            sourceType = SourceType.GRIMMORY,
             remoteId = "other-comics",
             title = "Other Comics",
         )
@@ -140,14 +140,14 @@ class RemoteCatalogRepositoriesTest {
             remoteId = "cached-issue",
             title = "Cached Issue",
         )
-        val otherStumpItem = remoteCatalogItem(
-            sourceType = SourceType.STUMP,
+        val otherGrimmoryItem = remoteCatalogItem(
+            sourceType = SourceType.GRIMMORY,
             remoteId = "other-issue",
             title = "Other Issue",
         )
         val dao = FakeRemoteCatalogDao(
-            libraries = listOf(cachedKavitaLibrary, otherStumpLibrary),
-            items = listOf(cachedKavitaItem, otherStumpItem),
+            libraries = listOf(cachedKavitaLibrary, otherGrimmoryLibrary),
+            items = listOf(cachedKavitaItem, otherGrimmoryItem),
             observedLibraries = listOf(existingGrimmoryLibrary),
             observedItems = listOf(existingGrimmoryItem),
         )

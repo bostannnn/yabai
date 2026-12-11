@@ -54,13 +54,7 @@ class AppLibraryAutoRefreshCoordinatorTest {
     }
 
     @Test
-    fun `stump and local wait for a tap`() {
-        show(
-            AppUiState(selectedSource = SourceType.STUMP).withConnection(
-                SourceType.STUMP,
-                RemoteSourceConnectionUiState(source = SourceType.STUMP, hasStoredSession = true),
-            ),
-        )
+    fun `local waits for a tap`() {
         show(AppUiState(selectedSource = SourceType.LOCAL))
         assertEquals(0, refreshes)
     }

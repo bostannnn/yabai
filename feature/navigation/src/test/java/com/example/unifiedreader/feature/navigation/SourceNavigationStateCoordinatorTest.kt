@@ -17,7 +17,6 @@ class SourceNavigationStateCoordinatorTest {
                     sourceOrder = listOf(
                         SourceType.LOCAL,
                         SourceType.KAVITA,
-                        SourceType.STUMP,
                         SourceType.GRIMMORY,
                     ),
                 ),
@@ -29,7 +28,6 @@ class SourceNavigationStateCoordinatorTest {
                 sourceOrder = listOf(
                     SourceType.LOCAL,
                     SourceType.KAVITA,
-                    SourceType.STUMP,
                     SourceType.GRIMMORY,
                 ),
             ),
@@ -66,14 +64,13 @@ class SourceNavigationStateCoordinatorTest {
 
         assertEquals(
             listOf(
-                SourceType.KAVITA,
                 SourceType.GRIMMORY,
-                SourceType.STUMP,
+                SourceType.KAVITA,
                 SourceType.LOCAL,
             ),
             selection?.sourceOrder,
         )
-        assertEquals(SourceType.KAVITA, selection?.state?.startupSource)
+        assertEquals(SourceType.GRIMMORY, selection?.state?.startupSource)
     }
 
     @Test
@@ -87,7 +84,6 @@ class SourceNavigationStateCoordinatorTest {
             listOf(
                 SourceType.LOCAL,
                 SourceType.KAVITA,
-                SourceType.STUMP,
                 SourceType.GRIMMORY,
             ),
         )
@@ -96,7 +92,6 @@ class SourceNavigationStateCoordinatorTest {
             listOf(
                 SourceType.LOCAL,
                 SourceType.KAVITA,
-                SourceType.STUMP,
                 SourceType.GRIMMORY,
             ),
             preferencesStore.preferencesFlow.value.sourceOrder,

@@ -11,15 +11,14 @@ import org.junit.Test
 
 class LibrarySeriesStateTest {
     @Test
-    fun `index keeps both sources selections and issue maps separate`() {
+    fun `index groups only kavita and keeps grimmory items separate`() {
         val kavita = issue(SourceType.KAVITA)
-        val stump = issue(SourceType.STUMP)
-        val index = LibrarySourceIndex.build(emptyList(), listOf(kavita, stump))
-        val selections = mapOf(SourceType.KAVITA to "lib::series", SourceType.STUMP to "lib::series")
+        val grimmory = issue(SourceType.GRIMMORY)
+        val index = LibrarySourceIndex.build(emptyList(), listOf(kavita, grimmory))
+        val selections = mapOf(SourceType.KAVITA to "lib::series")
         assertEquals(listOf(kavita), index.sourceItems(SourceType.KAVITA, selections))
-        assertEquals(listOf(stump), index.sourceItems(SourceType.STUMP, selections))
+        assertEquals(listOf(grimmory), index.sourceItems(SourceType.GRIMMORY, selections))
         assertEquals(mapOf("lib::series" to listOf(kavita)), index.issueGroupsFor(SourceType.KAVITA))
-        assertEquals(mapOf("lib::series" to listOf(stump)), index.issueGroupsFor(SourceType.STUMP))
         assertEquals(emptyMap<String, List<ReadableItem>>(), index.issueGroupsFor(SourceType.GRIMMORY))
         assertEquals(emptyMap<String, List<ReadableItem>>(), index.issueGroupsFor(SourceType.LOCAL))
     }
@@ -43,7 +42,7 @@ class LibrarySeriesStateTest {
                 computer.compute(input.copy(orderedItemScope = scope)).libraryBrowseContextKey,
             )
             val selected = input.copy(selectedSeriesKeys = mapOf(source to "lib::series"), orderedItemScope = scope)
-            val seriesKind = if (source == SourceType.KAVITA || source == SourceType.STUMP) {
+            val seriesKind = if (source == SourceType.KAVITA) {
                 "series:bGliOjpzZXJpZXM"
             } else {
                 "root"
@@ -53,18 +52,18 @@ class LibrarySeriesStateTest {
     }
 
     @Test
-    fun `equal selection maps reuse cached state but the other source selection still keys it`() {
+    fun `equal selection maps reuse cached state but the kavita selection still keys grimmory state`() {
         val computer = LibraryDerivedStateComputer()
         val input = LibraryDerivedStateInput(
-            selectedSource = SourceType.KAVITA,
+            selectedSource = SourceType.GRIMMORY,
             libraries = emptyList(),
-            items = listOf(issue(SourceType.KAVITA)),
-            selectedSeriesKeys = mapOf(SourceType.KAVITA to "lib::series", SourceType.STUMP to "other"),
+            items = listOf(issue(SourceType.GRIMMORY)),
+            selectedSeriesKeys = mapOf(SourceType.KAVITA to "lib::series"),
         )
         val first = computer.compute(input)
         val equal = input.copy(selectedSeriesKeys = input.selectedSeriesKeys.toMap())
         assertSame(first, computer.compute(equal))
-        val different = input.copy(selectedSeriesKeys = input.selectedSeriesKeys - SourceType.STUMP)
+        val different = input.copy(selectedSeriesKeys = input.selectedSeriesKeys - SourceType.KAVITA)
         assertNotSame(first, computer.compute(different))
         assertEquals(first, computer.compute(different))
     }

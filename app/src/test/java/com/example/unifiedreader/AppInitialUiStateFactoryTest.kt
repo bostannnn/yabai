@@ -36,19 +36,19 @@ class AppInitialUiStateFactoryTest {
     fun `create applies restored route source without hydrating`() {
         val fixture = AppInitialUiStateFactoryFixture(
             sourceNavigationPreferencesStore = FakeSourceNavigationPreferencesStore(
-                SourceNavigationPreferences(sourceOrder = listOf(SourceType.KAVITA, SourceType.STUMP)),
+                SourceNavigationPreferences(sourceOrder = listOf(SourceType.KAVITA, SourceType.GRIMMORY)),
             ),
             activeRouteStore = FakeAppActiveRouteStore(
                 AppActiveRouteSnapshot(
                     topLevel = TopLevelDestination.Library,
-                    selectedSource = SourceType.STUMP,
+                    selectedSource = SourceType.GRIMMORY,
                 ),
             ),
         )
 
         val state = fixture.factory.create()
 
-        assertEquals(SourceType.STUMP, state.selectedSource)
+        assertEquals(SourceType.GRIMMORY, state.selectedSource)
         assertEquals(listOf("book-1"), state.items.map(ReadableItem::id))
         assertEquals(false, state.isSelectedSourceHydrated)
         assertEquals(emptyList<String>(), fixture.events())
@@ -64,12 +64,12 @@ class AppInitialUiStateFactoryTest {
         )
         val fixture = AppInitialUiStateFactoryFixture(
             sourceNavigationPreferencesStore = FakeSourceNavigationPreferencesStore(
-                SourceNavigationPreferences(sourceOrder = listOf(SourceType.KAVITA, SourceType.STUMP)),
+                SourceNavigationPreferences(sourceOrder = listOf(SourceType.KAVITA, SourceType.GRIMMORY)),
             ),
             activeRouteStore = FakeAppActiveRouteStore(
                 AppActiveRouteSnapshot(
                     topLevel = TopLevelDestination.Library,
-                    selectedSource = SourceType.STUMP,
+                    selectedSource = SourceType.GRIMMORY,
                     readerItemId = staleFallbackItem.id,
                     readerFormat = FormatType.PDF,
                     readerFallbackItem = staleFallbackItem,
@@ -79,7 +79,7 @@ class AppInitialUiStateFactoryTest {
 
         val state = fixture.factory.create()
 
-        assertEquals(SourceType.STUMP, state.selectedSource)
+        assertEquals(SourceType.GRIMMORY, state.selectedSource)
         assertEquals(null, state.activeReader)
     }
 

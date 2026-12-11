@@ -25,7 +25,6 @@ class RemoteSourceConnectionControllerTest {
         assertNotNull(fixture.kavitaSyncer.lastSyncRequest)
         assertNull(fixture.kavitaSyncer.lastFastSyncRequest)
         assertNull(fixture.state.selectedSeriesKeys[SourceType.KAVITA])
-        assertEquals("stump-series", fixture.state.selectedSeriesKeys[SourceType.STUMP])
         assertNull(fixture.state.selectedItemId)
         assertEquals(SourceType.KAVITA, fixture.state.selectedSource)
         assertEquals(TopLevelDestination.Library, fixture.state.topLevel)
@@ -42,7 +41,6 @@ class RemoteSourceConnectionControllerTest {
         assertNotNull(fixture.kavitaSyncer.lastFastSyncRequest)
         assertNull(fixture.kavitaSyncer.lastSyncRequest)
         assertNull(fixture.state.selectedSeriesKeys[SourceType.KAVITA])
-        assertEquals("stump-series", fixture.state.selectedSeriesKeys[SourceType.STUMP])
         assertEquals(emptyList<SourceType>(), fixture.pages.clearedSourceTypes)
     }
 
@@ -55,26 +53,8 @@ class RemoteSourceConnectionControllerTest {
         assertNotNull(fixture.kavitaSyncer.lastFastSyncRequest)
         assertNull(fixture.kavitaSyncer.lastSyncRequest)
         assertEquals("kavita-series", fixture.state.selectedSeriesKeys[SourceType.KAVITA])
-        assertEquals("stump-series", fixture.state.selectedSeriesKeys[SourceType.STUMP])
         assertEquals("open-item", fixture.state.selectedItemId)
         assertEquals(TopLevelDestination.Settings, fixture.state.topLevel)
-    }
-
-    @Test
-    fun `Stump full sync clears both series but in-place refresh retains them`() = runTest {
-        val fixture = RemoteSourceTestFixture(this)
-        fixture.state = fixture.state.copy(selectedSource = SourceType.STUMP)
-        fixture.coordinator.refreshSelectedRemoteLibrary(fixture.stateProvider, fixture.updateState, this)
-        advanceUntilIdle()
-        assertEquals("kavita-series", fixture.state.selectedSeriesKeys[SourceType.KAVITA])
-        assertEquals("stump-series", fixture.state.selectedSeriesKeys[SourceType.STUMP])
-        assertNotNull(fixture.stumpSyncer.lastSyncRequest)
-
-        fixture.coordinator.refreshServerLibrary(SourceType.STUMP, fixture.stateProvider, fixture.updateState, this)
-        advanceUntilIdle()
-        assertNull(fixture.state.selectedSeriesKeys[SourceType.KAVITA])
-        assertNull(fixture.state.selectedSeriesKeys[SourceType.STUMP])
-        assertEquals(SourceType.STUMP, fixture.state.selectedSource)
     }
 
     @Test
@@ -93,7 +73,6 @@ class RemoteSourceConnectionControllerTest {
         assertEquals(1, fixture.grimmorySyncer.refreshCount)
         assertEquals(1, fixture.grimmorySyncer.syncCount)
         assertEquals("kavita-series", fixture.state.selectedSeriesKeys[SourceType.KAVITA])
-        assertEquals("stump-series", fixture.state.selectedSeriesKeys[SourceType.STUMP])
         assertEquals(emptyList<SourceType>(), fixture.pages.clearedSourceTypes)
     }
 
@@ -106,7 +85,6 @@ class RemoteSourceConnectionControllerTest {
         advanceUntilIdle()
         assertEquals(before, fixture.state)
         assertNull(fixture.kavitaSyncer.lastFastSyncRequest)
-        assertNull(fixture.stumpSyncer.lastSyncRequest)
         assertEquals(0, fixture.grimmorySyncer.refreshCount)
     }
 
