@@ -5,7 +5,7 @@ enum UISourceRules {
     enum Rule: String, CaseIterable { case layout, design, components }
     static let sourceRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Sources")
     // These targets own no views. A future target is scanned unless explicitly declared logic-only here.
-    static let excluded: Set<String> = ["YabaiUI", "CoreModel", "CoreCommon", "CoreNetwork", "CoreDatabase", "DataKavita", "DataGrimmory", "DataStump", "DataRepository", "DataLocal", "AppCore", "AppKavita", "AppGrimmory", "AppStump"]
+    static let excluded: Set<String> = ["YabaiUI", "CoreModel", "CoreCommon", "CoreNetwork", "CoreDatabase", "DataKavita", "DataGrimmory", "DataRepository", "DataLocal", "AppCore", "AppKavita", "AppGrimmory"]
     static func violations(_ rule: Rule, root: URL = sourceRoot) throws -> [String] {
         let app = root.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Yabai")
         var result = try scan(rule, root: root, isApp: false)

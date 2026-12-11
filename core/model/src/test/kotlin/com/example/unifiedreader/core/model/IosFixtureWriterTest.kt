@@ -235,13 +235,13 @@ private fun itemSamples(): List<ReadableItem> {
     val comic = items[2].copy(sourceType = SourceType.KAVITA, kind = ReadableItemKind.COMIC)
     return items + listOf(
         comic.copy(id = "kavita:series:lib:comics::series:1", remoteId = "lib:comics::series:1"),
-        comic.copy(id = "stump:series:lib:comics::series:1", sourceType = SourceType.STUMP, remoteId = "lib:comics::series:1"),
+        comic.copy(id = "grimmory:series:lib:comics::series:1", sourceType = SourceType.GRIMMORY, remoteId = "lib:comics::series:1"),
         comic.copy(id = "blank", title = " ", remoteFileType = " ", comicMetadata = null),
         comic.copy(id = "fallback", remoteFileType = null, comicMetadata = ComicMetadata(series = "Saga")),
         comic.copy(id = "kavita:series:missing", remoteId = null),
-        comic.copy(id = "stump:series:missing", sourceType = SourceType.STUMP, remoteId = " "),
+        comic.copy(id = "grimmory:series:missing", sourceType = SourceType.GRIMMORY, remoteId = " "),
         comic.copy(id = "fallback-title", title = "Saga", remoteFileType = null, comicMetadata = null),
-        comic.copy(id = "stump-fallback", sourceType = SourceType.STUMP, remoteFileType = "", comicMetadata = null),
+        comic.copy(id = "grimmory-fallback", sourceType = SourceType.GRIMMORY, remoteFileType = "", comicMetadata = null),
     )
 }
 
@@ -559,11 +559,10 @@ private fun profileCases(out: FixtureCases) {
 
 private fun sourceOrderCases(out: FixtureCases) {
     val k = SourceType.KAVITA
-    val s = SourceType.STUMP
     val g = SourceType.GRIMMORY
     val l = SourceType.LOCAL
-    val sources = listOf(emptyList(), SourceType.entries, SourceType.entries.reversed(), listOf(l, g, l, k), listOf(s))
-    val orders = listOf(emptyList(), SourceType.entries, listOf(g, l), listOf(l, s, g, k), listOf(s, s, k))
+    val sources = listOf(emptyList(), SourceType.entries, SourceType.entries.reversed(), listOf(l, g, l, k), listOf(g))
+    val orders = listOf(emptyList(), SourceType.entries, listOf(g, l), listOf(l, g, k), listOf(g, g, k))
     sources.forEachIndexed { i, present ->
         orders.forEachIndexed { j, order ->
             out.case("Iterable.inRailOrder", "sources-$i-order-$j", obj("sources" to present, "sourceOrder" to order)) {
@@ -596,10 +595,11 @@ private fun seriesLists(): List<List<ReadableItem>> {
         comic.copy(id = "issue:1", comicMetadata = ComicMetadata(series = "Saga", tags = listOf("War"))),
         comic.copy(id = "issue:3", remoteFileType = "series:2", libraryId = "other"),
     )
-    val stump = issues.map { it.copy(sourceType = SourceType.STUMP) }
-    return listOf(emptyList(), issues, issues.reversed(), stump, stump.reversed(), issues.take(1), stump.take(1),
+    // The same issues on a server without series grouping (Grimmory): never collapsed into a container.
+    val grimmory = issues.map { it.copy(sourceType = SourceType.GRIMMORY) }
+    return listOf(emptyList(), issues, issues.reversed(), grimmory, grimmory.reversed(), issues.take(1), grimmory.take(1),
         issues + issues.first(), issues + catalog()[3].copy(kind = ReadableItemKind.BOOK), issues + itemSamples()[10],
-        stump + itemSamples()[11], itemSamples(), issues.map { it.copy(remoteFileType = null) },
+        grimmory + itemSamples()[11], itemSamples(), issues.map { it.copy(remoteFileType = null) },
         issues.map { it.copy(remoteFileType = "", comicMetadata = null, title = " ") })
 }
 
@@ -621,16 +621,15 @@ private fun downloadScopeCases(out: FixtureCases) {
 
 private fun downloadInputs(): List<Pair<ReadableItem, List<ReadableItem>>> {
     val issues = seriesLists()[1]
-    val stump = seriesLists()[3]
+    val grimmory = seriesLists()[3]
     return itemSamples().map { it to catalog() } + listOf(
         buildSeriesContainer(SourceType.KAVITA, "lib:comics::series:1", issues) to issues,
-        buildSeriesContainer(SourceType.STUMP, "lib:comics::series:1", stump) to stump,
         buildSeriesContainer(SourceType.KAVITA, "missing", issues) to issues,
-        buildSeriesContainer(SourceType.STUMP, "missing", stump) to emptyList(),
         issues.first() to (issues + issues.first()),
+        grimmory.first() to (grimmory + issues),
         // A container only collects issues of its own server (step 4b): both servers' issues share the key.
-        buildSeriesContainer(SourceType.KAVITA, "lib:comics::series:1", issues) to (issues + stump),
-        buildSeriesContainer(SourceType.STUMP, "lib:comics::series:1", stump) to (stump + issues),
+        buildSeriesContainer(SourceType.KAVITA, "lib:comics::series:1", issues) to (issues + grimmory),
+        buildSeriesContainer(SourceType.KAVITA, "lib:comics::series:1", issues) to (grimmory + issues),
     )
 }
 

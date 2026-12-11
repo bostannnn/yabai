@@ -3,8 +3,8 @@ import Testing
 @testable import CoreDatabase
 
 struct JournalSourceGuardTest {
-  @Test("all journal mappers preserve known rows and reject unknown sources")
-  func knownAndUnknownSources() throws {
+  @Test("all journal mappers preserve known rows and reject unknown sources", arguments: ["BOOKORBIT", "STUMP"])
+  func knownAndUnknownSources(unknownSource: String) throws {
     for source in SourceType.allCases {
       let event = event(source.rawValue)
       let session = session(source.rawValue)
@@ -12,9 +12,9 @@ struct JournalSourceGuardTest {
       #expect(try #require(event.toDomainOrNull()).toEntity() == event)
       #expect(try #require(session.toDomainOrNull()).toEntity() == session)
       #expect(try #require(entry.toDomainOrNull()).toEntity() == entry)
-      #expect(event.copy { $0.sourceType = "BOOKORBIT" }.toDomainOrNull() == nil)
-      #expect(session.copy { $0.sourceType = "BOOKORBIT" }.toDomainOrNull() == nil)
-      #expect(entry.copy { $0.sourceType = "BOOKORBIT" }.toDomainOrNull() == nil)
+      #expect(event.copy { $0.sourceType = unknownSource }.toDomainOrNull() == nil)
+      #expect(session.copy { $0.sourceType = unknownSource }.toDomainOrNull() == nil)
+      #expect(entry.copy { $0.sourceType = unknownSource }.toDomainOrNull() == nil)
     }
   }
   @Test("other enum defaults still apply to known journal rows")

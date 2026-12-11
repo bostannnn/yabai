@@ -6,8 +6,8 @@ import Testing
 @testable import FeatureJournal
 
 struct UnknownJournalSourceIntegrationTest {
-  @Test("journal rows totals per-source counts and write snapshot omit unknown sources")
-  func unknownSourcesOmitted() async throws {
+  @Test("journal rows totals per-source counts and write snapshot omit unknown sources", arguments: ["BOOKORBIT", "STUMP"])
+  func unknownSourcesOmitted(unknownSource: String) async throws {
     let db = try UnifiedReaderDatabaseFactory.inMemory()
     let dao = JournalDao(database: db)
     let repository = RoomJournalRepository(
@@ -23,7 +23,7 @@ struct UnknownJournalSourceIntegrationTest {
     #expect(before.monthStats.readingTimeMillis == Int64(SourceType.allCases.count) * duration)
     var hidden: [String] = []
     for state: SyncState in [.DIRTY, .FAILED, .CLEAN, .LOCAL_ONLY] {
-      hidden.append(try await seed(dao, "BOOKORBIT", state))
+      hidden.append(try await seed(dao, unknownSource, state))
     }
     #expect(try await first(repository.observeSnapshot()) == before)
     #expect(try await first(repository.observeWriteState()) == writesBefore)
@@ -44,22 +44,23 @@ struct UnknownJournalSourceIntegrationTest {
   }
   // The server push portion of this Kotlin case belongs to the deferred server targets.
   @Test(
-    "server pushes and cache refresh leave hidden sessions dates and entries byte for byte unchanged — cache refresh portion"
+    "server pushes and cache refresh leave hidden sessions dates and entries byte for byte unchanged — cache refresh portion",
+    arguments: ["BOOKORBIT", "STUMP"]
   )
-  func cacheRefreshPreservesHiddenRows() async throws {
+  func cacheRefreshPreservesHiddenRows(unknownSource: String) async throws {
     let db = try UnifiedReaderDatabaseFactory.inMemory()
     let dao = JournalDao(database: db)
     _ = try await seed(dao, "GRIMMORY", .DIRTY)
     _ = try await seed(dao, "KAVITA", .DIRTY)
     for state: SyncState in [.DIRTY, .FAILED, .CLEAN, .LOCAL_ONLY] {
-      _ = try await seed(dao, "BOOKORBIT", state)
+      _ = try await seed(dao, unknownSource, state)
     }
     let sessions = try await first(dao.observeReadingSessions())?.filter {
-      $0.sourceType == "BOOKORBIT"
+      $0.sourceType == unknownSource
     }
-    let events = try await dao.getReadingEvents().filter { $0.sourceType == "BOOKORBIT" }
+    let events = try await dao.getReadingEvents().filter { $0.sourceType == unknownSource }
     let entries = try await first(dao.observeJournalEntries())?.filter {
-      $0.sourceType == "BOOKORBIT"
+      $0.sourceType == unknownSource
     }
     for source in SourceType.allCases {
       _ = try await dao.markLocalReadingSessionsCleanForSource(sourceType: source.rawValue)
@@ -67,11 +68,11 @@ struct UnknownJournalSourceIntegrationTest {
         sourceType: source.rawValue, events: [], entries: [])
     }
     #expect(
-      try await first(dao.observeReadingSessions())?.filter { $0.sourceType == "BOOKORBIT" }
+      try await first(dao.observeReadingSessions())?.filter { $0.sourceType == unknownSource }
         == sessions)
-    #expect(try await dao.getReadingEvents().filter { $0.sourceType == "BOOKORBIT" } == events)
+    #expect(try await dao.getReadingEvents().filter { $0.sourceType == unknownSource } == events)
     #expect(
-      try await first(dao.observeJournalEntries())?.filter { $0.sourceType == "BOOKORBIT" }
+      try await first(dao.observeJournalEntries())?.filter { $0.sourceType == unknownSource }
         == entries)
   }
 }

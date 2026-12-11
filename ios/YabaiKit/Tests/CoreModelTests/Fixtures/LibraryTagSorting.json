@@ -19367,7 +19367,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "GRIMMORY"
               },
               "title": " "
             },
@@ -19422,7 +19422,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "LOCAL"
               },
               "title": "Dune"
             },
@@ -19481,7 +19481,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "KAVITA"
               },
               "title": "dune"
             },
@@ -19541,7 +19541,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "KAVITA"
+                "name": "GRIMMORY"
               },
               "title": "Dune Vol. 2"
             },
@@ -19598,7 +19598,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "LOCAL"
               },
               "title": "Война и мир"
             },
@@ -19659,7 +19659,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "KAVITA"
               },
               "title": "Ёжик"
             },
@@ -19728,7 +19728,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "GRIMMORY"
               },
               "title": "進撃の巨人"
             },
@@ -19797,7 +19797,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "KAVITA"
+                "name": "LOCAL"
               },
               "title": "東京 2"
             },
@@ -19864,7 +19864,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "KAVITA"
               },
               "title": "1984"
             }
@@ -20273,7 +20273,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "KAVITA"
               },
               "title": "1984"
             },
@@ -20342,7 +20342,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "KAVITA"
+                "name": "LOCAL"
               },
               "title": "東京 2"
             },
@@ -20411,7 +20411,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "GRIMMORY"
               },
               "title": "進撃の巨人"
             },
@@ -20472,7 +20472,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "KAVITA"
               },
               "title": "Ёжик"
             },
@@ -20529,7 +20529,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "LOCAL"
               },
               "title": "Война и мир"
             },
@@ -20589,7 +20589,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "KAVITA"
+                "name": "GRIMMORY"
               },
               "title": "Dune Vol. 2"
             },
@@ -20648,7 +20648,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "KAVITA"
               },
               "title": "dune"
             },
@@ -20703,7 +20703,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "LOCAL"
               },
               "title": "Dune"
             },
@@ -20758,7 +20758,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "GRIMMORY"
               },
               "title": " "
             },
@@ -21279,7 +21279,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "GRIMMORY"
               },
               "title": " "
             },
@@ -21334,7 +21334,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "LOCAL"
               },
               "title": "Dune"
             },
@@ -21393,7 +21393,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "KAVITA"
               },
               "title": "dune"
             }
@@ -21470,7 +21470,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "KAVITA"
+                "name": "GRIMMORY"
               },
               "title": "Dune Vol. 2"
             },
@@ -21527,7 +21527,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "LOCAL"
               },
               "title": "Война и мир"
             },
@@ -21588,7 +21588,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "KAVITA"
               },
               "title": "Ёжик"
             },
@@ -21657,7 +21657,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "GRIMMORY"
               },
               "title": "進撃の巨人"
             },
@@ -21726,7 +21726,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "KAVITA"
+                "name": "LOCAL"
               },
               "title": "東京 2"
             },
@@ -21793,7 +21793,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "KAVITA"
               },
               "title": "1984"
             }
@@ -23007,7 +23007,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "GRIMMORY"
               },
               "title": ""
             },
@@ -23062,7 +23062,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "GRIMMORY"
               },
               "title": " "
             },
@@ -23117,7 +23117,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "GRIMMORY"
               },
               "title": "Dune"
             },
@@ -23176,7 +23176,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "GRIMMORY"
               },
               "title": "dune"
             },
@@ -23236,7 +23236,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "GRIMMORY"
               },
               "title": "Dune Vol. 2"
             },
@@ -23293,7 +23293,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "GRIMMORY"
               },
               "title": "Война и мир"
             },
@@ -23354,7 +23354,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "GRIMMORY"
               },
               "title": "Ёжик"
             },
@@ -23423,7 +23423,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "GRIMMORY"
               },
               "title": "進撃の巨人"
             },
@@ -23492,7 +23492,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "GRIMMORY"
               },
               "title": "東京 2"
             },
@@ -23559,7 +23559,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "GRIMMORY"
               },
               "title": "1984"
             }
@@ -23956,7 +23956,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "LOCAL"
               },
               "title": ""
             },
@@ -24011,7 +24011,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "LOCAL"
               },
               "title": " "
             },
@@ -24066,7 +24066,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "LOCAL"
               },
               "title": "Dune"
             },
@@ -24125,7 +24125,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "LOCAL"
               },
               "title": "dune"
             },
@@ -24185,7 +24185,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "LOCAL"
               },
               "title": "Dune Vol. 2"
             },
@@ -24242,7 +24242,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "LOCAL"
               },
               "title": "Война и мир"
             },
@@ -24303,7 +24303,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "LOCAL"
               },
               "title": "Ёжик"
             },
@@ -24372,7 +24372,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "LOCAL"
               },
               "title": "進撃の巨人"
             },
@@ -24441,7 +24441,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "LOCAL"
               },
               "title": "東京 2"
             },
@@ -24508,7 +24508,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "LOCAL"
               },
               "title": "1984"
             }
@@ -24773,7 +24773,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "KAVITA"
               },
               "title": ""
             },
@@ -24828,7 +24828,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "GRIMMORY"
               },
               "title": " "
             },
@@ -24942,7 +24942,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "KAVITA"
               },
               "title": "dune"
             },
@@ -25002,7 +25002,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "GRIMMORY"
               },
               "title": "Dune Vol. 2"
             },
@@ -25120,7 +25120,7 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "KAVITA"
               },
               "title": "Ёжик"
             },
@@ -25189,7 +25189,7 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "GRIMMORY"
               },
               "title": "進撃の巨人"
             },
@@ -25325,9 +25325,64 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "KAVITA"
               },
               "title": "1984"
+            },
+            {
+              "type": "ReadableItem",
+              "addedAtEpochMillis": null,
+              "bookMetadata": {
+                "type": "BookMetadata",
+                "author": null,
+                "authors": [],
+                "genres": [],
+                "languages": [],
+                "moods": [],
+                "publishers": [],
+                "seriesName": null,
+                "shelves": [],
+                "tags": []
+              },
+              "comicMetadata": {
+                "type": "ComicMetadata",
+                "genres": [],
+                "issueNumber": null,
+                "issueTitle": null,
+                "languages": [],
+                "locations": [],
+                "pencillers": [],
+                "publishers": [],
+                "series": null,
+                "tags": [],
+                "volume": null,
+                "writers": []
+              },
+              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+              "description": null,
+              "format": {
+                "type": "FormatType",
+                "name": "CBZ"
+              },
+              "id": "item:0",
+              "isLocalImport": false,
+              "issueCount": 0,
+              "kind": {
+                "type": "ReadableItemKind",
+                "name": "COMIC"
+              },
+              "libraryId": "lib:comics",
+              "pageCount": null,
+              "publishedYear": null,
+              "remoteFileId": null,
+              "remoteFileType": "series:1",
+              "remoteId": "0",
+              "seriesCoverUrl": "https://books.example/series/1",
+              "sourceType": {
+                "type": "SourceType",
+                "name": "KAVITA"
+              },
+              "title": ""
             }
           ],
           "sorting": {
@@ -25673,7 +25728,7 @@
           "items": [
             {
               "type": "ReadableItem",
-              "addedAtEpochMillis": null,
+              "addedAtEpochMillis": 1796601600000,
               "bookMetadata": {
                 "type": "BookMetadata",
                 "author": null,
@@ -25714,7 +25769,7 @@
                 "name": "COMIC"
               },
               "libraryId": "lib:comics",
-              "pageCount": null,
+              "pageCount": 100,
               "publishedYear": null,
               "remoteFileId": null,
               "remoteFileType": "series:1",
@@ -25724,11 +25779,11 @@
                 "type": "SourceType",
                 "name": "KAVITA"
               },
-              "title": ""
+              "title": "Dune"
             },
             {
               "type": "ReadableItem",
-              "addedAtEpochMillis": 1796515200000,
+              "addedAtEpochMillis": 1796601600000,
               "bookMetadata": {
                 "type": "BookMetadata",
                 "author": " ",
@@ -25769,7 +25824,7 @@
                 "name": "COMIC"
               },
               "libraryId": "lib:books",
-              "pageCount": 0,
+              "pageCount": 100,
               "publishedYear": 1,
               "remoteFileId": null,
               "remoteFileType": null,
@@ -25777,9 +25832,9 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "GRIMMORY"
               },
-              "title": " "
+              "title": "Dune"
             },
             {
               "type": "ReadableItem",
@@ -25824,7 +25879,7 @@
                 "name": "BOOK"
               },
               "libraryId": "lib:comics",
-              "pageCount": -1,
+              "pageCount": 100,
               "publishedYear": 1965,
               "remoteFileId": null,
               "remoteFileType": "series:1",
@@ -25832,13 +25887,13 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "LOCAL"
               },
               "title": "Dune"
             },
             {
               "type": "ReadableItem",
-              "addedAtEpochMillis": null,
+              "addedAtEpochMillis": 1796601600000,
               "bookMetadata": {
                 "type": "BookMetadata",
                 "author": " Frank Herbert ",
@@ -25883,7 +25938,7 @@
                 "name": "BOOK"
               },
               "libraryId": "lib:books",
-              "pageCount": 24,
+              "pageCount": 100,
               "publishedYear": 2021,
               "remoteFileId": null,
               "remoteFileType": null,
@@ -25891,9 +25946,9 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "KAVITA"
               },
-              "title": "dune"
+              "title": "Dune"
             },
             {
               "type": "ReadableItem",
@@ -25951,13 +26006,13 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "KAVITA"
+                "name": "GRIMMORY"
               },
-              "title": "Dune Vol. 2"
+              "title": "Dune"
             },
             {
               "type": "ReadableItem",
-              "addedAtEpochMillis": 1796515200000,
+              "addedAtEpochMillis": 1796601600000,
               "bookMetadata": {
                 "type": "BookMetadata",
                 "author": "Alexandre Dumas",
@@ -26000,7 +26055,7 @@
                 "name": "COMIC"
               },
               "libraryId": "lib:books",
-              "pageCount": 300,
+              "pageCount": 100,
               "publishedYear": null,
               "remoteFileId": null,
               "remoteFileType": null,
@@ -26008,13 +26063,13 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
+                "name": "LOCAL"
               },
-              "title": "Война и мир"
+              "title": "Dune"
             },
             {
               "type": "ReadableItem",
-              "addedAtEpochMillis": null,
+              "addedAtEpochMillis": 1796601600000,
               "bookMetadata": {
                 "type": "BookMetadata",
                 "author": "Virginia Woolf",
@@ -26061,7 +26116,7 @@
                 "name": "BOOK"
               },
               "libraryId": "lib:comics",
-              "pageCount": 1000,
+              "pageCount": 100,
               "publishedYear": 1,
               "remoteFileId": null,
               "remoteFileType": "series:1",
@@ -26069,13 +26124,13 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "GRIMMORY"
+                "name": "KAVITA"
               },
-              "title": "Ёжик"
+              "title": "Dune"
             },
             {
               "type": "ReadableItem",
-              "addedAtEpochMillis": 1796515200000,
+              "addedAtEpochMillis": 1796601600000,
               "bookMetadata": {
                 "type": "BookMetadata",
                 "author": null,
@@ -26130,7 +26185,7 @@
                 "name": "BOOK"
               },
               "libraryId": "lib:books",
-              "pageCount": 1500,
+              "pageCount": 100,
               "publishedYear": 1965,
               "remoteFileId": null,
               "remoteFileType": null,
@@ -26138,9 +26193,9 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "LOCAL"
+                "name": "GRIMMORY"
               },
-              "title": "進撃の巨人"
+              "title": "Dune"
             },
             {
               "type": "ReadableItem",
@@ -26199,7 +26254,7 @@
                 "name": "COMIC"
               },
               "libraryId": "lib:comics",
-              "pageCount": 200,
+              "pageCount": 100,
               "publishedYear": 2021,
               "remoteFileId": null,
               "remoteFileType": "series:1",
@@ -26207,13 +26262,13 @@
               "seriesCoverUrl": "https://books.example/series/1",
               "sourceType": {
                 "type": "SourceType",
-                "name": "KAVITA"
+                "name": "LOCAL"
               },
-              "title": "東京 2"
+              "title": "Dune"
             },
             {
               "type": "ReadableItem",
-              "addedAtEpochMillis": null,
+              "addedAtEpochMillis": 1796601600000,
               "bookMetadata": {
                 "type": "BookMetadata",
                 "author": "Иван Тургенев",
@@ -26266,7 +26321,7 @@
                 "name": "COMIC"
               },
               "libraryId": "lib:books",
-              "pageCount": 200,
+              "pageCount": 100,
               "publishedYear": 2021,
               "remoteFileId": null,
               "remoteFileType": null,
@@ -26274,64 +26329,9 @@
               "seriesCoverUrl": " ",
               "sourceType": {
                 "type": "SourceType",
-                "name": "STUMP"
-              },
-              "title": "1984"
-            },
-            {
-              "type": "ReadableItem",
-              "addedAtEpochMillis": null,
-              "bookMetadata": {
-                "type": "BookMetadata",
-                "author": null,
-                "authors": [],
-                "genres": [],
-                "languages": [],
-                "moods": [],
-                "publishers": [],
-                "seriesName": null,
-                "shelves": [],
-                "tags": []
-              },
-              "comicMetadata": {
-                "type": "ComicMetadata",
-                "genres": [],
-                "issueNumber": null,
-                "issueTitle": null,
-                "languages": [],
-                "locations": [],
-                "pencillers": [],
-                "publishers": [],
-                "series": null,
-                "tags": [],
-                "volume": null,
-                "writers": []
-              },
-              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
-              "description": null,
-              "format": {
-                "type": "FormatType",
-                "name": "CBZ"
-              },
-              "id": "item:0",
-              "isLocalImport": false,
-              "issueCount": 0,
-              "kind": {
-                "type": "ReadableItemKind",
-                "name": "COMIC"
-              },
-              "libraryId": "lib:comics",
-              "pageCount": null,
-              "publishedYear": null,
-              "remoteFileId": null,
-              "remoteFileType": "series:1",
-              "remoteId": "0",
-              "seriesCoverUrl": "https://books.example/series/1",
-              "sourceType": {
-                "type": "SourceType",
                 "name": "KAVITA"
               },
-              "title": ""
+              "title": "Dune"
             }
           ],
           "sorting": {
@@ -26522,955 +26522,6 @@
           {
             "type": "LibraryTagEntry",
             "choice": null,
-            "count": 1,
-            "field": {
-              "type": "LibraryTagField",
-              "name": "TAG"
-            },
-            "guess": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "ERA"
-              },
-              "region": null
-            },
-            "name": "World War II"
-          }
-        ]
-      },
-      {
-        "name": "catalog-11",
-        "input": {
-          "items": [
-            {
-              "type": "ReadableItem",
-              "addedAtEpochMillis": 1796601600000,
-              "bookMetadata": {
-                "type": "BookMetadata",
-                "author": null,
-                "authors": [],
-                "genres": [],
-                "languages": [],
-                "moods": [],
-                "publishers": [],
-                "seriesName": null,
-                "shelves": [],
-                "tags": []
-              },
-              "comicMetadata": {
-                "type": "ComicMetadata",
-                "genres": [],
-                "issueNumber": null,
-                "issueTitle": null,
-                "languages": [],
-                "locations": [],
-                "pencillers": [],
-                "publishers": [],
-                "series": null,
-                "tags": [],
-                "volume": null,
-                "writers": []
-              },
-              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
-              "description": null,
-              "format": {
-                "type": "FormatType",
-                "name": "CBZ"
-              },
-              "id": "item:0",
-              "isLocalImport": false,
-              "issueCount": 0,
-              "kind": {
-                "type": "ReadableItemKind",
-                "name": "COMIC"
-              },
-              "libraryId": "lib:comics",
-              "pageCount": 100,
-              "publishedYear": null,
-              "remoteFileId": null,
-              "remoteFileType": "series:1",
-              "remoteId": "0",
-              "seriesCoverUrl": "https://books.example/series/1",
-              "sourceType": {
-                "type": "SourceType",
-                "name": "KAVITA"
-              },
-              "title": "Dune"
-            },
-            {
-              "type": "ReadableItem",
-              "addedAtEpochMillis": 1796601600000,
-              "bookMetadata": {
-                "type": "BookMetadata",
-                "author": " ",
-                "authors": [],
-                "genres": [],
-                "languages": [],
-                "moods": [],
-                "publishers": [],
-                "seriesName": null,
-                "shelves": [],
-                "tags": []
-              },
-              "comicMetadata": {
-                "type": "ComicMetadata",
-                "genres": [],
-                "issueNumber": null,
-                "issueTitle": " ",
-                "languages": [],
-                "locations": [],
-                "pencillers": [],
-                "publishers": [],
-                "series": " ",
-                "tags": [],
-                "volume": null,
-                "writers": []
-              },
-              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=1&apiKey=fixture-key&size=small",
-              "description": "",
-              "format": {
-                "type": "FormatType",
-                "name": "CBR"
-              },
-              "id": "item:1",
-              "isLocalImport": false,
-              "issueCount": 1,
-              "kind": {
-                "type": "ReadableItemKind",
-                "name": "COMIC"
-              },
-              "libraryId": "lib:books",
-              "pageCount": 100,
-              "publishedYear": 1,
-              "remoteFileId": null,
-              "remoteFileType": null,
-              "remoteId": "1",
-              "seriesCoverUrl": " ",
-              "sourceType": {
-                "type": "SourceType",
-                "name": "STUMP"
-              },
-              "title": "Dune"
-            },
-            {
-              "type": "ReadableItem",
-              "addedAtEpochMillis": 1796601600000,
-              "bookMetadata": {
-                "type": "BookMetadata",
-                "author": "Frank Herbert",
-                "authors": [],
-                "genres": [],
-                "languages": [],
-                "moods": [],
-                "publishers": [],
-                "seriesName": null,
-                "shelves": [],
-                "tags": []
-              },
-              "comicMetadata": {
-                "type": "ComicMetadata",
-                "genres": [],
-                "issueNumber": "1",
-                "issueTitle": "Dune",
-                "languages": [],
-                "locations": [],
-                "pencillers": [],
-                "publishers": [],
-                "series": "Dune",
-                "tags": [],
-                "volume": null,
-                "writers": []
-              },
-              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
-              "description": "Dr. Smith visits Tokyo. War follows!",
-              "format": {
-                "type": "FormatType",
-                "name": "PDF"
-              },
-              "id": "item:2",
-              "isLocalImport": false,
-              "issueCount": 2,
-              "kind": {
-                "type": "ReadableItemKind",
-                "name": "BOOK"
-              },
-              "libraryId": "lib:comics",
-              "pageCount": 100,
-              "publishedYear": 1965,
-              "remoteFileId": null,
-              "remoteFileType": "series:1",
-              "remoteId": "2",
-              "seriesCoverUrl": "https://books.example/series/1",
-              "sourceType": {
-                "type": "SourceType",
-                "name": "GRIMMORY"
-              },
-              "title": "Dune"
-            },
-            {
-              "type": "ReadableItem",
-              "addedAtEpochMillis": 1796601600000,
-              "bookMetadata": {
-                "type": "BookMetadata",
-                "author": " Frank Herbert ",
-                "authors": [
-                  "frank herbert",
-                  "Ursula Le Guin",
-                  ""
-                ],
-                "genres": [],
-                "languages": [],
-                "moods": [],
-                "publishers": [],
-                "seriesName": null,
-                "shelves": [],
-                "tags": []
-              },
-              "comicMetadata": {
-                "type": "ComicMetadata",
-                "genres": [],
-                "issueNumber": "v1",
-                "issueTitle": "Chapter v1",
-                "languages": [],
-                "locations": [],
-                "pencillers": [],
-                "publishers": [],
-                "series": "進撃の巨人",
-                "tags": [],
-                "volume": null,
-                "writers": []
-              },
-              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=3&apiKey=fixture-key&size=small",
-              "description": "Москва. Ёжик в тумане.",
-              "format": {
-                "type": "FormatType",
-                "name": "EPUB"
-              },
-              "id": "item:3",
-              "isLocalImport": false,
-              "issueCount": 0,
-              "kind": {
-                "type": "ReadableItemKind",
-                "name": "BOOK"
-              },
-              "libraryId": "lib:books",
-              "pageCount": 100,
-              "publishedYear": 2021,
-              "remoteFileId": null,
-              "remoteFileType": null,
-              "remoteId": "3",
-              "seriesCoverUrl": " ",
-              "sourceType": {
-                "type": "SourceType",
-                "name": "LOCAL"
-              },
-              "title": "Dune"
-            },
-            {
-              "type": "ReadableItem",
-              "addedAtEpochMillis": 1796601600000,
-              "bookMetadata": {
-                "type": "BookMetadata",
-                "author": null,
-                "authors": [
-                  "",
-                  "Лев Толстой",
-                  "ЛЕВ ТОЛСТОЙ",
-                  "藤本タツキ"
-                ],
-                "genres": [],
-                "languages": [],
-                "moods": [],
-                "publishers": [],
-                "seriesName": null,
-                "shelves": [],
-                "tags": []
-              },
-              "comicMetadata": {
-                "type": "ComicMetadata",
-                "genres": [],
-                "issueNumber": "2",
-                "issueTitle": "Issue Vol. 2",
-                "languages": [],
-                "locations": [],
-                "pencillers": [],
-                "publishers": [],
-                "series": "Saga",
-                "tags": [],
-                "volume": null,
-                "writers": []
-              },
-              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
-              "description": null,
-              "format": {
-                "type": "FormatType",
-                "name": "CBZ"
-              },
-              "id": "item:4",
-              "isLocalImport": false,
-              "issueCount": 1,
-              "kind": {
-                "type": "ReadableItemKind",
-                "name": "COMIC"
-              },
-              "libraryId": "lib:comics",
-              "pageCount": 100,
-              "publishedYear": 2021,
-              "remoteFileId": null,
-              "remoteFileType": "series:1",
-              "remoteId": "4",
-              "seriesCoverUrl": "https://books.example/series/1",
-              "sourceType": {
-                "type": "SourceType",
-                "name": "KAVITA"
-              },
-              "title": "Dune"
-            },
-            {
-              "type": "ReadableItem",
-              "addedAtEpochMillis": 1796601600000,
-              "bookMetadata": {
-                "type": "BookMetadata",
-                "author": "Alexandre Dumas",
-                "authors": [],
-                "genres": [
-                  "Adventure"
-                ],
-                "languages": [],
-                "moods": [],
-                "publishers": [],
-                "seriesName": "D'Artagnan 1",
-                "shelves": [],
-                "tags": []
-              },
-              "comicMetadata": {
-                "type": "ComicMetadata",
-                "genres": [],
-                "issueNumber": "3",
-                "issueTitle": "Начало",
-                "languages": [],
-                "locations": [],
-                "pencillers": [],
-                "publishers": [],
-                "series": "Ёжик",
-                "tags": [],
-                "volume": "2",
-                "writers": []
-              },
-              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=5&apiKey=fixture-key&size=small",
-              "description": "",
-              "format": {
-                "type": "FormatType",
-                "name": "CBR"
-              },
-              "id": "item:5",
-              "isLocalImport": false,
-              "issueCount": 2,
-              "kind": {
-                "type": "ReadableItemKind",
-                "name": "COMIC"
-              },
-              "libraryId": "lib:books",
-              "pageCount": 100,
-              "publishedYear": null,
-              "remoteFileId": null,
-              "remoteFileType": null,
-              "remoteId": "5",
-              "seriesCoverUrl": " ",
-              "sourceType": {
-                "type": "SourceType",
-                "name": "STUMP"
-              },
-              "title": "Dune"
-            },
-            {
-              "type": "ReadableItem",
-              "addedAtEpochMillis": 1796601600000,
-              "bookMetadata": {
-                "type": "BookMetadata",
-                "author": "Virginia Woolf",
-                "authors": [],
-                "genres": [],
-                "languages": [],
-                "moods": [],
-                "publishers": [
-                  "Vintage",
-                  " vintage "
-                ],
-                "seriesName": " ",
-                "shelves": [],
-                "tags": []
-              },
-              "comicMetadata": {
-                "type": "ComicMetadata",
-                "genres": [],
-                "issueNumber": null,
-                "issueTitle": "  A beginning  ",
-                "languages": [],
-                "locations": [],
-                "pencillers": [],
-                "publishers": [],
-                "series": "Saga",
-                "tags": [],
-                "volume": null,
-                "writers": [
-                  " Brian Vaughan ",
-                  "brian vaughan"
-                ]
-              },
-              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=6&apiKey=fixture-key&size=small",
-              "description": "Dr. Smith visits Tokyo. War follows!",
-              "format": {
-                "type": "FormatType",
-                "name": "PDF"
-              },
-              "id": "item:6",
-              "isLocalImport": false,
-              "issueCount": 0,
-              "kind": {
-                "type": "ReadableItemKind",
-                "name": "BOOK"
-              },
-              "libraryId": "lib:comics",
-              "pageCount": 100,
-              "publishedYear": 1,
-              "remoteFileId": null,
-              "remoteFileType": "series:1",
-              "remoteId": "6",
-              "seriesCoverUrl": "https://books.example/series/1",
-              "sourceType": {
-                "type": "SourceType",
-                "name": "GRIMMORY"
-              },
-              "title": "Dune"
-            },
-            {
-              "type": "ReadableItem",
-              "addedAtEpochMillis": 1796601600000,
-              "bookMetadata": {
-                "type": "BookMetadata",
-                "author": null,
-                "authors": [],
-                "genres": [],
-                "languages": [
-                  "en",
-                  "ja"
-                ],
-                "moods": [],
-                "publishers": [],
-                "seriesName": "Dune",
-                "shelves": [],
-                "tags": [
-                  "Tokyo",
-                  "1930s",
-                  "Espionage",
-                  "TOKYO"
-                ]
-              },
-              "comicMetadata": {
-                "type": "ComicMetadata",
-                "genres": [],
-                "issueNumber": null,
-                "issueTitle": null,
-                "languages": [
-                  "ja"
-                ],
-                "locations": [],
-                "pencillers": [
-                  "藤本タツキ"
-                ],
-                "publishers": [
-                  "集英社"
-                ],
-                "series": "東京",
-                "tags": [],
-                "volume": null,
-                "writers": []
-              },
-              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=7&apiKey=fixture-key&size=small",
-              "description": "Москва. Ёжик в тумане.",
-              "format": {
-                "type": "FormatType",
-                "name": "EPUB"
-              },
-              "id": "item:7",
-              "isLocalImport": false,
-              "issueCount": 1,
-              "kind": {
-                "type": "ReadableItemKind",
-                "name": "BOOK"
-              },
-              "libraryId": "lib:books",
-              "pageCount": 100,
-              "publishedYear": 1965,
-              "remoteFileId": null,
-              "remoteFileType": null,
-              "remoteId": "7",
-              "seriesCoverUrl": " ",
-              "sourceType": {
-                "type": "SourceType",
-                "name": "LOCAL"
-              },
-              "title": "Dune"
-            },
-            {
-              "type": "ReadableItem",
-              "addedAtEpochMillis": 1796601600000,
-              "bookMetadata": {
-                "type": "BookMetadata",
-                "author": null,
-                "authors": [],
-                "genres": [],
-                "languages": [],
-                "moods": [
-                  "tense",
-                  "Tense",
-                  "reflective"
-                ],
-                "publishers": [],
-                "seriesName": null,
-                "shelves": [
-                  "Read next",
-                  "Favorites"
-                ],
-                "tags": []
-              },
-              "comicMetadata": {
-                "type": "ComicMetadata",
-                "genres": [],
-                "issueNumber": null,
-                "issueTitle": null,
-                "languages": [],
-                "locations": [
-                  "Tokyo",
-                  "Gotham"
-                ],
-                "pencillers": [],
-                "publishers": [],
-                "series": "Batman",
-                "tags": [
-                  "Tokyo",
-                  "1930s",
-                  "Espionage"
-                ],
-                "volume": null,
-                "writers": []
-              },
-              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=8&apiKey=fixture-key&size=small",
-              "description": null,
-              "format": {
-                "type": "FormatType",
-                "name": "CBZ"
-              },
-              "id": "item:8",
-              "isLocalImport": false,
-              "issueCount": 2,
-              "kind": {
-                "type": "ReadableItemKind",
-                "name": "COMIC"
-              },
-              "libraryId": "lib:comics",
-              "pageCount": 100,
-              "publishedYear": 2021,
-              "remoteFileId": null,
-              "remoteFileType": "series:1",
-              "remoteId": "8",
-              "seriesCoverUrl": "https://books.example/series/1",
-              "sourceType": {
-                "type": "SourceType",
-                "name": "KAVITA"
-              },
-              "title": "Dune"
-            },
-            {
-              "type": "ReadableItem",
-              "addedAtEpochMillis": 1796601600000,
-              "bookMetadata": {
-                "type": "BookMetadata",
-                "author": "Иван Тургенев",
-                "authors": [],
-                "genres": [],
-                "languages": [
-                  "ru"
-                ],
-                "moods": [],
-                "publishers": [],
-                "seriesName": null,
-                "shelves": [],
-                "tags": [
-                  "Moscow",
-                  "19th century"
-                ]
-              },
-              "comicMetadata": {
-                "type": "ComicMetadata",
-                "genres": [],
-                "issueNumber": null,
-                "issueTitle": null,
-                "languages": [],
-                "locations": [
-                  "Moscow",
-                  "Paris"
-                ],
-                "pencillers": [],
-                "publishers": [],
-                "series": "Batman",
-                "tags": [
-                  "TOKYO",
-                  "War",
-                  "World War II"
-                ],
-                "volume": null,
-                "writers": []
-              },
-              "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=9&apiKey=fixture-key&size=small",
-              "description": "",
-              "format": {
-                "type": "FormatType",
-                "name": "CBR"
-              },
-              "id": "item:9",
-              "isLocalImport": true,
-              "issueCount": 0,
-              "kind": {
-                "type": "ReadableItemKind",
-                "name": "COMIC"
-              },
-              "libraryId": "lib:books",
-              "pageCount": 100,
-              "publishedYear": 2021,
-              "remoteFileId": null,
-              "remoteFileType": null,
-              "remoteId": "9",
-              "seriesCoverUrl": " ",
-              "sourceType": {
-                "type": "SourceType",
-                "name": "STUMP"
-              },
-              "title": "Dune"
-            }
-          ],
-          "sorting": {
-            "type": "LibraryTagSorting",
-            "locationRegions": {
-              "entries": [
-                {
-                  "key": "tokyo",
-                  "value": {
-                    "type": "LibraryPlaceRegion",
-                    "name": "ASIA"
-                  }
-                },
-                {
-                  "key": "gotham",
-                  "value": {
-                    "type": "LibraryPlaceRegion",
-                    "name": "MADE_UP"
-                  }
-                }
-              ]
-            },
-            "tags": {
-              "entries": [
-                {
-                  "key": "tokyo",
-                  "value": {
-                    "type": "LibraryTagChoice",
-                    "kind": {
-                      "type": "LibraryTagKind",
-                      "name": "PLACE"
-                    },
-                    "region": {
-                      "type": "LibraryPlaceRegion",
-                      "name": "ASIA"
-                    }
-                  }
-                },
-                {
-                  "key": "1930s",
-                  "value": {
-                    "type": "LibraryTagChoice",
-                    "kind": {
-                      "type": "LibraryTagKind",
-                      "name": "ERA"
-                    },
-                    "region": null
-                  }
-                },
-                {
-                  "key": "espionage",
-                  "value": {
-                    "type": "LibraryTagChoice",
-                    "kind": {
-                      "type": "LibraryTagKind",
-                      "name": "THEME"
-                    },
-                    "region": null
-                  }
-                },
-                {
-                  "key": "19th century",
-                  "value": {
-                    "type": "LibraryTagChoice",
-                    "kind": {
-                      "type": "LibraryTagKind",
-                      "name": "ERA"
-                    },
-                    "region": null
-                  }
-                },
-                {
-                  "key": "world war ii",
-                  "value": {
-                    "type": "LibraryTagChoice",
-                    "kind": {
-                      "type": "LibraryTagKind",
-                      "name": "ERA"
-                    },
-                    "region": null
-                  }
-                }
-              ]
-            }
-          }
-        },
-        "output": [
-          {
-            "type": "LibraryTagEntry",
-            "choice": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "PLACE"
-              },
-              "region": {
-                "type": "LibraryPlaceRegion",
-                "name": "ASIA"
-              }
-            },
-            "count": 3,
-            "field": {
-              "type": "LibraryTagField",
-              "name": "TAG"
-            },
-            "guess": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "PLACE"
-              },
-              "region": {
-                "type": "LibraryPlaceRegion",
-                "name": "ASIA"
-              }
-            },
-            "name": "Tokyo"
-          },
-          {
-            "type": "LibraryTagEntry",
-            "choice": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "ERA"
-              },
-              "region": null
-            },
-            "count": 2,
-            "field": {
-              "type": "LibraryTagField",
-              "name": "TAG"
-            },
-            "guess": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "ERA"
-              },
-              "region": null
-            },
-            "name": "1930s"
-          },
-          {
-            "type": "LibraryTagEntry",
-            "choice": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "THEME"
-              },
-              "region": null
-            },
-            "count": 2,
-            "field": {
-              "type": "LibraryTagField",
-              "name": "TAG"
-            },
-            "guess": null,
-            "name": "Espionage"
-          },
-          {
-            "type": "LibraryTagEntry",
-            "choice": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "ERA"
-              },
-              "region": null
-            },
-            "count": 1,
-            "field": {
-              "type": "LibraryTagField",
-              "name": "TAG"
-            },
-            "guess": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "ERA"
-              },
-              "region": null
-            },
-            "name": "19th century"
-          },
-          {
-            "type": "LibraryTagEntry",
-            "choice": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "PLACE"
-              },
-              "region": {
-                "type": "LibraryPlaceRegion",
-                "name": "MADE_UP"
-              }
-            },
-            "count": 1,
-            "field": {
-              "type": "LibraryTagField",
-              "name": "LOCATION"
-            },
-            "guess": null,
-            "name": "Gotham"
-          },
-          {
-            "type": "LibraryTagEntry",
-            "choice": null,
-            "count": 1,
-            "field": {
-              "type": "LibraryTagField",
-              "name": "TAG"
-            },
-            "guess": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "PLACE"
-              },
-              "region": {
-                "type": "LibraryPlaceRegion",
-                "name": "RUSSIA_AND_AROUND"
-              }
-            },
-            "name": "Moscow"
-          },
-          {
-            "type": "LibraryTagEntry",
-            "choice": null,
-            "count": 1,
-            "field": {
-              "type": "LibraryTagField",
-              "name": "LOCATION"
-            },
-            "guess": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "PLACE"
-              },
-              "region": {
-                "type": "LibraryPlaceRegion",
-                "name": "RUSSIA_AND_AROUND"
-              }
-            },
-            "name": "Moscow"
-          },
-          {
-            "type": "LibraryTagEntry",
-            "choice": null,
-            "count": 1,
-            "field": {
-              "type": "LibraryTagField",
-              "name": "LOCATION"
-            },
-            "guess": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "PLACE"
-              },
-              "region": {
-                "type": "LibraryPlaceRegion",
-                "name": "EUROPE"
-              }
-            },
-            "name": "Paris"
-          },
-          {
-            "type": "LibraryTagEntry",
-            "choice": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "PLACE"
-              },
-              "region": {
-                "type": "LibraryPlaceRegion",
-                "name": "ASIA"
-              }
-            },
-            "count": 1,
-            "field": {
-              "type": "LibraryTagField",
-              "name": "LOCATION"
-            },
-            "guess": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "PLACE"
-              },
-              "region": {
-                "type": "LibraryPlaceRegion",
-                "name": "ASIA"
-              }
-            },
-            "name": "Tokyo"
-          },
-          {
-            "type": "LibraryTagEntry",
-            "choice": null,
-            "count": 1,
-            "field": {
-              "type": "LibraryTagField",
-              "name": "TAG"
-            },
-            "guess": null,
-            "name": "War"
-          },
-          {
-            "type": "LibraryTagEntry",
-            "choice": {
-              "type": "LibraryTagChoice",
-              "kind": {
-                "type": "LibraryTagKind",
-                "name": "ERA"
-              },
-              "region": null
-            },
             "count": 1,
             "field": {
               "type": "LibraryTagField",

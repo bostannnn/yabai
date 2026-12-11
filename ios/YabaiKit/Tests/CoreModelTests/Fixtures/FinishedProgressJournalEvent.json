@@ -155,11 +155,11 @@
             "seriesCoverUrl": " ",
             "sourceType": {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             "title": " "
           },
-          "sourceKey": "stump",
+          "sourceKey": "grimmory",
           "occurredAtEpochMillis": 1796601600000,
           "toPercent": 0.0,
           "toPage": -1
@@ -177,7 +177,7 @@
           },
           "fromPage": null,
           "fromPercent": 0.0,
-          "id": "stump:progress:item:1:1796601600000",
+          "id": "grimmory:progress:item:1:1796601600000",
           "itemId": "item:1",
           "itemKind": {
             "type": "ReadableItemKind",
@@ -191,7 +191,7 @@
           "remoteUpdatedAtEpochMillis": 1796601600000,
           "sourceType": {
             "type": "SourceType",
-            "name": "STUMP"
+            "name": "GRIMMORY"
           },
           "syncState": {
             "type": "SyncState",
@@ -255,11 +255,11 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
-          "sourceKey": "grimmory",
+          "sourceKey": "local",
           "occurredAtEpochMillis": 1796601600000,
           "toPercent": 0.5,
           "toPage": 0
@@ -277,7 +277,7 @@
           },
           "fromPage": null,
           "fromPercent": 0.0,
-          "id": "grimmory:progress:item:2:1796601600000",
+          "id": "local:progress:item:2:1796601600000",
           "itemId": "item:2",
           "itemKind": {
             "type": "ReadableItemKind",
@@ -291,7 +291,7 @@
           "remoteUpdatedAtEpochMillis": 1796601600000,
           "sourceType": {
             "type": "SourceType",
-            "name": "GRIMMORY"
+            "name": "LOCAL"
           },
           "syncState": {
             "type": "SyncState",
@@ -359,11 +359,11 @@
             "seriesCoverUrl": " ",
             "sourceType": {
               "type": "SourceType",
-              "name": "LOCAL"
+              "name": "KAVITA"
             },
             "title": "dune"
           },
-          "sourceKey": "local",
+          "sourceKey": "kavita",
           "occurredAtEpochMillis": 1796601600000,
           "toPercent": 1.0,
           "toPage": 1
@@ -381,7 +381,7 @@
           },
           "fromPage": null,
           "fromPercent": 0.0,
-          "id": "local:progress:item:3:1796601600000",
+          "id": "kavita:progress:item:3:1796601600000",
           "itemId": "item:3",
           "itemKind": {
             "type": "ReadableItemKind",
@@ -395,7 +395,7 @@
           "remoteUpdatedAtEpochMillis": 1796601600000,
           "sourceType": {
             "type": "SourceType",
-            "name": "LOCAL"
+            "name": "KAVITA"
           },
           "syncState": {
             "type": "SyncState",
@@ -464,11 +464,11 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "KAVITA"
+              "name": "GRIMMORY"
             },
             "title": "Dune Vol. 2"
           },
-          "sourceKey": "kavita",
+          "sourceKey": "grimmory",
           "occurredAtEpochMillis": 1796601600000,
           "toPercent": 1.2,
           "toPage": 100
@@ -486,7 +486,7 @@
           },
           "fromPage": null,
           "fromPercent": 0.0,
-          "id": "kavita:progress:item:4:1796601600000",
+          "id": "grimmory:progress:item:4:1796601600000",
           "itemId": "item:4",
           "itemKind": {
             "type": "ReadableItemKind",
@@ -500,7 +500,7 @@
           "remoteUpdatedAtEpochMillis": 1796601600000,
           "sourceType": {
             "type": "SourceType",
-            "name": "KAVITA"
+            "name": "GRIMMORY"
           },
           "syncState": {
             "type": "SyncState",
@@ -566,11 +566,11 @@
             "seriesCoverUrl": " ",
             "sourceType": {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "LOCAL"
             },
             "title": "Война и мир"
           },
-          "sourceKey": "stump",
+          "sourceKey": "local",
           "occurredAtEpochMillis": 1796601600000,
           "toPercent": -0.2,
           "toPage": null
@@ -588,7 +588,7 @@
           },
           "fromPage": null,
           "fromPercent": 0.0,
-          "id": "stump:progress:item:5:1796601600000",
+          "id": "local:progress:item:5:1796601600000",
           "itemId": "item:5",
           "itemKind": {
             "type": "ReadableItemKind",
@@ -602,7 +602,7 @@
           "remoteUpdatedAtEpochMillis": 1796601600000,
           "sourceType": {
             "type": "SourceType",
-            "name": "STUMP"
+            "name": "LOCAL"
           },
           "syncState": {
             "type": "SyncState",
@@ -672,11 +672,11 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "KAVITA"
             },
             "title": "Ёжик"
           },
-          "sourceKey": "grimmory",
+          "sourceKey": "kavita",
           "occurredAtEpochMillis": 1796601600000,
           "toPercent": 0.0,
           "toPage": -1
@@ -694,7 +694,7 @@
           },
           "fromPage": null,
           "fromPercent": 0.0,
-          "id": "grimmory:progress:item:6:1796601600000",
+          "id": "kavita:progress:item:6:1796601600000",
           "itemId": "item:6",
           "itemKind": {
             "type": "ReadableItemKind",
@@ -708,7 +708,7 @@
           "remoteUpdatedAtEpochMillis": 1796601600000,
           "sourceType": {
             "type": "SourceType",
-            "name": "GRIMMORY"
+            "name": "KAVITA"
           },
           "syncState": {
             "type": "SyncState",
@@ -786,11 +786,11 @@
             "seriesCoverUrl": " ",
             "sourceType": {
               "type": "SourceType",
-              "name": "LOCAL"
+              "name": "GRIMMORY"
             },
             "title": "進撃の巨人"
           },
-          "sourceKey": "local",
+          "sourceKey": "grimmory",
           "occurredAtEpochMillis": 1796601600000,
           "toPercent": 0.5,
           "toPage": 0
@@ -808,7 +808,7 @@
           },
           "fromPage": null,
           "fromPercent": 0.0,
-          "id": "local:progress:item:7:1796601600000",
+          "id": "grimmory:progress:item:7:1796601600000",
           "itemId": "item:7",
           "itemKind": {
             "type": "ReadableItemKind",
@@ -822,7 +822,7 @@
           "remoteUpdatedAtEpochMillis": 1796601600000,
           "sourceType": {
             "type": "SourceType",
-            "name": "LOCAL"
+            "name": "GRIMMORY"
           },
           "syncState": {
             "type": "SyncState",
@@ -900,11 +900,11 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "KAVITA"
+              "name": "LOCAL"
             },
             "title": "東京 2"
           },
-          "sourceKey": "kavita",
+          "sourceKey": "local",
           "occurredAtEpochMillis": 1796601600000,
           "toPercent": 1.0,
           "toPage": 1
@@ -922,7 +922,7 @@
           },
           "fromPage": null,
           "fromPercent": 0.0,
-          "id": "kavita:progress:item:8:1796601600000",
+          "id": "local:progress:item:8:1796601600000",
           "itemId": "item:8",
           "itemKind": {
             "type": "ReadableItemKind",
@@ -936,7 +936,7 @@
           "remoteUpdatedAtEpochMillis": 1796601600000,
           "sourceType": {
             "type": "SourceType",
-            "name": "KAVITA"
+            "name": "LOCAL"
           },
           "syncState": {
             "type": "SyncState",
@@ -1012,11 +1012,11 @@
             "seriesCoverUrl": " ",
             "sourceType": {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "KAVITA"
             },
             "title": "1984"
           },
-          "sourceKey": "stump",
+          "sourceKey": "kavita",
           "occurredAtEpochMillis": 1796601600000,
           "toPercent": 1.2,
           "toPage": 100
@@ -1034,7 +1034,7 @@
           },
           "fromPage": null,
           "fromPercent": 0.0,
-          "id": "stump:progress:item:9:1796601600000",
+          "id": "kavita:progress:item:9:1796601600000",
           "itemId": "item:9",
           "itemKind": {
             "type": "ReadableItemKind",
@@ -1048,7 +1048,7 @@
           "remoteUpdatedAtEpochMillis": 1796601600000,
           "sourceType": {
             "type": "SourceType",
-            "name": "STUMP"
+            "name": "KAVITA"
           },
           "syncState": {
             "type": "SyncState",
@@ -1196,7 +1196,7 @@
               "type": "FormatType",
               "name": "PDF"
             },
-            "id": "stump:series:lib:comics::series:1",
+            "id": "grimmory:series:lib:comics::series:1",
             "isLocalImport": false,
             "issueCount": 2,
             "kind": {
@@ -1212,11 +1212,11 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             "title": "Dune"
           },
-          "sourceKey": "stump",
+          "sourceKey": "grimmory",
           "occurredAtEpochMillis": 1796601600000,
           "toPercent": 0.0,
           "toPage": -1
@@ -1234,8 +1234,8 @@
           },
           "fromPage": null,
           "fromPercent": 0.0,
-          "id": "stump:progress:stump:series:lib:comics::series:1:1796601600000",
-          "itemId": "stump:series:lib:comics::series:1",
+          "id": "grimmory:progress:grimmory:series:lib:comics::series:1:1796601600000",
+          "itemId": "grimmory:series:lib:comics::series:1",
           "itemKind": {
             "type": "ReadableItemKind",
             "name": "COMIC"
@@ -1248,7 +1248,7 @@
           "remoteUpdatedAtEpochMillis": 1796601600000,
           "sourceType": {
             "type": "SourceType",
-            "name": "STUMP"
+            "name": "GRIMMORY"
           },
           "syncState": {
             "type": "SyncState",
@@ -1583,7 +1583,7 @@
               "type": "FormatType",
               "name": "PDF"
             },
-            "id": "stump:series:missing",
+            "id": "grimmory:series:missing",
             "isLocalImport": false,
             "issueCount": 2,
             "kind": {
@@ -1599,11 +1599,11 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             "title": "Dune"
           },
-          "sourceKey": "stump",
+          "sourceKey": "grimmory",
           "occurredAtEpochMillis": 1796601600000,
           "toPercent": -0.2,
           "toPage": null
@@ -1621,8 +1621,8 @@
           },
           "fromPage": null,
           "fromPercent": 0.0,
-          "id": "stump:progress:stump:series:missing:1796601600000",
-          "itemId": "stump:series:missing",
+          "id": "grimmory:progress:grimmory:series:missing:1796601600000",
+          "itemId": "grimmory:series:missing",
           "itemKind": {
             "type": "ReadableItemKind",
             "name": "COMIC"
@@ -1635,7 +1635,7 @@
           "remoteUpdatedAtEpochMillis": 1796601600000,
           "sourceType": {
             "type": "SourceType",
-            "name": "STUMP"
+            "name": "GRIMMORY"
           },
           "syncState": {
             "type": "SyncState",
@@ -1757,7 +1757,7 @@
               "type": "FormatType",
               "name": "PDF"
             },
-            "id": "stump-fallback",
+            "id": "grimmory-fallback",
             "isLocalImport": false,
             "issueCount": 2,
             "kind": {
@@ -1773,11 +1773,11 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             "title": "Dune"
           },
-          "sourceKey": "stump",
+          "sourceKey": "grimmory",
           "occurredAtEpochMillis": 1796601600000,
           "toPercent": 0.5,
           "toPage": 0
@@ -1795,8 +1795,8 @@
           },
           "fromPage": null,
           "fromPercent": 0.0,
-          "id": "stump:progress:stump-fallback:1796601600000",
-          "itemId": "stump-fallback",
+          "id": "grimmory:progress:grimmory-fallback:1796601600000",
+          "itemId": "grimmory-fallback",
           "itemKind": {
             "type": "ReadableItemKind",
             "name": "COMIC"
@@ -1809,7 +1809,7 @@
           "remoteUpdatedAtEpochMillis": 1796601600000,
           "sourceType": {
             "type": "SourceType",
-            "name": "STUMP"
+            "name": "GRIMMORY"
           },
           "syncState": {
             "type": "SyncState",

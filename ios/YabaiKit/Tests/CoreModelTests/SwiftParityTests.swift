@@ -245,15 +245,6 @@ struct SwiftParityTests {
     #expect(container.comicMetadata?.locations == ["Tokyo"])
     #expect(container.comicMetadata?.issueTitle == "2 issues")
     #expect(!container.supportsManualReadStatusAction())
-    let stump = a.copy {
-      $0.sourceType = .STUMP
-      $0.seriesCoverUrl = " https://series "
-    }
-    let stumpContainer = try buildSeriesContainer(sourceType: .STUMP, seriesKey: "l::12", issues: [stump])
-    #expect(stumpContainer.coverUrl == " https://series ")
-    #expect(stumpContainer.remoteFileId == "12")
-    #expect(stumpContainer.comicMetadata?.locations == [])
-    #expect(stumpContainer.comicMetadata?.issueTitle == "1 issue")
     #expect(a.kavitaCatalogSeriesKey() == "l::12")
     #expect(container.comicSeriesPreferenceKey() == "l::12")
   }
@@ -283,7 +274,7 @@ struct SwiftParityTests {
       ])
     #expect(remoteItemSourceType("grimmory:item:12") == .GRIMMORY)
     #expect(remoteItemSourceType("GRIMMORY:item:12") == nil)
-    #expect(SourceType.STUMP.displayName() == "Stump")
+    #expect(SourceType.GRIMMORY.displayName() == "Grimmory")
   }
 
   @Test func facetAggregationKeepsAndroidOmissions() {

@@ -76,9 +76,6 @@ struct LibraryItemCardsTest {
         item: kavitaIssue(id: "chapter-1", title: "Akira 001", seriesKey: "series-7")))
     #expect(
       shouldPrefetchRemoteCover(
-        item: stumpIssue(id: "issue-1", title: "Akira 001", seriesKey: "series-7")))
-    #expect(
-      shouldPrefetchRemoteCover(
         item: ReadableItem(
           id: "grimmory:item:book-1", sourceType: SourceType.GRIMMORY,
           libraryId: "grimmory:library:books", remoteId: "book-1", title: "Grimmory Book",
@@ -106,35 +103,6 @@ struct LibraryItemCardsTest {
         downloadableItemIds: actionAvailability.downloadableItemIds))
 
     libraryAssertEqual([LibraryBookFileAction.Download], actions)
-  }
-
-  @Test("stump series container exposes delete downloaded action when stored") func test7() throws {
-    let seriesItem = try buildSeriesContainer(sourceType: .STUMP, seriesKey: "stump:library:stump-comics::series-7",
-      issues: [
-        stumpIssue(id: "issue-1", title: "Akira 001", seriesKey: "series-7")
-      ])
-    let actionAvailability = buildRemoteDownloadActionAvailability(
-      sourceItems: [seriesItem],
-      allItems: [stumpIssue(id: "issue-1", title: "Akira 001", seriesKey: "series-7")],
-      downloadedItemIds: ModelStringSet(["stump:item:issue-1"]),
-      downloadingItemIds: ModelStringSet())
-    let actions = libraryBookFileActions(
-      item: seriesItem,
-      actionContext: LibraryItemActionContext(
-        deletableDownloadedItemIds: actionAvailability.deletableDownloadedItemIds))
-
-    libraryAssertEqual([LibraryBookFileAction.RemoveDownload], actions)
-  }
-
-  @Test("stump series container keeps series cover identity") func test8() throws {
-    let seriesCoverUrl = "https://stump.example/api/v2/series/series-7/thumbnail?updated=2"
-    let seriesItem = try buildSeriesContainer(sourceType: .STUMP, seriesKey: "stump:library:stump-comics::series-7",
-      issues: [
-        stumpIssue(
-          id: "issue-1", title: "Akira 001", seriesKey: "series-7", seriesCoverUrl: seriesCoverUrl)
-      ])
-
-    libraryAssertEqual(seriesCoverUrl, seriesItem.coverUrl)
   }
 
   @Test("series container exposes issue count") func test9() throws {
@@ -200,17 +168,4 @@ private func kavitaIssue(
     id: "kavita:item:\(id)", sourceType: SourceType.KAVITA, libraryId: "kavita:library:k-comics",
     remoteId: id, remoteFileType: seriesKey, title: title, format: FormatType.CBZ,
     comicMetadata: ComicMetadata(series: "Akira", issueTitle: title))
-}
-
-private func stumpIssue(
-  id: String,
-  title: String,
-  seriesKey: String,
-  seriesCoverUrl: String? = nil
-) -> ReadableItem {
-  return ReadableItem(
-    id: "stump:item:\(id)", sourceType: SourceType.STUMP, libraryId: "stump:library:stump-comics",
-    remoteId: id, remoteFileType: seriesKey, title: title, format: FormatType.CBZ,
-    seriesCoverUrl: seriesCoverUrl, comicMetadata: ComicMetadata(series: "Akira", issueTitle: title)
-  )
 }

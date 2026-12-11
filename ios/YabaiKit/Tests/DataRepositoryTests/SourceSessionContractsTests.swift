@@ -31,14 +31,14 @@ struct SourceSessionContractsTests {
   }
   @Test func activeSessionAndForSourceFilterWithoutReordering() {
     let store = AccessStore()
-    let stump = artifactItem(.STUMP), kavita = artifactItem(.KAVITA)
-    #expect(store.activeSessionFor(item: stump) == AccessSession())
+    let grimmory = artifactItem(.GRIMMORY), kavita = artifactItem(.KAVITA)
+    #expect(store.activeSessionFor(item: grimmory) == AccessSession())
     #expect(store.activeSessionFor(item: kavita) == nil)
     store.sessionFlow.set(nil)
-    #expect(store.activeSessionFor(item: stump) == nil)
-    let next = stump.copy { $0.id = "another" }
-    #expect([stump, kavita, next].forSource(.STUMP) == [stump, next])
-    #expect([stump, kavita].forSource(.LOCAL).isEmpty)
+    #expect(store.activeSessionFor(item: grimmory) == nil)
+    let next = grimmory.copy { $0.id = "another" }
+    #expect([grimmory, kavita, next].forSource(.GRIMMORY) == [grimmory, next])
+    #expect([grimmory, kavita].forSource(.LOCAL).isEmpty)
   }
 }
 

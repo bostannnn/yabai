@@ -347,11 +347,11 @@ struct RemoteCatalogRepositoriesAddedTests {
 
   @Test func startupSeedReplacesOnlyItsSourceKeepingOthersOrder() async throws {
     let oldLibraries = [
-      remoteCatalogLibrary(.STUMP, "s", "Z Stump"), remoteCatalogLibrary(.KAVITA, "old", "Old"),
+      remoteCatalogLibrary(.GRIMMORY, "s", "Z Grimmory"), remoteCatalogLibrary(.KAVITA, "old", "Old"),
       remoteCatalogLibrary(.GRIMMORY, "g", "A Grimmory"),
     ]
     let oldItems = [
-      remoteCatalogItem(.STUMP, "s", "Z Stump"), remoteCatalogItem(.KAVITA, "old", "Old"),
+      remoteCatalogItem(.GRIMMORY, "s", "Z Grimmory"), remoteCatalogItem(.KAVITA, "old", "Old"),
       remoteCatalogItem(.GRIMMORY, "g", "A Grimmory"),
     ]
     let freshLibraries = [
@@ -383,13 +383,12 @@ struct RemoteCatalogRepositoriesAddedTests {
 
   @Test func seriesMemberLookupsForContainersIssuesAndStandaloneSources() async throws {
     let kavita = remoteCatalogItem(.KAVITA, "k", "Kavita")
-    let stump = remoteCatalogItem(.STUMP, "s", "Stump")
-    let dao = FakeRemoteCatalogDao(items: [kavita, stump])
+    let dao = FakeRemoteCatalogDao(items: [kavita])
     let repository = DatabaseRemoteCatalogRepository(remoteCatalogDao: dao)
-    for item in [kavita, stump] {
+    for item in [kavita] {
       let source = try #require(SourceType(rawValue: item.sourceType))
       let key = "\(item.libraryId)::series"
-      let root = source == .KAVITA ? (try seriesContainerId(sourceType: .KAVITA, seriesKey: key)) : (try seriesContainerId(sourceType: .STUMP, seriesKey: key))
+      let root = try seriesContainerId(sourceType: source, seriesKey: key)
       dao.state.update { $0.memberIds[root] = [item.id] }
       let container = ReadableItem(
         id: root, sourceType: source, libraryId: item.libraryId,
@@ -409,7 +408,7 @@ struct RemoteCatalogRepositoriesAddedTests {
       try await repository.getSeriesMemberItems(
         item: (try #require(kavita.toDomainOrNull())).copy { $0.remoteFileType = "empty-series" }
       ).isEmpty)
-    #expect(dao.state.value.getLibraryItemsByIdsCalls.count == 4)
+    #expect(dao.state.value.getLibraryItemsByIdsCalls.count == 2)
   }
 
   @Test(arguments: [false, true])

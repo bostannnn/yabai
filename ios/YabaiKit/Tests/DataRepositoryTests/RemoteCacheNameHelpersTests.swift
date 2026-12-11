@@ -42,11 +42,11 @@ struct RemoteCacheNameHelpersTests {
     #expect(covered.coverIdentityFileSegment() == covered.coverIdentityFileSegment(coverUrl: covered.coverUrl))
   }
   @Test func alternateNamesPreserveOrderDedupeAndExcludeBaseAndWrongSource() {
-    let item = artifactItem(.STUMP).copy { $0.coverUrl = "https://primary.example.com/media/1/thumbnail?apiKey=x" }
+    let item = artifactItem(.GRIMMORY).copy { $0.coverUrl = "https://primary.example.com/api/v1/media/book/1/thumbnail?apiKey=x" }
     let session = AccessSession(baseUrl: "https://primary.example.com", backupBaseUrl: "https://backup.example.com", activeBaseUrl: "https://active.example.com")
     let name: (ReadableItem, String, String?) -> String = { _, ext, url in (url ?? "nil") + "." + ext }
     #expect(item.alternateAddressCoverCacheFileNames(extension: "jpg", session: session, cacheFileName: name) == [
-      "https://active.example.com/media/1/thumbnail?apiKey=x.jpg", "https://backup.example.com/media/1/thumbnail?apiKey=x.jpg"])
+      "https://active.example.com/api/v1/media/book/1/thumbnail?apiKey=x.jpg", "https://backup.example.com/api/v1/media/book/1/thumbnail?apiKey=x.jpg"])
     #expect(item.alternateAddressCoverCacheFileNames(extension: "jpg", session: session, cacheFileName: { _, _, _ in "same" }).isEmpty)
     #expect(item.alternateAddressCoverCacheFileNames(extension: "jpg", session: session, cacheFileName: { _, _, url in
       url?.contains("primary") == true ? "base" : "alternate"

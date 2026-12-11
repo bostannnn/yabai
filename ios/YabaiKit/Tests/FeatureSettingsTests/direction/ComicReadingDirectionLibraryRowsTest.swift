@@ -41,7 +41,7 @@ struct ComicReadingDirectionLibraryRowsTest {
     let rows = buildComicReadingDirectionLibraryRows(
       availableLibraries: [
         library(.KAVITA, "k-comics", "Kavita Comics", .COMICS),
-        library(.STUMP, "s-comics", "Stump Comics", .COMICS),
+        library(.GRIMMORY, "s-comics", "Grimmory Comics", .COMICS),
       ], preferences: ComicReadingDirectionPreferences(), sourceType: .KAVITA)
     #expect(
       rows == [

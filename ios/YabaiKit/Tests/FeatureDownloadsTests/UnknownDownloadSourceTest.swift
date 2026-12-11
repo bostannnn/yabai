@@ -6,15 +6,15 @@ import Testing
 @testable import FeatureDownloads
 
 struct UnknownDownloadSourceTest {
-  @Test("known entries round trip and unknown outer or nested sources hide the whole batch")
-  func roundTripsAndHiddenBatches() throws {
+  @Test("known entries round trip and unknown outer or nested sources hide the whole batch", arguments: ["BOOKORBIT", "STUMP"])
+  func roundTripsAndHiddenBatches(unknownSource: String) throws {
     for source in SourceType.allCases {
       for status in DownloadEntryStatus.allCases {
         let entry = unknownTestEntry(source.rawValue, source, status)
         let row = entry.toEntity()
         #expect(try row.toDomainOrNull() == entry)
-        #expect(try row.copy { $0.sourceType = "BOOKORBIT" }.toDomainOrNull() == nil)
-        #expect(try row.withUnknownAction().toDomainOrNull() == nil)
+        #expect(try row.copy { $0.sourceType = unknownSource }.toDomainOrNull() == nil)
+        #expect(try row.withUnknownAction(unknownSource).toDomainOrNull() == nil)
         let legacy = row.copy {
           $0.actionItemsEncoded = row.actionItemsEncoded.components(separatedBy: "|").prefix(9)
             .joined(separator: "|")
@@ -31,16 +31,16 @@ struct UnknownDownloadSourceTest {
           }
         }
         #expect(try legacy.toDomainOrNull() == legacyEntry)
-        #expect(try legacy.withUnknownAction().toDomainOrNull() == nil)
+        #expect(try legacy.withUnknownAction(unknownSource).toDomainOrNull() == nil)
       }
     }
   }
-  @Test("observed lists and button counts exclude unknown batches without losing stored rows")
-  func observedLists() async throws {
+  @Test("observed lists and button counts exclude unknown batches without losing stored rows", arguments: ["BOOKORBIT", "STUMP"])
+  func observedLists(unknownSource: String) async throws {
     let db = try UnifiedReaderDatabaseFactory.inMemory()
     let dao = DownloadQueueDao(database: db)
     let store = DatabaseDownloadQueueStore(downloadQueueDao: dao)
-    let hidden = try await seedHidden(dao)
+    let hidden = try await seedHidden(dao, unknownSource)
     let running = unknownTestEntry("running", .KAVITA, .Running).copy { $0.completedItemIds = [] }
     let complete = unknownTestEntry("complete", .GRIMMORY, .Completed)
     try await store.putEntry(entry: running)
@@ -56,12 +56,12 @@ struct UnknownDownloadSourceTest {
     for row in hidden { #expect(try await store.getEntry(entryId: row.id) == nil) }
     #expect(try await dao.getAll().count == hidden.count + 2)
   }
-  @Test("hidden rows and files survive scheduling worker retry remove and clear completed")
-  func hiddenRowsSurvive() async throws {
+  @Test("hidden rows and files survive scheduling worker retry remove and clear completed", arguments: ["BOOKORBIT", "STUMP"])
+  func hiddenRowsSurvive(unknownSource: String) async throws {
     let db = try UnifiedReaderDatabaseFactory.inMemory()
     let dao = DownloadQueueDao(database: db)
     let store = DatabaseDownloadQueueStore(downloadQueueDao: dao)
-    let hidden = try await seedHidden(dao)
+    let hidden = try await seedHidden(dao, unknownSource)
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
@@ -99,14 +99,14 @@ struct UnknownDownloadSourceTest {
     }
   }
 }
-private func seedHidden(_ dao: DownloadQueueDao) async throws -> [DownloadQueueEntryEntity] {
+private func seedHidden(_ dao: DownloadQueueDao, _ unknownSource: String) async throws -> [DownloadQueueEntryEntity] {
   var rows: [DownloadQueueEntryEntity] = []
   for status in DownloadEntryStatus.allCases {
     let outer = unknownTestEntry("outer-\(status.rawValue)", .GRIMMORY, status).toEntity().copy {
-      $0.sourceType = "BOOKORBIT"
+      $0.sourceType = unknownSource
     }
     let nested = unknownTestEntry("nested-\(status.rawValue)", .GRIMMORY, status).toEntity()
-      .withUnknownAction()
+      .withUnknownAction(unknownSource)
     for row in [outer, nested] {
       try await dao.insertOrReplace(entry: row)
       rows.append(row)
@@ -115,9 +115,9 @@ private func seedHidden(_ dao: DownloadQueueDao) async throws -> [DownloadQueueE
   return rows
 }
 extension DownloadQueueEntryEntity {
-  fileprivate func withUnknownAction() -> Self {
+  fileprivate func withUnknownAction(_ unknownSource: String) -> Self {
     var fields = actionItemsEncoded.components(separatedBy: "|")
-    fields[1] = Data("BOOKORBIT".utf8).base64EncodedString().replacingOccurrences(of: "=", with: "")
+    fields[1] = Data(unknownSource.utf8).base64EncodedString().replacingOccurrences(of: "=", with: "")
     return copy {
       $0.actionItemsEncoded = actionItemsEncoded + "\n" + fields.joined(separator: "|")
     }

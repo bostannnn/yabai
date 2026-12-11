@@ -32,7 +32,6 @@ let package = Package(
         .library(name: "CoreNetwork", targets: ["CoreNetwork"]),
         .library(name: "DataGrimmory", targets: ["DataGrimmory"]),
         .library(name: "DataKavita", targets: ["DataKavita"]),
-        .library(name: "DataStump", targets: ["DataStump"]),
         .library(name: "DataRepository", targets: ["DataRepository"]),
         .library(name: "YabaiUI", targets: ["YabaiUI"]),
     ],
@@ -119,15 +118,10 @@ let package = Package(
             name: "DataKavitaTests", dependencies: ["DataKavita"],
             resources: [.copy("Fixtures")]
         ),
-        .target(name: "DataStump", dependencies: ["CoreModel", "CoreNetwork"]),
-        .testTarget(
-            name: "DataStumpTests", dependencies: ["DataStump"],
-            resources: [.copy("Fixtures")]
-        ),
         .target(
             name: "DataRepository",
             dependencies: [
-                "CoreModel", "CoreNetwork", "CoreDatabase", "DataStump",
+                "CoreModel", "CoreNetwork", "CoreDatabase",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),

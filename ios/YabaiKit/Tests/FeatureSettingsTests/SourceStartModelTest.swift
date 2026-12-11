@@ -35,11 +35,11 @@ struct SourceStartModelTest {
   @Test("a failed sync shows the server's answer")
   func test4() {
     let connection = RemoteSourceConnectionUiState(
-      source: .STUMP, hasStoredSession: true, message: "Stump sync failed: timeout", isError: true)
+      source: .GRIMMORY, hasStoredSession: true, message: "Grimmory sync failed: timeout", isError: true)
     #expect(
       firstSyncState(connection, lastSyncedAtEpochMillis: nil, nowEpochMillis: now)
         == FirstSyncState(
-          title: "The library didn't sync", detail: "Stump sync failed: timeout", running: false,
+          title: "The library didn't sync", detail: "Grimmory sync failed: timeout", running: false,
           failed: true))
   }
   @Test(

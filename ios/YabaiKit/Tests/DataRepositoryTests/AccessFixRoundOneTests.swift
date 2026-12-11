@@ -123,13 +123,13 @@ struct AccessFixRoundOneTests {
           return address
         }
       } catch is CancellationError { throw CancellationError() }
-      catch { policy.recordReaderContentFailure(.STUMP, throwable: error); throw error }
+      catch { policy.recordReaderContentFailure(.GRIMMORY, throwable: error); throw error }
     }
     await started.wait(); task.cancel(); await release.open()
     await #expect(throws: CancellationError.self) { try await task.value }
     #expect(attempts.value == 1 && store.saves.value.isEmpty)
     #expect(store.sessionFlow.value == initial)
-    #expect(policy.reachabilityFor(.STUMP) == .Unknown)
+    #expect(policy.reachabilityFor(.GRIMMORY) == .Unknown)
   }
 
   @Test func cancelledPushLoopRethrowsBeforeRecordingFailure() async {
@@ -138,10 +138,10 @@ struct AccessFixRoundOneTests {
       withUnsafeCurrentTask { $0?.cancel() }
       let failure = URLError(.cancelled)
       try rethrowIfServerAddressUnreachable(failure)
-      policy.recordProgressSyncFailure(.STUMP, throwable: failure)
+      policy.recordProgressSyncFailure(.GRIMMORY, throwable: failure)
     }
     await #expect(throws: CancellationError.self) { try await task.value }
-    #expect(policy.reachabilityFor(.STUMP) == .Unknown)
+    #expect(policy.reachabilityFor(.GRIMMORY) == .Unknown)
   }
 
   @Test(arguments: [false, true])

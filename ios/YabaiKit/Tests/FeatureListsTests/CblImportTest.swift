@@ -40,7 +40,7 @@ struct CblImportTest {
       try #require(parseCbl(cbl)),
       [
         comic("k1", "Long Eclipse (2016)", "1", .KAVITA, 2016),
-        comic("k1-old", "Long Eclipse", "1", .KAVITA, 1990), comic("s7", "Neon Ronin", "7", .STUMP),
+        comic("k1-old", "Long Eclipse", "1", .KAVITA, 1990), comic("s7", "Neon Ronin", "7", .GRIMMORY),
       ], fallbackName: "file")
     #expect(imported.items.map(\.id) == ["k1", "s7", "cbl:harborlights#3"])
     #expect(imported.summary == "Imported 2 of 3 issues; 1 isn't in your library")
@@ -60,7 +60,7 @@ struct CblImportTest {
       ))
     let library = [
       ReadableItem(
-        id: "stump:1", sourceType: .STUMP, libraryId: "lib", title: "Saga #1", format: .CBZ,
+        id: "grimmory:1", sourceType: .GRIMMORY, libraryId: "lib", title: "Saga #1", format: .CBZ,
         kind: .COMIC, comicMetadata: ComicMetadata(series: "Saga", issueNumber: "1")),
       ReadableItem(
         id: "kavita:1", sourceType: .KAVITA, libraryId: "lib", title: "Saga #1", format: .CBZ,

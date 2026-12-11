@@ -12,7 +12,7 @@ struct DownloadAdaptersAddedTest {
     let sut = RemoteItemLocalAvailability(remoteDownloadDataSources: [source])
     let a = testReadableItem("a")
     let b = testReadableItem("b")
-    let other = testReadableItem("other").copy { $0.sourceType = .STUMP }
+    let other = testReadableItem("other").copy { $0.sourceType = .GRIMMORY }
     #expect(sut.hasStoredDocument(item: a))
     #expect(!sut.hasStoredDocument(item: b))
     #expect(sut.canStoreDocument(item: a))
@@ -31,7 +31,7 @@ struct DownloadAdaptersAddedTest {
     #expect(sut.withoutStoredDocuments(items: [a, b]) == [b])
   }
   @Test func added_sideEffectCallsOnlyFirstMatchingSync() async throws {
-    let other = TestProgressSync(.STUMP)
+    let other = TestProgressSync(.GRIMMORY)
     let first = TestProgressSync(.KAVITA)
     let second = TestProgressSync(.KAVITA)
     let sut = SourceProgressSyncDownloadCompletionSideEffect(sourceProgressSyncs: [

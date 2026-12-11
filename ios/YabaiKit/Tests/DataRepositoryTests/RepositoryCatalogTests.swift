@@ -1,6 +1,5 @@
 import CoreDatabase
 import CoreModel
-import DataStump
 import Foundation
 import Testing
 
@@ -67,12 +66,6 @@ struct RepositoryCatalogTests {
     #expect(group != group.copy { $0.libraryId = nil })
     #expect(group != group.copy { $0.fingerprint = "other" })
     #expect(Set([group, group]).count == 1)
-    let warning = StumpPartialCatalogWarning(
-      failedSeriesCount: 1, incompleteSeriesCount: 2, preservedItemCount: 3,
-      firstFailureMessage: "é", firstGraphQlMessage: "graphql")
-    #expect(warning.affectedSeriesCount == 3)
-    #expect(warning != warning.copy { $0.firstFailureMessage = "e\u{301}" })
-    #expect(Set([warning, warning]).count == 1)
     #expect(Set([delta, delta]).count == 1)
     #expect(
       Set([
@@ -80,27 +73,23 @@ struct RepositoryCatalogTests {
         StoredRemoteCatalog(libraries: [], items: []),
       ]).count == 1)
     #expect(
-      RemoteSyncCapability(sourceType: .STUMP, supportedArtifacts: [.PROGRESS]).supports(
+      RemoteSyncCapability(sourceType: .GRIMMORY, supportedArtifacts: [.PROGRESS]).supports(
         artifact: .PROGRESS))
     #expect(
-      !RemoteSyncCapability(sourceType: .STUMP, supportedArtifacts: []).supports(
+      !RemoteSyncCapability(sourceType: .GRIMMORY, supportedArtifacts: []).supports(
         artifact: .PROGRESS))
     #expect(
       RemoteArtifactFlushRequest(items: []).artifacts
         == ModelOrderedSet(RemoteSyncArtifact.allCases))
-    let failure = SourceProgressSyncFailure(sourceType: .STUMP, throwable: TestError("error"))
+    let failure = SourceProgressSyncFailure(sourceType: .GRIMMORY, throwable: TestError("error"))
     #expect(failure == failure.copy { _ in })
     #expect(Set([failure, failure]).count == 1)
     let classError = NSError(domain: "test", code: 1)
     #expect(
-      SourceProgressSyncFailure(sourceType: .STUMP, throwable: classError)
-        == SourceProgressSyncFailure(sourceType: .STUMP, throwable: classError))
+      SourceProgressSyncFailure(sourceType: .GRIMMORY, throwable: classError)
+        == SourceProgressSyncFailure(sourceType: .GRIMMORY, throwable: classError))
     let fetch = RemoteCatalogFetch(libraries: [refreshLibrary()], entries: [book("1")])
     #expect(Set([fetch, fetch]).count == 1)
-    let partial = StumpPartialCatalogFetchResult(
-      fetch: RemoteCatalogFetch(libraries: [], entries: []))
-    #expect(partial.warning == nil)
-    #expect(Set([partial, partial]).count == 1)
     let push = RemoteCatalogProgressPushResult(session: "session", failures: [TestError("error")])
     #expect(Set([push, push]).count == 1)
     let outcome = RemoteCatalogSyncOutcome(
@@ -196,13 +185,13 @@ struct RepositoryCatalogTests {
   func writerDefaults() async throws {
     let concrete = DefaultWriter()
     let writer: any RemoteCatalogWriter = concrete
-    #expect(try await writer.getStoredSourceCatalog(sourceType: .STUMP) == nil)
-    #expect(try await writer.getCatalogSyncGroups(sourceType: .STUMP) == [])
-    try await writer.replaceSourceCatalog(sourceType: .STUMP, libraries: [], items: [])
+    #expect(try await writer.getStoredSourceCatalog(sourceType: .GRIMMORY) == nil)
+    #expect(try await writer.getCatalogSyncGroups(sourceType: .GRIMMORY) == [])
+    try await writer.replaceSourceCatalog(sourceType: .GRIMMORY, libraries: [], items: [])
     #expect(concrete.calls.value == 1)
     let override: any RemoteCatalogWriter = GroupWriter()
     #expect(
-      try await override.getCatalogSyncGroups(sourceType: .STUMP) == [
+      try await override.getCatalogSyncGroups(sourceType: .GRIMMORY) == [
         RemoteCatalogSyncGroup(groupId: "group", libraryId: nil, fingerprint: "fp")
       ])
   }
@@ -226,90 +215,8 @@ struct RepositoryCatalogTests {
     }
   }
 
-  @Test("Stump empty and complete fetches skip cache reads and preserve complete resets")
-  func stumpEmptyAndComplete() async throws {
-    let calls = Recorder<[String]>([])
-    let writer = RecordingCatalogWriter()
-    let reports = Recorder<[(String, Float)]>([])
-    let api = PartialFetchApi(
-      series: { library in
-        calls.update { $0.append(library) }
-        return []
-      },
-      detail: { _ in throw TestError("Unexpected") })
-    let libraries = [
-      stumpLibrary("2"), stumpLibrary("skip").copy { $0.remoteId = nil }, stumpLibrary("1"),
-    ]
-    let empty = try await fetchStumpCatalogWithPartialSeriesRecovery(
-      api: api, accessToken: "token", libraries: libraries,
-      remoteCatalogWriter: writer, onProgress: { m, f in reports.update { $0.append((m, f)) } })
-    #expect(calls.value == ["2", "1"])
-    #expect(empty.fetch.libraries == libraries)
-    #expect(empty.fetch.entries.isEmpty)
-    #expect(empty.warning == nil)
-    #expect(reports.value.map(\.0) == ["Loading Stump series...", "No Stump series to import."])
-    #expect(reports.value.map(\.1) == [0.15, 0.85])
-    #expect(writer.state.value.itemReads.isEmpty)
-    let complete = try await fetchStumpCatalogWithPartialSeriesRecovery(
-      api: PartialFetchApi(
-        series: { _ in [stumpSeries("s")] },
-        detail: { _ in StumpSeriesDetailResult(entries: [stumpEntry("i", "s", reset: true)]) }),
-      accessToken: "token", libraries: [stumpLibrary("1")], remoteCatalogWriter: writer,
-      onProgress: { _, _ in })
-    #expect(complete.fetch.entries == [stumpEntry("i", "s", reset: true)])
-    #expect(complete.warning == nil)
-    #expect(writer.state.value.itemReads.isEmpty)
-  }
-
-  @Test("Stump recovery excludes fetched ids and unrelated cache rows and keeps stored order")
-  func stumpPreservationAndWarnings() async throws {
-    let existing = [
-      stumpItem("z", "failed"), stumpItem("new", "partial"),
-      stumpItem("nil", "failed").copy { $0.remoteFileType = nil },
-      stumpItem("a", "partial"), stumpItem("other", "ok"),
-    ]
-    let writer = RecordingCatalogWriter(existingItems: existing)
-    let result = try await fetchStumpCatalogWithPartialSeriesRecovery(
-      api: PartialFetchApi(
-        series: { _ in [stumpSeries("failed"), stumpSeries("partial")] },
-        detail: { series in
-          if series.id == "failed" { throw MessageLessError() }
-          return StumpSeriesDetailResult(
-            entries: [stumpEntry("new", "partial", reset: true), stumpEntry("new2", "partial")],
-            isIncomplete: true)
-        }), accessToken: "token", libraries: [stumpLibrary("1")], remoteCatalogWriter: writer,
-      onProgress: { _, _ in })
-    #expect(
-      result.fetch.entries.map { $0.item.id } == [
-        "stump:item:new", "stump:item:new2", "stump:item:z", "stump:item:a",
-      ])
-    #expect(
-      result.warning
-        == StumpPartialCatalogWarning(
-          failedSeriesCount: 1, incompleteSeriesCount: 1, preservedItemCount: 2))
-    #expect(result.fetch.entries.allSatisfy { !$0.isExplicitUnreadReset })
-    #expect(writer.state.value.itemReads == [.STUMP])
-  }
-
-  @Test("Stump series-list and cache-read failures abort without recovery")
-  func stumpOuterErrors() async throws {
-    for failingList in [true, false] {
-      let api = PartialFetchApi(
-        series: { _ in
-          if failingList { throw TestError("list") }
-          return [stumpSeries("failed")]
-        }, detail: { _ in throw TestError("detail") })
-      await #expect(throws: TestError(failingList ? "list" : "cache")) {
-        try await fetchStumpCatalogWithPartialSeriesRecovery(
-          api: api, accessToken: "token", libraries: [stumpLibrary("1")],
-          remoteCatalogWriter: RecordingCatalogWriter(error: TestError("cache")),
-          onProgress: { _, _ in })
-      }
-    }
-  }
 }
 
-private struct MessageLessError: Error {}
 private struct DefaultWriter: RemoteCatalogWriter {
   let calls = Recorder(0)
   func getItemsForSourceType(sourceType: SourceType) async throws -> [ReadableItem] { [] }

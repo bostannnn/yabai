@@ -6,6 +6,17 @@ import Foundation
 import Testing
 
 struct SourceContractsAddedTest {
+  @Test func addedRemovedSourceSyncTimeIsHiddenAndKept() throws {
+    try withFreshSuite { suite, defaults in
+      defaults.set(Int64(200), forKey: "STUMP")
+      let store = SourceSyncTimeStore(suiteName: suite)
+      #expect(store.syncTimes.value.isEmpty)
+      store.markSynced(.KAVITA, atEpochMillis: 100)
+      #expect(store.syncTimes.value == [.KAVITA: 100])
+      #expect((defaults.object(forKey: "STUMP") as? NSNumber)?.int64Value == 200)
+    }
+  }
+
   @Test func addedSyncTimeNeverSyncedIsNil() throws {
     try withFreshSuite { suite, _ in
       let store = SourceSyncTimeStore(suiteName: suite)
@@ -57,14 +68,14 @@ struct SourceContractsAddedTest {
   @Test func addedSecondSyncTimeStoreReadsFirstWrite() throws {
     try withFreshSuite { suite, _ in
       let first = SourceSyncTimeStore(suiteName: suite)
-      first.markSynced(.STUMP, atEpochMillis: 200)
+      first.markSynced(.GRIMMORY, atEpochMillis: 200)
       first.markSynced(.KAVITA, atEpochMillis: 100)
       let second = SourceSyncTimeStore(suiteName: suite)
       #expect(second.lastSyncedAt(.KAVITA) == 100)
-      #expect(second.lastSyncedAt(.STUMP) == 200)
+      #expect(second.lastSyncedAt(.GRIMMORY) == 200)
       #expect(second.syncTimes.value == first.syncTimes.value)
       #expect(
-        second.syncTimes.value.keys == SourceType.allCases.filter { $0 == .KAVITA || $0 == .STUMP })
+        second.syncTimes.value.keys == SourceType.allCases.filter { $0 == .KAVITA || $0 == .GRIMMORY })
     }
   }
 

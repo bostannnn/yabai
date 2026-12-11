@@ -3,7 +3,7 @@ import DataRepository
 import Foundation
 
 struct AccessSession: AccessTokenStoredSession, AddressedSession, Hashable, ModelCopying {
-  var sourceType: SourceType = .STUMP
+  var sourceType: SourceType = .GRIMMORY
   var displayName = "Server"
   var baseUrl = "https://example.com"
   var backupBaseUrl: String?

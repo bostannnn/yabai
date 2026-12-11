@@ -134,7 +134,6 @@ extension SourceType {
   public var profile: SourceProfile {
     switch self {
     case .KAVITA: KavitaProfile
-    case .STUMP: StumpProfile
     case .GRIMMORY: GrimmoryProfile
     case .LOCAL: LocalProfile
     }
@@ -145,8 +144,6 @@ let DefaultKavitaServerUrl = "http://192.168.50.60:5000/"
 let DefaultKavitaBackupServerUrl = "http://100.84.32.88:5000/"
 let DefaultGrimmoryServerUrl = "http://192.168.50.60:6060/"
 let DefaultGrimmoryBackupServerUrl = "http://100.84.32.88:6060/"
-let DefaultStumpServerUrl = "http://192.168.50.60:10801/"
-let DefaultStumpBackupServerUrl = "http://100.84.32.88:10801/"
 
 private let KavitaProfile = SourceProfile(
     displayName: "Kavita",
@@ -182,39 +179,6 @@ private let KavitaProfile = SourceProfile(
     showsSettingsFastSyncAction: true,
     serverAssetPathFragments: ["/api/Image/series-cover", "/api/Image/chapter-cover"],
     serverAssetPathPattern: nil
-)
-
-private let StumpProfile = SourceProfile(
-    displayName: "Stump",
-    startChoiceLine: "Comics, manga and books from a Stump server",
-    defaultServerUrl: DefaultStumpServerUrl,
-    defaultBackupServerUrl: DefaultStumpBackupServerUrl,
-    capabilities: [
-        .LIBRARY_LIST,
-        .COMIC_PAGE_STREAMING,
-        .BOOK_DESCRIPTIONS,
-        .PROGRESS_SYNC,
-    ],
-    remoteStreamFormats: ComicReaderFormats,
-    downloadFormats: ComicReaderFormats,
-    // Stump completion/unread mutations are unreliable for direct actions. Keep this
-    // source-scoped workaround until that mutation path matures.
-    supportsManualReadStatus: false,
-    epubHasPrintedPageCount: false,
-    filterPanels: ComicLibraryFilterPanels,
-    localJournalWriteSyncState: .CLEAN,
-    remoteReadingSessionSyncState: .CLEAN,
-    libraryGridPagesFromDatabase: false,
-    libraryRecomputeOffMain: false,
-    libraryShelvesFromDatabase: false,
-    newListKind: nil,
-    sharedListsTitle: "Public shelves of other people",
-    sharedListsUsePromotedCount: false,
-    emptyListsTitle: "Empty lists",
-    seriesGrouping: StumpSeriesGrouping,
-    showsSettingsFastSyncAction: false,
-    serverAssetPathFragments: [],
-    serverAssetPathPattern: ".*/(media|series)/[^/]+/thumbnail$"
 )
 
 private let GrimmoryProfile = SourceProfile(

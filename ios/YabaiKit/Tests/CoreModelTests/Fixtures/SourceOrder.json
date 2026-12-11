@@ -20,10 +20,6 @@
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
-            },
-            {
-              "type": "SourceType",
               "name": "GRIMMORY"
             },
             {
@@ -62,10 +58,6 @@
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
-            },
-            {
-              "type": "SourceType",
               "name": "GRIMMORY"
             },
             {
@@ -83,11 +75,11 @@
           "sourceOrder": [
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             {
               "type": "SourceType",
@@ -107,10 +99,6 @@
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
-            },
-            {
-              "type": "SourceType",
               "name": "GRIMMORY"
             },
             {
@@ -124,10 +112,6 @@
           {
             "type": "SourceType",
             "name": "KAVITA"
-          },
-          {
-            "type": "SourceType",
-            "name": "STUMP"
           },
           {
             "type": "SourceType",
@@ -149,10 +133,6 @@
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
-            },
-            {
-              "type": "SourceType",
               "name": "GRIMMORY"
             },
             {
@@ -164,10 +144,6 @@
             {
               "type": "SourceType",
               "name": "KAVITA"
-            },
-            {
-              "type": "SourceType",
-              "name": "STUMP"
             },
             {
               "type": "SourceType",
@@ -183,10 +159,6 @@
           {
             "type": "SourceType",
             "name": "KAVITA"
-          },
-          {
-            "type": "SourceType",
-            "name": "STUMP"
           },
           {
             "type": "SourceType",
@@ -208,10 +180,6 @@
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
-            },
-            {
-              "type": "SourceType",
               "name": "GRIMMORY"
             },
             {
@@ -242,10 +210,6 @@
           {
             "type": "SourceType",
             "name": "KAVITA"
-          },
-          {
-            "type": "SourceType",
-            "name": "STUMP"
           }
         ]
       },
@@ -256,10 +220,6 @@
             {
               "type": "SourceType",
               "name": "KAVITA"
-            },
-            {
-              "type": "SourceType",
-              "name": "STUMP"
             },
             {
               "type": "SourceType",
@@ -277,10 +237,6 @@
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
-            },
-            {
-              "type": "SourceType",
               "name": "GRIMMORY"
             },
             {
@@ -293,10 +249,6 @@
           {
             "type": "SourceType",
             "name": "LOCAL"
-          },
-          {
-            "type": "SourceType",
-            "name": "STUMP"
           },
           {
             "type": "SourceType",
@@ -318,10 +270,6 @@
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
-            },
-            {
-              "type": "SourceType",
               "name": "GRIMMORY"
             },
             {
@@ -332,11 +280,11 @@
           "sourceOrder": [
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             {
               "type": "SourceType",
@@ -347,15 +295,11 @@
         "output": [
           {
             "type": "SourceType",
-            "name": "STUMP"
+            "name": "GRIMMORY"
           },
           {
             "type": "SourceType",
             "name": "KAVITA"
-          },
-          {
-            "type": "SourceType",
-            "name": "GRIMMORY"
           },
           {
             "type": "SourceType",
@@ -377,10 +321,6 @@
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
-            },
-            {
-              "type": "SourceType",
               "name": "KAVITA"
             }
           ],
@@ -390,10 +330,6 @@
           {
             "type": "SourceType",
             "name": "KAVITA"
-          },
-          {
-            "type": "SourceType",
-            "name": "STUMP"
           },
           {
             "type": "SourceType",
@@ -419,10 +355,6 @@
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
-            },
-            {
-              "type": "SourceType",
               "name": "KAVITA"
             }
           ],
@@ -430,10 +362,6 @@
             {
               "type": "SourceType",
               "name": "KAVITA"
-            },
-            {
-              "type": "SourceType",
-              "name": "STUMP"
             },
             {
               "type": "SourceType",
@@ -449,10 +377,6 @@
           {
             "type": "SourceType",
             "name": "KAVITA"
-          },
-          {
-            "type": "SourceType",
-            "name": "STUMP"
           },
           {
             "type": "SourceType",
@@ -478,10 +402,6 @@
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
-            },
-            {
-              "type": "SourceType",
               "name": "KAVITA"
             }
           ],
@@ -508,10 +428,6 @@
           {
             "type": "SourceType",
             "name": "KAVITA"
-          },
-          {
-            "type": "SourceType",
-            "name": "STUMP"
           }
         ]
       },
@@ -529,10 +445,6 @@
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
-            },
-            {
-              "type": "SourceType",
               "name": "KAVITA"
             }
           ],
@@ -540,10 +452,6 @@
             {
               "type": "SourceType",
               "name": "LOCAL"
-            },
-            {
-              "type": "SourceType",
-              "name": "STUMP"
             },
             {
               "type": "SourceType",
@@ -559,10 +467,6 @@
           {
             "type": "SourceType",
             "name": "LOCAL"
-          },
-          {
-            "type": "SourceType",
-            "name": "STUMP"
           },
           {
             "type": "SourceType",
@@ -588,21 +492,17 @@
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
-            },
-            {
-              "type": "SourceType",
               "name": "KAVITA"
             }
           ],
           "sourceOrder": [
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             {
               "type": "SourceType",
@@ -613,15 +513,11 @@
         "output": [
           {
             "type": "SourceType",
-            "name": "STUMP"
+            "name": "GRIMMORY"
           },
           {
             "type": "SourceType",
             "name": "KAVITA"
-          },
-          {
-            "type": "SourceType",
-            "name": "GRIMMORY"
           },
           {
             "type": "SourceType",
@@ -692,10 +588,6 @@
             {
               "type": "SourceType",
               "name": "KAVITA"
-            },
-            {
-              "type": "SourceType",
-              "name": "STUMP"
             },
             {
               "type": "SourceType",
@@ -797,10 +689,6 @@
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
-            },
-            {
-              "type": "SourceType",
               "name": "GRIMMORY"
             },
             {
@@ -848,11 +736,11 @@
           "sourceOrder": [
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             {
               "type": "SourceType",
@@ -863,11 +751,11 @@
         "output": [
           {
             "type": "SourceType",
-            "name": "KAVITA"
+            "name": "GRIMMORY"
           },
           {
             "type": "SourceType",
-            "name": "GRIMMORY"
+            "name": "KAVITA"
           },
           {
             "type": "SourceType",
@@ -881,7 +769,7 @@
           "sources": [
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             }
           ],
           "sourceOrder": []
@@ -889,7 +777,7 @@
         "output": [
           {
             "type": "SourceType",
-            "name": "STUMP"
+            "name": "GRIMMORY"
           }
         ]
       },
@@ -899,17 +787,13 @@
           "sources": [
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             }
           ],
           "sourceOrder": [
             {
               "type": "SourceType",
               "name": "KAVITA"
-            },
-            {
-              "type": "SourceType",
-              "name": "STUMP"
             },
             {
               "type": "SourceType",
@@ -924,7 +808,7 @@
         "output": [
           {
             "type": "SourceType",
-            "name": "STUMP"
+            "name": "GRIMMORY"
           }
         ]
       },
@@ -934,7 +818,7 @@
           "sources": [
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             }
           ],
           "sourceOrder": [
@@ -951,7 +835,7 @@
         "output": [
           {
             "type": "SourceType",
-            "name": "STUMP"
+            "name": "GRIMMORY"
           }
         ]
       },
@@ -961,17 +845,13 @@
           "sources": [
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             }
           ],
           "sourceOrder": [
             {
               "type": "SourceType",
               "name": "LOCAL"
-            },
-            {
-              "type": "SourceType",
-              "name": "STUMP"
             },
             {
               "type": "SourceType",
@@ -986,7 +866,7 @@
         "output": [
           {
             "type": "SourceType",
-            "name": "STUMP"
+            "name": "GRIMMORY"
           }
         ]
       },
@@ -996,17 +876,17 @@
           "sources": [
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             }
           ],
           "sourceOrder": [
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             {
               "type": "SourceType",
@@ -1017,7 +897,7 @@
         "output": [
           {
             "type": "SourceType",
-            "name": "STUMP"
+            "name": "GRIMMORY"
           }
         ]
       }

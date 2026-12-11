@@ -23,7 +23,7 @@ struct ReaderOpeningTest {
     #expect(ReaderOpenFailure.Unsupported(.CBR).title() == "yabai can’t open CBR files")
     #expect(ReaderOpenFailure.LocalFileGone.title() == "Couldn’t open this book")
     let everyFailure: [ReaderOpenFailure] = [
-      .ServerUnreachable(.STUMP), .ServerNotConnected(.KAVITA), .LocalFileGone,
+      .ServerUnreachable(.GRIMMORY), .ServerNotConnected(.KAVITA), .LocalFileGone,
       .DownloadGone, .NotReadable, .NoComicPages, .NoPdfPages, .PdfUnreadable, .Unsupported(.PDF),
       .Unknown,
     ]

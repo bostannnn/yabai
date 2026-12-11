@@ -14,8 +14,8 @@ struct LibraryDerivedStateComputerTest {
         id: SourceType.KAVITA.remoteLibraryId("k-comics"), sourceType: SourceType.KAVITA,
         title: "Kavita Comics", contentType: LibraryContentType.COMICS),
       Library(
-        id: SourceType.STUMP.remoteLibraryId("s-comics"), sourceType: SourceType.STUMP,
-        title: "Stump Comics", contentType: LibraryContentType.COMICS),
+        id: SourceType.GRIMMORY.remoteLibraryId("s-comics"), sourceType: SourceType.GRIMMORY,
+        title: "Grimmory Comics", contentType: LibraryContentType.COMICS),
     ]
     let items = [
       issue(
@@ -23,8 +23,8 @@ struct LibraryDerivedStateComputerTest {
         libraryId: SourceType.KAVITA.remoteLibraryId("k-comics"), seriesKey: "akira",
         title: "Akira 1"),
       issue(
-        id: "s-1", sourceType: SourceType.STUMP,
-        libraryId: SourceType.STUMP.remoteLibraryId("s-comics"), seriesKey: "berserk",
+        id: "s-1", sourceType: SourceType.GRIMMORY,
+        libraryId: SourceType.GRIMMORY.remoteLibraryId("s-comics"), seriesKey: "berserk",
         title: "Berserk 1"),
     ]
     let baseInput = LibraryDerivedStateInput(
@@ -33,7 +33,7 @@ struct LibraryDerivedStateComputerTest {
       selectedLibrarySortMode: LibrarySortMode.LAST_READ)
 
     let first = try computer.compute(baseInput)
-    _ = try computer.compute(baseInput.copy { $0.selectedSource = SourceType.STUMP })
+    _ = try computer.compute(baseInput.copy { $0.selectedSource = SourceType.GRIMMORY })
     let second = try computer.compute(baseInput)
 
     libraryAssertEqual(first, second)
@@ -341,34 +341,6 @@ struct LibraryDerivedStateComputerTest {
     let seriesProgress = derivedState.displayProgressByItemId["kavita:series:\(libraryId)::akira"]
     #expect(seriesProgress?.isComplete == true)
     libraryAssertEqual(20, seriesProgress?.lastReadAtEpochMillis)
-  }
-
-  @Test("stump root series containers expose read progress when every issue is finished")
-  func test11() throws {
-    let libraryId = SourceType.STUMP.remoteLibraryId("s-comics")
-    let libraries = [
-      Library(
-        id: libraryId, sourceType: SourceType.STUMP, title: "Stump Comics",
-        contentType: LibraryContentType.COMICS)
-    ]
-    let issueOne = issue(
-      id: "s-1", sourceType: SourceType.STUMP, libraryId: libraryId, seriesKey: "blame",
-      title: "Blame 1")
-    let issueTwo = issue(
-      id: "s-2", sourceType: SourceType.STUMP, libraryId: libraryId, seriesKey: "blame",
-      title: "Blame 2")
-
-    let derivedState = try computer.compute(
-      LibraryDerivedStateInput(
-        selectedSource: SourceType.STUMP, libraries: libraries, items: [issueOne, issueTwo],
-        selectedLibrarySortMode: LibrarySortMode.TITLE,
-        progressByItemId: ModelStringMap([
-          (issueOne.id, ItemProgressSummary(label: "Finished", fraction: 1, isFinished: true)),
-          (issueTwo.id, ItemProgressSummary(label: "Finished", fraction: 1, isFinished: true)),
-        ])))
-
-    #expect(
-      derivedState.displayProgressByItemId["stump:series:\(libraryId)::blame"]?.isComplete == true)
   }
 
   @Test("root last read sort still follows issue activity for series containers") func test12()

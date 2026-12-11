@@ -12,10 +12,6 @@ struct ReadableItemManualReadStatusActionTest {
       format: .CBZ)
   }
 
-  @Test("stump items hide manual read status actions while workaround is active")
-  func case1() throws {
-    #expect(!item(.STUMP).supportsManualReadStatusAction())
-  }
   @Test("kavita items still expose manual read status actions")
   func case2() throws {
     #expect(item(.KAVITA).supportsManualReadStatusAction())

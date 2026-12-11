@@ -18,7 +18,5 @@ public struct RemoteCoverStorageDirectory: Hashable, Sendable {
 }
 public let KAVITA_COVER_DIRECTORY_NAME = "kavita-covers"
 public let KAVITA_LEGACY_COVER_DIRECTORY_NAME = "kavita-covers"
-public let STUMP_COVER_DIRECTORY_NAME = "stump-covers"
-public let STUMP_LEGACY_COVER_DIRECTORY_NAME = "stump-covers"
 public let GRIMMORY_COVER_DIRECTORY_NAME = "grimmory-covers"
 public let GRIMMORY_LEGACY_COVER_DIRECTORY_NAME = "grimmory-covers"

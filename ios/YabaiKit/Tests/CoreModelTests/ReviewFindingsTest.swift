@@ -33,9 +33,6 @@ struct ReviewFindingsTest {
   @Test func finding3EmptyKavitaContainerThrows() {
     #expect(throws: (any Error).self) { try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "s", issues: []) }
   }
-  @Test func finding3EmptyStumpContainerThrows() {
-    #expect(throws: (any Error).self) { try buildSeriesContainer(sourceType: .STUMP, seriesKey: "s", issues: []) }
-  }
   @Test func finding3NegativeSuggestionLimitThrows() throws {
     #expect(throws: (any Error).self) {
       try librarySearchTagSuggestions([], "ja", LibraryTagSorting(), limit: -1)
@@ -111,10 +108,10 @@ struct ReviewFindingsTest {
   }
   @Test func finding4JournalMapsKeepInsertionOrder() {
     let stats = JournalStats(
-      sourceCounts: [.LOCAL: 1, .STUMP: 2, .KAVITA: 3, .GRIMMORY: 4],
+      sourceCounts: [.LOCAL: 1, .KAVITA: 3, .GRIMMORY: 4],
       formatCounts: [.PDF: 1, .CBZ: 2, .EPUB: 3, .CBR: 4],
       ratingCountsByMediaType: [.COMIC: [10: 1, 2: 2, 7: 3], .BOOK: [4: 1, 1: 2]])
-    orderedKeys(stats.sourceCounts, [.LOCAL, .STUMP, .KAVITA, .GRIMMORY])
+    orderedKeys(stats.sourceCounts, [.LOCAL, .KAVITA, .GRIMMORY])
     orderedKeys(stats.formatCounts, [.PDF, .CBZ, .EPUB, .CBR])
     orderedKeys(stats.ratingCountsByMediaType, [.COMIC, .BOOK])
     #expect(stats.ratingCountsByMediaType[.COMIC].map { Array($0.keys) } == [10, 2, 7])
@@ -148,13 +145,13 @@ struct ReviewFindingsTest {
 
   // review finding 5
   @Test func finding5SelectedDownloadIdComesFirst() throws {
-    for source in [SourceType.KAVITA, .STUMP] {
+    for source in [SourceType.KAVITA] {
       let issue = ReadableItem(
         id: "issue1", sourceType: source, libraryId: "l", remoteFileType: "s",
         title: "Issue", format: .CBZ)
       let second = issue.copy { $0.id = "issue2" }
       let containerId =
-        source == .KAVITA ? (try seriesContainerId(sourceType: .KAVITA, seriesKey: "l::s")) : (try seriesContainerId(sourceType: .STUMP, seriesKey: "l::s"))
+        try seriesContainerId(sourceType: source, seriesKey: "l::s")
       let container = issue.copy {
         $0.id = containerId
         $0.remoteId = "l::s"

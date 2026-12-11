@@ -13,7 +13,7 @@ struct LibraryShelvesStateComputerTest {
     let older = shelfIssue(id: "older", issueNumber: "1")
     let newer = shelfIssue(id: "newer", issueNumber: "2")
     let finished = shelfIssue(id: "finished", issueNumber: "4")
-    let other = shelfIssue(id: "other", issueNumber: "3", sourceType: .STUMP)
+    let other = shelfIssue(id: "other", issueNumber: "3", sourceType: .GRIMMORY)
     let state = computer.compute(
       LibraryShelvesInput(
         selectedSource: .KAVITA, items: [older, newer, finished, other],

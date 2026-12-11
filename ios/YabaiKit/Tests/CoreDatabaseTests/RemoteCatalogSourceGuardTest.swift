@@ -14,8 +14,32 @@ struct RemoteCatalogSourceGuardTest {
     }
     #expect(Set(names) == Set(SourceType.allCases.map(\.rawValue)))
   }
-  @Test("all six mappers reject unknown source strings and preserve every known source")
-  func sixMappers() async throws {
+  @Test("a stored STUMP row is hidden without being relabelled or deleted")
+  func removedSourceRowsStayOnDisk() async throws {
+    let removedSource = "STUMP"
+    let db = try UnifiedReaderDatabaseFactory.inMemory()
+    let dao = RemoteCatalogDao(database: db)
+    try await seed(db, removedSource)
+    for source in SourceType.allCases { try await seed(db, source.rawValue) }
+    let storedItems = try await dao.getItemsForSourceType(sourceType: removedSource)
+    #expect(storedItems.count == 3)
+    #expect(storedItems.allSatisfy { $0.sourceType == removedSource })
+    #expect(storedItems.allSatisfy { $0.toDomainOrNull() == nil })
+    let storedLibraries = try await dao.getCachedLibraries(sourceType: removedSource, baseUrl: "url", username: "user")
+    #expect(storedLibraries.count == 1)
+    #expect(storedLibraries.first?.sourceType == removedSource)
+    #expect(storedLibraries.first?.toDomainOrNull() == nil)
+    #expect(try await dao.countGridRoots() == SourceType.allCases.count * 3)
+    #expect(try await Set(dao.observeLibraries().firstValue().compactMap { $0.toDomainOrNull() })
+      == Set(SourceType.allCases.map { library($0.rawValue) }))
+    #expect(try await Set(dao.observeLibraryItems().firstValue().compactMap { $0.toDomainOrNull() })
+      == Set(SourceType.allCases.flatMap { source in (1...3).map { item(source.rawValue, $0) } }))
+    for source in SourceType.allCases {
+      try await assertPages(dao.pagingGridRootsByTitle(sourceType: source.rawValue), (1...3).map { item(source.rawValue, $0) })
+    }
+  }
+  @Test("all six mappers reject unknown source strings and preserve every known source", arguments: ["BOOKORBIT", "STUMP"])
+  func sixMappers(unknown: String) async throws {
     let db = try UnifiedReaderDatabaseFactory.inMemory()
     let dao = RemoteCatalogDao(database: db)
     for source in SourceType.allCases {

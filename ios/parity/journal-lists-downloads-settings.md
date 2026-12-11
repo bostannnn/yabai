@@ -4,6 +4,8 @@ First pass from a read-only survey of the Android code on 2026-12-06. It may be 
 the slice that ports an area re-reads the owning Kotlin module and corrects this file. Tick a line only when it
 is verified on the phone. `(inferred)` marks what the survey did not read directly.
 
+**Stump is removed (2026-12-11, line 63).** The servers are Kavita and Grimmory. Lines below that name Stump are kept as written: read "Kavita/Stump" as Kavita, and a Stump-only line is void. A stored Stump row (catalog, download, shelf, journal, preference) is hidden and kept on disk by the unknown-source guard, with no crash.
+
 Everything here comes from reading the code, KDoc comments and test names. I did not run Gradle and changed nothing.
 
 Path shorthands, all relative to the repo root:

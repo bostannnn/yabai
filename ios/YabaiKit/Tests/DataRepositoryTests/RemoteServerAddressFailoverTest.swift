@@ -148,7 +148,6 @@ struct RemoteServerAddressFailoverTest {
   }
   @Test func knownPathsAreSourceSpecificAndWholeMatches() {
     for (source, path) in [(SourceType.KAVITA, "/api/Image/series-cover"), (.KAVITA, "/api/Image/chapter-cover"),
-                           (.STUMP, "/media/12/thumbnail"), (.STUMP, "/series/12/thumbnail"),
                            (.GRIMMORY, "/api/v1/media/book/12/thumbnail")] {
       let url = "https://old.example.com" + path
       #expect(rewriteRemoteAssetUrlForActiveServer(url: url, session: session(source)) == active + path)

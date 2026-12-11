@@ -17,7 +17,7 @@ struct SourceProfilesSwiftParityTest {
   @Test("profile sets retain Kotlin insertion order even though equality ignores it")
   func orderedProfileSets() {
     #expect(Array(SourceType.KAVITA.profile.downloadFormats) == [.EPUB, .PDF, .CBZ, .CBR])
-    #expect(Array(SourceType.STUMP.profile.remoteStreamFormats) == [.CBZ, .CBR])
+    #expect(Array(SourceType.KAVITA.profile.remoteStreamFormats) == [.CBZ, .CBR])
     #expect(Array(SourceType.LOCAL.profile.remoteStreamFormats) == [.CBZ, .CBR, .PDF, .EPUB])
     let profile = SourceType.KAVITA.profile
     #expect(profile.copy { $0.capabilities = ModelOrderedSet(Array(profile.capabilities).reversed()) } == profile)

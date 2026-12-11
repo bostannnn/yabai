@@ -53,7 +53,6 @@ import YabaiUI
     #expect(state.removals.isEmpty)
     state.update(sourceItems: [book], actionContext: .init(progressByItemId: [book.id: .init(label: "", fraction: 1)]))
     #expect(state.actions == [.markUnread] && !state.showsMarkUnread)
-    state.open(slice56Book(source: .STUMP)); #expect(state.actions.isEmpty)
     let local = slice56Book(source: .LOCAL).copy { $0.isLocalImport = true }
     state.open(local)
     #expect(state.removals == [.RemoveImported] && state.actions == [.markFinished])

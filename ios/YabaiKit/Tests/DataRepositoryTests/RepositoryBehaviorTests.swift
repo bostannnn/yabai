@@ -1,6 +1,5 @@
 import CoreDatabase
 import CoreModel
-import DataStump
 import Foundation
 import Testing
 
@@ -46,8 +45,8 @@ struct RepositoryBehaviorTests {
       sourceProgressSyncRegistry: SourceProgressSyncRegistry(syncs: [second]))
     try await successful(item: item).get()
     #expect(second.synced.value == [item])
-    let defaultSync: any SourceProgressSync = DefaultSync(sourceType: .STUMP)
-    #expect(defaultSync.supports(item: artifactItem(.STUMP)))
+    let defaultSync: any SourceProgressSync = DefaultSync(sourceType: .KAVITA)
+    #expect(defaultSync.supports(item: artifactItem(.KAVITA)))
     #expect(!defaultSync.supports(item: item))
   }
 
@@ -56,21 +55,21 @@ struct RepositoryBehaviorTests {
     let progress = RecordingSourceSync(sourceType: .KAVITA)
     let journal = RecordingRemoteJournalPusher(failures: [TestError("one"), TestError("two")])
     let items = [
-      artifactItem(.STUMP), artifactItem(.LOCAL), artifactItem(.GRIMMORY),
-      artifactItem(.STUMP).copy { $0.id = "another" },
+      artifactItem(.KAVITA), artifactItem(.LOCAL), artifactItem(.GRIMMORY),
+      artifactItem(.KAVITA).copy { $0.id = "another" },
     ]
     let useCase = flushUseCase(
       progress, journal,
       [
         RecordingSourceJournalPusher(sourceType: .GRIMMORY, supportedArtifacts: [.JOURNAL_ENTRY]),
-        RecordingSourceJournalPusher(sourceType: .STUMP, supportedArtifacts: [.JOURNAL_ENTRY]),
-        RecordingSourceJournalPusher(sourceType: .STUMP, supportedArtifacts: [.READING_SESSION]),
+        RecordingSourceJournalPusher(sourceType: .KAVITA, supportedArtifacts: [.JOURNAL_ENTRY]),
+        RecordingSourceJournalPusher(sourceType: .KAVITA, supportedArtifacts: [.READING_SESSION]),
       ])
     let failures = try await useCase(
       request: RemoteArtifactFlushRequest(
         items: items, artifacts: [.READING_SESSION, .PROGRESS, .JOURNAL_ENTRY]))
     #expect(progress.pushed.value == [[items[0], items[2], items[3]]])
-    #expect(journal.calls.value.map(\.source) == [.STUMP, .GRIMMORY])
+    #expect(journal.calls.value.map(\.source) == [.KAVITA, .GRIMMORY])
     #expect(journal.calls.value.map(\.ids) == [[items[0].id, "another"], [items[2].id]])
     #expect(
       journal.calls.value.map { Array($0.artifacts) } == [
@@ -146,7 +145,7 @@ struct RepositoryBehaviorTests {
       ])
     #expect(second.calls.value.isEmpty)
     #expect(
-      try await registry.pushPendingJournalEntries(sourceType: .STUMP, items: [], artifacts: [])
+      try await registry.pushPendingJournalEntries(sourceType: .KAVITA, items: [], artifacts: [])
         .isEmpty)
     let defaults: any SourceRemoteJournalPusher = DefaultJournalPusher()
     #expect(Array(defaults.supportedArtifacts) == [.JOURNAL_ENTRY])
@@ -176,7 +175,7 @@ struct RepositoryBehaviorTests {
     let store = TestProgressSyncStore()
     let journal = RecordingJournal(error: TestError("journal unavailable"))
     let useCase = ApplyReadStatusChangeUseCase(progressSyncStore: store, journalRepository: journal)
-    #expect(try await !useCase(item: artifactItem(.STUMP), markAsRead: true).applied)
+    #expect(try await !useCase(item: artifactItem(.KAVITA).copy { $0.id = "kavita:series:library::series" }, markAsRead: true).applied)
     #expect(store.currentProgressByItemId().isEmpty)
     #expect(journal.state.value.recorded.isEmpty)
     for markAsRead in [true, false] {
@@ -208,7 +207,7 @@ struct RepositoryBehaviorTests {
             if $0.syncState == .DIRTY || $0.syncState == .FAILED { $0.syncState = .CLEAN }
           }
         })
-    #expect(journal.state.value.sourceCalls == [.KAVITA, .STUMP, .GRIMMORY])
+    #expect(journal.state.value.sourceCalls == [.KAVITA, .GRIMMORY])
     await #expect(throws: CancellationError.self) {
       try await KeepUploadsOnDeviceUseCase(
         progressSyncStore: store,

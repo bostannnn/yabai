@@ -20,6 +20,37 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-11, slice 63 (lane A, branch `claude/ios-slice-lane-a-63-cc5b10`, Opus): Stump removal, done**
+
+- The Swift follows the Android removal `ac9a06d1`: the `DataStump` target, `DataStumpTests` (with its fixtures) and
+  `DataRepository`'s `StumpPartialCatalogFetchSupport` (with its test and the Swift-only partial-fetch, cancellation
+  and concurrency tests) are deleted; `SourceType.STUMP`, the Stump profile and default addresses, the Stump series
+  grouping, the two Stump cover directory names and the navigation icon branch are gone; the list-rule hint is
+  "Kavita, Grimmory, Local" and the empty state says "connect a Kavita or Grimmory server."; `CatalogSourceTypes` is
+  `('KAVITA', 'GRIMMORY', 'LOCAL')`. `ios/AGENTS.md` names two servers. `grep -i stump` finds nothing in
+  `YabaiKit/Sources`, `Package.swift` or `AGENTS.md`. Reports: `ios/reviews/stump-removal-swift.md`,
+  `stump-removal.md`.
+- Kotlin side (the one file the plan allows): `core/model/.../IosFixtureWriterTest.kt` uses Grimmory as the second
+  server without series grouping (the Stump container cases are dropped; the cross-server download cases keep a Kavita
+  container over Kavita and Grimmory issues); "STUMP" and "stump:item:1:2" stay as unknown stored values. The
+  `CoreModelTests` fixtures are regenerated, byte-identical across two runs. `data/stump/.../IosFixtureWriterTest.kt`
+  is deleted. `./gradlew :core:model:test` passes again (122 tests).
+- Stored "STUMP": every Swift store that decodes a source name has a test that an old value is hidden and kept on disk
+  (catalog rows and paging, journal mappers and repository, download batches, server shelves, user lists and list
+  preferences, saved source order, library browse keys, tag choices, sync times, settings page key, item-id prefixes).
+  `RemoteCatalogSourceGuardTest`'s new Kotlin case is ported. Reader mode and direction keys stay opaque, as in Kotlin.
+- Tests that used Stump as the second server use Grimmory, as the Kotlin tests now do; tests of Stump-only behaviour
+  are removed (50 Swift declarations, 33 of them `DataStumpTests`). 10 added, 9 existing unknown-source tests now run
+  for "STUMP" and "BOOKORBIT".
+- Review (second Codex session): no production mismatch; two Swift-only regression tests lost their point once both
+  inputs became Grimmory (a running-only server in the waiting-sources check; startup skipping a disconnected first
+  server) and the prefetch test helper used Grimmory where the Kotlin uses Kavita. Claude fixed all three directly.
+- Full `kit-test.sh` outside the sandbox after the fix: 2,439 tests in 24 targets, all pass (one target fewer).
+  Parity files carry a note that Stump lines are void.
+- Not ported because there is no Swift counterpart yet: `AppActiveRouteStore` (the Stump selected-series key cleanup;
+  for lines 32/33) and the Kavita progress-sync test change (line 40).
+- Lane A has no eligible line now: 39 and 41 need 29 (lane B), 40 needs 39, 43 needs 38, 40 and 41.
+
 **2026-12-11, slice 58 (lane B, branch `claude/ios-slice-lane-b-55-2d9091`, Opus): journal screens, done**
 
 - The Journal tab, the day sheet, the rating editor and the Finished screen on the iPhone, in `FeatureJournal` (16 new
@@ -1540,7 +1571,7 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 **Next, in lane order**
 
-- Lane A: 20, 21, 63, 39, 40, 41, 43 (42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
+- Lane A: 39, 40, 41, 43 (63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
 - Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 44, 57, 60, 45, 46.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library; said yes 2026-12-10).
 
@@ -1617,7 +1648,8 @@ continues with three servers, and BookOrbit is added on Android and then on iOS 
   needs 62.
 - **`./gradlew :core:model:test` compiles and passes again since line 61 (2026-12-11)**: its
   `IosFixtureWriterTest.kt` now calls the keyed series API and writes two more files (`SourceProfiles`,
-  `SourceOrder`).
+  `SourceOrder`). The Stump removal broke it again (`SourceType.STUMP`); line 63 fixed it
+  (2026-12-11).
 - **The "Kotlin" column of lines 30 to 45 was written before R.** File names and owners moved: the session that
   takes a released line first maps its scope through `SOURCE_REFACTOR_PLAN.md`, "For the iOS port" (one section
   per step, every moved, renamed or split file and every changed signature), and says in its report what the
@@ -1635,9 +1667,9 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 - **Line 42 (`AppStump`) is dropped.** Lines 39 to 41, 43 and 45 leave Stump out: no `AppStump`, no Stump case in
   the server contract, the hosts or the tests. Where they say "the three server targets", read two.
 - **Line 63 removes Stump from the Swift** once the Android removal is merged into `main` and then into `ios-port`
-  (done 2026-12-11, merge `4501db8a`; line 63 is released). 43 and 45 need it.
-- Until line 63 lands, a slice adds no Stump-specific Swift (no Stump views, cases, fixtures or strings); a
-  Kotlin Stump branch is left out and named in the slice's report. The existing Stump Swift stays until line 63.
+  (done 2026-12-11, merge `4501db8a`). **Line 63 is done (2026-12-11)**: no Stump Swift is left. 43 and 45 need it.
+- A slice adds no Stump-specific Swift (no Stump views, cases, fixtures or strings); a Kotlin Stump branch in old
+  code is left out and named in the slice's report.
 
 | # | Lane | Slice | Kotlin | Needs | State |
 |---|---|---|---|---|---|
@@ -1703,7 +1735,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 60 | B | Settings screens and first launch: the hub and its pages, the sign-in form, Source order, the Files import picker, first launch (`SourceStartFlow.kt`). The theme picker waits for the three missing themes (Open questions) | `feature:settings` UI 2,799 | 19, 44, 48 | Open (needs lane A's 19) |
 | 61 | A | R catch-up, part 1: `CoreModel` and `CoreDatabase` follow the refactor. `CoreModel`: `SourceProfile` and the profiles, `SourceCapability` (moved into `core:model`), `SeriesGrouping` with the one keyed series path (`seriesContainerId`, `isSeriesContainer`, `seriesGroupKey`, `belongsToSeries`, `buildSeriesContainer`, `deriveSeriesGrouping`) in place of the Kavita and Stump twins, `SourceOrder` (`inRailOrder`), the filter-panel, download-scope and `SourceTypeSupport` changes. First fix `core/model/.../IosFixtureWriterTest.kt` so it compiles against the keyed API (case names change with the functions), regenerate the fixtures, then make Swift pass them; callers of the removed Swift twins in other targets are updated to compile, their own logic is line 62. `CoreDatabase`: the unknown-source guard (mappers return nil, the SQL allowlist of `CatalogSourceTypes`), the nullable journal mappers, with the new Kotlin tests | `core:model` (+358 −239 in step 4), `core:database` (+195 −157 over R); `SOURCE_REFACTOR_PLAN.md` sections 4a, 4b, Guard, 4e | | Done 2026-12-11: writer fixed, fixtures regenerated (two new files), all 29 fixture suites pass; 45 Kotlin tests ported or updated (1 adapted: array identity); callers in five targets kept to the old behaviour; review found nothing |
 | 62 | A | R catch-up, part 2: the ported feature, data and `AppCore` targets follow the refactor, target by target from the Kotlin diff `0f474ad9..09029a17` and `SOURCE_REFACTOR_PLAN.md`, "For the iOS port": `FeatureLibrary` (+108 −184), `FeatureDownloads` (+57 −44, unknown sources hide a batch), `FeatureSettings` (+21 −33), `FeatureLibraryShelves`, `FeatureNavigation`, `FeatureReaderComics` (`RemoteComicPageSource` now lives there on Android too), `DataRepository` (shared server access moved in from `app`), `AppCore` (line 28's contracts, now `source:core`), and `FeatureJournal` (+45 −33) if line 20 ported the Kotlin from before step 4. Line 61 left every caller of the removed twins and the renamed mappers on its old behaviour with explicit source checks (`sourceType == .KAVITA && isSeriesContainer()`, `try?` over `seriesContainerId` for a known source); the list of those sites is in `ios/reviews/r-catch-up-1-swift.md`, "Caller-site handoff for slice 62", and they are where this line starts. `FeatureLists` is not here: line 21 runs after this one and ports the new Kotlin. `DataKavita`, `DataGrimmory`, `DataStump`: R did not touch `data:kavita`, `data:grimmory` or `data:stump`; confirm with the diff and say so. Ends with the server-named references left in Swift outside the three server targets listed and justified, as Android's plan does | the diff above, about 800 changed Kotlin lines outside `app` and `core`, plus the moved `app` pieces | 20, 61 | Done 2026-12-11: every ported target follows `09029a17`; the `source:core` server contract in `AppCore`; 16 new Kotlin tests faithful, 1 partial; review found no production mismatch, three test and report findings fixed by Claude |
-| 63 | A | Stump removal: the Swift follows the Android removal (the note above the table), file by file from that commit's diff: drop the `DataStump` target with `DataStumpTests`, its fixtures and the Kotlin fixture writer's Swift side, `StumpPartialCatalogFetchSupport` and its test, `SourceType.stump`, the Stump profile and the Stump bits in `CoreModel` (`SourceProfiles`, `SeriesGrouping`, `ListRules`, `DomainModels`), `CoreDatabase` (`CatalogSourceTypes`), `FeatureLibrary`, `FeatureLibraryCovers`, `FeatureNavigation` and anything a later slice added. A stored "STUMP" string follows the unknown-source guard, with a test per store that reads one. Keep `ios/reviews/data-stump*.md` as history | the Android Stump removal `ac9a06d1` (diff `09029a17..ac9a06d1`, 129 files), merged into `main` (fast-forward) and into `ios-port` as `4501db8a` on 2026-12-11. Swift-relevant: `SourceType.STUMP`, `StumpProfile` and the default Stump URLs, `StumpSeriesGrouping`, the `ListRules` hint ("Kavita, Grimmory, Local"), `KNOWN_CATALOG_SOURCE_TYPES_SQL` (the old migrations keep 'STUMP'), the two Stump cover directory names, the empty-state text ("connect a Kavita or Grimmory server."), the navigation icon branch; tests that used Stump as the second server now use Grimmory (default order Kavita, Grimmory, Local); new `RemoteCatalogSourceGuardTest` (port it); `AppActiveRouteStore` drops the Stump series key (for line 32/33 if not yet ported). Also the two Kotlin fixture writers this port added: delete `data/stump/src/test/kotlin/com/example/unifiedreader/data/stump/IosFixtureWriterTest.kt` (its module is gone) and drop the Stump cases from `core/model/src/test/kotlin/com/example/unifiedreader/core/model/IosFixtureWriterTest.kt`, which no longer compiles (`SourceType.STUMP`), then regenerate the `CoreModelTests` fixtures; `./gradlew :core:model:test` must pass again | 62 | Open (released 2026-12-11: the Android removal is merged; `:core:model:test` is broken on `ios-port` until this line lands) |
+| 63 | A | Stump removal: the Swift follows the Android removal (the note above the table), file by file from that commit's diff: drop the `DataStump` target with `DataStumpTests`, its fixtures and the Kotlin fixture writer's Swift side, `StumpPartialCatalogFetchSupport` and its test, `SourceType.stump`, the Stump profile and the Stump bits in `CoreModel` (`SourceProfiles`, `SeriesGrouping`, `ListRules`, `DomainModels`), `CoreDatabase` (`CatalogSourceTypes`), `FeatureLibrary`, `FeatureLibraryCovers`, `FeatureNavigation` and anything a later slice added. A stored "STUMP" string follows the unknown-source guard, with a test per store that reads one. Keep `ios/reviews/data-stump*.md` as history | the Android Stump removal `ac9a06d1` (diff `09029a17..ac9a06d1`, 129 files), merged into `main` (fast-forward) and into `ios-port` as `4501db8a` on 2026-12-11. Swift-relevant: `SourceType.STUMP`, `StumpProfile` and the default Stump URLs, `StumpSeriesGrouping`, the `ListRules` hint ("Kavita, Grimmory, Local"), `KNOWN_CATALOG_SOURCE_TYPES_SQL` (the old migrations keep 'STUMP'), the two Stump cover directory names, the empty-state text ("connect a Kavita or Grimmory server."), the navigation icon branch; tests that used Stump as the second server now use Grimmory (default order Kavita, Grimmory, Local); new `RemoteCatalogSourceGuardTest` (port it); `AppActiveRouteStore` drops the Stump series key (for line 32/33 if not yet ported). Also the two Kotlin fixture writers this port added: delete `data/stump/src/test/kotlin/com/example/unifiedreader/data/stump/IosFixtureWriterTest.kt` (its module is gone) and drop the Stump cases from `core/model/src/test/kotlin/com/example/unifiedreader/core/model/IosFixtureWriterTest.kt`, which no longer compiles (`SourceType.STUMP`), then regenerate the `CoreModelTests` fixtures; `./gradlew :core:model:test` must pass again | 62 | Done 2026-12-11: `DataStump` and every Stump case gone from the Swift; fixture writer fixed, `:core:model:test` passes again; a stored "STUMP" is hidden and kept at every store, with tests; review found no production mismatch, three test findings fixed by Claude |
 
 ### The `app` split (line 11, decided 2026-12-08)
 
@@ -2751,6 +2783,21 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - From the dispatcher, mid-slice: the user wants up to three lane-A slices per session (`f7068c3a`); next is line 21.
 - Package checkouts copied from slice 61's worktree `.build`; nothing fetched or installed.
 - Claude cost: about 75 tool calls, no subagents.
+
+**2026-12-11, slice 63: Stump removal (Opus orchestrator, lane A, no user turns)**
+
+- Took line 63 (needs 62 done; released by the dispatcher once `ac9a06d1` was merged into `ios-port`). Claude did the
+  Kotlin fixture writer itself (14 Stump references, smaller than a Codex run): Grimmory became the second server
+  without series grouping in the samples; the Stump container cases went; "STUMP" and "stump:item:1:2" were kept as
+  unknown stored values, so the fixtures pin the fallback. Rejected: replacing the Stump container cases with
+  Grimmory containers (`buildSeriesContainer` requires a grouping and would throw).
+- Codex (`gpt-6-astra`, high, from `ios/`, detached with `nohup`): coder 20 minutes, 225k tokens; review 8 minutes,
+  176k tokens. About 28 minutes and 400k tokens. The coder registered the copied GRDB checkout in the build folder's
+  `workspace-state.json` so SwiftPM did not try to fetch; nothing was downloaded.
+- Fix by Claude (no Codex round): the review's three test findings. The two Swift-only regressions got their point
+  back with Kavita (a separate running-only case; only Kavita connected in the reorder case).
+- Package checkouts copied from slice 62's worktree `.build`; nothing fetched or installed.
+- Claude cost: about 40 tool calls, no subagents.
 
 **2026-12-11, slice 55: library screens part 2, Filters, Sort and view, tags, search (Opus orchestrator, lane B, no user turns)**
 

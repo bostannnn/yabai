@@ -50,6 +50,14 @@ struct LibraryBrowsePreferencesCodecAddedTest {
       filterPanelsBySource: [.KAVITA: [.Tag, .Format, .Pages]], gridCellSizeDp: 96,
       fadeReadItems: true, coverAsPrinted: true)
   }
+  @Test func removedSourcePreferencesAreIgnored() {
+    let stored = PreferencesSnapshot([
+      "library_sort_mode_stump": .string("DATE_ADDED"),
+      "library_filter_panels_stump": .string("Format,Tags"),
+    ])
+    #expect(stored.toLibraryBrowsePreferences() == PreferencesSnapshot().toLibraryBrowsePreferences())
+    #expect(stored.string("library_sort_mode_stump") == "DATE_ADDED")
+  }
   @Test("Added: full browse preferences round trip through persistent DataStore")
   func dataStoreRoundTrip() async throws {
     try await withLibraryStore { fixture in

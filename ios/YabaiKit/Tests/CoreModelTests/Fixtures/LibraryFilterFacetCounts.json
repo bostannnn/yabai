@@ -3375,7 +3375,7 @@
                     "type": "LibraryFileLocation",
                     "name": "SERVER"
                   },
-                  "value": 3
+                  "value": 2
                 },
                 {
                   "key": {
@@ -3414,7 +3414,7 @@
                     "type": "FormatType",
                     "name": "EPUB"
                   },
-                  "value": 2
+                  "value": 1
                 }
               ]
             },
@@ -3422,22 +3422,13 @@
               "entries": []
             },
             "languages": {
-              "entries": [
-                {
-                  "key": "en",
-                  "value": 1
-                },
-                {
-                  "key": "ja",
-                  "value": 1
-                }
-              ]
+              "entries": []
             },
             "libraries": {
               "entries": [
                 {
                   "key": "lib:books",
-                  "value": 3
+                  "value": 2
                 }
               ]
             },
@@ -3448,12 +3439,7 @@
               "entries": []
             },
             "publishers": {
-              "entries": [
-                {
-                  "key": "集英社",
-                  "value": 1
-                }
-              ]
+              "entries": []
             },
             "readingStatuses": {
               "entries": [
@@ -3483,34 +3469,13 @@
             "series": {
               "entries": [
                 {
-                  "key": "dune",
-                  "value": 1
-                },
-                {
-                  "key": "東京",
-                  "value": 1
-                },
-                {
                   "key": "進撃の巨人",
                   "value": 1
                 }
               ]
             },
             "tags": {
-              "entries": [
-                {
-                  "key": "1930s",
-                  "value": 1
-                },
-                {
-                  "key": "espionage",
-                  "value": 1
-                },
-                {
-                  "key": "tokyo",
-                  "value": 1
-                }
-              ]
+              "entries": []
             },
             "times": {
               "entries": []
