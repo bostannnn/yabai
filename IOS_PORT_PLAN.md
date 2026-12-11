@@ -45,7 +45,7 @@ change, and the reviewer applies it.
 - Review (second Codex session): no production mismatch; two Swift-only regression tests lost their point once both
   inputs became Grimmory (a running-only server in the waiting-sources check; startup skipping a disconnected first
   server) and the prefetch test helper used Grimmory where the Kotlin uses Kavita. Claude fixed all three directly.
-- Full `kit-test.sh` outside the sandbox after the fix: 2,439 tests in 24 targets, all pass (one target fewer).
+- Full `kit-test.sh` outside the sandbox after the fix: 2,439 tests in 24 targets, all pass (one target fewer); after merging lane B's slice 59: 2,469 tests in 24 targets, all pass.
   Parity files carry a note that Stump lines are void.
 - Not ported because there is no Swift counterpart yet: `AppActiveRouteStore` (the Stump selected-series key cleanup;
   for lines 32/33) and the Kavita progress-sync test change (line 40).
