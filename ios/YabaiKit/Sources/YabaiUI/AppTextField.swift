@@ -5,17 +5,18 @@ public struct AppTextField<Leading: View, Trailing: View>: View {
     let label: String; let placeholder: String; let supportingText: String?
     let enabled: Bool; let readOnly: Bool; let isError: Bool; let secure: Bool
     let singleLine: Bool; let minLines: Int; let maxLines: Int; let onSubmit: () -> Void
+    let onFocusChanged: (Bool) -> Void; let numeric: Bool
     let leading: Leading; let trailing: Trailing
     @Environment(\.appTheme) private var theme
     @FocusState private var focused: Bool
     public init(_ label: String, value: Binding<String>, placeholder: String = "", supportingText: String? = nil,
                 enabled: Bool = true, readOnly: Bool = false, isError: Bool = false, secure: Bool = false,
-                singleLine: Bool = false, minLines: Int = 1, maxLines: Int = Int.max, onSubmit: @escaping () -> Void = {},
+                numeric: Bool = false, onFocusChanged: @escaping (Bool) -> Void = { _ in }, singleLine: Bool = false, minLines: Int = 1, maxLines: Int = Int.max, onSubmit: @escaping () -> Void = {},
                 @ViewBuilder leading: () -> Leading = { EmptyView() }, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
         _value = value; self.label = label; self.placeholder = placeholder; self.supportingText = supportingText
         self.enabled = enabled; self.readOnly = readOnly; self.isError = isError; self.secure = secure
         self.singleLine = singleLine; self.minLines = max(1, minLines); self.maxLines = max(maxLines, max(1, minLines))
-        self.onSubmit = onSubmit; self.leading = leading(); self.trailing = trailing()
+        self.numeric = numeric; self.onFocusChanged = onFocusChanged; self.onSubmit = onSubmit; self.leading = leading(); self.trailing = trailing()
     }
     public var body: some View {
         VStack(alignment: .leading, spacing: AppLayout.smallGap) {
@@ -26,7 +27,10 @@ public struct AppTextField<Leading: View, Trailing: View>: View {
                         else if secure { SecureField(placeholder, text: $value) }
                         else { TextField(placeholder, text: $value, axis: singleLine ? .horizontal : .vertical).lineLimit(singleLine ? 1...1 : minLines...maxLines) }
                 }.textFieldStyle(.plain).appTextStyle(DesignTokens.Typography.bodyLarge).focused($focused)
-                    .accessibilityLabel(label).onSubmit(onSubmit)
+                    .accessibilityLabel(label).onSubmit { onSubmit(); if numeric { focused = false } }
+                    #if os(iOS)
+                    .keyboardType(numeric ? .numberPad : .default)
+                    #endif
                 trailing
             }.padding(.horizontal, AppLayout.gridGap).padding(.vertical, AppLayout.headingGap)
                 .frame(height: singleLine || secure ? AppLayout.fieldHeight : nil)
@@ -41,7 +45,8 @@ public struct AppTextField<Leading: View, Trailing: View>: View {
                     }
                 }
             if let supportingText { Text(supportingText).appTextStyle(DesignTokens.Typography.bodySmall).foregroundStyle(theme.colors[isError ? .error : .onSurfaceVariant].color) }
-        }.foregroundStyle(theme.colors[.onSurface].color).disabled(!enabled).opacity(enabled ? 1 : AppLayout.disabledAlpha)
+        }.onChange(of: focused) { _, value in onFocusChanged(value) }
+        .foregroundStyle(theme.colors[.onSurface].color).disabled(!enabled).opacity(enabled ? 1 : AppLayout.disabledAlpha)
     }
 }
 #Preview { KitPreview { AppTextField("Server", value: .constant("https://books.example")); AppTextField("Name", value: .constant(""), supportingText: "Required", isError: true) } }

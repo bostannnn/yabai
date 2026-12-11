@@ -28,12 +28,12 @@ public struct AppCheckBox: View {
 }
 public struct AppCheckRow: View {
     @Environment(\.appTheme) private var theme
-    let label: String; let checked: Bool; let count: Int32?; let share: Double?; let indent: Bool; let onClick: () -> Void
-    public init(_ label: String, checked: Bool, count: Int32? = nil, share: Double? = nil, indent: Bool = false, onClick: @escaping () -> Void) {
-        self.label = label; self.checked = checked; self.count = count; self.share = share; self.indent = indent; self.onClick = onClick
+    let label: String; let checked: Bool; let count: Int32?; let share: Double?; let indent: Bool; let onLongClick: (() -> Void)?; let onClick: () -> Void
+    public init(_ label: String, checked: Bool, count: Int32? = nil, share: Double? = nil, indent: Bool = false, onLongClick: (() -> Void)? = nil, onClick: @escaping () -> Void) {
+        self.label = label; self.checked = checked; self.count = count; self.share = share; self.indent = indent; self.onLongClick = onLongClick; self.onClick = onClick
     }
     public var body: some View {
-        Button(action: onClick) {
+        AppValueAction(onClick: onClick, onLongClick: onLongClick) {
             HStack(spacing: AppCheckRowDefaults.gap) {
                 AppCheckBox(checked: checked)
                 Text(label).appTextStyle(DesignTokens.Typography.bodyMedium.adjusted(size: 15, lineHeight: 20, weight: checked ? 500 : 400))

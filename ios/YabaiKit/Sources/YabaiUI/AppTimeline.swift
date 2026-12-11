@@ -19,12 +19,13 @@ public enum AppTimelineDefaults {
 }
 public struct AppTimeline: View {
     @Environment(\.appTheme) private var theme
-    let entries: [AppTimelineEntry]; let onToggle: (AppTimelineEntry) -> Void
-    public init(entries: [AppTimelineEntry], onToggle: @escaping (AppTimelineEntry) -> Void) { self.entries = entries; self.onToggle = onToggle }
+    let isLongClickEnabled: (AppTimelineEntry) -> Bool
+    let entries: [AppTimelineEntry]; let onLongClick: ((AppTimelineEntry) -> Void)?; let onToggle: (AppTimelineEntry) -> Void
+    public init(entries: [AppTimelineEntry], onLongClick: ((AppTimelineEntry) -> Void)? = nil, isLongClickEnabled: @escaping (AppTimelineEntry) -> Bool = { _ in true }, onToggle: @escaping (AppTimelineEntry) -> Void) { self.isLongClickEnabled = isLongClickEnabled; self.entries = entries; self.onLongClick = onLongClick; self.onToggle = onToggle }
     public var body: some View {
         VStack(spacing: 0) {
             ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
-                Button { onToggle(entry) } label: {
+                AppValueAction(onClick: { onToggle(entry) }, onLongClick: isLongClickEnabled(entry) ? onLongClick.map { action in { action(entry) } } : nil) {
                     HStack(spacing: AppTimelineDefaults.gap) {
                         rail(entry, first: index == 0, last: index == entries.count - 1)
                         Text(entry.label).appTextStyle(DesignTokens.Typography.bodyMedium.adjusted(size: entry.period ? 13 : 14, weight: entry.selected ? 600 : 500))

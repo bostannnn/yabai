@@ -78,8 +78,8 @@ public enum AppHistogramDefaults {
 public struct AppHistogram: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.layoutDirection) private var direction
-    let counts: [Int]; let highlighted: ClosedRange<Int>
-    public init(counts: [Int], highlighted: ClosedRange<Int>) { self.counts = counts; self.highlighted = highlighted }
+    let counts: [Int]; let highlighted: ClosedRange<Int>?
+    public init(counts: [Int], highlighted: ClosedRange<Int>?) { self.counts = counts; self.highlighted = highlighted }
     public var body: some View {
         Canvas { context, size in
             guard let maxCount = counts.max(), maxCount > 0 else { return }
@@ -90,7 +90,7 @@ public struct AppHistogram: View {
                 let slot = direction == .rightToLeft ? counts.count - 1 - index : index
                 let rect = CGRect(x: CGFloat(slot) * (width + gap), y: size.height - height, width: width, height: height)
                 let shape = UnevenRoundedRectangle(topLeadingRadius: AppHistogramDefaults.cornerRadius, topTrailingRadius: AppHistogramDefaults.cornerRadius)
-                context.fill(shape.path(in: rect), with: .color(theme.colors[highlighted.contains(index) ? .primary : .outlineVariant].color))
+                context.fill(shape.path(in: rect), with: .color(theme.colors[highlighted?.contains(index) == true ? .primary : .outlineVariant].color))
             }
         }.frame(height: AppHistogramDefaults.height).padding(.horizontal, AppLayout.sliderHandleWidth / 2).accessibilityHidden(true)
     }

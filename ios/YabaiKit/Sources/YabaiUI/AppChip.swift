@@ -4,12 +4,14 @@ public struct AppChip: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var pressed = false
+    let prefix: String?; let badgeCount: Int?
     let label: String; let selected: Bool; let enabled: Bool; let count: Int32?
     let leadingIcon: AppIcons?; let trailingIcon: AppIcons?; let onClick: () -> Void
     let onLongClick: (() -> Void)?; let onLongClickLabel: String
     public init(_ label: String, selected: Bool, enabled: Bool = true, count: Int32? = nil,
-                leadingIcon: AppIcons? = nil, trailingIcon: AppIcons? = nil,
+                prefix: String? = nil, badgeCount: Int? = nil, leadingIcon: AppIcons? = nil, trailingIcon: AppIcons? = nil,
                 onLongClick: (() -> Void)? = nil, onLongClickLabel: String = "More options", onClick: @escaping () -> Void) {
+        self.prefix = prefix; self.badgeCount = badgeCount
         self.label = label; self.selected = selected; self.enabled = enabled; self.count = count
         self.leadingIcon = leadingIcon; self.trailingIcon = trailingIcon; self.onClick = onClick
         self.onLongClick = onLongClick; self.onLongClickLabel = onLongClickLabel
@@ -17,7 +19,13 @@ public struct AppChip: View {
     private var face: some View {
         HStack(spacing: AppLayout.countGap) {
             if let leadingIcon { AppIcon(leadingIcon, size: AppLayout.smallIcon) }
+            if let prefix { Text(prefix).appTextStyle(AppTypography.chip).opacity(0.72) }
             Text(label).appTextStyle(AppTypography.chip)
+            if let badgeCount, badgeCount > 0 {
+                Text(String(badgeCount)).appTextStyle(DesignTokens.Typography.labelSmall).monospacedDigit()
+                    .padding(.horizontal, AppLayout.smallGap).frame(minWidth: 20, minHeight: 20)
+                    .foregroundStyle(theme.colors[.onPrimary].color).background(theme.colors[.primary].color, in: Capsule())
+            }
             if let count { Text(appCount(count)).appTextStyle(DesignTokens.Typography.count).monospacedDigit().opacity(AppLayout.countAlpha) }
             if let trailingIcon { AppIcon(trailingIcon, size: AppLayout.smallIcon) }
         }.lineLimit(1).padding(.horizontal, AppLayout.gridGap).frame(height: AppLayout.chipHeight)

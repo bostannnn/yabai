@@ -2,7 +2,7 @@ import CoreModel
 import SwiftUI
 import YabaiUI
 
-/// Line 55 supplies these views. Empty slots still leave the catalog heading/count visible.
+/// Library controls fill the phone slots by default; hosts may replace any slot.
 @MainActor public struct LibraryScreenSlots {
   public var topContent: ((LibraryGridMetrics) -> AnyView)?
   public var headingActions: ((LibraryScreenState) -> AnyView)?
@@ -10,7 +10,12 @@ import YabaiUI
   public var searchTagStrip: ((LibraryScreenState) -> AnyView)?
   public var filterSheet: ((LibraryScreenState) -> AnyView)?
   public var dockedPanel: ((LibraryScreenState) -> AnyView)?
-  public init() {}
+  public init() {
+    headingActions = { AnyView(LibraryFilterRow(state: $0)) }
+    appliedFilters = { AnyView(LibraryAppliedFiltersRow(state: $0)) }
+    searchTagStrip = { state in AnyView(LibrarySearchTagStrip(suggestions: state.tagSuggestions, onFilterByTag: { state.callbacks.onFilterByTag?($0) })) }
+    filterSheet = { AnyView(LibraryFilterSheetHost(screen: $0)) }
+  }
 }
 private enum LibraryRowID: Hashable {
   case header, top, heading, filters, tags, empty
@@ -170,7 +175,7 @@ public struct LibraryScreen: View {
             Spacer(minLength: .zero)
             slots.headingActions?(state)
           }
-          slots.appliedFilters?(state).id(LibraryRowID.filters)
+          if state.appliedFilterCount > 0 { slots.appliedFilters?(state).id(LibraryRowID.filters) }
           if !state.tagSuggestions.isEmpty { slots.searchTagStrip?(state).id(LibraryRowID.tags) }
         }.padding(.bottom, LibrarySeriesStackRaise).id(LibraryRowID.heading).modifier(
           measure(state.leadingCount - 1))

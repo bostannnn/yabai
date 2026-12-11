@@ -135,8 +135,13 @@ struct PartTwoFixRoundOneTest {
         window.orderFront(nil)
         defer { window.orderOut(nil) }
         host.layoutSubtreeIfNeeded()
-        try await Task.sleep(for: .milliseconds(400))
-        host.layoutSubtreeIfNeeded()
+        // Other render suites share the main actor during a full run. Wait for the
+        // observed endpoint, not 400 ms of wall time that may contain no frames.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while abs((log.widths.last ?? 0) - 100) >= 0.2 && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(16))
+            host.layoutSubtreeIfNeeded()
+        }
         #expect(log.widths.first == 96)
         #expect(log.widths.contains { $0 > 96 && $0 < 100 })
         #expect(abs((log.widths.last ?? 0) - 100) < 0.2)

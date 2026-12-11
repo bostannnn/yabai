@@ -102,6 +102,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **A–Z jump rail** for Title, Author and Series only, hidden while searching. Only letters present show; "#" (non-letters) comes first. Tap or drag; the current letter is highlighted. — `FL/LibraryNavigationControls.kt`, `FL/LibraryScreen.kt`
 - [ ] **Options menu sections:** "Sort by", then View: cover-size slider (the grid follows live and the menu stays open), Fade read items, Cover shape. — `FL/LibrarySortControls.kt`, `FL/LibraryBrowseControls.kt`
 - 2026-12-09 (slice 15): sort labels, the per-source sort with its default left unstored, the page-count captions, the canonical issue order and the A–Z section model are ported into `FeatureLibrary`. Not ticked: the menus and the rail are lines 54 and 55.
+- 2026-12-11 (slice 55): Sort and view is drawn as the iPhone's half-height sheet (Sort by, Cover size with five stops, Fade read books, Cover shape); a sort pick closes it, the view controls keep it open. The rail and menus are now all ported. Not ticked: phone.
 
 ## Filters
 - [ ] **Panels per source (default order):**
@@ -136,6 +137,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
   - The library's own filters are restored after a list mode ends.
   - — `FL/LibraryFilterSheet.kt`, `APP/AppListLibraryModes.kt`, `APP/AppLibraryBrowseController.kt`
 - 2026-12-09 (slice 15): the filter logic is ported into `FeatureLibrary`: per-source panels with a new panel put back at its default place, the sheet, overview and section models (chips, facet pages, Find, timeline, length buckets, places), the page-range slider and its parsing, the applied-filter chips and counts, the tag settings model and the tag-choice store over the database. All Kotlin tests of these files run in Swift. Not ticked: every sheet and page is line 55.
+- 2026-12-11 (slice 55): Filters is drawn as the iPhone's full-height sheet (Show N books pinned, Save as list beside it, facet pages and Exact pages inside the sheet with Back); the applied chips row, the Filters chip's count, the Settings tags page and the tag sort sheet are drawn. Correction: on the iPhone Filters' Set in, When and Find values take a tag-sort long press (the `LibraryTags` guideline; the Kotlin has none), and a grouped value offers it only when it stands for exactly one real tag. The docked panel is not drawn on the iPhone. Not ticked: phone.
 
 ## Search
 - [ ] **The bar's field:** "Search <source>" or "Search <series>", centred. A tap opens a search panel growing out of the field. — `APP/LibraryTopBar.kt`, `APP/LibrarySearchPanelHost.kt`, `FL/LibrarySearchPanel.kt`
@@ -156,6 +158,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - 2026-12-09 (slice 15): the result read-state label and the per-source query in the browse state are ported into `FeatureLibrary`; the search screen is line 55.
 - 2026-12-09 (slice 16): the search panel host's rules (tag pool, placeholder, results for a blank query, what each way of leaving does to the query and filters) and `LibrarySearchPanelOutcome` are ported into `FeatureLibrary`. Not ticked: the panel and its controller are line 54.
 - 2026-12-11 (slice 54): `LibrarySearchPanelController` was not taken by line 54 after all; it goes with the search panel to line 55.
+- 2026-12-11 (slice 55): the search content is ported for the iPhone's full-screen search (field at the bottom, opened by the tab bar's search role; the host is line 46), with the panel's order and the four ways of leaving. Correction: the query has no debounce in the Kotlin; each edit goes through. There is no search field in the library's top bar on the iPhone. Not ticked: phone.
 
 ## Book page (detail sheet)
 - [ ] **Container:** a side sheet, or bottom sheet on phones. It has a back stack: tapping a related cover pushes that book, Back steps back, × closes all. It closes if the item disappears. The top takes colours from the cover. — `FL/LibraryBookPage.kt`, `APP/LibraryBookPageHost.kt`, `APP/LibraryRoute.kt`
