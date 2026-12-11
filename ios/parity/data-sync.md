@@ -41,6 +41,8 @@ Paths are relative to the repo root. `app/…` is short for `app/src/main/java/c
   - Writes back use compare-and-swap (`replaceProgressIfCurrent`), so a newer local save is never overwritten.
   - On failure the snapshot is marked FAILED.
   - A successful explicit unread reset is deleted locally.
+  - 2026-12-12 (slice 29): the push run, the plans, the settlement and the book-end hold are ported into `AppCore`
+    (`pushDirtyProgress`, `ProgressPushPlan`, `PendingProgressPush`, `heldAtBookEnd`); the servers' plans are lines 40 and 41.
 - **Long syncs** (Kavita, Grimmory) run off the main thread and relay progress steps through a channel (`offCallerThread`).
 
 ### Kavita (`data/kavita/.../KavitaApi.kt`, `KavitaSessionRenewal.kt`, `app/KavitaCatalogSyncService.kt`, `app/KavitaCatalogFetch.kt`, `app/KavitaAuthHelpers.kt`, `app/KavitaProgressSyncService.kt`, `app/KavitaProgressSyncSupport.kt`, `app/KavitaSeriesMetadataFetch.kt`)

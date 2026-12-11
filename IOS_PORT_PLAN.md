@@ -20,6 +20,31 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-12, slice 29 (lane B, branch `claude/funny-borg-59143d`, Opus): reader persistence and progress push, done**
+
+- `AppCore` gained the reader persistence, progress-push planning and the journal reader hooks (10 Swift files, from
+  `app` §13 and §30 at their places after the server refactor: `PendingProgressPush`, `ProgressPushPlan`,
+  `ReaderSessionProgressStoreAdapter` and `ReaderProgressEntityCodec` from `source:core`; `ReaderBookEndHold`,
+  `ReaderSessionEntityCodec`, `ReaderSessionHydrator`, `RoomReaderSessionStore`, `JournalRecordingAdapters` and
+  `RemoteAwareJournalReadingSessionRecorder` from `app`, the last without its two unused parameters).
+  `RoomReaderSessionStore` keeps Kotlin's store-wide write locks as `AsyncMutex`es, launches its queued writes on the
+  caller's `TaskScope` and tracks them for flushing; hydration and seeding run in the caller's task. `pushDirtyProgress`,
+  the plans, `newerServerCopy` and the book-end hold are public for the server targets (lines 40 and 41). New edges:
+  `AppCore` → `CoreCommon`, `CoreDatabase`, `FeatureReaderCore`, `FeatureReaderComics` (not `FeatureJournal`: the journal
+  protocols are in `CoreModel`); `AppCoreTests` → `CoreDatabase`, GRDB. Reports:
+  `ios/reviews/app-reader-persistence-swift.md`, `app-reader-persistence.md`.
+- Tests: 26 Kotlin tests ported (`RoomReaderSessionStoreTest` 14, `JournalRecordingAdaptersTest` 6,
+  `ReaderSessionEntityCodecTest` 3, `RemoteAwareJournalReadingSessionRecorderTest` 3), one weakened (below); 28 added.
+  `AppCoreTests` 102. Full `kit-test.sh` outside the sandbox: 2,563 tests in 25 targets, all pass. `AppCore` builds for
+  the iOS simulator. No Kotlin fixtures: these are Android modules.
+- Review (second Codex session, 8 scratch interleavings: save during a push, a held DAO write with flush, stale
+  hydration reads, cancelled scope): no production finding. One P3: the ported "clear during a session merge" test
+  cannot force Kotlin's mid-merge interleaving (Kotlin blocks inside a preference map's getter; the Swift merge is a
+  value under a synchronous lock, so there is no hook without a production seam). Accepted as a weakened test; no fix
+  round.
+- Stump: no Stump branch in these files; none added.
+- Next in lane B: 30 (`AppCore` app state), whose needs are done; its scope was written before R and the Stump removal.
+
 **2026-12-11, slice 59 (lane B, branch `claude/funny-borg-59143d`, Opus): lists screens, done**
 
 - The lists screens on the iPhone, in `FeatureLists` (16 new Swift files over slice 21's logic): the Lists tab
@@ -1414,6 +1439,7 @@ change, and the reviewer applies it.
 | 2026-12-11 | R catch-up part 2 (line 62). Kotlin's abstract `TypedRemoteSource<Request, Session>` is a Swift protocol with associated types whose extension implements `prepareConnect`/`prepareRefresh` by binding the typed preparation into a `RemoteSourcePreparation.Ready` value (request, active connection and two closures); Kotlin's `final` on those two cannot be enforced, so conformers must not reimplement them. `RemoteSource.sessionFlow` is a read-only `RemoteSourceSessionFlow` (synchronous `value` plus an async sequence) over the typed `CurrentValueFlow<Session?>`, with no forwarding task. `RemoteItemLocalAvailability` takes `documentReadCaches: [SourceType: any RemoteDocumentReadCache]` (Kotlin's keyed map) over the existing small protocol in `FeatureDownloads`. Small review findings in tests or reports may be fixed by Claude directly as the slice's fix round. | Keeps the typed request and session on each server's side without casts, as the Kotlin does, and adds no target dependency. Decided by the slice 62 session (Opus). |
 | 2026-12-11 | `FeatureLists` (slice 21). Depends on `CoreModel`, `CoreDatabase`, `FeatureLibrary` (the Android module's own dependency) and `DataRepository` (`AsyncMutex`). Store DAOs are protocols in `FeatureLists` whose observations are associated `AsyncSequence` types, so production code does not import GRDB. `ListsRouteState` is a `@MainActor @Observable` class; Compose's `Saver` is a `Codable` `Snapshot` with the same three fields. Kotlin `Pair` keys are `ListsPair` (a tuple cannot be `Hashable`). CBL import keeps Kotlin's regex tokenising (it accepts fragments, duplicate attributes and only five named entities, which a whole-document `XMLParser` pass would reject) and decodes text through `XMLParser` with external entities off. | Each keeps the Kotlin's observable behaviour on the inputs its tests and real `.cbl` files use. Decided by the slice 21 session (Opus). |
 | 2026-12-11 | Lists screens on the iPhone (line 59). `FeatureLists` depends on `YabaiUI`, as Android's `feature:lists` does. A place page always shows tiles in the library grid (three Small columns), never rows; a list's page and the editors are pushed in the Lists tab; Add to list and a rule's value sheet are content height, What Lists shows and the rule picker half to full; New list, Save as list, Rename and the delete confirmations are the kit's dialog card. Pin and Hide act on every selected list, whichever place it was picked in. Captions are retained in the owner, never derived while drawing. | The `ListsScreen` guideline ("Every place shows covers ... never rows", its iPhone section) and the sheet heights of 2026-12-08; the sheets the guideline does not size were given the nearest existing height. The selection rule follows the Kotlin route (slice 59 review). Decided in the slice 59 brief and fix round (Opus). |
+| 2026-12-12 | Reader persistence in `AppCore` (line 29). `RoomReaderSessionStore` launches its queued writes on the caller's `TaskScope` under two store-wide `AsyncMutex`es (progress, session) as Kotlin's two `Mutex`es, tracks each write so `flushPendingWrites` joins them (repeating until none remain; a joiner's cancellation leaves the writers alone), and runs hydration, seeding and compare-and-replace in the caller's task. Its DAOs are reached through two narrow persistence protocols over the `CoreDatabase` DAOs. `AppCore` depends on `CoreCommon`, `CoreDatabase`, `FeatureReaderCore` and `FeatureReaderComics`. | The Kotlin's write ordering kept exactly; the edges are the ones `source:core` and `app` use, `AppCore` sitting above the features. Decided in the slice 29 brief (Opus); the review found no reason to reopen it. |
 | 2026-12-11 | Stump is removed from yabai: the port keeps Kavita and Grimmory (BookOrbit after the port). Line 42 (`AppStump`) is dropped; line 63 removes the ported Stump Swift after the Android removal (`claude/remove-stump`) is merged; stored Stump rows fall to the unknown-source guard. | The user's decision, relayed by the Android removal session to the dispatcher; the user then said yes to this plan change. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
@@ -1703,7 +1729,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 26 | A | `FeatureReaderComics`, the remote page-source base | `app`: `RemoteComicPageSource.kt` (956) | 14, 22 | Done 2026-12-09: with `ComicPageMemoryCaches`, `ComicPagePrefetchJobs`, `ReaderMemoryTrim` from line 25 (243); 3 Kotlin tests ported (1 order assertion adapted), 28 added; a final generic class over a driver protocol; two lifetime findings fixed in one round |
 | 27 | A | `DataLocal` (new target): import, the local document store, the local cover cache, imported-item deletion. `LibraryItemActions.kt` (it uses downloads and the library state assembler) is left for line 33 | `app` §15 (1,201) less `LibraryItemActions.kt` (68) | 4, 12, 25 | Done 2026-12-10: 29 Kotlin tests faithful, 1 disabled by name, 24 added; imports copied into the app with a relative stored name; three review findings fixed in one round, one accepted |
 | 28 | A | `AppCore`, source contracts: sync requests, preparations and results, the connect and refresh helpers, the shared session-to-connection helper and error text, the progress-push warning text, the sync-time store | `app`: `SourceSyncResults.kt`, `RemoteCoordinatorSupport.kt`, `AppViewModelSupport.kt:14-39,90-100`, `progressPushWarningMessage` (`AppProgressSyncNoticeController.kt:75`), `SourceSyncTimes.kt`; about 500 | 19, 22 | Done 2026-12-09: 16 Kotlin tests ported (no fixtures: Android module, no SDK), 28 added; new target `AppCore`; review found nothing |
-| 29 | B | `AppCore`, reader persistence, progress-push planning and the journal reader hooks (the two unused constructor parameters of `RemoteAwareJournalReadingSessionRecorder` are dropped) | `app` §13 (707) and §30 (164) | 4, 7, 14, 20, 22 | Open |
+| 29 | B | `AppCore`, reader persistence, progress-push planning and the journal reader hooks (the two unused constructor parameters of `RemoteAwareJournalReadingSessionRecorder` are dropped) | `app` §13 (707) and §30 (164) | 4, 7, 14, 20, 22 | Done 2026-12-12: scope mapped through R (4 files now in `source:core`, the entity codec split); 26 Kotlin tests ported (1 weakened: a race it cannot force), 28 added; review found no production issue |
 | 30 | B | `AppCore`, app state: `AppUiState` and its helpers, the notice and pending-summary types split from their controllers, the toasts (the kit's toast value types go into `YabaiUI`) | `app`: `AppUiState.kt`, `AppToasts.kt`, the types at `AppProgressSyncNoticeController.kt:7` and `AppPendingRemoteSync.kt:64`; about 450 | 9, 13, 16, 17, 19, 20, 28, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 31 | B | `AppCore`, covers: the cover contracts and shared server-cover cache, the backfill from downloaded files (per-server cover information behind a protocol, not three credential stores), preload coordination | `app` §18 (512) and §26 (1,006) | 17, 22, 24, 25, 30, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 32 | B | `AppCore`, navigation, preferences and tag sorting | `app` §25 (754) and §33 (114) | 7, 14, 19, 29, 30 | Open |
@@ -2875,3 +2901,14 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   confirmed review findings 1 and 3 in the Kotlin, ran the full suite outside the sandbox, traced its one failure to
   the RAR fixture's mtime rounding (Open questions), and built `FeatureLists` for the iOS simulator twice.
 - Nothing fetched or installed. Claude cost: about 45 tool calls, no subagents.
+
+**2026-12-12, slice 29: reader persistence (Opus orchestrator, lane B, no user turns)**
+
+- The second slice of this session. The scope mapped through `SOURCE_REFACTOR_PLAN.md` ("For the iOS port", step 3a):
+  `PendingProgressPush`, `ProgressPushPlan` and `ReaderSessionProgressStoreAdapter` moved to `source:core`, and the
+  progress conversions of `ReaderSessionEntityCodec` split into `source:core`'s `ReaderProgressEntityCodec`. Nothing of
+  it had been ported by lines 61 and 62.
+- Codex (`gpt-6-astra`, high, from `ios/`, detached): the coder 15 minutes, 137k tokens; the review 7 minutes, 144k.
+  No fix round (one P3 about a test, accepted). About 22 minutes and 281k tokens.
+- Claude ran the full suite outside the sandbox and built `AppCore` for the iOS simulator.
+- Nothing fetched or installed. Claude cost: about 15 tool calls, no subagents.
