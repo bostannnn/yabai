@@ -54,6 +54,7 @@ change, and the reviewer applies it.
 - Nothing on a device: the sheet's stack and edge swipe against the system's dismissal, the bar title handover, the
   native menu, VoiceOver and Dynamic Type are for the phone.
 - Merged `ios-port` at step 5 (lane A's slice 21, `FeatureLists`); only this file conflicted (two sessions' entries).
+  After the merge the full `kit-test.sh` outside the sandbox: 2,449 tests in 25 targets, all pass.
 - Next in lane B: 58 (journal screens), whose needs 20 and 48 are done.
 
 **2026-12-11, slice 21 (lane A, branch `claude/ios-slice-lane-a-62-0cd5bb`, Opus): `FeatureLists` logic, done**
