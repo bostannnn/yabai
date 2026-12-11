@@ -6,7 +6,6 @@ extension SourceType {
   public func navigationIcon() -> AppIcons {
     switch self {
     case .KAVITA: .CollectionsBookmark
-    case .STUMP: .MenuBook
     case .GRIMMORY: .Cloud
     case .LOCAL: .Folder
     }

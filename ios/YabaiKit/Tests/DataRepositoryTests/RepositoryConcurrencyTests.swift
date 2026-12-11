@@ -1,6 +1,5 @@
 import CoreModel
 import DataRepository
-import DataStump
 import Synchronization
 import Testing
 
@@ -34,12 +33,12 @@ struct RepositoryConcurrencyTests {
   func exactProgressCounts() async throws {
     let reports = Recorder<[(String, Float)]>([])
     let _: [Int] = try await fetchSeriesEntriesWithProgress(
-      sourceLabel: "Stump", series: Array(0..<10),
+      sourceLabel: "Grimmory", series: Array(0..<10),
       onProgress: { message, fraction in reports.update { $0.append((message, fraction)) } },
       detailRequestConcurrency: 1, progressSteps: 5
     ) { [$0] }
     let expectedCounts = [0, 1, 3, 5, 7, 9, 10]
-    #expect(reports.value.map(\.0) == expectedCounts.map { "Loading Stump series \($0)/10..." })
+    #expect(reports.value.map(\.0) == expectedCounts.map { "Loading Grimmory series \($0)/10..." })
     #expect(
       reports.value.map(\.1)
         == expectedCounts.map { min(Float(0.2) + (Float(0.65) * Float($0) / 10), 0.85) })
@@ -93,71 +92,6 @@ struct RepositoryConcurrencyTests {
     let state = await probe.snapshot()
     #expect(Set(state.started) == [0, 1, 2])
     #expect(Set(state.cancelled) == [0, 1, 2])
-  }
-
-  @Test(
-    "Stump partial recovery keeps series order and the six-request bound", .timeLimit(.minutes(1)))
-  func stumpOrderAndLimit() async throws {
-    let probe = FetchProbe(total: 9, bound: 6)
-    let api = PartialFetchApi(
-      series: { _ in (0..<9).map { stumpSeries(String($0)) } },
-      detail: { series in
-        let index = try #require(Int(series.id))
-        await probe.fetch(index)
-        if index == 0 || index == 3 { throw TestError("failed \(index)") }
-        return StumpSeriesDetailResult(
-          entries: [stumpEntry(series.id, series.id, reset: true)],
-          errors: [StumpGraphQlErrorDetail(message: "incomplete \(index)")])
-      })
-    let result = try await fetchStumpCatalogWithPartialSeriesRecovery(
-      api: api, accessToken: "token",
-      libraries: [stumpLibrary("library-1")], remoteCatalogWriter: RecordingCatalogWriter(),
-      onProgress: { _, _ in })
-    #expect(result.fetch.entries.map { $0.item.remoteId } == ["1", "2", "4", "5", "6", "7", "8"])
-    #expect(result.warning?.firstFailureMessage == "failed 0")
-    #expect(result.warning?.firstGraphQlMessage == "incomplete 1")
-    #expect(result.warning?.failedSeriesCount == 2)
-    #expect(result.warning?.incompleteSeriesCount == 7)
-    #expect(result.warning?.affectedSeriesCount == 9)
-    #expect(result.fetch.entries.allSatisfy { !$0.isExplicitUnreadReset })
-    #expect(await probe.snapshot().maximum == 6)
-  }
-
-  @Test(
-    "Stump unauthorized and cancellation fail the entire fetch and cancel siblings",
-    .timeLimit(.minutes(1)))
-  func stumpFatalErrors() async throws {
-    for unauthorized in [true, false] {
-      let probe = FailureProbe()
-      let writer = RecordingCatalogWriter()
-      let api = PartialFetchApi(
-        series: { _ in (0..<3).map { stumpSeries(String($0)) } },
-        detail: { series in
-          let index = try #require(Int(series.id))
-          await probe.started(index)
-          if index == 0 {
-            await probe.waitForThree()
-            if unauthorized { throw StumpUnauthorizedException() }
-            throw CancellationError()
-          }
-          do { try await Task.sleep(for: .seconds(30)) } catch {
-            await probe.cancelled(index)
-            throw error
-          }
-          return StumpSeriesDetailResult(entries: [])
-        })
-      do {
-        _ = try await fetchStumpCatalogWithPartialSeriesRecovery(
-          api: api, accessToken: "token",
-          libraries: [stumpLibrary("library-1")], remoteCatalogWriter: writer,
-          onProgress: { _, _ in })
-        Issue.record("Expected fatal error")
-      } catch {
-        #expect(unauthorized ? error is StumpUnauthorizedException : error is CancellationError)
-      }
-      #expect(Set(await probe.snapshot().cancelled) == [1, 2])
-      #expect(writer.state.value.itemReads.isEmpty)
-    }
   }
 
   @Test("invalid concurrency and zero progress steps throw without trapping")

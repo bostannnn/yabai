@@ -5,6 +5,26 @@ import Testing
 @testable import FeatureReaderPreferences
 
 struct ComicReaderModePreferencesStoreTest {
+  @Test("removed source IDs remain opaque stored preference keys without crashing")
+  func removedSourceKeysArePreserved() async throws {
+    let fixture = StoreFixture()
+    defer { fixture.clean() }
+    let library = "stump:library:1"
+    let series = "stump:library:1::Series"
+    let raw = PreferencesSnapshot([
+      "library_mode." + encodeComicPreferenceId(library): .string(ComicReaderMode.verticalScroll.rawValue),
+      "series_mode." + encodeComicPreferenceId(series): .string(ComicReaderMode.verticalScroll.rawValue),
+    ])
+    try await fixture.dataStore.edit { preferences in
+      for (key, value) in raw.values { preferences[key] = value }
+    }
+    let store = UserDefaultsComicReaderModePreferencesStore(dataStore: fixture.dataStore, scope: fixture.scope)
+    let value = try await firstValue(store.preferencesFlow) { $0.libraryModesById[library] != nil }
+    #expect(value.libraryModesById[library] == .verticalScroll)
+    #expect(value.seriesModesByKey[series] == .verticalScroll)
+    var iterator = fixture.dataStore.data.makeAsyncIterator()
+    #expect(try await iterator.next() == raw)
+  }
   @Test("store reports hydrated after first DataStore value")
   func hydration() async throws {
     let scope = TaskScope()
@@ -36,7 +56,7 @@ struct ComicReaderModePreferencesStoreTest {
     defer { fixture.clean() }
     let store = UserDefaultsComicReaderModePreferencesStore(
       dataStore: fixture.dataStore, scope: fixture.scope)
-    let key = "stump:library:webtoons::Solo Leveling"
+    let key = "kavita:library:webtoons::Solo Leveling"
     try await store.setSeriesModeOverride(seriesKey: key, mode: .verticalScroll)
     _ = try await firstValue(store.preferencesFlow) { $0.seriesModesByKey[key] != nil }
     try await store.setSeriesModeOverride(seriesKey: key, mode: nil)

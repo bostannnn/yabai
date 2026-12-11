@@ -43,10 +43,10 @@ struct RemoteCatalogRepositoriesTest {
   {
     let existingLibrary = remoteCatalogLibrary(.GRIMMORY, "existing-books", "Existing Books")
     let cachedLibrary = remoteCatalogLibrary(.KAVITA, "cached-comics", "Cached Comics")
-    let otherLibrary = remoteCatalogLibrary(.STUMP, "other-comics", "Other Comics")
+    let otherLibrary = remoteCatalogLibrary(.GRIMMORY, "other-comics", "Other Comics")
     let existingItem = remoteCatalogItem(.GRIMMORY, "existing-book", "Existing Book")
     let cachedItem = remoteCatalogItem(.KAVITA, "cached-issue", "Cached Issue")
-    let otherItem = remoteCatalogItem(.STUMP, "other-issue", "Other Issue")
+    let otherItem = remoteCatalogItem(.GRIMMORY, "other-issue", "Other Issue")
     let dao = FakeRemoteCatalogDao(
       libraries: [cachedLibrary, otherLibrary], items: [cachedItem, otherItem],
       observedLibraries: [existingLibrary], observedItems: [existingItem])

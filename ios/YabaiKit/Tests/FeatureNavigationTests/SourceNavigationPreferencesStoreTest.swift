@@ -11,13 +11,13 @@ struct SourceNavigationPreferencesStoreTest {
     defer { fixture.clean() }
     let store = UserDefaultsSourceNavigationPreferencesStore(
       dataStore: fixture.dataStore, startupPreferences: fixture.startup, scope: fixture.scope)
-    try await store.setSourceOrder(sourceOrder: [.LOCAL, .KAVITA, .STUMP, .GRIMMORY])
+    try await store.setSourceOrder(sourceOrder: [.LOCAL, .KAVITA, .GRIMMORY])
     #expect(
       try await firstValue(store.preferencesFlow) { $0.sourceOrder.first == .LOCAL }.sourceOrder
-        == [.LOCAL, .KAVITA, .STUMP, .GRIMMORY])
+        == [.LOCAL, .KAVITA, .GRIMMORY])
     #expect(
       loadStartupSourceNavigationPreferences(startupPreferences: fixture.startup).sourceOrder == [
-        .LOCAL, .KAVITA, .STUMP, .GRIMMORY,
+        .LOCAL, .KAVITA, .GRIMMORY,
       ])
   }
   @Test("startup cache normalizes missing sources")
@@ -27,7 +27,7 @@ struct SourceNavigationPreferencesStoreTest {
     fixture.startup.putStringCommitted("LOCAL,KAVITA", forKey: KEY_SOURCE_ORDER)
     #expect(
       loadStartupSourceNavigationPreferences(startupPreferences: fixture.startup).sourceOrder == [
-        .LOCAL, .KAVITA, .STUMP, .GRIMMORY,
+        .LOCAL, .KAVITA, .GRIMMORY,
       ])
   }
   @Test("source parsing trims Kotlin whitespace, removes duplicates and compares literal names")
@@ -35,29 +35,42 @@ struct SourceNavigationPreferencesStoreTest {
     let fixture = StoreFixture()
     defer { fixture.clean() }
     fixture.startup.putStringCommitted(
-      " KAVITA, LOCAL,STUMP, STUMP ,unknown ", forKey: KEY_SOURCE_ORDER)
+      " KAVITA, LOCAL,STUMP, GRIMMORY, GRIMMORY ,unknown ", forKey: KEY_SOURCE_ORDER)
     #expect(
       loadStartupSourceNavigationPreferences(startupPreferences: fixture.startup).sourceOrder == [
-        .LOCAL, .STUMP, .KAVITA, .GRIMMORY,
+        .LOCAL, .GRIMMORY, .KAVITA,
       ])
+  }
+  @Test("stored STUMP order is ignored by live preferences without rewriting disk")
+  func removedSourceLiveOrder() async throws {
+    let fixture = StoreFixture()
+    defer { fixture.clean() }
+    let raw = "STUMP,LOCAL,GRIMMORY,KAVITA"
+    try await fixture.dataStore.edit { $0[KEY_SOURCE_ORDER] = .string(raw) }
+    let store = UserDefaultsSourceNavigationPreferencesStore(
+      dataStore: fixture.dataStore, startupPreferences: fixture.startup, scope: fixture.scope)
+    let value = try await firstValue(store.preferencesFlow) { $0.sourceOrder.first == .LOCAL }
+    #expect(value.sourceOrder == [.LOCAL, .GRIMMORY, .KAVITA])
+    var iterator = fixture.dataStore.data.makeAsyncIterator()
+    #expect(try await iterator.next()?.string(KEY_SOURCE_ORDER) == raw)
   }
   @Test("io fallback retries and resumes preferences observation")
   func ioRetry() async throws {
     let fixture = StoreFixture()
     defer { fixture.clean() }
-    fixture.startup.putStringCommitted("LOCAL,KAVITA,STUMP,GRIMMORY", forKey: KEY_SOURCE_ORDER)
+    fixture.startup.putStringCommitted("LOCAL,KAVITA,GRIMMORY", forKey: KEY_SOURCE_ORDER)
     let data = FlowBackedPreferencesDataStore()
     let store = UserDefaultsSourceNavigationPreferencesStore(
       dataStore: data, startupPreferences: fixture.startup, scope: fixture.scope,
       ioRetryDelayMillis: 0)
     #expect(store.preferencesFlow.value.startupSource == .LOCAL)
     _ = try await firstValue(data.collections) { $0 == 1 }
-    fixture.startup.putStringCommitted("GRIMMORY,KAVITA,STUMP,LOCAL", forKey: KEY_SOURCE_ORDER)
+    fixture.startup.putStringCommitted("GRIMMORY,KAVITA,LOCAL", forKey: KEY_SOURCE_ORDER)
     data.fail()
     #expect(
       try await firstValue(store.preferencesFlow) { $0.startupSource == .GRIMMORY }.startupSource
         == .GRIMMORY)
-    data.emit(PreferencesSnapshot([KEY_SOURCE_ORDER: .string("LOCAL,KAVITA,STUMP,GRIMMORY")]))
+    data.emit(PreferencesSnapshot([KEY_SOURCE_ORDER: .string("LOCAL,KAVITA,GRIMMORY")]))
     #expect(
       try await firstValue(store.preferencesFlow) { $0.startupSource == .LOCAL }.startupSource
         == .LOCAL)
@@ -77,8 +90,8 @@ struct SourceNavigationPreferencesStoreTest {
     store.setLastConnectedSources(sources: [])
     #expect(store.lastConnectedSources() == [])
     fixture.startup.putStringApplied(
-      " STUMP,unknown,STUMP, GRIMMORY ", forKey: KEY_CONNECTED_SOURCES)
-    #expect(Array(store.lastConnectedSources() ?? []) == [.STUMP, .GRIMMORY])
+      " STUMP,unknown,STUMP, GRIMMORY,GRIMMORY ", forKey: KEY_CONNECTED_SOURCES)
+    #expect(Array(store.lastConnectedSources() ?? []) == [.GRIMMORY])
   }
   @Test("source-order writes commit synchronously and connections use apply")
   func commitVersusApply() async throws {
@@ -94,7 +107,7 @@ struct SourceNavigationPreferencesStoreTest {
       loadStartupSourceNavigationPreferences(startupPreferences: startup).startupSource == .LOCAL)
     // The edit updates the startup cache; only collected data updates the public StateFlow.
     #expect(store.preferencesFlow.value.startupSource == .KAVITA)
-    store.setLastConnectedSources(sources: [.STUMP])
+    store.setLastConnectedSources(sources: [.GRIMMORY])
     #expect(startup.applies.value == 1)
     #expect(startup.commits.value == 1)
   }

@@ -3,6 +3,13 @@ import Testing
 @testable import CoreModel
 
 struct FixtureSupportTest {
+  @Test func removedSourceNamesAreUnknownWithoutTrapping() throws {
+    #expect(SourceType(rawValue: "STUMP") == nil)
+    #expect(remoteItemSourceType("stump:item:1:2") == nil)
+    let encoded = try FixtureJSON.parse(Data(#"{"type":"SourceType","name":"STUMP"}"#.utf8))
+    #expect(throws: (any Error).self) { try SourceType(fixture: encoded) }
+  }
+
   // Infrastructure data only: these are not oracle cases or generated fixture files.
   @Test func orderedJSONPreservesKeysAndLiteralStrings() throws {
     let object = FixtureJSON.object([

@@ -37,7 +37,7 @@ public struct LibraryEmptyState: View {
       "Add your \(source.displayName()) server in Settings, and its books show up here after the first sync."
     case .Empty:
       source == .LOCAL
-        ? "Import an EPUB, PDF or comic from this device, or connect a Kavita, Stump or Grimmory server."
+        ? "Import an EPUB, PDF or comic from this device, or connect a Kavita or Grimmory server."
         : "Books added to \(source.displayName()) show up here after the next sync."
     }
   }

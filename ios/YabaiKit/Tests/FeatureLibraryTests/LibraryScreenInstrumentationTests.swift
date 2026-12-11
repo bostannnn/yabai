@@ -177,7 +177,7 @@ private let skeletonPulseDriftTolerance = 16
   @Test func changed_prefetch_key_is_fetched_again_on_the_next_visible_pass() async throws {
     let first = screenItem("series-1")
     let second = screenItem("series-2")
-    var input = LibraryScreenInput(source: .STUMP, browseContextKey: "stump", items: [first])
+    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "kavita", items: [first])
     let state = LibraryScreenState(input: input)
     let version = Mutex(1)
     var signaled: [String] = []
@@ -198,7 +198,7 @@ private let skeletonPulseDriftTolerance = 16
     async throws
   {
     let item = screenItem()
-    let state = LibraryScreenState(input: .init(source: .STUMP, browseContextKey: "stump", items: [item]))
+    let state = LibraryScreenState(input: .init(source: .KAVITA, browseContextKey: "kavita", items: [item]))
     let environment = ScreenTestCoverGeneration()
     let version = Mutex(0)
     var signaled: [String] = []

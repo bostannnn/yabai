@@ -5,8 +5,8 @@ import Testing
 @testable import FeatureLists
 
 struct ServerShelfSourceGuardTest {
-  @Test("unknown shelf is omitted while all known sources retain shelf fields order and counts")
-  func sources() {
+  @Test("unknown shelf is omitted while all known sources retain shelf fields order and counts", arguments: ["BOOKORBIT", "STUMP"])
+  func sources(unknownSource: String) {
     for source in SourceType.allCases {
       let row = shelf(source.rawValue)
       let items = [
@@ -20,12 +20,12 @@ struct ServerShelfSourceGuardTest {
           isOwned: false, sortField: "title", itemCount: 2, rules: "rules", startYear: 2000,
           endYear: 2020), order: .DateAdded, hideFinished: true, itemIds: ["first", "second"])
       #expect(row.toModelOrNull(items: items) == expected)
-      #expect(row.copy { $0.sourceType = "BOOKORBIT" }.toModelOrNull(items: items) == nil)
+      #expect(row.copy { $0.sourceType = unknownSource }.toModelOrNull(items: items) == nil)
       let visible = [
         row,
         row.copy {
           $0.id = "hidden"
-          $0.sourceType = "BOOKORBIT"
+          $0.sourceType = unknownSource
         },
       ].compactMap { $0.toModelOrNull(items: items) }
       #expect(visible == [expected])
@@ -39,13 +39,13 @@ struct ServerShelfSourceGuardTest {
           })
     }
   }
-  @Test("store omits unknown shelves and retains their stored rows while disconnected")
-  func offline() async throws {
+  @Test("store omits unknown shelves and retains their stored rows while disconnected", arguments: ["BOOKORBIT", "STUMP"])
+  func offline(unknownSource: String) async throws {
     let dao = FakeServerListDao()
     let known = shelf(SourceType.GRIMMORY.rawValue)
     let hidden = known.copy {
       $0.id = "hidden"
-      $0.sourceType = "BOOKORBIT"
+      $0.sourceType = unknownSource
     }
     let client = FakeShelfClient()
     client.connected = false

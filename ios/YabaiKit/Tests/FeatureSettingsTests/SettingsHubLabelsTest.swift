@@ -45,13 +45,13 @@ struct SettingsHubLabelsTest {
     #expect(
       remoteSourceHubStatus(
         connection: RemoteSourceConnectionUiState(
-          source: .STUMP, isConnecting: true, activeAction: .connect), connectivity: .Online,
+          source: .GRIMMORY, isConnecting: true, activeAction: .connect), connectivity: .Online,
         lastSyncedAtEpochMillis: nil
       ).label == "Connecting")
     #expect(
       remoteSourceHubStatus(
         connection: RemoteSourceConnectionUiState(
-          source: .STUMP, hasStoredSession: true, isConnecting: true, activeAction: .fastSync),
+          source: .GRIMMORY, hasStoredSession: true, isConnecting: true, activeAction: .fastSync),
         connectivity: .Online, lastSyncedAtEpochMillis: NOW
       ).label == "Syncing")
   }
@@ -102,7 +102,7 @@ struct SettingsHubLabelsTest {
   }
   @Test("drawer order summary is the order itself")
   func test7() {
-    #expect(drawerOrderSummary([.STUMP, .KAVITA]) == "Stump, Kavita")
+    #expect(drawerOrderSummary([.GRIMMORY, .KAVITA]) == "Grimmory, Kavita")
     #expect(drawerOrderSummary([]) == "The order of your sources")
   }
   @Test("filter chips summary counts each library's filters in the sources' order")

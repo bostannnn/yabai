@@ -7,6 +7,10 @@ import YabaiUI
 @testable import FeatureSettings
 
 struct AddedSettingsParityTests {
+  @Test func removedSourceSettingsPageIsUnknown() {
+    #expect(SettingsPage.fromKey("source:STUMP") == nil)
+  }
+
   @Test("added: every theme storage value round-trips and unknown or nil values give System")
   func themeStorage() {
     let values = [
@@ -142,7 +146,7 @@ struct AddedSettingsParityTests {
   func goneRows() {
     var items = (0..<(MaxVisibleSyncRowsPerSource + 2)).map {
       SyncSettingsGoneItem(
-        bookKey: "key-\($0)", title: "Book \($0)", sourceLabel: "Stump",
+        bookKey: "key-\($0)", title: "Book \($0)", sourceLabel: "Grimmory",
         artifactLabel: "Journal entry")
     }
     items.append(
@@ -155,9 +159,9 @@ struct AddedSettingsParityTests {
     )
     let state = SyncSettingsUiState(goneItems: items)
     let expected =
-      [SyncQueueRow(title: "Book 0", line: "Stump · 2 journal entries, Progress", failed: false)]
+      [SyncQueueRow(title: "Book 0", line: "Grimmory · 2 journal entries, Progress", failed: false)]
       + (1..<(MaxVisibleSyncRowsPerSource + 2)).map {
-        SyncQueueRow(title: "Book \($0)", line: "Stump · Journal entry", failed: false)
+        SyncQueueRow(title: "Book \($0)", line: "Grimmory · Journal entry", failed: false)
       }
     #expect(state.goneRows() == expected)
     #expect(state.goneBookCount == MaxVisibleSyncRowsPerSource + 2)
@@ -189,7 +193,7 @@ struct AddedSettingsParityTests {
       Library(id: "z", sourceType: .KAVITA, title: "zebra", contentType: .BOOKS),
       Library(id: "a", sourceType: .KAVITA, title: "Alpha", contentType: .COMICS),
       Library(id: "a2", sourceType: .KAVITA, title: "alpha", contentType: .BOOKS),
-      Library(id: "other", sourceType: .STUMP, title: "A", contentType: .COMICS),
+      Library(id: "other", sourceType: .GRIMMORY, title: "A", contentType: .COMICS),
     ]
     let rows = buildComicReaderModeLibraryRows(
       availableLibraries: libraries,
@@ -269,7 +273,6 @@ struct AddedSettingsParityTests {
       #expect(serverConnectionStatus(state) == SourceHubStatus(label: "Connected", tone: .good))
     }
     #expect(SourceType.KAVITA.startChoiceLine() == "Manga, comics and books from a Kavita server")
-    #expect(SourceType.STUMP.startChoiceLine() == "Comics, manga and books from a Stump server")
     #expect(SourceType.GRIMMORY.startChoiceLine() == "Books from a Grimmory server")
     #expect(SourceType.LOCAL.startChoiceLine() == "Import EPUB, PDF, CBZ or CBR files")
     #expect(

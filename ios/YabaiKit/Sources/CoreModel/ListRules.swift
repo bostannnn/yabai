@@ -157,7 +157,7 @@ public enum ListRuleField: String, CaseIterable, Sendable, Hashable {
     case .Format: "EPUB, PDF, CBZ, CBR"
     case .Shelf: "Any of, all of, none of"
     case .Downloaded: "On this device or not"
-    case .Source: "Kavita, Grimmory, Local, Stump"
+    case .Source: "Kavita, Grimmory, Local"
     case .Library: "Any of, none of"
     }
   }

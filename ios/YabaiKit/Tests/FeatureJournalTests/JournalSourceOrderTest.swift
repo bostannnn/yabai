@@ -5,7 +5,7 @@ import Testing
 
 struct JournalSourceOrderTest {
   private let now: Int64 = 1_800_000_000_000
-  private let order: [SourceType] = [.LOCAL, .GRIMMORY, .STUMP, .KAVITA]
+  private let order: [SourceType] = [.LOCAL, .GRIMMORY, .KAVITA]
   private var events: [JournalReadingEvent] {
     SourceType.allCases.map { source in
       JournalReadingEvent(
@@ -43,7 +43,7 @@ struct JournalSourceOrderTest {
   func missingSources() {
     let snapshot = JournalStateComputer(nowEpochMillis: { now }).snapshot(
       events: events.filter { $0.sourceType != .LOCAL }, entries: [], sourceOrder: [.GRIMMORY])
-    #expect(snapshot.monthStats.sourceCounts.keys == [.GRIMMORY, .KAVITA, .STUMP])
+    #expect(snapshot.monthStats.sourceCounts.keys == [.GRIMMORY, .KAVITA])
     #expect(computeStats(events: []).withSourceOrder(order).sourceCounts.isEmpty)
   }
 }

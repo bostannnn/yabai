@@ -27,7 +27,7 @@ specification: the port must behave the same. Read these before writing code:
 | `core:common` | `CoreCommon`: `TaskScope` (the application scope), `AppStartupTasks`, and the DataStore and SharedPreferences counterparts over UserDefaults (`PreferencesDataStore`, `StartupPreferences`); no dispatchers |
 | `core:network` | `CoreNetwork` |
 | `core:database` | `CoreDatabase` |
-| `data:kavita`, `data:grimmory`, `data:stump` | `DataKavita`, `DataGrimmory`, `DataStump` |
+| `data:kavita`, `data:grimmory` | `DataKavita`, `DataGrimmory` |
 | `data:repository` | `DataRepository`, which also takes the shared server access from `app` (sessions, the Keychain session store, address failover, token renewal, the connectivity policy) and the catalog repositories |
 | `core:ui-theme` + `core:ui-components` | `YabaiUI` |
 | `feature:library`, `feature:library-covers`, `feature:library-shelves` | `FeatureLibrary`, `FeatureLibraryCovers`, `FeatureLibraryShelves` |
@@ -37,7 +37,7 @@ specification: the port must behave the same. Read these before writing code:
 | `app`: local import, local document store, local cover cache | `DataLocal` |
 | `app`: source-neutral coordination, app state, adapters that join two features | `AppCore` (logic, tested on the Mac) |
 | `source:core` (the `RemoteSource` contract, capabilities, preparations; split out of `app` in 2026-12) | `AppCore` |
-| `source:kavita`, `source:grimmory`, `source:stump`: code for one server (sync services, auth helpers, page sources, coordinators; in `app` before 2026-12) | `AppKavita`, `AppGrimmory`, `AppStump` |
+| `source:kavita`, `source:grimmory`: code for one server (sync services, auth helpers, page sources, coordinators; in `app` before 2026-12) | `AppKavita`, `AppGrimmory` |
 | `app`: screens wiring, navigation, dependency wiring | `ios/Yabai` app target |
 
 The Android `app` module holds about 30k lines, much of it sync and coordination logic that the architecture
@@ -46,9 +46,9 @@ rules say belongs elsewhere. On iOS none of that goes into the app target. Where
 queue lines); the brief names the files. The rules that hold for every slice of it:
 
 - A target depends only on targets below it: `CoreModel`, `CoreCommon`, `CoreNetwork`, `YabaiUI`; then
-  `CoreDatabase`; the three `Data…` API clients; `DataRepository`; the feature targets; `DataLocal`; `AppCore`;
-  `AppKavita`, `AppGrimmory`, `AppStump`; the app target. The `Data…` API clients take nothing from `app`.
-- `AppCore` never names a server. Where the Kotlin takes a concrete Kavita, Stump or Grimmory class, take a
+  `CoreDatabase`; the two `Data…` API clients; `DataRepository`; the feature targets; `DataLocal`; `AppCore`;
+  `AppKavita`, `AppGrimmory`; the app target. The `Data…` API clients take nothing from `app`.
+- `AppCore` never names a server. Where the Kotlin takes a concrete Kavita or Grimmory class, take a
   protocol (or a list of them) declared in the lowest target that owns the idea. The conforming class lives in
   its server target, and only the app target constructs it. A Hilt constructor that picks concrete sources is
   wiring: do not port it into the type.
@@ -112,7 +112,7 @@ Every candidate port of `core:model` fell into some of these. Check your work ag
 - **Lengths, prefixes and ranges in Kotlin are UTF-16 units**, not Swift `Character` counts.
 - **Never trap.** Where Kotlin throws, the Swift function `throws`. `precondition`, `preconditionFailure` and an
   unchecked subscript count as `fatalError`.
-- **Two Kotlin functions that look alike may differ on purpose** (the Kavita and Stump series containers do).
+- **Two Kotlin functions that look alike may differ on purpose** (the Kavita and Grimmory adapters do).
   Do not merge them into one helper without checking every field.
 - **`by lazy` is computed once.** A computed property is not.
 - **Synthesized `Codable` is not kotlinx.serialization.** A missing non-null field with a Kotlin default, a

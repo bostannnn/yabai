@@ -4,6 +4,8 @@ First pass from a read-only survey of the Android code on 2026-12-06. It may be 
 the slice that ports an area re-reads the owning Kotlin module and corrects this file. Tick a line only when it
 is verified on the phone. `(inferred)` marks what the survey did not read directly.
 
+**Stump is removed (2026-12-11, line 63).** The servers are Kavita and Grimmory. Lines below that name Stump are kept as written: read "Kavita/Stump" as Kavita, and a Stump-only line is void. A stored Stump row (catalog, download, shelf, journal, preference) is hidden and kept on disk by the unknown-source guard, with no crash.
+
 I read the four modules, the library classes in `app/`, the core model they rely on (`core/model/.../LibraryFilters.kt`, `LibraryFilterPanels.kt`, `LibrarySeriesRoots.kt`, `LibrarySearchMatches.kt`, `DomainModels.kt`), the plan docs, the design READMEs and the test names. Nothing was run or changed. Paths are relative to the repo root. Abbreviations: `FL` = `feature/library/src/main/java/com/example/unifiedreader/feature/library/`, `FS` = `feature/library-shelves/src/main/.../feature/library/shelves/`, `FC` = `feature/library-covers/src/main/.../feature/library/covers/`, `FN` = `feature/navigation/src/main/.../feature/navigation/`, `APP` = `app/src/main/java/com/example/unifiedreader/`, `CM` = `core/model/src/main/kotlin/com/example/unifiedreader/core/model/`.
 
 **HOME_SHELVES_PLAN.md is out of date.** The app does not call Kavita On Deck or Stump keepReading/onDeck. Its shelves are worked out on the device from local progress. Grimmory shelves and magic shelves are used only by the Lists feature (`APP/GrimmoryShelfClientAdapter.kt`, `APP/GrimmoryMagicShelfClientAdapter.kt`).

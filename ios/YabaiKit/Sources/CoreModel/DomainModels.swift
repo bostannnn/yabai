@@ -2,7 +2,7 @@
 import Foundation
 
 public enum SourceType: String, CaseIterable, Sendable, Hashable {
-  case KAVITA, STUMP, GRIMMORY, LOCAL
+  case KAVITA, GRIMMORY, LOCAL
 }
 
 public enum FormatType: String, CaseIterable, Sendable, Hashable {

@@ -133,7 +133,7 @@
             "seriesCoverUrl": " ",
             "sourceType": {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             "title": " "
           }
@@ -211,7 +211,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           }
@@ -309,7 +309,7 @@
             "seriesCoverUrl": " ",
             "sourceType": {
               "type": "SourceType",
-              "name": "LOCAL"
+              "name": "KAVITA"
             },
             "title": "dune"
           }
@@ -416,7 +416,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "KAVITA"
+              "name": "GRIMMORY"
             },
             "title": "Dune Vol. 2"
           }
@@ -520,7 +520,7 @@
             "seriesCoverUrl": " ",
             "sourceType": {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "LOCAL"
             },
             "title": "Война и мир"
           }
@@ -636,7 +636,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "KAVITA"
             },
             "title": "Ёжик"
           }
@@ -752,7 +752,7 @@
             "seriesCoverUrl": " ",
             "sourceType": {
               "type": "SourceType",
-              "name": "LOCAL"
+              "name": "GRIMMORY"
             },
             "title": "進撃の巨人"
           }
@@ -908,7 +908,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "KAVITA"
+              "name": "LOCAL"
             },
             "title": "東京 2"
           }
@@ -1030,7 +1030,7 @@
             "seriesCoverUrl": " ",
             "sourceType": {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "KAVITA"
             },
             "title": "1984"
           }
@@ -1250,7 +1250,7 @@
               "type": "FormatType",
               "name": "PDF"
             },
-            "id": "stump:series:lib:comics::series:1",
+            "id": "grimmory:series:lib:comics::series:1",
             "isLocalImport": false,
             "issueCount": 2,
             "kind": {
@@ -1266,7 +1266,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             "title": "Dune"
           }
@@ -1605,7 +1605,7 @@
               "type": "FormatType",
               "name": "PDF"
             },
-            "id": "stump:series:missing",
+            "id": "grimmory:series:missing",
             "isLocalImport": false,
             "issueCount": 2,
             "kind": {
@@ -1621,7 +1621,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             "title": "Dune"
           }
@@ -1759,7 +1759,7 @@
               "type": "FormatType",
               "name": "PDF"
             },
-            "id": "stump-fallback",
+            "id": "grimmory-fallback",
             "isLocalImport": false,
             "issueCount": 2,
             "kind": {
@@ -1775,7 +1775,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "STUMP"
+              "name": "GRIMMORY"
             },
             "title": "Dune"
           }

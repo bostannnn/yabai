@@ -77,7 +77,7 @@ struct LibraryVisibleCoverPrefetcherTest {
     index: Int
   ) -> ReadableItem {
     return ReadableItem(
-      id: "item-\(index)", sourceType: SourceType.STUMP, libraryId: "library",
+      id: "item-\(index)", sourceType: SourceType.KAVITA, libraryId: "library",
       remoteId: "remote-\(index)", remoteFileId: "file-\(index)", title: "Item \(index)",
       format: FormatType.CBZ, coverUrl: "https://example.com/\(index).jpg")
   }

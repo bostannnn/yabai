@@ -103,11 +103,11 @@ struct RemoteCatalogSyncSupportTest {
   func fetchSeriesEntriesWithProgressReportsEmptySource() async throws {
     let messages = Recorder<[String]>([])
     let entries: [String] = try await fetchSeriesEntriesWithProgress(
-      sourceLabel: "Stump", series: [String](),
+      sourceLabel: "Kavita", series: [String](),
       onProgress: { message, _ in messages.update { $0.append(message) } }
     ) { _ in throw TestError("Unexpected") }
     #expect(entries.isEmpty)
-    #expect(messages.value == ["No Stump series to import."])
+    #expect(messages.value == ["No Kavita series to import."])
   }
   @Test("should report series progress emits first threshold and final updates")
   func shouldReportSeriesProgressEmitsFirstThresholdAndFinalUpdates() throws {

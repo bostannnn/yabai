@@ -2,7 +2,7 @@ import Testing
 @testable import CoreModel
 
 struct SeriesGroupingTest {
-  @Test("both sources preserve group key fallbacks and container recognition")
+  @Test("kavita preserves group key fallbacks and container recognition")
   func keysAndRecognition() throws {
     for source in groupedSources {
       let issue = seriesIssue(source)
@@ -37,21 +37,10 @@ struct SeriesGroupingTest {
     }
     #expect(try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "library::series-id", issues: issues) == expected)
   }
-  @Test("stump container keeps its exact field shape")
-  func stumpShape() throws {
-    let issues = seriesIssues(.STUMP)
-    let expected = expectedContainer(.STUMP).copy {
-      $0.remoteFileId = "series-id"
-      $0.coverUrl = "https://example.test/series-cover"
-    }
-    #expect(try buildSeriesContainer(sourceType: .STUMP, seriesKey: "library::series-id", issues: issues) == expected)
-  }
-  @Test("cover fallbacks and single issue wording stay source specific")
+  @Test("kavita cover fallback and single issue wording are preserved")
   func coversAndWording() throws {
     let kavita = seriesIssue(.KAVITA).copy { $0.coverUrl = "https://example.test/fallback" }
-    let stump = seriesIssue(.STUMP).copy { $0.seriesCoverUrl = " " }
     #expect(try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "key", issues: [kavita]).coverUrl == kavita.coverUrl)
-    #expect(try buildSeriesContainer(sourceType: .STUMP, seriesKey: "key", issues: [stump]).coverUrl == nil)
     for source in groupedSources {
       let container = try buildSeriesContainer(sourceType: source, seriesKey: "key", issues: [seriesIssue(source)])
       #expect(container.comicMetadata?.issueTitle == "1 issue")
@@ -94,8 +83,8 @@ struct SeriesGroupingTest {
   @Test("same group key on different servers never mixes download members")
   func downloadMembers() throws {
     let kavita = seriesIssue(.KAVITA)
-    let stump = seriesIssue(.STUMP)
-    let items = [kavita, stump]
+    let grimmory = seriesIssue(.GRIMMORY)
+    let items = [kavita, grimmory]
     for source in groupedSources {
       let issue = try #require(items.first { $0.sourceType == source })
       let container = try buildSeriesContainer(sourceType: source, seriesKey: "library::series-id", issues: [issue])
@@ -110,11 +99,11 @@ struct SeriesGroupingTest {
     let book = seriesIssue(.KAVITA).copy { $0.kind = .BOOK }
     #expect(book.seriesGroupKey() == nil)
     #expect(book.kavitaCatalogSeriesKey() == "library::series-id")
-    #expect(book.copy { $0.sourceType = .STUMP }.kavitaCatalogSeriesKey() == nil)
+    #expect(book.copy { $0.sourceType = .GRIMMORY }.kavitaCatalogSeriesKey() == nil)
   }
 }
 
-private let groupedSources: [SourceType] = [.KAVITA, .STUMP]
+private let groupedSources: [SourceType] = [.KAVITA]
 private let expectedMetadata = ComicMetadata(
   series: "Series", issueTitle: "2 issues", publishers: ["Publisher", "Other"],
   genres: ["Adventure"], tags: ["Tag"], languages: ["en"])

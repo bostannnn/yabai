@@ -9,6 +9,31 @@ import Testing
 @testable import FeatureLists
 
 struct FeatureListsAddedTests {
+  @MainActor @Test("stored STUMP list entries and source choices are ignored and retained")
+  func removedSourcePersistence() async throws {
+    let db = try UnifiedReaderDatabaseFactory.inMemory()
+    let dao = UserListDao(database: db)
+    let store = RoomUserListStore(dao: dao, now: { 100 })
+    let id = try await store.createList(name: "Kept list", items: [listBook("book")])
+    try await db.write { db in
+      try db.execute(sql: "UPDATE user_list_entries SET sourceType = 'STUMP' WHERE listId = ?", arguments: [id])
+    }
+    let lists = try await firstValue(store.lists)
+    #expect(lists.first { $0.id == id }?.entries.isEmpty == true)
+    #expect(try await dao.getEntries(listId: id).first?.sourceType == "STUMP")
+    let prefsDao = ListPreferenceDao(database: db)
+    try await prefsDao.upsertSetting(setting: ListSettingEntity(key: "show:hideOthers", value: "STUMP,KAVITA"))
+    try await prefsDao.upsertSetting(setting: ListSettingEntity(key: "show:hideEmpty", value: "STUMP,GRIMMORY"))
+    let prefs = RoomListPreferencesStore(dao: prefsDao)
+    let choices = try await firstValue(prefs.choices)
+    #expect(choices.showing.hideOthers == [.KAVITA])
+    #expect(choices.showing.hideEmpty == [.GRIMMORY])
+    let settings = try await firstValue(mapListsFlow(prefsDao.observeSettings()) { $0 })
+    #expect(settings.first { $0.key == "show:hideOthers" }?.value == "STUMP,KAVITA")
+    #expect(try decodeSmartListFilter("source=STUMP") == nil)
+    #expect(ListsFilter.fromKey("server:STUMP") == .All)
+    #expect(ListsRouteState.restore(.init(openListId: nil, searchQuery: nil, filterKey: "server:STUMP")).filter == .All)
+  }
   @Test("Added: UserListStore lifecycle over real GRDB DAOs") func lifecycle() async throws {
     let db = try UnifiedReaderDatabaseFactory.inMemory()
     let dao = UserListDao(database: db)
@@ -83,7 +108,7 @@ struct FeatureListsAddedTests {
     #expect(try await firstValue(store.finishedLists) == [finished])
     let choice = ListsPlaceChoice(kind: .ReadingLists, sort: .Year, view: .Rows)
     let showing = ListsShowing(
-      hideOthers: [.GRIMMORY, .KAVITA], hideEmpty: [.STUMP], hideCollections: true, finished: .Hide)
+      hideOthers: [.GRIMMORY, .KAVITA], hideEmpty: [.GRIMMORY], hideCollections: true, finished: .Hide)
     try await prefs.setPlaceChoice(filter: .Server(.KAVITA), choice: choice)
     try await prefs.setShowing(showing: showing)
     let read = try await firstValue(prefs.choices)

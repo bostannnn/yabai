@@ -9,13 +9,10 @@ struct ServerConnectionFormTest {
   func test1() {
     let kavita = RemoteSourceConnectionUiState(source: .KAVITA)
     let grimmory = RemoteSourceConnectionUiState(source: .GRIMMORY)
-    let stump = RemoteSourceConnectionUiState(source: .STUMP)
     #expect(kavita.baseUrl == "http://192.168.50.60:5000/")
     #expect(kavita.backupBaseUrl == "http://100.84.32.88:5000/")
     #expect(grimmory.baseUrl == "http://192.168.50.60:6060/")
     #expect(grimmory.backupBaseUrl == "http://100.84.32.88:6060/")
-    #expect(stump.baseUrl == "http://192.168.50.60:10801/")
-    #expect(stump.backupBaseUrl == "http://100.84.32.88:10801/")
   }
   @Test("sync button stays hidden until a stored session exists")
   func test2() {

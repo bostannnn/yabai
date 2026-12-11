@@ -6,6 +6,21 @@ import Testing
 @testable import FeatureLibrary
 
 struct LibraryTagChoiceStoreTest {
+  @Test("stored STUMP tag choices are hidden and retained")
+  func removedSourceChoices() async throws {
+    let db = try UnifiedReaderDatabaseFactory.inMemory()
+    let dao = LibraryTagChoiceDao(database: db)
+    let hidden = LibraryTagChoiceEntity(
+      sourceType: "STUMP", field: "TAG", tagKey: "japan", kind: "PLACE", region: "ASIA",
+      chosenAtEpochMillis: 1)
+    try await dao.putChoices(choices: [hidden])
+    let store = DatabaseLibraryTagChoiceStore(dao: dao)
+    var visible = store.sortings.makeAsyncIterator()
+    #expect(try await visible.next()?.isEmpty == true)
+    var raw = dao.observeChoices().makeAsyncIterator()
+    #expect(try await raw.next() == [hidden])
+  }
+
   @Test("a stored choice reads back by source, case aside") func test1() throws {
     let rows = [
       LibraryTagSortChange(

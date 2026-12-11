@@ -184,8 +184,8 @@ struct LibraryShelvesAddedTest {
         scrollDirection: .Idle, maxTargetsWhileScrolling: 6
       ) { _, _ in "local" }.isEmpty)
   }
-  @Test("Added: local and Stump continuations and tied shelf ordering") func sourceAndTies() {
-    for source in [SourceType.LOCAL, .GRIMMORY, .STUMP] {
+  @Test("Added: local and Grimmory continuations and tied shelf ordering") func sourceAndTies() {
+    for source in [SourceType.LOCAL, .GRIMMORY] {
       let first = shelfIssue(id: "1", issueNumber: "1", sourceType: source)
       let second = shelfIssue(id: "2", issueNumber: "2", sourceType: source)
       let state = LibraryShelvesStateComputer(

@@ -36,11 +36,11 @@ struct DownloadLogicAddedTest {
     let store = InMemoryDownloadQueueStore()
     let scheduler = RecordingDownloadWorkScheduler()
     let first = testReadableItem("a")
-    let second = testReadableItem("b").copy { $0.sourceType = .STUMP }
+    let second = testReadableItem("b").copy { $0.sourceType = .GRIMMORY }
     let sut = RemoteDownloadQueueController(
       store: store, scheduler: scheduler,
       remoteDownloadDataSources: [
-        TestRemoteItemDownloadDataSource(), TestRemoteItemDownloadDataSource(sourceType: .STUMP),
+        TestRemoteItemDownloadDataSource(), TestRemoteItemDownloadDataSource(sourceType: .GRIMMORY),
       ])
     #expect(try await sut.enqueueBatch(selectedItems: [], allItems: []).outcome == .NothingSelected)
     let mixed = try await sut.enqueueBatch(
@@ -60,12 +60,18 @@ struct DownloadLogicAddedTest {
   }
   @Test func added_waitingSourcesKeepFirstSeenOrderAndQueuedCancelIsImmediate() async throws {
     let entries = [
-      testEntry("a", status: .PausedConnectivity).copy { $0.sourceType = .STUMP }, testEntry("b"),
+      testEntry("a", status: .PausedConnectivity).copy { $0.sourceType = .GRIMMORY }, testEntry("b"),
       testEntry("c"), testEntry("d", status: .Running).copy { $0.sourceType = .GRIMMORY },
     ]
     let store = InMemoryDownloadQueueStore(initialEntries: entries)
     let sut = controller(store)
-    #expect(try await Array(sut.waitingSourceTypes()) == [.STUMP, .KAVITA])
+    #expect(try await Array(sut.waitingSourceTypes()) == [.GRIMMORY, .KAVITA])
+    // A server whose only entry is running is not waiting (two servers since Stump left, so a case of its own).
+    let runningOnly = controller(
+      InMemoryDownloadQueueStore(initialEntries: [
+        testEntry("e"), testEntry("f", status: .Running).copy { $0.sourceType = .GRIMMORY },
+      ]))
+    #expect(try await Array(runningOnly.waitingSourceTypes()) == [.KAVITA])
     try await sut.cancel(entryId: "b")
     #expect(store.entries.first { $0.id == "b" }?.status == .Canceled)
     #expect(store.entries.first { $0.id == "b" }?.completedAtEpochMillis != nil)

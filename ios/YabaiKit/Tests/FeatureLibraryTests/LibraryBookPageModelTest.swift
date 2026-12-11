@@ -342,11 +342,6 @@ struct LibraryBookPageModelTest {
     let local = book(id: "l", title: "Local")
     libraryAssertEqual(
       LibraryBookReadAction.MarkFinished, libraryBookReadAction(item: local, progress: nil))
-    let stump = book(id: "s", title: "Stump").copy {
-      $0.sourceType = SourceType.STUMP
-      $0.isLocalImport = false
-    }
-    libraryAssertNil(libraryBookReadAction(item: stump, progress: nil))
     libraryAssertEqual(
       [LibraryBookFileAction.RemoveImported],
       libraryBookFileActions(item: local, actionContext: LibraryItemActionContext()))

@@ -22,10 +22,6 @@ let KavitaSeriesGrouping = SeriesGrouping(
   containerIdPrefix: "\(rootLower(SourceType.KAVITA.rawValue)):series:",
   coverUrl: { $0.kavitaSeriesCoverUrl() ?? $0.coverUrl },
   usesRemoteFileId: false, includesLocations: true)
-let StumpSeriesGrouping = SeriesGrouping(
-  containerIdPrefix: "\(rootLower(SourceType.STUMP.rawValue)):series:",
-  coverUrl: { nonblank($0.seriesCoverUrl) },
-  usesRemoteFileId: true, includesLocations: false)
 
 /// Kotlin first() throws NoSuchElementException; requireNotNull throws IllegalArgumentException.
 public enum SeriesContainerError: Error { case emptyIssues, missingSeriesGrouping }

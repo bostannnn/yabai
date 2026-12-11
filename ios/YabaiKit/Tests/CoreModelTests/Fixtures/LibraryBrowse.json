@@ -79,7 +79,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -184,7 +184,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -363,7 +363,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -465,7 +465,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -643,7 +643,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -749,7 +749,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -927,7 +927,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -1028,7 +1028,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -1203,7 +1203,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -1307,7 +1307,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -1485,7 +1485,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -1589,7 +1589,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -1767,7 +1767,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -1871,7 +1871,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -2049,7 +2049,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -2152,7 +2152,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -2329,7 +2329,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -2434,7 +2434,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -2613,7 +2613,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -2717,7 +2717,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -2895,7 +2895,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },
@@ -3000,7 +3000,7 @@
             "seriesCoverUrl": "https://books.example/series/1",
             "sourceType": {
               "type": "SourceType",
-              "name": "GRIMMORY"
+              "name": "LOCAL"
             },
             "title": "Dune"
           },

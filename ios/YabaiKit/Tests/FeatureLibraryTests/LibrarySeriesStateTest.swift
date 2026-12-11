@@ -4,18 +4,17 @@ import Testing
 @testable import FeatureLibrary
 
 struct LibrarySeriesStateTest {
-  @Test("index keeps both sources selections and issue maps separate")
+  @Test("index groups only kavita and keeps grimmory items separate")
   func indexKeepsSelectionsSeparate() throws {
     let kavita = issue(.KAVITA)
-    let stump = issue(.STUMP)
-    let index = try LibrarySourceIndex.build(libraries: [], items: [kavita, stump])
+    let grimmory = issue(.GRIMMORY)
+    let index = try LibrarySourceIndex.build(libraries: [], items: [kavita, grimmory])
     let selections: ModelOrderedMap<SourceType, String> = [
-      .KAVITA: "lib::series", .STUMP: "lib::series",
+      .KAVITA: "lib::series",
     ]
     #expect(index.sourceItems(selectedSource: .KAVITA, selectedSeriesKeys: selections) == [kavita])
-    #expect(index.sourceItems(selectedSource: .STUMP, selectedSeriesKeys: selections) == [stump])
+    #expect(index.sourceItems(selectedSource: .GRIMMORY, selectedSeriesKeys: selections) == [grimmory])
     #expect(index.issueGroupsFor(.KAVITA) == ["lib::series": [kavita]])
-    #expect(index.issueGroupsFor(.STUMP) == ["lib::series": [stump]])
     #expect(index.issueGroupsFor(.GRIMMORY).isEmpty)
     #expect(index.issueGroupsFor(.LOCAL).isEmpty)
   }
@@ -35,25 +34,25 @@ struct LibrarySeriesStateTest {
         try computer.compute(input).libraryBrowseContextKey
           == "\(prefix):\(scopeKind):\(browseSuffix)")
       input.selectedSeriesKeys = [source: "lib::series"]
-      let seriesKind = source == .KAVITA || source == .STUMP ? "series:bGliOjpzZXJpZXM" : "root"
+      let seriesKind = source == .KAVITA ? "series:bGliOjpzZXJpZXM" : "root"
       #expect(
         try computer.compute(input).libraryBrowseContextKey
           == "\(prefix):\(seriesKind):\(browseSuffix)")
     }
   }
-  @Test("equal selection maps reuse cached state but the other source selection still keys it")
+  @Test("equal selection maps reuse cached state but the kavita selection still keys grimmory state")
   func selectionCache() throws {
     let computer = LibraryDerivedStateComputer()
     let input = LibraryDerivedStateInput(
-      selectedSource: .KAVITA, libraries: [], items: [issue(.KAVITA)],
-      selectedSeriesKeys: [.KAVITA: "lib::series", .STUMP: "other"])
+      selectedSource: .GRIMMORY, libraries: [], items: [issue(.GRIMMORY)],
+      selectedSeriesKeys: [.KAVITA: "lib::series"])
     let first = try computer.compute(input)
     var equal = input
     equal.selectedSeriesKeys = ModelOrderedMap(input.selectedSeriesKeys.map { ($0.key, $0.value) })
     #expect(try computer.compute(equal) == first)
     #expect(computer.derivedStateCacheHits == 1)
     var different = input
-    different.selectedSeriesKeys[.STUMP] = nil
+    different.selectedSeriesKeys[.KAVITA] = nil
     let other = try computer.compute(different)
     #expect(computer.derivedStateCacheHits == 1)
     #expect(other == first)
@@ -63,12 +62,12 @@ struct LibrarySeriesStateTest {
     let computer = LibraryDerivedStateComputer()
     var input = LibraryDerivedStateInput(
       selectedSource: .KAVITA, libraries: [], items: [],
-      selectedSeriesKeys: [.KAVITA: "series", .STUMP: "é"])
+      selectedSeriesKeys: [.KAVITA: "series", .GRIMMORY: "é"])
     let first = try computer.compute(input)
-    input.selectedSeriesKeys = [.STUMP: "é", .KAVITA: "series"]
+    input.selectedSeriesKeys = [.GRIMMORY: "é", .KAVITA: "series"]
     #expect(try computer.compute(input) == first)
     #expect(computer.derivedStateCacheHits == 1)
-    input.selectedSeriesKeys[.STUMP] = "e\u{301}"
+    input.selectedSeriesKeys[.GRIMMORY] = "e\u{301}"
     #expect(try computer.compute(input) == first)
     #expect(computer.derivedStateCacheHits == 1)
   }

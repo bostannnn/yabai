@@ -169,7 +169,7 @@ struct LibraryPartTwoAddedTest {
     let item = book()
     let sourceVersion = item.copy { $0.title = "source" }
     let shelfVersion = item.copy { $0.title = "shelf" }
-    let otherSource = book("remote", source: .STUMP)
+    let otherSource = book("remote", source: .GRIMMORY)
     let model = try #require(
       libraryBookPageHostModel(
         itemId: item.id, sourceItems: [sourceVersion], items: [item, otherSource],
@@ -187,17 +187,15 @@ struct LibraryPartTwoAddedTest {
       libraryBookPageHostModel(itemId: "missing", sourceItems: [], items: [], shelfItems: []) == nil
     )
   }
-  @Test("Added: book host resolves Kavita and Stump containers from source items")
+  @Test("Added: book host resolves Kavita containers from source items")
   func bookHostContainers() throws {
-    for source in [SourceType.KAVITA, .STUMP] {
+    for source in [SourceType.KAVITA] {
       let issue = ReadableItem(
         id: "issue", sourceType: source, libraryId: "library", remoteId: "1",
         remoteFileType: "series", title: "Issue", format: .CBZ,
         comicMetadata: ComicMetadata(series: "Series"))
       let container =
-        try source == .KAVITA
-        ? buildSeriesContainer(sourceType: .KAVITA, seriesKey: "library::series", issues: [issue])
-        : buildSeriesContainer(sourceType: .STUMP, seriesKey: "library::series", issues: [issue])
+        try buildSeriesContainer(sourceType: source, seriesKey: "library::series", issues: [issue])
       let model = try #require(
         libraryBookPageHostModel(
           itemId: issue.id, sourceItems: [container], items: [issue], shelfItems: []))

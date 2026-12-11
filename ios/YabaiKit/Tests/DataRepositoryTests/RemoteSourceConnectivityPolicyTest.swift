@@ -79,23 +79,25 @@ struct RemoteSourceConnectivityPolicyTest {
     #expect(policy.isUnavailable(.KAVITA))
     policy.recordProgressSyncSuccess(.KAVITA)
     #expect(policy.isReachable(.KAVITA))
-    policy.markFromFailure(.STUMP, throwable: Unauthorized())
-    #expect(policy.isReachable(.STUMP))
-    policy.markChecking(.GRIMMORY)
-    policy.markFromSyncFailures(attemptedSourceTypes: [.KAVITA, .STUMP], failures: [
+    policy.markFromFailure(.GRIMMORY, throwable: Unauthorized())
+    #expect(policy.isReachable(.GRIMMORY))
+    policy.markFromSyncFailures(attemptedSourceTypes: [.KAVITA, .GRIMMORY], failures: [
       SourceProgressSyncFailure(sourceType: .KAVITA, throwable: Unauthorized()),
       SourceProgressSyncFailure(sourceType: .KAVITA, throwable: URLError(.timedOut)),
-      SourceProgressSyncFailure(sourceType: .STUMP, throwable: Unauthorized()),
-      SourceProgressSyncFailure(sourceType: .GRIMMORY, throwable: URLError(.timedOut)),
+      SourceProgressSyncFailure(sourceType: .GRIMMORY, throwable: Unauthorized()),
     ])
     #expect(policy.isUnavailable(.KAVITA))
-    #expect(policy.isReachable(.STUMP))
+    #expect(policy.isReachable(.GRIMMORY))
+    policy.markChecking(.GRIMMORY)
+    policy.markFromSyncFailures(attemptedSourceTypes: [.KAVITA], failures: [
+      SourceProgressSyncFailure(sourceType: .GRIMMORY, throwable: URLError(.timedOut)),
+    ])
     #expect(policy.reachabilityFor(.GRIMMORY) == .Checking)
     policy.markFromSyncFailures(attemptedSourceTypes: [.KAVITA], failures: [])
     #expect(policy.isReachable(.KAVITA))
-    policy.markFromFailure(.STUMP, throwable: CancellationError())
-    #expect(policy.isReachable(.STUMP)) // Kotlin records non-network errors as reachable.
-    #expect(policy.reachabilityFlow.value.keys == [.KAVITA, .STUMP, .GRIMMORY])
+    policy.markFromFailure(.GRIMMORY, throwable: CancellationError())
+    #expect(policy.isReachable(.GRIMMORY)) // Kotlin records non-network errors as reachable.
+    #expect(policy.reachabilityFlow.value.keys == [.KAVITA, .GRIMMORY])
   }
   @Test func reachabilityUpdatesAreDistinct() async throws {
     let policy = RemoteSourceConnectivityPolicy()

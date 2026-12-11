@@ -4,12 +4,12 @@ import Testing
 struct SourceOrderTest {
   @Test("a non-default rail order wins over the input order")
   func nonDefaultOrder() {
-    let order: [SourceType] = [.LOCAL, .GRIMMORY, .STUMP, .KAVITA]
+    let order: [SourceType] = [.LOCAL, .GRIMMORY, .KAVITA]
     #expect(SourceType.allCases.inRailOrder(order) == order)
   }
   @Test("sources missing from a saved order are appended in declaration order")
   func missingSources() {
-    #expect(SourceType.allCases.reversed().inRailOrder([.GRIMMORY]) == [.GRIMMORY, .KAVITA, .STUMP, .LOCAL])
+    #expect(SourceType.allCases.reversed().inRailOrder([.GRIMMORY]) == [.GRIMMORY, .KAVITA, .LOCAL])
     #expect(SourceType.allCases.reversed().inRailOrder([]) == SourceType.allCases)
   }
   @Test("a subset stays a subset without duplicates or mutations")
@@ -26,9 +26,9 @@ struct SourceOrderTest {
 extension SourceOrderTest {
   @Test("Swift Sequence input can be consumed only once")
   func singlePassSequence() {
-    let iterator = AnyIterator([SourceType.STUMP, .KAVITA, .STUMP, .LOCAL].makeIterator())
+    let iterator = AnyIterator([SourceType.GRIMMORY, .KAVITA, .GRIMMORY, .LOCAL].makeIterator())
     let sequence = AnySequence { iterator }
-    #expect(sequence.inRailOrder([.LOCAL]) == [.LOCAL, .KAVITA, .STUMP])
+    #expect(sequence.inRailOrder([.LOCAL]) == [.LOCAL, .KAVITA, .GRIMMORY])
     #expect(iterator.next() == nil)
   }
 }

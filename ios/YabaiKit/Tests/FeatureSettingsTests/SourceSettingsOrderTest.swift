@@ -6,7 +6,7 @@ import Testing
 
 struct SourceSettingsOrderTest {
   private var entries: [SourceSettingsEntry] {
-    [.KAVITA, .GRIMMORY, .STUMP].map { (source: SourceType) in
+    [.KAVITA, .GRIMMORY].map { (source: SourceType) in
       SourceSettingsEntry(
         sourceType: source, connection: RemoteSourceConnectionUiState(source: source),
         actions: actions)
@@ -38,8 +38,8 @@ struct SourceSettingsOrderTest {
   func entriesFollowOrder() throws {
     let entries = entries
     let sorted = orderedSourceSettingsEntries(
-      entries, sourceOrder: [.LOCAL, .STUMP, .GRIMMORY, .KAVITA])
-    #expect(sorted.map(\.sourceType) == [.STUMP, .GRIMMORY, .KAVITA])
+      entries, sourceOrder: [.LOCAL, .GRIMMORY, .KAVITA])
+    #expect(sorted.map(\.sourceType) == [.GRIMMORY, .KAVITA])
     for entry in sorted {
       let original = try #require(entries.first { $0.sourceType == entry.sourceType })
       // Kotlin checks object identity; Swift entries are values. Check every data field.
@@ -51,13 +51,13 @@ struct SourceSettingsOrderTest {
     }
     // Identity also covers the entry's actions: each reordered entry still calls its own source's actions.
     let log = ActionLog()
-    let recorded = [SourceType.KAVITA, .GRIMMORY, .STUMP].map { (source: SourceType) in
+    let recorded = [SourceType.KAVITA, .GRIMMORY].map { (source: SourceType) in
       SourceSettingsEntry(
         sourceType: source, connection: RemoteSourceConnectionUiState(source: source),
         actions: recordingActions(source, log))
     }
     for entry in orderedSourceSettingsEntries(
-      recorded, sourceOrder: [.LOCAL, .STUMP, .GRIMMORY, .KAVITA])
+      recorded, sourceOrder: [.LOCAL, .GRIMMORY, .KAVITA])
     {
       log.entries.withLock { $0.removeAll() }
       let a = entry.actions
@@ -74,19 +74,19 @@ struct SourceSettingsOrderTest {
     }
     #expect(
       orderedSourceSettingsEntries(entries, sourceOrder: SourceType.allCases).map(\.sourceType) == [
-        .KAVITA, .STUMP, .GRIMMORY,
+        .KAVITA, .GRIMMORY,
       ])
   }
   @Test("entries missing from a saved order come last in declaration order")
   func missingFromSavedOrder() {
     #expect(
       orderedSourceSettingsEntries(entries.reversed(), sourceOrder: [.GRIMMORY]).map(\.sourceType)
-        == [.GRIMMORY, .KAVITA, .STUMP])
+        == [.GRIMMORY, .KAVITA])
   }
   @Test("Settings summaries retain the non-default rail order")
   func summaryOrder() {
-    let order: [SourceType] = [.LOCAL, .GRIMMORY, .STUMP, .KAVITA]
-    #expect(drawerOrderSummary(order) == "Local, Grimmory, Stump, Kavita")
+    let order: [SourceType] = [.LOCAL, .GRIMMORY, .KAVITA]
+    #expect(drawerOrderSummary(order) == "Local, Grimmory, Kavita")
     let expected = order.map { filterChipsSummary([$0], [:]) }.joined(separator: ", ")
     #expect(filterChipsSummary(order, [:]) == expected)
   }

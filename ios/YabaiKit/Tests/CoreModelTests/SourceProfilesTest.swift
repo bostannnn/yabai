@@ -41,40 +41,6 @@ struct SourceProfilesTest {
             )
     #expect(expected == SourceType.KAVITA.profile)
   }
-  @Test("stump profile preserves every adapter fact")
-  func case2() {
-    let expected = SourceProfile(
-                displayName: "Stump",
-                startChoiceLine: "Comics, manga and books from a Stump server",
-                defaultServerUrl: "http://192.168.50.60:10801/",
-                defaultBackupServerUrl: "http://100.84.32.88:10801/",
-                capabilities: [
-                    .LIBRARY_LIST,
-                    .COMIC_PAGE_STREAMING,
-                    .BOOK_DESCRIPTIONS,
-                    .PROGRESS_SYNC,
-                ],
-                remoteStreamFormats: [.CBZ, .CBR],
-                downloadFormats: [.CBZ, .CBR],
-                supportsManualReadStatus: false,
-                epubHasPrintedPageCount: false,
-                filterPanels: comicPanels,
-                localJournalWriteSyncState: .CLEAN,
-                remoteReadingSessionSyncState: .CLEAN,
-                libraryGridPagesFromDatabase: false,
-                libraryRecomputeOffMain: false,
-                libraryShelvesFromDatabase: false,
-                newListKind: nil,
-                sharedListsTitle: "Public shelves of other people",
-                sharedListsUsePromotedCount: false,
-                emptyListsTitle: "Empty lists",
-                seriesGrouping: StumpSeriesGrouping,
-                showsSettingsFastSyncAction: false,
-                serverAssetPathFragments: [],
-                serverAssetPathPattern: ".*/(media|series)/[^/]+/thumbnail$"
-            )
-    #expect(expected == SourceType.STUMP.profile)
-  }
   @Test("grimmory profile preserves every adapter fact")
   func case3() {
     let expected = SourceProfile(

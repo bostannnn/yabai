@@ -5,6 +5,26 @@ import Testing
 @testable import FeatureReaderPreferences
 
 struct ComicReadingDirectionPreferencesStoreTest {
+  @Test("removed source IDs remain opaque stored preference keys without crashing")
+  func removedSourceKeysArePreserved() async throws {
+    let fixture = StoreFixture()
+    defer { fixture.clean() }
+    let library = "stump:library:1"
+    let series = "stump:library:1::Series"
+    let raw = PreferencesSnapshot([
+      "library_direction." + encodeComicPreferenceId(library): .string(ComicReadingDirection.rtl.rawValue),
+      "series_direction." + encodeComicPreferenceId(series): .string(ComicReadingDirection.rtl.rawValue),
+    ])
+    try await fixture.dataStore.edit { preferences in
+      for (key, value) in raw.values { preferences[key] = value }
+    }
+    let store = UserDefaultsComicReadingDirectionPreferencesStore(dataStore: fixture.dataStore, scope: fixture.scope)
+    let value = try await firstValue(store.preferencesFlow) { $0.libraryDirectionsById[library] != nil }
+    #expect(value.libraryDirectionsById[library] == .rtl)
+    #expect(value.seriesDirectionsByKey[series] == .rtl)
+    var iterator = fixture.dataStore.data.makeAsyncIterator()
+    #expect(try await iterator.next() == raw)
+  }
   @Test("store reports hydrated after first DataStore value")
   func hydration() async throws {
     let scope = TaskScope()
@@ -36,7 +56,7 @@ struct ComicReadingDirectionPreferencesStoreTest {
     defer { fixture.clean() }
     let store = UserDefaultsComicReadingDirectionPreferencesStore(
       dataStore: fixture.dataStore, scope: fixture.scope)
-    let key = "stump:library:manga::Berserk"
+    let key = "kavita:library:manga::Berserk"
     try await store.setSeriesDirectionOverride(seriesKey: key, direction: .rtl)
     _ = try await firstValue(store.preferencesFlow) { $0.seriesDirectionsByKey[key] != nil }
     try await store.setSeriesDirectionOverride(seriesKey: key, direction: nil)

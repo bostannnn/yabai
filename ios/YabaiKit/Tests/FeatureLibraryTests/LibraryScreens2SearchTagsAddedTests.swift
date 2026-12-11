@@ -159,7 +159,7 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
     let state = LibraryTagsSettingsState(source: .GRIMMORY, sourceOrder: [.LOCAL, .GRIMMORY], items: books,
       onSourceChanged: { sources.append($0) }, onSort: { _, value in changes += value })
     try await state.recompute(); #expect(state.model == nil)
-    #expect(state.sources == [.LOCAL, .GRIMMORY, .KAVITA, .STUMP])
+    #expect(state.sources == [.LOCAL, .GRIMMORY, .KAVITA])
     state.updateSortings([:]); try await state.recompute()
     #expect(state.newEntries.count == 2 && !state.reviewsGuesses)
     state.accept(try #require(state.newEntries.first { $0.name == "Japan" }))

@@ -87,11 +87,11 @@ struct LibraryParityAddedTest {
     let coordinator = LibraryBrowseStateCoordinator(preferencesStore: store)
     var state = LibraryBrowseState(
       filtersBySource: [
-        .STUMP: LibraryFilterState(tags: ["x"]), .LOCAL: LibraryFilterState(tags: ["y"]),
+        .GRIMMORY: LibraryFilterState(tags: ["x"]), .LOCAL: LibraryFilterState(tags: ["y"]),
       ], searchQueriesBySource: [.LOCAL: "old"])
     state = coordinator.updateFilters(
-      currentState: state, selectedSource: .STUMP, filters: LibraryFilterState(tags: ["z"]))
-    #expect(state.filtersBySource.keys == [.STUMP, .LOCAL])
+      currentState: state, selectedSource: .GRIMMORY, filters: LibraryFilterState(tags: ["z"]))
+    #expect(state.filtersBySource.keys == [.GRIMMORY, .LOCAL])
     state = coordinator.updateSearchQuery(currentState: state, selectedSource: .KAVITA, query: "")
     #expect(state.searchQueriesBySource.keys == [.LOCAL, .KAVITA])
     #expect(state.searchQueriesBySource[.KAVITA] == "")
