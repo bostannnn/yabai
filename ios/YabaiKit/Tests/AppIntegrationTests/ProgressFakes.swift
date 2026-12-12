@@ -33,16 +33,16 @@ struct TestGate: Sendable {
   }
 }
 
-// The owner's selection API returns Void. TaskScope inherits task-local values, so this
-// marker is released when the work launched by that selection has actually returned.
+// The owner's action APIs return Void. TaskScope inherits task-local values, so this
+// marker is released when the work launched by that action has actually returned.
 final class SelectionCompletion: Sendable {
   @TaskLocal static var marker: SelectionCompletion?
   let finished: CurrentValueFlow<Bool>
   init(_ finished: CurrentValueFlow<Bool>) { self.finished = finished }
   deinit { finished.set(true) }
-  @MainActor static func track(_ action: () -> Void) -> CurrentValueFlow<Bool> {
+  @MainActor static func track(_ action: () throws -> Void) rethrows -> CurrentValueFlow<Bool> {
     let signal = CurrentValueFlow(false)
-    $marker.withValue(SelectionCompletion(signal), operation: action)
+    try $marker.withValue(SelectionCompletion(signal), operation: action)
     return signal
   }
 }
