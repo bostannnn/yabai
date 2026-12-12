@@ -111,6 +111,11 @@ Lists (`KavitaListsApi.kt`, `KavitaCollectionsApi.kt`):
 
 ### Grimmory (`data/grimmory/.../GrimmoryApi.kt`, `GrimmoryShelvesApi.kt`, `GrimmoryMagicShelvesApi.kt`, `GrimmoryProgressParsing.kt`, `GrimmoryJournalSyncSupport.kt`, `GrimmoryJournalPullScope.kt`, `GrimmoryCatalogMetadataEnrichment.kt`, `app/GrimmoryCatalogSyncService.kt`, `app/GrimmoryCatalogSyncUploads.kt`, `app/GrimmoryProgressSyncSupport.kt`, `app/GrimmoryAuthHelpers.kt`)
 
+- iOS (2026-12-12, slice 41): the whole app side of Grimmory (`source/grimmory/`) is ported into the new target
+  `AppGrimmory`: session (Keychain item `unified_reader_grimmory_credentials`), catalog sync and uploads, progress sync,
+  the read cache, content, covers, descriptions, shelves, magic shelves, journal, the coordinator, the remote source and
+  the health check; 51 Kotlin tests ported (17 adapted), 29 added. The Hilt module is line 45's wiring.
+
 **Auth**
 - `POST api/v1/auth/login` returns access token, refresh token and `isDefaultPassword`.
 - `POST api/v1/auth/refresh {refreshToken}`.
@@ -268,7 +273,7 @@ the file location (`unified-reader.db` on Android) and the full Paging 3 behavio
   the state hydrator (startup tasks, then remote, local and reader hydration, joined in that order), the startup
   connectivity coordinator over `RemoteSourceHealthCheck` (budget, parallel probes, Offline versus source error), the
   new-network reset and the keyed connection controller and form are ported into `AppCore`. The Kavita and Grimmory
-  health checks are lines 40 and 41 (Kavita's ported in slice 40). Not wired until lines 38 and 46.
+  health checks are ported in lines 40 and 41. Not wired until lines 38 and 46.
 
 **Connectivity** (`RemoteSourceConnectivityPolicy.kt`)
 - Per-source state: Unknown, Checking, Online, Offline.
