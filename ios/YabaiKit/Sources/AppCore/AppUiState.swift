@@ -1,0 +1,238 @@
+import CoreModel
+import FeatureLibrary
+import FeatureLibraryShelves
+import FeatureReaderCore
+import FeatureReaderPreferences
+import FeatureSettings
+
+public enum TopLevelDestination: String, CaseIterable, Hashable, Sendable {
+  case Library, Lists, Journal, Settings
+}
+
+public struct AppUiState: Hashable, Sendable {
+  public var topLevel: TopLevelDestination
+  public var sourceOrder: [SourceType]
+  public var lastConnectedSources: ModelOrderedSet<SourceType>?
+  public var selectedSource: SourceType
+  public var selectedItemId: String?
+  public var activeReader: FormatType?
+  public var selectedReaderOpenMode: ReaderOpenMode
+  public var libraries: [Library]
+  public var items: [ReadableItem]
+  public var selectedReaderItem: ReadableItem?
+  public var libraryFiltersBySource: ModelOrderedMap<SourceType, LibraryFilterState>
+  public var librarySearchQueriesBySource: ModelOrderedMap<SourceType, String>
+  public var librarySortsBySource: ModelOrderedMap<SourceType, LibrarySortMode>
+  public var libraryFilterPanelsBySource: ModelOrderedMap<SourceType, [LibraryFilterPanel]>
+  public var libraryGridCellSizeDp: Int
+  public var libraryFadeReadItems: Bool
+  public var libraryCoverAsPrinted: Bool
+  public var progressByItemId: ModelStringMap<ItemProgressSummary>
+  public var downloadedRemoteItemIds: ModelStringSet
+  public var locallyAvailableRemoteItemIds: ModelStringSet
+  public var remoteItemLocalStateItemIds: ModelStringSet
+  public var remoteItemLocalAvailabilityScopeIds: ModelStringSet
+  public var remoteItemLocalStateKnownSourceLibraryScopeIds: ModelStringSet
+  public var isRemoteItemLocalStateKnown: Bool
+  public var isRemoteItemLocalStateRefreshing: Bool
+  public var downloadingRemoteItemIds: ModelStringSet
+  public var hydratedSources: ModelOrderedSet<SourceType>
+  public var themeMode: ThemeMode
+  public var comicReadingDirectionPreferences: ComicReadingDirectionPreferences
+  public var comicReaderModePreferences: ComicReaderModePreferences
+  public var connections: ModelOrderedMap<SourceType, RemoteSourceConnectionUiState>
+  public var selectedSeriesKeys: ModelOrderedMap<SourceType, String>
+  public var sourceItems: [ReadableItem]
+  public var selectedLibraryFilterFacets: LibraryFilterFacets
+  public var selectedSourceLibraryTitlesById: ModelStringMap<String>
+  public var displayProgressByItemId: ModelStringMap<ItemProgressSummary>
+  public var displayRatingByItemId: ModelStringMap<LibraryRatingBadgeState>
+  public var displayPageCountByItemId: ModelStringMap<Int>
+  public var remoteDownloadActionAvailability: RemoteDownloadActionAvailability
+  public var libraryHasAllBadges: Bool
+  public var visibleItems: [ReadableItem]
+  public var libraryBrowseContextKey: String
+  public var coldStartOrderedItemIdsBySource: ModelOrderedMap<SourceType, [String]>
+  public var libraryScrollToTopRequest: Int64
+  public var libraryShelvesState: LibraryShelvesState
+  public var journalSnapshot: JournalSnapshot
+  public var progressSyncNotice: AppProgressSyncNotice?
+  public var pendingRemoteSyncSummary: AppPendingRemoteSyncSummary
+  public var sourceConnectivityBySource: ModelOrderedMap<SourceType, SourceConnectivityState>
+  public var readerCompletionState: AppReaderCompletionState?
+  public var readerListContext: AppReaderListContext?
+
+  public init(
+    topLevel: TopLevelDestination = .Library,
+    sourceOrder: [SourceType] = SourceType.allCases,
+    lastConnectedSources: ModelOrderedSet<SourceType>? = nil,
+    selectedSource: SourceType = SourceType.allCases.first ?? .LOCAL,
+    selectedItemId: String? = nil,
+    activeReader: FormatType? = nil,
+    selectedReaderOpenMode: ReaderOpenMode = .Default,
+    libraries: [Library] = [],
+    items: [ReadableItem] = [],
+    selectedReaderItem: ReadableItem? = nil,
+    libraryFiltersBySource: ModelOrderedMap<SourceType, LibraryFilterState> = [:],
+    librarySearchQueriesBySource: ModelOrderedMap<SourceType, String> = [:],
+    librarySortsBySource: ModelOrderedMap<SourceType, LibrarySortMode> = [:],
+    libraryFilterPanelsBySource: ModelOrderedMap<SourceType, [LibraryFilterPanel]> = [:],
+    libraryGridCellSizeDp: Int = defaultLibraryGridCellSizeDp,
+    libraryFadeReadItems: Bool = false,
+    libraryCoverAsPrinted: Bool = false,
+    progressByItemId: ModelStringMap<ItemProgressSummary> = [:],
+    downloadedRemoteItemIds: ModelStringSet = [],
+    locallyAvailableRemoteItemIds: ModelStringSet = [],
+    remoteItemLocalStateItemIds: ModelStringSet = [],
+    remoteItemLocalAvailabilityScopeIds: ModelStringSet = [],
+    remoteItemLocalStateKnownSourceLibraryScopeIds: ModelStringSet = [],
+    isRemoteItemLocalStateKnown: Bool = false,
+    isRemoteItemLocalStateRefreshing: Bool = false,
+    downloadingRemoteItemIds: ModelStringSet = [],
+    hydratedSources: ModelOrderedSet<SourceType> = [],
+    themeMode: ThemeMode = .system,
+    comicReadingDirectionPreferences: ComicReadingDirectionPreferences = ComicReadingDirectionPreferences(),
+    comicReaderModePreferences: ComicReaderModePreferences = ComicReaderModePreferences(),
+    connections: ModelOrderedMap<SourceType, RemoteSourceConnectionUiState> = ModelOrderedMap(
+      SourceType.allCases.filter { $0 != .LOCAL }.map { ($0, RemoteSourceConnectionUiState(source: $0)) }
+    ),
+    selectedSeriesKeys: ModelOrderedMap<SourceType, String> = [:],
+    sourceItems: [ReadableItem] = [],
+    selectedLibraryFilterFacets: LibraryFilterFacets = LibraryFilterFacets(),
+    selectedSourceLibraryTitlesById: ModelStringMap<String> = [:],
+    displayProgressByItemId: ModelStringMap<ItemProgressSummary> = [:],
+    displayRatingByItemId: ModelStringMap<LibraryRatingBadgeState> = [:],
+    displayPageCountByItemId: ModelStringMap<Int> = [:],
+    remoteDownloadActionAvailability: RemoteDownloadActionAvailability = RemoteDownloadActionAvailability(),
+    libraryHasAllBadges: Bool = false,
+    visibleItems: [ReadableItem] = [],
+    libraryBrowseContextKey: String = "",
+    coldStartOrderedItemIdsBySource: ModelOrderedMap<SourceType, [String]> = [:],
+    libraryScrollToTopRequest: Int64 = 0,
+    libraryShelvesState: LibraryShelvesState = LibraryShelvesState(),
+    journalSnapshot: JournalSnapshot = JournalSnapshot(),
+    progressSyncNotice: AppProgressSyncNotice? = nil,
+    pendingRemoteSyncSummary: AppPendingRemoteSyncSummary = AppPendingRemoteSyncSummary(),
+    sourceConnectivityBySource: ModelOrderedMap<SourceType, SourceConnectivityState> = [:],
+    readerCompletionState: AppReaderCompletionState? = nil,
+    readerListContext: AppReaderListContext? = nil
+  ) {
+    self.topLevel = topLevel
+    self.sourceOrder = sourceOrder
+    self.lastConnectedSources = lastConnectedSources
+    self.selectedSource = selectedSource
+    self.selectedItemId = selectedItemId
+    self.activeReader = activeReader
+    self.selectedReaderOpenMode = selectedReaderOpenMode
+    self.libraries = libraries
+    self.items = items
+    self.selectedReaderItem = selectedReaderItem
+    self.libraryFiltersBySource = libraryFiltersBySource
+    self.librarySearchQueriesBySource = librarySearchQueriesBySource
+    self.librarySortsBySource = librarySortsBySource
+    self.libraryFilterPanelsBySource = libraryFilterPanelsBySource
+    self.libraryGridCellSizeDp = libraryGridCellSizeDp
+    self.libraryFadeReadItems = libraryFadeReadItems
+    self.libraryCoverAsPrinted = libraryCoverAsPrinted
+    self.progressByItemId = progressByItemId
+    self.downloadedRemoteItemIds = downloadedRemoteItemIds
+    self.locallyAvailableRemoteItemIds = locallyAvailableRemoteItemIds
+    self.remoteItemLocalStateItemIds = remoteItemLocalStateItemIds
+    self.remoteItemLocalAvailabilityScopeIds = remoteItemLocalAvailabilityScopeIds
+    self.remoteItemLocalStateKnownSourceLibraryScopeIds = remoteItemLocalStateKnownSourceLibraryScopeIds
+    self.isRemoteItemLocalStateKnown = isRemoteItemLocalStateKnown
+    self.isRemoteItemLocalStateRefreshing = isRemoteItemLocalStateRefreshing
+    self.downloadingRemoteItemIds = downloadingRemoteItemIds
+    self.hydratedSources = hydratedSources
+    self.themeMode = themeMode
+    self.comicReadingDirectionPreferences = comicReadingDirectionPreferences
+    self.comicReaderModePreferences = comicReaderModePreferences
+    self.connections = connections
+    self.selectedSeriesKeys = selectedSeriesKeys
+    self.sourceItems = sourceItems
+    self.selectedLibraryFilterFacets = selectedLibraryFilterFacets
+    self.selectedSourceLibraryTitlesById = selectedSourceLibraryTitlesById
+    self.displayProgressByItemId = displayProgressByItemId
+    self.displayRatingByItemId = displayRatingByItemId
+    self.displayPageCountByItemId = displayPageCountByItemId
+    self.remoteDownloadActionAvailability = remoteDownloadActionAvailability
+    self.libraryHasAllBadges = libraryHasAllBadges
+    self.visibleItems = visibleItems
+    self.libraryBrowseContextKey = libraryBrowseContextKey
+    self.coldStartOrderedItemIdsBySource = coldStartOrderedItemIdsBySource
+    self.libraryScrollToTopRequest = libraryScrollToTopRequest
+    self.libraryShelvesState = libraryShelvesState
+    self.journalSnapshot = journalSnapshot
+    self.progressSyncNotice = progressSyncNotice
+    self.pendingRemoteSyncSummary = pendingRemoteSyncSummary
+    self.sourceConnectivityBySource = sourceConnectivityBySource
+    self.readerCompletionState = readerCompletionState
+    self.readerListContext = readerListContext
+  }
+
+  public static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.topLevel == rhs.topLevel
+      && lhs.sourceOrder == rhs.sourceOrder
+      && lhs.lastConnectedSources == rhs.lastConnectedSources
+      && lhs.selectedSource == rhs.selectedSource
+      && lhs.selectedItemId.map(textKey) == rhs.selectedItemId.map(textKey)
+      && lhs.activeReader == rhs.activeReader
+      && lhs.selectedReaderOpenMode == rhs.selectedReaderOpenMode
+      && lhs.libraries == rhs.libraries
+      && lhs.items == rhs.items
+      && lhs.selectedReaderItem == rhs.selectedReaderItem
+      && lhs.libraryFiltersBySource == rhs.libraryFiltersBySource
+      && lhs.librarySearchQueriesBySource.count == rhs.librarySearchQueriesBySource.count
+      && lhs.librarySearchQueriesBySource.allSatisfy { key, value in
+        rhs.librarySearchQueriesBySource[key].map { textEquals(value, $0) } == true
+      }
+      && lhs.librarySortsBySource == rhs.librarySortsBySource
+      && lhs.libraryFilterPanelsBySource == rhs.libraryFilterPanelsBySource
+      && lhs.libraryGridCellSizeDp == rhs.libraryGridCellSizeDp
+      && lhs.libraryFadeReadItems == rhs.libraryFadeReadItems
+      && lhs.libraryCoverAsPrinted == rhs.libraryCoverAsPrinted
+      && lhs.progressByItemId == rhs.progressByItemId
+      && lhs.downloadedRemoteItemIds == rhs.downloadedRemoteItemIds
+      && lhs.locallyAvailableRemoteItemIds == rhs.locallyAvailableRemoteItemIds
+      && lhs.remoteItemLocalStateItemIds == rhs.remoteItemLocalStateItemIds
+      && lhs.remoteItemLocalAvailabilityScopeIds == rhs.remoteItemLocalAvailabilityScopeIds
+      && lhs.remoteItemLocalStateKnownSourceLibraryScopeIds == rhs.remoteItemLocalStateKnownSourceLibraryScopeIds
+      && lhs.isRemoteItemLocalStateKnown == rhs.isRemoteItemLocalStateKnown
+      && lhs.isRemoteItemLocalStateRefreshing == rhs.isRemoteItemLocalStateRefreshing
+      && lhs.downloadingRemoteItemIds == rhs.downloadingRemoteItemIds
+      && lhs.hydratedSources == rhs.hydratedSources
+      && lhs.themeMode == rhs.themeMode
+      && lhs.comicReadingDirectionPreferences == rhs.comicReadingDirectionPreferences
+      && lhs.comicReaderModePreferences == rhs.comicReaderModePreferences
+      && lhs.connections == rhs.connections
+      && lhs.selectedSeriesKeys.count == rhs.selectedSeriesKeys.count
+      && lhs.selectedSeriesKeys.allSatisfy { key, value in
+        rhs.selectedSeriesKeys[key].map { textEquals(value, $0) } == true
+      }
+      && lhs.sourceItems == rhs.sourceItems
+      && lhs.selectedLibraryFilterFacets == rhs.selectedLibraryFilterFacets
+      && lhs.selectedSourceLibraryTitlesById.count == rhs.selectedSourceLibraryTitlesById.count
+      && lhs.selectedSourceLibraryTitlesById.allSatisfy { key, value in
+        rhs.selectedSourceLibraryTitlesById[key].map { textEquals(value, $0) } == true
+      }
+      && lhs.displayProgressByItemId == rhs.displayProgressByItemId
+      && lhs.displayRatingByItemId == rhs.displayRatingByItemId
+      && lhs.displayPageCountByItemId == rhs.displayPageCountByItemId
+      && lhs.remoteDownloadActionAvailability == rhs.remoteDownloadActionAvailability
+      && lhs.libraryHasAllBadges == rhs.libraryHasAllBadges
+      && lhs.visibleItems == rhs.visibleItems
+      && textEquals(lhs.libraryBrowseContextKey, rhs.libraryBrowseContextKey)
+      && lhs.coldStartOrderedItemIdsBySource.count == rhs.coldStartOrderedItemIdsBySource.count
+      && lhs.coldStartOrderedItemIdsBySource.allSatisfy { key, ids in
+        rhs.coldStartOrderedItemIdsBySource[key].map { ids.elementsEqual($0, by: textEquals) } == true
+      }
+      && lhs.libraryScrollToTopRequest == rhs.libraryScrollToTopRequest
+      && lhs.libraryShelvesState == rhs.libraryShelvesState
+      && lhs.journalSnapshot == rhs.journalSnapshot
+      && lhs.progressSyncNotice == rhs.progressSyncNotice
+      && lhs.pendingRemoteSyncSummary == rhs.pendingRemoteSyncSummary
+      && lhs.sourceConnectivityBySource == rhs.sourceConnectivityBySource
+      && lhs.readerCompletionState == rhs.readerCompletionState
+      && lhs.readerListContext == rhs.readerListContext
+  }
+}

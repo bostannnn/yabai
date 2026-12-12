@@ -84,7 +84,7 @@ let package = Package(
             .product(name: "ReadiumZIPFoundation", package: "ZIPFoundation"),
             .product(name: "Unrar", package: "Unrar.swift"),
         ], resources: [.copy("Fixtures")]),
-        .target(name: "AppCore", dependencies: ["CoreModel", "DataRepository", "FeatureSettings", "CoreCommon", "CoreDatabase", "FeatureReaderCore", "FeatureReaderComics"]),
+        .target(name: "AppCore", dependencies: ["CoreModel", "DataRepository", "FeatureSettings", "CoreCommon", "CoreDatabase", "FeatureReaderCore", "FeatureReaderComics", "FeatureLibrary", "FeatureLibraryShelves", "FeatureDownloads", "YabaiUI"]),
         .testTarget(name: "AppCoreTests", dependencies: ["AppCore", "CoreDatabase", .product(name: "GRDB", package: "GRDB.swift")]),
         .target(name: "FeatureSettings", dependencies: ["CoreModel", "CoreCommon", "YabaiUI", "FeatureReaderPreferences"]),
         .testTarget(name: "FeatureSettingsTests", dependencies: ["FeatureSettings"]),

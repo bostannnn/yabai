@@ -20,6 +20,31 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-12, slice 30 (lane B, branch `claude/ios-slice-30-astra63`, Opus): `AppCore` app state, done (model comparison)**
+
+- Run as a comparison of `gpt-6-astra` and `gpt-6.3-astra` (the user's request; "Model comparison (2026-12-12)").
+  The `gpt-6.3-astra` result is the one kept; the `gpt-6-astra` result stays unmerged on
+  `claude/ios-slice-30-compare-a2493a`.
+- Scope after R: `AppUiState.kt`, `AppConnectionState.kt` (new in R step 2: `connection`, `withConnection`,
+  `orderedRemoteConnections`) and `AppToasts.kt` in full, the `AppProgressSyncNotice` type and the value types of
+  `AppPendingRemoteSync.kt` (lines 16 to 92). The notice controller, `buildPendingRemoteSyncSummary`,
+  `withAttempts`, `isPendingRemoteSync` and `toPendingRemoteSyncItemState` stay with line 34. The kit's toast value
+  types were already in `YabaiUI` (`AppToast.swift`).
+- `AppCore` gained 10 Swift files (711 lines): `AppUiState` (all 51 Kotlin fields, in order, with Kotlin's
+  defaults), its selection getters, `AppCatalogSnapshot` (public, for line 38), the reader completion and list
+  context, the two remote-item local-state updates, `RemoteItemScopeIds`, the connection helpers, `AppToasts`,
+  `AppProgressSyncNotice` and the pending-sync value types. New edges: `AppCore` → `FeatureLibrary`,
+  `FeatureLibraryShelves`, `FeatureDownloads`, `YabaiUI`. Reports: `ios/reviews/app-state-swift.md`, `app-state.md`.
+- Tests: the three Kotlin files hold 12 tests; 11 ported (`RemoteItemScopeIdsTest` 2, `AppToastsTest` 4,
+  `AppConnectionStateTest` tests 1 to 3 and the `orderedRemoteConnections` parts of 4 and 5), 20 added. Left for
+  later lines: the `serverSessions`, `navigationConnectedServers`, `smartListSources` and `connectedListServers`
+  assertions of tests 4 and 5, and all of test 6 (`newListServers`). Full `kit-test.sh` outside the sandbox:
+  2,554 tests in 24 targets, all pass. No Kotlin fixtures (an Android module).
+- Review (second Codex session, `gpt-6-astra`, three scratch tests incl. a 24-case refresh truth table): no
+  findings. No fix round.
+- Stump: none in these files; none added.
+- Next in lane B: 31.
+
 **2026-12-12, slice 29 (lane B, branch `claude/funny-borg-59143d`, Opus): reader persistence and progress push, done**
 
 - `AppCore` gained the reader persistence, progress-push planning and the journal reader hooks (10 Swift files, from
@@ -1472,6 +1497,7 @@ change, and the reviewer applies it.
 | 2026-12-11 | `FeatureLists` (slice 21). Depends on `CoreModel`, `CoreDatabase`, `FeatureLibrary` (the Android module's own dependency) and `DataRepository` (`AsyncMutex`). Store DAOs are protocols in `FeatureLists` whose observations are associated `AsyncSequence` types, so production code does not import GRDB. `ListsRouteState` is a `@MainActor @Observable` class; Compose's `Saver` is a `Codable` `Snapshot` with the same three fields. Kotlin `Pair` keys are `ListsPair` (a tuple cannot be `Hashable`). CBL import keeps Kotlin's regex tokenising (it accepts fragments, duplicate attributes and only five named entities, which a whole-document `XMLParser` pass would reject) and decodes text through `XMLParser` with external entities off. | Each keeps the Kotlin's observable behaviour on the inputs its tests and real `.cbl` files use. Decided by the slice 21 session (Opus). |
 | 2026-12-11 | Lists screens on the iPhone (line 59). `FeatureLists` depends on `YabaiUI`, as Android's `feature:lists` does. A place page always shows tiles in the library grid (three Small columns), never rows; a list's page and the editors are pushed in the Lists tab; Add to list and a rule's value sheet are content height, What Lists shows and the rule picker half to full; New list, Save as list, Rename and the delete confirmations are the kit's dialog card. Pin and Hide act on every selected list, whichever place it was picked in. Captions are retained in the owner, never derived while drawing. | The `ListsScreen` guideline ("Every place shows covers ... never rows", its iPhone section) and the sheet heights of 2026-12-08; the sheets the guideline does not size were given the nearest existing height. The selection rule follows the Kotlin route (slice 59 review). Decided in the slice 59 brief and fix round (Opus). |
 | 2026-12-12 | Reader persistence in `AppCore` (line 29). `RoomReaderSessionStore` launches its queued writes on the caller's `TaskScope` under two store-wide `AsyncMutex`es (progress, session) as Kotlin's two `Mutex`es, tracks each write so `flushPendingWrites` joins them (repeating until none remain; a joiner's cancellation leaves the writers alone), and runs hydration, seeding and compare-and-replace in the caller's task. Its DAOs are reached through two narrow persistence protocols over the `CoreDatabase` DAOs. `AppCore` depends on `CoreCommon`, `CoreDatabase`, `FeatureReaderCore` and `FeatureReaderComics`. | The Kotlin's write ordering kept exactly; the edges are the ones `source:core` and `app` use, `AppCore` sitting above the features. Decided in the slice 29 brief (Opus); the review found no reason to reopen it. |
+| 2026-12-12 | App state in `AppCore` (line 30). `AppUiState` and its small types are `Sendable`, `Hashable` value structs with Kotlin's defaults; `var` fields stand in for `copy`. `RemoteItemScopeIds` keeps Kotlin's single last-list cache but keyed by content equality of the items array (Swift arrays have no identity), each set computed at most once per entry under a `Mutex`; tests read the entry and a computation count where Kotlin uses `assertSame`. `AppPendingRemoteSyncItem.sortKey` is stored at init and the fields it is built from are `let`, so it cannot go stale. Omitted Kotlin default arguments of the two local-state updates are `nil` (an explicit empty set stays empty). `AppToasts` is a caseless enum. | Kotlin's results kept without a forty-parameter `copy`. Decided in the slice 30 brief (Opus); the immutable key inputs by the coder, after the other comparison run was found to leave the key stale. |
 | 2026-12-11 | Stump is removed from yabai: the port keeps Kavita and Grimmory (BookOrbit after the port). Line 42 (`AppStump`) is dropped; line 63 removes the ported Stump Swift after the Android removal (`claude/remove-stump`) is merged; stored Stump rows fall to the unknown-source guard. | The user's decision, relayed by the Android removal session to the dispatcher; the user then said yes to this plan change. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
@@ -1506,6 +1532,35 @@ What decided it:
 
 Limits of this comparison: one module of pure logic and one run per model, so the gap between the top three
 could be noise. Reviewers derived most Kotlin results by reading, not by running the Kotlin.
+
+## Model comparison (2026-12-12)
+
+The user asked whether `gpt-6.3-astra` should replace `gpt-6-astra`. Queue line 30 (`AppCore` app state, about 560
+Kotlin lines, mostly value types and derived state) was given to both: the same brief, two clean worktrees from
+`ios-port` `a7df6643`, the standing command with only `-m` differing, high effort, codex-cli 0.177.1, run one after
+the other (6 first) on warmed build folders. Each result had a blind review by `gpt-6-astra` with the same review
+brief. Claude ran the full suite outside the sandbox and spot-checked the findings against the Kotlin.
+
+| | GPT-6-Astra | GPT-6.3-Astra |
+|---|---|---|
+| Coder wall time | 10.1 min | 8.8 min |
+| Coder tokens | 109k | 107k |
+| Built first time outside the sandbox | yes, no new warnings | yes, no new warnings |
+| `kit-test.sh`, full | 2,560 tests in 24 targets, all pass | 2,554 tests in 24 targets, all pass |
+| Swift written | 10 source files, 793 lines; 7 test files, 658 lines | 10 source files, 711 lines; 5 test files, 522 lines |
+| Kotlin tests ported (of 11 in scope) | 11, none weakened | 11, none weakened |
+| Tests added | 26 | 20 |
+| Scope mistakes, stops to ask, files touched outside scope | none | none |
+| Review (blind, `gpt-6-astra`) | 1 P1, confirmed: `AppPendingRemoteSyncItem.sortKey` stays stale after its fields are changed (Kotlin's `copy` rebuilds it), and an added test asserts the stale key | no findings (3 scratch tests pass) |
+| Review wall time and tokens | 3.6 min, 94k | 3.2 min, 84k |
+
+The `gpt-6.3-astra` result was kept (correct where the other had a confirmed finding, otherwise as complete, a
+little faster, same tokens); it needed no fix round. **For the remaining slices I would use `gpt-6.3-astra`: on this
+slice it was as faithful to the Kotlin and a little faster, and it avoided the one real mistake.** The standing
+model in "How a slice runs" stays `gpt-6-astra` until the user decides the switch.
+
+Limits: one slice and one run per model, and a slice of value types, so the gap is small and could be noise. The
+P1 came partly from the brief's own wording ("a stored value computed at init" next to "`var` fields").
 
 ## How a slice runs
 
@@ -1763,7 +1818,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 27 | A | `DataLocal` (new target): import, the local document store, the local cover cache, imported-item deletion. `LibraryItemActions.kt` (it uses downloads and the library state assembler) is left for line 33 | `app` §15 (1,201) less `LibraryItemActions.kt` (68) | 4, 12, 25 | Done 2026-12-10: 29 Kotlin tests faithful, 1 disabled by name, 24 added; imports copied into the app with a relative stored name; three review findings fixed in one round, one accepted |
 | 28 | A | `AppCore`, source contracts: sync requests, preparations and results, the connect and refresh helpers, the shared session-to-connection helper and error text, the progress-push warning text, the sync-time store | `app`: `SourceSyncResults.kt`, `RemoteCoordinatorSupport.kt`, `AppViewModelSupport.kt:14-39,90-100`, `progressPushWarningMessage` (`AppProgressSyncNoticeController.kt:75`), `SourceSyncTimes.kt`; about 500 | 19, 22 | Done 2026-12-09: 16 Kotlin tests ported (no fixtures: Android module, no SDK), 28 added; new target `AppCore`; review found nothing |
 | 29 | B | `AppCore`, reader persistence, progress-push planning and the journal reader hooks (the two unused constructor parameters of `RemoteAwareJournalReadingSessionRecorder` are dropped) | `app` §13 (707) and §30 (164) | 4, 7, 14, 20, 22 | Done 2026-12-12: scope mapped through R (4 files now in `source:core`, the entity codec split); 26 Kotlin tests ported (1 weakened: a race it cannot force), 28 added; review found no production issue |
-| 30 | B | `AppCore`, app state: `AppUiState` and its helpers, the notice and pending-summary types split from their controllers, the toasts (the kit's toast value types go into `YabaiUI`) | `app`: `AppUiState.kt`, `AppToasts.kt`, the types at `AppProgressSyncNoticeController.kt:7` and `AppPendingRemoteSync.kt:64`; about 450 | 9, 13, 16, 17, 19, 20, 28, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
+| 30 | B | `AppCore`, app state: `AppUiState` and its helpers, the notice and pending-summary types split from their controllers, the toasts (the kit's toast value types go into `YabaiUI`) | `app`: `AppUiState.kt`, `AppToasts.kt`, the types at `AppProgressSyncNoticeController.kt:7` and `AppPendingRemoteSync.kt:64`; about 450 | 9, 13, 16, 17, 19, 20, 28, 62 | Done 2026-12-12 (model comparison; scope after R adds `AppConnectionState.kt`): 11 Kotlin tests ported, 20 added; review found nothing |
 | 31 | B | `AppCore`, covers: the cover contracts and shared server-cover cache, the backfill from downloaded files (per-server cover information behind a protocol, not three credential stores), preload coordination | `app` §18 (512) and §26 (1,006) | 17, 22, 24, 25, 30, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 32 | B | `AppCore`, navigation, preferences and tag sorting | `app` §25 (754) and §33 (114) | 7, 14, 19, 29, 30 | Open |
 | 33 | B | `AppCore`, library state and paging, with the library item actions (`DeleteRemoteLocalFileUseCase`) | `app` §24 (2,657), `LibraryItemActions.kt` (68) | 23, 24, 27, 29, 30, 31, 32, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
@@ -2960,3 +3015,17 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   No fix round (one P3 about a test, accepted). About 22 minutes and 281k tokens.
 - Claude ran the full suite outside the sandbox and built `AppCore` for the iOS simulator.
 - Nothing fetched or installed. Claude cost: about 15 tool calls, no subagents.
+
+**2026-12-12, slice 30: `AppCore` app state as a model comparison (Opus orchestrator, lane B)**
+
+- Started from a sibling session with the user's request to compare `gpt-6.3-astra` with `gpt-6-astra` on one
+  slice; the plan's "no model comparisons" rule was lifted for this slice only. Paused once on the user's word
+  before any Codex run and resumed on their "continue".
+- The scope mapped through `SOURCE_REFACTOR_PLAN.md` step 2: `AppConnectionState.kt` joins it; tests 4 to 6 of
+  `AppConnectionStateTest` mostly test navigation and list helpers of later lines, so only their
+  `orderedRemoteConnections` assertions were ported.
+- Codex: coder 6 10 min, 109k; coder 6.3 9 min, 107k; two reviews (`gpt-6-astra`) 4 and 3 min, 94k and 84k. One
+  first attempt failed in a second on a relative `-o` path (no tokens). No fix round. About 30 minutes and 395k
+  tokens in all, roughly one slice more than usual.
+- Claude ran the full suite in both worktrees outside the sandbox and spot-checked the P1 and four functions of the
+  kept result against the Kotlin. Nothing fetched or installed. No subagents.
