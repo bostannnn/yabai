@@ -242,6 +242,10 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Early badges:** visible cards' read, rating and download badges are worked out from a bounded early lookup and layered under the full recompute (the recompute wins). — `FL/LibraryWindowBadges.kt`
 - 2026-12-09 (slice 16): the window badges (the prefix of 30, then the whole window, and the overlay of the recompute) are ported as a pure function. Not ticked: the window driver is line 54.
 - 2026-12-11 (slice 54): the window driver is ported into `FeatureLibrary` as `LibraryGridPagingWindow` over a source protocol of its own (Room's offset keys, placeholders, prefetch, `maxSize` dropping, the jump, the refresh key `max(0, anchor - initialLoadSize / 2)` after an invalidation, one load task per window, the latest demand kept while a load runs). Not ticked: the adapter to `DataRepository`'s paging is line 45.
+- 2026-12-12 (slice 33): the app side is ported into `AppCore`: the paging cache and eligibility, the library state
+  assembler and recompute (grid, shelves and badges committed together, stale results dropped, the last presentation
+  per view retained), the paged-window badges, progress summaries, cold-start order and the browse, read-status and
+  refresh controllers. Not ticked: not wired until lines 38 and 46.
 
 ## Covers
 - [ ] **Disk cache for server covers**, per source (`kavita-covers`, `stump-covers`, `grimmory-covers`):

@@ -17,8 +17,23 @@ public struct AppUiState: Hashable, Sendable {
   public var selectedItemId: String?
   public var activeReader: FormatType?
   public var selectedReaderOpenMode: ReaderOpenMode
-  public var libraries: [Library]
-  public var items: [ReadableItem]
+  // Scheduling distinguishes a new catalog from an unchanged copy even for equal contents.
+  // These tokens deliberately do not participate in AppUiState value equality or hashing.
+  private(set) var librariesIdentity = CatalogListIdentity()
+  private(set) var itemsIdentity = CatalogListIdentity()
+  public var libraries: [Library] {
+    didSet { if !sharesCatalogStorage(oldValue, libraries) { librariesIdentity = CatalogListIdentity() } }
+  }
+  public var items: [ReadableItem] {
+    didSet { if !sharesCatalogStorage(oldValue, items) { itemsIdentity = CatalogListIdentity() } }
+  }
+  // Kotlin's catalog + imports always creates a new list. Swift may share storage when one
+  // operand is empty, but a new snapshot must still invalidate the applied signatures.
+  mutating func replaceCatalogItems(_ replacement: [ReadableItem]) {
+    let previous = itemsIdentity
+    items = replacement
+    if itemsIdentity === previous { itemsIdentity = CatalogListIdentity() }
+  }
   public var selectedReaderItem: ReadableItem?
   public var libraryFiltersBySource: ModelOrderedMap<SourceType, LibraryFilterState>
   public var librarySearchQueriesBySource: ModelOrderedMap<SourceType, String>
@@ -234,5 +249,62 @@ public struct AppUiState: Hashable, Sendable {
       && lhs.sourceConnectivityBySource == rhs.sourceConnectivityBySource
       && lhs.readerCompletionState == rhs.readerCompletionState
       && lhs.readerListContext == rhs.readerListContext
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(topLevel)
+    hasher.combine(sourceOrder)
+    hasher.combine(lastConnectedSources)
+    hasher.combine(selectedSource)
+    hasher.combine(selectedItemId.map(textKey))
+    hasher.combine(activeReader)
+    hasher.combine(selectedReaderOpenMode)
+    hasher.combine(libraries)
+    hasher.combine(items)
+    hasher.combine(selectedReaderItem)
+    hasher.combine(libraryFiltersBySource)
+    hasher.combine(
+      ModelOrderedMap(librarySearchQueriesBySource.map { ($0.key, textKey($0.value)) }))
+    hasher.combine(librarySortsBySource)
+    hasher.combine(libraryFilterPanelsBySource)
+    hasher.combine(libraryGridCellSizeDp)
+    hasher.combine(libraryFadeReadItems)
+    hasher.combine(libraryCoverAsPrinted)
+    hasher.combine(progressByItemId)
+    hasher.combine(downloadedRemoteItemIds)
+    hasher.combine(locallyAvailableRemoteItemIds)
+    hasher.combine(remoteItemLocalStateItemIds)
+    hasher.combine(remoteItemLocalAvailabilityScopeIds)
+    hasher.combine(remoteItemLocalStateKnownSourceLibraryScopeIds)
+    hasher.combine(isRemoteItemLocalStateKnown)
+    hasher.combine(isRemoteItemLocalStateRefreshing)
+    hasher.combine(downloadingRemoteItemIds)
+    hasher.combine(hydratedSources)
+    hasher.combine(themeMode)
+    hasher.combine(comicReadingDirectionPreferences)
+    hasher.combine(comicReaderModePreferences)
+    hasher.combine(connections)
+    hasher.combine(seriesKeysForPresentation)
+    hasher.combine(sourceItems)
+    hasher.combine(selectedLibraryFilterFacets)
+    hasher.combine(
+      ModelStringMap(selectedSourceLibraryTitlesById.map { ($0.key, textKey($0.value)) }))
+    hasher.combine(displayProgressByItemId)
+    hasher.combine(displayRatingByItemId)
+    hasher.combine(displayPageCountByItemId)
+    hasher.combine(remoteDownloadActionAvailability)
+    hasher.combine(libraryHasAllBadges)
+    hasher.combine(visibleItems)
+    hasher.combine(textKey(libraryBrowseContextKey))
+    hasher.combine(
+      ModelOrderedMap(coldStartOrderedItemIdsBySource.map { ($0.key, $0.value.map(textKey)) }))
+    hasher.combine(libraryScrollToTopRequest)
+    hasher.combine(libraryShelvesState)
+    hasher.combine(journalSnapshot)
+    hasher.combine(progressSyncNotice)
+    hasher.combine(pendingRemoteSyncSummary)
+    hasher.combine(sourceConnectivityBySource)
+    hasher.combine(readerCompletionState)
+    hasher.combine(readerListContext)
   }
 }

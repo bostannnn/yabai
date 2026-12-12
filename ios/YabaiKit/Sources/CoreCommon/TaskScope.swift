@@ -9,6 +9,7 @@ public final class TaskScope: Sendable {
   }
   private let state = Mutex(State())
   public init() {}
+  package var isCancelled: Bool { state.withLock { $0.cancelled } }
   internal var trackedTaskCount: Int { state.withLock { $0.tasks.count } }
 
   @discardableResult
