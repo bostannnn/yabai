@@ -79,9 +79,13 @@ public struct FlushPendingRemoteArtifactsUseCase: Sendable {
       do {
         pusherFailures = try await remoteJournalPusher.pushPendingJournalEntries(
           sourceType: sourceType, items: sourceItems, artifacts: supported)
-      } catch let error as CancellationError {
-        throw error
-      } catch { pusherFailures = [error] }
+      } catch {
+        if isCancellation(error) { throw CancellationError() }
+        try Task.checkCancellation()
+        pusherFailures = [error]
+      }
+      try Task.checkCancellation()
+      if pusherFailures.contains(where: isCancellation) { throw CancellationError() }
       failures += pusherFailures.map {
         SourceProgressSyncFailure(
           sourceType: sourceType, throwable: $0,

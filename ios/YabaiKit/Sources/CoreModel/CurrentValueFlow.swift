@@ -27,7 +27,7 @@ public final class CurrentValueFlow<Value: Equatable & Sendable>: AsyncSequence,
   }
   public func set(_ value: Value) { update { $0 = value } }
   public var flow: ModelFlow<Value> {
-    ModelFlow { [self] in
+    ModelFlow(currentValue: { self.value }) { [self] in
       AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
         let id = UUID()
         state.withLock {

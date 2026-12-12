@@ -37,9 +37,10 @@ struct RemoteItemScopeIdsTest {
     let catalog = [sampleItem(id: "shared", format: .PDF)]
     let entry = RemoteItemScopeIds.of(catalog)
     #expect(entry.computationCount == 0)
+    // Read the entry itself: other suites run in parallel and can replace the one process-wide entry.
     await withTaskGroup(of: ModelStringSet.self) { group in
       for _ in 0..<32 {
-        group.addTask { catalog.remoteItemLocalAvailabilityScopeIds() }
+        group.addTask { entry.availabilityScopeIds }
       }
       for await ids in group { #expect(ids == ["shared"]) }
     }
