@@ -53,7 +53,11 @@ Paths are relative to the repo root. `app/…` is short for `app/src/main/java/c
   `KavitaProgressSyncSupport` are ported into the new target `AppKavita` (from `source/kavita/`); 62 Kotlin tests ported
   (5 adapted), 19 added. The session is a Keychain item (`unified_reader_kavita_credentials`, extra field `api_key`). A
   cancelled request (`URLError.cancelled`) counts as cancellation at every catch, as Kotlin's `CancellationException`
-  does. Not yet: the coordinator, `syncItem`, content, pages, covers, descriptions, list and journal adapters (line 40).
+  does.
+- iOS (2026-12-12, slice 40): the coordinator, the remote source, the health check, progress sync, content
+  downloads, pages (chapter dimensions cached per server address), covers, descriptions, the list, want-to-read and
+  journal adapters are ported into `AppKavita`; 40 Kotlin tests ported (18 adapted), 21 added. One accepted deviation:
+  chapter dimensions that arrive after `clear()` are dropped (Decisions). The Hilt module is line 45's wiring.
 
 **Auth**
 - `POST api/Account/login` returns access token, refresh token and apiKey.
@@ -264,7 +268,7 @@ the file location (`unified-reader.db` on Android) and the full Paging 3 behavio
   the state hydrator (startup tasks, then remote, local and reader hydration, joined in that order), the startup
   connectivity coordinator over `RemoteSourceHealthCheck` (budget, parallel probes, Offline versus source error), the
   new-network reset and the keyed connection controller and form are ported into `AppCore`. The Kavita and Grimmory
-  health checks are lines 40 and 41. Not wired until lines 38 and 46.
+  health checks are lines 40 and 41 (Kavita's ported in slice 40). Not wired until lines 38 and 46.
 
 **Connectivity** (`RemoteSourceConnectivityPolicy.kt`)
 - Per-source state: Unknown, Checking, Online, Offline.

@@ -1483,7 +1483,7 @@ final class KavitaTestReaderSessionStore: ReaderSessionStore {
   func restoreItem(itemId: String) {}
 }
 
-private final class KavitaRecordingJournalRepository: JournalRepository {
+final class KavitaRecordingJournalRepository: JournalRepository {
   private let dirtyEntries: [ItemJournalEntry]
   private let snapshot = CurrentValueFlow(JournalSnapshot())
   private let cache = Mutex(
@@ -1519,7 +1519,7 @@ private final class KavitaRecordingJournalRepository: JournalRepository {
   }
 }
 
-private func journalEntry(_ item: ReadableItem, rating: Int? = nil, reviewText: String = "")
+func journalEntry(_ item: ReadableItem, rating: Int? = nil, reviewText: String = "")
   -> ItemJournalEntry
 {
   ItemJournalEntry(

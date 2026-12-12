@@ -20,6 +20,32 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-12, slice 40 (lane A, branch `claude/keen-thompson-a054bd`, Opus): `AppKavita` part 2, done**
+
+- Scope after R: the other 14 files of `source/kavita/` (`AppKavitaCoordinator`, `AppKavitaRemoteSource`,
+  `KavitaRemoteSourceHealthCheck`, `KavitaProgressSyncService`, `KavitaContentRepository`, `KavitaPageSource`,
+  `KavitaCoverRepository` with `KavitaCoverDataSource`, `KavitaCoverAccess`, `KavitaBookDescriptionSource`,
+  `KavitaWantToReadAdapter`, `KavitaCollectionClientAdapter`, `KavitaReadingListClientAdapter`,
+  `KavitaJournalSessionClientAdapter`, `KavitaSourceJournalPusher`), about 1,380 Kotlin lines, as 14 Swift files in
+  `AppKavita`; `KavitaAuthHelpers.swift` gained a small shared request wrapper (failover plus the stored-session runner,
+  one runner per adapter as in Kotlin). `KavitaSourceModule.kt` is Hilt wiring and is not ported: the coder's report
+  (`ios/reviews/app-kavita-2-swift.md`, "Wiring") has the table of what it binds, for line 45. New edges of `AppKavita`
+  (all edges of Android's `source:kavita`): `CoreCommon`, `FeatureLibrary`, `FeatureLibraryCovers`,
+  `FeatureReaderComics`, `FeatureDownloads`, `FeatureLists`, `FeatureSettings`. No lower target changed. Reports:
+  `ios/reviews/app-kavita-2-swift.md`, `app-kavita-2.md`.
+- Tests: 40 Kotlin tests ported (`AppKavitaCoordinatorTest` 8, `KavitaCoverRepositoryTest` 3, `KavitaPageSourceTest` 27,
+  and slice 35's two Kavita startup health checks), 18 of them adapted for virtual time, `File`/`Bitmap` and
+  cancellation messages; `KavitaTestSupport.kt` ported as test support. 21 added. All 100 tests of `source:kavita` are
+  now ported (lines 39 and 40). `AppKavitaTests` 142. Full `kit-test.sh` outside the sandbox: 3,045 tests in 25
+  targets, all pass. No Kotlin fixtures (Android module).
+- Review (second Codex session): one medium, two low; no fix round. The medium is accepted as a deviation
+  (Decisions): a chapter-dimensions response that succeeds after `clear()` is not cached in Swift, where Kotlin's
+  still-running `async` writes it. The default prefetch test checks the window's order and the request set, not the
+  start order (Kotlin's order comes from its virtual dispatcher; accepted). Claude fixed the third: the startup fake now
+  fails the calls the probe must not make, as Kotlin's `error("Not used")` does.
+- Stump: none added.
+- Next in lane A: 41 (`AppGrimmory`); 43 needs lane B's 38.
+
 **2026-12-12, slice 35 (lane B, branch `claude/awesome-mayer-5930f2`, Opus): `AppCore` source lifecycle and startup, done**
 
 - Scope after R and the Stump removal: `AppRemoteSourcesCoordinator`, `RemoteSourceConnectionController`, its factory and
@@ -1826,6 +1852,7 @@ change, and the reviewer applies it.
 | 2026-12-12 | Settings and first launch on the iPhone (line 60). The hub is the Settings tab with no title and no update rows; pages are pushed (`AppScreenHost`) with Back and the system's back swipe; the host keeps `page` and restores it by `page?.key`, and the views keep their own sub-state only while alive: restoring first launch's pending sign-in and the pages' sub-state (filter tab, Edit open, password shown, failures expanded) after the process is killed is not ported. The licences page shows what the iPhone app bundles, not the Android file: Manrope, Material Symbols and every package a library product links, each licence verbatim from its source (`ios/YabaiKit/Sources/FeatureSettings/THIRD_PARTY_NOTICES.md`); a new linked package must add its notice there. `AppTextField(contentType:)` gives the sign-in fields the system's saved passwords. The Files picker is `.filesImportPicker(isPresented:onPick:)` (one file, any type, the URL passed on unchanged). | iOS keeps view state across rotation and rarely restores a killed process; a notice list must match the binary it ships in. Decided by the slice 60 session (Opus) in the brief and after the review; the user can reopen it. |
 | 2026-12-12 | Phone wording for translation: every "tablet" in `TranslationCopy` reads "iPhone" ("On this iPhone", "This iPhone", "…so this iPhone translated."); the download heading is "Download" and the body "A one-time download. After that it works with no internet." (Apple shows its own size); Settings › Translation has no Remove button and the caption "To remove a language, open the Settings app › Apps › Translate."; a failed Keychain write says "Couldn't keep the key on this iPhone. Try again." (no Kotlin twin). The `tablet_android` icon stays until a phone icon is added to the drawables. | "This tablet" is wrong on a phone, and the 30 MB figure was ML Kit's. Proposed by the slice 57 session; slice 18 left the phone wording to line 57. The design system still says the tablet wording (Open questions). |
 | 2026-12-11 | Stump is removed from yabai: the port keeps Kavita and Grimmory (BookOrbit after the port). Line 42 (`AppStump`) is dropped; line 63 removes the ported Stump Swift after the Android removal (`claude/remove-stump`) is merged; stored Stump rows fall to the unknown-source guard. | The user's decision, relayed by the Android removal session to the dispatcher; the user then said yes to this plan change. |
+| 2026-12-12 | `KavitaPageSource` (line 40): a chapter-dimensions request still running when `clear()` is called is cancelled and its result dropped, even if it succeeds; Kotlin cancels the `Deferred` but a body that returns anyway still writes the cache. | With a real server both cancel the HTTP call (Ktor throws `CancellationException`, URLSession `URLError.cancelled`), so they differ only when the response completes at the same instant as `clear()`; the Swift keeps no stale dimensions. Found by the slice 40 review; accepted by the slice 40 session (Opus) rather than porting the race. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -2014,7 +2041,7 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 **Next, in lane order**
 
-- Lane A: 40, 41, 43, all waiting on lane B's 35 (60 done 2026-12-12; 44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
+- Lane A: 41, then 43, which needs lane B's 38 (40 done 2026-12-12; 35 landed 2026-12-12; 60 done 2026-12-12; 44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
 - Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 45, 46 (44, 57 and 60 moved to lane A on 2026-12-12).
 - Lane C: 57 (done 2026-12-12). Added 2026-12-12 at the user's request: a third lane for small lines that no running slice of lanes A and B touches. It takes a line only when its "Needs" are done and neither other lane is working on it; a third worktree adds about 5.4 GB and a third Codex stream on the usage limits.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library; said yes 2026-12-10).
@@ -2156,7 +2183,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 37 | B | `AppCore`, lists integration: the list state, server mirroring, CBL import and keep-downloaded behind protocols, not `AppViewModel`. Pure list rules that need nothing beyond `FeatureLists`' own dependencies go into `FeatureLists`. The Compose routes and hosts are left for line 46 | `app` §31 (2,138), non-UI part | 20, 21, 30, 32, 33, 36 | Open |
 | 38 | B | `AppCore`, the state owner: the `AppViewModel` counterpart, split so no type passes 250 lines of coordination, with the tests that need no real server code | `app` §32 (1,271) less `AppToasts.kt` | 30, 31, 32, 33, 34, 35, 36, 37, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 39 | A | `AppKavita` (new target), part 1: session, auth and catalog sync. Adds `appCount` to `YabaiUI` if it is not there | `app`: `KavitaSessionContracts`, `SharedPreferencesKavitaCredentialStore`, `KavitaSessionSaving`, `KavitaAuthHelpers`, `KavitaCatalogFetch`, `KavitaCatalogSyncService`, `KavitaSeriesMetadataFetch`, `KavitaSyncSteps`; 1,230 | 3, 4, 7, 9, 13, 20, 22, 23, 28, 29, 62 | Done 2026-12-12: scope after R from `source/kavita/`, with `KavitaSessionConversions` and `KavitaProgressSyncSupport` moved in from line 40; 62 Kotlin tests ported (5 adapted), 19 added; one review cause (URL request cancellation) fixed in one round, `runSuspendCatching` now rethrows it |
-| 40 | A | `AppKavita`, part 2: progress, content, pages, covers, descriptions, the list and journal adapters, the coordinator, the source controller and the health check. Creates `FeatureReaderEPUB` with `epubReadingOrderIndexOf` only (no Readium) | `app`: the other 11 files of §20, `AppKavitaRemoteSourceController.kt`, `AppViewModelSupport.kt:57-72`; 1,233 | 16, 21, 24, 26, 31, 35, 39, 62 | Open (released 2026-12-10; scope written before R, see the note above the table). Line 39 took `KavitaSessionConversions.kt` (`AppViewModelSupport.kt:57-72`) and `KavitaProgressSyncSupport.kt` with its two tests; `FeatureReaderEPUB` and `epubReadingOrderIndexOf` exist (line 52). Left here: the other files of `source/kavita/` and `AppKavitaCoordinatorTest`, `KavitaCoverRepositoryTest`, `KavitaPageSourceTest` with `KavitaTestSupport.kt` |
+| 40 | A | `AppKavita`, part 2: progress, content, pages, covers, descriptions, the list and journal adapters, the coordinator, the source controller and the health check. Creates `FeatureReaderEPUB` with `epubReadingOrderIndexOf` only (no Readium) | `app`: the other 11 files of §20, `AppKavitaRemoteSourceController.kt`, `AppViewModelSupport.kt:57-72`; 1,233 | 16, 21, 24, 26, 31, 35, 39, 62 | Done 2026-12-12: the other 14 files of `source/kavita/` (the Hilt module left for line 45, with a wiring table in the report); 40 Kotlin tests ported (18 adapted, among them slice 35's two Kavita health checks), 21 added; review: one deviation accepted (late chapter dimensions after `clear()`), two test findings, one fixed by Claude |
 | 41 | A | `AppGrimmory` (new target): §22 without the cipher and the shared cache helpers, plus the source controller and the health check | `app` §22 (1,723), `AppGrimmoryRemoteSourceController.kt`, `AppViewModelSupport.kt:41-55`; about 1,700 | 4, 5, 7, 9, 13, 16, 20, 21, 22, 23, 24, 28, 29, 31, 35, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 42 | A | `AppStump` (new target): §21, plus the source controller and the health check | `app` §21 (1,137), `AppStumpRemoteSourceController.kt`, `AppViewModelSupport.kt:74-88`; about 1,220 | 4, 6, 7, 13, 22, 23, 24, 26, 28, 29, 31, 35, 62 | Dropped 2026-12-11: Stump is removed (see the note above the table) |
 | 43 | A | App integration tests: a test target over `AppCore` and the three server targets, for the tests built on `AppViewModelTestSupport` and any test lines 29 to 38 set aside because it builds real server code. Tests only; split in two if it passes about 4,000 test lines | `app` tests of §32 (6,750 with the 1,746 of shared support) | 38, 40, 41, 62, 63 | Open (released 2026-12-10; scope written before R, see the note above the table) |
@@ -3495,3 +3522,14 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   without `workspace-state.json` and re-registered the existing checkouts; a GRDB submodule clone it set off failed in
   the sandbox, nothing was fetched. Next time copy `workspace-state.json` with `checkouts` and `repositories`. No
   subagents.
+
+**2026-12-12, slice 40: `AppKavita` part 2 (Opus orchestrator, lane A, no user turns)**
+
+- The worktree was cut from `main` (Release 0.50.0), so the fast-forward failed and the branch was reset to `ios-port`
+  `17afbc16`. Scope mapped from `source/kavita/` (R step 3): the 14 files line 39 left, plus slice 35's two Kavita health
+  check tests.
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached): coder 20 minutes, 237k tokens; review 8 minutes, 169k. No fix
+  round: the one behaviour finding was accepted as a deviation and the test-only finding was fixed by Claude. About 28
+  minutes and 406k tokens.
+- Claude ran the full suite outside the sandbox, checked the coordinator's sync paths against the Kotlin and the
+  review's dimensions finding against `KavitaPageSource.kt`. Nothing fetched or installed. No subagents.

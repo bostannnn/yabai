@@ -109,3 +109,32 @@ extension KavitaStoredSession {
     }
   }
 }
+
+/// Each adapter owns its own request runner, including its early-renewal cooldown.
+struct KavitaSessionRequests: Sendable {
+  let factory: any KavitaApiFactory
+  let store: any SourceSessionStore<KavitaStoredSession>
+  private let runner: KavitaStoredSessionRequestRunner
+
+  init(_ factory: any KavitaApiFactory, _ store: any KavitaCredentialStore) {
+    self.factory = factory
+    self.store = store.sessionStore
+    runner = KavitaStoredSessionRequestRunner(credentialStore: store.sessionStore)
+  }
+
+  func run<T: Sendable>(
+    _ session: KavitaStoredSession,
+    _ block: @Sendable (any KavitaApi, String, String?) async throws -> T
+  ) async throws -> T {
+    try await runWithStoredSessionAddressFailover(
+      sessionStore: store, session: session, createApi: { factory.create(baseUrl: $0) }
+    ) { api, active in
+      try await runner.run(api: api, session: active) { try await block(api, $0, $1) }
+    }
+  }
+}
+
+// Open the refined existential before passing it to the generic repository contracts.
+extension KavitaCredentialStore {
+  var sessionStore: any SourceSessionStore<KavitaStoredSession> { self }
+}

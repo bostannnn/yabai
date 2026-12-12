@@ -635,14 +635,14 @@ struct KavitaProgressSyncSupportTest {
 
 private let SAVED_AT_EPOCH_MILLIS: Int64 = 1_775_541_600_000
 
-private func kavitaCatalogItem() -> ReadableItem {
+func kavitaCatalogItem() -> ReadableItem {
   ReadableItem(
     id: "kavita:item:42", sourceType: .KAVITA, libraryId: "kavita:library:5",
     remoteId: "42", remoteFileId: "7", remoteFileType: "12", title: "Chapter 42", format: .CBZ,
     pageCount: 28)
 }
 
-private final class RecordingKavitaApi: StubKavitaApi {
+final class RecordingKavitaApi: StubKavitaApi {
   let chapterInfo: KavitaChapterInfoDto
   let beforeUpdateProgressReturns: (@Sendable () async -> Void)?
   let updateError: (any Error)?
