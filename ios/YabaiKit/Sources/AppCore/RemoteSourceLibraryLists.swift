@@ -1,9 +1,21 @@
 import CoreModel
 import DataRepository
+import FeatureReaderComics
 
-/// The part of the page cache contract used at sign-in and sync. The composite owns it in slice 36.
+/// Shared by source lifecycle actions and reader memory pressure handling.
 public protocol ComicPageSourceCacheController: Sendable {
   func clearSourcePageCache(sourceType: SourceType)
+  func trimReaderMemoryCaches(request: ReaderMemoryTrimRequest) async throws
+  func clearReaderMemoryCaches() async throws
+}
+
+extension ComicPageSourceCacheController {
+  public func trimReaderMemoryCaches(request: ReaderMemoryTrimRequest) async throws {
+    if request.mode == .ClearAll { try await clearReaderMemoryCaches() }
+  }
+  // Kotlin's Unit default needs neither suspension nor an error channel. The async throwing
+  // requirement above retains dynamic dispatch for controllers that actually own reader caches.
+  public func clearReaderMemoryCaches() {}
 }
 
 public struct RemoteSourceLibraryLists: Sendable {

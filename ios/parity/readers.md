@@ -389,6 +389,9 @@ Paths are relative to the repo root. Short prefixes used below:
 ## 7. App-level reader orchestration
 - [ ] Before opening a downloaded remote book: EPUB and PDF pull server progress first (at most 2 s), because they restore only once; comics open at once and follow a pull that lands later. Streamed remote books sync before opening. `app/AppReaderCoordinator.kt`
 - [ ] Completion: a reader requests completion → the Finished screen over the reader (rating saves on tap, note saves on close). "Read next" = the next unread book in the list it was opened from (if the list holds it), else in the series, opened with StartFromBeginning. The list context survives process death. `app/ReaderFinishedHost.kt`, `app/AppReaderCompletionOrder.kt`, `app/AppReaderNextItemResolver.kt`, `app/AppReaderListContextSaver.kt`
+- 2026-12-12 (slice 36): the open (access decision, the 2 s pre-open pull, content preparation), close and completion
+  ("Read next" from the list, else the series) are ported into `AppCore` with the composite and downloaded comic page
+  sources. Not ticked: not wired until lines 38 and 46. (Slice 34 ported the book-end hold and the 1.5 s flush.)
 - [ ] Book-end hold: progress at the end (finished, or ≥99.5%) of a book still open is not uploaded until the reader leaves, because turning back from the end is not finishing. The pending-progress flush is debounced 1.5 s. `app/ReaderBookEndHold.kt`, `app/AppPendingProgressFlushCoordinator.kt`
 - [ ] Re-saving an identical page never re-stamps the timestamp or sync state. `comics/ComicsReaderSessionAdapter.kt`
 

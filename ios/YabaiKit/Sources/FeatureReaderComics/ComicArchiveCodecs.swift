@@ -82,10 +82,11 @@ public struct RarComicArchiveCodec: ComicArchiveCodec {
   @concurrent public func readEntryBytes(archiveURL: URL, entryName: String) async throws -> Data? {
     do {
       try Task.checkCancellation()
-      guard let directory = solidExtractionDirectory(archiveURL) else { return nil }
+      let root = cacheDirectory.appendingPathComponent(RAR_SOLID_EXTRACTION_CACHE_DIRECTORY)
       // Always acquire the cache root before a native session. A complete extraction
       // answers the request without opening UnRAR, even if the source is unreadable.
-      return try await archiveCacheLockFor(directory.deletingLastPathComponent()).withLock {
+      return try await archiveCacheFor(root).lock.withLock {
+        guard let directory = solidExtractionDirectory(archiveURL) else { return nil }
         let marker = directory.appendingPathComponent(SOLID_EXTRACTION_COMPLETE_MARKER)
         if !FileManager.default.fileExists(atPath: marker.path) {
           guard let header = try await rarHeaders(archiveURL: archiveURL, matching: entryName).last,
@@ -104,26 +105,37 @@ public struct RarComicArchiveCodec: ComicArchiveCodec {
   }
   func solidExtractionDirectory(_ archiveURL: URL) -> URL? {
     guard let signature = archiveFileSignature(archiveURL) else { return nil }
-    return cacheDirectory.appendingPathComponent(RAR_SOLID_EXTRACTION_CACHE_DIRECTORY)
-      .appendingPathComponent("\(archiveURL.path):\(signature.size):\(signature.modified)".sha256Hex())
+    let root = cacheDirectory.appendingPathComponent(RAR_SOLID_EXTRACTION_CACHE_DIRECTORY)
+    let generation = archiveCacheFor(root).generation.withLock { $0 }
+    return root.appendingPathComponent("\(generation)\(archiveURL.path):\(signature.size):\(signature.modified)".sha256Hex())
+  }
+  // All codecs for a root must stop using the old key before the listener returns, even
+  // if the application scope never gets to run the physical deletion.
+  package static func invalidateLocalArchiveCache(cacheDirectory: URL) {
+    let root = cacheDirectory.appendingPathComponent(RAR_SOLID_EXTRACTION_CACHE_DIRECTORY)
+    archiveCacheFor(root).generation.withLock { $0 = UUID().uuidString }
   }
   @concurrent public static func clearLocalArchiveCache(cacheDirectory: URL) async throws {
     let root = cacheDirectory.appendingPathComponent(RAR_SOLID_EXTRACTION_CACHE_DIRECTORY)
-    try await archiveCacheLockFor(root).withLock { try? FileManager.default.removeItem(at: root) }
+    try await archiveCacheFor(root).lock.withLock { try? FileManager.default.removeItem(at: root) }
   }
 }
 let RAR_SOLID_EXTRACTION_CACHE_DIRECTORY = "comic-archives-solid"
 let SOLID_EXTRACTION_COMPLETE_MARKER = ".complete"
 let KEPT_SOLID_EXTRACTIONS = 2
-private let archiveCacheLocks = Mutex<[[UInt16]: AsyncMutex]>([:])
-private func archiveCacheLockFor(_ directory: URL) -> AsyncMutex {
-  archiveCacheLocks.withLock {
+private final class ArchiveCache: Sendable {
+  let lock = AsyncMutex()
+  let generation = Mutex("")
+}
+private let archiveCaches = Mutex<[[UInt16]: ArchiveCache]>([:])
+private func archiveCacheFor(_ directory: URL) -> ArchiveCache {
+  archiveCaches.withLock {
     let key = textKey(directory.resolvingSymlinksInPath().path)
-    if let lock = $0[key] { return lock }
-    let lock = AsyncMutex(); $0[key] = lock; return lock
+    if let cache = $0[key] { return cache }
+    let cache = ArchiveCache(); $0[key] = cache; return cache
   }
 }
-// Caller holds archiveCacheLockFor(root) throughout lookup and extraction. Native work
+// Caller holds archiveCacheFor(root).lock throughout lookup and extraction. Native work
 // takes only the inner, process-wide lock; listing never waits for a cache root.
 private func solidArchiveEntryBytes(extractionDirectory: URL, entryName: String,
   extractAll: @Sendable () async throws -> Void) async throws -> Data? {
