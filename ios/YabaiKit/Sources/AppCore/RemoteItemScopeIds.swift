@@ -41,9 +41,12 @@ extension Array where Element == ReadableItem {
   }
 }
 
-/// One process-wide entry. Tests can compare entry identity even though Swift sets are values.
+/// One shared entry by default. A task may supply its own cache for isolated observations.
 final class RemoteItemScopeIds: Sendable {
-  private static let last = Mutex<RemoteItemScopeIds?>(nil)
+  final class Cache: Sendable {
+    fileprivate let last = Mutex<RemoteItemScopeIds?>(nil)
+  }
+  @TaskLocal static var cache = Cache()
   let items: [ReadableItem]
   private let scopes: Mutex<Scopes>
 
@@ -72,7 +75,7 @@ final class RemoteItemScopeIds: Sendable {
   }
 
   static func of(_ items: [ReadableItem]) -> RemoteItemScopeIds {
-    last.withLock { cached in
+    cache.last.withLock { cached in
       if let cached, cached.items == items { return cached }
       let entry = RemoteItemScopeIds(items: items)
       cached = entry

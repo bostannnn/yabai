@@ -30,6 +30,7 @@ public struct RemoteSourceErrorsFlow: AsyncSequence, Sendable {
 
 /// One instance shared by app state and downloads.
 public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
+  private typealias PendingProbe = @Sendable () async throws -> RemoteSourceConnectivityProbeResult
   private let healthChecks: [any RemoteSourceHealthCheck]
   private let policy: RemoteSourceConnectivityPolicy
   private let checkedConfiguredSources = Mutex(false)
@@ -44,17 +45,30 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
   }
 
   public func checkConfiguredSources() async throws {
+    try await beginConfiguredChecks()()
+  }
+
+  // Register the probes synchronously, then let the caller run the checks on its scope.
+  func beginConfiguredChecks() throws -> @Sendable () async throws -> Void {
     try Task.checkCancellation()
     let first = checkedConfiguredSources.withLock { checked in
       defer { checked = true }
       return !checked
     }
-    guard first else { try Task.checkCancellation(); return }
+    guard first else { return { try Task.checkCancellation() } }
+    var checks: [PendingProbe] = []
+    for check in healthChecks where check.consumeStartupProbeBudget() {
+      try Task.checkCancellation()
+      if case .pending(let run) = beginCheck(check) { checks.append(run) }
+    }
+    return { [checks, self] in try await runChecks(checks) }
+  }
+
+  private func runChecks(_ checks: [PendingProbe]) async throws {
     try await withThrowingTaskGroup(of: Void.self) { group in
-      for check in healthChecks where check.consumeStartupProbeBudget() {
+      for check in checks {
         try Task.checkCancellation()
-        beginCheck(check.sourceType)
-        group.addTask { [self] in _ = try await checkSource(check) }
+        group.addTask { _ = try await check() }
       }
       // awaitAll has no consumed results here. A throwing next cancels and joins the siblings.
       while try await group.next() != nil {}
@@ -64,26 +78,37 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
 
   public func retrySource(sourceType: SourceType) async throws -> RemoteSourceConnectivityProbeResult {
     try Task.checkCancellation()
-    guard let check = healthChecks.first(where: { $0.sourceType == sourceType }) else {
-      return .noHealthCheck
+    return try await beginRetry(sourceType).result()
+  }
+
+  func beginRetry(_ source: SourceType) -> RemoteSourceProbe<RemoteSourceConnectivityProbeResult> {
+    guard let check = healthChecks.first(where: { $0.sourceType == source }) else {
+      return .immediate(.noHealthCheck)
     }
-    beginCheck(check.sourceType)
-    return try await checkSource(check)
+    return beginCheck(check)
   }
 
   // Register probes in list order, before their first suspension. The policy keeps insertion order.
-  private func beginCheck(_ source: SourceType) {
+  private func beginCheck(_ check: any RemoteSourceHealthCheck) -> RemoteSourceProbe<RemoteSourceConnectivityProbeResult> {
+    let source = check.sourceType
     policy.markChecking(source)
     sourceErrorsFlow.state.update { $0[source] = nil }
+    switch check.beginCheck() {
+    case .immediate(let value):
+      return .immediate(finish(source, .success(value)))
+    case .pending(let run):
+      return .pending { [self] in
+        try Task.checkCancellation()
+        let result = try await runSuspendCatching(run)
+        try Task.checkCancellation()
+        return finish(source, result)
+      }
+    }
   }
 
-  private func checkSource(_ check: any RemoteSourceHealthCheck) async throws
+  private func finish(_ source: SourceType, _ result: Result<RemoteSourceHealthCheckResult, any Error>)
     -> RemoteSourceConnectivityProbeResult
   {
-    try Task.checkCancellation()
-    let source = check.sourceType
-    let result = try await runSuspendCatching { try await check.check() }
-    try Task.checkCancellation()
     switch result {
     case .success(.notConfigured):
       policy.clear(source)

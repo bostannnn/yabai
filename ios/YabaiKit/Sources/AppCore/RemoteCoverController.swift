@@ -21,6 +21,13 @@ private func defaultOnlineCoverConnectivityPolicy() -> RemoteSourceConnectivityP
   return policy
 }
 
+/// A live, read-only view of the controller's reset counter.
+public struct CoverResetGeneration: AsyncSequence, Sendable {
+  fileprivate let counter: CurrentValueFlow<Int64>
+  public var value: Int64 { counter.value }
+  public func makeAsyncIterator() -> ModelFlow<Int64>.AsyncIterator { counter.makeAsyncIterator() }
+}
+
 /// All request bookkeeping and publication share the visible registry's isolation.
 /// Cache warm-up, fetches and deletion run on the data source's executor.
 @MainActor public final class RemoteCoverController {
@@ -42,7 +49,8 @@ private func defaultOnlineCoverConnectivityPolicy() -> RemoteSourceConnectivityP
   private var warmups: [SourceType: Request] = [:]
   private var lastErrorMessageBySource: [SourceType: String] = [:]
   private var nextRequestNonce: Int64 = 0
-  public let coverResetGeneration = CurrentValueFlow<Int64>(0)
+  private let resetCounter = CurrentValueFlow<Int64>(0)
+  public var coverResetGeneration: CoverResetGeneration { .init(counter: resetCounter) }
 
   public init(
     coverDataSources: [SourceType: any RemoteCoverDataSource],
@@ -253,7 +261,7 @@ private func defaultOnlineCoverConnectivityPolicy() -> RemoteSourceConnectivityP
 
   private func bumpSourceResetVersion(_ source: SourceType) {
     sourceResetVersions[source] = sourceResetVersion(source) &+ 1
-    coverResetGeneration.update { $0 &+= 1 }
+    resetCounter.update { $0 &+= 1 }
   }
 
   private func versionRemoteCoverUrl(_ source: SourceType, _ url: String) -> String {

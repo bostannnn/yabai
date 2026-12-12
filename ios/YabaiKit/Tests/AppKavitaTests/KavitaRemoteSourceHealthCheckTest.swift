@@ -45,7 +45,13 @@ struct KavitaRemoteSourceHealthCheckTest {
 
   @Test func addedNoSessionReturnsNotConfigured() async throws {
     let api = RecordingStartupKavitaApi()
-    #expect(try await check(api, FakeStore(nil)) == .notConfigured)
+    let probe = KavitaRemoteSourceHealthCheck(
+      kavitaApiFactory: ClosureKavitaApiFactory { _ in api }, kavitaCredentialStore: FakeStore(nil))
+    guard case .immediate(.notConfigured) = probe.beginCheck() else {
+      Issue.record("A missing session must return notConfigured synchronously")
+      return
+    }
+    #expect(try await probe.check() == .notConfigured)
     #expect(api.getLibrariesCalls == 0)
     #expect(api.refreshSessionCalls == 0)
   }

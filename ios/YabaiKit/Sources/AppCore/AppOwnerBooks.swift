@@ -1,0 +1,114 @@
+import CoreCommon
+import CoreModel
+import FeatureDownloads
+import Foundation
+
+@MainActor struct AppOwnerBooks {
+  let services: AppStateServices
+  let state: AppStatePublication
+  private var sync: AppOwnerSync { .init(services: services, state: state) }
+  private var scope: TaskScope { state.scope }
+  private var canSchedule: @Sendable (SourceType) -> Bool { services.policy.canScheduleDownload }
+
+  func importDocument(_ uri: URL) async throws -> ReadableItem? {
+    try Task.checkCancellation()
+    let item = try await services.library.importDocument(uri: uri).importedItem
+    try Task.checkCancellation()
+    var current = state.uiState
+    if item != nil { current.topLevel = .Library }
+    try services.catalog.updateLibraryState(
+      currentState: current, updateState: state.update, selectedSource: item?.sourceType ?? current.selectedSource,
+      selectedItemId: item?.id, activeReader: item?.format)
+    return item
+  }
+
+  func deleteImportedItem(_ item: ReadableItem) async throws -> Bool {
+    try Task.checkCancellation()
+    let removed = try await services.library.deleteImportedItem(item: item).removed
+    try Task.checkCancellation()
+    let current = state.uiState
+    let clear = removed && current.selectedItemId.map { textEquals($0, item.id) } == true
+    try services.catalog.updateLibraryState(
+      currentState: current, updateState: state.update, selectedSource: current.selectedSource,
+      selectedItemId: clear ? nil : current.selectedItemId, activeReader: clear ? nil : current.activeReader)
+    return removed
+  }
+
+  func imported(_ uri: URL) {
+    scope.launch { @MainActor in
+      let item = try await importDocument(uri)
+      try Task.checkCancellation()
+      services.toasts.show(item.map(AppToasts.imported) ?? AppToasts.unreadableFile())
+    }
+  }
+
+  func delete(_ item: ReadableItem) {
+    scope.launch { @MainActor in
+      if try await deleteImportedItem(item) {
+        try Task.checkCancellation()
+        services.toasts.show(AppToasts.removedFromLibrary(item))
+      }
+    }
+  }
+
+  func mark(_ items: [ReadableItem], read: Bool) {
+    guard !scope.isCancelled, !Task.isCancelled,
+          let finish = services.readStatus.beginReadStatus(items: items, markAsRead: read) else { return }
+    scope.launch { @MainActor in
+      let changed = try await finish()
+      try Task.checkCancellation()
+      sync.refresh()
+      services.toasts.show(AppToasts.readStatus(markedAsRead: read, count: changed))
+    }
+  }
+
+  private func showDownloadResult(_ result: DownloadQueueActionResult) {
+    guard !scope.isCancelled, !Task.isCancelled else { return }
+    services.toasts.show(AppToasts.download(result) { [weak state] in
+      state?.isDownloadsSheetVisible = true
+    })
+  }
+
+  func download(_ item: ReadableItem) {
+    services.downloads.onDownloadRemoteItem(
+      stateProvider: state.provider, updateState: state.update, scope: scope,
+      item: item, canScheduleSource: canSchedule, onResult: showDownloadResult)
+  }
+
+  func download(_ items: [ReadableItem]) {
+    services.downloads.onDownloadRemoteItems(
+      stateProvider: state.provider, updateState: state.update, scope: scope,
+      items: items, canScheduleSource: canSchedule, onResult: showDownloadResult)
+  }
+
+  var keepDownloaded: @MainActor @Sendable ([ReadableItem]) -> Void {
+    services.downloads.keepDownloadedAction(
+      state: state.provider, update: state.update, scope: scope, canSchedule: canSchedule)
+  }
+
+  func downloadAgain(_ item: ReadableItem) {
+    services.downloads.onDownloadAgain(
+      stateProvider: state.provider, updateState: state.update, scope: scope,
+      item: item, canScheduleSource: canSchedule, onResult: showDownloadResult)
+  }
+
+  func deleteLocalFile(_ item: ReadableItem) {
+    services.downloads.onDeleteRemoteLocalFile(
+      stateProvider: state.provider, updateState: state.update, scope: scope,
+      item: item, showToast: services.toasts.show)
+  }
+
+  func openDownloadedEntry(_ id: String) {
+    scope.launch { @MainActor in
+      try Task.checkCancellation()
+      guard let item = try await services.downloads.resolveOpenItem(entryId: id) else { return }
+      try Task.checkCancellation()
+      let catalogItem = state.uiState.items.first { textEquals($0.id, item.id) }
+      state.isDownloadsSheetVisible = false
+      services.reader.onItemSelected(
+        item: catalogItem ?? item, updateState: state.update, scope: scope,
+        refreshProgress: sync.refresh, onSyncFailures: sync.failures,
+        selectedReaderItem: catalogItem == nil ? item : nil)
+    }
+  }
+}

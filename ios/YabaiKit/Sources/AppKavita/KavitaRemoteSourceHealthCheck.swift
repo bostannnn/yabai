@@ -15,8 +15,14 @@ public final class KavitaRemoteSourceHealthCheck: RemoteSourceHealthCheck {
     store = kavitaCredentialStore.sessionStore
   }
 
-  public func check() async throws -> RemoteSourceHealthCheckResult {
-    guard let session = store.sessionFlow.value else { return .notConfigured }
+  public func consumeStartupProbeBudget() -> Bool { false }
+
+  public func beginCheck() -> RemoteSourceProbe<RemoteSourceHealthCheckResult> {
+    guard let session = store.sessionFlow.value else { return .immediate(.notConfigured) }
+    return .pending { [self] in try await check(session) }
+  }
+
+  private func check(_ session: KavitaStoredSession) async throws -> RemoteSourceHealthCheckResult {
     try await runWithStoredSessionAddressFailover(
       sessionStore: store, session: session, createApi: { factory.create(baseUrl: $0) }
     ) { (api: any KavitaApi, active: KavitaStoredSession) -> Void in

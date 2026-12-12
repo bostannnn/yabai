@@ -20,8 +20,17 @@ public final class AppComicReadingDirectionController: Sendable {
     self.readableItemRepository = readableItemRepository
   }
 
+  var currentPreferences: ComicReadingDirectionPreferences { preferencesStore.preferencesFlow.value }
+
   public func observePreferences(updateState: @escaping AppUiStateUpdater) async {
+    await observePreferences(updateState: updateState, alreadyPublished: nil)
+  }
+
+  func observePreferences(
+    updateState: @escaping AppUiStateUpdater, alreadyPublished: ComicReadingDirectionPreferences?
+  ) async {
     await observeComicPreferences(
+      alreadyPublished: alreadyPublished,
       preferences: preferencesStore.preferencesFlow, items: readableItemRepository.observeItems(),
       sessions: readerSessionStore.sessionByItemIdFlow,
       publish: { preferences in

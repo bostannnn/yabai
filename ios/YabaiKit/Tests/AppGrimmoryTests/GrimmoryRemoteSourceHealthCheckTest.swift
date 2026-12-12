@@ -37,7 +37,13 @@ struct GrimmoryRemoteSourceHealthCheckTest {
 
   @Test func addedNoSessionReturnsNotConfigured() async throws {
     let api = RecordingStartupGrimmoryApi()
-    #expect(try await check(api, FakeGrimmoryCredentialStore(nil)) == .notConfigured)
+    let probe = GrimmoryRemoteSourceHealthCheck(
+      grimmoryApiFactory: ClosureGrimmoryApiFactory { _ in api }, grimmoryCredentialStore: FakeGrimmoryCredentialStore(nil))
+    guard case .immediate(.notConfigured) = probe.beginCheck() else {
+      Issue.record("A missing session must return notConfigured synchronously")
+      return
+    }
+    #expect(try await probe.check() == .notConfigured)
     #expect(api.getLibrariesCalls == 0)
     #expect(api.refreshSessionCalls == 0)
   }

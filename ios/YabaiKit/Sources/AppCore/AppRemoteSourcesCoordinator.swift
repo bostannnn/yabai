@@ -75,9 +75,20 @@ public enum RemoteSourceLookupError: Error { case missingController(SourceType) 
     scope: TaskScope, stateProvider: @escaping AppUiStateProvider,
     updateState: @escaping AppUiStateUpdater
   ) async throws {
+    try await beginStoredSessions(scope: scope, stateProvider: stateProvider, updateState: updateState)()
+  }
+
+  func beginStoredSessions(
+    scope: TaskScope, stateProvider: @escaping AppUiStateProvider,
+    updateState: @escaping AppUiStateUpdater
+  ) throws -> @Sendable () async throws -> Void {
     let observations = try order.map {
       try StoredSessionObservation(controller($0)).begin(scope, stateProvider, updateState)
     }
+    return { try await Self.collect(observations) }
+  }
+
+  private static func collect(_ observations: [@MainActor @Sendable () async throws -> Void]) async throws {
     try await withThrowingTaskGroup(of: Void.self) { group in
       for observe in observations { group.addTask { try await observe() } }
       // Each source collects independently in viewModelScope. A failed library read must

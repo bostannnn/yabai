@@ -20,9 +20,10 @@ private final class DownloadHealth: RemoteSourceHealthCheck {
   let sourceType = SourceType.KAVITA
   let calls = CurrentValueFlow(0)
   let configured = CurrentValueFlow(true)
-  func check() async throws -> RemoteSourceHealthCheckResult {
+  func consumeStartupProbeBudget() -> Bool { false }
+  func beginCheck() -> RemoteSourceProbe<RemoteSourceHealthCheckResult> {
     calls.update { $0 += 1 }
-    return configured.value ? .online : .notConfigured
+    return .immediate(configured.value ? .online : .notConfigured)
   }
 }
 

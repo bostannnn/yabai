@@ -38,7 +38,7 @@ import Foundation
   }
   public func coverPrefetchKeyFor(item: ReadableItem, variant: LibraryCoverImageVariant) -> String?
   { covers.coverPrefetchKeyFor(item: item, variant: variant) }
-  public var coverResetGeneration: CurrentValueFlow<Int64> { covers.coverResetGeneration }
+  public var coverResetGeneration: CoverResetGeneration { covers.coverResetGeneration }
   public func ensureCoverCached(
     item: ReadableItem, variant: LibraryCoverImageVariant, scope: TaskScope,
     onError: @escaping @MainActor @Sendable (String) -> Void

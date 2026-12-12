@@ -2,8 +2,6 @@
 import CoreModel
 import Testing
 
-// Serialize tests that populate the one shared entry so eviction checks stay deterministic.
-@Suite(.serialized)
 struct RemoteItemScopeIdsTest {
   private func sampleItem(id: String, format: FormatType, isLocalImport: Bool = false) -> ReadableItem {
     ReadableItem(
@@ -17,19 +15,19 @@ struct RemoteItemScopeIdsTest {
   private var imported: ReadableItem { sampleItem(id: "local-1", format: .EPUB, isLocalImport: true) }
 
   @Test func theSameCatalogListsScopeSetsAreWorkedOutOnce() {
-    let catalog = [remote, imported]
-    // Displace any equal catalog used by a previous test.
-    _ = RemoteItemScopeIds.of([])
-    let itemIds = catalog.remoteItemLocalStateScopeItemIds()
-    let entry = RemoteItemScopeIds.of(catalog)
-    #expect(itemIds == [remote.id])
-    #expect(catalog.remoteItemLocalStateScopeItemIds() == itemIds)
-    #expect(entry.computationCount == 1)
-    #expect(catalog.remoteItemLocalAvailabilityScopeIds() == catalog.remoteItemLocalAvailabilityScopeIds())
-    #expect(entry.computationCount == 2)
-    #expect(catalog.remoteItemLocalStateSourceLibraryScopeIds() == catalog.remoteItemLocalStateSourceLibraryScopeIds())
-    #expect(entry.computationCount == 3)
-    #expect(RemoteItemScopeIds.of(catalog) === entry)
+    RemoteItemScopeIds.$cache.withValue(.init()) {
+      let catalog = [remote, imported]
+      let itemIds = catalog.remoteItemLocalStateScopeItemIds()
+      let entry = RemoteItemScopeIds.of(catalog)
+      #expect(itemIds == [remote.id])
+      #expect(catalog.remoteItemLocalStateScopeItemIds() == itemIds)
+      #expect(entry.computationCount == 1)
+      #expect(catalog.remoteItemLocalAvailabilityScopeIds() == catalog.remoteItemLocalAvailabilityScopeIds())
+      #expect(entry.computationCount == 2)
+      #expect(catalog.remoteItemLocalStateSourceLibraryScopeIds() == catalog.remoteItemLocalStateSourceLibraryScopeIds())
+      #expect(entry.computationCount == 3)
+      #expect(RemoteItemScopeIds.of(catalog) === entry)
+    }
   }
 
   @Test func addedConcurrentReadersBuildEachLazySetOnce() async {
@@ -51,22 +49,26 @@ struct RemoteItemScopeIdsTest {
   }
 
   @Test func aNewCatalogListGetsItsOwnScopeSetsEvenWithTheSameBooks() {
-    let catalog = [remote, imported]
-    let itemIds = catalog.remoteItemLocalStateScopeItemIds()
-    let entry = RemoteItemScopeIds.of(catalog)
-    let refreshed = [remote, imported, sampleItem(id: "book-2", format: .PDF)]
-    #expect(refreshed.remoteItemLocalStateScopeItemIds() == [remote.id, "book-2"])
-    #expect([remote, imported].remoteItemLocalStateScopeItemIds() == itemIds)
-    #expect(RemoteItemScopeIds.of([remote, imported]) !== entry)
+    RemoteItemScopeIds.$cache.withValue(.init()) {
+      let catalog = [remote, imported]
+      let itemIds = catalog.remoteItemLocalStateScopeItemIds()
+      let entry = RemoteItemScopeIds.of(catalog)
+      let refreshed = [remote, imported, sampleItem(id: "book-2", format: .PDF)]
+      #expect(refreshed.remoteItemLocalStateScopeItemIds() == [remote.id, "book-2"])
+      #expect([remote, imported].remoteItemLocalStateScopeItemIds() == itemIds)
+      #expect(RemoteItemScopeIds.of([remote, imported]) !== entry)
+    }
   }
 
   @Test func addedEqualRebuildHitsAndPartialComputationsLeaveTheCatalogCached() {
-    // AppUiState.kt RemoteItemScopeIds retains only the last catalog. Swift uses content equality.
-    let entry = RemoteItemScopeIds.of([remote, imported])
-    #expect([remote].computeRemoteItemLocalStateScopeItemIds() == [remote.id])
-    #expect([remote].computeRemoteItemLocalAvailabilityScopeIds(itemIds: ["custom"]) == ["custom"])
-    #expect(RemoteItemScopeIds.of([remote, imported]) === entry)
-    #expect(RemoteItemScopeIds.of([remote.copy { $0.title = "Renamed" }, imported]) !== entry)
+    RemoteItemScopeIds.$cache.withValue(.init()) {
+      // AppUiState.kt RemoteItemScopeIds retains only the last catalog. Swift uses content equality.
+      let entry = RemoteItemScopeIds.of([remote, imported])
+      #expect([remote].computeRemoteItemLocalStateScopeItemIds() == [remote.id])
+      #expect([remote].computeRemoteItemLocalAvailabilityScopeIds(itemIds: ["custom"]) == ["custom"])
+      #expect(RemoteItemScopeIds.of([remote, imported]) === entry)
+      #expect(RemoteItemScopeIds.of([remote.copy { $0.title = "Renamed" }, imported]) !== entry)
+    }
   }
 
   @Test func addedLinkedScopesAndSeriesAvailability() {

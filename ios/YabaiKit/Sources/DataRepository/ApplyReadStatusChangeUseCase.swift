@@ -17,16 +17,24 @@ public struct ApplyReadStatusChangeUseCase: Sendable {
   public func callAsFunction(item: ReadableItem, markAsRead: Bool) async throws
     -> ReadStatusChangeResult
   {
-    guard item.supportsManualReadStatusAction() else {
+    guard let updateJournal = begin(item: item, markAsRead: markAsRead) else {
       return ReadStatusChangeResult(applied: false)
     }
+    try await updateJournal()
+    return ReadStatusChangeResult(applied: true)
+  }
+
+  // Save locally before the caller can suspend. Only unsupported items return nil.
+  package func begin(item: ReadableItem, markAsRead: Bool) -> (@Sendable () async throws -> Void)? {
+    guard item.supportsManualReadStatusAction() else { return nil }
     let now = currentEpochMillis()
     progressSyncStore.saveProgress(
       item: item, locator: ProgressSyncLocator(locatorType: .PERCENT, percent: markAsRead ? 1 : 0),
       isFinished: markAsRead, isExplicitUnreadReset: !markAsRead, syncState: .DIRTY,
       pageCount: item.pageCount, updatedAtEpochMillis: now)
     if !markAsRead { progressSyncStore.clearLocalReaderPosition(item: item) }
-    if let journalRepository {
+    return { [journalRepository] in
+      guard let journalRepository else { return }
       if markAsRead {
         try await journalRepository.recordReaderProgress(
           input: JournalProgressInput(
@@ -37,6 +45,5 @@ public struct ApplyReadStatusChangeUseCase: Sendable {
           itemId: item.id, sinceEpochMillis: now &- (24 * 60 * 60 * 1000))
       }
     }
-    return ReadStatusChangeResult(applied: true)
   }
 }

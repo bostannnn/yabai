@@ -27,9 +27,11 @@ private final class FakeRemoteSourceHealthCheck: RemoteSourceHealthCheck {
       return true
     }
   }
-  func check() async throws -> RemoteSourceHealthCheckResult {
-    calls.withLock { $0 += 1 }
-    return try await operation()
+  func beginCheck() -> RemoteSourceProbe<RemoteSourceHealthCheckResult> {
+    .pending { [self] in
+      calls.withLock { $0 += 1 }
+      return try await operation()
+    }
   }
 }
 
