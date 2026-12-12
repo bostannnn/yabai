@@ -38,7 +38,7 @@ change, and the reviewer applies it.
   health check accepts current access token before refreshing" and "kavita startup health check refreshes after
   rejected access token" for line 40, "grimmory startup health check refreshes its session without fetching catalogs"
   for line 41. 24 added. `AppCoreTests` 400. Full `kit-test.sh` outside the sandbox: 2,958 tests in 25 targets, all
-  pass. `AppCore` builds for the iOS simulator with `xcodebuild`, no warnings. No Kotlin fixtures (Android module).
+  pass; after merging slice 60 (only this file conflicted): 2,984 tests in 25 targets, all pass. `AppCore` builds for the iOS simulator with `xcodebuild`, no warnings. No Kotlin fixtures (Android module).
 - Review (second Codex session): three P2 and two P3, all fixed in one round. A reader hydration cancelled on its own
   cancelled the remote catalog's load through the task group, leaving it marked hydrated and empty (children now
   surface their own cancellation at their await, in Kotlin's order); a cancelled library lookup ended the session
