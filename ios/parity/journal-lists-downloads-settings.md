@@ -406,6 +406,14 @@ Path shorthands, all relative to the repo root:
 - [ ] Motion: 3 springs, fade-through and shared-axis timings, predictive-back constants, press scale. File: `T/AppMotion.kt`.
   - 2026-12-08 (slice 47): the springs and press scale are in `AppMotion.swift`; screen transitions and Back are the system's `NavigationStack`.
 - [ ] Per-theme launch splash (Android 13+); transparent system bars; window background = theme background. Files: `A/ui/theme/AppLaunchSplashTheme.kt`, `A/ui/theme/AndroidThemeMode.kt`.
+  - 2026-12-12 (slice 44): the theme is ported: every `ThemeMode` resolves to a generated theme (`FeatureSettings`,
+    `ThemeMode.appTheme(systemIsDark:)`; Terminal 95, Crimson Court and VHS Night fall back to Graphite until the
+    tokens have them), `.unifiedReaderTheme(mode)` is the root (ground behind the safe areas, the status bar's scheme
+    for fixed modes, System following the phone), `AppTheme.semanticColors` carries the surface and reader roles (sync
+    and source wait for their palette roles), and `AppMaterialTypography` / `AppMaterialShapes` carry the Material
+    scale. Character themes come from the tokens; `ThemeCharacterTest` is ported. Seven token values differ from the
+    Kotlin by a step (Open questions). Not ticked: the theme picker (line 60), the root's wiring (line 46), no splash
+    (an iOS static launch screen), and nothing seen on the phone.
 - [ ] Icons: Material Symbols Rounded drawables `ic_*.xml`. File: `K/AppIcons.kt`.
   - 2026-12-08 (slice 47): generated into `YabaiUI` by `ios/scripts/gen-icons.py` from the same 60 drawables, drawn by a Swift path parser.
 

@@ -41,11 +41,17 @@ struct AppConnectionStateTest {
         (source, RemoteSourceConnectionUiState(source: source, hasStoredSession: true, isSessionKnown: true))
       }))
     #expect(state.orderedRemoteConnections().map(\.source) == expected)
+    #expect(state.serverSessions.keys == expected)
+    #expect(Array(state.navigationConnectedServers) == expected)
   }
 
   @Test func orderedLookupKeepsAbsentSourcesInPlaceAndIgnoresLocalEntries() {
     let state = AppUiState(connections: [.LOCAL: RemoteSourceConnectionUiState(source: .LOCAL)])
     let expected: [SourceType] = [.KAVITA, .GRIMMORY]
     #expect(state.orderedRemoteConnections() == expected.map { RemoteSourceConnectionUiState(source: $0) })
+    // Added for the missing connections case. Unknown sessions still occupy their positions.
+    #expect(state.serverSessions.keys == expected)
+    #expect(state.serverSessions.values == [nil, nil])
+    #expect(Array(state.navigationConnectedServers) == expected)
   }
 }

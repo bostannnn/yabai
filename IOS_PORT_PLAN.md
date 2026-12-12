@@ -53,6 +53,67 @@ change, and the reviewer applies it.
   `snapshot.buttonState` and applies the `DownloadsSheet` modifier with `itemsRevision`.
 - Nothing ran on the phone: Apple's download prompt, the card at real selection geometry, keyboard, share sheet.
 - Stump: none added.
+**2026-12-12, slice 44 (lane A, branch `claude/ios-slice-lane-a-44-c87e04`, Opus): the app theme, done**
+
+- Ported `app`'s `ui/theme/UnifiedReaderTheme.kt` and `UnifiedReaderDesignTokens.kt` (804 lines) onto the kit; the
+  generated tokens are the authority and no Kotlin colour scheme is transcribed. `FeatureSettings` gained
+  `UnifiedReaderTheme.swift`: `ThemeMode.appTheme(systemIsDark:)` (each mode resolves through its design-system id to
+  a generated `AppTheme`; a missing id takes the Kotlin `else` branch, dark → Graphite, light → Paper),
+  `resolvedIsDark`, and the root modifier `.unifiedReaderTheme(mode)` (reads the phone's appearance outside the
+  override, applies `.appTheme`, draws the theme's ground behind the safe areas, `preferredColorScheme` nil for System
+  and fixed otherwise). `YabaiUI` gained `UnifiedReaderSemanticColors` (`AppTheme.semanticColors`: the seven surface
+  aliases from the tokens and the eight reader roles by `toSemanticColors`) and `AppMaterialTypography` /
+  `AppMaterialShapes` (the Material 3 scale and shapes, for lines 57 and 60's screens). The resolver lives in
+  `FeatureSettings` because `YabaiUI` cannot import `ThemeMode` (cycle). No `Package.swift` change. Reports:
+  `ios/reviews/app-theme-swift.md`, `app-theme.md`.
+- Not ported: dynamic colour, `AndroidThemeMode.kt` and `AppLaunchSplashTheme.kt` (§37). Left out on purpose: the sync
+  and source semantic families (the tokens lack five of their roles; Open questions).
+- Terminal 95, Crimson Court and VHS Night resolve to Graphite today; once `tokens.json` gains them (design-system
+  branch `claude/musing-cartwright-8d5408`, ids `terminal-95`, `crimson-court`, `vhs-night`) and `gen-tokens.py` is
+  rerun, they resolve to their own themes with no code change, and the character tests include them by themselves.
+- Tests: `ThemeCharacterTest` (5) ported, adapted only by a filter that leaves out modes the tokens lack; 11 added
+  (resolver for all 14 modes and both appearances, `resolvedIsDark`, semantic colours by hand for Paper and Graphite,
+  aliases and characters against the Kotlin derivation, type scale, shapes, preferred scheme, a render probe of the
+  root). Seven token-versus-Kotlin differences are pinned with `withKnownIssue` (Open questions). Full `kit-test.sh`
+  outside the sandbox: 2,713 tests in 25 targets, all pass (the seven pinned known issues recorded); after merging lane B's slice 32: 2,745 tests in 25 targets, all pass. `YabaiUI` and `FeatureSettings` build for the iOS 26 simulator. No Kotlin fixtures
+  (`app` is an Android module).
+- Review (second Codex session): no production finding; all 200 base colours, all 14 modes in both appearances, the
+  eight reader roles, the 15 type styles and 5 radii checked against the Kotlin. Two test findings, fixed by Claude
+  directly (cheaper than a round): the quiet/character membership test now compares the whole character (label and
+  bar edge too), and the contrast checks use a test-local Kotlin-style calculation instead of the kit's helper.
+- Open for line 46: apply `.unifiedReaderTheme(mode)` at the app root and check the appearance switch, status bar and
+  safe areas on the phone.
+- Stump: none in these files; none added.
+- Next in lane A: 60 (57 moved on to lane C the same day), which waits on the user: Manrope's licence text and the
+  theme picker's three missing themes.
+
+**2026-12-12, slice 32 (lane B, branch `claude/goofy-pascal-0bb20d`, Opus): `AppCore` navigation, preferences and tag sorting, done**
+
+- Scope after R and the Stump removal: `AppActiveRouteStore.kt` and `AppActiveRouteStateBridge.kt` (keyed series
+  selections), `AppComicReaderModeController.kt`, `AppComicReadingDirectionController.kt`, `AppNavigationController.kt`,
+  `AppNavigationStateBridge.kt` (with `serverSessions` and `navigationConnectedServers`), `AppSettingsController.kt`,
+  `AppSettingsStateBridge.kt`, and the non-Compose part of `AppLibraryTags.kt` (the tags owner, the sorting context, the
+  Settings › Tags summary). The Hilt module and the `SettingsTagsPage` view assembly are left for lines 45, 46 and 60.
+- `AppCore` gained 10 Swift files. Two iOS choices (Decisions): the series selections are stored one key per source
+  (`selected_series_key_<SourceType>`), and the removals of keys only old Android versions wrote are left out. Writes
+  that persist a user's choice go through a per-owner `SerialWriter` (new, `package`, in `CoreCommon`), so they reach
+  the store in call order. Other changes: `StartupPreferences.apply` (an edit without the flush, as
+  `SharedPreferences.apply`), `LibraryTagSortingContext.onSort` is `@MainActor`. New edges: `AppCore` →
+  `FeatureNavigation`, `FeatureReaderPreferences`. Reports: `ios/reviews/app-navigation-swift.md`, `app-navigation.md`,
+  `app-navigation-round-1.md`.
+- Tests: all 6 Kotlin tests ported (`AppActiveRouteStoreTest` 3 with the iOS key, `AppComicReaderModeControllerTest` 1,
+  `AppComicReadingDirectionControllerTest` 2), plus the `serverSessions` and `navigationConnectedServers` assertions of
+  `AppConnectionStateTest` that line 30 left; 26 added (22 `AppCoreTests`, 4 `CoreCommonTests`). `AppCoreTests` 220.
+  Full `kit-test.sh` outside the sandbox: 2,729 tests in 25 targets, all pass. `AppCore` builds for the iOS 26 simulator.
+  No Kotlin fixtures (Android modules).
+- Review (second Codex session): P1 consecutive selections could persist the earlier one (each write was its own
+  unordered task; up to 74 of 100 pairs stale for series mode); P2 a cancelled comic-preference observation could still
+  change app state; P3 the hidden-item direction test could pass without the empty-catalog reconciliation; and five
+  conversion helpers needlessly `public`. All fixed in one round.
+- Left for line 37: the `smartListSources` and `connectedListServers` assertions of `AppConnectionStateTest` 4 and 5 and
+  all of test 6.
+- Stump: the Kotlin's removal of `selected_stump_series_key` is the legacy cleanup left out above; no Stump Swift added.
+- Next in lane B: 33 (its needs 23, 24, 27, 29, 30, 31, 32, 62 are done).
 
 **2026-12-12, slice 31 (lane B, branch `claude/goofy-pascal-0bb20d`, Opus): `AppCore` covers, done**
 
@@ -1596,6 +1657,8 @@ change, and the reviewer applies it.
 | 2026-12-12 | Covers in `AppCore` (line 31). The `source:core` cover contracts sit beside line 62's server contract; `SourceCoverRepository` is a final generic class over a `SourceCoverDriver` (naming, legacy names, download), so cache and failover cannot be overridden. `RemoteCoverController` and `AppCoverPreloadController` are `@MainActor`, sharing `VisibleLibraryCoverRegistry`'s actor so lookups and state changes stay ordered; their synchronous first part runs before they return (Kotlin's main-immediate scope) and only storage and fetches go on the caller's `TaskScope`. The cached lookup reads file metadata on the main actor as Android does. The PDF cover renders through PDFKit and CoreGraphics like `FeatureReaderPDF`. `AppCore` depends on `FeatureLibraryCovers` and `DataLocal`. | The Kotlin's ordering kept without locks around the registry; parity on the main-thread file checks, which only a measured cost would change. Decided by the slice 31 session (Opus) from the coder's choices and the review. |
 | 2026-12-12 | `AppKavita` (line 39). Kotlin `internal` in `source:kavita` stays `internal` (one module, one target), public stays public, and what the app target builds (the credential store and its init) is public; tests use `@testable import`. The credential store is `KeychainKavitaCredentialStore` over `KeychainCredentialStore` (account `unified_reader_kavita_credentials`, extra field `api_key`). `KavitaApiFactory` is a protocol plus a closure-backed struct. The sync service drops `workDispatcher`: `sync` and `fastSync` are `nonisolated(nonsending)`, the work runs in a `@concurrent` function and yields its steps into an `AsyncStream` that the method drains on the caller's isolation before returning, failure included. Request concurrency is a bounded task group keeping input order. | The Kotlin's observable contract (progress on the caller, in order, all before return) without a dispatcher. Decided in the slice 39 brief (Opus); the review found no reason to reopen it. |
 | 2026-12-12 | A cancelled HTTP request is cancellation: `CoreModel`'s `isCancellation` is true for `CancellationError` and `URLError(.cancelled)`; `runSuspendCatching` throws `CancellationError()` for both, and every catch that Kotlin guards with a `CancellationException` rethrow uses `isCancellation`. This changes `runSuspendCatching` for every caller in the package. | Ktor throws `CancellationException` for a cancelled request and Kotlin rethrows it everywhere; URLSession throws `URLError(.cancelled)`, also when the surrounding task is cancelled. `DataKavita` and `DataGrimmory` already treated it so. Found by the slice 39 review (a cancelled sync could still write the catalog and mark progress FAILED). Decided by the slice 39 session (Opus). |
+| 2026-12-12 | The app theme on iOS (line 44). A `ThemeMode` resolves to a generated `AppTheme` through its design-system id, never through transcribed Kotlin schemes; a mode whose id the tokens lack takes Kotlin's `else` branch (dark → Graphite, light → Paper), so the three missing themes appear by themselves after the next `gen-tokens.py` run. The resolver and the root modifier `.unifiedReaderTheme(mode)` live in `FeatureSettings` (`YabaiUI` cannot import `ThemeMode`); the semantic colours and the Material type scale and shapes live in `YabaiUI`. The root sets `preferredColorScheme` only for fixed modes (System passes nil and keeps following the phone). The sync and source semantic families wait for their palette roles; nothing is synthesized. Where a token and the Kotlin derivation differ, the token wins. | The tokens are the authority (`CLAUDE.md`, "UI work"); the fallback is the Kotlin's own rule and needs no change when the themes land. Decided in the slice 44 brief (Opus); the review found no reason to reopen it. |
+| 2026-12-12 | Navigation, preferences and tags in `AppCore` (line 32). The active route is stored over `StartupPreferences` (suite `unified_reader_active_route`, Kotlin's keys) except the series selections, one key per source named `selected_series_key_<SourceType raw value>`, so `AppCore` names no server; the Kotlin's removals of keys only older Android versions wrote are left out. A controller that persists a user's choice writes through one `SerialWriter` (`CoreCommon`, `package`) per owner on the caller's `TaskScope`, so writes reach the store in call order, as Kotlin's main-immediate `viewModelScope` launches do; a cancelled observation never updates state (checked on the main actor). The tags owner is `@MainActor @Observable`. | No iOS install has the old keys, and keyed names keep server names out of `AppCore`. Independent tasks per call let two quick choices land in the wrong order (slice 32 review). Decided by the slice 32 session (Opus); the serial writer from the fix round. |
 | 2026-12-12 | Translation and Downloads UI on the iPhone (line 57). Downloads is the kit's half-to-full sheet and a row opens the book page over it (`onOpenBookPage` at once; the Kotlin's after-close action kept for a host that closes first); the host passes an `Equatable` `itemsRevision` so rows re-resolve when the library changes. The card is `AppAnchoredCard` at the selection, the sheet `AppFloatingPanel`; Open in… is the system share sheet with the translated text. Apple's download prompt runs through `SwiftUITranslationModelPreparer`: one request at a time, a host attached once (`.translationModelPreparer(_:)`), no host fails at once with `noHost`, a prompt task that ends without the caller cancelling fails with `promptEnded` so the card offers Try again. `TranslationService.refreshInstalledLanguages()` rereads the installed languages when Settings › Translation appears or the reader opens, and on return to the app while Settings › Translation shows, because a language can be removed in the iPhone's Settings. | Apple downloads only from SwiftUI and manages the files itself; the review showed the waits and stale lists these rules prevent. Decided by the slice 57 session (Opus) in the brief and the fix round; the user can reopen it. |
 | 2026-12-12 | Phone wording for translation: every "tablet" in `TranslationCopy` reads "iPhone" ("On this iPhone", "This iPhone", "…so this iPhone translated."); the download heading is "Download" and the body "A one-time download. After that it works with no internet." (Apple shows its own size); Settings › Translation has no Remove button and the caption "To remove a language, open the Settings app › Apps › Translate."; a failed Keychain write says "Couldn't keep the key on this iPhone. Try again." (no Kotlin twin). The `tablet_android` icon stays until a phone icon is added to the drawables. | "This tablet" is wrong on a phone, and the 30 MB figure was ML Kit's. Proposed by the slice 57 session; slice 18 left the phone wording to line 57. The design system still says the tablet wording (Open questions). |
 | 2026-12-11 | Stump is removed from yabai: the port keeps Kavita and Grimmory (BookOrbit after the port). Line 42 (`AppStump`) is dropped; line 63 removes the ported Stump Swift after the Android removal (`claude/remove-stump`) is merged; stored Stump rows fall to the unknown-source guard. | The user's decision, relayed by the Android removal session to the dispatcher; the user then said yes to this plan change. |
@@ -1787,7 +1850,7 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 **Next, in lane order**
 
-- Lane A: 44, 60, then 40, 41, 43 (44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
+- Lane A: 60, then 40, 41, 43 (44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
 - Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 45, 46 (44, 57 and 60 moved to lane A on 2026-12-12).
 - Lane C: 57 (done 2026-12-12). Added 2026-12-12 at the user's request: a third lane for small lines that no running slice of lanes A and B touches. It takes a line only when its "Needs" are done and neither other lane is working on it; a third worktree adds about 5.4 GB and a third Codex stream on the usage limits.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library; said yes 2026-12-10).
@@ -1921,7 +1984,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 29 | B | `AppCore`, reader persistence, progress-push planning and the journal reader hooks (the two unused constructor parameters of `RemoteAwareJournalReadingSessionRecorder` are dropped) | `app` §13 (707) and §30 (164) | 4, 7, 14, 20, 22 | Done 2026-12-12: scope mapped through R (4 files now in `source:core`, the entity codec split); 26 Kotlin tests ported (1 weakened: a race it cannot force), 28 added; review found no production issue |
 | 30 | B | `AppCore`, app state: `AppUiState` and its helpers, the notice and pending-summary types split from their controllers, the toasts (the kit's toast value types go into `YabaiUI`) | `app`: `AppUiState.kt`, `AppToasts.kt`, the types at `AppProgressSyncNoticeController.kt:7` and `AppPendingRemoteSync.kt:64`; about 450 | 9, 13, 16, 17, 19, 20, 28, 62 | Done 2026-12-12 (model comparison; scope after R adds `AppConnectionState.kt`): 11 Kotlin tests ported, 20 added; review found nothing |
 | 31 | B | `AppCore`, covers: the cover contracts and shared server-cover cache, the backfill from downloaded files (per-server cover information behind a protocol, not three credential stores), preload coordination | `app` §18 (512) and §26 (1,006) | 17, 22, 24, 25, 30, 62 | Done 2026-12-12: scope mapped through R (`SourceCoverAccess` is the cover-information protocol); 28 Kotlin tests ported, 30 added; five review findings fixed in one round, two declined |
-| 32 | B | `AppCore`, navigation, preferences and tag sorting | `app` §25 (754) and §33 (114) | 7, 14, 19, 29, 30 | Open |
+| 32 | B | `AppCore`, navigation, preferences and tag sorting | `app` §25 (754) and §33 (114) | 7, 14, 19, 29, 30 | Done 2026-12-12: series keys stored per source, old Android key cleanups left out; 6 Kotlin tests ported, 26 added; review findings (write order, a cancelled observer, a weak test) fixed in one round |
 | 33 | B | `AppCore`, library state and paging, with the library item actions (`DeleteRemoteLocalFileUseCase`) | `app` §24 (2,657), `LibraryItemActions.kt` (68) | 23, 24, 27, 29, 30, 31, 32, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 34 | B | `AppCore`, pending progress and journal uploads | `app` §27 (1,019) less what lines 28 and 30 took | 20, 22, 23, 24, 29, 30, 33 | Open |
 | 35 | B | `AppCore`, source lifecycle and startup: the controller protocol and the shared sequencing. The three `App…RemoteSourceController` files and the three health checks in `RemoteSourceConnectivityStartupCoordinator.kt` are left for lines 40 to 42. Of `AppStartupInitializer` only the download recovery is ported | `app` §28 (1,101) less 200 | 22, 23, 24, 27, 30, 31, 33, 34, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
@@ -1933,7 +1996,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 41 | A | `AppGrimmory` (new target): §22 without the cipher and the shared cache helpers, plus the source controller and the health check | `app` §22 (1,723), `AppGrimmoryRemoteSourceController.kt`, `AppViewModelSupport.kt:41-55`; about 1,700 | 4, 5, 7, 9, 13, 16, 20, 21, 22, 23, 24, 28, 29, 31, 35, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 42 | A | `AppStump` (new target): §21, plus the source controller and the health check | `app` §21 (1,137), `AppStumpRemoteSourceController.kt`, `AppViewModelSupport.kt:74-88`; about 1,220 | 4, 6, 7, 13, 22, 23, 24, 26, 28, 29, 31, 35, 62 | Dropped 2026-12-11: Stump is removed (see the note above the table) |
 | 43 | A | App integration tests: a test target over `AppCore` and the three server targets, for the tests built on `AppViewModelTestSupport` and any test lines 29 to 38 set aside because it builds real server code. Tests only; split in two if it passes about 4,000 test lines | `app` tests of §32 (6,750 with the 1,746 of shared support) | 38, 40, 41, 62, 63 | Open (released 2026-12-10; scope written before R, see the note above the table) |
-| 44 | A | `YabaiUI`, the theme from the app's `ui/theme` (the generated tokens stay the authority; System maps to Paper and Graphite) | `app` §35 (804) | 9, 19 | Open (moved to lane A 2026-12-12) |
+| 44 | A | `YabaiUI`, the theme from the app's `ui/theme` (the generated tokens stay the authority; System maps to Paper and Graphite) | `app` §35 (804) | 9, 19 | Done 2026-12-12 (moved to lane A that day): resolver and root modifier in `FeatureSettings`, semantic colours and the Material type scale in `YabaiUI`; 5 Kotlin tests ported (1 filter adaptation), 11 added; review found no production issue, two test fixes. Terminal 95, Crimson Court and VHS Night fall back to Graphite until the tokens have them |
 | 45 | B | Yabai app, dependency assembly: builds every kit object, no root screen. Construction only, no policy; starts the long-lived observers such as `observeCatalog()` (line 23) in the application scope | `app` §34 (1,126) less `MainActivity.kt` | 18, 38, 40, 41, 51, 52, 62, 63 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 46 | B | Yabai app, screen hosts, navigation frame and the root hookup, on the phone layout. The sync-settings projection in `UnifiedReaderScaffold.kt:861-920` goes to `FeatureSettings` | `app` §36 (2,529 without the two library hosts), `MainActivity.kt`, the Compose part of §31 | 44, 45, 47 to 60 | Open |
 | 47 | B | `YabaiUI` kit, part 1: theme in the environment, Manrope, text styles, `AppLayout`, icons (generated from the Android drawables), ground, glass, press, buttons, controls, fields, chips, pill, progress, panels, panel header, sheets, top bar, screen host, segmented row, menu, dialog, `appCount`; and the `AppTabBar` frame. Rail, drawer, window size, insets and the splash hold are not ported | `core:ui-components` about 3,660 of 7,616; `core:ui-theme` about 270 | 9 | Done 2026-12-08: 70 `YabaiUI` tests, icons generated, builds for the iOS simulator; 9 review findings fixed |
@@ -2164,6 +2227,12 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   (2026-12-09), an `IosFixtureWriterTest` could run in Android modules too (Robolectric), which "no fixtures: Android
   module, no SDK" ruled out until now. Not tried; slice 24 relied on its 48 ported tests. Whether later logic slices
   should generate fixtures again is the user's call.
+- **Seven token values differ from the Kotlin theme by a step** (found 2026-12-12, slice 44). `surface-card` of Paper
+  (`#EAE4DD` against Kotlin's computed `#E9E3DC`), High Contrast, OLED Reader and Sepia Reading differ by one unit in
+  a channel; Blueprint's grid and bar edge and Detective File's grain alpha are rounded decimals (0.08, 0.35, 0.13)
+  where Kotlin has 20/255, 89/255, 33/255. The tokens win on iOS; the tests pin each with `withKnownIssue`. Paper's
+  token card measures 1.198:1 against its ground, just under the system's 1.2:1. For a design-system session:
+  regenerate the four cards with the step calculation, or accept them.
 - **Three themes are missing from the design system** (found 2026-12-08, slice 9). The Android app has Terminal 95,
   Crimson Court and VHS Night (`feature/settings/.../ThemeMode.kt`); `tokens.json` has only the other 8. They have
   to be added to the system first (its generators, then the artifact) before the theme picker or the kit's theme
@@ -3161,6 +3230,27 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Claude ran the full suite outside the sandbox (once on a snapshot copy during the review, once in the worktree after
   the fix) and checked the sync's request and progress order against the Kotlin. Nothing fetched or installed. No
   subagents.
+
+**2026-12-12, slice 44 (lane A, Opus)**
+
+- Line 44 was eligible (9 and 19 done). The tokens on `ios-port` still hold 8 of 11 themes and lack the sync and
+  source roles; the user's answers to both sit on the unmerged design-system branch, which slice sessions may not
+  merge. Instead of stopping, the slice resolves each mode through its design-system id with the Kotlin `else`
+  fallback, so nothing has to change when the tokens land; the sync and source families are left out rather than
+  guessed. Rejected: transcribing the Kotlin schemes into Swift (a second palette beside the tokens) and mapping
+  the three missing modes to hand-picked themes.
+- Codex (`gpt-6.3-astra`, high): coder 12 min, 123,850 tokens; review 5 min, 90,764 tokens. No fix round: the two
+  review findings were test-only and Claude fixed them directly.
+
+**2026-12-12, slice 32: `AppCore` navigation, preferences and tag sorting (Opus orchestrator, lane B, no user turns)**
+
+- The second slice of this session. The brief decided two iOS storage choices for the active route up front (keyed
+  series keys, no legacy key cleanups) instead of porting Kavita and Stump key names into `AppCore`.
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached): coder 12 minutes, 127k tokens; review 7 minutes, 142k; one fix
+  round 9 minutes, 104k. About 28 minutes and 373k tokens.
+- Claude read `AppSettingsController` and `TaskScope` to confirm the ordering finding before the fix round, ran the
+  full suite outside the sandbox (it also covers `CoreCommonTests`' commit assertion, which fails only in the sandbox)
+  and built `AppCore` for the iOS simulator. Nothing fetched or installed. No subagents.
 
 **2026-12-12, slice 57: Downloads sheet and translation UI (Opus orchestrator, lane C, no user turns)**
 

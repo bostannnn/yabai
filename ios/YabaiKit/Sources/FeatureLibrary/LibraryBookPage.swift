@@ -201,7 +201,7 @@ public enum LibraryBookPageAction: Hashable, Sendable {
     let location = row == .SET_IN && !text.tags.contains { textKey(libraryTagKey($0)) == key }
       && text.locations.contains { textKey(libraryTagKey($0)) == key }
     tagSheet = .init(target: .init(source: item.sourceType, field: location ? .LOCATION : .TAG, name: value),
-                     sorting: context.sortingFor(source: item.sourceType) ?? .init(), onSort: context.onSort,
+                     sorting: context.sortingFor(source: item.sourceType) ?? .init(), onSort: { context.onSort($0, $1) },
                      onFilterByTag: onFilterByTag == nil ? nil : { [weak self] in self?.filterByTag($0) },
                      onDismiss: { [weak self] in self?.tagSheet = nil })
   }
