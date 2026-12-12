@@ -1977,7 +1977,7 @@ public func grimmoryBookCoverUrl(baseUrl: String, bookId: String, coverUpdatedOn
     + (toServerEpochMillisOrNull(coverUpdatedOn).map { "?v=\($0)" } ?? "")
 }
 // toLongOrNull has the same digit syntax as CoreModel's toIntOrNull, but a 64-bit bound.
-func grimmoryLongOrNull(_ value: String) -> Int64? {
+public func grimmoryLongOrNull(_ value: String) -> Int64? {
   var ascii = ""
   for (i, u) in value.utf16.enumerated() {
     if i == 0 && (u == 43 || u == 45) {

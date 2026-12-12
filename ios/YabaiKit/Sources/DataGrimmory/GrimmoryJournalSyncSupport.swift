@@ -48,6 +48,7 @@ public func pullGrimmoryJournalCache(
   }
   let pulls = try await pullReadingSessions(
     api: api, token: accessToken, entries: candidates, onLoaded: onBookHistoryLoaded)
+  try Task.checkCancellation()
   let failed = ModelStringSet(pulls.compactMap(\.failedItemId))
   let journalEntries = mergeReviewEntries(entries.compactMap { $0.toJournalEntry() }, reviews).map {
     entry in

@@ -106,6 +106,25 @@ struct KavitaSourceAdditionsTest {
     #expect(store.saveCount == 0)
   }
 
+  private func progressSync(_ credentials: FakeStore) -> any SourceProgressSync {
+    KavitaProgressSyncService(
+      kavitaApiFactory: ClosureKavitaApiFactory { _ in RecordingKavitaApi(chapterInfo: .init()) },
+      kavitaCredentialStore: credentials, readerSessionStore: KavitaTestReaderSessionStore())
+  }
+
+  @Test func fixRound1SyncCompletesImmediatelyWithoutSession() {
+    #expect(progressSync(FakeStore(nil)).completesSyncImmediately(item: item))
+  }
+
+  @Test func fixRound1SyncCompletesImmediatelyWithoutRemoteId() {
+    let orphan = item.copy { $0.remoteId = nil }
+    #expect(progressSync(store).completesSyncImmediately(item: orphan))
+  }
+
+  @Test func fixRound1SyncNeedsIOWithSessionAndRemoteId() {
+    #expect(!progressSync(store).completesSyncImmediately(item: item))
+  }
+
   @Test func addedProgressPushSendsChapterAndCleansSnapshot() async throws {
     let reader = KavitaTestReaderSessionStore()
     reader.saveProgress(

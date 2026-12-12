@@ -22,6 +22,10 @@ public final class KavitaProgressSyncService: SourceProgressSync {
     self.nowEpochMillis = nowEpochMillis
   }
 
+  public func completesSyncImmediately(item: ReadableItem) -> Bool {
+    !supports(item: item) || requests.store.activeSessionFor(item: item) == nil || item.remoteId == nil
+  }
+
   public func syncItem(item: ReadableItem) async throws {
     guard supports(item: item), let session = requests.store.activeSessionFor(item: item),
       let chapterId = item.remoteId

@@ -26,6 +26,7 @@ public func runWithServerAddressFailover<T: Sendable>(
   for (index, candidate) in candidates.enumerated() {
     do { return try await RemoteServerAddressResult(value: block(candidate), activeBaseUrl: candidate) }
     catch {
+      if isCancellation(error) { throw CancellationError() }
       try Task.checkCancellation()
       guard isRemoteServerAddressRetryableFailure(error), index < candidates.count - 1 else { throw error }
       lastFailure = error

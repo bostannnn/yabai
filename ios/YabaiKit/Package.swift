@@ -22,6 +22,7 @@ let package = Package(
         .library(name: "FeatureReaderComics", targets: ["FeatureReaderComics"]),
         .library(name: "AppCore", targets: ["AppCore"]),
         .library(name: "AppKavita", targets: ["AppKavita"]),
+        .library(name: "AppGrimmory", targets: ["AppGrimmory"]),
         .library(name: "FeatureSettings", targets: ["FeatureSettings"]),
         .library(name: "FeatureTranslation", targets: ["FeatureTranslation"]),
         .library(name: "FeatureReaderCore", targets: ["FeatureReaderCore"]),
@@ -88,7 +89,9 @@ let package = Package(
         .target(name: "AppCore", dependencies: ["CoreModel", "DataRepository", "FeatureSettings", "CoreCommon", "CoreDatabase", "FeatureReaderCore", "FeatureReaderComics", "FeatureLibrary", "FeatureLibraryCovers", "FeatureLibraryShelves", "DataLocal", "FeatureDownloads", "YabaiUI", "FeatureNavigation", "FeatureReaderPreferences", "FeatureLists", "FeatureJournal"]),
         .testTarget(name: "AppCoreTests", dependencies: ["AppCore", "CoreDatabase", .product(name: "ReadiumZIPFoundation", package: "ZIPFoundation"), .product(name: "GRDB", package: "GRDB.swift")]),
         .target(name: "AppKavita", dependencies: ["CoreModel", "CoreDatabase", "DataKavita", "DataRepository", "FeatureReaderCore", "FeatureReaderEPUB", "AppCore", "YabaiUI", "CoreCommon", "FeatureLibrary", "FeatureLibraryCovers", "FeatureReaderComics", "FeatureDownloads", "FeatureLists", "FeatureSettings"]),
+        .target(name: "AppGrimmory", dependencies: ["CoreModel", "DataGrimmory", "DataRepository", "FeatureReaderCore", "AppCore", "YabaiUI", "FeatureLibrary", "FeatureLibraryCovers", "FeatureDownloads", "FeatureLists", "FeatureSettings"]),
         .testTarget(name: "AppKavitaTests", dependencies: ["AppKavita", "CoreModel", "CoreDatabase", "DataKavita", "DataRepository", "FeatureReaderCore", "FeatureSettings", "AppCore", "CoreCommon", "FeatureLibrary", "FeatureLibraryCovers", "FeatureReaderComics", "FeatureDownloads", "FeatureLists"]),
+        .testTarget(name: "AppGrimmoryTests", dependencies: ["AppGrimmory", "CoreModel", "CoreDatabase", "DataGrimmory", "DataRepository", "FeatureReaderCore", "FeatureSettings", "AppCore", "FeatureLibrary", "FeatureLibraryCovers", "FeatureDownloads", "FeatureLists"]),
         .target(name: "FeatureSettings", dependencies: [
             "CoreModel", "CoreCommon", "YabaiUI", "FeatureReaderPreferences", "FeatureNavigation", "FeatureTranslation",
         ], resources: [.copy("THIRD_PARTY_NOTICES.md")]),

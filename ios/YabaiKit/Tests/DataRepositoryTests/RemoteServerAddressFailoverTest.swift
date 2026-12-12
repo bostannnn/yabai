@@ -89,6 +89,19 @@ struct RemoteServerAddressFailoverTest {
     #expect(throws: URLError.self) { try rethrowIfServerAddressUnreachable(URLError(.timedOut)) }
     #expect(throws: Never.self) { try rethrowIfServerAddressUnreachable(Unauthorized()) }
   }
+  @Test func fixRound1CancelledRequestWrappingNetworkLossSkipsBackup() async {
+    var attempts: [String] = []
+    await #expect(throws: CancellationError.self) {
+      try await runWithServerAddressFailover(baseUrl: primary, backupBaseUrl: backup, activeBaseUrl: nil) { address in
+        attempts.append(address)
+        if address == primary {
+          throw URLError(.cancelled, userInfo: [NSUnderlyingErrorKey: URLError(.networkConnectionLost)])
+        }
+        return "ok"
+      }
+    }
+    #expect(attempts == [primary])
+  }
   @Test func candidatesDeduplicateAndSkipBlankOptionalsButKeepBlankPrimary() async {
     var attempts: [String] = []
     do {

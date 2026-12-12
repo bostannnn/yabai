@@ -46,14 +46,43 @@ change, and the reviewer applies it.
   cut from 269 to 223 lines. One accepted as a deviation (Decisions). Claude moved the "not connected" guard onto the
   mapped error.
 - Left for line 38: `ListLibraryActions` over `AppUiState`, the browse controller and navigation; the reader's list
-  selection and `restoreReaderListContext`; `keepDownloadedAction` with the connectivity policy. Line 41: Grimmory's
-  shelf and magic-shelf adapters must throw `ListsError.illegalState` with the Kotlin's message for state failures (the
-  "not connected" `error(...)`, HTTP refusals, the magic-shelf rule refusal), keeping transport errors apart. Line 45:
+  selection and `restoreReaderListContext`; `keepDownloadedAction` with the connectivity policy. Line 41 landed first and
+  throws `GrimmoryError` from its shelf adapters: open question below. Line 45:
   the stores, `provideServerListStores`, one owner and `observeLists` on the application scope. Line 46: the host
   checklist in `app-lists-swift.md` §2 and §6 plus `app-lists.md` "Scope, boundaries and line 46" (selection into a
   series, seeding each browse context once, Filters for smart modes, the two selection-bar inputs), and
   `SourceListOrderTest` 3.
 - Stump: none added.
+
+**2026-12-12, slice 41 (lane A, branch `claude/keen-thompson-a054bd`, Opus): `AppGrimmory`, done**
+
+- Scope after R: every file of `source/grimmory/` except the Hilt module, 23 Kotlin files (about 2,250 lines) as 24
+  Swift files in the new target `AppGrimmory` (the credential store split into `GrimmoryCredentialStore.swift` and
+  `KeychainGrimmoryCredentialStore.swift`: account `unified_reader_grimmory_credentials`, no extra field, a stored
+  sign-in without a refresh token reads as none). `GrimmorySourceModule.kt` is wiring: the table of what it binds is in
+  `ios/reviews/app-grimmory-swift.md` for line 45. Edges of `AppGrimmory`: `CoreModel`, `DataGrimmory`,
+  `DataRepository`, `FeatureReaderCore`, `AppCore`, `YabaiUI`, `FeatureLibrary`, `FeatureLibraryCovers`,
+  `FeatureDownloads`, `FeatureLists`, `FeatureSettings` (all edges of Android's `source:grimmory`). Outside the target:
+  `AppCore` gained `SourceDocumentReadCache` (`source:core`'s contract, refining `FeatureDownloads`'
+  `RemoteDocumentReadCache` with `documentUriForReading`); `DataGrimmory`'s `grimmoryLongOrNull` is public. Reports:
+  `ios/reviews/app-grimmory-swift.md`, `app-grimmory.md`, `app-grimmory-round-1-swift.md`.
+- Tests: all 50 Kotlin tests of `source:grimmory` and slice 35's Grimmory startup health check ported (17 adapted for
+  the Keychain store, files and virtual time), `GrimmoryTestSupport.kt` as test support; 29 added. `AppGrimmoryTests`
+  80. Full `kit-test.sh` outside the sandbox after the fix round: 3,192 tests in 26 targets, all pass. No Kotlin
+  fixtures (Android module).
+- Review (second Codex session): two P2 and three P3; four fixed in one round, one accepted. Fixed: neither progress
+  sync implemented slice 36's `completesSyncImmediately`, so opening a downloaded book with no session deferred the
+  open and a quick switch to Lists lost it (now true for an unsupported item, no session or no remote id, in
+  `AppGrimmory` and in slice 40's `AppKavita`); a cancelled sync still replaced the journal cache and pushed the journal
+  after the reading-history pulls (`DataGrimmory` now checks cancellation after the group, Kotlin's `coroutineScope`);
+  address failover retried a `URLError(.cancelled)` that wraps a network error (`DataRepository` now rethrows
+  cancellation before the retry check); the connect test allowed a sync or refresh. Accepted (Decisions): progress
+  reported through the public `RemoteSource` reaches the callback off the caller's actor.
+- Open, from the coder: Android's `AppGrimmoryCoordinator` leaves `hasCatalogChanges` at its default (true) after an
+  unchanged refresh while it skips the cover reset; the Swift does the same. Malformed stored EPUB locators were not
+  compared (exotic input).
+- Stump: none added.
+- Next in lane A: 43, which needs lane B's 38 (open). Lane A has no eligible line.
 
 **2026-12-12, slice 40 (lane A, branch `claude/keen-thompson-a054bd`, Opus): `AppKavita` part 2, done**
 
@@ -1924,6 +1953,7 @@ change, and the reviewer applies it.
 | 2026-12-12 | Phone wording for translation: every "tablet" in `TranslationCopy` reads "iPhone" ("On this iPhone", "This iPhone", "…so this iPhone translated."); the download heading is "Download" and the body "A one-time download. After that it works with no internet." (Apple shows its own size); Settings › Translation has no Remove button and the caption "To remove a language, open the Settings app › Apps › Translate."; a failed Keychain write says "Couldn't keep the key on this iPhone. Try again." (no Kotlin twin). The `tablet_android` icon stays until a phone icon is added to the drawables. | "This tablet" is wrong on a phone, and the 30 MB figure was ML Kit's. Proposed by the slice 57 session; slice 18 left the phone wording to line 57. The design system still says the tablet wording (Open questions). |
 | 2026-12-11 | Stump is removed from yabai: the port keeps Kavita and Grimmory (BookOrbit after the port). Line 42 (`AppStump`) is dropped; line 63 removes the ported Stump Swift after the Android removal (`claude/remove-stump`) is merged; stored Stump rows fall to the unknown-source guard. | The user's decision, relayed by the Android removal session to the dispatcher; the user then said yes to this plan change. |
 | 2026-12-12 | `KavitaPageSource` (line 40): a chapter-dimensions request still running when `clear()` is called is cancelled and its result dropped, even if it succeeds; Kotlin cancels the `Deferred` but a body that returns anyway still writes the cache. | With a real server both cancel the HTTP call (Ktor throws `CancellationException`, URLSession `URLError.cancelled`), so they differ only when the response completes at the same instant as `clear()`; the Swift keeps no stale dimensions. Found by the slice 40 review; accepted by the slice 40 session (Opus) rather than porting the race. |
+| 2026-12-12 | Server sync progress through the public `RemoteSource` (lines 40 and 41): `executeSync` on `AppCore`'s `RemoteSource` is a plain `async` requirement, so the server's `onProgress` runs off the caller's actor when reached through it (direct calls to the sync service keep the caller's isolation). | `RemoteSourceConnectionController` already hands off-actor reports to the main actor, so no update is lost; making the contract `nonisolated(nonsending)` would change `AppCore` and both servers for no visible gain. Found by the slice 41 review; accepted by the slice 41 session (Opus). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -2112,7 +2142,7 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 **Next, in lane order**
 
-- Lane A: 41, then 43, which needs lane B's 38 (40 done 2026-12-12; 35 landed 2026-12-12; 60 done 2026-12-12; 44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
+- Lane A: 43, which needs lane B's 38 (41 and 40 done 2026-12-12; 35 landed 2026-12-12; 60 done 2026-12-12; 44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
 - Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 45, 46 (44, 57 and 60 moved to lane A on 2026-12-12).
 - Lane C: 57 (done 2026-12-12). Added 2026-12-12 at the user's request: a third lane for small lines that no running slice of lanes A and B touches. It takes a line only when its "Needs" are done and neither other lane is working on it; a third worktree adds about 5.4 GB and a third Codex stream on the usage limits.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library; said yes 2026-12-10).
@@ -2255,7 +2285,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 38 | B | `AppCore`, the state owner: the `AppViewModel` counterpart, split so no type passes 250 lines of coordination, with the tests that need no real server code | `app` §32 (1,271) less `AppToasts.kt` | 30, 31, 32, 33, 34, 35, 36, 37, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 39 | A | `AppKavita` (new target), part 1: session, auth and catalog sync. Adds `appCount` to `YabaiUI` if it is not there | `app`: `KavitaSessionContracts`, `SharedPreferencesKavitaCredentialStore`, `KavitaSessionSaving`, `KavitaAuthHelpers`, `KavitaCatalogFetch`, `KavitaCatalogSyncService`, `KavitaSeriesMetadataFetch`, `KavitaSyncSteps`; 1,230 | 3, 4, 7, 9, 13, 20, 22, 23, 28, 29, 62 | Done 2026-12-12: scope after R from `source/kavita/`, with `KavitaSessionConversions` and `KavitaProgressSyncSupport` moved in from line 40; 62 Kotlin tests ported (5 adapted), 19 added; one review cause (URL request cancellation) fixed in one round, `runSuspendCatching` now rethrows it |
 | 40 | A | `AppKavita`, part 2: progress, content, pages, covers, descriptions, the list and journal adapters, the coordinator, the source controller and the health check. Creates `FeatureReaderEPUB` with `epubReadingOrderIndexOf` only (no Readium) | `app`: the other 11 files of §20, `AppKavitaRemoteSourceController.kt`, `AppViewModelSupport.kt:57-72`; 1,233 | 16, 21, 24, 26, 31, 35, 39, 62 | Done 2026-12-12: the other 14 files of `source/kavita/` (the Hilt module left for line 45, with a wiring table in the report); 40 Kotlin tests ported (18 adapted, among them slice 35's two Kavita health checks), 21 added; review: one deviation accepted (late chapter dimensions after `clear()`), two test findings, one fixed by Claude |
-| 41 | A | `AppGrimmory` (new target): §22 without the cipher and the shared cache helpers, plus the source controller and the health check | `app` §22 (1,723), `AppGrimmoryRemoteSourceController.kt`, `AppViewModelSupport.kt:41-55`; about 1,700 | 4, 5, 7, 9, 13, 16, 20, 21, 22, 23, 24, 28, 29, 31, 35, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
+| 41 | A | `AppGrimmory` (new target): §22 without the cipher and the shared cache helpers, plus the source controller and the health check | `app` §22 (1,723), `AppGrimmoryRemoteSourceController.kt`, `AppViewModelSupport.kt:41-55`; about 1,700 | 4, 5, 7, 9, 13, 16, 20, 21, 22, 23, 24, 28, 29, 31, 35, 62 | Done 2026-12-12: every file of `source/grimmory/` but the Hilt module (wiring table in the report), `SourceDocumentReadCache` in `AppCore`; 51 Kotlin tests ported (17 adapted, with slice 35's Grimmory health check), 29 added; review: four findings fixed in one round (among them `completesSyncImmediately` for both servers), one accepted |
 | 42 | A | `AppStump` (new target): §21, plus the source controller and the health check | `app` §21 (1,137), `AppStumpRemoteSourceController.kt`, `AppViewModelSupport.kt:74-88`; about 1,220 | 4, 6, 7, 13, 22, 23, 24, 26, 28, 29, 31, 35, 62 | Dropped 2026-12-11: Stump is removed (see the note above the table) |
 | 43 | A | App integration tests: a test target over `AppCore` and the three server targets, for the tests built on `AppViewModelTestSupport` and any test lines 29 to 38 set aside because it builds real server code. Tests only; split in two if it passes about 4,000 test lines | `app` tests of §32 (6,750 with the 1,746 of shared support) | 38, 40, 41, 62, 63 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 44 | A | `YabaiUI`, the theme from the app's `ui/theme` (the generated tokens stay the authority; System maps to Paper and Graphite) | `app` §35 (804) | 9, 19 | Done 2026-12-12 (moved to lane A that day): resolver and root modifier in `FeatureSettings`, semantic colours and the Material type scale in `YabaiUI`; 5 Kotlin tests ported (1 filter adaptation), 11 added; review found no production issue, two test fixes. Terminal 95, Crimson Court and VHS Night fell back to Graphite until the tokens had them; since the lane A prep step of 2026-12-12 they resolve to their own themes |
@@ -2433,6 +2463,13 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **Grimmory list-change toasts lose their reason** (found 2026-12-12, slice 37, after slice 41 landed). Kotlin's
+  Grimmory shelf and magic-shelf adapters fail with `IllegalStateException` (`error("Grimmory is not connected.")`, the
+  magic-shelf refusals at `GrimmoryMagicShelfClientAdapter.kt:67-98`), so the toast reads "Grimmory didn't save that:
+  <reason>". Swift's `AppGrimmory` adapters throw `GrimmoryError`, which `shelfChangeFailedMessage` treats as a transport
+  failure ("Couldn't reach Grimmory, so nothing changed."). Fix as slice 37 did for Kavita
+  (`KavitaReadingListClientAdapter.swift`, `withLists`): map Grimmory's state errors to `ListsError.illegalState` with
+  the same text, transport errors untouched, with a test. A small lane A follow-up (or line 43).
 - **`addedInvalidationClearsEntriesAndSolidExtractionButPreservesDownload` fails often inside Codex's sandbox** (found
   2026-12-12, slice 37). Slice 36's test failed at `DownloadedRemoteComicPageSourceTest.swift:170` (`current != old`,
   the solid-extraction directory did not change after invalidation) in 4 of about 6 sandboxed `AppCoreTests` runs, and
@@ -3626,6 +3663,19 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   minutes and 406k tokens.
 - Claude ran the full suite outside the sandbox, checked the coordinator's sync paths against the Kotlin and the
   review's dimensions finding against `KavitaPageSource.kt`. Nothing fetched or installed. No subagents.
+
+**2026-12-12, slice 41: `AppGrimmory` (Opus orchestrator, lane A, no user turns)**
+
+- Started in the same session right after slice 40. Scope mapped from `source/grimmory/` (R step 3): the whole module
+  but the Hilt wiring, plus slice 35's Grimmory health check test. `source:core`'s `SourceDocumentReadCache` had no
+  Swift contract; the brief let the coder add it to `AppCore`.
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached): coder 20 minutes, 246k tokens; review 8 minutes, 211k; fix round
+  5 minutes, 128k. About 33 minutes and 585k tokens.
+- The fix round also gave slice 40's `KavitaProgressSyncService` its `completesSyncImmediately`: slice 36 added the
+  requirement after slice 40 was briefed and left it to lines 40 and 41.
+- Claude ran the full suite outside the sandbox before the review and after the fix, checked the coordinator's
+  `hasCatalogChanges` against the Kotlin and the fix diff in the three lower targets. Nothing fetched or installed. No
+  subagents.
 
 **2026-12-12, slice 37: `AppCore` lists integration (Opus orchestrator, lane B, no user turns)**
 
