@@ -176,4 +176,4 @@ scripts/kit-test.sh --disable-automatic-resolution --filter YabaiUITests
 
 ## 6. Proposed IOS_PORT_PLAN.md entry
 
-Line 46 fix round 1 implemented all eight review corrections plus selected tab tint and source button layout. Eleven new Swift regressions. All six affected target filters passed on Mac. Keep line 46 open for Claude's outside-sandbox suite, simulator build and phone acceptance, especially cross-tab search, delayed Finished, paging and Filters, the active reader's Journal lifetime, shelf restoration and the native bars. Keep §31 Lists hosts on line 64.
+Line 46 fix round 1 implemented all eight review corrections plus selected tab tint and source button layout. Eleven new Swift regressions. All six affected target filters passed on Mac. Keep line 46 open for Claude's outside-sandbox suite, simulator build and phone acceptance, especially cross-tab search, delayed Finished, paging and Filters, the active reader's Journal lifetime, shelf restoration and the native bars. Keep §31 Lists hosts on line 65.

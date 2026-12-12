@@ -30,7 +30,7 @@ change, and the reviewer applies it.
   identifier `com.example.unifiedreader` and display name "yabai" as placeholders (Open questions). Build command in
   "How a slice runs". On the iPhone 17 simulator it opens to first launch ("Where are your books?"), and with the
   first-launch flag set to the Library tab (Kavita not connected) with the tab bar.
-- Split: line 46 was about 4,400 Kotlin lines with the lists hosts, so §31's Compose part became line 64 (lane B, next).
+- Split: line 46 was about 4,400 Kotlin lines with the lists hosts, so §31's Compose part became line 65 (lane B, next).
   Ported here: `MainActivity.kt`, `UnifiedReaderRoute.kt`, `UnifiedReaderScaffold.kt`, `UnifiedReaderTopBars.kt`,
   `SourceStartRoute.kt`, `AppJournalWarmup.kt`, `LibraryRoute.kt`, `LibraryTopBar.kt`, `LibrarySearchPanelHost.kt`,
   `LibraryBookPageHost.kt`, `ReaderFinishedHost.kt` (about 2,680). The drawer, rail, menu button and update rows are
@@ -38,7 +38,7 @@ change, and the reviewer applies it.
 - Swift: the shell is one `@main` file (`ios/Yabai/Sources/YabaiMain.swift`) with an orientation delegate; the rest is
   in `YabaiApp` (16 new files, about 2,300 lines): `YabaiRoot` builds one graph per process, starts it once, shows the
   ground or an error, applies `.yabaiAppServices`, the live `.unifiedReaderTheme`, the first-launch gate (suite
-  `first_launch`, key `done`), and the four-tab frame (`AppTabBar`; Lists is a slot for line 64); Library with its top
+  `first_launch`, key `done`), and the four-tab frame (`AppTabBar`; Lists is a slot for line 65); Library with its top
   bar, search panel, book page and Downloads sheet (`itemsRevision` bumps when the ordered items change), the readers as
   pushed destinations over the hidden tab bar (portrait except readers), Journal with the warm-up, Finished at the root,
   Settings. The sync-settings projection is `FeatureSettings/SyncSettingsProjection.swift`. Small slots and `package`
@@ -59,6 +59,38 @@ change, and the reviewer applies it.
   shelf tab was not restored and was coupled to See all. Claude added two from the simulator (the tab tint, a clipped
   source name on the source button).
 - Not checked: anything interactive on the simulator (it runs headless here, so no taps), the phone, live servers.
+**2026-12-12, slice 43 (lane A, branch `claude/jovial-dubinsky-8d4181`, Opus): app integration tests, part 1, done**
+
+- Split (the line's own rule): the Kotlin in scope is 5,674 test lines (`AppViewModelTest` 3,394,
+  `AppViewModelRemoteDownloadsTest` 635, `AppViewModelTestSupport` 1,645). Line 43 took the shared test graph, all 15
+  `AppViewModelRemoteDownloadsTest` cases and the first 40 `AppViewModelTest` cases (Kotlin lines 63 to 1434, less the
+  one slice 38 ported); new line 64 takes the other 46 and the real-server handoffs of slices 34 to 36.
+- New test target `AppIntegrationTests` (8 files, about 2,300 lines; no production change): `AppViewModelTestSupport`
+  builds `AppStateServices` by hand with the real `AppViewModel`, both real remote sources and their coordinators over
+  fakes (not through `YabaiAppGraph`, as Kotlin's support does not use Hilt), with the fakes split by topic (catalog,
+  reader, downloads, progress, servers). Health checks default to none, as Kotlin's. Waits are bounded polls of the
+  owner's state plus an injected virtual clock. Reports: `ios/reviews/app-integration-1-swift.md`,
+  `app-integration-1.md`, `app-integration-1-round-1.md`.
+- Tests: 55 ported, all with their Kotlin names (5 faithful, 50 adapted only in how they wait), none disabled, no Stump
+  case existed. `AppIntegrationTests` 55, three runs in a row. Full `kit-test.sh` outside the sandbox: 3,334 tests in 28 targets, all pass.
+- Review (second Codex session): two high, five medium, two low. Fixed in one round: four timing adaptations that let a
+  check pass early or cover a different sequence (the startup no-notice check, the offline-then-online case), and five
+  graph differences (health checks defaulted to two real probes; the pending flush shared the owner's reader tracker;
+  read status also wrote the journal; fakes copied the caller's collections; a negative page count was clamped).
+  Finding 1 restored the Kotlin's back-to-back catalog sends in "series route survives process death until the catalog
+  has loaded"; the saved key can still be lost (3 of 80 in the review's run), the open question below, so those two
+  assertions run under an intermittent `withKnownIssue`. Finding 2 accepted (Decisions).
+- Stump: none added.
+
+**2026-12-12, Grimmory list errors (lane A, branch `claude/jovial-dubinsky-8d4181`, Opus, before slice 43): done**
+
+- Closes the open question from slice 37. `AppGrimmory`'s shelf and magic-shelf adapters now go through
+  `GrimmorySessionRequests.withLists` (as `AppKavita`'s `withLists`): "Grimmory is not connected." and every
+  `GrimmoryError` (a server refusal, "no magic shelf … now", a refused rule) become `ListsError.illegalState` with the
+  same text, so the toast reads "Grimmory didn't save that: <reason>" as Kotlin's `IllegalStateException` does;
+  transport errors and cancellation pass through ("Couldn't reach Grimmory"). The two magic-shelf refusals throw
+  `ListsError.illegalState` directly. Made by Claude (no Codex round: about 20 lines). `GrimmoryListErrorsTest` (4
+  added); `AppGrimmoryTests` 84, all pass.
 
 **2026-12-12, slice 45 (lane B, branch `claude/wizardly-curran-73e823`, Opus): the app's dependency assembly, done**
 
@@ -2062,6 +2094,7 @@ change, and the reviewer applies it.
 | 2026-12-11 | Stump is removed from yabai: the port keeps Kavita and Grimmory (BookOrbit after the port). Line 42 (`AppStump`) is dropped; line 63 removes the ported Stump Swift after the Android removal (`claude/remove-stump`) is merged; stored Stump rows fall to the unknown-source guard. | The user's decision, relayed by the Android removal session to the dispatcher; the user then said yes to this plan change. |
 | 2026-12-12 | `KavitaPageSource` (line 40): a chapter-dimensions request still running when `clear()` is called is cancelled and its result dropped, even if it succeeds; Kotlin cancels the `Deferred` but a body that returns anyway still writes the cache. | With a real server both cancel the HTTP call (Ktor throws `CancellationException`, URLSession `URLError.cancelled`), so they differ only when the response completes at the same instant as `clear()`; the Swift keeps no stale dimensions. Found by the slice 40 review; accepted by the slice 40 session (Opus) rather than porting the race. |
 | 2026-12-12 | Server sync progress through the public `RemoteSource` (lines 40 and 41): `executeSync` on `AppCore`'s `RemoteSource` is a plain `async` requirement, so the server's `onProgress` runs off the caller's actor when reached through it (direct calls to the sync service keep the caller's isolation). | `RemoteSourceConnectionController` already hands off-actor reports to the main actor, so no update is lost; making the contract `nonisolated(nonsending)` would change `AppCore` and both servers for no visible gain. Found by the slice 41 review; accepted by the slice 41 session (Opus). |
+| 2026-12-12 | Line 43's Grimmory delete test ("delete grimmory local file removes downloaded state") waits for the refresh to finish and the delete action to appear before deleting, where Kotlin deletes as soon as the downloaded ids match. Accepted as the Swift stand-in for Robolectric's looper idle (Kotlin's `waitForUiState` drains the main looper between polls). | The review showed that deleting mid-recompute leaves the Local file-location facet; a user cannot reach that state, because the delete action appears only after the refresh. If line 46 offers delete earlier, revisit (`AppLibraryStateRecomputeCoordinator`). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -2256,8 +2289,8 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 **Next, in lane order**
 
-- Lane A: 43, which needs lane B's 38 (41 and 40 done 2026-12-12; 35 landed 2026-12-12; 60 done 2026-12-12; 44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
-- Lane B: 64, the lists hosts (46 done 2026-12-12: the app launches on the simulator; 64 split from it). Done before: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 45 (44, 57 and 60 moved to lane A on 2026-12-12).
+- Lane A: 64, the second half of 43 (43 done and split 2026-12-12; 41 and 40 done 2026-12-12; 35 landed 2026-12-12; 60 done 2026-12-12; 44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
+- Lane B: 65, the lists hosts (46 done 2026-12-12: the app launches on the simulator; 65 split from it). Done before: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 45 (44, 57 and 60 moved to lane A on 2026-12-12).
 - Lane C: 57 (done 2026-12-12). Added 2026-12-12 at the user's request: a third lane for small lines that no running slice of lanes A and B touches. It takes a line only when its "Needs" are done and neither other lane is working on it; a third worktree adds about 5.4 GB and a third Codex stream on the usage limits.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library; said yes 2026-12-10).
 
@@ -2307,9 +2340,9 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 One line is one session. Two lanes run side by side (see "The chain"): a session is given its lane and takes the
 first line of that lane, in the order the lane lists, that is not done and whose "Needs" are done. A line whose
 "Needs" are open is skipped, not waited for. Lane A (the servers, the data targets and what the servers stand
-on): 5, 6, 7, 22, 23, 18, 19, 28, 15, 16, 24, 26, 25, 27, 20, 61, 62, 21, 63, 39, 40, 41, 43 (lines 61 and 62, the R catch-up, added 2026-12-10; line 42 (`AppStump`) dropped and line 63 (the Stump removal) added on 2026-12-11; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, and 20 and 21 on 2026-12-10, by the user, so lane A is not idle while its own lines wait on lane B). Lane B (reader and library logic, journal,
+on): 5, 6, 7, 22, 23, 18, 19, 28, 15, 16, 24, 26, 25, 27, 20, 61, 62, 21, 63, 39, 40, 41, 43, 64 (line 64, the second half of 43, added 2026-12-12; lines 61 and 62, the R catch-up, added 2026-12-10; line 42 (`AppStump`) dropped and line 63 (the Stump removal) added on 2026-12-11; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, and 20 and 21 on 2026-12-10, by the user, so lane A is not idle while its own lines wait on lane B). Lane B (reader and library logic, journal,
 lists, the rest of `AppCore`, the UI): 4, 10, 47, 48, 12, 13, 49, 14, 50, 51, 52, 53, 17, 54, 55, 56, 58,
-59, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 57, 60, 45, 46, 64 (64 split from 46 on 2026-12-12). The session that splits line 10 gives its new lines numbers from 47 and says where they go in
+59, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 57, 60, 45, 46, 65 (65 split from 46 on 2026-12-12). The session that splits line 10 gives its new lines numbers from 47 and says where they go in
 lane B's order (a screen after the logic line of its feature). New lines get a lane when they are added; a line
 that needs work from the other lane names it under "Needs". The session that finishes a line marks it with the
 date and commit; the session that takes the last open line also adds the next lines from the phases above,
@@ -2401,11 +2434,12 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 40 | A | `AppKavita`, part 2: progress, content, pages, covers, descriptions, the list and journal adapters, the coordinator, the source controller and the health check. Creates `FeatureReaderEPUB` with `epubReadingOrderIndexOf` only (no Readium) | `app`: the other 11 files of §20, `AppKavitaRemoteSourceController.kt`, `AppViewModelSupport.kt:57-72`; 1,233 | 16, 21, 24, 26, 31, 35, 39, 62 | Done 2026-12-12: the other 14 files of `source/kavita/` (the Hilt module left for line 45, with a wiring table in the report); 40 Kotlin tests ported (18 adapted, among them slice 35's two Kavita health checks), 21 added; review: one deviation accepted (late chapter dimensions after `clear()`), two test findings, one fixed by Claude |
 | 41 | A | `AppGrimmory` (new target): §22 without the cipher and the shared cache helpers, plus the source controller and the health check | `app` §22 (1,723), `AppGrimmoryRemoteSourceController.kt`, `AppViewModelSupport.kt:41-55`; about 1,700 | 4, 5, 7, 9, 13, 16, 20, 21, 22, 23, 24, 28, 29, 31, 35, 62 | Done 2026-12-12: every file of `source/grimmory/` but the Hilt module (wiring table in the report), `SourceDocumentReadCache` in `AppCore`; 51 Kotlin tests ported (17 adapted, with slice 35's Grimmory health check), 29 added; review: four findings fixed in one round (among them `completesSyncImmediately` for both servers), one accepted |
 | 42 | A | `AppStump` (new target): §21, plus the source controller and the health check | `app` §21 (1,137), `AppStumpRemoteSourceController.kt`, `AppViewModelSupport.kt:74-88`; about 1,220 | 4, 6, 7, 13, 22, 23, 24, 26, 28, 29, 31, 35, 62 | Dropped 2026-12-11: Stump is removed (see the note above the table) |
-| 43 | A | App integration tests: a test target over `AppCore` and the three server targets, for the tests built on `AppViewModelTestSupport` and any test lines 29 to 38 set aside because it builds real server code. Tests only; split in two if it passes about 4,000 test lines | `app` tests of §32 (6,750 with the 1,746 of shared support) | 38, 40, 41, 62, 63 | Open (released 2026-12-10; scope written before R, see the note above the table) |
+| 43 | A | App integration tests: a test target over `AppCore` and the three server targets, for the tests built on `AppViewModelTestSupport` and any test lines 29 to 38 set aside because it builds real server code. Tests only; split in two if it passes about 4,000 test lines | `app` tests of §32 (6,750 with the 1,746 of shared support) | 38, 40, 41, 62, 63 | Done 2026-12-12: split, line 64 has the second half; test target `AppIntegrationTests` with the shared graph, 15 + 40 Kotlin tests ported, none disabled; review: seven findings fixed in one round, one accepted, the series-selection loss kept as an intermittent known issue |
+| 64 | A | App integration tests, part 2 (split from 43 on 2026-12-12): in `AppIntegrationTests`, over line 43's shared graph, the other 46 tests of `AppViewModelTest.kt` (from "refresh progress rebuilds summaries from stored progress", Kotlin line 1435, to the end: refresh progress, library filters, search, browse preferences, sort, scroll contexts, Kavita series, connect and refresh for Kavita and Grimmory, covers, delete); and the real-server handoffs: slice 36's `ReadableAccessResolverTest` "offline cached readable file opens locally where supported" (the real Grimmory read cache), slice 35's zero-budget startup probe with the raw API counters of the real health checks ("startup probe does not call configured source APIs without source budget"), and slice 34's flush against Room-backed journal flows if a Kotlin test covers it. Tests only | `AppViewModelTest.kt` lines 1435 to 3394 (about 1,960) plus the handoffs | 43 | Open |
 | 44 | A | `YabaiUI`, the theme from the app's `ui/theme` (the generated tokens stay the authority; System maps to Paper and Graphite) | `app` §35 (804) | 9, 19 | Done 2026-12-12 (moved to lane A that day): resolver and root modifier in `FeatureSettings`, semantic colours and the Material type scale in `YabaiUI`; 5 Kotlin tests ported (1 filter adaptation), 11 added; review found no production issue, two test fixes. Terminal 95, Crimson Court and VHS Night fell back to Graphite until the tokens had them; since the lane A prep step of 2026-12-12 they resolve to their own themes |
 | 45 | B | Yabai app, dependency assembly: builds every kit object, no root screen. Construction only, no policy; starts the long-lived observers such as `observeCatalog()` (line 23) in the application scope | `app` §34 (1,126) less `MainActivity.kt` | 18, 38, 40, 41, 51, 52, 62, 63 | Done 2026-12-12: scope after R (with the two `source:*` modules); new target `YabaiApp`, the Xcode shell left for 46; 11 Kotlin contract tests ported, 12 added; two review findings fixed in one round, one accepted |
-| 46 | B | Yabai app, screen hosts, navigation frame and the root hookup, on the phone layout, and the thin Xcode app shell `ios/Yabai.xcodeproj` (written by hand: no project generator here). The sync-settings projection in `UnifiedReaderScaffold.kt:843-905` goes to `FeatureSettings`. Split 2026-12-12: the lists hosts of §31 are line 64 | `app` §36 (about 2,680 with the library, search and book-page hosts), `MainActivity.kt` | 44, 45, 47 to 60 | Done 2026-12-12: the app launches on the simulator from the hand-written `ios/Yabai.xcodeproj`; §31's hosts split to line 64; 9 Kotlin unit cases and 6 of 8 instrumentation cases ported, 29 added; eight review findings and two simulator findings fixed in one round |
-| 64 | B | Yabai app, the lists hosts on the phone: the Lists tab in line 46's slot (your lists, a list's page, reading orders, smart-list save), Add to list from the book page and the reader, the CBL import, the home reading order, keep-downloaded, finished lists and the reader's list context | the Compose part of §31: `ListsRoute.kt` (832), `AppListLibraryModes.kt` (328), `AddToListHost.kt` (95), `AppListFinished.kt` (111), `AppSmartListSave.kt` (90), `AppCblImport.kt` (60), `AppHomeReadingOrder.kt` (47), `AppReaderListContextSaver.kt` (46), `AppListDownloads.kt` (43), `AppBookPageLists.kt` (25), the Compose part of `AppListsCatalogData.kt`; about 1,700 | 46 | Open (added 2026-12-12 by the slice 46 session: line 46 with §31 was about 4,400 Kotlin lines) |
+| 46 | B | Yabai app, screen hosts, navigation frame and the root hookup, on the phone layout, and the thin Xcode app shell `ios/Yabai.xcodeproj` (written by hand: no project generator here). The sync-settings projection in `UnifiedReaderScaffold.kt:843-905` goes to `FeatureSettings`. Split 2026-12-12: the lists hosts of §31 are line 65 | `app` §36 (about 2,680 with the library, search and book-page hosts), `MainActivity.kt` | 44, 45, 47 to 60 | Done 2026-12-12: the app launches on the simulator from the hand-written `ios/Yabai.xcodeproj`; §31's hosts split to line 65; 9 Kotlin unit cases and 6 of 8 instrumentation cases ported, 29 added; eight review findings and two simulator findings fixed in one round |
+| 65 | B | Yabai app, the lists hosts on the phone: the Lists tab in line 46's slot (your lists, a list's page, reading orders, smart-list save), Add to list from the book page and the reader, the CBL import, the home reading order, keep-downloaded, finished lists and the reader's list context | the Compose part of §31: `ListsRoute.kt` (832), `AppListLibraryModes.kt` (328), `AddToListHost.kt` (95), `AppListFinished.kt` (111), `AppSmartListSave.kt` (90), `AppCblImport.kt` (60), `AppHomeReadingOrder.kt` (47), `AppReaderListContextSaver.kt` (46), `AppListDownloads.kt` (43), `AppBookPageLists.kt` (25), the Compose part of `AppListsCatalogData.kt`; about 1,700 | 46 | Open (added 2026-12-12 by the slice 46 session: line 46 with §31 was about 4,400 Kotlin lines) |
 | 47 | B | `YabaiUI` kit, part 1: theme in the environment, Manrope, text styles, `AppLayout`, icons (generated from the Android drawables), ground, glass, press, buttons, controls, fields, chips, pill, progress, panels, panel header, sheets, top bar, screen host, segmented row, menu, dialog, `appCount`; and the `AppTabBar` frame. Rail, drawer, window size, insets and the splash hold are not ported | `core:ui-components` about 3,660 of 7,616; `core:ui-theme` about 270 | 9 | Done 2026-12-08: 70 `YabaiUI` tests, icons generated, builds for the iOS simulator; 9 review findings fixed |
 | 48 | B | `YabaiUI` kit, part 2: rows (settings, form, check, list, book), covers (list cover, cover stack, cover colours), tile and letter grids, the A–Z strip, timeline, anchored card, range slider, reorder, empty state, tab pill, search panel, the reader panel (`AppFloatingPanel` as the phone's bottom sheet and landscape right-edge sheet), toast, snackbar | `core:ui-components` about 3,510; `AppCoverColors.kt` 217 | 47 | Done 2026-12-08: 20 Kotlin tests ported, 125 `YabaiUI` tests, builds for the iOS simulator; 7 review findings fixed; the flaky spine test fixed |
 | 49 | B | `FeatureReaderCore` screens: the reader frame on the phone (glass bars, dock and page strip, tap zones, panels, status bar and Dynamic Island, the left-edge leave, landscape), `ReaderPageColors`, the page curl as a Metal shader over the geometry and commit rules already in `FeatureReaderCore` (`PageCurlMath`, `PageCurlTurn`; this line ports the shader, surface, drag gesture and drag session with `PageCurlDragSessionTest`; check that both `kit-test.sh` and `xcodebuild` compile it), the rest slice 13 left (its report lists it: `ReaderChromeDefaults` and its test, `ReaderOpeningState.colors`, a display-link `ReaderFrameClock`); and `FeatureNavigation` screens | `feature:reader-core` UI about 1,700 (the curl folder 570 of it), `feature:navigation` UI 428 | 13, 48 | Done 2026-12-08: all 52 + 13 Kotlin tests of both modules run in Swift, 26 added; the curl in Metal compiled at runtime, checked on the Mac GPU; builds with `xcodebuild` for the simulator; two findings fixed |
@@ -2586,13 +2620,6 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   (`reviews/app-frame.md`, "Test parity"); an app-hosted UI test target could now run them, and the Readium tests.
 - **The `AppTabBar` guideline and the tab tint** (2026-12-12, slice 46). For a design-system session: say that on the
   iPhone the selected tab's tint is the selected content role, not the indicator fill (Decisions).
-- **Grimmory list-change toasts lose their reason** (found 2026-12-12, slice 37, after slice 41 landed). Kotlin's
-  Grimmory shelf and magic-shelf adapters fail with `IllegalStateException` (`error("Grimmory is not connected.")`, the
-  magic-shelf refusals at `GrimmoryMagicShelfClientAdapter.kt:67-98`), so the toast reads "Grimmory didn't save that:
-  <reason>". Swift's `AppGrimmory` adapters throw `GrimmoryError`, which `shelfChangeFailedMessage` treats as a transport
-  failure ("Couldn't reach Grimmory, so nothing changed."). Fix as slice 37 did for Kavita
-  (`KavitaReadingListClientAdapter.swift`, `withLists`): map Grimmory's state errors to `ListsError.illegalState` with
-  the same text, transport errors untouched, with a test. A small lane A follow-up (or line 43).
 - **`addedInvalidationClearsEntriesAndSolidExtractionButPreservesDownload` fails often inside Codex's sandbox** (found
   2026-12-12, slice 37). Slice 36's test failed at `DownloadedRemoteComicPageSourceTest.swift:170` (`current != old`,
   the solid-extraction directory did not change after invalidation) in 4 of about 6 sandboxed `AppCoreTests` runs, and
@@ -2608,6 +2635,10 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   behaviour). Line 38 (2026-12-12) kept the Kotlin's behaviour through the owner too (the cleared key is saved).
   Still needs the Android check: the user opens a series, kills the app, relaunches, and says whether the series is
   still open; if Android keeps it, the fix goes into the startup hydration (lines 35 and 38's code).
+  Line 43 (2026-12-12): the faithful port of "series route survives process death until the catalog has loaded"
+  (items and readiness sent back to back) lost the key in 3 of 80 runs in the review; the cause is that Swift's
+  `ObserveAppCatalogSnapshotsUseCase` collects items and readiness in separate tasks where Kotlin combines them. The
+  two affected assertions run under `withKnownIssue(isIntermittent: true)`: remove it when this is fixed.
 - **The System tile's preview on the phone** (2026-12-12, slice 60). The root modifier publishes the appearance it
   reads above itself as `systemAppearanceIsDark`, and the theme page previews System from it. On a device
   `preferredColorScheme` for a fixed theme may override the window's appearance, so that value could be the forced one
@@ -3828,10 +3859,26 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   `YabaiApp` for the iOS simulator twice. No subagents.
 - The session as a whole (lines 37, 38, 45): Codex about 120 minutes and 1.86M tokens; each slice took one fix round.
 
+**2026-12-12, Grimmory list errors and slice 43: app integration tests, part 1 (Opus orchestrator, lane A, no user turns)**
+
+- The dispatcher asked for the Grimmory toast fix (open question from slice 37) with line 43. Claude made it directly
+  (about 20 lines and one test file; a Codex round would have cost more than the fix) and committed it on its own
+  before the slice.
+- Line 43 was split before the brief: its Kotlin is 5,674 test lines against the line's limit of about 4,000. The cut
+  follows `AppViewModelTest`'s topics: opening, routes, trims, connectivity, pending sync and import go with the shared
+  graph and the downloads suite; library state, Kavita series and connect flows (line 64) start at "refresh progress".
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached): coder 20 minutes, 224k tokens; review 10 minutes, 182k; one fix
+  round 8 minutes, 115k. About 38 minutes and 521k tokens.
+- Claude decided the review's two production-looking findings before the fix round: finding 1 is the known
+  series-selection question (kept faithful, marked as an intermittent known issue, not fixed in a tests-only slice);
+  finding 2 is not reachable by a user (accepted, Decisions). Spot-checked the network-retry and series tests against
+  the Kotlin and ran the full suite outside the sandbox. No subagents.
 **2026-12-12, slice 46: the app's root, phone frame and screen hosts, and the Xcode shell (Opus orchestrator, lane B, no user turns)**
 
-- Line 46 with the Compose part of §31 was about 4,400 Kotlin lines; the session split off the lists hosts as line 64,
+- Line 46 with the Compose part of §31 was about 4,400 Kotlin lines; the session split off the lists hosts as line 65,
   as the dispatcher's brief allowed, keeping the library hosts here so the first runnable app shows the library.
+  It was first numbered 64; lane A's slice 43 took 64 for its own split at the same time, so at step 5's merge the
+  lists line became 65.
 - No project generator: Claude wrote `Yabai.xcodeproj` by hand before the coder ran and built it for the simulator, so
   the line was not blocked. Package resolution ran offline from the copied checkouts.
 - Codex (`gpt-6.3-astra`, high, from `ios/`, detached): coder 31 minutes, 377k tokens; review 15 minutes, 281k; one fix

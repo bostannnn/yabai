@@ -90,11 +90,11 @@ public final class GrimmoryMagicShelfClientAdapter: ServerShelfClient {
   }
 
   public func createShelf(name: String) async throws -> RemoteShelf {
-    throw GrimmoryError("A magic shelf is made from rules.")
+    throw ListsError.illegalState("A magic shelf is made from rules.")
   }
 
   public func setOnShelf(remoteId: String, itemIds: [String], onShelf: Bool) async throws {
-    throw GrimmoryError("A magic shelf picks its own books.")
+    throw ListsError.illegalState("A magic shelf picks its own books.")
   }
 
   private func filterJson(_ api: any GrimmoryApi, _ token: String, _ rules: ListRules) async throws
@@ -118,10 +118,7 @@ public final class GrimmoryMagicShelfClientAdapter: ServerShelfClient {
   private func withGrimmory<T: Sendable>(
     _ block: @Sendable (any GrimmoryApi, String) async throws -> T
   ) async throws -> T {
-    guard let session = requests.store.sessionFlow.value else {
-      throw GrimmoryError("Grimmory is not connected.")
-    }
-    return try await requests.run(session, block)
+    try await requests.withLists(block)
   }
 }
 
