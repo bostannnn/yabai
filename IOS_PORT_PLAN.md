@@ -20,6 +20,30 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-12, slice 64 (lane A, branch `claude/jovial-dubinsky-8d4181`, Opus): app integration tests, part 2, done**
+
+- Scope: the other 46 `AppViewModelTest` cases (Kotlin line 1435 to the end), all 4 of `AppStartupLibraryStateTest`
+  (on `createViewModel`, never ported; found by this slice), and the two real-server handoffs: slice 36's
+  `ReadableAccessResolverTest` "offline cached readable file opens locally where supported" over the real Grimmory read
+  cache, and slice 35's "startup probe does not call configured source APIs without source budget" over the real Kavita
+  and Grimmory health checks with the raw API counters. Slice 34's "flush against Room-backed journal flows" has no
+  Kotlin test behind it: nothing to port. With this, every Kotlin test set aside for an integration target is ported.
+- Four new files in `AppIntegrationTests` (`AppViewModelLibraryTest`, `AppStartupLibraryStateTest`,
+  `ReadableAccessResolverIntegrationTest`, `RemoteSourceConnectivityStartupIntegrationTest`), the shared support
+  extended (an injectable owner scope, recording startup APIs); no production change. Reports:
+  `ios/reviews/app-integration-2-swift.md`, `app-integration-2.md`, `app-integration-2-round-1.md`.
+- Tests: 52 ported with their Kotlin names (11 faithful, 41 adapted only in how they wait), none disabled, no Stump case.
+  `AppIntegrationTests` 107, three runs in a row. Full `kit-test.sh` outside the sandbox: 3,386 tests in 28 targets,
+  all pass.
+- Review (second Codex session): one high, three medium, all about when a check may pass; fixed in one round (the two
+  Back checks now run at once after a completed tap; the empty library-cache lookup, the failed startup scan and the
+  first cover read wait for the right event). Fragile on purpose: the three stored-Kavita-library tests wait until the
+  owner scope is back to exactly 17 tracked tasks (12 startup observers, 2 session listeners, 2 upstream collectors,
+  the progress debounce); if line 46 or later changes the startup observers, they time out and the number needs
+  updating (`AppViewModelLibraryTest.swift`, `restoreLibraries`).
+- Found: pressing Back while a series selection's recompute is still pending leaves the series grid (open question).
+- Stump: none added.
+
 **2026-12-12, slice 43 (lane A, branch `claude/jovial-dubinsky-8d4181`, Opus): app integration tests, part 1, done**
 
 - Split (the line's own rule): the Kotlin in scope is 5,674 test lines (`AppViewModelTest` 3,394,
@@ -2242,7 +2266,7 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 **Next, in lane order**
 
-- Lane A: 64, the second half of 43 (43 done and split 2026-12-12; 41 and 40 done 2026-12-12; 35 landed 2026-12-12; 60 done 2026-12-12; 44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
+- Lane A: none eligible (64 done 2026-12-12; 43 done and split 2026-12-12; 41 and 40 done 2026-12-12; 35 landed 2026-12-12; 60 done 2026-12-12; 44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
 - Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 45, 46 (44, 57 and 60 moved to lane A on 2026-12-12).
 - Lane C: 57 (done 2026-12-12). Added 2026-12-12 at the user's request: a third lane for small lines that no running slice of lanes A and B touches. It takes a line only when its "Needs" are done and neither other lane is working on it; a third worktree adds about 5.4 GB and a third Codex stream on the usage limits.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library; said yes 2026-12-10).
@@ -2388,7 +2412,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 41 | A | `AppGrimmory` (new target): §22 without the cipher and the shared cache helpers, plus the source controller and the health check | `app` §22 (1,723), `AppGrimmoryRemoteSourceController.kt`, `AppViewModelSupport.kt:41-55`; about 1,700 | 4, 5, 7, 9, 13, 16, 20, 21, 22, 23, 24, 28, 29, 31, 35, 62 | Done 2026-12-12: every file of `source/grimmory/` but the Hilt module (wiring table in the report), `SourceDocumentReadCache` in `AppCore`; 51 Kotlin tests ported (17 adapted, with slice 35's Grimmory health check), 29 added; review: four findings fixed in one round (among them `completesSyncImmediately` for both servers), one accepted |
 | 42 | A | `AppStump` (new target): §21, plus the source controller and the health check | `app` §21 (1,137), `AppStumpRemoteSourceController.kt`, `AppViewModelSupport.kt:74-88`; about 1,220 | 4, 6, 7, 13, 22, 23, 24, 26, 28, 29, 31, 35, 62 | Dropped 2026-12-11: Stump is removed (see the note above the table) |
 | 43 | A | App integration tests: a test target over `AppCore` and the three server targets, for the tests built on `AppViewModelTestSupport` and any test lines 29 to 38 set aside because it builds real server code. Tests only; split in two if it passes about 4,000 test lines | `app` tests of §32 (6,750 with the 1,746 of shared support) | 38, 40, 41, 62, 63 | Done 2026-12-12: split, line 64 has the second half; test target `AppIntegrationTests` with the shared graph, 15 + 40 Kotlin tests ported, none disabled; review: seven findings fixed in one round, one accepted, the series-selection loss kept as an intermittent known issue |
-| 64 | A | App integration tests, part 2 (split from 43 on 2026-12-12): in `AppIntegrationTests`, over line 43's shared graph, the other 46 tests of `AppViewModelTest.kt` (from "refresh progress rebuilds summaries from stored progress", Kotlin line 1435, to the end: refresh progress, library filters, search, browse preferences, sort, scroll contexts, Kavita series, connect and refresh for Kavita and Grimmory, covers, delete); and the real-server handoffs: slice 36's `ReadableAccessResolverTest` "offline cached readable file opens locally where supported" (the real Grimmory read cache), slice 35's zero-budget startup probe with the raw API counters of the real health checks ("startup probe does not call configured source APIs without source budget"), and slice 34's flush against Room-backed journal flows if a Kotlin test covers it. Tests only | `AppViewModelTest.kt` lines 1435 to 3394 (about 1,960) plus the handoffs | 43 | Open |
+| 64 | A | App integration tests, part 2 (split from 43 on 2026-12-12): in `AppIntegrationTests`, over line 43's shared graph, the other 46 tests of `AppViewModelTest.kt` (from "refresh progress rebuilds summaries from stored progress", Kotlin line 1435, to the end: refresh progress, library filters, search, browse preferences, sort, scroll contexts, Kavita series, connect and refresh for Kavita and Grimmory, covers, delete); and the real-server handoffs: slice 36's `ReadableAccessResolverTest` "offline cached readable file opens locally where supported" (the real Grimmory read cache), slice 35's zero-budget startup probe with the raw API counters of the real health checks ("startup probe does not call configured source APIs without source budget"). Also `AppStartupLibraryStateTest.kt` (4, on `createViewModel`, never ported; found by slice 64). Slice 34's "flush against Room-backed journal flows" has no Kotlin test behind it. Tests only | `AppViewModelTest.kt` lines 1435 to 3394 (about 1,960) plus the handoffs | 43 | Done 2026-12-12: 46 + 4 + 2 Kotlin tests ported, none disabled, `AppIntegrationTests` 107; review: five timing findings fixed in one round; the early-Back race recorded as an open question |
 | 44 | A | `YabaiUI`, the theme from the app's `ui/theme` (the generated tokens stay the authority; System maps to Paper and Graphite) | `app` §35 (804) | 9, 19 | Done 2026-12-12 (moved to lane A that day): resolver and root modifier in `FeatureSettings`, semantic colours and the Material type scale in `YabaiUI`; 5 Kotlin tests ported (1 filter adaptation), 11 added; review found no production issue, two test fixes. Terminal 95, Crimson Court and VHS Night fell back to Graphite until the tokens had them; since the lane A prep step of 2026-12-12 they resolve to their own themes |
 | 45 | B | Yabai app, dependency assembly: builds every kit object, no root screen. Construction only, no policy; starts the long-lived observers such as `observeCatalog()` (line 23) in the application scope | `app` §34 (1,126) less `MainActivity.kt` | 18, 38, 40, 41, 51, 52, 62, 63 | Done 2026-12-12: scope after R (with the two `source:*` modules); new target `YabaiApp`, the Xcode shell left for 46; 11 Kotlin contract tests ported, 12 added; two review findings fixed in one round, one accepted |
 | 46 | B | Yabai app, screen hosts, navigation frame and the root hookup, on the phone layout. The sync-settings projection in `UnifiedReaderScaffold.kt:861-920` goes to `FeatureSettings` | `app` §36 (2,529 without the two library hosts), `MainActivity.kt`, the Compose part of §31 | 44, 45, 47 to 60 | Open |
@@ -2564,6 +2588,17 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **A library recompute that is still running can leave a stale presentation** (found 2026-12-12, slices 43 and 64
+  reviews). `AppLibraryStateRecomputeCoordinator.swift:74–82,112–119` can show a quick result while its last full
+  computation still describes the earlier state; returning to that earlier signature cancels the pending work and keeps
+  the quick presentation. Two repros in the reviews: tap into a Kavita series and press Back before the selection's
+  recompute finishes (the series issues and the `kavita:series:` scroll key stay, even after later refreshes;
+  `reviews/app-integration-2.md` finding 1), and Server → Local → delete a download before the recompute finishes (the
+  Local facet stays; `reviews/app-integration-1.md` finding 2, not reachable today because the delete action appears
+  only after the refresh). The Kotlin has the same branches (`AppLibraryStateRecomputeCoordinator.kt:125–145,340–343`);
+  its tests run on unconfined dispatchers and never hit the window, so whether Android shows it is not known. Decide
+  after checking on the tablet (open a series, press Back at once, on a large library) whether the fix goes into both
+  apps or Swift only; the tests cover only the completed-tap sequence.
 - **`addedInvalidationClearsEntriesAndSolidExtractionButPreservesDownload` fails often inside Codex's sandbox** (found
   2026-12-12, slice 37). Slice 36's test failed at `DownloadedRemoteComicPageSourceTest.swift:170` (`current != old`,
   the solid-extraction directory did not change after invalidation) in 4 of about 6 sandboxed `AppCoreTests` runs, and
@@ -3814,3 +3849,16 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   series-selection question (kept faithful, marked as an intermittent known issue, not fixed in a tests-only slice);
   finding 2 is not reachable by a user (accepted, Decisions). Spot-checked the network-retry and series tests against
   the Kotlin and ran the full suite outside the sandbox. No subagents.
+
+**2026-12-12, slice 64: app integration tests, part 2 (Opus orchestrator, lane A, no user turns)**
+
+- The second slice of this session. The brief added `AppStartupLibraryStateTest` (a `createViewModel` suite no slice
+  had listed) and dropped slice 34's handoff note, which names no Kotlin test.
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached): coder 13 minutes, 187k tokens; review 10 minutes, 184k; one fix
+  round 12 minutes, 141k. About 35 minutes and 512k tokens.
+- Claude read the Back finding as a production race the Kotlin test does not exercise (unconfined dispatchers finish the
+  tap before Back), so the fix round made the Swift wait for the completed tap and assert at once after Back, and the
+  race went to Open questions with slice 43's delete-facet case. Accepted the exact task-count wait as loud, not
+  silent, when it breaks. Spot-checked the connect tests, ran the full suite outside the sandbox. No subagents.
+- Lane A has no eligible line after 64. The session as a whole (Grimmory fix, 43, 64): Codex about 73 minutes and
+  1.03M tokens; each slice took one fix round.

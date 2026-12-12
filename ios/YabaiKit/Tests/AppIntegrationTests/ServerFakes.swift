@@ -154,44 +154,88 @@ final class FakeKavitaCredentialStore: KavitaCredentialStore {
   func clear() async throws { sessionFlow.set(nil) }
 }
 
-struct ProbeKavitaApi: KavitaApi {
+final class RecordingStartupKavitaApi: KavitaApi {
   func login(username: String, password: String) async throws -> KavitaSession {
-    throw KavitaError("Not needed in test.")
+    throw KavitaError("Not used")
   }
   func refreshSession(refreshToken: String, accessToken: String?, apiKey: String?) async throws
     -> KavitaSession
-  { throw KavitaError("Not needed in test.") }
-  func getLibraries(accessToken: String) async throws -> [Library] { [] }
-  func getSeries(accessToken: String, apiKey: String?) async throws -> [KavitaSeriesEntry] { [] }
+  {
+    calls.withLock { $0.refreshes += 1 }
+    return .init(accessToken: "new-access", refreshToken: "new-refresh", apiKey: "new-api-key")
+  }
+  private let calls = Mutex((libraries: 0, refreshes: 0))
+  var getLibrariesCalls: Int { calls.withLock { $0.libraries } }
+  var refreshSessionCalls: Int { calls.withLock { $0.refreshes } }
+  func getLibraries(accessToken: String) async throws -> [Library] {
+    calls.withLock { $0.libraries += 1 }
+    return []
+  }
+  func getSeries(accessToken: String, apiKey: String?) async throws -> [KavitaSeriesEntry] { throw KavitaError("Not used") }
   func getSeriesDetail(accessToken: String, series: KavitaSeriesEntry) async throws
     -> [KavitaChapterCatalogEntry]
-  { [] }
+  { throw KavitaError("Not used") }
   func getProgress(accessToken: String, chapterId: String) async throws -> KavitaProgressDto {
-    throw KavitaError("Not needed in test.")
+    throw KavitaError("Not used")
   }
   func getChapterInfo(accessToken: String, chapterId: String, includeDimensions: Bool) async throws
     -> KavitaChapterInfoDto
-  { throw KavitaError("Not needed in test.") }
-  func updateProgress(accessToken: String, progress: KavitaProgressUpdate) async throws {}
+  { throw KavitaError("Not used") }
+  func updateProgress(accessToken: String, progress: KavitaProgressUpdate) async throws { throw KavitaError("Not used") }
   func downloadPageImage(accessToken: String, chapterId: String, pageIndex: Int, apiKey: String?)
     async throws -> Data
-  { throw KavitaError("Not needed in test.") }
+  { throw KavitaError("Not used") }
   func downloadPageThumbnail(
     accessToken: String, chapterId: String, pageNumber: Int, apiKey: String?
-  ) async throws -> Data { throw KavitaError("Not needed in test.") }
+  ) async throws -> Data { throw KavitaError("Not used") }
   func downloadCover(accessToken: String, coverUrl: String, apiKey: String?) async throws -> Data {
-    throw KavitaError("Not needed in test.")
+    throw KavitaError("Not used")
   }
   func downloadChapter(accessToken: String, chapterId: String, apiKey: String?, destination: URL)
     async throws
-  { throw KavitaError("Not needed in test.") }
+  { throw KavitaError("Not used") }
 }
 
-struct ProbeGrimmoryApi: GrimmoryApi {
+final class RecordingStartupGrimmoryApi: GrimmoryApi {
   func login(username: String, password: String) async throws -> GrimmorySession {
     throw GrimmoryError("Not used")
   }
+  private let calls = Mutex((libraries: 0, refreshes: 0))
+  var getLibrariesCalls: Int { calls.withLock { $0.libraries } }
+  var refreshSessionCalls: Int { calls.withLock { $0.refreshes } }
   func getLibraries(accessToken: String) async throws -> [Library] {
+    calls.withLock { $0.libraries += 1 }
+    return []
+  }
+  func refreshSession(refreshToken: String) async throws -> GrimmorySession {
+    calls.withLock { $0.refreshes += 1 }
+    return .init(accessToken: "new-access", refreshToken: "new-refresh")
+  }
+  func getBookEntries(accessToken: String, libraryId: String) async throws
+    -> [GrimmoryBookCatalogEntry]
+  {
+    throw GrimmoryError("Not used")
+  }
+  func getAllBookEntries(accessToken: String) async throws -> [GrimmoryBookCatalogEntry] {
+    throw GrimmoryError("Not used")
+  }
+  func getBookEntry(accessToken: String, bookId: String) async throws -> GrimmoryBookCatalogEntry? {
+    throw GrimmoryError("Not used")
+  }
+  func updateEpubProgress(accessToken: String, progress: GrimmoryEpubProgressUpdate) async throws {
+    throw GrimmoryError("Not used")
+  }
+  func updateProgress(accessToken: String, progress: GrimmoryProgressUpdate) async throws {
+    throw GrimmoryError("Not used")
+  }
+  func downloadBookContent(accessToken: String, bookId: String, destination: URL, bookType: String?)
+    async throws
+  {
+    throw GrimmoryError("Not used")
+  }
+  func downloadBookCover(accessToken: String, bookId: String, coverUrl: String?) async throws
+    -> Data
+  {
     throw GrimmoryError("Not used")
   }
   func getBooks(accessToken: String, libraryId: String) async throws -> [ReadableItem] {
@@ -206,7 +250,6 @@ struct ProbeGrimmoryApi: GrimmoryApi {
     return ""
   }
 }
-
 
 private final class CoverState: Sendable {
   private let cover: Mutex<CachedRemoteCover?>
@@ -255,8 +298,12 @@ final class FakeRemoteLibraryCacheStore: RemoteLibraryCacheStore {
     let user: [UInt16]
   }
   private let cache = Mutex<[Key: [Library]]>([:])
+  // Distinguish an empty result from a lookup that has not run yet.
+  let firstRead = CurrentValueFlow<[Library]?>(nil)
   func getCachedLibraries(sourceType: SourceType, baseUrl: String, username: String) async throws -> [Library] {
-    cache.withLock { $0[Key(source: sourceType, address: textKey(baseUrl), user: textKey(username))] ?? [] }
+    let result = cache.withLock { $0[Key(source: sourceType, address: textKey(baseUrl), user: textKey(username))] ?? [] }
+    firstRead.update { if $0 == nil { $0 = result } }
+    return result
   }
   func replaceCachedLibraries(
     sourceType: SourceType, baseUrl: String, username: String, libraries: [Library]

@@ -82,9 +82,9 @@ func onlineRemoteSourceConnectivityPolicy() -> RemoteSourceConnectivityPolicy {
       .init(id: SourceType.KAVITA.remoteLibraryId("k-comics"), sourceType: .KAVITA, title: "Comics",
             remoteId: "k-comics", contentType: .COMICS)
     ]),
-    readableItemRepository: FakeReadableItemRepository? = nil
+    readableItemRepository: FakeReadableItemRepository? = nil,
+    scope: TaskScope = TaskScope()
   ) throws -> AppViewModel {
-    let scope = TaskScope()
     let grid = try EmptyGrid()
     let catalog = readableItemRepository ?? FakeReadableItemRepository(items: sampleItems)
     let downloads = remoteDownloadDataSources ?? [grimmoryContentRepository]
