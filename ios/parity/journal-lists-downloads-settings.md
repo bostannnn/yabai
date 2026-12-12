@@ -259,6 +259,10 @@ Path shorthands, all relative to the repo root:
 - 2026-12-12 (slice 31): the cover backfill side effect is ported into `AppCore` (CBZ, CBR, EPUB, the PDF first page;
   deferred once per book while a reader is open). Settings' cover preload, cancel, retry and clear logic too
   (`AppCoverPreloadController`). Not ticked: nothing is wired until lines 38 and 45.
+- 2026-12-12 (slice 57): the Downloads sheet is drawn in `FeatureDownloads` (the kit's half-to-full sheet; summary,
+  sections, day groups, Stop, Try again, Remove, Read, Clear list, the empty state; a row opens the book page over it).
+  Not ticked: the Downloads button and its ring, the controller's actions and the host are later app lines; nothing ran
+  on the phone.
 
 ## Settings
 - [ ] Hub groups:

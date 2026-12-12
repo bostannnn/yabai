@@ -141,6 +141,17 @@ public final class TranslationService: Sendable {
       try await refreshDownloaded()
     }
   }
+  /// iOS can remove models in Settings while this service remains alive.
+  public func refreshInstalledLanguages() {
+    let current = state.value
+    // On first appearance start() already refreshes after supported-language discovery.
+    // An earlier independent read could mark the service ready with no supported tags.
+    if !current.loaded && current.supported.isEmpty {
+      start()
+      return
+    }
+    scope.launch { [self] in try await refreshDownloaded() }
+  }
   public func normalize(_ tag: String?) -> String? {
     TranslationLanguages.normalize(tag, supported: state.value.supported)
   }

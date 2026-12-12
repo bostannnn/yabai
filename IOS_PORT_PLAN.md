@@ -20,6 +20,40 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-12, slice 57 (lane C, branch `claude/ios-slice-lane-c-57-e408e5`, Opus): Downloads sheet and translation UI, done**
+
+- Scope: `feature:downloads` `DownloadsSheet.kt`; `feature:translation` `ReaderTranslationOverlay.kt`,
+  `TranslationPanelContent.kt`, `TranslationLanguageMenu.kt`, `DeepLKeyDialog.kt`, `TranslationSettingsContent.kt`
+  (about 1,340 Kotlin lines). Views and `@MainActor @Observable` owners added to `FeatureDownloads` (1 file) and
+  `FeatureTranslation` (7 files, among them `SwiftUITranslationModelPreparer` and its `.translationModelPreparer(_:)`
+  modifier, the SwiftUI side of Apple's download prompt). New edges: `FeatureDownloads` → `YabaiUI`,
+  `FeatureTranslation` → `YabaiUI` (as on Android). No `YabaiUI` change; its theme files untouched (line 44 runs there).
+  Reports: `ios/reviews/translation-downloads-screens-swift.md`, `translation-downloads-screens.md`,
+  `translation-downloads-screens-round-1-swift.md`.
+- On the iPhone (Decisions): Downloads in the kit's half-to-full sheet, a row opening the book page over it; the card
+  is `AppAnchoredCard` at the selection, the sheet `AppFloatingPanel`; Copy to the pasteboard, Open in… the system share
+  sheet with the translation; the DeepL key dialog the kit's card; Settings › Translation content without Remove buttons
+  and with the caption "To remove a language, open the Settings app › Apps › Translate."; phone wording ("tablet" →
+  "iPhone", no "about 30 MB").
+- Tests: no Kotlin tests for these files (no instrumentation tests on Android); 20 added by the coder and 8 regressions
+  by the fix round. Targeted filters 831 tests. Full `kit-test.sh` outside the sandbox: 2,725 tests in 25 targets, all pass. `FeatureTranslation`
+  and `FeatureDownloads` build for the iOS 26 simulator, no warnings of their own.
+- Review (second Codex session): one P1, five P2, two P3, all fixed in one round: a cancelled prompt task left the
+  language in Downloading for good (now `TranslationPreparationError.promptEnded`, so the card offers Try again); a
+  replaced preparer stayed attached; detach turned a caller's cancellation into `noHost`; the Downloads rows kept stale
+  books when the library changed (the host now passes `itemsRevision`); a failed Keychain write said DeepL refused the
+  key (new copy "Couldn't keep the key on this iPhone. Try again."); a language removed in the iPhone's Settings stayed
+  listed (new `TranslationService.refreshInstalledLanguages()`, called when the settings content or the reader's overlay
+  appears, and on return to the app); replacing the service in place kept the old owners; "The book's language" cleared the From
+  search.
+- Seams: line 45 builds one `SwiftUITranslationModelPreparer`, passes it to `AppleTranslationEngine(preparer:)`, attaches
+  `.translationModelPreparer(_:)` once high in the view tree, and passes `ReaderTranslationOverlay(session:service:)` as
+  the EPUB factory's `translationOverlay`; line 60 pushes `TranslationSettingsContent(service:)` and uses
+  `translationHubSummary`; the app line that draws the Library top bar draws the Downloads button with its ring from
+  `snapshot.buttonState` and applies the `DownloadsSheet` modifier with `itemsRevision`.
+- Nothing ran on the phone: Apple's download prompt, the card at real selection geometry, keyboard, share sheet.
+- Stump: none added.
+
 **2026-12-12, slice 31 (lane B, branch `claude/goofy-pascal-0bb20d`, Opus): `AppCore` covers, done**
 
 - Scope after R: `source:core`'s `RemoteCoverDataSource.kt`, `RemoteCoverVariants.kt`, `SourceCoverAccess.kt` (new in
@@ -1562,6 +1596,8 @@ change, and the reviewer applies it.
 | 2026-12-12 | Covers in `AppCore` (line 31). The `source:core` cover contracts sit beside line 62's server contract; `SourceCoverRepository` is a final generic class over a `SourceCoverDriver` (naming, legacy names, download), so cache and failover cannot be overridden. `RemoteCoverController` and `AppCoverPreloadController` are `@MainActor`, sharing `VisibleLibraryCoverRegistry`'s actor so lookups and state changes stay ordered; their synchronous first part runs before they return (Kotlin's main-immediate scope) and only storage and fetches go on the caller's `TaskScope`. The cached lookup reads file metadata on the main actor as Android does. The PDF cover renders through PDFKit and CoreGraphics like `FeatureReaderPDF`. `AppCore` depends on `FeatureLibraryCovers` and `DataLocal`. | The Kotlin's ordering kept without locks around the registry; parity on the main-thread file checks, which only a measured cost would change. Decided by the slice 31 session (Opus) from the coder's choices and the review. |
 | 2026-12-12 | `AppKavita` (line 39). Kotlin `internal` in `source:kavita` stays `internal` (one module, one target), public stays public, and what the app target builds (the credential store and its init) is public; tests use `@testable import`. The credential store is `KeychainKavitaCredentialStore` over `KeychainCredentialStore` (account `unified_reader_kavita_credentials`, extra field `api_key`). `KavitaApiFactory` is a protocol plus a closure-backed struct. The sync service drops `workDispatcher`: `sync` and `fastSync` are `nonisolated(nonsending)`, the work runs in a `@concurrent` function and yields its steps into an `AsyncStream` that the method drains on the caller's isolation before returning, failure included. Request concurrency is a bounded task group keeping input order. | The Kotlin's observable contract (progress on the caller, in order, all before return) without a dispatcher. Decided in the slice 39 brief (Opus); the review found no reason to reopen it. |
 | 2026-12-12 | A cancelled HTTP request is cancellation: `CoreModel`'s `isCancellation` is true for `CancellationError` and `URLError(.cancelled)`; `runSuspendCatching` throws `CancellationError()` for both, and every catch that Kotlin guards with a `CancellationException` rethrow uses `isCancellation`. This changes `runSuspendCatching` for every caller in the package. | Ktor throws `CancellationException` for a cancelled request and Kotlin rethrows it everywhere; URLSession throws `URLError(.cancelled)`, also when the surrounding task is cancelled. `DataKavita` and `DataGrimmory` already treated it so. Found by the slice 39 review (a cancelled sync could still write the catalog and mark progress FAILED). Decided by the slice 39 session (Opus). |
+| 2026-12-12 | Translation and Downloads UI on the iPhone (line 57). Downloads is the kit's half-to-full sheet and a row opens the book page over it (`onOpenBookPage` at once; the Kotlin's after-close action kept for a host that closes first); the host passes an `Equatable` `itemsRevision` so rows re-resolve when the library changes. The card is `AppAnchoredCard` at the selection, the sheet `AppFloatingPanel`; Open in… is the system share sheet with the translated text. Apple's download prompt runs through `SwiftUITranslationModelPreparer`: one request at a time, a host attached once (`.translationModelPreparer(_:)`), no host fails at once with `noHost`, a prompt task that ends without the caller cancelling fails with `promptEnded` so the card offers Try again. `TranslationService.refreshInstalledLanguages()` rereads the installed languages when Settings › Translation appears or the reader opens, and on return to the app while Settings › Translation shows, because a language can be removed in the iPhone's Settings. | Apple downloads only from SwiftUI and manages the files itself; the review showed the waits and stale lists these rules prevent. Decided by the slice 57 session (Opus) in the brief and the fix round; the user can reopen it. |
+| 2026-12-12 | Phone wording for translation: every "tablet" in `TranslationCopy` reads "iPhone" ("On this iPhone", "This iPhone", "…so this iPhone translated."); the download heading is "Download" and the body "A one-time download. After that it works with no internet." (Apple shows its own size); Settings › Translation has no Remove button and the caption "To remove a language, open the Settings app › Apps › Translate."; a failed Keychain write says "Couldn't keep the key on this iPhone. Try again." (no Kotlin twin). The `tablet_android` icon stays until a phone icon is added to the drawables. | "This tablet" is wrong on a phone, and the 30 MB figure was ML Kit's. Proposed by the slice 57 session; slice 18 left the phone wording to line 57. The design system still says the tablet wording (Open questions). |
 | 2026-12-11 | Stump is removed from yabai: the port keeps Kavita and Grimmory (BookOrbit after the port). Line 42 (`AppStump`) is dropped; line 63 removes the ported Stump Swift after the Android removal (`claude/remove-stump`) is merged; stored Stump rows fall to the unknown-source guard. | The user's decision, relayed by the Android removal session to the dispatcher; the user then said yes to this plan change. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
@@ -1753,7 +1789,7 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 - Lane A: 44, 60, then 40, 41, 43 (44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
 - Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 45, 46 (44, 57 and 60 moved to lane A on 2026-12-12).
-- Lane C: 57. Added 2026-12-12 at the user's request: a third lane for small lines that no running slice of lanes A and B touches. It takes a line only when its "Needs" are done and neither other lane is working on it; a third worktree adds about 5.4 GB and a third Codex stream on the usage limits.
+- Lane C: 57 (done 2026-12-12). Added 2026-12-12 at the user's request: a third lane for small lines that no running slice of lanes A and B touches. It takes a line only when its "Needs" are done and neither other lane is working on it; a third worktree adds about 5.4 GB and a third Codex stream on the usage limits.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library; said yes 2026-12-10).
 
 **Waiting on the user** (detail in Open questions)
@@ -1910,7 +1946,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 54 | B | Library screens, part 1: the library home and grid (the source button slot and the top bar pieces, the reading card, the shelf strip and top slot, the grid, the long-press menu and selection, the A–Z rail, pull to refresh, covers and placeholders, the paging window driver). Files: `feature:library` `LibraryScreen`, `LibraryCover`, `VisibleResolvedLibraryCover`, `LibraryCoverActionCard`, `LibraryGridCoverCard`, `LibraryGridPlaceholderCard`, `LibraryLoadingPlaceholders`, `LibraryCoverPlaceholder`, `LibraryCoverPalette`, `LibraryCoverImageRequests`, `LibraryNavigationControls`, `LibraryReadingCard`, `LibraryReadingCardText`, `LibraryRatingBadge`, `LibraryReadStatusBadge`, `LibraryProgress`, `LibrarySeriesStack`, `LibraryEmptyState`, `LibraryHeader`, `LibraryWindowBadges`, `LibraryVisibleCoverPrefetcher`, `LibraryTopBarControls`, `menu/LibraryItemMenuButton`, `LibraryDeleteImportedItemDialog`, `LibraryItemPageButton`; `feature:library-shelves` `LibraryShelvesZone`, `LibraryShelvesTopSlot`, `LibraryShelvesSections`, `LibraryShelvesCards` (not `ShelfListRow`), `LibraryShelvesPlaceholders`, `LibraryShelvesPreviewCoverPrefetcher` | `feature:library` UI 8,633, `feature:library-shelves` UI 1,872; this line about 5,400 (about 1,200 of it logic already ported) | 16, 17, 48 | Done 2026-12-11: 13 of 16 instrumentation tests run on the Mac, 3 disabled as stale Kotlin assertions, 27 added; builds for the iOS simulator; six review findings (two P1 in the paging window) fixed in one round |
 | 55 | B | Library screens, part 2: Filters, Sort and view, tags, search. Fill line 54's slots (`LibraryScreenSlots.headingActions`, `appliedFilters`, `searchTagStrip`, `filterSheet`; `dockedPanel` stays undrawn on the iPhone) from the state line 54 already owns (`LibraryScreenState.openFilters`, `dismissFilters`, `filterPanelRequest`, `tagSuggestions`). Files of `feature:library`: `LibraryFilterSheet`, `LibraryFilterOverviewSections`, `LibraryFilterRow`, `LibraryFilterFacetPage`, `LibraryFilterSections`, `LibraryPagesFilterSection`, `LibraryFilterDock` (rules only), `LibraryBrowseControls`, `LibrarySortControls`, `tags/LibraryTagSortSheet`, `tags/LibraryTagsSettingsContent`, `LibrarySearchPanel` (with `LibrarySearchPanelController`), `LibrarySearchResults` (with `LibrarySearchTagStrip`), `LibraryBrowseTopBar`. Instrumentation: `LibraryBrowseOptionsSelectorTest` (5) | about 3,200 | 54 | Done 2026-12-11: 5 instrumentation tests ported, 41 added; builds for the iOS simulator; one P1 and three P2 review findings fixed in one round |
 | 56 | B | Library screens, part 3: the book page sheet, the series page (a page pushed in the Library tab around line 54's `LibraryScreen` with its header block and series reading card; the name into the bar on scroll), the shelf browser (See all). Settle the shelf-row open question first. Files: `feature:library` `LibraryBookPage`, `LibraryBookPageAbout`, `LibraryBookPageLists`, `LibraryBookDescription` (the view), `LibraryExpandableText`; `feature:library-shelves` `LibraryShelfItemsSheet`, `LibraryShelfBrowserOptions`, `LibraryShelfBrowserTopBar`, `LibraryShelfBrowserCoverPrefetcher`, `ShelfListRow` from `LibraryShelvesCards`. Seams from line 54: `LibraryItemActionContext.onOpenItemPage`, `LibraryShelvesZoneState.onBrowseShelf`/`seeAll`, `onItemSelected`. Instrumentation: `LibraryBookPageTest` (2), and `LibraryShelvesZoneActionsTest`'s `shelfItemsBrowserMoreActionsOpensTheBookPage`, `seeAllOpensBrowserAndBackReturnsToShelves`, `shelfItemsBrowserExternalSearchFiltersWithoutEmbeddedSearch` | about 1,900 plus the series page | 55 | Done 2026-12-11: 5 instrumentation tests ported, 29 added; builds for the iOS simulator; four P2 and one P3 review findings fixed in one round |
-| 57 | C | Downloads sheet and translation UI (the card at the words, the sheet) | `feature:downloads` UI 397, `feature:translation` UI 941 | 18, 24, 48 | Open (moved to lane A, then to lane C, 2026-12-12) |
+| 57 | C | Downloads sheet and translation UI (the card at the words, the sheet) | `feature:downloads` UI 397, `feature:translation` UI 941 | 18, 24, 48 | Done 2026-12-12: no Kotlin tests to port, 28 added; both targets build for the iOS simulator; one P1, five P2 and two P3 review findings fixed in one round |
 | 58 | B | Journal screens: the period, stats, calendars, the day sheet, the rating editor, the finished screen. Split in two if it stays over about 4,000 lines once tablet-only code is left out | `feature:journal` UI 4,324 | 20, 48 | Done 2026-12-11: kept as one line (much of the 4,324 was logic already ported); 5 instrumentation tests ported, 25 added; builds for the iOS simulator; two P2 and one P3 review findings fixed in one round |
 | 59 | B | Lists screens: your lists, a list's page, Add to list, reading orders | `feature:lists` UI 3,468 | 21, 48 | Done 2026-12-11: no instrumentation tests to port, 28 added; builds for the iOS simulator; four P2 review findings and one from Claude (place pages as rows) fixed in one round |
 | 60 | A | Settings screens and first launch: the hub and its pages, the sign-in form, Source order, the Files import picker, first launch (`SourceStartFlow.kt`). The theme picker waits for the three missing themes (Open questions) | `feature:settings` UI 2,799 | 19, 44, 48 | Open (moved to lane A 2026-12-12) |
@@ -2072,6 +2108,12 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **Slice 57's design-system follow-ups** (2026-12-12). For a design-system session: `ReaderTranslation` should say
+  the iPhone wording (Decisions, 2026-12-12), Apple's download prompt in place of "about 30 MB", no Remove in Settings ›
+  Translation with the removal caption, the Keychain-failure line in the key dialog, and that Open in… shares the
+  translated text; a phone icon (Material Symbols `smartphone`) should be added to the Android drawables and generated,
+  to replace `tablet_android` in the provider chip and the card footer on the iPhone; `layout.md` could say the
+  Downloads sheet stays under the book page it opens.
 - **The RAR fixture test is fragile** (found 2026-12-11, slice 59). `FixRound1ArchiveTests`' "a solid RAR cache hit
   survives payload damage with the same signature" restores the copied fixture's modification date through
   `FileManager.setAttributes`, which keeps microseconds; when the built fixture's mtime has nanoseconds just under a
@@ -3118,4 +3160,18 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   8 minutes, 125k. About 31 minutes and 502k tokens.
 - Claude ran the full suite outside the sandbox (once on a snapshot copy during the review, once in the worktree after
   the fix) and checked the sync's request and progress order against the Kotlin. Nothing fetched or installed. No
+  subagents.
+
+**2026-12-12, slice 57: Downloads sheet and translation UI (Opus orchestrator, lane C, no user turns)**
+
+- The first slice of lane C, started by the dispatcher. The worktree was already at `ios-port`, so the fast-forward was
+  a no-op. Needs 18, 24 and 48 were done; nothing from line 44's theme was needed.
+- The session decided the phone wording (slice 18 had left it to line 57) rather than stopping for the user: it is
+  copy, not product scope, and recorded in Decisions for the user to reopen.
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached; codex-cli 0.177.1): coder 17 minutes, 229k tokens; review 9
+  minutes, 179k; one fix round 10 minutes, 177k. About 36 minutes and 585k tokens.
+- Claude read the preparer and its host before and after the fix, the DeepL save change and the service addition, ran
+  the full suite outside the sandbox and built both targets for the iOS simulator. The coder found the copied `.build`
+  without `workspace-state.json` and re-registered the existing checkouts; a GRDB submodule clone it set off failed in
+  the sandbox, nothing was fetched. Next time copy `workspace-state.json` with `checkouts` and `repositories`. No
   subagents.
