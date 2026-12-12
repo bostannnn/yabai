@@ -52,7 +52,7 @@ final class W8RemainingTests: XCTestCase {
     app.swipeDown()
     tapIf(button("Month"), "Month")
     sleep(1)
-    tapIf(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '11'")).firstMatch, "day 11")
+    tapIf(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Friday 11 December'")).firstMatch, "day 11")
     sleep(2)
     look("w8-journal-day")
     backOrClose()

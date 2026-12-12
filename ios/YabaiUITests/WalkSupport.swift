@@ -72,7 +72,10 @@ extension XCTestCase {
   func tab(_ label: String) -> XCUIElement {
     let item = app.tabBars.buttons[label].firstMatch
     // The system tab bar minimises on a scroll down and then shows only the selected tab: scroll up once.
-    if !item.exists, app.tabBars.firstMatch.exists { app.swipeDown(); _ = item.waitForExistence(timeout: 2) }
+    var tries = 0
+    while !item.exists, app.tabBars.firstMatch.exists, tries < 6 {
+      app.swipeDown(velocity: .fast); tries += 1; _ = item.waitForExistence(timeout: 1.5)
+    }
     return item
   }
 
@@ -81,6 +84,13 @@ extension XCTestCase {
     for label in ["Back", "Close", "Done", "Cancel"] where button(label).exists {
       button(label).tap()
       mark("tap \(label)")
+      return
+    }
+    // Sheets name their close button after themselves ("Close book page").
+    let close = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Close'")).firstMatch
+    if close.exists {
+      mark("tap \(close.label)")
+      close.tap()
       return
     }
     mark("no Back/Close; swipe down")

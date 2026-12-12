@@ -20,10 +20,14 @@ changed, nothing was deleted, marked or signed out.
   append to a per-source array copies the whole array through `ModelOrderedMap`'s get/set subscript. The Hangs
   instrument logs one 14.1 s Severe Hang, then 2.8 s and 1.6 s more. The screen is also black until about 5 to 7 s,
   because there is no launch screen. This is the one blocker.
-- After that, the app is light. The idle library uses about 0.6 % of the main thread. Readers open in about
-  3.3 s, leave in 1 to 3 s, and come back from the background in about 1.2 s.
-- Scrolling All books has hitches: one frame of 250 ms ("expensive render, 57 offscreen passes") and a 2.1 s
-  stall in the first 4 s of fast scrolling.
+- After that, it works but keeps the main thread busier than it should:
+  - The shelf title marquee keeps the idle library about 35 % busy, and it keeps running behind other tabs.
+  - Scrolling All books re-evaluates the library screen on scroll frames: 42 % of the main thread, a 250 ms hitch,
+    and a 2.1 s stall in the first 4 s.
+  - Every keystroke in Search recomputes the whole library state.
+  - Opening Lists costs 1.8 s in `ListsScreenState.synchronize`.
+  - Each page turn costs about 150 ms collecting pending progress.
+  - Readers open in about 3.2 s, leave in 2 to 3 s, and come back from the background in about 1.2 s.
 - **Logic:** in portrait, the comic reader turns two pages per tap while showing one, and its page strip pairs
   pages. In the EPUB, a swipe from the left edge turns back instead of leaving the book.
 - **Design drift:**
@@ -31,32 +35,36 @@ changed, nothing was deleted, marked or signed out.
   - Search is a fifth tab inside the bar, not the separate round button.
   - The status bar stays while reading.
   - There is no app icon.
-- Most screens match the design system: Filters, Sort and view, Downloads, the source and ••• menus, the Kavita
-  home, Lists, Journal, Settings, both readers' panels, and first launch on the simulator.
+- Most screens match the design system: Filters, Sort and view, Downloads, the source and ••• menus, the cover's
+  context menu, the book page, the Kavita home, Lists, Journal (month, year, a day's sheet), Settings and its pages,
+  both readers' panels, and first launch on the simulator.
 
 ## Speed
 
-Times from `xctrace` unless marked XCUITest. XCUITest times include its own wait for the app to go idle and the
-test's fixed sleeps, so read them as upper bounds. The Animation Hitches recording (run `m-hitches2`) lost its
-data stream at 61.7 s: every table, including the time profile, stops there, so only launch, the idle library and
-the first 4 s of the grid scroll have trace data. The later flows have XCUITest times only. A Time Profiler pass
-over them was planned but could not run (see "What could not be checked").
+Two passes over the same flows (`W6MeasureTests`). The Animation Hitches recording (`m-hitches2`) lost its data
+stream at 61.7 s, so its hitches cover only launch, the idle library and the first 4 s of the grid scroll. The Time
+Profiler recording (`m-tp`) covers the whole run. "Main" is the main thread's Running time inside the flow's window.
+Flow times are XCUITest times: they include its own wait for the app to go idle and the test's fixed sleeps, so
+read them as upper bounds.
 
 | Flow | What was measured | Numbers | Culprit frames (main thread) |
 |---|---|---|---|
 | Cold launch (3 runs) | First frame; main-thread busy; hangs | First frame about 0.64 s, but black until 5–7 s (`01-launch-black-t4s.png`, `02-library-home-t7s.png`). Main thread saturated from 2.3 s to about 21 s: 22.1 s of Running in the first 48 s. Hangs: 14.1 s Severe, then 2.8 s, 1.6 s, 0.3 s. One hitch of 14,085 ms. XCUITest could query the tab bar about 30 s after launch. | `AppCatalogStateCoordinator.observeCatalog` (16.7 s incl.) → `AppLibraryStateRecomputeCoordinator.updateState` → `LibraryDerivedStateComputer.computeQuick` (14.9 s) → `Caches.sourceIndexFor` → `LibrarySourceIndex.build` (13.8–16.0 s); inside it `_ArrayBuffer._consumeAndCreateNew` 7.0 s and `ModelOrderedMap.subscript.setter` 6.4 s. Also `ReadableItem ==` 3.4 s, `AppUiState ==` 1.2 s, `RemoteItemScopeIds.of` 1.0 s, `makeState` 1.0 s, `buildContextualLibraryFilterFacets` 0.9 s. Off the main thread: `AppStateHydrator.hydrate` about 1.4 s, `ReadableItemEntity.toDomainOrNull` 1.2 s. |
-| Right after the catalog settles (launch run 2, 22–31 s) | Main busy | About 26 % busy for at least 9 s | `LibraryCoverActionCard.body` 366 ms, `appMeasuredTextLines` 315 ms, `LibraryCardMarqueeState.run` (shelf title marquee) |
-| Idle library, later (run `m-hitches2`, 50–58 s) | Main busy over 8 s | 51 ms (0.6 %) | none |
-| All books, fast scroll (first 3.7 s traced) | Hitches; hangs | 34 hitches, 546 ms in all, worst 250 ms ("expensive render, 57 offscreen passes"). One 2.1 s Severe Hang (main thread Running on a P core the whole time; most samples lost, so not attributed) and a 0.4 s Microhang. XCUITest: 30 fast swipes took 83 s. | Partial: `LibraryScreen.grid(columns:)`, `LibraryFilterRow.init`, `LibraryScreenState.availableSortModes`, `LibraryGridCoverCard.body`, `SourceCoverRepository.cachedCover` |
-| Filters open → close | XCUITest | 9.5 s incl. 3 s of sleeps | – |
-| Sort and view open → close | XCUITest | 6.1 s incl. 2 s | – |
-| Search: open, type "house", close | XCUITest | 11.1 s incl. 3 s | – |
-| Tab switches | XCUITest, incl. 2 s sleep | Lists 7.8 s, Journal 5.0 s, Settings 4.9 s, Library 4.8 s | – |
-| EPUB open (Continue on the reading card) | XCUITest, tap → viewport exists | 3.3 s (3.6 s in an earlier run) | – |
-| EPUB leave (Back arrow) | XCUITest, until tab bar | 2.9 s here. About 20 s in the explore runs, after its panels had been opened (finding 6) | – |
-| Comic open | XCUITest | about 3.4 s | – |
-| Comic leave | XCUITest | 1.7 s | – |
-| Switch source to Kavita / back to Grimmory | XCUITest, menu → reading card | 8.0 s / 8.4 s | – |
+| Idle library (`m-tp`, 8 s) | Main busy | 2,839 ms (35 %). In `m-hitches2` the same window was 51 ms: it depends on whether a shelf title is scrolling | `LibraryCoverActionCard.body` 389 ms, `appMeasuredTextLines` 331 ms, `LibraryCardMarqueeState.run` (finding 13) |
+| All books, fast scroll: 15 swipes down, 15 up | Main busy; hitches (first 3.7 s) | 83.6 s flow, main 34.8 s (42 %). Hitches in the first 3.7 s: 34, 546 ms in all, worst 250 ms ("expensive render, 57 offscreen passes"); one 2.1 s Severe Hang, 0.4 s Microhang | Mostly SwiftUI graph updates (`AG::Graph::UpdateStack::update` 2.9 s self, `propagate_dirty` 2.0 s). Our frames: `LibraryScreen.grid(columns:)` 2.7 s incl., `LibraryScreenState.availableSortModes` 0.8 s, `libraryIntegerLabel` 0.4 s, `ReadableItem` copy/destroy 0.8 s, `BookMetadata ==` 0.4 s (finding 18) |
+| Filters open → close | Flow; main | 9.5 s incl. 3 s of sleeps; main 2.9 s | `LibraryFilterSheetState.updateTagContext`, `LibraryFilterSheet.body`; the marquee keeps running underneath |
+| Sort and view open → close | Flow; main | 6.3 s incl. 2 s; main 0.6 s | – |
+| Search: open, type "house", close | Flow; main | 12.8 s incl. 3 s; main 3.5 s | `AppViewModel.onLibrarySearchQueryChanged` → full `AppLibraryStateRecomputeCoordinator.updateState` 1.8 s for 5 keystrokes (finding 19) |
+| Tab Lists | Flow; main | 7.6 s incl. 2 s; main 4.2 s | `ListHosts.update` → `ListsScreenState.synchronize` 1.8 s (finding 20) |
+| Tabs Journal / Settings / Library | Flow; main | 5.0 / 5.0 / 4.7 s incl. 2 s; main 2.1 / 1.0 / 0.6 s | The Library tab's marquee (`LibraryCoverActionCard.body`) runs behind the Journal and Settings tabs |
+| EPUB open (Continue on the reading card) | Flow; main | 3.2 s; main 1.2 s | `AppLibraryProgressRefreshCoordinator.refresh`, `AppOwnerSync.refreshAvailability` |
+| EPUB idle, 8 s | Main | 0.3 s | – |
+| EPUB page turns (3 forward, 3 back) | Main | 1.8 s over 6 turns | `PendingProgressObserver` → `AppPendingProgressFlushCoordinator.collect` 0.9 s, inside it `ModelStringMap.init(_:uniquingKeysWith:)` 0.7 s: about 150 ms of main thread per turn (finding 21) |
+| EPUB leave (Back arrow) | Flow; main | 2.9 s; main 1.6 s. About 20 s in the explore runs, after its panels had been opened (finding 6) | `AppLibraryProgressRefreshCoordinator.refresh` → `updateState` 0.7 s, mostly `ReadableItem ==` |
+| Comic open / idle 8 s / 4 turns / leave | Flow; main | 5.1 s / 8 s / 6.7 s / 1.9 s; main 1.8 / 1.5 / 2.0 / 1.0 s | Turns: the same `AppPendingProgressFlushCoordinator.collect` (0.5 s). Idle: `ReadableItem ==`, `Array ==` |
+| Switch source to Kavita / back to Grimmory | Flow; main | 8.0 / 8.6 s; main 2.7 / 3.6 s | The marquee; `AppFonts.face(size:weight:)` 0.2 s |
+| Book page (long-press a cover › Book page) | XCUITest, tap → shown | 4.4 s incl. 2 s sleep | – |
+| Settings pages (Theme, Grimmory, Reading progress sync, Filter chips, Tags, Source order, Translation) | XCUITest, tap → shown | 3.8–4.4 s each, incl. 2 s sleep | – |
 | Background → foreground | XCUITest, until tab bar | 1.2 s (1.7 s in the measured run, after 8 s on the home screen) | – |
 
 ## Findings
@@ -158,12 +166,17 @@ Fix size: **small** (an afternoon) or **medium** (a slice or part of one).
     - Shelf images report 96×171 inside a 96×144 button, so covers are cropped at the top.
     - Not visible as a defect in the screenshots at normal size.
     - Size: small.
-13. **The shelf title marquee re-measures text every frame** — minor, phone.
+13. **The shelf title marquee keeps the main thread about 35 % busy, even behind other tabs** — major (battery), phone.
     - `LibraryCardMarqueeState` (`FeatureLibrary/LibraryCoverActionCard.swift:6-35`) ticks every 16 ms through an
       `@Observable` value.
     - Each tick re-runs the card body and `appMeasuredTextLines` (`YabaiUI/AppTextMeasurement.swift`).
-    - It costs about 0.7 s of main thread per 9 s while titles scroll (launch run 2). Later in the idle library it
-      was quiet.
+    - Measured:
+      - 2.8 s of main thread in 8 s of idle library (`m-tp`); 26 % right after launch (launch run 2).
+      - Its frames keep showing while the Journal, Settings and Filters screens are in front.
+      - In one run (`m-hitches2`) the idle library was quiet, so it depends on whether a shelf title is long enough
+        to scroll.
+    - Should: animate with a render-side animation (an offset driven by `TimelineView` or a repeating animation),
+      measure the text once, and pause when the tab or the card is not visible.
     - Size: small.
 14. **Tapping the selected Library tab doesn't scroll to the top** — minor, phone, suspected. A tap on Library
     after a long scroll left the grid where it was; iOS apps usually scroll to the top on a reselect (the Android
@@ -173,6 +186,50 @@ Fix size: **small** (an afternoon) or **medium** (a slice or part of one).
     - The first tap on Kavita did not open its Connect page within 2 s (suspected; Grimmory's opened at once).
     - XCUITest also waited about 70 s for this screen to go idle, which suggests an endless animation.
     - Evidence: `21-sim-first-launch.png`.
+    - Size: small.
+
+16. **Scrolled content shows under the status bar** — minor, phone.
+    - Steps: scroll Settings (or Journal) down.
+    - Should: the top edge blurs or fades under the status bar, as the system's scroll-edge effect does on other
+      top-level screens.
+    - Does: section headings and calendar cells show plainly behind the clock and the battery.
+    - Evidence: `32-settings-under-status-bar.png`.
+    - Likely: the top-level screens in `AppScreenHost` (`YabaiUI`) don't apply a scroll-edge effect.
+    - Size: small.
+17. **The scrolled book page leaves an empty grey band at its top** — minor, phone, suspected.
+    - Steps: open the book page and scroll down.
+    - Does: the header's glass area stays as an empty band under the handle, with only the Close button.
+    - Evidence: `26-book-page-scrolled-empty-band.png`, beside `25-book-page.png`.
+    - Should: per the sheet rule (`AppPanelHeader` under the handle), probably carry the book's title once the
+      cover block has scrolled away. Check the book page's guideline.
+    - Size: small.
+
+18. **Scrolling All books re-evaluates the library screen** — major, phone.
+    - Steps: fast swipes on the All books grid.
+    - Does: the main thread runs 42 % of the scroll (34.8 s in 83.6 s), mostly SwiftUI graph updates
+      (`AG::Graph::UpdateStack::update`, `propagate_dirty`). Hitches: a 250 ms frame ("expensive render, 57 offscreen
+      passes") and a 2.1 s Severe Hang in the first 4 s.
+    - Our frames inside it: `LibraryScreen.body` → `scrollContent` → `grid(columns:)` (2.7 s),
+      `LibraryScreenState.availableSortModes` (0.8 s), `libraryIntegerLabel` (0.4 s, the count re-formatted),
+      `ReadableItem` copies (0.8 s), `BookMetadata ==` (0.4 s), `LibraryFilterRow.init`.
+    - Suspected: state the scroll changes (position, the scroll-to-top button, the minimising tab bar) is read high
+      in `LibraryScreen`, so the whole screen re-runs. The sort modes and labels are recomputed in `body`, not cached.
+    - Size: medium.
+19. **Every keystroke in Search recomputes the whole library state** — minor, phone.
+    - `AppViewModel.onLibrarySearchQueryChanged` → `AppLibraryStateRecomputeCoordinator.updateState`: 1.8 s of main
+      thread to type "house" (about 360 ms a key).
+    - Should: debounce, or filter only the search results off the main thread.
+    - Size: small.
+20. **Opening the Lists tab costs 1.8 s on the main thread** — minor, phone.
+    - `PhoneFrame.update` → `ListHosts.update` → `ListsScreenState.synchronize` (1.8 s); 4.2 s of main thread in
+      the switch.
+    - Suspected to rebuild every list's books from the full catalog each time.
+    - Size: small to medium.
+21. **Each page turn costs about 150 ms of main thread** — minor, phone.
+    - `PendingProgressObserver.run` → `AppPendingProgressFlushCoordinator.collect` → `ModelStringMap.init(_:uniquingKeysWith:)`:
+      0.9 s over six EPUB turns, 0.5 s over four comic turns.
+    - The map seems to be rebuilt from the whole catalog on every progress change.
+    - Should: build it once, or do the work off the main thread.
     - Size: small.
 
 Looked right:
@@ -186,19 +243,27 @@ Looked right:
 - Both readers' bars, settings panels and docks (`11`, `14`, `15`); the EPUB's strips ("10. Last Fall",
   "151 / 408", "22 left").
 - Lists (`18-lists.png`), Journal with real data (`16-journal.png`), Settings (`17-settings.png`).
+- The cover's context menu (Book page, Download, Add to list, Mark finished, Select; `24-cover-context-menu.png`).
+- The book page as a full-height sheet: cover block, Mark finished / Download / Add to list, About, tags, details,
+  "In your lists", and Continue pinned to the bottom (`25-book-page.png`).
+- Journal Year (`27-journal-year.png`) and a day's half-height sheet (`28-journal-day-sheet.png`).
+- Settings pages:
+  - Theme (`29-settings-theme.png`) and Translation (`30-settings-translation.png`: Into English, DeepL or This
+    iPhone, the language list).
+  - Filter chips per source (`31-settings-filter-chips.png`), Tags, Source order.
+  - Reading progress sync ("Everything is uploaded").
+  - The Grimmory server page (Edit, Sync now, Preload covers). Its screenshot isn't in the repo because it shows
+    the server addresses.
 - Background and foreground.
 - On the simulator: first launch, Connect Grimmory and the empty library (`21`–`23`).
 
 ## What could not be checked
 
-- **The book page** (long-press a cover › Book page) and the **Settings sub-pages** (Theme, Kavita, Grimmory,
-  Reading progress sync, Filter chips, Tags, Source order, Translation) on the phone. The test for them is ready
-  (`W8RemainingTests`), but the runner could not be installed: the phone ran out of storage ("No space left on
-  device"; yabai itself uses 136 MB). Translation's top page and the Settings list itself were seen
-  (`17-settings.png`: "Into English · 25 languages on this iPhone").
-- **A Time Profiler pass over the later flows** (Filters, Sort, Search, tabs, readers, source switch). The Animation
-  Hitches recording lost its data stream after 61.7 s (every table stops there; xctrace also crashed once when
-  stopped with Ctrl-C). A second recording needs the runner installed again, which the storage blocked.
+- **The Kavita settings page**: the test didn't find its row on that pass. Grimmory's page, which it mirrors, was
+  checked. Also not opened: Open-source licenses.
+- **Hitches after the first minute.** The Animation Hitches recording lost its data stream after 61.7 s (every
+  table stops there; xctrace also crashed once when stopped with Ctrl-C). The Time Profiler pass covers main-thread
+  time for every flow, but frame hitches are counted only for launch and the start of the grid scroll.
 - **PDF** (none in progress on the phone, 40 on Grimmory; not opened to keep the user's data as it was), **CBR**
   (none on the phone), **local import** (needs a file).
 - **Connecting a server, signing out, marking read or unread, deleting, editing lists**: they change the user's
