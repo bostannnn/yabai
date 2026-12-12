@@ -37,7 +37,7 @@ change, and the reviewer applies it.
   and slice 35's two Kavita startup health checks), 18 of them adapted for virtual time, `File`/`Bitmap` and
   cancellation messages; `KavitaTestSupport.kt` ported as test support. 21 added. All 100 tests of `source:kavita` are
   now ported (lines 39 and 40). `AppKavitaTests` 142. Full `kit-test.sh` outside the sandbox: 3,045 tests in 25
-  targets, all pass. No Kotlin fixtures (Android module).
+  targets, all pass. After merging lane B's slice 36 (only this file conflicted): 3,108 tests in 25 targets, all pass. No Kotlin fixtures (Android module).
 - Review (second Codex session): one medium, two low; no fix round. The medium is accepted as a deviation
   (Decisions): a chapter-dimensions response that succeeds after `clear()` is not cached in Swift, where Kotlin's
   still-running `async` writes it. The default prefetch test checks the window's order and the request set, not the
