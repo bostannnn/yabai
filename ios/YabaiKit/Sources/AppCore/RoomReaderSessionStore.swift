@@ -62,7 +62,7 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
     if isHydratedFlow.value { return }
     try await hydrationMutex.withLock {
       if self.isHydratedFlow.value { return }
-      await self.appStartupTasks.initialize()
+      try await self.appStartupTasks.initialize()
       try Task.checkCancellation()
       let progress = try await self.readingProgressDao.getAll().map { $0.toSnapshot() }
       let sessions = try await self.readerSessionStateDao.getAll().map { $0.toSnapshot() }
@@ -128,7 +128,7 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
     }
     guard accepted else { return }
     trackWriteJob { [self] in
-      await appStartupTasks.initialize()
+      try await appStartupTasks.initialize()
       try await progressWriteMutex.withLock {
         let latest = self.stateMonitor.withLock { _ in self.progressByItemIdFlow.value[item.id] }
         if let latest {
@@ -149,7 +149,7 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
       return true
     }
     guard matched else { return false }
-    await appStartupTasks.initialize()
+    try await appStartupTasks.initialize()
     try await progressWriteMutex.withLock {
       try await self.persistLatestProgress(itemId: expected.itemId)
     }
@@ -187,7 +187,7 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
     }
     guard accepted else { return }
     trackWriteJob { [self] in
-      await appStartupTasks.initialize()
+      try await appStartupTasks.initialize()
       try await sessionWriteMutex.withLock {
         let latest = self.stateMonitor.withLock { _ in self.sessionByItemIdFlow.value[itemId] }
         if let latest {
@@ -205,14 +205,14 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
     }
     guard accepted else { return }
     trackWriteJob { [self] in
-      await appStartupTasks.initialize()
+      try await appStartupTasks.initialize()
       try await sessionWriteMutex.withLock { try await self.persistLatestSession(itemId: itemId) }
     }
   }
   public func clearProgress(itemId: String) {
     stateMonitor.withLock { _ in progressByItemIdFlow.update { $0[itemId] = nil } }
     trackWriteJob { [self] in
-      await appStartupTasks.initialize()
+      try await appStartupTasks.initialize()
       try await progressWriteMutex.withLock {
         let shouldDelete = self.stateMonitor.withLock { _ in
           self.progressByItemIdFlow.value[itemId] == nil
@@ -228,7 +228,7 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
       sessionByItemIdFlow.update { $0[itemId] = nil }
     }
     trackWriteJob { [self] in
-      await appStartupTasks.initialize()
+      try await appStartupTasks.initialize()
       try await progressWriteMutex.withLock { try await self.persistLatestProgress(itemId: itemId) }
       try await sessionWriteMutex.withLock { try await self.persistLatestSession(itemId: itemId) }
     }

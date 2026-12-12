@@ -1,3 +1,3 @@
 public protocol AppStartupTasks: Sendable {
-  func initialize() async
+  func initialize() async throws
 }

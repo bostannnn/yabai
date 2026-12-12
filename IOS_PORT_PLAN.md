@@ -20,6 +20,37 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-12, slice 35 (lane B, branch `claude/awesome-mayer-5930f2`, Opus): `AppCore` source lifecycle and startup, done**
+
+- Scope after R and the Stump removal: `AppRemoteSourcesCoordinator`, `RemoteSourceConnectionController`, its factory and
+  `RemoteSourceConnectionForm`, `RemoteSourceConnectivityStartupCoordinator`, `AppNetworkChangeCoordinator` (with
+  `StoredSessionServerAddressPreference`), `AppStateHydrator`, and of `AppStartupInitializer` the startup tasks, the
+  once-only guard and the download recovery; about 600 Kotlin lines. The three per-server controllers became
+  `App…RemoteSource` in R (line 39 and lines 40 and 41); the Kavita and Grimmory health checks moved to `source:*` and
+  stay with lines 40 and 41; `SourceSyncTimes` was line 28.
+- `AppCore` gained 10 Swift files (`StoredSessionObservation` and `RemoteSourceLibraryLists` split out of the
+  controller). `CoreCommon`'s `AppStartupTasks.initialize()` is now `async throws` (Kotlin's suspend function can throw;
+  a failed recovery or a cancellation reaches the caller and the guard is set only after success); its callers in
+  `RoomReaderSessionStore` and `DataLocal`'s `LocalDocumentStore` gained `try`, no other change. No new edges. Reports:
+  `ios/reviews/app-source-lifecycle-swift.md`, `app-source-lifecycle.md`, `app-source-lifecycle-round-1.md`.
+- Tests: of 26 Kotlin tests 23 ported (one weakened: the zero-budget startup case asserts no entry into two budget
+  doubles where Kotlin counts the real checks' API calls; the counters go to line 43), 3 set aside: "kavita startup
+  health check accepts current access token before refreshing" and "kavita startup health check refreshes after
+  rejected access token" for line 40, "grimmory startup health check refreshes its session without fetching catalogs"
+  for line 41. 24 added. `AppCoreTests` 400. Full `kit-test.sh` outside the sandbox: 2,958 tests in 25 targets, all
+  pass. `AppCore` builds for the iOS simulator with `xcodebuild`, no warnings. No Kotlin fixtures (Android module).
+- Review (second Codex session): three P2 and two P3, all fixed in one round. A reader hydration cancelled on its own
+  cancelled the remote catalog's load through the task group, leaving it marked hydrated and empty (children now
+  surface their own cancellation at their await, in Kotlin's order); a cancelled library lookup ended the session
+  observation (now local to the lookup, as `collectLatest`'s child); a queued session value could publish after the
+  scope was cancelled; a sync progress report made on the main actor was lost on cancellation; the test doubles marked a
+  successful retry as an error.
+- The open question (saved series at startup): the added test drives the composite repository through the hydrator and
+  line 33's catalog state and reproduces the drop: local item only, not ready, selected → local item only, ready,
+  cleared → three items, ready, cleared. It asserts the Kotlin's behaviour; the Android check stays open for line 38.
+- Stump: none added.
+- Next in lane B: 36 (needs 24, 25, 26, 27, 29, 30, 32, 33, 34, 35, 62).
+
 **2026-12-12, slice 34 (lane B, branch `claude/awesome-mayer-5930f2`, Opus): `AppCore` pending progress and journal uploads, done**
 
 - Scope: the seven files of survey §27 at their current state (`AppPendingProgressFlushCoordinator`,
@@ -1746,6 +1777,7 @@ change, and the reviewer applies it.
 | 2026-12-12 | The app theme on iOS (line 44). A `ThemeMode` resolves to a generated `AppTheme` through its design-system id, never through transcribed Kotlin schemes; a mode whose id the tokens lack takes Kotlin's `else` branch (dark → Graphite, light → Paper), so the three missing themes appear by themselves after the next `gen-tokens.py` run. The resolver and the root modifier `.unifiedReaderTheme(mode)` live in `FeatureSettings` (`YabaiUI` cannot import `ThemeMode`); the semantic colours and the Material type scale and shapes live in `YabaiUI`. The root sets `preferredColorScheme` only for fixed modes (System passes nil and keeps following the phone). The sync and source semantic families wait for their palette roles; nothing is synthesized. Where a token and the Kotlin derivation differ, the token wins. | The tokens are the authority (`CLAUDE.md`, "UI work"); the fallback is the Kotlin's own rule and needs no change when the themes land. Decided in the slice 44 brief (Opus); the review found no reason to reopen it. |
 | 2026-12-12 | Navigation, preferences and tags in `AppCore` (line 32). The active route is stored over `StartupPreferences` (suite `unified_reader_active_route`, Kotlin's keys) except the series selections, one key per source named `selected_series_key_<SourceType raw value>`, so `AppCore` names no server; the Kotlin's removals of keys only older Android versions wrote are left out. A controller that persists a user's choice writes through one `SerialWriter` (`CoreCommon`, `package`) per owner on the caller's `TaskScope`, so writes reach the store in call order, as Kotlin's main-immediate `viewModelScope` launches do; a cancelled observation never updates state (checked on the main actor). The tags owner is `@MainActor @Observable`. | No iOS install has the old keys, and keyed names keep server names out of `AppCore`. Independent tasks per call let two quick choices land in the wrong order (slice 32 review). Decided by the slice 32 session (Opus); the serial writer from the fix round. |
 | 2026-12-12 | Library state in `AppCore` (line 33). Kotlin's identity checks on the catalog lists (`===`, for the recompute and retained-presentation signatures) become two internal `CatalogListIdentity` tokens on `AppUiState`, renewed when the `libraries` or `items` buffer changes and on every catalog replacement; `==` and `hash(into:)` leave them out, so equal states stay equal and hash alike. A cached grid window keeps its database invalidation tracking while no screen observes it, as Room's pager does. `AppLibraryStateRecomputeCoordinator` and `AppCatalogStateCoordinator` are split by the 250-line rule. | Swift arrays have no identity; the tokens keep the Kotlin's scheduling without making state equality depend on it (slice 33 review P2). Decided by the slice 33 session (Opus) from the coder's design and the review. |
+| 2026-12-12 | Source lifecycle in `AppCore` (line 35). `CoreCommon`'s `AppStartupTasks.initialize()` is `async throws`. `AppDispatchers.io` is not ported (the work runs `@concurrent`). Kotlin's `coroutineScope { async … await }` becomes a task group in which an ordinary child failure cancels the siblings at once but a child's own cancellation surfaces only at its await, in launch order; `collectLatest`'s per-value child becomes a lookup task whose own cancellation does not end the observation, and a queued value is dropped once the scope or the observer is cancelled. | Kotlin's structured-concurrency semantics (slice 35 review: a reader cancellation otherwise left the catalog hydrated and empty). Decided by the slice 35 session (Opus) from the coder's design and the review. |
 | 2026-12-12 | Pending uploads in `AppCore` (line 34). Kotlin's `debounce` and throttle clocks become `AppCore`'s injected epoch clock and an injected millisecond sleeper. An explicit flush on a journal with a current value runs keys, the open-book hold and the attempt record before it returns (Kotlin's main-immediate `first()` does not suspend); on a journal that must emit first, the hold check waits for that value. A cancelled push request, thrown or returned in a failure list, is cancellation in both `DataRepository` push paths. `AppPendingProgressFlushCoordinator` is split into the observation and the flush. | Keeps the Kotlin's order of effects (slice 34 review P2: otherwise a same-turn reader exit pushed twice) and the 2026-12-12 cancellation row. Decided by the slice 34 session (Opus) from the coder's design and the review. |
 | 2026-12-12 | Translation and Downloads UI on the iPhone (line 57). Downloads is the kit's half-to-full sheet and a row opens the book page over it (`onOpenBookPage` at once; the Kotlin's after-close action kept for a host that closes first); the host passes an `Equatable` `itemsRevision` so rows re-resolve when the library changes. The card is `AppAnchoredCard` at the selection, the sheet `AppFloatingPanel`; Open in… is the system share sheet with the translated text. Apple's download prompt runs through `SwiftUITranslationModelPreparer`: one request at a time, a host attached once (`.translationModelPreparer(_:)`), no host fails at once with `noHost`, a prompt task that ends without the caller cancelling fails with `promptEnded` so the card offers Try again. `TranslationService.refreshInstalledLanguages()` rereads the installed languages when Settings › Translation appears or the reader opens, and on return to the app while Settings › Translation shows, because a language can be removed in the iPhone's Settings. | Apple downloads only from SwiftUI and manages the files itself; the review showed the waits and stale lists these rules prevent. Decided by the slice 57 session (Opus) in the brief and the fix round; the user can reopen it. |
 | 2026-12-12 | Phone wording for translation: every "tablet" in `TranslationCopy` reads "iPhone" ("On this iPhone", "This iPhone", "…so this iPhone translated."); the download heading is "Download" and the body "A one-time download. After that it works with no internet." (Apple shows its own size); Settings › Translation has no Remove button and the caption "To remove a language, open the Settings app › Apps › Translate."; a failed Keychain write says "Couldn't keep the key on this iPhone. Try again." (no Kotlin twin). The `tablet_android` icon stays until a phone icon is added to the drawables. | "This tablet" is wrong on a phone, and the 30 MB figure was ML Kit's. Proposed by the slice 57 session; slice 18 left the phone wording to line 57. The design system still says the tablet wording (Open questions). |
@@ -2075,7 +2107,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 32 | B | `AppCore`, navigation, preferences and tag sorting | `app` §25 (754) and §33 (114) | 7, 14, 19, 29, 30 | Done 2026-12-12: series keys stored per source, old Android key cleanups left out; 6 Kotlin tests ported, 26 added; review findings (write order, a cancelled observer, a weak test) fixed in one round |
 | 33 | B | `AppCore`, library state and paging, with the library item actions (`DeleteRemoteLocalFileUseCase`) | `app` §24 (2,657), `LibraryItemActions.kt` (68) | 23, 24, 27, 29, 30, 31, 32, 62 | Done 2026-12-12: both big coordinators split; 58 Kotlin tests ported (1 weaker), 24 added; four review findings (stale cached grid, state hashing, cancelled restore, a weak test) fixed in one round; a startup hydration question left open |
 | 34 | B | `AppCore`, pending progress and journal uploads | `app` §27 (1,019) less what lines 28 and 30 took | 20, 22, 23, 24, 29, 30, 33 | Done 2026-12-12: flush coordinator split (observation, flush); 34 Kotlin tests ported, 17 added; two review findings (a same-turn double push, no-push checks that could pass early) fixed in one round |
-| 35 | B | `AppCore`, source lifecycle and startup: the controller protocol and the shared sequencing. The three `App…RemoteSourceController` files and the three health checks in `RemoteSourceConnectivityStartupCoordinator.kt` are left for lines 40 to 42. Of `AppStartupInitializer` only the download recovery is ported | `app` §28 (1,101) less 200 | 22, 23, 24, 27, 30, 31, 33, 34, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
+| 35 | B | `AppCore`, source lifecycle and startup: the controller protocol and the shared sequencing. The three `App…RemoteSourceController` files and the three health checks in `RemoteSourceConnectivityStartupCoordinator.kt` are left for lines 40 to 42. Of `AppStartupInitializer` only the download recovery is ported | `app` §28 (1,101) less 200 | 22, 23, 24, 27, 30, 31, 33, 34, 62 | Done 2026-12-12: scope after R (the per-server controllers and health checks with 40 and 41); 23 Kotlin tests ported (1 weakened), 3 set aside for 40 and 41, 24 added; five review findings (cancellation in hydration, session observation and sync progress, a test double) fixed in one round |
 | 36 | B | `AppCore`, comic source composition and reader and download actions: the downloaded page source, the composite source over a list of page sources, reader open, close and completion, download actions, and the local, downloaded, remote-cache access choice now inside `AppModule.kt:820-882` | `app` §29 (962) less `RemoteItemLocalAvailability.kt`; `DownloadedRemoteComicPageSource.kt` (318), `ComicPageSourceCacheController.kt` (210) | 24, 25, 26, 27, 29, 30, 32, 33, 34, 35, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 37 | B | `AppCore`, lists integration: the list state, server mirroring, CBL import and keep-downloaded behind protocols, not `AppViewModel`. Pure list rules that need nothing beyond `FeatureLists`' own dependencies go into `FeatureLists`. The Compose routes and hosts are left for line 46 | `app` §31 (2,138), non-UI part | 20, 21, 30, 32, 33, 36 | Open |
 | 38 | B | `AppCore`, the state owner: the `AppViewModel` counterpart, split so no type passes 250 lines of coordination, with the tests that need no real server code | `app` §32 (1,271) less `AppToasts.kt` | 30, 31, 32, 33, 34, 35, 36, 37, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
@@ -2269,7 +2301,10 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   "remote hydrated" with only the local item, so `retainedSeriesKeys` drops the saved Akira series (39 of 40 runs in a
   scratch test; 0 of 40 with the direct repository). The Kotlin clears the key for the same snapshot too; whether Android
   ever emits it is not known. Check the sequence on Android (open a series, kill the app, relaunch) before deciding where
-  the fix goes; lines 35 and 38 should cover startup over the composite repository.
+  the fix goes; lines 35 and 38 should cover startup over the composite repository. Line 35 (2026-12-12) reproduced it
+  over the composite repository through the hydrator: local only, not ready, selected → local only, ready, cleared →
+  three items, ready, cleared (`addedOpenQuestionStartupCanDropTheSavedSeriesSelection`, asserting the Kotlin's
+  behaviour). Still needs the Android check; line 38 decides.
 - **Slice 57's design-system follow-ups** (2026-12-12). For a design-system session: `ReaderTranslation` should say
   the iPhone wording (Decisions, 2026-12-12), Apple's download prompt in place of "about 30 MB", no Remove in Settings ›
   Translation with the removal caption, the Keychain-failure line in the key dialog, and that Open in… shares the
@@ -3345,6 +3380,17 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Claude read `AppSettingsController` and `TaskScope` to confirm the ordering finding before the fix round, ran the
   full suite outside the sandbox (it also covers `CoreCommonTests`' commit assertion, which fails only in the sandbox)
   and built `AppCore` for the iOS simulator. Nothing fetched or installed. No subagents.
+
+**2026-12-12, slice 35: `AppCore` source lifecycle and startup (Opus orchestrator, lane B, no user turns)**
+
+- The second slice of this session. The scope was rewritten from the queue line against the code after R: the three
+  `App…RemoteSourceController` files no longer exist (they became `App…RemoteSource`), the health checks moved to
+  `source:*`, and `RemoteSourceConnectionForm` and the controller factory are new.
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached): coder 20 minutes, 191k tokens; review 9 minutes, 154k; one fix
+  round 7 minutes, 111k. About 36 minutes and 456k tokens.
+- Claude confirmed the hydration finding in the code (a throwing `group.next()` cancels the remote load) before the fix
+  round, accepted the `AppStartupTasks` change (the review found no regression at its callers), ran the full suite
+  outside the sandbox and built `AppCore` for the iOS simulator. Nothing fetched or installed. No subagents.
 
 **2026-12-12, slice 34: `AppCore` pending progress and journal uploads (Opus orchestrator, lane B, no user turns)**
 

@@ -1,0 +1,226 @@
+import CoreCommon
+import CoreModel
+import DataRepository
+import FeatureSettings
+import Foundation
+import Synchronization
+
+/// All connection and sync policy comes from the source. Only the asynchronous work is launched.
+@MainActor public final class RemoteSourceConnectionController {
+  public let form: RemoteSourceConnectionForm
+  let remoteSource: any RemoteSource
+  let source: SourceType
+  let sessionFlow: RemoteSourceSessionFlow
+  let libraryLists: RemoteSourceLibraryLists?
+  private let covers: RemoteCoverController
+  private let syncTimes: SourceSyncTimeStore
+
+  public init(
+    remoteSource: any RemoteSource, remoteCoverController: RemoteCoverController,
+    sourceSyncTimes: SourceSyncTimeStore, libraryLists: RemoteSourceLibraryLists
+  ) {
+    self.remoteSource = remoteSource
+    source = remoteSource.sourceType
+    sessionFlow = remoteSource.sessionFlow
+    form = RemoteSourceConnectionForm(remoteSource: remoteSource)
+    self.libraryLists = remoteSource.capabilities.contains(.LIBRARY_LIST) ? libraryLists : nil
+    covers = remoteCoverController
+    syncTimes = sourceSyncTimes
+  }
+
+  public func initialize(updateState: AppUiStateUpdater) {
+    form.update(updateState) { $0 = $0.withStoredSession(session: self.sessionFlow.value) }
+  }
+
+  @discardableResult public func connect(
+    stateProvider: AppUiStateProvider, updateState: @escaping AppUiStateUpdater, scope: TaskScope
+  ) -> Task<Void, Error>? {
+    let connection = form.connection(stateProvider())
+    guard !connection.isConnecting else { return nil }
+    switch remoteSource.prepareConnect(connection: connection) {
+    case .invalid(let invalid):
+      finishConnection(invalid, updateState)
+    case .missingSession: break
+    case .ready(let ready):
+      form.update(updateState) {
+        $0 = ready.activeConnection
+        $0.isConnecting = true
+        $0.activeAction = .connect
+        $0.syncProgressFraction = nil
+        $0.syncProgressLabel = nil
+        $0.message = "Connecting to \(self.remoteSource.name)."
+        $0.isError = false
+      }
+      return launch(scope) { [self] in
+        try await finishConnect(ready, updateState)
+      }
+    }
+    return nil
+  }
+
+  @discardableResult private func launch(
+    _ scope: TaskScope, _ work: @escaping @MainActor @Sendable () async throws -> Void
+  ) -> Task<Void, Error> {
+    scope.launch {
+      do {
+        try await work()
+      } catch {
+        try Task.checkCancellation()
+        if isCancellation(error) { throw CancellationError() }
+        throw error
+      }
+    }
+  }
+
+  private func finishConnect(
+    _ ready: RemoteSourcePreparation.Ready, _ updateState: AppUiStateUpdater
+  ) async throws {
+    try Task.checkCancellation()
+    let result = try await remoteSource.executeConnect(preparation: ready)
+    try Task.checkCancellation()
+    switch result {
+    case .success(_, let libraries, var connection):
+      try await rememberLibraries(ready.request, libraries, clearPages: true)
+      connection.availableLibraries = libraries
+      finishConnection(connection, updateState)
+    case .failure(_, let connection):
+      finishConnection(connection, updateState)
+    }
+  }
+
+  public func refresh(
+    stateProvider: AppUiStateProvider, updateState: @escaping AppUiStateUpdater,
+    scope: TaskScope, inPlace: Bool = false
+  ) {
+    sync(inPlace ? remoteSource.libraryRefreshAction : .sync, stayInPlace: inPlace,
+      stateProvider: stateProvider, updateState: updateState, scope: scope)
+  }
+
+  public func fastRefresh(
+    stateProvider: AppUiStateProvider, updateState: @escaping AppUiStateUpdater,
+    scope: TaskScope, preserveLibraryContext: Bool = false
+  ) {
+    sync(.fastSync, stayInPlace: preserveLibraryContext,
+      stateProvider: stateProvider, updateState: updateState, scope: scope)
+  }
+
+  private func sync(
+    _ action: ServerConnectionAction, stayInPlace: Bool, stateProvider: AppUiStateProvider,
+    updateState: @escaping AppUiStateUpdater, scope: TaskScope
+  ) {
+    let connection = form.connection(stateProvider())
+    guard !connection.isConnecting else { return }
+    switch remoteSource.prepareRefresh(connection: connection) {
+    case .missingSession:
+      form.update(updateState) {
+        $0.message = self.remoteSource.missingSessionMessage(action: action)
+        $0.activeAction = nil
+        $0.isError = true
+      }
+    case .invalid(let invalid):
+      finishConnection(invalid, updateState)
+    case .ready(let ready):
+      form.update(updateState) {
+        $0 = ready.activeConnection
+        $0.isConnecting = true
+        $0.activeAction = action
+        $0.syncProgressFraction = self.remoteSource.syncStartProgress.fraction
+        $0.syncProgressLabel = self.remoteSource.syncStartProgress.message
+        $0.message = self.remoteSource.syncingMessage(action: action)
+        $0.isError = false
+      }
+      launch(scope) { [self] in
+        try await finishSync(ready, action, stayInPlace, updateState)
+      }
+    }
+  }
+
+  private func finishSync(
+    _ ready: RemoteSourcePreparation.Ready, _ action: ServerConnectionAction,
+    _ stayInPlace: Bool, _ updateState: @escaping AppUiStateUpdater
+  ) async throws {
+    try Task.checkCancellation()
+    // Both paths drain the same queue so a main-actor report cannot overtake earlier
+    // off-actor reports. Only wakeups can be coalesced, never the reports themselves.
+    let pending = Mutex<[SourceSyncProgress]>([])
+    let (wakeups, wake) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+    let drain: @MainActor @Sendable () -> Void = { [self] in
+      let batch = pending.withLock { reports in
+        defer { reports = [] }
+        return reports
+      }
+      for report in batch { applyProgress(report, action, updateState) }
+    }
+    @MainActor func deliverOffActorReports() async throws {
+      for await _ in wakeups {
+        try Task.checkCancellation()
+        drain()
+      }
+    }
+    async let delivery: Void = deliverOffActorReports()
+    defer { wake.finish() }
+    let result = try await remoteSource.executeSync(
+      preparation: ready, action: action,
+      clearCoverState: { [self] in
+        try await MainActor.run {
+          try Task.checkCancellation()
+          self.covers.refreshSourceAfterCatalogSync(sourceType: self.source)
+        }
+      },
+      onProgress: { report in
+        pending.withLock { $0.append(report) }
+        if Thread.isMainThread {
+          MainActor.assumeIsolated { drain() }
+        } else {
+          wake.yield()
+        }
+      })
+    wake.finish()
+    try await delivery
+    try Task.checkCancellation()
+    switch result {
+    case .success(_, _, _, let libraries, let changed, var connection):
+      syncTimes.markSynced(source)
+      try await rememberLibraries(ready.request, libraries, clearPages: changed)
+      connection.activeAction = nil
+      connection.availableLibraries = libraries
+      updateState { form.afterSync(state: $0, connection: connection, stayInPlace: stayInPlace) }
+    case .failure(_, let connection):
+      finishConnection(connection, updateState)
+    }
+  }
+
+  private func applyProgress(
+    _ progress: SourceSyncProgress, _ action: ServerConnectionAction,
+    _ updateState: AppUiStateUpdater
+  ) {
+    form.update(updateState) {
+      $0.isConnecting = true
+      $0.activeAction = action
+      $0.syncProgressFraction = self.remoteSource.progressAfter(
+        current: $0.syncProgressFraction, reported: progress.fraction)
+      $0.syncProgressLabel = progress.message
+      $0.message = self.remoteSource.syncingMessage(action: action)
+      $0.isError = false
+    }
+  }
+
+  private func rememberLibraries(
+    _ request: any SourceSyncRequest, _ libraries: [Library], clearPages: Bool
+  ) async throws {
+    guard let lists = libraryLists else { return }
+    try await lists.libraryCacheStore.replaceCachedLibraries(
+      sourceType: source, baseUrl: request.baseUrl, username: request.username, libraries: libraries)
+    try Task.checkCancellation()
+    if clearPages { lists.pageCacheController.clearSourcePageCache(sourceType: source) }
+  }
+
+  private func finishConnection(
+    _ connection: RemoteSourceConnectionUiState, _ updateState: AppUiStateUpdater
+  ) {
+    form.update(updateState) {
+      $0 = connection
+      $0.activeAction = nil
+    }
+  }
+}

@@ -34,7 +34,7 @@ final class LocalDocumentStore: Sendable {
     self.documentUriStorageResolver = documentUriStorageResolver
   }
   @concurrent func hydrate() async throws -> [LocalDocumentRecord] {
-    await appStartupTasks.initialize()
+    try await appStartupTasks.initialize()
     let persisted = try await importedComicArchiveDao.getAll().map { entity in
       try entityToRecord(entity, coverUri: persistedCoverUriResolver(entity.itemId, entity.coverFileName),
         documentUriResolver: documentUriResolver)
@@ -51,14 +51,14 @@ final class LocalDocumentStore: Sendable {
   func getImportedItems() -> [ReadableItem] { recordsById.withLock { $0.values.map(recordToReadableItem) } }
   func findRecord(itemId: String) -> LocalDocumentRecord? { recordsById.withLock { $0[itemId] } }
   func upsert(record: LocalDocumentRecord) async throws {
-    await appStartupTasks.initialize()
+    try await appStartupTasks.initialize()
     try await importedComicArchiveDao.insertOrReplace(entity: record.toEntity(documentUri: documentUriStorageResolver(record.uri)))
     try Task.checkCancellation()
     publishRecords { $0.values.filter { !textEquals($0.id, record.id) } + [record] }
   }
   func remove(itemId: String) async throws -> LocalDocumentRecord? {
     guard let record = findRecord(itemId: itemId) else { return nil }
-    await appStartupTasks.initialize()
+    try await appStartupTasks.initialize()
     try await importedComicArchiveDao.deleteByItemId(itemId: itemId)
     try Task.checkCancellation()
     publishRecords { $0.values.filter { !textEquals($0.id, itemId) } }

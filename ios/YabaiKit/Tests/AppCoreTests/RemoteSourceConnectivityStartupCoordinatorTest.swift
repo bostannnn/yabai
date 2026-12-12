@@ -1,0 +1,170 @@
+import AppCore
+import CoreModel
+import DataRepository
+import Foundation
+import Synchronization
+import Testing
+
+private final class FakeRemoteSourceHealthCheck: RemoteSourceHealthCheck {
+  let sourceType: SourceType
+  private let budget: Mutex<Int>
+  private let calls = Mutex(0)
+  private let operation: @Sendable () async throws -> RemoteSourceHealthCheckResult
+  var callCount: Int { calls.withLock { $0 } }
+
+  init(
+    _ source: SourceType = .KAVITA, startupProbeBudget: Int = 0,
+    operation: @escaping @Sendable () async throws -> RemoteSourceHealthCheckResult = { .online }
+  ) {
+    sourceType = source
+    budget = Mutex(startupProbeBudget)
+    self.operation = operation
+  }
+  func consumeStartupProbeBudget() -> Bool {
+    budget.withLock {
+      guard $0 > 0 else { return false }
+      $0 -= 1
+      return true
+    }
+  }
+  func check() async throws -> RemoteSourceHealthCheckResult {
+    calls.withLock { $0 += 1 }
+    return try await operation()
+  }
+}
+
+struct RemoteSourceConnectivityStartupCoordinatorTest {
+  private let policy = RemoteSourceConnectivityPolicy()
+  private var timeout: URLError {
+    URLError(.timedOut, userInfo: [NSLocalizedDescriptionKey: "timeout"])
+  }
+  private func coordinator(_ checks: any RemoteSourceHealthCheck...)
+    -> RemoteSourceConnectivityStartupCoordinator
+  {
+    .init(healthChecks: checks, remoteSourceConnectivityPolicy: policy)
+  }
+
+  @Test("startup probe skips configured source without startup budget")
+  func startupProbeSkipsConfiguredSourceWithoutStartupBudget() async throws {
+    let check = FakeRemoteSourceHealthCheck()
+    try await coordinator(check).checkConfiguredSources()
+    #expect(policy.reachabilityFor(.KAVITA) == .Unknown)
+    #expect(check.callCount == 0)
+  }
+
+  @Test("startup probe consumes budget and marks configured source online")
+  func startupProbeConsumesBudgetAndMarksConfiguredSourceOnline() async throws {
+    let check = FakeRemoteSourceHealthCheck(startupProbeBudget: 1)
+    try await coordinator(check).checkConfiguredSources()
+    #expect(policy.reachabilityFor(.KAVITA) == .Online)
+    #expect(check.callCount == 1)
+  }
+
+  @Test("startup probe marks source offline for retryable network failure")
+  func startupProbeMarksSourceOfflineForRetryableNetworkFailure() async throws {
+    let c = coordinator(FakeRemoteSourceHealthCheck(startupProbeBudget: 1) { throw timeout })
+    try await c.checkConfiguredSources()
+    #expect(policy.reachabilityFor(.KAVITA) == .Offline)
+    #expect(c.sourceErrorsFlow.value[.KAVITA] == nil)
+  }
+
+  @Test("retry source returns offline probe failure")
+  func retrySourceReturnsOfflineProbeFailure() async throws {
+    let c = coordinator(FakeRemoteSourceHealthCheck { throw timeout })
+    let result = try await c.retrySource(sourceType: .KAVITA)
+    #expect(policy.reachabilityFor(.KAVITA) == .Offline)
+    guard case .offline(let error) = result else { Issue.record("Expected offline"); return }
+    #expect(error.localizedDescription == "timeout")
+  }
+
+  @Test("startup probe surfaces auth or protocol failure without classifying source online or offline")
+  func startupProbeSurfacesAuthOrProtocolFailureWithoutClassifyingSourceOnlineOrOffline() async throws {
+    let failure = NSError(domain: "auth", code: 401, userInfo: [NSLocalizedDescriptionKey: "Unauthorized"])
+    let c = coordinator(FakeRemoteSourceHealthCheck(startupProbeBudget: 1) { throw failure })
+    try await c.checkConfiguredSources()
+    #expect(policy.reachabilityFor(.KAVITA) == .Unknown)
+    #expect(c.sourceErrorsFlow.value[.KAVITA] as NSError? === failure)
+  }
+
+  @Test("startup probe leaves source untracked when no session is configured")
+  func startupProbeLeavesSourceUntrackedWhenNoSessionIsConfigured() async throws {
+    let c = coordinator(FakeRemoteSourceHealthCheck(startupProbeBudget: 1) { .notConfigured })
+    try await c.checkConfiguredSources()
+    #expect(c.currentStates()[.KAVITA] == nil)
+  }
+
+  @Test("startup probe only runs once")
+  func startupProbeOnlyRunsOnce() async throws {
+    let check = FakeRemoteSourceHealthCheck(startupProbeBudget: 2)
+    let c = coordinator(check)
+    try await c.checkConfiguredSources()
+    try await c.checkConfiguredSources()
+    #expect(check.callCount == 1)
+  }
+
+  @Test("startup probe does not call configured source APIs without source budget")
+  func startupProbeDoesNotCallConfiguredSourceApisWithoutSourceBudget() async throws {
+    // Both configured checks default to zero budget. With valid tokens the first would
+    // fetch libraries and the second would refresh. Neither may enter check() at all.
+    let kavita = FakeRemoteSourceHealthCheck(.KAVITA)
+    let grimmory = FakeRemoteSourceHealthCheck(.GRIMMORY)
+    let c = coordinator(kavita, grimmory)
+    try await c.checkConfiguredSources()
+    #expect(kavita.callCount == 0)
+    #expect(grimmory.callCount == 0)
+    #expect(c.currentStates().isEmpty)
+  }
+
+  @Test func addedCancelledProbeLeavesNoSourceErrorAndCancelsSibling() async throws {
+    let started = ReaderTestGate()
+    let cancelled = ReaderTestGate()
+    let first = FakeRemoteSourceHealthCheck(startupProbeBudget: 1) {
+      try await started.wait()
+      throw URLError(.cancelled)
+    }
+    let second = FakeRemoteSourceHealthCheck(.GRIMMORY, startupProbeBudget: 1) {
+      started.open()
+      defer { if Task.isCancelled { cancelled.open() } }
+      try await Task.sleep(for: .seconds(5))
+      return .online
+    }
+    let c = coordinator(first, second)
+    await #expect(throws: CancellationError.self) { try await c.checkConfiguredSources() }
+    #expect(cancelled.opened.value)
+    #expect(c.sourceErrorsFlow.value.isEmpty)
+    #expect(policy.reachabilityFor(.KAVITA) == .Checking)
+    #expect(policy.reachabilityFor(.GRIMMORY) == .Checking)
+  }
+
+  @Test func addedRetryClearsOldErrorAndIgnoresStartupBudget() async throws {
+    let failed = Mutex(true)
+    let c = coordinator(FakeRemoteSourceHealthCheck {
+      if failed.withLock({ $0 }) { throw PersistenceTestError.expected }
+      return .online
+    })
+    guard case .failed = try await c.retrySource(sourceType: .KAVITA) else {
+      Issue.record("Expected a source error")
+      return
+    }
+    #expect(c.sourceErrorsFlow.value.keys == [.KAVITA])
+    failed.withLock { $0 = false }
+    guard case .online = try await c.retrySource(sourceType: .KAVITA),
+      case .noHealthCheck = try await c.retrySource(sourceType: .LOCAL)
+    else { Issue.record("Unexpected retry result"); return }
+    #expect(c.sourceErrorsFlow.value.isEmpty)
+    #expect(c.currentStates() == [.KAVITA: .Online])
+  }
+
+  @Test func addedConcurrentStartupHonorsBudgetOnceAndPreservesCheckOrder() async throws {
+    let g = FakeRemoteSourceHealthCheck(.GRIMMORY, startupProbeBudget: 10)
+    let k = FakeRemoteSourceHealthCheck(.KAVITA, startupProbeBudget: 10)
+    let c = coordinator(g, k)
+    try await withThrowingTaskGroup(of: Void.self) { group in
+      for _ in 0..<10 { group.addTask { try await c.checkConfiguredSources() } }
+      try await group.waitForAll()
+    }
+    #expect(g.callCount == 1)
+    #expect(k.callCount == 1)
+    #expect(c.currentStates().keys == [.GRIMMORY, .KAVITA])
+  }
+}

@@ -260,6 +260,11 @@ the file location (`unified-reader.db` on Android) and the full Paging 3 behavio
   - `rebuildGridRootsIfEmpty`.
   - `observeDirtyProgress`, `observeNewConnections`, `retryAfterHydration`, `observeCatalog`.
 - **Startup probe:** the health checks (Kavita `getLibraries`, then renew on 401; Stump and Grimmory refresh tokens) only run if `consumeStartupProbeBudget()` is true. Its default is false and only a test overrides it, so no probe runs at launch in production. Reachability starts as Unknown (inferred from code; verify).
+- iOS (2026-12-12, slice 35): the startup initializer (download recovery only; the legacy bootstraps are not ported),
+  the state hydrator (startup tasks, then remote, local and reader hydration, joined in that order), the startup
+  connectivity coordinator over `RemoteSourceHealthCheck` (budget, parallel probes, Offline versus source error), the
+  new-network reset and the keyed connection controller and form are ported into `AppCore`. The Kavita and Grimmory
+  health checks are lines 40 and 41. Not wired until lines 38 and 46.
 
 **Connectivity** (`RemoteSourceConnectivityPolicy.kt`)
 - Per-source state: Unknown, Checking, Online, Offline.
