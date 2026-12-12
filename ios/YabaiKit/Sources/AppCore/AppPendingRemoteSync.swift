@@ -103,3 +103,25 @@ public struct AppPendingRemoteSyncSummary: Hashable, Sendable {
   public var hasPending: Bool { totalCount > 0 }
   public var goneItemIds: ModelStringSet { ModelStringSet(goneItems.lazy.map(\.itemId)) }
 }
+
+extension AppPendingRemoteSyncSummary {
+  public func withAttempts(_ attemptsBySource: ModelOrderedMap<SourceType, AppRemoteSyncAttempt>) -> Self {
+    var result = self
+    result.groups = groups.map { group in
+      var copy = group
+      copy.lastAttempt = attemptsBySource[group.sourceType]
+      return copy
+    }
+    return result
+  }
+}
+
+extension SyncState {
+  public func toPendingRemoteSyncItemState() -> AppPendingRemoteSyncItemState? {
+    switch self {
+    case .DIRTY: .QUEUED
+    case .FAILED: .FAILED
+    case .CLEAN, .SYNCING, .LOCAL_ONLY: nil
+    }
+  }
+}

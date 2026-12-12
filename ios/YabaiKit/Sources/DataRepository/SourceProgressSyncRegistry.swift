@@ -57,10 +57,13 @@ public struct SourceProgressSyncRegistry: Sendable {
     var failures: [SourceProgressSyncFailure] = []
     for sync in syncs {
       do {
-        failures += try await sync.pushPendingProgress(items: items)
-      } catch let error as CancellationError {
-        throw error
+        let result = try await sync.pushPendingProgress(items: items)
+        try Task.checkCancellation()
+        if result.contains(where: { isCancellation($0.throwable) }) { throw CancellationError() }
+        failures += result
       } catch {
+        if isCancellation(error) { throw CancellationError() }
+        try Task.checkCancellation()
         failures.append(
           SourceProgressSyncFailure(
             sourceType: sync.sourceType, throwable: error, blocksDependentArtifacts: true))

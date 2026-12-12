@@ -275,6 +275,11 @@ the file location (`unified-reader.db` on Android) and the full Paging 3 behavio
   - Gated by `AppRemoteArtifactAutoFlushPolicy.kt`: per source and per fingerprint of pending keys, a 15 s throttle and a 60 s backoff after a failure. A source is not retried with the same fingerprint after success.
   - Calls `FlushPendingRemoteArtifactsUseCase` (`data/repository/.../RemoteArtifactSync.kt`): progress first; a source whose progress failure "blocks dependent artifacts" (unreachable or 401) skips its journal and session push.
 - **Startup retry** (`AppProgressSyncStartupRetryCoordinator.kt`): waits until the reader sessions and the catalog have loaded, then flushes eligible pending items once.
+- iOS (2026-12-12, slice 34): the flush, its observation (1.5 s debounce, latest wins), the auto-flush policy, the startup
+  retry, the pending summary and keys, the sync notices and the failure reporting are ported into `AppCore` over an
+  injected clock and sleeper. An explicit flush reserves its attempt before it returns when the journal has a current
+  value, as Kotlin's main-immediate launch does. A cancelled push (including `URLError(.cancelled)`) is cancellation in
+  both `DataRepository` push paths and reports nothing. Not wired until lines 38 and 46.
 - **Library auto refresh** (`AppLibraryAutoRefreshCoordinator.kt`):
   - Runs each time the library shows, for Kavita (fast sync) and Grimmory (refresh) only.
   - Due once 15 minutes have passed since the last success or the last attempt.
