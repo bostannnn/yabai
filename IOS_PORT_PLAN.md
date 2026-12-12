@@ -49,8 +49,8 @@ change, and the reviewer applies it.
   `LibraryRouteHeaderTest`, `LibraryScreenTransitionTest`); of the 8 instrumentation cases 6 are adapted as Mac tests
   over the real graph (weaker than a UI test; the review lists each gap) and 2 omitted (grid-only view mode, Android
   splash drawable); 29 added. `YabaiAppTests` about 62. Full `kit-test.sh` outside the sandbox: 3,319 tests in 27
-  targets, all pass (YabaiUI's 9 known theme issues). The app builds for the iOS simulator with `xcodebuild`, no
-  warnings in our code. Reports: `ios/reviews/app-frame-swift.md`, `app-frame.md`, `app-frame-round-1-swift.md`.
+  targets, all pass (YabaiUI's 9 known theme issues); after merging slice 43: 3,378 tests in 28 targets, all pass. The
+  app builds for the iOS simulator with `xcodebuild`, no warnings in our code, before and after the merge. Reports: `ios/reviews/app-frame-swift.md`, `app-frame.md`, `app-frame-round-1-swift.md`.
 - Review (second Codex session): two High, five Medium, one Low, all fixed in one round with regression tests: search
   opened from Journal or Settings showed stale Library results; a reader completion landing after Back left an
   invisible completion blocking the library refresh; Finished kept Read next after the next book vanished; a paging
