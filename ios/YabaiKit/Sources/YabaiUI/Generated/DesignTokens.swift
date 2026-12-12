@@ -12,6 +12,9 @@ public enum AppThemeID: String, CaseIterable, Sendable {
     case blueprint = "blueprint"
     case panelPop = "panel-pop"
     case detective = "detective"
+    case terminal95 = "terminal-95"
+    case crimsonCourt = "crimson-court"
+    case vhsNight = "vhs-night"
 }
 
 public enum AppColorToken: String, CaseIterable, Sendable {
@@ -31,14 +34,20 @@ public enum AppColorToken: String, CaseIterable, Sendable {
     case onPrimary = "on-primary"
     case primaryContainer = "primary-container"
     case onPrimaryContainer = "on-primary-container"
+    case secondary = "secondary"
+    case onSecondary = "on-secondary"
     case secondaryContainer = "secondary-container"
     case onSecondaryContainer = "on-secondary-container"
     case tertiary = "tertiary"
+    case onTertiary = "on-tertiary"
+    case tertiaryContainer = "tertiary-container"
+    case onTertiaryContainer = "on-tertiary-container"
     case error = "error"
     case onError = "on-error"
     case errorContainer = "error-container"
     case inverseSurface = "inverse-surface"
     case inverseOnSurface = "inverse-on-surface"
+    case inversePrimary = "inverse-primary"
     case scrim = "scrim"
     case appBackground = "app-background"
     case surfaceRaised = "surface-raised"
@@ -100,12 +109,25 @@ public struct AppColors: Equatable, Hashable, Sendable {
     public let primaryContainer: AppRGBA
     /// Text and icons on primary-container (semantic onSurfaceSelected).
     public let onPrimaryContainer: AppRGBA
-    /// Kept for Material defaults; the kit selects with primary-container instead.
+    /// The sync accent (semantic syncAccent): sync and progress state that needs a colour of its
+    /// own beside primary. Never a second filled button.
+    public let secondary: AppRGBA
+    /// Text and icons on secondary (semantic onSyncAccent).
+    public let onSecondary: AppRGBA
+    /// The sync accent's quiet fill (semantic syncAccentContainer). The kit selects with primary-
+    /// container, never with this.
     public let secondaryContainer: AppRGBA
     /// Text on secondary-container.
     public let onSecondaryContainer: AppRGBA
-    /// The journal's second series (comics beside books) and its finished markers.
+    /// The journal's second series (comics beside books) and its finished markers. Also the source
+    /// accent (semantic sourceAccent).
     public let tertiary: AppRGBA
+    /// Text and icons on tertiary (semantic onSourceAccent).
+    public let onTertiary: AppRGBA
+    /// The source accent's quiet fill (semantic sourceAccentContainer): a source's badge or mark.
+    public let tertiaryContainer: AppRGBA
+    /// Text and icons on tertiary-container (semantic onSourceAccentContainer).
+    public let onTertiaryContainer: AppRGBA
     /// Destructive text and icons: Remove from library, errors in forms.
     public let error: AppRGBA
     /// Text on an error fill (the destructive filled button).
@@ -116,6 +138,9 @@ public struct AppColors: Equatable, Hashable, Sendable {
     public let inverseSurface: AppRGBA
     /// Text on inverse-surface.
     public let inverseOnSurface: AppRGBA
+    /// The snackbar's action (Undo, Retry): the accent that reads on inverse-surface, at least
+    /// 4.5:1 there. primary does not.
+    public let inversePrimary: AppRGBA
     /// Behind dialogs and side sheets: 45% in dark themes, 32% in light; light themes' reader
     /// canvas.
     public let scrim: AppRGBA
@@ -136,12 +161,10 @@ public struct AppColors: Equatable, Hashable, Sendable {
     /// Semantic alias: text on a selected row.
     public let onSurfaceSelected: AppRGBA
     /// AppSectionHeading and AppGroupLabel. on-surface in quiet themes; a character theme's own
-    /// accent (Terminal 95 #7cff8a, Crimson Court #e8c276, VHS Night #ff5ca8). At least 4.5:1 on
-    /// background and surface-container.
+    /// accent. At least 4.5:1 on background and surface-container.
     public let labelAccent: AppRGBA
     /// The top bar's glass edge, 1 wide. Quiet themes: outline-variant at 28%. Character themes:
-    /// their own (Terminal 95 #7cff8a at 45%, Crimson Court #e8c276 at 45%, VHS Night #ff5ca8 at
-    /// 60%).
+    /// their own.
     public let barEdge: AppRGBA
 
     public var all: [AppNamedToken<AppRGBA>] {
@@ -162,14 +185,20 @@ public struct AppColors: Equatable, Hashable, Sendable {
             AppNamedToken(name: "on-primary", value: onPrimary),
             AppNamedToken(name: "primary-container", value: primaryContainer),
             AppNamedToken(name: "on-primary-container", value: onPrimaryContainer),
+            AppNamedToken(name: "secondary", value: secondary),
+            AppNamedToken(name: "on-secondary", value: onSecondary),
             AppNamedToken(name: "secondary-container", value: secondaryContainer),
             AppNamedToken(name: "on-secondary-container", value: onSecondaryContainer),
             AppNamedToken(name: "tertiary", value: tertiary),
+            AppNamedToken(name: "on-tertiary", value: onTertiary),
+            AppNamedToken(name: "tertiary-container", value: tertiaryContainer),
+            AppNamedToken(name: "on-tertiary-container", value: onTertiaryContainer),
             AppNamedToken(name: "error", value: error),
             AppNamedToken(name: "on-error", value: onError),
             AppNamedToken(name: "error-container", value: errorContainer),
             AppNamedToken(name: "inverse-surface", value: inverseSurface),
             AppNamedToken(name: "inverse-on-surface", value: inverseOnSurface),
+            AppNamedToken(name: "inverse-primary", value: inversePrimary),
             AppNamedToken(name: "scrim", value: scrim),
             AppNamedToken(name: "app-background", value: appBackground),
             AppNamedToken(name: "surface-raised", value: surfaceRaised),
@@ -200,14 +229,20 @@ public struct AppColors: Equatable, Hashable, Sendable {
         case .onPrimary: onPrimary
         case .primaryContainer: primaryContainer
         case .onPrimaryContainer: onPrimaryContainer
+        case .secondary: secondary
+        case .onSecondary: onSecondary
         case .secondaryContainer: secondaryContainer
         case .onSecondaryContainer: onSecondaryContainer
         case .tertiary: tertiary
+        case .onTertiary: onTertiary
+        case .tertiaryContainer: tertiaryContainer
+        case .onTertiaryContainer: onTertiaryContainer
         case .error: error
         case .onError: onError
         case .errorContainer: errorContainer
         case .inverseSurface: inverseSurface
         case .inverseOnSurface: inverseOnSurface
+        case .inversePrimary: inversePrimary
         case .scrim: scrim
         case .appBackground: appBackground
         case .surfaceRaised: surfaceRaised
@@ -227,14 +262,15 @@ public struct AppTheme: Equatable, Hashable, Sendable {
     public let kind: AppThemeKind
     public let colors: AppColors
     /// Drawn once on the screen ground and the rail, static, behind the content (AppBackground).
-    /// Terminal 95: dot grid 16, 1 radius, #7cff8a at 11%. VHS Night: scanlines, 1px every 2, white
-    /// at 4%. Crimson Court: none. Never on panels, sheets, covers or the reader.
+    /// dots: a dot of that radius every N; scanlines: lines of that width every N; grid: lines
+    /// every N, both ways; grain: specks scattered over a tile. Never on panels, sheets, covers or
+    /// the reader.
     public let groundPattern: AppGroundPattern
 }
 
 public enum DesignTokens {
     // Provenance for the independent source test, including prose and schema changes.
-    static let sourceSHA256 = "c963d6e86dca2f65a24aef4a39e6850e527be7ed7ffd3955d0d9aafd62935bd4"
+    static let sourceSHA256 = "79dffb2b0e39facdaf4102be2d154a8e39c96c66f61737d80c0d887fa7b4d4ee"
 
     /// All source colour-section names, including the separately typed ground pattern.
     public static let colorTokenNames: [String] = [
@@ -254,14 +290,20 @@ public enum DesignTokens {
         "on-primary",
         "primary-container",
         "on-primary-container",
+        "secondary",
+        "on-secondary",
         "secondary-container",
         "on-secondary-container",
         "tertiary",
+        "on-tertiary",
+        "tertiary-container",
+        "on-tertiary-container",
         "error",
         "on-error",
         "error-container",
         "inverse-surface",
         "inverse-on-surface",
+        "inverse-primary",
         "scrim",
         "app-background",
         "surface-raised",
@@ -373,6 +415,18 @@ public enum DesignTokens {
                 blue: 0.9607843137254902,
                 alpha: 1.0
             ),
+            secondary: AppRGBA(
+                red: 0.7686274509803922,
+                green: 0.8117647058823529,
+                blue: 0.8470588235294118,
+                alpha: 1.0
+            ),
+            onSecondary: AppRGBA(
+                red: 0.1607843137254902,
+                green: 0.2,
+                blue: 0.23137254901960785,
+                alpha: 1.0
+            ),
             secondaryContainer: AppRGBA(
                 red: 0.24705882352941178,
                 green: 0.2901960784313726,
@@ -389,6 +443,24 @@ public enum DesignTokens {
                 red: 0.8941176470588236,
                 green: 0.7215686274509804,
                 blue: 0.6549019607843137,
+                alpha: 1.0
+            ),
+            onTertiary: AppRGBA(
+                red: 0.2901960784313726,
+                green: 0.16862745098039217,
+                blue: 0.12549019607843137,
+                alpha: 1.0
+            ),
+            tertiaryContainer: AppRGBA(
+                red: 0.4,
+                green: 0.2549019607843137,
+                blue: 0.20392156862745098,
+                alpha: 1.0
+            ),
+            onTertiaryContainer: AppRGBA(
+                red: 1.0,
+                green: 0.8588235294117647,
+                blue: 0.807843137254902,
                 alpha: 1.0
             ),
             error: AppRGBA(
@@ -419,6 +491,12 @@ public enum DesignTokens {
                 red: 0.14901960784313725,
                 green: 0.16470588235294117,
                 blue: 0.1803921568627451,
+                alpha: 1.0
+            ),
+            inversePrimary: AppRGBA(
+                red: 0.25098039215686274,
+                green: 0.37254901960784315,
+                blue: 0.47843137254901963,
                 alpha: 1.0
             ),
             scrim: AppRGBA(
@@ -578,6 +656,18 @@ public enum DesignTokens {
                 blue: 0.17647058823529413,
                 alpha: 1.0
             ),
+            secondary: AppRGBA(
+                red: 0.2784313725490196,
+                green: 0.41568627450980394,
+                blue: 0.3254901960784314,
+                alpha: 1.0
+            ),
+            onSecondary: AppRGBA(
+                red: 1.0,
+                green: 1.0,
+                blue: 1.0,
+                alpha: 1.0
+            ),
             secondaryContainer: AppRGBA(
                 red: 0.803921568627451,
                 green: 0.9215686274509803,
@@ -594,6 +684,24 @@ public enum DesignTokens {
                 red: 0.5254901960784314,
                 green: 0.3137254901960784,
                 blue: 0.3058823529411765,
+                alpha: 1.0
+            ),
+            onTertiary: AppRGBA(
+                red: 1.0,
+                green: 1.0,
+                blue: 1.0,
+                alpha: 1.0
+            ),
+            tertiaryContainer: AppRGBA(
+                red: 1.0,
+                green: 0.8549019607843137,
+                blue: 0.8431372549019608,
+                alpha: 1.0
+            ),
+            onTertiaryContainer: AppRGBA(
+                red: 0.20392156862745098,
+                green: 0.06274509803921569,
+                blue: 0.058823529411764705,
                 alpha: 1.0
             ),
             error: AppRGBA(
@@ -624,6 +732,12 @@ public enum DesignTokens {
                 red: 0.9529411764705882,
                 green: 0.9372549019607843,
                 blue: 0.9176470588235294,
+                alpha: 1.0
+            ),
+            inversePrimary: AppRGBA(
+                red: 0.6862745098039216,
+                green: 0.796078431372549,
+                blue: 0.8313725490196079,
                 alpha: 1.0
             ),
             scrim: AppRGBA(
@@ -783,6 +897,18 @@ public enum DesignTokens {
                 blue: 0.0,
                 alpha: 1.0
             ),
+            secondary: AppRGBA(
+                red: 1.0,
+                green: 0.8196078431372549,
+                blue: 0.4,
+                alpha: 1.0
+            ),
+            onSecondary: AppRGBA(
+                red: 0.12549019607843137,
+                green: 0.08627450980392157,
+                blue: 0.0,
+                alpha: 1.0
+            ),
             secondaryContainer: AppRGBA(
                 red: 0.3607843137254902,
                 green: 0.2627450980392157,
@@ -798,6 +924,24 @@ public enum DesignTokens {
             tertiary: AppRGBA(
                 red: 0.5098039215686274,
                 green: 0.8313725490196079,
+                blue: 1.0,
+                alpha: 1.0
+            ),
+            onTertiary: AppRGBA(
+                red: 0.0,
+                green: 0.12156862745098039,
+                blue: 0.17647058823529413,
+                alpha: 1.0
+            ),
+            tertiaryContainer: AppRGBA(
+                red: 0.0,
+                green: 0.30196078431372547,
+                blue: 0.40784313725490196,
+                alpha: 1.0
+            ),
+            onTertiaryContainer: AppRGBA(
+                red: 0.7607843137254902,
+                green: 0.9372549019607843,
                 blue: 1.0,
                 alpha: 1.0
             ),
@@ -826,6 +970,12 @@ public enum DesignTokens {
                 alpha: 1.0
             ),
             inverseOnSurface: AppRGBA(
+                red: 0.0,
+                green: 0.0,
+                blue: 0.0,
+                alpha: 1.0
+            ),
+            inversePrimary: AppRGBA(
                 red: 0.0,
                 green: 0.0,
                 blue: 0.0,
@@ -988,6 +1138,18 @@ public enum DesignTokens {
                 blue: 1.0,
                 alpha: 1.0
             ),
+            secondary: AppRGBA(
+                red: 0.7490196078431373,
+                green: 0.7764705882352941,
+                blue: 0.8470588235294118,
+                alpha: 1.0
+            ),
+            onSecondary: AppRGBA(
+                red: 0.1607843137254902,
+                green: 0.1803921568627451,
+                blue: 0.22745098039215686,
+                alpha: 1.0
+            ),
             secondaryContainer: AppRGBA(
                 red: 0.24705882352941178,
                 green: 0.27058823529411763,
@@ -1004,6 +1166,24 @@ public enum DesignTokens {
                 red: 0.8980392156862745,
                 green: 0.7215686274509804,
                 blue: 0.7843137254901961,
+                alpha: 1.0
+            ),
+            onTertiary: AppRGBA(
+                red: 0.27450980392156865,
+                green: 0.1450980392156863,
+                blue: 0.20392156862745098,
+                alpha: 1.0
+            ),
+            tertiaryContainer: AppRGBA(
+                red: 0.3764705882352941,
+                green: 0.23137254901960785,
+                blue: 0.2901960784313726,
+                alpha: 1.0
+            ),
+            onTertiaryContainer: AppRGBA(
+                red: 1.0,
+                green: 0.8509803921568627,
+                blue: 0.9019607843137255,
                 alpha: 1.0
             ),
             error: AppRGBA(
@@ -1034,6 +1214,12 @@ public enum DesignTokens {
                 red: 0.10980392156862745,
                 green: 0.12156862745098039,
                 blue: 0.14901960784313725,
+                alpha: 1.0
+            ),
+            inversePrimary: AppRGBA(
+                red: 0.29411764705882354,
+                green: 0.36470588235294116,
+                blue: 0.6196078431372549,
                 alpha: 1.0
             ),
             scrim: AppRGBA(
@@ -1193,6 +1379,18 @@ public enum DesignTokens {
                 blue: 0.050980392156862744,
                 alpha: 1.0
             ),
+            secondary: AppRGBA(
+                red: 0.37254901960784315,
+                green: 0.34901960784313724,
+                blue: 0.2549019607843137,
+                alpha: 1.0
+            ),
+            onSecondary: AppRGBA(
+                red: 1.0,
+                green: 1.0,
+                blue: 1.0,
+                alpha: 1.0
+            ),
             secondaryContainer: AppRGBA(
                 red: 0.9058823529411765,
                 green: 0.8666666666666667,
@@ -1209,6 +1407,24 @@ public enum DesignTokens {
                 red: 0.4823529411764706,
                 green: 0.3058823529411765,
                 blue: 0.24705882352941178,
+                alpha: 1.0
+            ),
+            onTertiary: AppRGBA(
+                red: 1.0,
+                green: 1.0,
+                blue: 1.0,
+                alpha: 1.0
+            ),
+            tertiaryContainer: AppRGBA(
+                red: 1.0,
+                green: 0.8588235294117647,
+                blue: 0.8117647058823529,
+                alpha: 1.0
+            ),
+            onTertiaryContainer: AppRGBA(
+                red: 0.19607843137254902,
+                green: 0.07058823529411765,
+                blue: 0.027450980392156862,
                 alpha: 1.0
             ),
             error: AppRGBA(
@@ -1239,6 +1455,12 @@ public enum DesignTokens {
                 red: 0.984313725490196,
                 green: 0.9333333333333333,
                 blue: 0.8549019607843137,
+                alpha: 1.0
+            ),
+            inversePrimary: AppRGBA(
+                red: 0.8627450980392157,
+                green: 0.7725490196078432,
+                blue: 0.6470588235294118,
                 alpha: 1.0
             ),
             scrim: AppRGBA(
@@ -1398,6 +1620,18 @@ public enum DesignTokens {
                 blue: 1.0,
                 alpha: 1.0
             ),
+            secondary: AppRGBA(
+                red: 1.0,
+                green: 0.7843137254901961,
+                blue: 0.3411764705882353,
+                alpha: 1.0
+            ),
+            onSecondary: AppRGBA(
+                red: 0.24313725490196078,
+                green: 0.17647058823529413,
+                blue: 0.0,
+                alpha: 1.0
+            ),
             secondaryContainer: AppRGBA(
                 red: 0.3686274509803922,
                 green: 0.2627450980392157,
@@ -1413,6 +1647,24 @@ public enum DesignTokens {
             tertiary: AppRGBA(
                 red: 0.7215686274509804,
                 green: 0.8470588235294118,
+                blue: 1.0,
+                alpha: 1.0
+            ),
+            onTertiary: AppRGBA(
+                red: 0.09019607843137255,
+                green: 0.2,
+                blue: 0.3176470588235294,
+                alpha: 1.0
+            ),
+            tertiaryContainer: AppRGBA(
+                red: 0.1843137254901961,
+                green: 0.2901960784313726,
+                blue: 0.4117647058823529,
+                alpha: 1.0
+            ),
+            onTertiaryContainer: AppRGBA(
+                red: 0.8431372549019608,
+                green: 0.9137254901960784,
                 blue: 1.0,
                 alpha: 1.0
             ),
@@ -1444,6 +1696,12 @@ public enum DesignTokens {
                 red: 0.09019607843137255,
                 green: 0.18823529411764706,
                 blue: 0.2784313725490196,
+                alpha: 1.0
+            ),
+            inversePrimary: AppRGBA(
+                red: 0.0,
+                green: 0.40784313725490196,
+                blue: 0.4980392156862745,
                 alpha: 1.0
             ),
             scrim: AppRGBA(
@@ -1603,6 +1861,18 @@ public enum DesignTokens {
                 blue: 0.1607843137254902,
                 alpha: 1.0
             ),
+            secondary: AppRGBA(
+                red: 0.7843137254901961,
+                green: 0.09019607843137255,
+                blue: 0.4196078431372549,
+                alpha: 1.0
+            ),
+            onSecondary: AppRGBA(
+                red: 1.0,
+                green: 1.0,
+                blue: 1.0,
+                alpha: 1.0
+            ),
             secondaryContainer: AppRGBA(
                 red: 1.0,
                 green: 0.8470588235294118,
@@ -1618,6 +1888,24 @@ public enum DesignTokens {
             tertiary: AppRGBA(
                 red: 0.5411764705882353,
                 green: 0.396078431372549,
+                blue: 0.0,
+                alpha: 1.0
+            ),
+            onTertiary: AppRGBA(
+                red: 1.0,
+                green: 1.0,
+                blue: 1.0,
+                alpha: 1.0
+            ),
+            tertiaryContainer: AppRGBA(
+                red: 1.0,
+                green: 0.8862745098039215,
+                blue: 0.47843137254901963,
+                alpha: 1.0
+            ),
+            onTertiaryContainer: AppRGBA(
+                red: 0.16470588235294117,
+                green: 0.12549019607843137,
                 blue: 0.0,
                 alpha: 1.0
             ),
@@ -1648,6 +1936,12 @@ public enum DesignTokens {
             inverseOnSurface: AppRGBA(
                 red: 0.9568627450980393,
                 green: 0.9686274509803922,
+                blue: 1.0,
+                alpha: 1.0
+            ),
+            inversePrimary: AppRGBA(
+                red: 0.47843137254901963,
+                green: 0.8509803921568627,
                 blue: 1.0,
                 alpha: 1.0
             ),
@@ -1808,6 +2102,18 @@ public enum DesignTokens {
                 blue: 0.2196078431372549,
                 alpha: 1.0
             ),
+            secondary: AppRGBA(
+                red: 0.5568627450980392,
+                green: 0.13333333333333333,
+                blue: 0.09803921568627451,
+                alpha: 1.0
+            ),
+            onSecondary: AppRGBA(
+                red: 1.0,
+                green: 1.0,
+                blue: 1.0,
+                alpha: 1.0
+            ),
             secondaryContainer: AppRGBA(
                 red: 1.0,
                 green: 0.8549019607843137,
@@ -1824,6 +2130,24 @@ public enum DesignTokens {
                 red: 0.5411764705882353,
                 green: 0.4196078431372549,
                 blue: 0.1843137254901961,
+                alpha: 1.0
+            ),
+            onTertiary: AppRGBA(
+                red: 1.0,
+                green: 1.0,
+                blue: 1.0,
+                alpha: 1.0
+            ),
+            tertiaryContainer: AppRGBA(
+                red: 1.0,
+                green: 0.8705882352941177,
+                blue: 0.6274509803921569,
+                alpha: 1.0
+            ),
+            onTertiaryContainer: AppRGBA(
+                red: 0.17254901960784313,
+                green: 0.12549019607843137,
+                blue: 0.0,
                 alpha: 1.0
             ),
             error: AppRGBA(
@@ -1854,6 +2178,12 @@ public enum DesignTokens {
                 red: 0.9882352941176471,
                 green: 0.9254901960784314,
                 blue: 0.7803921568627451,
+                alpha: 1.0
+            ),
+            inversePrimary: AppRGBA(
+                red: 0.6588235294117647,
+                green: 0.7843137254901961,
+                blue: 0.9176470588235294,
                 alpha: 1.0
             ),
             scrim: AppRGBA(
@@ -1914,6 +2244,729 @@ public enum DesignTokens {
         groundPattern: .grain(speckSize: 0.5...0.8, tile: 20.0, color: AppRGBA(red: 0.3607843137254902, green: 0.24313725490196078, blue: 0.0784313725490196, alpha: 0.13))
     )
 
+    public static let terminal95 = AppTheme(
+        id: .terminal95, name: "Terminal 95", kind: .character,
+        colors: AppColors(
+            background: AppRGBA(
+                red: 0.01568627450980392,
+                green: 0.11372549019607843,
+                blue: 0.054901960784313725,
+                alpha: 1.0
+            ),
+            onBackground: AppRGBA(
+                red: 0.8117647058823529,
+                green: 0.9686274509803922,
+                blue: 0.8392156862745098,
+                alpha: 1.0
+            ),
+            surface: AppRGBA(
+                red: 0.027450980392156862,
+                green: 0.12941176470588237,
+                blue: 0.058823529411764705,
+                alpha: 1.0
+            ),
+            onSurface: AppRGBA(
+                red: 0.8117647058823529,
+                green: 0.9686274509803922,
+                blue: 0.8392156862745098,
+                alpha: 1.0
+            ),
+            surfaceContainerLowest: AppRGBA(
+                red: 0.00392156862745098,
+                green: 0.03137254901960784,
+                blue: 0.011764705882352941,
+                alpha: 1.0
+            ),
+            surfaceContainerLow: AppRGBA(
+                red: 0.0392156862745098,
+                green: 0.1450980392156863,
+                blue: 0.07450980392156863,
+                alpha: 1.0
+            ),
+            surfaceContainer: AppRGBA(
+                red: 0.054901960784313725,
+                green: 0.17254901960784313,
+                blue: 0.09411764705882353,
+                alpha: 1.0
+            ),
+            surfaceContainerHigh: AppRGBA(
+                red: 0.07450980392156863,
+                green: 0.21176470588235294,
+                blue: 0.12156862745098039,
+                alpha: 1.0
+            ),
+            surfaceContainerHighest: AppRGBA(
+                red: 0.10196078431372549,
+                green: 0.2549019607843137,
+                blue: 0.1568627450980392,
+                alpha: 1.0
+            ),
+            onSurfaceVariant: AppRGBA(
+                red: 0.5607843137254902,
+                green: 0.8313725490196079,
+                blue: 0.611764705882353,
+                alpha: 1.0
+            ),
+            outline: AppRGBA(
+                red: 0.3607843137254902,
+                green: 0.8941176470588236,
+                blue: 0.5254901960784314,
+                alpha: 1.0
+            ),
+            outlineVariant: AppRGBA(
+                red: 0.12156862745098039,
+                green: 0.35294117647058826,
+                blue: 0.19215686274509805,
+                alpha: 1.0
+            ),
+            primary: AppRGBA(
+                red: 0.48627450980392156,
+                green: 1.0,
+                blue: 0.5411764705882353,
+                alpha: 1.0
+            ),
+            onPrimary: AppRGBA(
+                red: 0.0,
+                green: 0.2235294117647059,
+                blue: 0.06274509803921569,
+                alpha: 1.0
+            ),
+            primaryContainer: AppRGBA(
+                red: 0.054901960784313725,
+                green: 0.35294117647058826,
+                blue: 0.14901960784313725,
+                alpha: 1.0
+            ),
+            onPrimaryContainer: AppRGBA(
+                red: 0.7843137254901961,
+                green: 1.0,
+                blue: 0.8156862745098039,
+                alpha: 1.0
+            ),
+            secondary: AppRGBA(
+                red: 1.0,
+                green: 0.8196078431372549,
+                blue: 0.4,
+                alpha: 1.0
+            ),
+            onSecondary: AppRGBA(
+                red: 0.22745098039215686,
+                green: 0.1568627450980392,
+                blue: 0.0,
+                alpha: 1.0
+            ),
+            secondaryContainer: AppRGBA(
+                red: 0.35294117647058826,
+                green: 0.25098039215686274,
+                blue: 0.0,
+                alpha: 1.0
+            ),
+            onSecondaryContainer: AppRGBA(
+                red: 1.0,
+                green: 0.9098039215686274,
+                blue: 0.6509803921568628,
+                alpha: 1.0
+            ),
+            tertiary: AppRGBA(
+                red: 0.42745098039215684,
+                green: 0.9058823529411765,
+                blue: 1.0,
+                alpha: 1.0
+            ),
+            onTertiary: AppRGBA(
+                red: 0.0,
+                green: 0.21176470588235294,
+                blue: 0.25098039215686274,
+                alpha: 1.0
+            ),
+            tertiaryContainer: AppRGBA(
+                red: 0.0,
+                green: 0.32941176470588235,
+                blue: 0.3843137254901961,
+                alpha: 1.0
+            ),
+            onTertiaryContainer: AppRGBA(
+                red: 0.7254901960784313,
+                green: 0.9568627450980393,
+                blue: 1.0,
+                alpha: 1.0
+            ),
+            error: AppRGBA(
+                red: 1.0,
+                green: 0.7058823529411765,
+                blue: 0.6705882352941176,
+                alpha: 1.0
+            ),
+            onError: AppRGBA(
+                red: 0.4117647058823529,
+                green: 0.0,
+                blue: 0.0196078431372549,
+                alpha: 1.0
+            ),
+            errorContainer: AppRGBA(
+                red: 0.5764705882352941,
+                green: 0.0,
+                blue: 0.0392156862745098,
+                alpha: 1.0
+            ),
+            inverseSurface: AppRGBA(
+                red: 0.8941176470588236,
+                green: 0.9725490196078431,
+                blue: 0.9058823529411765,
+                alpha: 1.0
+            ),
+            inverseOnSurface: AppRGBA(
+                red: 0.054901960784313725,
+                green: 0.17254901960784313,
+                blue: 0.09411764705882353,
+                alpha: 1.0
+            ),
+            inversePrimary: AppRGBA(
+                red: 0.0,
+                green: 0.42745098039215684,
+                blue: 0.1607843137254902,
+                alpha: 1.0
+            ),
+            scrim: AppRGBA(
+                red: 0.0,
+                green: 0.0,
+                blue: 0.0,
+                alpha: 1.0
+            ),
+            appBackground: AppRGBA(
+                red: 0.01568627450980392,
+                green: 0.11372549019607843,
+                blue: 0.054901960784313725,
+                alpha: 1.0
+            ),
+            surfaceRaised: AppRGBA(
+                red: 0.054901960784313725,
+                green: 0.17254901960784313,
+                blue: 0.09411764705882353,
+                alpha: 1.0
+            ),
+            surfaceCard: AppRGBA(
+                red: 0.07450980392156863,
+                green: 0.17647058823529413,
+                blue: 0.11372549019607843,
+                alpha: 1.0
+            ),
+            surfaceOverlay: AppRGBA(
+                red: 0.07450980392156863,
+                green: 0.21176470588235294,
+                blue: 0.12156862745098039,
+                alpha: 1.0
+            ),
+            surfaceSelected: AppRGBA(
+                red: 0.054901960784313725,
+                green: 0.35294117647058826,
+                blue: 0.14901960784313725,
+                alpha: 1.0
+            ),
+            onSurfaceSelected: AppRGBA(
+                red: 0.7843137254901961,
+                green: 1.0,
+                blue: 0.8156862745098039,
+                alpha: 1.0
+            ),
+            labelAccent: AppRGBA(
+                red: 0.48627450980392156,
+                green: 1.0,
+                blue: 0.5411764705882353,
+                alpha: 1.0
+            ),
+            barEdge: AppRGBA(
+                red: 0.48627450980392156,
+                green: 1.0,
+                blue: 0.5411764705882353,
+                alpha: 0.45
+            )
+        ),
+        groundPattern: .dots(spacing: 16.0, radius: 1.0, color: AppRGBA(red: 0.48627450980392156, green: 1.0, blue: 0.5411764705882353, alpha: 0.11))
+    )
+
+    public static let crimsonCourt = AppTheme(
+        id: .crimsonCourt, name: "Crimson Court", kind: .character,
+        colors: AppColors(
+            background: AppRGBA(
+                red: 0.1568627450980392,
+                green: 0.047058823529411764,
+                blue: 0.09803921568627451,
+                alpha: 1.0
+            ),
+            onBackground: AppRGBA(
+                red: 0.984313725490196,
+                green: 0.9019607843137255,
+                blue: 0.9254901960784314,
+                alpha: 1.0
+            ),
+            surface: AppRGBA(
+                red: 0.1803921568627451,
+                green: 0.06274509803921569,
+                blue: 0.11372549019607843,
+                alpha: 1.0
+            ),
+            onSurface: AppRGBA(
+                red: 0.984313725490196,
+                green: 0.9019607843137255,
+                blue: 0.9254901960784314,
+                alpha: 1.0
+            ),
+            surfaceContainerLowest: AppRGBA(
+                red: 0.06274509803921569,
+                green: 0.01568627450980392,
+                blue: 0.0392156862745098,
+                alpha: 1.0
+            ),
+            surfaceContainerLow: AppRGBA(
+                red: 0.18823529411764706,
+                green: 0.07058823529411765,
+                blue: 0.12156862745098039,
+                alpha: 1.0
+            ),
+            surfaceContainer: AppRGBA(
+                red: 0.2196078431372549,
+                green: 0.08627450980392157,
+                blue: 0.14901960784313725,
+                alpha: 1.0
+            ),
+            surfaceContainerHigh: AppRGBA(
+                red: 0.27058823529411763,
+                green: 0.10588235294117647,
+                blue: 0.1843137254901961,
+                alpha: 1.0
+            ),
+            surfaceContainerHighest: AppRGBA(
+                red: 0.3176470588235294,
+                green: 0.13333333333333333,
+                blue: 0.2196078431372549,
+                alpha: 1.0
+            ),
+            onSurfaceVariant: AppRGBA(
+                red: 0.9058823529411765,
+                green: 0.7058823529411765,
+                blue: 0.7647058823529411,
+                alpha: 1.0
+            ),
+            outline: AppRGBA(
+                red: 0.7686274509803922,
+                green: 0.47843137254901963,
+                blue: 0.5529411764705883,
+                alpha: 1.0
+            ),
+            outlineVariant: AppRGBA(
+                red: 0.43137254901960786,
+                green: 0.18823529411764706,
+                blue: 0.2823529411764706,
+                alpha: 1.0
+            ),
+            primary: AppRGBA(
+                red: 1.0,
+                green: 0.4196078431372549,
+                blue: 0.5254901960784314,
+                alpha: 1.0
+            ),
+            onPrimary: AppRGBA(
+                red: 0.29411764705882354,
+                green: 0.0,
+                blue: 0.08235294117647059,
+                alpha: 1.0
+            ),
+            primaryContainer: AppRGBA(
+                red: 0.4980392156862745,
+                green: 0.10980392156862745,
+                blue: 0.20784313725490197,
+                alpha: 1.0
+            ),
+            onPrimaryContainer: AppRGBA(
+                red: 1.0,
+                green: 0.8509803921568627,
+                blue: 0.8784313725490196,
+                alpha: 1.0
+            ),
+            secondary: AppRGBA(
+                red: 0.9098039215686274,
+                green: 0.7607843137254902,
+                blue: 0.4627450980392157,
+                alpha: 1.0
+            ),
+            onSecondary: AppRGBA(
+                red: 0.22745098039215686,
+                green: 0.1607843137254902,
+                blue: 0.0,
+                alpha: 1.0
+            ),
+            secondaryContainer: AppRGBA(
+                red: 0.34901960784313724,
+                green: 0.25098039215686274,
+                blue: 0.0,
+                alpha: 1.0
+            ),
+            onSecondaryContainer: AppRGBA(
+                red: 1.0,
+                green: 0.8941176470588236,
+                blue: 0.6549019607843137,
+                alpha: 1.0
+            ),
+            tertiary: AppRGBA(
+                red: 0.7843137254901961,
+                green: 0.7137254901960784,
+                blue: 1.0,
+                alpha: 1.0
+            ),
+            onTertiary: AppRGBA(
+                red: 0.18823529411764706,
+                green: 0.09411764705882353,
+                blue: 0.37254901960784315,
+                alpha: 1.0
+            ),
+            tertiaryContainer: AppRGBA(
+                red: 0.2901960784313726,
+                green: 0.19607843137254902,
+                blue: 0.4745098039215686,
+                alpha: 1.0
+            ),
+            onTertiaryContainer: AppRGBA(
+                red: 0.9058823529411765,
+                green: 0.8666666666666667,
+                blue: 1.0,
+                alpha: 1.0
+            ),
+            error: AppRGBA(
+                red: 1.0,
+                green: 0.7058823529411765,
+                blue: 0.6705882352941176,
+                alpha: 1.0
+            ),
+            onError: AppRGBA(
+                red: 0.4117647058823529,
+                green: 0.0,
+                blue: 0.0196078431372549,
+                alpha: 1.0
+            ),
+            errorContainer: AppRGBA(
+                red: 0.5764705882352941,
+                green: 0.0,
+                blue: 0.0392156862745098,
+                alpha: 1.0
+            ),
+            inverseSurface: AppRGBA(
+                red: 0.9725490196078431,
+                green: 0.9098039215686274,
+                blue: 0.9333333333333333,
+                alpha: 1.0
+            ),
+            inverseOnSurface: AppRGBA(
+                red: 0.2196078431372549,
+                green: 0.08627450980392157,
+                blue: 0.14901960784313725,
+                alpha: 1.0
+            ),
+            inversePrimary: AppRGBA(
+                red: 0.6313725490196078,
+                green: 0.18823529411764706,
+                blue: 0.2901960784313726,
+                alpha: 1.0
+            ),
+            scrim: AppRGBA(
+                red: 0.0,
+                green: 0.0,
+                blue: 0.0,
+                alpha: 1.0
+            ),
+            appBackground: AppRGBA(
+                red: 0.1568627450980392,
+                green: 0.047058823529411764,
+                blue: 0.09803921568627451,
+                alpha: 1.0
+            ),
+            surfaceRaised: AppRGBA(
+                red: 0.2196078431372549,
+                green: 0.08627450980392157,
+                blue: 0.14901960784313725,
+                alpha: 1.0
+            ),
+            surfaceCard: AppRGBA(
+                red: 0.22745098039215686,
+                green: 0.11372549019607843,
+                blue: 0.1607843137254902,
+                alpha: 1.0
+            ),
+            surfaceOverlay: AppRGBA(
+                red: 0.27058823529411763,
+                green: 0.10588235294117647,
+                blue: 0.1843137254901961,
+                alpha: 1.0
+            ),
+            surfaceSelected: AppRGBA(
+                red: 0.4980392156862745,
+                green: 0.10980392156862745,
+                blue: 0.20784313725490197,
+                alpha: 1.0
+            ),
+            onSurfaceSelected: AppRGBA(
+                red: 1.0,
+                green: 0.8509803921568627,
+                blue: 0.8784313725490196,
+                alpha: 1.0
+            ),
+            labelAccent: AppRGBA(
+                red: 0.9098039215686274,
+                green: 0.7607843137254902,
+                blue: 0.4627450980392157,
+                alpha: 1.0
+            ),
+            barEdge: AppRGBA(
+                red: 0.9098039215686274,
+                green: 0.7607843137254902,
+                blue: 0.4627450980392157,
+                alpha: 0.45
+            )
+        ),
+        groundPattern: .none
+    )
+
+    public static let vhsNight = AppTheme(
+        id: .vhsNight, name: "VHS Night", kind: .character,
+        colors: AppColors(
+            background: AppRGBA(
+                red: 0.08627450980392157,
+                green: 0.06274509803921569,
+                blue: 0.1843137254901961,
+                alpha: 1.0
+            ),
+            onBackground: AppRGBA(
+                red: 0.9411764705882353,
+                green: 0.9254901960784314,
+                blue: 1.0,
+                alpha: 1.0
+            ),
+            surface: AppRGBA(
+                red: 0.10980392156862745,
+                green: 0.08235294117647059,
+                blue: 0.2196078431372549,
+                alpha: 1.0
+            ),
+            onSurface: AppRGBA(
+                red: 0.9411764705882353,
+                green: 0.9254901960784314,
+                blue: 1.0,
+                alpha: 1.0
+            ),
+            surfaceContainerLowest: AppRGBA(
+                red: 0.0392156862745098,
+                green: 0.027450980392156862,
+                blue: 0.09411764705882353,
+                alpha: 1.0
+            ),
+            surfaceContainerLow: AppRGBA(
+                red: 0.11764705882352941,
+                green: 0.09019607843137255,
+                blue: 0.23529411764705882,
+                alpha: 1.0
+            ),
+            surfaceContainer: AppRGBA(
+                red: 0.1411764705882353,
+                green: 0.10980392156862745,
+                blue: 0.27450980392156865,
+                alpha: 1.0
+            ),
+            surfaceContainerHigh: AppRGBA(
+                red: 0.17647058823529413,
+                green: 0.1411764705882353,
+                blue: 0.33725490196078434,
+                alpha: 1.0
+            ),
+            surfaceContainerHighest: AppRGBA(
+                red: 0.21568627450980393,
+                green: 0.17647058823529413,
+                blue: 0.39215686274509803,
+                alpha: 1.0
+            ),
+            onSurfaceVariant: AppRGBA(
+                red: 0.7607843137254902,
+                green: 0.7215686274509804,
+                blue: 0.9019607843137255,
+                alpha: 1.0
+            ),
+            outline: AppRGBA(
+                red: 0.6078431372549019,
+                green: 0.5803921568627451,
+                blue: 0.7607843137254902,
+                alpha: 1.0
+            ),
+            outlineVariant: AppRGBA(
+                red: 0.2901960784313726,
+                green: 0.24705882352941178,
+                blue: 0.47058823529411764,
+                alpha: 1.0
+            ),
+            primary: AppRGBA(
+                red: 0.4980392156862745,
+                green: 0.9019607843137255,
+                blue: 0.9490196078431372,
+                alpha: 1.0
+            ),
+            onPrimary: AppRGBA(
+                red: 0.0196078431372549,
+                green: 0.1843137254901961,
+                blue: 0.20784313725490197,
+                alpha: 1.0
+            ),
+            primaryContainer: AppRGBA(
+                red: 0.11764705882352941,
+                green: 0.3254901960784314,
+                blue: 0.3764705882352941,
+                alpha: 1.0
+            ),
+            onPrimaryContainer: AppRGBA(
+                red: 0.7725490196078432,
+                green: 0.9686274509803922,
+                blue: 0.9882352941176471,
+                alpha: 1.0
+            ),
+            secondary: AppRGBA(
+                red: 1.0,
+                green: 0.3607843137254902,
+                blue: 0.6588235294117647,
+                alpha: 1.0
+            ),
+            onSecondary: AppRGBA(
+                red: 0.35294117647058826,
+                green: 0.0,
+                blue: 0.18823529411764706,
+                alpha: 1.0
+            ),
+            secondaryContainer: AppRGBA(
+                red: 0.5215686274509804,
+                green: 0.12549019607843137,
+                blue: 0.35294117647058826,
+                alpha: 1.0
+            ),
+            onSecondaryContainer: AppRGBA(
+                red: 1.0,
+                green: 0.8509803921568627,
+                blue: 0.9176470588235294,
+                alpha: 1.0
+            ),
+            tertiary: AppRGBA(
+                red: 0.8823529411764706,
+                green: 0.8431372549019608,
+                blue: 0.7294117647058823,
+                alpha: 1.0
+            ),
+            onTertiary: AppRGBA(
+                red: 0.21176470588235294,
+                green: 0.18823529411764706,
+                blue: 0.09019607843137255,
+                alpha: 1.0
+            ),
+            tertiaryContainer: AppRGBA(
+                red: 0.30980392156862746,
+                green: 0.2784313725490196,
+                blue: 0.17254901960784313,
+                alpha: 1.0
+            ),
+            onTertiaryContainer: AppRGBA(
+                red: 0.996078431372549,
+                green: 0.9372549019607843,
+                blue: 0.796078431372549,
+                alpha: 1.0
+            ),
+            error: AppRGBA(
+                red: 1.0,
+                green: 0.7058823529411765,
+                blue: 0.6705882352941176,
+                alpha: 1.0
+            ),
+            onError: AppRGBA(
+                red: 0.4117647058823529,
+                green: 0.0,
+                blue: 0.0196078431372549,
+                alpha: 1.0
+            ),
+            errorContainer: AppRGBA(
+                red: 0.5764705882352941,
+                green: 0.0,
+                blue: 0.0392156862745098,
+                alpha: 1.0
+            ),
+            inverseSurface: AppRGBA(
+                red: 0.9254901960784314,
+                green: 0.9176470588235294,
+                blue: 0.9568627450980393,
+                alpha: 1.0
+            ),
+            inverseOnSurface: AppRGBA(
+                red: 0.17647058823529413,
+                green: 0.1411764705882353,
+                blue: 0.33725490196078434,
+                alpha: 1.0
+            ),
+            inversePrimary: AppRGBA(
+                red: 0.0,
+                green: 0.40784313725490196,
+                blue: 0.4549019607843137,
+                alpha: 1.0
+            ),
+            scrim: AppRGBA(
+                red: 0.0,
+                green: 0.0,
+                blue: 0.0,
+                alpha: 1.0
+            ),
+            appBackground: AppRGBA(
+                red: 0.08627450980392157,
+                green: 0.06274509803921569,
+                blue: 0.1843137254901961,
+                alpha: 1.0
+            ),
+            surfaceRaised: AppRGBA(
+                red: 0.1411764705882353,
+                green: 0.10980392156862745,
+                blue: 0.27450980392156865,
+                alpha: 1.0
+            ),
+            surfaceCard: AppRGBA(
+                red: 0.14901960784313725,
+                green: 0.13333333333333333,
+                blue: 0.2549019607843137,
+                alpha: 1.0
+            ),
+            surfaceOverlay: AppRGBA(
+                red: 0.17647058823529413,
+                green: 0.1411764705882353,
+                blue: 0.33725490196078434,
+                alpha: 1.0
+            ),
+            surfaceSelected: AppRGBA(
+                red: 0.11764705882352941,
+                green: 0.3254901960784314,
+                blue: 0.3764705882352941,
+                alpha: 1.0
+            ),
+            onSurfaceSelected: AppRGBA(
+                red: 0.7725490196078432,
+                green: 0.9686274509803922,
+                blue: 0.9882352941176471,
+                alpha: 1.0
+            ),
+            labelAccent: AppRGBA(
+                red: 1.0,
+                green: 0.3607843137254902,
+                blue: 0.6588235294117647,
+                alpha: 1.0
+            ),
+            barEdge: AppRGBA(
+                red: 1.0,
+                green: 0.3607843137254902,
+                blue: 0.6588235294117647,
+                alpha: 0.6
+            )
+        ),
+        groundPattern: .scanlines(spacing: 2.0, lineWidth: 1.0, color: AppRGBA(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.04))
+    )
+
     public static let themes: [AppTheme] = [
         graphite,
         paper,
@@ -1923,6 +2976,9 @@ public enum DesignTokens {
         blueprint,
         panelPop,
         detective,
+        terminal95,
+        crimsonCourt,
+        vhsNight,
     ]
 
     /// dp in the app, px here (1 dp = 1 px in the previews). Window classes: Compact under 600 dp,

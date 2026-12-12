@@ -76,7 +76,7 @@ struct DesignTokensTests {
     }
 
     @Test func spotValues() {
-        #expect(DesignTokens.themes.count == 8)
+        #expect(DesignTokens.themes.count == 11)
         #expect(DesignTokens.graphite.colors.background == AppRGBA(red: 16.0 / 255, green: 18.0 / 255, blue: 20.0 / 255, alpha: 1))
         #expect(DesignTokens.paper.colors.surfaceSelected == DesignTokens.paper.colors.primaryContainer)
         #expect(DesignTokens.blueprint.colors.barEdge.alpha == 0.35)
@@ -92,6 +92,14 @@ struct DesignTokensTests {
             speckSize: 0.5...0.8, tile: 20,
             color: AppRGBA(red: 92.0 / 255, green: 62.0 / 255, blue: 20.0 / 255, alpha: 0.13)
         ))
+        #expect(DesignTokens.terminal95.groundPattern == .dots(
+            spacing: 16, radius: 1,
+            color: AppRGBA(red: 124.0 / 255, green: 1, blue: 138.0 / 255, alpha: 0.11)
+        ))
+        #expect(DesignTokens.vhsNight.groundPattern == .scanlines(
+            spacing: 2, lineWidth: 1, color: AppRGBA(red: 1, green: 1, blue: 1, alpha: 0.04)
+        ))
+        #expect(DesignTokens.crimsonCourt.groundPattern == AppGroundPattern.none)
     }
 }
 
@@ -142,6 +150,16 @@ private func sourcePattern(_ text: String) throws -> AppGroundPattern {
        let width = try captures(#"([0-9.]+)px lines"#, in: parts[1]) {
         return .grid(spacing: try scalar(grid[0] + "px", suffix: "px"),
                      lineWidth: try scalar(width[0] + "px", suffix: "px"), color: color)
+    }
+    if let dots = try captures(#"dots ([0-9.]+)"#, in: parts[0]),
+       let radius = try captures(#"([0-9.]+) radius"#, in: parts[1]) {
+        return .dots(spacing: try scalar(dots[0] + "px", suffix: "px"),
+                     radius: try scalar(radius[0] + "px", suffix: "px"), color: color)
+    }
+    if let lines = try captures(#"scanlines ([0-9.]+)"#, in: parts[0]),
+       let width = try captures(#"([0-9.]+)px lines"#, in: parts[1]) {
+        return .scanlines(spacing: try scalar(lines[0] + "px", suffix: "px"),
+                          lineWidth: try scalar(width[0] + "px", suffix: "px"), color: color)
     }
     if parts[0] == "grain",
        let grain = try captures(#"specks ([0-9.]+)-([0-9.]+) in a ([0-9.]+) tile"#, in: parts[1]) {

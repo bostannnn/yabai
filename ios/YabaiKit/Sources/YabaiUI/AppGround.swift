@@ -13,20 +13,22 @@ public struct AppGround: View {
     }
 }
 
-/// The two generated patterns produce small static tiles, reused at every screen size.
+/// The generated patterns produce small static tiles, reused at every screen size.
 /// No per-frame randomness or full-screen bitmap allocation.
 @MainActor private enum GroundTileCache {
     static var images: [AppGroundPattern: Image] = [:]
     static func image(_ pattern: AppGroundPattern) -> Image? {
         if pattern == .none { return nil }
         if let image = images[pattern] { return image }
-        let size: CGFloat
+        let size: CGSize
         switch pattern {
         case .none: return nil
-        case let .grid(spacing, _, _): size = spacing
-        case let .grain(_, tile, _): size = tile
+        case let .grid(spacing, _, _), let .dots(spacing, _, _): size = CGSize(width: spacing, height: spacing)
+        case let .grain(_, tile, _): size = CGSize(width: tile, height: tile)
+        // AppGround.kt: a narrow tile one band tall; the line spans its whole width.
+        case let .scanlines(spacing, _, _): size = CGSize(width: spacing, height: spacing)
         }
-        let renderer = ImageRenderer(content: GroundTile(pattern: pattern).frame(width: size, height: size))
+        let renderer = ImageRenderer(content: GroundTile(pattern: pattern).frame(width: size.width, height: size.height))
         renderer.scale = 3 // Raster density, not layout geometry.
         guard let cgImage = renderer.cgImage else { return nil }
         let image = Image(decorative: cgImage, scale: renderer.scale)
@@ -51,6 +53,11 @@ private struct GroundTile: View {
                     let rect = CGRect(x: speck.0 * tile - radius, y: speck.1 * tile - radius, width: radius * 2, height: radius * 2)
                     context.fill(Path(ellipseIn: rect), with: .color(color.color))
                 }
+            case let .dots(_, radius, color):
+                let rect = CGRect(x: size.width / 2 - radius, y: size.height / 2 - radius, width: radius * 2, height: radius * 2)
+                context.fill(Path(ellipseIn: rect), with: .color(color.color))
+            case let .scanlines(_, lineWidth, color):
+                context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: lineWidth)), with: .color(color.color))
             }
         }
     }

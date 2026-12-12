@@ -20,6 +20,27 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-12, lane A prep step (branch `claude/ios-slice-lane-a-60-4f8cad`, Opus): the design-system merge and the tokens, done**
+
+- Merged design-system commit `23a41e99` into `ios-port` (the user's approval of 2026-12-12; the dispatcher's merge
+  `85e3ff89`, docs only): all eleven themes, `secondary`/`on-secondary`, `on-tertiary`, `tertiary-container`,
+  `on-tertiary-container`, `inverse-primary`, and Manrope's licence at `docs/design/system/project/fonts/OFL.txt`.
+- `ios/scripts/gen-tokens.py` reads the two new ground patterns, `dots N, R radius` (Terminal 95) and
+  `scanlines N, Wpx lines` (VHS Night), into `AppGroundPattern.dots(spacing:radius:color:)` and
+  `.scanlines(spacing:lineWidth:color:)`, and rejects a dot wider than its spacing or a line as wide as its band;
+  `test-gen-tokens.py` has 17 cases (3 new). `DesignTokens.swift` regenerated, `--check` passes. `AppGround` draws
+  both as `AppGround.kt` does (a dot at each tile's centre; a line at the top of each band). Done without Codex (small).
+- `AppColors` gained the six new roles; `ReaderPageColors.readerErrorTheme` and the cover-accent theme pass them
+  through. Nothing uses them yet (Open questions: the snackbar action, the rating badge, the sync and source families).
+- Slice 44's resolver needed no change: Terminal 95, Crimson Court and VHS Night now resolve to their own themes by id;
+  the Graphite/Paper fallback stays for the Kotlin `else` branch and is unreachable. Its tests now expect the three
+  themes, `ThemeCharacterTest` runs over all five character themes with no filter, and a test checks that every mode
+  has a palette. Terminal 95's and Crimson Court's `surface-card` are one step from Kotlin's `cardStepColor`, pinned
+  like the four before (Open questions). Added: the three late characters against `UnifiedReaderTheme.kt` (alphas
+  round to Kotlin's bytes) and a pixel test of the dots, the scanlines and Crimson Court's empty ground.
+- Full `kit-test.sh` outside the sandbox: 2,860 tests in 25 targets, all pass (9 pinned known issues).
+- Line 60 is unblocked.
+
 **2026-12-12, slice 33 (lane B, branch `claude/goofy-pascal-0bb20d`, Opus): `AppCore` library state and paging, done**
 
 - Scope: the 23 files of survey §24 at their current state (after R and the Stump removal) and `LibraryItemActions.kt`
@@ -1886,9 +1907,9 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 **Waiting on the user** (detail in Open questions)
 
-- Gaps in the design system, to fill before the screens that use them: three themes, five palette roles,
-  `inverse-primary`, and the shelf row's padding.
-- Manrope's licence text, before line 60.
+- Gaps in the design system, to fill before the screens that use them: the shelf row's padding. (The three themes,
+  the five palette roles, `inverse-primary` and Manrope's licence arrived with design-system commit `23a41e99`, merged
+  into `ios-port` on 2026-12-12.)
 - Run the skipped model comparison on a later UI line, or drop it.
 - Two Android behaviours that look like bugs (the zoom fling, the journal's start page): check on the tablet.
 - The network-identity deviation (Decisions, slice 22), if it matters.
@@ -2025,7 +2046,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 41 | A | `AppGrimmory` (new target): §22 without the cipher and the shared cache helpers, plus the source controller and the health check | `app` §22 (1,723), `AppGrimmoryRemoteSourceController.kt`, `AppViewModelSupport.kt:41-55`; about 1,700 | 4, 5, 7, 9, 13, 16, 20, 21, 22, 23, 24, 28, 29, 31, 35, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 42 | A | `AppStump` (new target): §21, plus the source controller and the health check | `app` §21 (1,137), `AppStumpRemoteSourceController.kt`, `AppViewModelSupport.kt:74-88`; about 1,220 | 4, 6, 7, 13, 22, 23, 24, 26, 28, 29, 31, 35, 62 | Dropped 2026-12-11: Stump is removed (see the note above the table) |
 | 43 | A | App integration tests: a test target over `AppCore` and the three server targets, for the tests built on `AppViewModelTestSupport` and any test lines 29 to 38 set aside because it builds real server code. Tests only; split in two if it passes about 4,000 test lines | `app` tests of §32 (6,750 with the 1,746 of shared support) | 38, 40, 41, 62, 63 | Open (released 2026-12-10; scope written before R, see the note above the table) |
-| 44 | A | `YabaiUI`, the theme from the app's `ui/theme` (the generated tokens stay the authority; System maps to Paper and Graphite) | `app` §35 (804) | 9, 19 | Done 2026-12-12 (moved to lane A that day): resolver and root modifier in `FeatureSettings`, semantic colours and the Material type scale in `YabaiUI`; 5 Kotlin tests ported (1 filter adaptation), 11 added; review found no production issue, two test fixes. Terminal 95, Crimson Court and VHS Night fall back to Graphite until the tokens have them |
+| 44 | A | `YabaiUI`, the theme from the app's `ui/theme` (the generated tokens stay the authority; System maps to Paper and Graphite) | `app` §35 (804) | 9, 19 | Done 2026-12-12 (moved to lane A that day): resolver and root modifier in `FeatureSettings`, semantic colours and the Material type scale in `YabaiUI`; 5 Kotlin tests ported (1 filter adaptation), 11 added; review found no production issue, two test fixes. Terminal 95, Crimson Court and VHS Night fell back to Graphite until the tokens had them; since the lane A prep step of 2026-12-12 they resolve to their own themes |
 | 45 | B | Yabai app, dependency assembly: builds every kit object, no root screen. Construction only, no policy; starts the long-lived observers such as `observeCatalog()` (line 23) in the application scope | `app` §34 (1,126) less `MainActivity.kt` | 18, 38, 40, 41, 51, 52, 62, 63 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 46 | B | Yabai app, screen hosts, navigation frame and the root hookup, on the phone layout. The sync-settings projection in `UnifiedReaderScaffold.kt:861-920` goes to `FeatureSettings` | `app` §36 (2,529 without the two library hosts), `MainActivity.kt`, the Compose part of §31 | 44, 45, 47 to 60 | Open |
 | 47 | B | `YabaiUI` kit, part 1: theme in the environment, Manrope, text styles, `AppLayout`, icons (generated from the Android drawables), ground, glass, press, buttons, controls, fields, chips, pill, progress, panels, panel header, sheets, top bar, screen host, segmented row, menu, dialog, `appCount`; and the `AppTabBar` frame. Rail, drawer, window size, insets and the splash hold are not ported | `core:ui-components` about 3,660 of 7,616; `core:ui-theme` about 270 | 9 | Done 2026-12-08: 70 `YabaiUI` tests, icons generated, builds for the iOS simulator; 9 review findings fixed |
@@ -2041,7 +2062,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 57 | C | Downloads sheet and translation UI (the card at the words, the sheet) | `feature:downloads` UI 397, `feature:translation` UI 941 | 18, 24, 48 | Done 2026-12-12: no Kotlin tests to port, 28 added; both targets build for the iOS simulator; one P1, five P2 and two P3 review findings fixed in one round |
 | 58 | B | Journal screens: the period, stats, calendars, the day sheet, the rating editor, the finished screen. Split in two if it stays over about 4,000 lines once tablet-only code is left out | `feature:journal` UI 4,324 | 20, 48 | Done 2026-12-11: kept as one line (much of the 4,324 was logic already ported); 5 instrumentation tests ported, 25 added; builds for the iOS simulator; two P2 and one P3 review findings fixed in one round |
 | 59 | B | Lists screens: your lists, a list's page, Add to list, reading orders | `feature:lists` UI 3,468 | 21, 48 | Done 2026-12-11: no instrumentation tests to port, 28 added; builds for the iOS simulator; four P2 review findings and one from Claude (place pages as rows) fixed in one round |
-| 60 | A | Settings screens and first launch: the hub and its pages, the sign-in form, Source order, the Files import picker, first launch (`SourceStartFlow.kt`). The theme picker waits for the three missing themes (Open questions) | `feature:settings` UI 2,799 | 19, 44, 48 | Open (moved to lane A 2026-12-12) |
+| 60 | A | Settings screens and first launch: the hub and its pages, the sign-in form, Source order, the Files import picker, first launch (`SourceStartFlow.kt`) | `feature:settings` UI 2,799 | 19, 44, 48 | Open (moved to lane A 2026-12-12). Unblocked 2026-12-12: all eleven themes are in the tokens and resolve to their own palettes, and Manrope's licence is `docs/design/system/project/fonts/OFL.txt` (bundle it and show it in About › Open-source licenses) |
 | 61 | A | R catch-up, part 1: `CoreModel` and `CoreDatabase` follow the refactor. `CoreModel`: `SourceProfile` and the profiles, `SourceCapability` (moved into `core:model`), `SeriesGrouping` with the one keyed series path (`seriesContainerId`, `isSeriesContainer`, `seriesGroupKey`, `belongsToSeries`, `buildSeriesContainer`, `deriveSeriesGrouping`) in place of the Kavita and Stump twins, `SourceOrder` (`inRailOrder`), the filter-panel, download-scope and `SourceTypeSupport` changes. First fix `core/model/.../IosFixtureWriterTest.kt` so it compiles against the keyed API (case names change with the functions), regenerate the fixtures, then make Swift pass them; callers of the removed Swift twins in other targets are updated to compile, their own logic is line 62. `CoreDatabase`: the unknown-source guard (mappers return nil, the SQL allowlist of `CatalogSourceTypes`), the nullable journal mappers, with the new Kotlin tests | `core:model` (+358 −239 in step 4), `core:database` (+195 −157 over R); `SOURCE_REFACTOR_PLAN.md` sections 4a, 4b, Guard, 4e | | Done 2026-12-11: writer fixed, fixtures regenerated (two new files), all 29 fixture suites pass; 45 Kotlin tests ported or updated (1 adapted: array identity); callers in five targets kept to the old behaviour; review found nothing |
 | 62 | A | R catch-up, part 2: the ported feature, data and `AppCore` targets follow the refactor, target by target from the Kotlin diff `0f474ad9..09029a17` and `SOURCE_REFACTOR_PLAN.md`, "For the iOS port": `FeatureLibrary` (+108 −184), `FeatureDownloads` (+57 −44, unknown sources hide a batch), `FeatureSettings` (+21 −33), `FeatureLibraryShelves`, `FeatureNavigation`, `FeatureReaderComics` (`RemoteComicPageSource` now lives there on Android too), `DataRepository` (shared server access moved in from `app`), `AppCore` (line 28's contracts, now `source:core`), and `FeatureJournal` (+45 −33) if line 20 ported the Kotlin from before step 4. Line 61 left every caller of the removed twins and the renamed mappers on its old behaviour with explicit source checks (`sourceType == .KAVITA && isSeriesContainer()`, `try?` over `seriesContainerId` for a known source); the list of those sites is in `ios/reviews/r-catch-up-1-swift.md`, "Caller-site handoff for slice 62", and they are where this line starts. `FeatureLists` is not here: line 21 runs after this one and ports the new Kotlin. `DataKavita`, `DataGrimmory`, `DataStump`: R did not touch `data:kavita`, `data:grimmory` or `data:stump`; confirm with the diff and say so. Ends with the server-named references left in Swift outside the three server targets listed and justified, as Android's plan does | the diff above, about 800 changed Kotlin lines outside `app` and `core`, plus the moved `app` pieces | 20, 61 | Done 2026-12-11: every ported target follows `09029a17`; the `source:core` server contract in `AppCore`; 16 new Kotlin tests faithful, 1 partial; review found no production mismatch, three test and report findings fixed by Claude |
 | 63 | A | Stump removal: the Swift follows the Android removal (the note above the table), file by file from that commit's diff: drop the `DataStump` target with `DataStumpTests`, its fixtures and the Kotlin fixture writer's Swift side, `StumpPartialCatalogFetchSupport` and its test, `SourceType.stump`, the Stump profile and the Stump bits in `CoreModel` (`SourceProfiles`, `SeriesGrouping`, `ListRules`, `DomainModels`), `CoreDatabase` (`CatalogSourceTypes`), `FeatureLibrary`, `FeatureLibraryCovers`, `FeatureNavigation` and anything a later slice added. A stored "STUMP" string follows the unknown-source guard, with a test per store that reads one. Keep `ios/reviews/data-stump*.md` as history | the Android Stump removal `ac9a06d1` (diff `09029a17..ac9a06d1`, 129 files), merged into `main` (fast-forward) and into `ios-port` as `4501db8a` on 2026-12-11. Swift-relevant: `SourceType.STUMP`, `StumpProfile` and the default Stump URLs, `StumpSeriesGrouping`, the `ListRules` hint ("Kavita, Grimmory, Local"), `KNOWN_CATALOG_SOURCE_TYPES_SQL` (the old migrations keep 'STUMP'), the two Stump cover directory names, the empty-state text ("connect a Kavita or Grimmory server."), the navigation icon branch; tests that used Stump as the second server now use Grimmory (default order Kavita, Grimmory, Local); new `RemoteCatalogSourceGuardTest` (port it); `AppActiveRouteStore` drops the Stump series key (for line 32/33 if not yet ported). Also the two Kotlin fixture writers this port added: delete `data/stump/src/test/kotlin/com/example/unifiedreader/data/stump/IosFixtureWriterTest.kt` (its module is gone) and drop the Stump cases from `core/model/src/test/kotlin/com/example/unifiedreader/core/model/IosFixtureWriterTest.kt`, which no longer compiles (`SourceType.STUMP`), then regenerate the `CoreModelTests` fixtures; `./gradlew :core:model:test` must pass again | 62 | Done 2026-12-11: `DataStump` and every Stump case gone from the Swift; fixture writer fixed, `:core:model:test` passes again; a stored "STUMP" is hidden and kept at every store, with tests; review found no production mismatch, three test findings fixed by Claude |
@@ -2233,9 +2254,8 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   of 10" in one line and the overline in sentence case. The Swift ports keep them disabled by name, with active
   replacements over the current Kotlin text. Run them on the emulator or tablet: if they fail, fix the Android tests.
 - **The rating badge's colour** (found 2026-12-11, slice 54). Android draws it in Material `secondary`/`onSecondary`
-  (the sync accent); `tokens.json` on `ios-port` has no such pair, so the badge uses `secondaryContainer`/
-  `onSecondaryContainer`. The design-system branch `claude/musing-cartwright-8d5408` adds the five palette roles; once
-  it is merged and `gen-tokens.py` rerun, switch the badge.
+  (the sync accent); the badge still uses `secondaryContainer`/`onSecondaryContainer`. Since 2026-12-12 the tokens have
+  `secondary` and `on-secondary` (design-system commit `23a41e99` merged into `ios-port`), so switch the badge.
 - **Slice 54's kit pieces are not in the design system** (2026-12-11). `AppCoverButton`, `appContextMenu`/
   `AppContextAction` (the long-press menu), `AppCoverBadge`, `AppCoverProgress`, `AppSegmentedProgress` and the Core
   Text title fitting. For a design-system session, with slice 53's pieces.
@@ -2262,16 +2282,13 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   (2026-12-09), an `IosFixtureWriterTest` could run in Android modules too (Robolectric), which "no fixtures: Android
   module, no SDK" ruled out until now. Not tried; slice 24 relied on its 48 ported tests. Whether later logic slices
   should generate fixtures again is the user's call.
-- **Seven token values differ from the Kotlin theme by a step** (found 2026-12-12, slice 44). `surface-card` of Paper
-  (`#EAE4DD` against Kotlin's computed `#E9E3DC`), High Contrast, OLED Reader and Sepia Reading differ by one unit in
-  a channel; Blueprint's grid and bar edge and Detective File's grain alpha are rounded decimals (0.08, 0.35, 0.13)
+- **Nine token values differ from the Kotlin theme by a step** (found 2026-12-12, slice 44). `surface-card` of Paper
+  (`#EAE4DD` against Kotlin's computed `#E9E3DC`), High Contrast, OLED Reader and Sepia Reading, and since the
+  2026-12-12 merge of the three late themes Terminal 95 (`#132D1D` against `#142E1D`) and Crimson Court (`#3A1D29`
+  against `#3B1E2A`), differ by one unit in a channel; Blueprint's grid and bar edge and Detective File's grain alpha are rounded decimals (0.08, 0.35, 0.13)
   where Kotlin has 20/255, 89/255, 33/255. The tokens win on iOS; the tests pin each with `withKnownIssue`. Paper's
   token card measures 1.198:1 against its ground, just under the system's 1.2:1. For a design-system session:
-  regenerate the four cards with the step calculation, or accept them.
-- **Three themes are missing from the design system** (found 2026-12-08, slice 9). The Android app has Terminal 95,
-  Crimson Court and VHS Night (`feature/settings/.../ThemeMode.kt`); `tokens.json` has only the other 8. They have
-  to be added to the system first (its generators, then the artifact) before the theme picker or the kit's theme
-  type is built; the Swift tokens follow on the next regeneration. For the user, or the session that takes line 10.
+  regenerate the six cards with the step calculation, or accept them.
 - **The shelf book row disagrees with the system** (found 2026-12-08, slice 9). Android pads `ShelfBookRow` 14 by 12
   (10 on Compact) and spaces placeholder covers 12 (`UnifiedReaderThemeTokens.kt:67-69`, used in
   `LibraryShelvesCards.kt` and `LibraryShelvesPlaceholders.kt`); the system says `inset` 20 and `grid-gap` 16. By
@@ -2280,16 +2297,15 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - **Where the UI lines go in lane B's order** (2026-12-08, line 11). Line 10 sits before the feature logic in
   lane B, as before. If the phone should show something early, the session that splits line 10 can place a
   Kavita-only path first; nothing in lines 12 to 46 assumes an order for the screens.
-- **Manrope's licence text is not in the repository** (found 2026-12-08, slice 47). The font file says SIL OFL 1.1,
-  but no `OFL.txt` for it exists to bundle beside it or to show in Settings › About › Open-source licenses. Add it to
-  the repository (Android and iOS both owe it) before the About page is built (line 60).
-- **Palette roles the system lacks** (found 2026-12-08, slice 47). `tokens.json` has no `secondary`, `on-secondary`,
-  `on-tertiary`, `tertiary-container` or `on-tertiary-container`, which the Android theme maps to sync and source
-  colours. The kit does not need them; the first reader or sync screen that does adds them to the system first.
-- **The snackbar's action colour** (found 2026-12-08, slice 48). Android uses Material's `inversePrimary`, which
-  `tokens.json` lacks; with `primary` the action is hard to read on the inverse surface. So `AppSnackbar` with an
-  action takes the colour from its caller until the system gains an `inverse-primary` role (system first, then
-  `gen-tokens.py`). The first screen with a snackbar action settles it.
+- **Roles the design system gained on 2026-12-12 that existing kit code does not use yet** (merge of `23a41e99`,
+  prep step of lane A). The tokens now have `secondary`/`on-secondary` (sync accent), `on-tertiary`,
+  `tertiary-container`, `on-tertiary-container` (source accent) and `inverse-primary` (the snackbar action), and
+  `gen-tokens.py` emits them. Still to switch: `AppSnackbar`'s action colour (it takes one from its caller) to
+  `inversePrimary`, slice 54's rating badge to `secondary`/`onSecondary`, and slice 44's `semanticColors`, which left
+  out the sync and source families (`syncAccent`, `sourceAccent` and their on- and container roles) for want of these
+  roles. Small; for the next session that touches any of these pieces. (Replaces the open questions on the missing palette roles, the snackbar's action colour, the three
+  missing themes and Manrope's licence, all answered by that merge: the licence is
+  `docs/design/system/project/fonts/OFL.txt`.)
 - **The model comparison at the first SwiftUI slice** (Decisions, 2026-12-06) was not run: the standing prompt
   forbids comparisons. Slice 47 used `gpt-6-astra` and its review found nine fixable findings, no plain-data
   surprises. For the user: run it once on a later UI line, or drop it.

@@ -65,6 +65,8 @@ struct AppThemeAddedTests {
             case .highContrast: (0x1A1A1A, 0x1B1B1B)
             case .oled: (0x191A1B, 0x1A1B1C)
             case .sepia: (0xE3D7C5, 0xE2D7C5)
+            case .terminal95: (0x132D1D, 0x142E1D)
+            case .crimsonCourt: (0x3A1D29, 0x3B1E2A)
             default: nil
             }
             if let difference {
@@ -98,6 +100,38 @@ struct AppThemeAddedTests {
         withKnownIssue("Blueprint ground-pattern alpha is 0.08 in tokens and 20/255 in Kotlin") {
             #expect(color.alpha == 20.0 / 255)
         }
+    }
+
+    /// UnifiedReaderTheme.kt's three late character themes: the tokens' percentages round to Kotlin's alpha bytes.
+    @Test func addedLateCharacterThemesMatchKotlin() {
+        func byte(_ alpha: Double) -> Int { Int((alpha * 255).rounded()) }
+        let terminal = DesignTokens.terminal95.character
+        #expect(terminal.accentSelection)
+        #expect(terminal.labelColor == rgb(0x7CFF8A))
+        #expect(terminal.barEdgeColor.replacingAlpha(1) == rgb(0x7CFF8A) && byte(terminal.barEdgeColor.alpha) == 0x73)
+        guard case let .dots(spacing, radius, dot) = terminal.groundPattern else {
+            Issue.record("Terminal 95 must have a dot grid")
+            return
+        }
+        #expect(spacing == 16 && radius == 1)
+        #expect(dot.replacingAlpha(1) == rgb(0x7CFF8A) && byte(dot.alpha) == 0x1C)
+
+        let crimson = DesignTokens.crimsonCourt.character
+        #expect(crimson.accentSelection)
+        #expect(crimson.groundPattern == .none)
+        #expect(crimson.labelColor == rgb(0xE8C276))
+        #expect(crimson.barEdgeColor.replacingAlpha(1) == rgb(0xE8C276) && byte(crimson.barEdgeColor.alpha) == 0x73)
+
+        let vhs = DesignTokens.vhsNight.character
+        #expect(vhs.accentSelection)
+        #expect(vhs.labelColor == rgb(0xFF5CA8))
+        #expect(vhs.barEdgeColor.replacingAlpha(1) == rgb(0xFF5CA8) && byte(vhs.barEdgeColor.alpha) == 0x99)
+        guard case let .scanlines(band, width, line) = vhs.groundPattern else {
+            Issue.record("VHS Night must have scanlines")
+            return
+        }
+        #expect(band == 2 && width == 1)
+        #expect(line.replacingAlpha(1) == rgb(0xFFFFFF) && byte(line.alpha) == 0x0A)
     }
 
     @Test func addedDetectiveFileCharacterMatchesKotlin() {

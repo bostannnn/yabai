@@ -121,19 +121,32 @@ def swift_color(channels):
 def pattern(value):
     if value == 'none':
         return '.none'
-    grid = re.fullmatch(r'grid (' + NUMBER + r'), (' + NUMBER
-                        + r')px lines, (#[0-9a-fA-F]{6}) at (' + NUMBER + r')%', string(value))
-    grain = re.fullmatch(r'grain, specks (' + NUMBER + r')-(' + NUMBER + r') in a ('
-                         + NUMBER + r') tile, (#[0-9a-fA-F]{6}) at (' + NUMBER + r')%', value)
-    require(grid or grain, f'Unknown ground pattern: {value!r}')
-    parts = (grid or grain).groups()
+    colour = r', (#[0-9a-fA-F]{6}) at (' + NUMBER + r')%'
+    forms = {
+        'grid': r'grid (' + NUMBER + r'), (' + NUMBER + r')px lines' + colour,
+        'grain': r'grain, specks (' + NUMBER + r')-(' + NUMBER + r') in a (' + NUMBER + r') tile' + colour,
+        'dots': r'dots (' + NUMBER + r'), (' + NUMBER + r') radius' + colour,
+        'scanlines': r'scanlines (' + NUMBER + r'), (' + NUMBER + r')px lines' + colour,
+    }
+    matches = [(kind, re.fullmatch(form, string(value))) for kind, form in forms.items()]
+    kind, match = next(((kind, match) for kind, match in matches if match), (None, None))
+    require(match is not None, f'Unknown ground pattern: {value!r}')
+    parts = match.groups()
     rgba = color(parts[-2], lambda name: None)
     rgba = (*rgba[:3], number(float(parts[-1]), 0, 100) / 100)
     dimensions = [float(part) for part in parts[:-2]]
     require(all(v > 0 and math.isfinite(v) for v in dimensions), f'Invalid pattern dimensions: {value}')
-    if grid:
+    if kind == 'grid':
         spacing, width = dimensions
         return f'.grid(spacing: {literal(spacing)}, lineWidth: {literal(width)}, color: {swift_color(rgba)})'
+    if kind == 'dots':
+        spacing, radius = dimensions
+        require(radius * 2 <= spacing, f'Dots wider than their spacing: {value}')
+        return f'.dots(spacing: {literal(spacing)}, radius: {literal(radius)}, color: {swift_color(rgba)})'
+    if kind == 'scanlines':
+        spacing, width = dimensions
+        require(width < spacing, f'Scanlines as wide as their spacing: {value}')
+        return f'.scanlines(spacing: {literal(spacing)}, lineWidth: {literal(width)}, color: {swift_color(rgba)})'
     low, high, tile = dimensions
     require(low <= high, f'Reversed speck range: {value}')
     return (f'.grain(speckSize: {literal(low)}...{literal(high)}, tile: {literal(tile)}, '
