@@ -11,7 +11,13 @@ import Observation
   public var isNewListOpen = false
   public var isImportRequested = false
   public var selection: ModelStringSet?
-  public var selectableIds: [String] = []
+  public private(set) var selectableIds: [String] = []
+
+  /// A disconnected place can still be the stored filter while the chips show All.
+  public func updateSelectableIds(from catalog: ListsCatalog) {
+    let ids = catalog.visibleOf(filter).map(\.id)
+    if !ids.elementsEqual(selectableIds, by: textEquals) { selectableIds = ids }
+  }
   public var isWhatListsShowsOpen = false
   public var isSmartSourcePickOpen = false
   public var isRenameOpen = false

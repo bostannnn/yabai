@@ -1,0 +1,93 @@
+import CoreModel
+import FeatureLibrary
+import FeatureLists
+
+public final class ListsCatalogData: Sendable {
+  private let inputs: ListsCatalogInputs
+  private let books: ListCatalogBooks
+  public var itemsById: ModelStringMap<ReadableItem> { books.itemsById }
+  public var stored: [UserList] { books.stored }
+  public var stalled: UserList { books.stalled }
+  public var shelves: [UserList] { books.shelves }
+
+  fileprivate init(inputs: ListsCatalogInputs, books: ListCatalogBooks) {
+    self.inputs = inputs
+    self.books = books
+  }
+  public func isFor(_ other: ListsCatalogInputs) -> Bool { inputs.isSameAs(other) }
+}
+
+/// SwiftUI task key. Keep the buffers alive for the identity comparison, never their addresses.
+public struct ListsCatalogInputs: Sendable, Equatable {
+  let stored: [UserList]
+  let storedShelves: [ServerShelf]?
+  let items: [ReadableItem]
+  let progress: ModelStringMap<ItemProgressSummary>
+  let onDevice: ModelStringSet
+  let connected: ModelOrderedSet<SourceType>
+  private let itemsID, progressID, deviceID: CatalogListIdentity
+
+  public init(stored: [UserList], storedShelves: [ServerShelf]?, uiState: AppUiState) {
+    self.stored = stored
+    self.storedShelves = storedShelves
+    items = uiState.items
+    itemsID = uiState.itemsIdentity
+    progress = uiState.progressByItemId
+    progressID = uiState.progressIdentity
+    onDevice = uiState.locallyAvailableRemoteItemIds
+    deviceID = uiState.onDeviceIdentity
+    connected = connectedListServers(uiState)
+  }
+
+  public func isSameAs(_ other: Self) -> Bool {
+    guard sharesCatalogStorage(stored, other.stored), itemsID === other.itemsID,
+      progressID === other.progressID, deviceID === other.deviceID, connected == other.connected
+    else { return false }
+    switch (storedShelves, other.storedShelves) {
+    case (nil, nil): return true
+    case (let a?, let b?): return sharesCatalogStorage(a, b)
+    default: return false
+    }
+  }
+
+  public static func == (lhs: Self, rhs: Self) -> Bool { lhs.isSameAs(rhs) }
+
+  public func catalogData() throws -> ListsCatalogData {
+    try ListsCatalogData(inputs: self, books: ListCatalogBooks(
+      stored: stored, storedShelves: storedShelves ?? [], items: items, progress: progress,
+      onDevice: onDevice, connected: connected))
+  }
+
+  @concurrent fileprivate func compute() async throws -> ListsCatalogData {
+    try Task.checkCancellation()
+    return try catalogData()
+  }
+}
+
+extension AppListsViewModel {
+  public func catalogInputs(_ state: AppUiState) -> ListsCatalogInputs {
+    ListsCatalogInputs(stored: lists, storedShelves: shelves, uiState: state)
+  }
+
+  /// Lists needs a synchronous first result. Other hosts read catalogData and can start empty.
+  public func initialCatalog(_ inputs: ListsCatalogInputs) throws -> ListsCatalogData {
+    if let catalogData { return catalogData }
+    let data = try inputs.catalogData()
+    catalogData = data
+    return data
+  }
+
+  /// The calling screen keys and cancels this task by inputs, as produceState does.
+  public func refreshCatalog(_ inputs: ListsCatalogInputs) async throws {
+    guard catalogData?.isFor(inputs) != true else { return }
+    let data = try await inputs.compute()
+    try Task.checkCancellation()
+    if catalogData?.isFor(inputs) != true { catalogData = data }
+  }
+
+  // Read only inside the book-page callback so opening the library does not depend on a result.
+  public func memberships(_ item: ReadableItem) -> [LibraryItemListMembership] {
+    guard let data = catalogData else { return [] }
+    return bookListMemberships(item.id, data.stored + data.shelves)
+  }
+}

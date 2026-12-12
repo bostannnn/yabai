@@ -29,6 +29,7 @@ import YabaiUI
     let kind: UserListKind
     let numbered: Bool
     let hideFinished: Bool
+    let canAddBooks: Bool
     let narrowing: LibraryFilterState
     let onDevice: ModelStringSet
   }
@@ -37,11 +38,17 @@ import YabaiUI
   public var deleteOpen = false
   public var renameName: String
   public var renameDescription: String
-  public let canSelect: Bool
+  private let selectionEnabled: Bool
+  private let allowsBookChanges: (UserList) -> Bool
+  public var canSelect: Bool { selectionEnabled && allowsBookChanges(list) }
   public var onSelectionChange: (ModelStringSet?) -> Void
   public var onOpenBook: (UserListBook) -> Void
   public var onEdit: () -> Void
-  public var onAddBooks: (() -> Void)?
+  private var addBooks: (() -> Void)?
+  public var onAddBooks: (() -> Void)? {
+    get { allowsBookChanges(list) ? addBooks : nil }
+    set { addBooks = newValue }
+  }
   /// The app installs the library Filters panel over these books; it returns its picks here.
   public var onFilters: (UserListPageState) -> Void
   public struct Book: Identifiable {
@@ -54,7 +61,7 @@ import YabaiUI
   }
   public init(
     list: UserList, books: [UserListBook], onDeviceItemIds: ModelStringSet = [],
-    canSelect: Bool = false,
+    canSelect: Bool = false, allowsBookChanges: @escaping (UserList) -> Bool = { _ in true },
     onOpenBook: @escaping (UserListBook) -> Void, onEdit: @escaping () -> Void,
     onAddBooks: (() -> Void)? = nil, onFilters: @escaping (UserListPageState) -> Void,
     onSelectionChange: @escaping (ModelStringSet?) -> Void = { _ in }
@@ -62,10 +69,11 @@ import YabaiUI
     self.list = list
     self.books = books
     self.onDeviceItemIds = onDeviceItemIds
-    self.canSelect = canSelect
+    selectionEnabled = canSelect
+    self.allowsBookChanges = allowsBookChanges
     self.onOpenBook = onOpenBook
     self.onEdit = onEdit
-    self.onAddBooks = onAddBooks
+    addBooks = onAddBooks
     self.onFilters = onFilters
     self.onSelectionChange = onSelectionChange
     renameName = list.name
@@ -95,6 +103,7 @@ import YabaiUI
     try rebuild()
   }
   public func select(_ selection: ModelStringSet?) {
+    guard selection == nil || canSelect else { return }
     self.selection = selection
     onSelectionChange(selection)
   }
@@ -131,46 +140,9 @@ import YabaiUI
   public func menu(
     preference: ListPreference, onPin: @escaping (Bool) -> Void, onHide: @escaping (Bool) -> Void
   ) -> [AppContextAction] {
-    var result: [AppContextAction] = []
-    if list.isEditable && list.smart != nil {
-      result.append(
-        .init(
-          id: "filters", title: "Change filters",
-          supporting: list.smart?.filter != nil && list.server == nil
-            ? "Opens Filters with this list's picks" : "Its rules", icon: .Tune, action: onEdit))
-    }
-    if onAddBooks != nil {
-      result.append(
-        .init(id: "add", title: "Add books", supporting: "Pick them in the library", icon: .Add) {
-          self.onAddBooks?()
-        })
-      result.append(
-        .init(
-          id: "select", title: "Select books", supporting: "To remove them or move them up",
-          icon: .Checklist
-        ) { self.select([]) })
-    }
-    if list.isEditable && list.kind != .WantToRead {
-      result.append(.init(id: "rename", title: "Rename", icon: .Edit, action: startRename))
-    }
-    result.append(
-      .init(
-        id: "pin", title: preference.isPinned ? "Unpin" : "Pin to the top",
-        icon: preference.isPinned ? .KeepOff : .Keep
-      ) { onPin(!preference.isPinned) })
-    result.append(
-      .init(
-        id: "hide", title: preference.hidden ? "Show again" : "Hide from Lists",
-        icon: .VisibilityOff
-      ) { onHide(!preference.hidden) })
-    if list.isEditable && (list.kind == .User || list.kind == .Smart || list.server != nil) {
-      result.append(
-        .init(
-          id: "delete", title: "Delete list", supporting: "Its books stay in your library",
-          icon: .Delete, destructive: true
-        ) { self.deleteOpen = true })
-    }
-    return result
+    listPageMenu(list: list, preference: preference, onEdit: onEdit, onAddBooks: onAddBooks,
+                 onSelect: { self.select([]) }, onRename: startRename, onPin: onPin, onHide: onHide,
+                 onDelete: { self.deleteOpen = true })
   }
   public func bookMenu(
     _ book: UserListBook, context: LibraryItemActionContext?,
@@ -220,7 +192,7 @@ import YabaiUI
     }
     let key = ShownKey(
       books: books, kind: list.kind, numbered: list.isReadingOrder, hideFinished: list.hideFinished,
-      narrowing: narrowing, onDevice: onDeviceItemIds)
+      canAddBooks: onAddBooks != nil, narrowing: narrowing, onDevice: onDeviceItemIds)
     guard key != shownKey else { return }
     shownKey = key
     let progress = ModelStringMap(books.map { ($0.item?.id ?? $0.entry.itemId, $0.progress) })

@@ -20,6 +20,41 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-12, slice 37 (lane B, branch `claude/wizardly-curran-73e823`, Opus): `AppCore` lists integration, done**
+
+- Scope after R: the non-UI part of the 12 files of survey §31 (`AppListsModule`, `AppListsCatalogData`,
+  `AppListLibraryModes`, `AppSmartListSave`, `ListsRoute`, and the decisions inside the composables of `AddToListHost`,
+  `AppBookPageLists`, `AppCblImport`, `AppHomeReadingOrder`, `AppListDownloads`, `AppListFinished`,
+  `AppReaderListContextSaver`). Same files as the survey; `provideServerListStores` now takes a `SourceType`-keyed map
+  (its ordering is a function line 45 calls), and Want to read's binding moved to the source modules.
+- `AppCore` gained 15 files: the lists owner (observed state and device writes) split from `AppListDrafts` (creation,
+  edits, restore) and `AppServerLists` (refresh, server changes, mirror), plus route, top-bar and presentation effects
+  and one file per lifted composable. Pure rules went to `FeatureLists` (`ListLibraryModes`, `ListDestinations`,
+  `ListCatalogBooks`, `ListPageFilters`, `ListPageMenu`, the last shared with slice 59's page). New edges
+  `AppCore → FeatureLists` and `AppCore → FeatureJournal`. `AppUiState` gained two internal identity tokens (progress,
+  on-device ids) like line 33's. `ListsScreenActions`' callbacks are `@MainActor`. `AppKavita`'s list adapters map a
+  `KavitaError` (a server refusal or "not connected") to `ListsError.illegalState`, so the toast keeps the reason as
+  Kotlin's `IllegalStateException` does. Reports: `ios/reviews/app-lists-swift.md`, `app-lists.md`,
+  `app-lists-round-1.md`.
+- Tests: all 11 Kotlin tests due here ported faithfully (`AppListLibraryModesTest` 4, `AppListsCatalogDataTest` 2,
+  `SourceListOrderTest` 1 and 2, the deferred assertions of `AppConnectionStateTest` 4 to 6); `SourceListOrderTest` 3
+  (`toSyncSettingsUiState`) goes with line 46. 23 added. `AppCoreTests` 489, `FeatureListsTests` 106, `AppKavitaTests` 143.
+  Full `kit-test.sh` outside the sandbox: 3,140 tests in 25 targets, all pass. No Kotlin fixtures (Android module).
+- Review (second Codex session): two high and four medium; five fixed in one round (Select all over a fallen-back chip
+  hid other servers' lists; a cancelled magic-shelf refresh reported a save; a server refusal lost its reason; a
+  retained page kept selection after losing ownership; one server's pending request blocked another's), plus the owner
+  cut from 269 to 223 lines. One accepted as a deviation (Decisions). Claude moved the "not connected" guard onto the
+  mapped error.
+- Left for line 38: `ListLibraryActions` over `AppUiState`, the browse controller and navigation; the reader's list
+  selection and `restoreReaderListContext`; `keepDownloadedAction` with the connectivity policy. Line 41: Grimmory's
+  shelf and magic-shelf adapters must throw `ListsError.illegalState` with the Kotlin's message for state failures (the
+  "not connected" `error(...)`, HTTP refusals, the magic-shelf rule refusal), keeping transport errors apart. Line 45:
+  the stores, `provideServerListStores`, one owner and `observeLists` on the application scope. Line 46: the host
+  checklist in `app-lists-swift.md` §2 and §6 plus `app-lists.md` "Scope, boundaries and line 46" (selection into a
+  series, seeding each browse context once, Filters for smart modes, the two selection-bar inputs), and
+  `SourceListOrderTest` 3.
+- Stump: none added.
+
 **2026-12-12, slice 40 (lane A, branch `claude/keen-thompson-a054bd`, Opus): `AppKavita` part 2, done**
 
 - Scope after R: the other 14 files of `source/kavita/` (`AppKavitaCoordinator`, `AppKavitaRemoteSource`,
@@ -1881,6 +1916,7 @@ change, and the reviewer applies it.
 | 2026-12-12 | Navigation, preferences and tags in `AppCore` (line 32). The active route is stored over `StartupPreferences` (suite `unified_reader_active_route`, Kotlin's keys) except the series selections, one key per source named `selected_series_key_<SourceType raw value>`, so `AppCore` names no server; the Kotlin's removals of keys only older Android versions wrote are left out. A controller that persists a user's choice writes through one `SerialWriter` (`CoreCommon`, `package`) per owner on the caller's `TaskScope`, so writes reach the store in call order, as Kotlin's main-immediate `viewModelScope` launches do; a cancelled observation never updates state (checked on the main actor). The tags owner is `@MainActor @Observable`. | No iOS install has the old keys, and keyed names keep server names out of `AppCore`. Independent tasks per call let two quick choices land in the wrong order (slice 32 review). Decided by the slice 32 session (Opus); the serial writer from the fix round. |
 | 2026-12-12 | Library state in `AppCore` (line 33). Kotlin's identity checks on the catalog lists (`===`, for the recompute and retained-presentation signatures) become two internal `CatalogListIdentity` tokens on `AppUiState`, renewed when the `libraries` or `items` buffer changes and on every catalog replacement; `==` and `hash(into:)` leave them out, so equal states stay equal and hash alike. A cached grid window keeps its database invalidation tracking while no screen observes it, as Room's pager does. `AppLibraryStateRecomputeCoordinator` and `AppCatalogStateCoordinator` are split by the 250-line rule. | Swift arrays have no identity; the tokens keep the Kotlin's scheduling without making state equality depend on it (slice 33 review P2). Decided by the slice 33 session (Opus) from the coder's design and the review. |
 | 2026-12-12 | Reader actions in `AppCore` (line 36). Where Kotlin's main-immediate launch finishes without suspending (a completion with no list or series lookup, a progress pull with no session, an empty download batch), Swift finishes before the method returns; the progress-sync contract gains `completesSyncImmediately(item:)` so the coordinator can tell. A RAR invalidation makes the old solid extraction ineligible synchronously (a per-root generation in the cache key) and deletes it later on the application scope. `SourceComicPages` is a class-bound protocol, not a wrapper. | Keeps the Kotlin's order of effects (slice 36 review). Decided by the slice 36 session (Opus) from the coder's design and the review. |
+| 2026-12-12 | Lists integration in `AppCore` (line 37). The lists owner's five eager flows are one `observeLists` the caller runs on its `TaskScope`, with the Kotlin's first values (`shelves` and finished lists nil until the database answers); device writes share one `SerialWriter`; server changes run on one serial writer per store (source and list kind), so a slow server never holds up another's change. A state error from a server's list adapter is `ListsError.illegalState` with the Kotlin's message (the toast's reason). Accepted deviation: a server change that fails before any suspension (a session gone while New list is open) reports its failure one main-actor turn after the call returns, not before. | Keeps the Kotlin's order where it is visible; the deviation's toast is the same, and making it synchronous would need a synchronous session check in the source-neutral contract (slice 37 review, finding 6). Decided by the slice 37 session (Opus) from the coder's design and the review. |
 | 2026-12-12 | Source lifecycle in `AppCore` (line 35). `CoreCommon`'s `AppStartupTasks.initialize()` is `async throws`. `AppDispatchers.io` is not ported (the work runs `@concurrent`). Kotlin's `coroutineScope { async … await }` becomes a task group in which an ordinary child failure cancels the siblings at once but a child's own cancellation surfaces only at its await, in launch order; `collectLatest`'s per-value child becomes a lookup task whose own cancellation does not end the observation, and a queued value is dropped once the scope or the observer is cancelled. | Kotlin's structured-concurrency semantics (slice 35 review: a reader cancellation otherwise left the catalog hydrated and empty). Decided by the slice 35 session (Opus) from the coder's design and the review. |
 | 2026-12-12 | Pending uploads in `AppCore` (line 34). Kotlin's `debounce` and throttle clocks become `AppCore`'s injected epoch clock and an injected millisecond sleeper. An explicit flush on a journal with a current value runs keys, the open-book hold and the attempt record before it returns (Kotlin's main-immediate `first()` does not suspend); on a journal that must emit first, the hold check waits for that value. A cancelled push request, thrown or returned in a failure list, is cancellation in both `DataRepository` push paths. `AppPendingProgressFlushCoordinator` is split into the observation and the flush. | Keeps the Kotlin's order of effects (slice 34 review P2: otherwise a same-turn reader exit pushed twice) and the 2026-12-12 cancellation row. Decided by the slice 34 session (Opus) from the coder's design and the review. |
 | 2026-12-12 | Translation and Downloads UI on the iPhone (line 57). Downloads is the kit's half-to-full sheet and a row opens the book page over it (`onOpenBookPage` at once; the Kotlin's after-close action kept for a host that closes first); the host passes an `Equatable` `itemsRevision` so rows re-resolve when the library changes. The card is `AppAnchoredCard` at the selection, the sheet `AppFloatingPanel`; Open in… is the system share sheet with the translated text. Apple's download prompt runs through `SwiftUITranslationModelPreparer`: one request at a time, a host attached once (`.translationModelPreparer(_:)`), no host fails at once with `noHost`, a prompt task that ends without the caller cancelling fails with `promptEnded` so the card offers Try again. `TranslationService.refreshInstalledLanguages()` rereads the installed languages when Settings › Translation appears or the reader opens, and on return to the app while Settings › Translation shows, because a language can be removed in the iPhone's Settings. | Apple downloads only from SwiftUI and manages the files itself; the review showed the waits and stale lists these rules prevent. Decided by the slice 57 session (Opus) in the brief and the fix round; the user can reopen it. |
@@ -2215,7 +2251,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 34 | B | `AppCore`, pending progress and journal uploads | `app` §27 (1,019) less what lines 28 and 30 took | 20, 22, 23, 24, 29, 30, 33 | Done 2026-12-12: flush coordinator split (observation, flush); 34 Kotlin tests ported, 17 added; two review findings (a same-turn double push, no-push checks that could pass early) fixed in one round |
 | 35 | B | `AppCore`, source lifecycle and startup: the controller protocol and the shared sequencing. The three `App…RemoteSourceController` files and the three health checks in `RemoteSourceConnectivityStartupCoordinator.kt` are left for lines 40 to 42. Of `AppStartupInitializer` only the download recovery is ported | `app` §28 (1,101) less 200 | 22, 23, 24, 27, 30, 31, 33, 34, 62 | Done 2026-12-12: scope after R (the per-server controllers and health checks with 40 and 41); 23 Kotlin tests ported (1 weakened), 3 set aside for 40 and 41, 24 added; five review findings (cancellation in hydration, session observation and sync progress, a test double) fixed in one round |
 | 36 | B | `AppCore`, comic source composition and reader and download actions: the downloaded page source, the composite source over a list of page sources, reader open, close and completion, download actions, and the local, downloaded, remote-cache access choice now inside `AppModule.kt:820-882` | `app` §29 (962) less `RemoteItemLocalAvailability.kt`; `DownloadedRemoteComicPageSource.kt` (318), `ComicPageSourceCacheController.kt` (210) | 24, 25, 26, 27, 29, 30, 32, 33, 34, 35, 62 | Done 2026-12-12: scope after R (the access choice is `CompositeComicPageSource` in `ComicPageSourceCacheController.kt`); coordinator split in three; 26 Kotlin tests ported, 3 disabled (Android copy cache), 1 set aside for 43, 34 added; six review findings fixed in one round |
-| 37 | B | `AppCore`, lists integration: the list state, server mirroring, CBL import and keep-downloaded behind protocols, not `AppViewModel`. Pure list rules that need nothing beyond `FeatureLists`' own dependencies go into `FeatureLists`. The Compose routes and hosts are left for line 46 | `app` §31 (2,138), non-UI part | 20, 21, 30, 32, 33, 36 | Open |
+| 37 | B | `AppCore`, lists integration: the list state, server mirroring, CBL import and keep-downloaded behind protocols, not `AppViewModel`. Pure list rules that need nothing beyond `FeatureLists`' own dependencies go into `FeatureLists`. The Compose routes and hosts are left for line 46 | `app` §31 (2,138), non-UI part | 20, 21, 30, 32, 33, 36 | Done 2026-12-12: scope after R (same 12 files); owner split in three, pure rules in `FeatureLists`; 11 Kotlin tests ported, 23 added; five review findings fixed in one round, one accepted |
 | 38 | B | `AppCore`, the state owner: the `AppViewModel` counterpart, split so no type passes 250 lines of coordination, with the tests that need no real server code | `app` §32 (1,271) less `AppToasts.kt` | 30, 31, 32, 33, 34, 35, 36, 37, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 39 | A | `AppKavita` (new target), part 1: session, auth and catalog sync. Adds `appCount` to `YabaiUI` if it is not there | `app`: `KavitaSessionContracts`, `SharedPreferencesKavitaCredentialStore`, `KavitaSessionSaving`, `KavitaAuthHelpers`, `KavitaCatalogFetch`, `KavitaCatalogSyncService`, `KavitaSeriesMetadataFetch`, `KavitaSyncSteps`; 1,230 | 3, 4, 7, 9, 13, 20, 22, 23, 28, 29, 62 | Done 2026-12-12: scope after R from `source/kavita/`, with `KavitaSessionConversions` and `KavitaProgressSyncSupport` moved in from line 40; 62 Kotlin tests ported (5 adapted), 19 added; one review cause (URL request cancellation) fixed in one round, `runSuspendCatching` now rethrows it |
 | 40 | A | `AppKavita`, part 2: progress, content, pages, covers, descriptions, the list and journal adapters, the coordinator, the source controller and the health check. Creates `FeatureReaderEPUB` with `epubReadingOrderIndexOf` only (no Readium) | `app`: the other 11 files of §20, `AppKavitaRemoteSourceController.kt`, `AppViewModelSupport.kt:57-72`; 1,233 | 16, 21, 24, 26, 31, 35, 39, 62 | Done 2026-12-12: the other 14 files of `source/kavita/` (the Hilt module left for line 45, with a wiring table in the report); 40 Kotlin tests ported (18 adapted, among them slice 35's two Kavita health checks), 21 added; review: one deviation accepted (late chapter dimensions after `clear()`), two test findings, one fixed by Claude |
@@ -2397,6 +2433,10 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **`addedInvalidationClearsEntriesAndSolidExtractionButPreservesDownload` fails often inside Codex's sandbox** (found
+  2026-12-12, slice 37). Slice 36's test failed at `DownloadedRemoteComicPageSourceTest.swift:170` (`current != old`,
+  the solid-extraction directory did not change after invalidation) in 4 of about 6 sandboxed `AppCoreTests` runs, and
+  passed in the full run outside. Not investigated: rerun once, and look at it if it fails outside the sandbox.
 - **The RAR solid-extraction generation lives in memory** (found 2026-12-12, slice 36). A downloaded RAR's invalidation
   bumps an in-memory generation and deletes the old extraction later on the application scope. If the app is killed
   before that deletion and the archive file is unchanged (same path, size and modification time), the next launch's
@@ -3586,3 +3626,15 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   minutes and 406k tokens.
 - Claude ran the full suite outside the sandbox, checked the coordinator's sync paths against the Kotlin and the
   review's dimensions finding against `KavitaPageSource.kt`. Nothing fetched or installed. No subagents.
+
+**2026-12-12, slice 37: `AppCore` lists integration (Opus orchestrator, lane B, no user turns)**
+
+- The first slice of this session. The worktree was cut from `main` (Release 0.50.0), so the fast-forward failed and
+  the branch was reset to `ios-port`.
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached): coder 24 minutes, 224k tokens; review 9 minutes, 214k; one fix
+  round 10 minutes, 167k. About 43 minutes and 605k tokens.
+- Claude confirmed findings 2 and 5 in the code before the fix round, accepted finding 6 as a deviation instead of a
+  contract change, moved the Kavita "not connected" guard onto the mapped error, ran the full suite outside the sandbox
+  and built `AppCore` for the iOS simulator. In the sandbox, slice 36's
+  `addedInvalidationClearsEntriesAndSolidExtractionButPreservesDownload` failed in 4 of about 6 `AppCoreTests` runs
+  (`current != old`); it passed in the full run outside. No subagents.

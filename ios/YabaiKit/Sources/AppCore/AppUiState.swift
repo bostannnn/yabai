@@ -42,9 +42,15 @@ public struct AppUiState: Hashable, Sendable {
   public var libraryGridCellSizeDp: Int
   public var libraryFadeReadItems: Bool
   public var libraryCoverAsPrinted: Bool
-  public var progressByItemId: ModelStringMap<ItemProgressSummary>
+  private(set) var progressIdentity = CatalogListIdentity()
+  public var progressByItemId: ModelStringMap<ItemProgressSummary> {
+    didSet { progressIdentity = CatalogListIdentity() }
+  }
   public var downloadedRemoteItemIds: ModelStringSet
-  public var locallyAvailableRemoteItemIds: ModelStringSet
+  private(set) var onDeviceIdentity = CatalogListIdentity()
+  public var locallyAvailableRemoteItemIds: ModelStringSet {
+    didSet { onDeviceIdentity = CatalogListIdentity() }
+  }
   public var remoteItemLocalStateItemIds: ModelStringSet
   public var remoteItemLocalAvailabilityScopeIds: ModelStringSet
   public var remoteItemLocalStateKnownSourceLibraryScopeIds: ModelStringSet

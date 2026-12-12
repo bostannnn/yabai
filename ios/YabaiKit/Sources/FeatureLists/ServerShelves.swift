@@ -316,9 +316,10 @@ public final class RoomServerShelfStore<D: ServerListsDao>: ServerShelfStore {
     try await dao.upsertList(
       list: shelf.toEntity(
         id: id, sourceType: sourceType, kind: kind, kept: nil, atEpochMillis: now()))
-    do { try await refreshList(listId: id, force: true) } catch is CancellationError {
-      throw CancellationError()
-    } catch { try Task.checkCancellation() }
+    do { try await refreshList(listId: id, force: true) } catch {
+      if isCancellation(error) { throw CancellationError() }
+      try Task.checkCancellation()
+    }
     return id
   }
   public func updateRuled(listId: String, name: String, rules: ListRules) async throws {

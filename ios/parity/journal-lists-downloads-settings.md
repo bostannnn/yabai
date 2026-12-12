@@ -222,6 +222,12 @@ Path shorthands, all relative to the repo root:
   pushed in the tab, the long-press menus and selection, the editors and rule sheets, Add to list, the New list dialog
   and What Lists shows (place pages as tiles; tablet layouts not drawn). Not ticked: the hosts, store writes, toasts and
   Undo are line 37 and 46, and nothing ran on the phone.
+- 2026-12-12 (slice 37): the app-side integration is ported into `AppCore` (the `AppListsViewModel` owner with its five
+  observed flows, ordered device writes, per-store server writes with Want-to-read mirroring and the failure toasts, the
+  library adding and Change-filters modes, smart-list save from filters, list destinations in rail order, CBL import from
+  a file URL, keep-downloaded, finished lists, the home reading order, book-page memberships and the reader's list
+  context), pure rules into `FeatureLists`. Not ticked: the hosts that mount them are line 46, and nothing ran on the
+  phone.
 
 ## Downloads
 - [ ] Download states: Queued, PausedConnectivity ("Waiting for <server>"), Running, Canceling ("Stopping after this file"), Completed, Failed, Canceled. Only one active entry may track a given item. File: `D/DownloadEntry.kt`.

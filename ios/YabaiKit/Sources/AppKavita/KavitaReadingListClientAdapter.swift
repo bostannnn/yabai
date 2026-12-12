@@ -7,9 +7,14 @@ extension KavitaSessionRequests {
     async throws -> T
   {
     guard let session = store.sessionFlow.value else {
-      throw KavitaError("Kavita is not connected.")
+      throw ListsError.illegalState("Kavita is not connected.")
     }
-    return try await run(session) { api, token, _ in try await block(api.lists, token) }
+    do {
+      return try await run(session) { api, token, _ in try await block(api.lists, token) }
+    } catch let error as KavitaError {
+      try Task.checkCancellation()
+      throw ListsError.illegalState(error.message)
+    }
   }
 }
 

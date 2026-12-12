@@ -7,6 +7,7 @@ import YabaiUI
 /// The Compose remember keys are retained independently from selection and cover rendering.
 @MainActor @Observable public final class ListsScreenState {
   public let route: ListsRouteState
+  private let ownsRoute: Bool
   public private(set) var catalog: ListsCatalog
   public private(set) var choices: ListsChoices
   public private(set) var underWay: UserListUnderWay?
@@ -60,7 +61,7 @@ import YabaiUI
   public init(
     catalog: ListsCatalog, underWay: UserListUnderWay? = nil,
     itemsById: ModelStringMap<ReadableItem> = [:],
-    choices: ListsChoices = ListsChoices(), route: ListsRouteState = ListsRouteState(),
+    choices: ListsChoices = ListsChoices(), route: ListsRouteState? = nil,
     saved: Snapshot? = nil,
     actions: ListsScreenActions
   ) throws {
@@ -68,7 +69,8 @@ import YabaiUI
     self.underWay = underWay
     self.itemsById = itemsById
     self.choices = choices
-    self.route = saved.map { ListsRouteState.restore($0.route) } ?? route
+    ownsRoute = saved != nil || route == nil
+    self.route = saved.map { ListsRouteState.restore($0.route) } ?? route ?? ListsRouteState()
     if let saved {
       self.route.gridState = ListsGridState(
         firstVisibleItemIndex: saved.firstVisibleItemIndex,
@@ -109,7 +111,6 @@ import YabaiUI
       page =
         shown == .All
         ? nil : catalog.placePage(shown, choices.placeChoice(shown))
-      route.selectableIds = catalog.visibleOf(shown).map(\.id)
       pageKey = pk
     }
     let query = trimmed(route.searchQuery)
@@ -190,7 +191,10 @@ import YabaiUI
     route.selection = ids
     actions.onSelectionChange(ids)
   }
-  public func selectAll() { select(ModelStringSet(route.selectableIds)) }
+  public func selectAll() {
+    if ownsRoute { route.updateSelectableIds(from: catalog) }
+    select(ModelStringSet(route.selectableIds))
+  }
   public func tap(_ list: UserList) {
     guard var selection = route.selection else {
       actions.onOpenList(list)

@@ -1,5 +1,6 @@
 import AppCore
 import CoreModel
+import FeatureLists
 import FeatureSettings
 import Testing
 
@@ -43,15 +44,29 @@ struct AppConnectionStateTest {
     #expect(state.orderedRemoteConnections().map(\.source) == expected)
     #expect(state.serverSessions.keys == expected)
     #expect(Array(state.navigationConnectedServers) == expected)
+    #expect(smartListSources(state) == [.KAVITA, .GRIMMORY, .LOCAL])
+    #expect(Array(connectedListServers(state)) == [.KAVITA, .GRIMMORY])
   }
 
   @Test func orderedLookupKeepsAbsentSourcesInPlaceAndIgnoresLocalEntries() {
     let state = AppUiState(connections: [.LOCAL: RemoteSourceConnectionUiState(source: .LOCAL)])
     let expected: [SourceType] = [.KAVITA, .GRIMMORY]
     #expect(state.orderedRemoteConnections() == expected.map { RemoteSourceConnectionUiState(source: $0) })
+    #expect(smartListSources(state) == [.LOCAL])
     // Added for the missing connections case. Unknown sessions still occupy their positions.
     #expect(state.serverSessions.keys == expected)
     #expect(state.serverSessions.values == [nil, nil])
     #expect(Array(state.navigationConnectedServers) == expected)
+  }
+
+  @Test("new list destinations retain order and wording regardless of input order")
+  func newListDestinationsRetainOrderAndWordingRegardlessOfInputOrder() {
+    let reading = NewListServer(sourceType: .KAVITA,
+      description: "A reading list, also in Kavita's web reader. Kavita issues only.")
+    let shelf = NewListServer(sourceType: .GRIMMORY,
+      description: "A shelf, also in Grimmory's web app. Grimmory books only.")
+    #expect(newListServers([.LOCAL, .GRIMMORY, .KAVITA]) == [reading, shelf])
+    #expect(newListServers([.LOCAL]).isEmpty)
+    #expect(newListServers([.GRIMMORY]) == [shelf])
   }
 }
