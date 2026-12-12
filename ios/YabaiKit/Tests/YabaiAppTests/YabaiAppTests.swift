@@ -46,10 +46,10 @@ private final class Paths: AppNetworkConnectivityMonitor {
   }
 }
 
-private final class Sandbox: Sendable {
+final class Sandbox: Sendable {
   let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   let storage = MemoryKeychain()
-  let paths = Paths()
+  fileprivate let paths = Paths()
   let suites = Mutex(Set<String>())
   var config: YabaiAppConfiguration {
     YabaiAppConfiguration(
@@ -69,7 +69,7 @@ private final class Sandbox: Sendable {
   }
 }
 
-@MainActor private func eventually(
+@MainActor func eventually(
   _ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation
 ) async throws {
   let limit = ContinuousClock.now + .seconds(5)
@@ -77,7 +77,7 @@ private final class Sandbox: Sendable {
   try #require(condition(), sourceLocation: sourceLocation)
 }
 
-@MainActor private func stop(_ graph: YabaiAppGraph) async throws {
+@MainActor func stop(_ graph: YabaiAppGraph) async throws {
   graph.applicationScope.cancel()
   try await eventually {
     graph.applicationScope.trackedTaskCount == 0 && graph.ownerScope.trackedTaskCount == 0

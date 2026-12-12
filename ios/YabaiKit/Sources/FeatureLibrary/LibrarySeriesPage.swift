@@ -59,7 +59,18 @@ import YabaiUI
 
 public struct LibrarySeriesPage: View {
   let state: LibrarySeriesPageState
-  public init(state: LibrarySeriesPageState) { self.state = state }
+  let connectivity: AnyView?
+  let downloads: AnyView?
+  let clearSearch: (() -> Void)?
+  public init(
+    state: LibrarySeriesPageState, connectivity: AnyView? = nil, downloads: AnyView? = nil,
+    clearSearch: (() -> Void)? = nil
+  ) {
+    self.state = state
+    self.connectivity = connectivity
+    self.downloads = downloads
+    self.clearSearch = clearSearch
+  }
   private var slots: LibraryScreenSlots {
     var slots = LibraryScreenSlots()
     slots.topContent = { _ in AnyView(LibrarySeriesPageTopContent(state: state)) }
@@ -69,8 +80,11 @@ public struct LibrarySeriesPage: View {
     AppBackground { LibraryScreen(state: state.screen, slots: slots) }
       .appTopBar(title: state.navigationTitle, surfaceVisible: !state.screen.headerTitleVisible) {
         if state.screen.selectionMode { LibrarySelectionTopBar(state: state.screen) }
+        else if let clearSearch { AppIconButton(.ArrowBack, label: "Back", action: clearSearch) }
       } actions: {
         if !state.screen.selectionMode {
+          connectivity
+          downloads
           LibraryTopBarMoreMenu(onImportFile: { state.screen.callbacks.onImportFile?() }, refresh: state.screen.refresh.action) {
             state.screen.startSelection()
           }

@@ -48,10 +48,10 @@ public struct SourceNavigationMenu: View {
   }
   public var body: some View {
     AppMenu(expanded: $expanded) {
-      AppButton(kind: .text, action: { expanded.toggle() }) {
+      AppButton(kind: .text, horizontalPadding: .zero, action: { expanded.toggle() }) {
         HStack(spacing: AppLayout.headingGap) {
           AppIcon(currentSource.navigationIcon())
-          Text(currentSource.displayName())
+          Text(currentSource.displayName()).lineLimit(1).fixedSize(horizontal: true, vertical: false)
           AppIcon(.KeyboardArrowDown)
         }
       }

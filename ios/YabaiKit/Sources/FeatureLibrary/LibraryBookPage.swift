@@ -56,6 +56,7 @@ public enum LibraryBookPageAction: Hashable, Sendable {
   @ObservationIgnored public var onOpen: (ReadableItem) -> Void
   @ObservationIgnored public var onDeleteImported: (ReadableItem) -> Void
   @ObservationIgnored public var onDismiss: () -> Void
+  @ObservationIgnored package var canFilterByTag: (LibraryBrowseChip) -> Bool = { _ in true }
   @ObservationIgnored public var onFilterByTag: ((LibraryBrowseChip) -> Void)?
   @ObservationIgnored public var onSeeAllInSeries: ((ReadableItem) -> Void)?
   @ObservationIgnored public var coverURL: LibraryCoverURLProvider = { item, _ in item.coverUrl }
@@ -175,7 +176,7 @@ public enum LibraryBookPageAction: Hashable, Sendable {
   public func openPrimary() { guard let item else { return }; onOpen(item); close() }
   public func seeAllInSeries() { guard let item, let onSeeAllInSeries else { return }; onSeeAllInSeries(item); close() }
   public func filterByTag(_ chip: LibraryBrowseChip) {
-    guard let onFilterByTag else { return }; onFilterByTag(chip); close()
+    guard canFilterByTag(chip), let onFilterByTag else { return }; onFilterByTag(chip); close()
   }
   public func openList(_ id: String) { actionContext.onOpenList(id); close() }
   public func removeImported() {

@@ -37,7 +37,7 @@ public final class AppLibraryTagsViewModel {
 @MainActor
 public func rememberLibraryTagSortingContext(
   tagsViewModel: AppLibraryTagsViewModel?, items: [ReadableItem],
-  coverImageUrlProvider: @escaping @Sendable (ReadableItem, LibraryCoverImageVariant) -> String?,
+  coverImageUrlProvider: @escaping @MainActor @Sendable (ReadableItem, LibraryCoverImageVariant) -> String?,
   onOpenTagSettings: @escaping @Sendable (SourceType) -> Void
 ) -> LibraryTagSortingContext {
   guard let tagsViewModel else { return .Empty }

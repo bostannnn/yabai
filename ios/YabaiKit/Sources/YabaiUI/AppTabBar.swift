@@ -1,5 +1,9 @@
 import SwiftUI
 
+extension AppTheme {
+    var tabBarTint: AppRGBA { colors[navigationSelectedContentToken] }
+}
+
 public enum AppTab: String, CaseIterable, Sendable {
     case library, lists, journal, settings, search
     public static let initial = AppTab.library
@@ -38,7 +42,7 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
                     else { search(searchFrom) }
                 }
             } label: { Label { Text("Search") } icon: { AppIcons.Search.templateImage() } }
-        }.tint(theme.colors[theme.navigationSelectedToken].color)
+        }.tint(theme.tabBarTint.color)
     }
     public var body: some View {
         #if os(iOS)
