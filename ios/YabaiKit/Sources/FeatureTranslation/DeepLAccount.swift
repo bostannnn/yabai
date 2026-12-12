@@ -67,13 +67,26 @@ public final class DeepLAccount: Sendable {
     }
   }
   public func saveKey(_ key: String) async throws -> DeepLFailure? {
+    do { return try await checkAndSaveKey(key) } catch let failure as KeyWriteFailure {
+      throw failure.underlying
+    }
+  }
+
+  // The dialog needs to distinguish a failed write from usage decoding or provider selection.
+  struct KeyWriteFailure: Error { let underlying: any Error }
+
+  func checkAndSaveKey(_ key: String) async throws -> DeepLFailure? {
     let value = trimmed(key)
     let usage: DeepLUsage
     do { usage = try await client.usage(key: value) } catch let error as DeepLException {
       try Task.checkCancellation()
       return error.failure
     }
-    try await keyStore.save(key: value)
+    do { try await keyStore.save(key: value) } catch {
+      try Task.checkCancellation()
+      if isCancellation(error) { throw error }
+      throw KeyWriteFailure(underlying: error)
+    }
     self.key.withLock { key in
       key = value
       state.set(DeepLState().withKey(value).copy { $0.usage = usage })

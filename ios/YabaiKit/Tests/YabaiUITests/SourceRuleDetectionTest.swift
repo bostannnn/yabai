@@ -2,9 +2,10 @@ import Foundation
 import Testing
 
 struct SourceRuleDetectionTest {
-    @Test func plantedFilesAreDetectedAndRemoved() throws {
+    @Test(arguments: ["FeatureProbe", "FeatureDownloads", "FeatureTranslation"])
+    func plantedFilesAreDetectedAndRemoved(targetName: String) throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let target = root.appendingPathComponent("FeatureProbe")
+        let target = root.appendingPathComponent(targetName)
         try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let file = target.appendingPathComponent("Probe.swift")
