@@ -7,15 +7,10 @@ struct ThemeCharacterTest {
     private let minChroma = 0.04
     private let minDistance = 0.045
 
-    // Compare each palette once. Missing IDs join both sets when their tokens arrive.
-    private static func hasPalette(_ mode: ThemeMode) -> Bool {
-        AppThemeID(rawValue: mode.designSystemID(systemIsDark: mode.isDark)) != nil
-    }
-
-    private let pickable = ThemeMode.settingsEntries.filter { $0 != .system && hasPalette($0) }
+    private let pickable = ThemeMode.settingsEntries.filter { $0 != .system }
     private let character = [
         ThemeMode.terminal95, .crimsonCourt, .vhsNight, .blueprint, .detectiveFile
-    ].filter(hasPalette)
+    ]
 
     private func scheme(_ mode: ThemeMode) -> AppTheme {
         mode.appTheme(systemIsDark: mode.isDark)

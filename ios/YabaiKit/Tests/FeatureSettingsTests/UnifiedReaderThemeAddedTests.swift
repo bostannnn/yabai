@@ -4,7 +4,7 @@ import YabaiUI
 @testable import FeatureSettings
 
 struct UnifiedReaderThemeAddedTests {
-    @Test func addedEveryModeResolvesInBothAppearances() throws {
+    @Test func addedEveryModeResolvesInBothAppearances() {
         for dark in [false, true] {
             for mode in ThemeMode.allCases {
                 let (id, expected): (String, AppTheme) = switch mode {
@@ -14,11 +14,11 @@ struct UnifiedReaderThemeAddedTests {
                 case .highContrast: ("high-contrast", DesignTokens.highContrast)
                 case .oledReader: ("oled", DesignTokens.oled)
                 case .sepiaReading: ("sepia", DesignTokens.sepia)
-                case .terminal95: try pendingTheme(id: "terminal-95")
-                case .crimsonCourt: try pendingTheme(id: "crimson-court")
+                case .terminal95: ("terminal-95", DesignTokens.terminal95)
+                case .crimsonCourt: ("crimson-court", DesignTokens.crimsonCourt)
                 case .panelPop: ("panel-pop", DesignTokens.panelPop)
                 case .blueprint: ("blueprint", DesignTokens.blueprint)
-                case .vhsNight: try pendingTheme(id: "vhs-night")
+                case .vhsNight: ("vhs-night", DesignTokens.vhsNight)
                 case .detectiveFile: ("detective", DesignTokens.detective)
                 }
                 // A misspelt ID can still resolve to the right palette through fallback.
@@ -28,9 +28,13 @@ struct UnifiedReaderThemeAddedTests {
         }
     }
 
-    private func pendingTheme(id: String) throws -> (String, AppTheme) {
-        guard let themeID = AppThemeID(rawValue: id) else { return (id, DesignTokens.graphite) }
-        return (id, try #require(DesignTokens.themes.first { $0.id == themeID }))
+    @Test func addedEveryModeHasItsOwnPaletteAndNoneFallsBack() {
+        // Since the design system has all eleven themes (2026-12-12), the Graphite/Paper fallback is unreachable.
+        for mode in ThemeMode.allCases {
+            for dark in [false, true] {
+                #expect(AppThemeID(rawValue: mode.designSystemID(systemIsDark: dark)) != nil, "\(mode)")
+            }
+        }
     }
 
     @Test func addedResolvedDarknessMatchesEveryPaletteInBothAppearances() {

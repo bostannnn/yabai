@@ -16,6 +16,10 @@ public enum AppGroundPattern: Equatable, Hashable, Sendable {
     case none
     case grid(spacing: CGFloat, lineWidth: CGFloat, color: AppRGBA)
     case grain(speckSize: ClosedRange<CGFloat>, tile: CGFloat, color: AppRGBA)
+    /// A dot of `radius` at the centre of every `spacing` square (Terminal 95).
+    case dots(spacing: CGFloat, radius: CGFloat, color: AppRGBA)
+    /// A horizontal line of `lineWidth` at the top of every `spacing` band (VHS Night).
+    case scanlines(spacing: CGFloat, lineWidth: CGFloat, color: AppRGBA)
 }
 
 /// Font metadata; AppFonts registers the bundled Manrope face once per process.

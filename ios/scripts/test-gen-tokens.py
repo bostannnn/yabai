@@ -74,10 +74,34 @@ class GeneratorTests(unittest.TestCase):
 
     def test_unknown_patterns_and_ranges(self):
         for value in ('dots 24', 'grid 24, 1px lines, red at 8%',
-                      'grain, specks 0.8-0.5 in a 20 tile, #5c3e14 at 13%'):
+                      'grain, specks 0.8-0.5 in a 20 tile, #5c3e14 at 13%',
+                      'dots 16, 1px radius, #7cff8a at 11%', 'dots 16, 9 radius, #7cff8a at 11%',
+                      'dots 0, 1 radius, #7cff8a at 11%', 'scanlines 2, 1 lines, #ffffff at 4%',
+                      'scanlines 2, 2px lines, #ffffff at 4%', 'scanlines 2, 1px lines, #ffffff at 101%'):
             with self.subTest(value=value):
                 self.token('ground-pattern')['value']['paper'] = value
-                self.rejects('Unknown ground pattern|Reversed speck range')
+                self.rejects('Unknown ground pattern|Reversed speck range|Invalid pattern dimensions'
+                             '|wider than|as wide as|Number above')
+
+    def test_all_four_patterns(self):
+        cases = {
+            'grid 24, 1px lines, #9be7ff at 8%': '.grid(spacing: 24.0, lineWidth: 1.0, color: AppRGBA(red: '
+            + repr(0x9b / 255) + ', green: ' + repr(0xe7 / 255) + ', blue: 1.0, alpha: 0.08))',
+            'grain, specks 0.5-0.8 in a 20 tile, #5c3e14 at 13%': '.grain(speckSize: 0.5...0.8, tile: 20.0, ',
+            'dots 16, 1 radius, #7cff8a at 11%': '.dots(spacing: 16.0, radius: 1.0, color: AppRGBA(red: '
+            + repr(0x7c / 255) + ', green: 1.0, blue: ' + repr(0x8a / 255) + ', alpha: 0.11))',
+            'scanlines 2, 1px lines, #ffffff at 4%': '.scanlines(spacing: 2.0, lineWidth: 1.0, color: '
+            'AppRGBA(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.04))',
+            'none': '.none',
+        }
+        for value, swift in cases.items():
+            with self.subTest(value=value):
+                self.assertTrue(gen.pattern(value).startswith(swift), gen.pattern(value))
+
+    def test_source_patterns_per_theme(self):
+        output = gen.generate(self.data)
+        self.assertIn('groundPattern: .dots(spacing: 16.0, radius: 1.0', output)
+        self.assertIn('groundPattern: .scanlines(spacing: 2.0, lineWidth: 1.0', output)
 
     def test_unknown_units(self):
         self.data['spacing']['tokens'][0]['value'] = '24dp'

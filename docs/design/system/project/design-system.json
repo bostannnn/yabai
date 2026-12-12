@@ -13,9 +13,9 @@
   "groups": [],
   "lastChange": {
     "by": "bostannnn",
-    "at": "2026-11-09T00:30:00Z",
+    "at": "2026-12-08T23:30:00Z",
     "via": "Claude Code",
-    "note": "layout.md: the EPUB page frame, with the page turns left in the chapter at the bottom strip's outer corner (picked B)"
+    "note": "tokens.json: Terminal 95, Crimson Court and VHS Night (eleven themes); secondary, on-secondary, on-tertiary, tertiary-container, on-tertiary-container and inverse-primary; ground patterns dots and scanlines. README: the sync and source accents, the snackbar's action. LibraryHome, AppBookRow: See all's list row and the strip's placeholders take the system's spacing. fonts/OFL.txt: Manrope's licence"
   },
   "layout": "files",
   "libraries": [],
