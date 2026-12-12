@@ -36,7 +36,8 @@ change, and the reviewer applies it.
 - Tests: the two Kotlin unit files were ported by line 37 (6 cases, faithful); no instrumentation tests; 21 added over
   the real graph (`AppListsHostsTests`). `YabaiAppTests` 81. Full `kit-test.sh` outside the sandbox: 3,399 tests in 28
   targets; one failure, `added_book_page_top_and_pinned_primary_render` (two renders of the same book page differ by
-  more than a pixel), passed on two reruns of `FeatureLibraryTests` (Open questions). The app builds for the iOS
+  more than a pixel), passed on two reruns of `FeatureLibraryTests` (Open questions). After merging slice 64: 3,451 tests in 28
+  targets, all pass, and the app still builds. The app builds for the iOS
   simulator, no warnings in our code, and the Lists tab shows Want to read on the iPhone 17 simulator. Reports:
   `ios/reviews/app-lists-hosts-swift.md`, `app-lists-hosts.md`, `app-lists-hosts-round-1-swift.md`.
 - Review (second Codex session): one P1, three P2, one P3, all fixed in one round with regression tests: Remove from
