@@ -36,7 +36,7 @@ change, and the reviewer applies it.
   and with the caption "To remove a language, open the Settings app › Apps › Translate."; phone wording ("tablet" →
   "iPhone", no "about 30 MB").
 - Tests: no Kotlin tests for these files (no instrumentation tests on Android); 20 added by the coder and 8 regressions
-  by the fix round. Targeted filters 831 tests. Full `kit-test.sh` outside the sandbox: 2,725 tests in 25 targets, all pass. `FeatureTranslation`
+  by the fix round. Targeted filters 831 tests. Full `kit-test.sh` outside the sandbox: 2,725 tests in 25 targets, all pass; after merging slices 44 and 32 (only this file conflicted): 2,773 tests in 25 targets, all pass. `FeatureTranslation`
   and `FeatureDownloads` build for the iOS 26 simulator, no warnings of their own.
 - Review (second Codex session): one P1, five P2, two P3, all fixed in one round: a cancelled prompt task left the
   language in Downloading for good (now `TranslationPreparationError.promptEnded`, so the card offers Try again); a
