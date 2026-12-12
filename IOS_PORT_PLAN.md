@@ -20,6 +20,34 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-12, slice 32 (lane B, branch `claude/goofy-pascal-0bb20d`, Opus): `AppCore` navigation, preferences and tag sorting, done**
+
+- Scope after R and the Stump removal: `AppActiveRouteStore.kt` and `AppActiveRouteStateBridge.kt` (keyed series
+  selections), `AppComicReaderModeController.kt`, `AppComicReadingDirectionController.kt`, `AppNavigationController.kt`,
+  `AppNavigationStateBridge.kt` (with `serverSessions` and `navigationConnectedServers`), `AppSettingsController.kt`,
+  `AppSettingsStateBridge.kt`, and the non-Compose part of `AppLibraryTags.kt` (the tags owner, the sorting context, the
+  Settings › Tags summary). The Hilt module and the `SettingsTagsPage` view assembly are left for lines 45, 46 and 60.
+- `AppCore` gained 10 Swift files. Two iOS choices (Decisions): the series selections are stored one key per source
+  (`selected_series_key_<SourceType>`), and the removals of keys only old Android versions wrote are left out. Writes
+  that persist a user's choice go through a per-owner `SerialWriter` (new, `package`, in `CoreCommon`), so they reach
+  the store in call order. Other changes: `StartupPreferences.apply` (an edit without the flush, as
+  `SharedPreferences.apply`), `LibraryTagSortingContext.onSort` is `@MainActor`. New edges: `AppCore` →
+  `FeatureNavigation`, `FeatureReaderPreferences`. Reports: `ios/reviews/app-navigation-swift.md`, `app-navigation.md`,
+  `app-navigation-round-1.md`.
+- Tests: all 6 Kotlin tests ported (`AppActiveRouteStoreTest` 3 with the iOS key, `AppComicReaderModeControllerTest` 1,
+  `AppComicReadingDirectionControllerTest` 2), plus the `serverSessions` and `navigationConnectedServers` assertions of
+  `AppConnectionStateTest` that line 30 left; 26 added (22 `AppCoreTests`, 4 `CoreCommonTests`). `AppCoreTests` 220.
+  Full `kit-test.sh` outside the sandbox: 2,729 tests in 25 targets, all pass. `AppCore` builds for the iOS 26 simulator.
+  No Kotlin fixtures (Android modules).
+- Review (second Codex session): P1 consecutive selections could persist the earlier one (each write was its own
+  unordered task; up to 74 of 100 pairs stale for series mode); P2 a cancelled comic-preference observation could still
+  change app state; P3 the hidden-item direction test could pass without the empty-catalog reconciliation; and five
+  conversion helpers needlessly `public`. All fixed in one round.
+- Left for line 37: the `smartListSources` and `connectedListServers` assertions of `AppConnectionStateTest` 4 and 5 and
+  all of test 6.
+- Stump: the Kotlin's removal of `selected_stump_series_key` is the legacy cleanup left out above; no Stump Swift added.
+- Next in lane B: 33 (its needs 23, 24, 27, 29, 30, 31, 32, 62 are done).
+
 **2026-12-12, slice 31 (lane B, branch `claude/goofy-pascal-0bb20d`, Opus): `AppCore` covers, done**
 
 - Scope after R: `source:core`'s `RemoteCoverDataSource.kt`, `RemoteCoverVariants.kt`, `SourceCoverAccess.kt` (new in
@@ -1562,6 +1590,7 @@ change, and the reviewer applies it.
 | 2026-12-12 | Covers in `AppCore` (line 31). The `source:core` cover contracts sit beside line 62's server contract; `SourceCoverRepository` is a final generic class over a `SourceCoverDriver` (naming, legacy names, download), so cache and failover cannot be overridden. `RemoteCoverController` and `AppCoverPreloadController` are `@MainActor`, sharing `VisibleLibraryCoverRegistry`'s actor so lookups and state changes stay ordered; their synchronous first part runs before they return (Kotlin's main-immediate scope) and only storage and fetches go on the caller's `TaskScope`. The cached lookup reads file metadata on the main actor as Android does. The PDF cover renders through PDFKit and CoreGraphics like `FeatureReaderPDF`. `AppCore` depends on `FeatureLibraryCovers` and `DataLocal`. | The Kotlin's ordering kept without locks around the registry; parity on the main-thread file checks, which only a measured cost would change. Decided by the slice 31 session (Opus) from the coder's choices and the review. |
 | 2026-12-12 | `AppKavita` (line 39). Kotlin `internal` in `source:kavita` stays `internal` (one module, one target), public stays public, and what the app target builds (the credential store and its init) is public; tests use `@testable import`. The credential store is `KeychainKavitaCredentialStore` over `KeychainCredentialStore` (account `unified_reader_kavita_credentials`, extra field `api_key`). `KavitaApiFactory` is a protocol plus a closure-backed struct. The sync service drops `workDispatcher`: `sync` and `fastSync` are `nonisolated(nonsending)`, the work runs in a `@concurrent` function and yields its steps into an `AsyncStream` that the method drains on the caller's isolation before returning, failure included. Request concurrency is a bounded task group keeping input order. | The Kotlin's observable contract (progress on the caller, in order, all before return) without a dispatcher. Decided in the slice 39 brief (Opus); the review found no reason to reopen it. |
 | 2026-12-12 | A cancelled HTTP request is cancellation: `CoreModel`'s `isCancellation` is true for `CancellationError` and `URLError(.cancelled)`; `runSuspendCatching` throws `CancellationError()` for both, and every catch that Kotlin guards with a `CancellationException` rethrow uses `isCancellation`. This changes `runSuspendCatching` for every caller in the package. | Ktor throws `CancellationException` for a cancelled request and Kotlin rethrows it everywhere; URLSession throws `URLError(.cancelled)`, also when the surrounding task is cancelled. `DataKavita` and `DataGrimmory` already treated it so. Found by the slice 39 review (a cancelled sync could still write the catalog and mark progress FAILED). Decided by the slice 39 session (Opus). |
+| 2026-12-12 | Navigation, preferences and tags in `AppCore` (line 32). The active route is stored over `StartupPreferences` (suite `unified_reader_active_route`, Kotlin's keys) except the series selections, one key per source named `selected_series_key_<SourceType raw value>`, so `AppCore` names no server; the Kotlin's removals of keys only older Android versions wrote are left out. A controller that persists a user's choice writes through one `SerialWriter` (`CoreCommon`, `package`) per owner on the caller's `TaskScope`, so writes reach the store in call order, as Kotlin's main-immediate `viewModelScope` launches do; a cancelled observation never updates state (checked on the main actor). The tags owner is `@MainActor @Observable`. | No iOS install has the old keys, and keyed names keep server names out of `AppCore`. Independent tasks per call let two quick choices land in the wrong order (slice 32 review). Decided by the slice 32 session (Opus); the serial writer from the fix round. |
 | 2026-12-11 | Stump is removed from yabai: the port keeps Kavita and Grimmory (BookOrbit after the port). Line 42 (`AppStump`) is dropped; line 63 removes the ported Stump Swift after the Android removal (`claude/remove-stump`) is merged; stored Stump rows fall to the unknown-source guard. | The user's decision, relayed by the Android removal session to the dispatcher; the user then said yes to this plan change. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
@@ -1884,7 +1913,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 29 | B | `AppCore`, reader persistence, progress-push planning and the journal reader hooks (the two unused constructor parameters of `RemoteAwareJournalReadingSessionRecorder` are dropped) | `app` §13 (707) and §30 (164) | 4, 7, 14, 20, 22 | Done 2026-12-12: scope mapped through R (4 files now in `source:core`, the entity codec split); 26 Kotlin tests ported (1 weakened: a race it cannot force), 28 added; review found no production issue |
 | 30 | B | `AppCore`, app state: `AppUiState` and its helpers, the notice and pending-summary types split from their controllers, the toasts (the kit's toast value types go into `YabaiUI`) | `app`: `AppUiState.kt`, `AppToasts.kt`, the types at `AppProgressSyncNoticeController.kt:7` and `AppPendingRemoteSync.kt:64`; about 450 | 9, 13, 16, 17, 19, 20, 28, 62 | Done 2026-12-12 (model comparison; scope after R adds `AppConnectionState.kt`): 11 Kotlin tests ported, 20 added; review found nothing |
 | 31 | B | `AppCore`, covers: the cover contracts and shared server-cover cache, the backfill from downloaded files (per-server cover information behind a protocol, not three credential stores), preload coordination | `app` §18 (512) and §26 (1,006) | 17, 22, 24, 25, 30, 62 | Done 2026-12-12: scope mapped through R (`SourceCoverAccess` is the cover-information protocol); 28 Kotlin tests ported, 30 added; five review findings fixed in one round, two declined |
-| 32 | B | `AppCore`, navigation, preferences and tag sorting | `app` §25 (754) and §33 (114) | 7, 14, 19, 29, 30 | Open |
+| 32 | B | `AppCore`, navigation, preferences and tag sorting | `app` §25 (754) and §33 (114) | 7, 14, 19, 29, 30 | Done 2026-12-12: series keys stored per source, old Android key cleanups left out; 6 Kotlin tests ported, 26 added; review findings (write order, a cancelled observer, a weak test) fixed in one round |
 | 33 | B | `AppCore`, library state and paging, with the library item actions (`DeleteRemoteLocalFileUseCase`) | `app` §24 (2,657), `LibraryItemActions.kt` (68) | 23, 24, 27, 29, 30, 31, 32, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 34 | B | `AppCore`, pending progress and journal uploads | `app` §27 (1,019) less what lines 28 and 30 took | 20, 22, 23, 24, 29, 30, 33 | Open |
 | 35 | B | `AppCore`, source lifecycle and startup: the controller protocol and the shared sequencing. The three `App…RemoteSourceController` files and the three health checks in `RemoteSourceConnectivityStartupCoordinator.kt` are left for lines 40 to 42. Of `AppStartupInitializer` only the download recovery is ported | `app` §28 (1,101) less 200 | 22, 23, 24, 27, 30, 31, 33, 34, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
@@ -3118,3 +3147,13 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Claude ran the full suite outside the sandbox (once on a snapshot copy during the review, once in the worktree after
   the fix) and checked the sync's request and progress order against the Kotlin. Nothing fetched or installed. No
   subagents.
+
+**2026-12-12, slice 32: `AppCore` navigation, preferences and tag sorting (Opus orchestrator, lane B, no user turns)**
+
+- The second slice of this session. The brief decided two iOS storage choices for the active route up front (keyed
+  series keys, no legacy key cleanups) instead of porting Kavita and Stump key names into `AppCore`.
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached): coder 12 minutes, 127k tokens; review 7 minutes, 142k; one fix
+  round 9 minutes, 104k. About 28 minutes and 373k tokens.
+- Claude read `AppSettingsController` and `TaskScope` to confirm the ordering finding before the fix round, ran the
+  full suite outside the sandbox (it also covers `CoreCommonTests`' commit assertion, which fails only in the sandbox)
+  and built `AppCore` for the iOS simulator. Nothing fetched or installed. No subagents.

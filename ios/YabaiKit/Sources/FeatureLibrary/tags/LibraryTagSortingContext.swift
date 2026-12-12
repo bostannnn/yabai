@@ -3,12 +3,12 @@ import CoreModel
 public final class LibraryTagSortingContext: Sendable {
   public let sortingBySource: ModelOrderedMap<SourceType, LibraryTagSorting>?
   public let items: [ReadableItem]
-  public let onSort: @Sendable (SourceType, [LibraryTagSortChange]) -> Void
+  public let onSort: @MainActor @Sendable (SourceType, [LibraryTagSortChange]) -> Void
   public let coverImageUrlProvider: @Sendable (ReadableItem, LibraryCoverImageVariant) -> String?
   public let onOpenTagSettings: (@Sendable (SourceType) -> Void)?
   public init(
     sortingBySource: ModelOrderedMap<SourceType, LibraryTagSorting>?, items: [ReadableItem],
-    onSort: @escaping @Sendable (SourceType, [LibraryTagSortChange]) -> Void,
+    onSort: @escaping @MainActor @Sendable (SourceType, [LibraryTagSortChange]) -> Void,
     coverImageUrlProvider: @escaping @Sendable (ReadableItem, LibraryCoverImageVariant) -> String?,
     onOpenTagSettings: (@Sendable (SourceType) -> Void)?
   ) {
