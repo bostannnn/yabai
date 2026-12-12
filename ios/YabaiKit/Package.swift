@@ -89,7 +89,9 @@ let package = Package(
         .testTarget(name: "AppCoreTests", dependencies: ["AppCore", "CoreDatabase", .product(name: "ReadiumZIPFoundation", package: "ZIPFoundation"), .product(name: "GRDB", package: "GRDB.swift")]),
         .target(name: "AppKavita", dependencies: ["CoreModel", "CoreDatabase", "DataKavita", "DataRepository", "FeatureReaderCore", "FeatureReaderEPUB", "AppCore", "YabaiUI"]),
         .testTarget(name: "AppKavitaTests", dependencies: ["AppKavita", "CoreModel", "CoreDatabase", "DataKavita", "DataRepository", "FeatureReaderCore", "FeatureSettings", "AppCore"]),
-        .target(name: "FeatureSettings", dependencies: ["CoreModel", "CoreCommon", "YabaiUI", "FeatureReaderPreferences"]),
+        .target(name: "FeatureSettings", dependencies: [
+            "CoreModel", "CoreCommon", "YabaiUI", "FeatureReaderPreferences", "FeatureNavigation", "FeatureTranslation",
+        ], resources: [.copy("THIRD_PARTY_NOTICES.md")]),
         .testTarget(name: "FeatureSettingsTests", dependencies: ["FeatureSettings"]),
         .target(name: "FeatureTranslation", dependencies: ["CoreModel", "CoreCommon", "CoreNetwork", "YabaiUI"]),
         .testTarget(name: "FeatureTranslationTests", dependencies: ["FeatureTranslation"]),

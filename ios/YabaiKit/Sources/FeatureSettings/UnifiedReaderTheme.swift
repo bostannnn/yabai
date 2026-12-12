@@ -40,6 +40,10 @@ internal func unifiedReaderPreferredColorScheme(for mode: ThemeMode) -> ColorSch
     return mode.resolvedIsDark(systemIsDark: false) ? .dark : .light
 }
 
+extension EnvironmentValues {
+    @Entry var systemAppearanceIsDark: Bool? = nil
+}
+
 private struct UnifiedReaderTheme: ViewModifier {
     let mode: ThemeMode
     // Read the enclosing appearance before appTheme sets the content's color scheme.
@@ -50,6 +54,7 @@ private struct UnifiedReaderTheme: ViewModifier {
         ZStack {
             theme.colors.background.color.ignoresSafeArea()
             content.appTheme(theme)
+                .environment(\.systemAppearanceIsDark, colorScheme == .dark)
         }
         .preferredColorScheme(unifiedReaderPreferredColorScheme(for: mode))
     }

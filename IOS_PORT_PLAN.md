@@ -51,6 +51,49 @@ change, and the reviewer applies it.
 - Stump: none added.
 - Next in lane B: 36 (needs 24, 25, 26, 27, 29, 30, 32, 33, 34, 35, 62).
 
+**2026-12-12, slice 60 (lane A, branch `claude/ios-slice-lane-a-60-4f8cad`, Opus): Settings screens and first launch, done**
+
+- Scope: the 13 composable files of `feature:settings` (`SettingsScreen`, `SettingsHub`, `SettingsLayout`,
+  `SettingsPage`, `ThemeSettingsPage`, `SourceSettingsPage`, `SourceLibraryGroup`, `ReadingDefaultsGroup`,
+  `ServerConnectionForm`, `SyncStatusSettingsPage`, `FilterChipsSettingsPage`, `LicensesSettingsPage`,
+  `SourceStartFlow`), about 2,800 lines with slice 19's logic, drawn in `FeatureSettings` (15 new Swift files). New edges:
+  `FeatureSettings` → `FeatureNavigation`, `FeatureTranslation` (as on Android), and a resource. `YabaiUI` gained one
+  defaulted parameter, `AppTextField(contentType:)` (`.username`, `.password`, `.URL`; iOS input modifiers only when
+  set). Reports: `ios/reviews/settings-screens-swift.md`, `settings-screens.md`, `settings-screens-round-1-swift.md`.
+- On the iPhone (Decisions): the Settings tab is the hub with no title and no update rows; pages are pushed with Back,
+  the system's back swipe and the Kotlin's transition rule; the sign-in form is one column with saved-password content
+  types; Filter chips use the kit's tab pills and reorder handles; Source order is `FeatureNavigation`'s group; the
+  Translation page is slice 57's `TranslationSettingsContent(service:)`. First launch is a full screen
+  (`SourceStartFlow`), and `.filesImportPicker(isPresented:onPick:)` (`.fileImporter`, one file, `UTType.item`) hands the
+  picked URL unchanged to the host for `DataLocal`. The licences page reads an iOS `THIRD_PARTY_NOTICES.md` (resource
+  of `FeatureSettings`, the Kotlin's format): Manrope (OFL from `docs/design/system/project/fonts/OFL.txt`), Material
+  Symbols Rounded, and the nine linked packages GRDB, Readium (with its two bundled font licences), ZIPFoundation,
+  Unrar.swift (with UnRAR's licence), CryptoSwift, DifferenceKit, Fuzi, SwiftSoup and Zip (with MiniZip's zlib terms),
+  each verbatim from its checkout; GCDWebServer and SQLite.swift are left out (only Readium's unlinked adapters use
+  them). The review diffed all 13 texts byte for byte.
+- Tests: the module's 55 Kotlin tests stay ported (52 run, 3 disabled by decision); none exist for the composables. 26
+  added (15 by the coder, 11 by the fix round, one of them in `FeatureNavigationTests`), among them smoke renders at 393
+  points (hub, server page, sign-in, first launch, theme, uploads), each looked at. Full `kit-test.sh` outside the
+  sandbox: 2,886 tests in 25 targets, all pass (9 pinned known issues); after merging lane B's slice 34 (only this file conflicted): 2,937 tests in 25 targets, all pass. `FeatureSettings` and `FeatureNavigation` build for the iOS 26 simulator, no warnings of their own.
+- Review (second Codex session): seven findings. Fixed in one round: the filter chips and the Source order group sent
+  edits to a replaced host callback (Kotlin's `rememberUpdatedState`); the System tile previewed the forced content
+  appearance (the root modifier now publishes the enclosing one as `systemAppearanceIsDark`); derived models were built
+  in view bodies (now in the owners, keyed as the Kotlin's `remember`); Fast sync was gated on `.KAVITA` instead of
+  the profile's `showsSettingsFastSyncAction`. Not fixed, by decision (Decisions): restoring first launch's pending
+  sign-in and the pages' sub-state (filter tab, Edit open, password shown, failures expanded) after the process is
+  killed. The coder's test count (52 Kotlin) was three short: 55.
+- Seams for line 46: put `SettingsScreen(page:onPageChanged:themeMode:onThemeModeSelected:sources:sourceOrder:...)` in
+  the Settings tab, keep `page?.key` for restoration, pass `tagsPage: SettingsTagsPage(summary:content:)` and
+  `translationService`; build each `SourceSettingsEntry` with its `RemoteSourceSettingsActions`; present
+  `SourceStartFlow(mode:servers:onImportFile:onServerConnected:onOpenLibrary:onClose:initialServer:)` outside the tab bar
+  when `firstLaunchPending`; attach one `.filesImportPicker` on a persistent host for first launch and the Library's
+  import button. Detail in `ios/reviews/settings-screens-swift.md`, "Line 46 integration".
+- Nothing ran on the phone: back swipe and nested restoration, AutoFill suggestions, drag against scrolling, the Files
+  provider and security-scoped import, live server actions, and whether the System tile sees the phone's appearance
+  while a fixed theme forces the window's (Open questions).
+- Stump: none added.
+- Next in lane A: 40, 41 and 43 wait on lane B's 35; lane A has no eligible line.
+
 **2026-12-12, slice 34 (lane B, branch `claude/awesome-mayer-5930f2`, Opus): `AppCore` pending progress and journal uploads, done**
 
 - Scope: the seven files of survey §27 at their current state (`AppPendingProgressFlushCoordinator`,
@@ -1780,6 +1823,7 @@ change, and the reviewer applies it.
 | 2026-12-12 | Source lifecycle in `AppCore` (line 35). `CoreCommon`'s `AppStartupTasks.initialize()` is `async throws`. `AppDispatchers.io` is not ported (the work runs `@concurrent`). Kotlin's `coroutineScope { async … await }` becomes a task group in which an ordinary child failure cancels the siblings at once but a child's own cancellation surfaces only at its await, in launch order; `collectLatest`'s per-value child becomes a lookup task whose own cancellation does not end the observation, and a queued value is dropped once the scope or the observer is cancelled. | Kotlin's structured-concurrency semantics (slice 35 review: a reader cancellation otherwise left the catalog hydrated and empty). Decided by the slice 35 session (Opus) from the coder's design and the review. |
 | 2026-12-12 | Pending uploads in `AppCore` (line 34). Kotlin's `debounce` and throttle clocks become `AppCore`'s injected epoch clock and an injected millisecond sleeper. An explicit flush on a journal with a current value runs keys, the open-book hold and the attempt record before it returns (Kotlin's main-immediate `first()` does not suspend); on a journal that must emit first, the hold check waits for that value. A cancelled push request, thrown or returned in a failure list, is cancellation in both `DataRepository` push paths. `AppPendingProgressFlushCoordinator` is split into the observation and the flush. | Keeps the Kotlin's order of effects (slice 34 review P2: otherwise a same-turn reader exit pushed twice) and the 2026-12-12 cancellation row. Decided by the slice 34 session (Opus) from the coder's design and the review. |
 | 2026-12-12 | Translation and Downloads UI on the iPhone (line 57). Downloads is the kit's half-to-full sheet and a row opens the book page over it (`onOpenBookPage` at once; the Kotlin's after-close action kept for a host that closes first); the host passes an `Equatable` `itemsRevision` so rows re-resolve when the library changes. The card is `AppAnchoredCard` at the selection, the sheet `AppFloatingPanel`; Open in… is the system share sheet with the translated text. Apple's download prompt runs through `SwiftUITranslationModelPreparer`: one request at a time, a host attached once (`.translationModelPreparer(_:)`), no host fails at once with `noHost`, a prompt task that ends without the caller cancelling fails with `promptEnded` so the card offers Try again. `TranslationService.refreshInstalledLanguages()` rereads the installed languages when Settings › Translation appears or the reader opens, and on return to the app while Settings › Translation shows, because a language can be removed in the iPhone's Settings. | Apple downloads only from SwiftUI and manages the files itself; the review showed the waits and stale lists these rules prevent. Decided by the slice 57 session (Opus) in the brief and the fix round; the user can reopen it. |
+| 2026-12-12 | Settings and first launch on the iPhone (line 60). The hub is the Settings tab with no title and no update rows; pages are pushed (`AppScreenHost`) with Back and the system's back swipe; the host keeps `page` and restores it by `page?.key`, and the views keep their own sub-state only while alive: restoring first launch's pending sign-in and the pages' sub-state (filter tab, Edit open, password shown, failures expanded) after the process is killed is not ported. The licences page shows what the iPhone app bundles, not the Android file: Manrope, Material Symbols and every package a library product links, each licence verbatim from its source (`ios/YabaiKit/Sources/FeatureSettings/THIRD_PARTY_NOTICES.md`); a new linked package must add its notice there. `AppTextField(contentType:)` gives the sign-in fields the system's saved passwords. The Files picker is `.filesImportPicker(isPresented:onPick:)` (one file, any type, the URL passed on unchanged). | iOS keeps view state across rotation and rarely restores a killed process; a notice list must match the binary it ships in. Decided by the slice 60 session (Opus) in the brief and after the review; the user can reopen it. |
 | 2026-12-12 | Phone wording for translation: every "tablet" in `TranslationCopy` reads "iPhone" ("On this iPhone", "This iPhone", "…so this iPhone translated."); the download heading is "Download" and the body "A one-time download. After that it works with no internet." (Apple shows its own size); Settings › Translation has no Remove button and the caption "To remove a language, open the Settings app › Apps › Translate."; a failed Keychain write says "Couldn't keep the key on this iPhone. Try again." (no Kotlin twin). The `tablet_android` icon stays until a phone icon is added to the drawables. | "This tablet" is wrong on a phone, and the 30 MB figure was ML Kit's. Proposed by the slice 57 session; slice 18 left the phone wording to line 57. The design system still says the tablet wording (Open questions). |
 | 2026-12-11 | Stump is removed from yabai: the port keeps Kavita and Grimmory (BookOrbit after the port). Line 42 (`AppStump`) is dropped; line 63 removes the ported Stump Swift after the Android removal (`claude/remove-stump`) is merged; stored Stump rows fall to the unknown-source guard. | The user's decision, relayed by the Android removal session to the dispatcher; the user then said yes to this plan change. |
 
@@ -1970,7 +2014,7 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 **Next, in lane order**
 
-- Lane A: 60, then 40, 41, 43 (44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
+- Lane A: 40, 41, 43, all waiting on lane B's 35 (60 done 2026-12-12; 44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
 - Lane B: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 45, 46 (44, 57 and 60 moved to lane A on 2026-12-12).
 - Lane C: 57 (done 2026-12-12). Added 2026-12-12 at the user's request: a third lane for small lines that no running slice of lanes A and B touches. It takes a line only when its "Needs" are done and neither other lane is working on it; a third worktree adds about 5.4 GB and a third Codex stream on the usage limits.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library; said yes 2026-12-10).
@@ -2132,7 +2176,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 57 | C | Downloads sheet and translation UI (the card at the words, the sheet) | `feature:downloads` UI 397, `feature:translation` UI 941 | 18, 24, 48 | Done 2026-12-12: no Kotlin tests to port, 28 added; both targets build for the iOS simulator; one P1, five P2 and two P3 review findings fixed in one round |
 | 58 | B | Journal screens: the period, stats, calendars, the day sheet, the rating editor, the finished screen. Split in two if it stays over about 4,000 lines once tablet-only code is left out | `feature:journal` UI 4,324 | 20, 48 | Done 2026-12-11: kept as one line (much of the 4,324 was logic already ported); 5 instrumentation tests ported, 25 added; builds for the iOS simulator; two P2 and one P3 review findings fixed in one round |
 | 59 | B | Lists screens: your lists, a list's page, Add to list, reading orders | `feature:lists` UI 3,468 | 21, 48 | Done 2026-12-11: no instrumentation tests to port, 28 added; builds for the iOS simulator; four P2 review findings and one from Claude (place pages as rows) fixed in one round |
-| 60 | A | Settings screens and first launch: the hub and its pages, the sign-in form, Source order, the Files import picker, first launch (`SourceStartFlow.kt`) | `feature:settings` UI 2,799 | 19, 44, 48 | Open (moved to lane A 2026-12-12). Unblocked 2026-12-12: all eleven themes are in the tokens and resolve to their own palettes, and Manrope's licence is `docs/design/system/project/fonts/OFL.txt` (bundle it and show it in About › Open-source licenses) |
+| 60 | A | Settings screens and first launch: the hub and its pages, the sign-in form, Source order, the Files import picker, first launch (`SourceStartFlow.kt`) | `feature:settings` UI 2,799 | 19, 44, 48 | Done 2026-12-12 (moved to lane A that day): 13 composable files drawn in `FeatureSettings`, the iOS licences file (11 components), `AppTextField(contentType:)`, the Files picker modifier; 26 tests added; review: 4 findings fixed in one round, 2 accepted as iOS deviations |
 | 61 | A | R catch-up, part 1: `CoreModel` and `CoreDatabase` follow the refactor. `CoreModel`: `SourceProfile` and the profiles, `SourceCapability` (moved into `core:model`), `SeriesGrouping` with the one keyed series path (`seriesContainerId`, `isSeriesContainer`, `seriesGroupKey`, `belongsToSeries`, `buildSeriesContainer`, `deriveSeriesGrouping`) in place of the Kavita and Stump twins, `SourceOrder` (`inRailOrder`), the filter-panel, download-scope and `SourceTypeSupport` changes. First fix `core/model/.../IosFixtureWriterTest.kt` so it compiles against the keyed API (case names change with the functions), regenerate the fixtures, then make Swift pass them; callers of the removed Swift twins in other targets are updated to compile, their own logic is line 62. `CoreDatabase`: the unknown-source guard (mappers return nil, the SQL allowlist of `CatalogSourceTypes`), the nullable journal mappers, with the new Kotlin tests | `core:model` (+358 −239 in step 4), `core:database` (+195 −157 over R); `SOURCE_REFACTOR_PLAN.md` sections 4a, 4b, Guard, 4e | | Done 2026-12-11: writer fixed, fixtures regenerated (two new files), all 29 fixture suites pass; 45 Kotlin tests ported or updated (1 adapted: array identity); callers in five targets kept to the old behaviour; review found nothing |
 | 62 | A | R catch-up, part 2: the ported feature, data and `AppCore` targets follow the refactor, target by target from the Kotlin diff `0f474ad9..09029a17` and `SOURCE_REFACTOR_PLAN.md`, "For the iOS port": `FeatureLibrary` (+108 −184), `FeatureDownloads` (+57 −44, unknown sources hide a batch), `FeatureSettings` (+21 −33), `FeatureLibraryShelves`, `FeatureNavigation`, `FeatureReaderComics` (`RemoteComicPageSource` now lives there on Android too), `DataRepository` (shared server access moved in from `app`), `AppCore` (line 28's contracts, now `source:core`), and `FeatureJournal` (+45 −33) if line 20 ported the Kotlin from before step 4. Line 61 left every caller of the removed twins and the renamed mappers on its old behaviour with explicit source checks (`sourceType == .KAVITA && isSeriesContainer()`, `try?` over `seriesContainerId` for a known source); the list of those sites is in `ios/reviews/r-catch-up-1-swift.md`, "Caller-site handoff for slice 62", and they are where this line starts. `FeatureLists` is not here: line 21 runs after this one and ports the new Kotlin. `DataKavita`, `DataGrimmory`, `DataStump`: R did not touch `data:kavita`, `data:grimmory` or `data:stump`; confirm with the diff and say so. Ends with the server-named references left in Swift outside the three server targets listed and justified, as Android's plan does | the diff above, about 800 changed Kotlin lines outside `app` and `core`, plus the moved `app` pieces | 20, 61 | Done 2026-12-11: every ported target follows `09029a17`; the `source:core` server contract in `AppCore`; 16 new Kotlin tests faithful, 1 partial; review found no production mismatch, three test and report findings fixed by Claude |
 | 63 | A | Stump removal: the Swift follows the Android removal (the note above the table), file by file from that commit's diff: drop the `DataStump` target with `DataStumpTests`, its fixtures and the Kotlin fixture writer's Swift side, `StumpPartialCatalogFetchSupport` and its test, `SourceType.stump`, the Stump profile and the Stump bits in `CoreModel` (`SourceProfiles`, `SeriesGrouping`, `ListRules`, `DomainModels`), `CoreDatabase` (`CatalogSourceTypes`), `FeatureLibrary`, `FeatureLibraryCovers`, `FeatureNavigation` and anything a later slice added. A stored "STUMP" string follows the unknown-source guard, with a test per store that reads one. Keep `ios/reviews/data-stump*.md` as history | the Android Stump removal `ac9a06d1` (diff `09029a17..ac9a06d1`, 129 files), merged into `main` (fast-forward) and into `ios-port` as `4501db8a` on 2026-12-11. Swift-relevant: `SourceType.STUMP`, `StumpProfile` and the default Stump URLs, `StumpSeriesGrouping`, the `ListRules` hint ("Kavita, Grimmory, Local"), `KNOWN_CATALOG_SOURCE_TYPES_SQL` (the old migrations keep 'STUMP'), the two Stump cover directory names, the empty-state text ("connect a Kavita or Grimmory server."), the navigation icon branch; tests that used Stump as the second server now use Grimmory (default order Kavita, Grimmory, Local); new `RemoteCatalogSourceGuardTest` (port it); `AppActiveRouteStore` drops the Stump series key (for line 32/33 if not yet ported). Also the two Kotlin fixture writers this port added: delete `data/stump/src/test/kotlin/com/example/unifiedreader/data/stump/IosFixtureWriterTest.kt` (its module is gone) and drop the Stump cases from `core/model/src/test/kotlin/com/example/unifiedreader/core/model/IosFixtureWriterTest.kt`, which no longer compiles (`SourceType.STUMP`), then regenerate the `CoreModelTests` fixtures; `./gradlew :core:model:test` must pass again | 62 | Done 2026-12-11: `DataStump` and every Stump case gone from the Swift; fixture writer fixed, `:core:model:test` passes again; a stored "STUMP" is hidden and kept at every store, with tests; review found no production mismatch, three test findings fixed by Claude |
@@ -2305,6 +2349,15 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   over the composite repository through the hydrator: local only, not ready, selected → local only, ready, cleared →
   three items, ready, cleared (`addedOpenQuestionStartupCanDropTheSavedSeriesSelection`, asserting the Kotlin's
   behaviour). Still needs the Android check; line 38 decides.
+- **The System tile's preview on the phone** (2026-12-12, slice 60). The root modifier publishes the appearance it
+  reads above itself as `systemAppearanceIsDark`, and the theme page previews System from it. On a device
+  `preferredColorScheme` for a fixed theme may override the window's appearance, so that value could be the forced one
+  and System would preview Paper or Graphite by the chosen theme, not the phone. Check on the iPhone (line 46); if so,
+  read the screen's trait collection instead.
+- **Slice 60's design-system follow-ups** (2026-12-12). For a design-system session: `SettingsScreen` could name the
+  Reading › Translation row (when the service exists), the optional Tags row, the compact Server row's pill under the
+  account, the generated theme thumbnails, the Filter chips tab pills, the AutoFill roles of `AppTextField`, and that
+  the iPhone's licences list follows the linked packages.
 - **Slice 57's design-system follow-ups** (2026-12-12). For a design-system session: `ReaderTranslation` should say
   the iPhone wording (Decisions, 2026-12-12), Apple's download prompt in place of "about 30 MB", no Remove in Settings ›
   Translation with the removal caption, the Keychain-failure line in the key dialog, and that Open in… shares the
@@ -3412,6 +3465,22 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   hydration-order question open instead of fixing it without the Android behaviour, ran the full suite outside the
   sandbox and built `AppCore` for the iOS simulator. Nothing fetched or installed. No subagents.
 - The session as a whole (lines 31, 32, 33): Codex about 104 minutes and 1.4M tokens; each slice took one fix round.
+
+**2026-12-12, lane A: the design-system merge, then slice 60 (Opus orchestrator, no user turns)**
+
+- Started by the dispatcher with a prep step before the queue: merge design-system commit `23a41e99` (the user's yes of
+  2026-12-12) and teach `gen-tokens.py` the dot grid and the scanlines. Done by Claude without Codex (a generator
+  change, two `AppGround` cases, six pass-through colour roles and test updates); the merge landed on `ios-port` as
+  `7495922e`, and the dispatcher's branch `ios-port-design-system` was deleted.
+- Slice 60: the session settled in the brief what the README left open for the phone (the iOS licences inventory from
+  the linked packages, the AutoFill parameter on the kit's field, the Files picker as a `FeatureSettings` modifier) and,
+  after the review, accepted not restoring sub-state after a killed process (Decisions) rather than spending a round on
+  it.
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached; codex-cli 0.177.1): coder 23 minutes, 230k tokens; review 10
+  minutes, 186k; one fix round 12 minutes, 134k. About 45 minutes and 550k tokens.
+- Claude read both reports and the fix diff, looked at three renders, ran the full suite outside the sandbox and built
+  `FeatureSettings` and `FeatureNavigation` for the iOS simulator. No subagents.
+- Lane A has no eligible line after 60: 40, 41 and 43 need lane B's 35.
 
 **2026-12-12, slice 57: Downloads sheet and translation UI (Opus orchestrator, lane C, no user turns)**
 
