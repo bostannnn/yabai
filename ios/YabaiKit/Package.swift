@@ -105,6 +105,13 @@ let package = Package(
         .target(name: "AppGrimmory", dependencies: ["CoreModel", "DataGrimmory", "DataRepository", "FeatureReaderCore", "AppCore", "YabaiUI", "FeatureLibrary", "FeatureLibraryCovers", "FeatureDownloads", "FeatureLists", "FeatureSettings"]),
         .testTarget(name: "AppKavitaTests", dependencies: ["AppKavita", "CoreModel", "CoreDatabase", "DataKavita", "DataRepository", "FeatureReaderCore", "FeatureSettings", "AppCore", "CoreCommon", "FeatureLibrary", "FeatureLibraryCovers", "FeatureReaderComics", "FeatureDownloads", "FeatureLists"]),
         .testTarget(name: "AppGrimmoryTests", dependencies: ["AppGrimmory", "CoreModel", "CoreDatabase", "DataGrimmory", "DataRepository", "FeatureReaderCore", "FeatureSettings", "AppCore", "FeatureLibrary", "FeatureLibraryCovers", "FeatureDownloads", "FeatureLists"]),
+        .testTarget(name: "AppIntegrationTests", dependencies: [
+            "AppCore", "AppKavita", "AppGrimmory", "CoreCommon", "CoreDatabase", "CoreModel",
+            "DataKavita", "DataGrimmory", "DataLocal", "DataRepository", "FeatureDownloads",
+            "FeatureLibrary", "FeatureLibraryCovers", "FeatureLibraryShelves", "FeatureNavigation",
+            "FeatureReaderComics", "FeatureReaderCore", "FeatureReaderPreferences", "FeatureSettings",
+            "YabaiUI", .product(name: "GRDB", package: "GRDB.swift"),
+        ]),
         .target(name: "FeatureSettings", dependencies: [
             "CoreModel", "CoreCommon", "YabaiUI", "FeatureReaderPreferences", "FeatureNavigation", "FeatureTranslation",
         ], resources: [.copy("THIRD_PARTY_NOTICES.md")]),
