@@ -256,6 +256,9 @@ Path shorthands, all relative to the repo root:
 - 2026-12-11 (slice 62): refactor step 4e is in: a stored batch with any row from a server this build does not know is
   hidden whole (from the sheet, the button states, scheduling and retries) and kept on disk; local availability
   picks the read cache by the item's source. Not ticked, as above.
+- 2026-12-12 (slice 31): the cover backfill side effect is ported into `AppCore` (CBZ, CBR, EPUB, the PDF first page;
+  deferred once per book while a reader is open). Settings' cover preload, cancel, retry and clear logic too
+  (`AppCoverPreloadController`). Not ticked: nothing is wired until lines 38 and 45.
 
 ## Settings
 - [ ] Hub groups:

@@ -20,6 +20,36 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-12, slice 31 (lane B, branch `claude/goofy-pascal-0bb20d`, Opus): `AppCore` covers, done**
+
+- Scope after R: `source:core`'s `RemoteCoverDataSource.kt`, `RemoteCoverVariants.kt`, `SourceCoverAccess.kt` (new in
+  step 4c: the per-server cover information is the keyed `SourceCoverAccess` map, so the contract-owner row's
+  "protocol beside the backfill" is that) and `SourceCoverRepository.kt`; `app`'s
+  `DownloadedRemoteCoverCacheBackfillSideEffect.kt`, `RemoteCoverController.kt`, `RemoteCoverPreloader.kt` and
+  `AppCoverPreloadController.kt` (with the state aliases of `AppViewModelSupport.kt:3-4`). About 1,400 Kotlin lines.
+- `AppCore` gained 9 Swift files (about 1,140 lines). `SourceCoverRepository` is a final generic class over a
+  `SourceCoverDriver` (as line 26's page source); the two controllers are `@MainActor` with
+  `VisibleLibraryCoverRegistry`; the PDF cover is PDFKit plus CoreGraphics (crop ∩ media, rotation, 1200 px long edge,
+  white, PNG). New edges: `AppCore` → `FeatureLibraryCovers`, `DataLocal`; `AppCoreTests` → `ReadiumZIPFoundation`.
+  Made `public`: `DataLocal`'s `extractEpubMetadata`, `readZipEntryBytes`, `ImportedEpubMetadata.coverEntryName`;
+  `DataRepository`'s `RemoteURI` (init, scheme, fragment, `rendered`) for the cover URL versioning; a `package` batch
+  removal on `VisibleLibraryCoverRegistry`. Reports: `ios/reviews/app-covers-swift.md`, `app-covers.md`,
+  `app-covers-round-1.md`.
+- Tests: all 28 Kotlin tests ported (`RemoteCoverControllerTest` 15, `RemoteCoverPreloaderTest` 4,
+  `AppCoverPreloadControllerTest` 2, `DownloadedRemoteCoverCacheBackfillSideEffectTest` 3, `RemoteCoverCacheFileNameTest`
+  4), 30 added. `AppCoreTests` 192. Full `kit-test.sh` outside the sandbox: 2,612 tests in 24 targets, all pass.
+  `AppCore` builds for the iOS 26 simulator. No Kotlin fixtures (Android modules).
+- Review (second Codex session): seven findings; one fix round fixed five (P1 the PDF cover drawn unscaled in a larger
+  bitmap; P2 the crop box ignored, a quadratic per-item removal on refresh (1.3 s for 1,000 items on the main actor),
+  preload/clear not doing their synchronous part before returning; P3 PDF open errors swallowed) and a test gap. Not
+  fixed, by Claude's call: the cached-cover lookup stats files on the main actor (Android does the same on its main
+  thread; parity, no measured cost) and fallback URL versioning gives up on bracketed query parameters (the strict
+  `RemoteURI` parser; both servers turn the display fallback off).
+- Open for screen wiring (line 33 or 46): after a bulk preload an observer of an empty grid lookup sees no change until
+  it asks again (same in Kotlin: no generation tick); check that the grid re-reads covers.
+- Stump: none in these files; none added.
+- Next in lane B: 32.
+
 **2026-12-12, slice 30 (lane B, branch `claude/ios-slice-30-astra63`, Opus): `AppCore` app state, done (model comparison)**
 
 - Run as a comparison of `gpt-6-astra` and `gpt-6.3-astra` (the user's request; "Model comparison (2026-12-12)").
@@ -1499,6 +1529,7 @@ change, and the reviewer applies it.
 | 2026-12-11 | Lists screens on the iPhone (line 59). `FeatureLists` depends on `YabaiUI`, as Android's `feature:lists` does. A place page always shows tiles in the library grid (three Small columns), never rows; a list's page and the editors are pushed in the Lists tab; Add to list and a rule's value sheet are content height, What Lists shows and the rule picker half to full; New list, Save as list, Rename and the delete confirmations are the kit's dialog card. Pin and Hide act on every selected list, whichever place it was picked in. Captions are retained in the owner, never derived while drawing. | The `ListsScreen` guideline ("Every place shows covers ... never rows", its iPhone section) and the sheet heights of 2026-12-08; the sheets the guideline does not size were given the nearest existing height. The selection rule follows the Kotlin route (slice 59 review). Decided in the slice 59 brief and fix round (Opus). |
 | 2026-12-12 | Reader persistence in `AppCore` (line 29). `RoomReaderSessionStore` launches its queued writes on the caller's `TaskScope` under two store-wide `AsyncMutex`es (progress, session) as Kotlin's two `Mutex`es, tracks each write so `flushPendingWrites` joins them (repeating until none remain; a joiner's cancellation leaves the writers alone), and runs hydration, seeding and compare-and-replace in the caller's task. Its DAOs are reached through two narrow persistence protocols over the `CoreDatabase` DAOs. `AppCore` depends on `CoreCommon`, `CoreDatabase`, `FeatureReaderCore` and `FeatureReaderComics`. | The Kotlin's write ordering kept exactly; the edges are the ones `source:core` and `app` use, `AppCore` sitting above the features. Decided in the slice 29 brief (Opus); the review found no reason to reopen it. |
 | 2026-12-12 | App state in `AppCore` (line 30). `AppUiState` and its small types are `Sendable`, `Hashable` value structs with Kotlin's defaults; `var` fields stand in for `copy`. `RemoteItemScopeIds` keeps Kotlin's single last-list cache but keyed by content equality of the items array (Swift arrays have no identity), each set computed at most once per entry under a `Mutex`; tests read the entry and a computation count where Kotlin uses `assertSame`. `AppPendingRemoteSyncItem.sortKey` is stored at init and the fields it is built from are `let`, so it cannot go stale. Omitted Kotlin default arguments of the two local-state updates are `nil` (an explicit empty set stays empty). `AppToasts` is a caseless enum. | Kotlin's results kept without a forty-parameter `copy`. Decided in the slice 30 brief (Opus); the immutable key inputs by the coder, after the other comparison run was found to leave the key stale. |
+| 2026-12-12 | Covers in `AppCore` (line 31). The `source:core` cover contracts sit beside line 62's server contract; `SourceCoverRepository` is a final generic class over a `SourceCoverDriver` (naming, legacy names, download), so cache and failover cannot be overridden. `RemoteCoverController` and `AppCoverPreloadController` are `@MainActor`, sharing `VisibleLibraryCoverRegistry`'s actor so lookups and state changes stay ordered; their synchronous first part runs before they return (Kotlin's main-immediate scope) and only storage and fetches go on the caller's `TaskScope`. The cached lookup reads file metadata on the main actor as Android does. The PDF cover renders through PDFKit and CoreGraphics like `FeatureReaderPDF`. `AppCore` depends on `FeatureLibraryCovers` and `DataLocal`. | The Kotlin's ordering kept without locks around the registry; parity on the main-thread file checks, which only a measured cost would change. Decided by the slice 31 session (Opus) from the coder's choices and the review. |
 | 2026-12-11 | Stump is removed from yabai: the port keeps Kavita and Grimmory (BookOrbit after the port). Line 42 (`AppStump`) is dropped; line 63 removes the ported Stump Swift after the Android removal (`claude/remove-stump`) is merged; stored Stump rows fall to the unknown-source guard. | The user's decision, relayed by the Android removal session to the dispatcher; the user then said yes to this plan change. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
@@ -1820,7 +1851,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 28 | A | `AppCore`, source contracts: sync requests, preparations and results, the connect and refresh helpers, the shared session-to-connection helper and error text, the progress-push warning text, the sync-time store | `app`: `SourceSyncResults.kt`, `RemoteCoordinatorSupport.kt`, `AppViewModelSupport.kt:14-39,90-100`, `progressPushWarningMessage` (`AppProgressSyncNoticeController.kt:75`), `SourceSyncTimes.kt`; about 500 | 19, 22 | Done 2026-12-09: 16 Kotlin tests ported (no fixtures: Android module, no SDK), 28 added; new target `AppCore`; review found nothing |
 | 29 | B | `AppCore`, reader persistence, progress-push planning and the journal reader hooks (the two unused constructor parameters of `RemoteAwareJournalReadingSessionRecorder` are dropped) | `app` §13 (707) and §30 (164) | 4, 7, 14, 20, 22 | Done 2026-12-12: scope mapped through R (4 files now in `source:core`, the entity codec split); 26 Kotlin tests ported (1 weakened: a race it cannot force), 28 added; review found no production issue |
 | 30 | B | `AppCore`, app state: `AppUiState` and its helpers, the notice and pending-summary types split from their controllers, the toasts (the kit's toast value types go into `YabaiUI`) | `app`: `AppUiState.kt`, `AppToasts.kt`, the types at `AppProgressSyncNoticeController.kt:7` and `AppPendingRemoteSync.kt:64`; about 450 | 9, 13, 16, 17, 19, 20, 28, 62 | Done 2026-12-12 (model comparison; scope after R adds `AppConnectionState.kt`): 11 Kotlin tests ported, 20 added; review found nothing |
-| 31 | B | `AppCore`, covers: the cover contracts and shared server-cover cache, the backfill from downloaded files (per-server cover information behind a protocol, not three credential stores), preload coordination | `app` §18 (512) and §26 (1,006) | 17, 22, 24, 25, 30, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
+| 31 | B | `AppCore`, covers: the cover contracts and shared server-cover cache, the backfill from downloaded files (per-server cover information behind a protocol, not three credential stores), preload coordination | `app` §18 (512) and §26 (1,006) | 17, 22, 24, 25, 30, 62 | Done 2026-12-12: scope mapped through R (`SourceCoverAccess` is the cover-information protocol); 28 Kotlin tests ported, 30 added; five review findings fixed in one round, two declined |
 | 32 | B | `AppCore`, navigation, preferences and tag sorting | `app` §25 (754) and §33 (114) | 7, 14, 19, 29, 30 | Open |
 | 33 | B | `AppCore`, library state and paging, with the library item actions (`DeleteRemoteLocalFileUseCase`) | `app` §24 (2,657), `LibraryItemActions.kt` (68) | 23, 24, 27, 29, 30, 31, 32, 62 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 34 | B | `AppCore`, pending progress and journal uploads | `app` §27 (1,019) less what lines 28 and 30 took | 20, 22, 23, 24, 29, 30, 33 | Open |
@@ -3030,3 +3061,15 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   tokens in all, roughly one slice more than usual.
 - Claude ran the full suite in both worktrees outside the sandbox and spot-checked the P1 and four functions of the
   kept result against the Kotlin. Nothing fetched or installed. No subagents.
+
+**2026-12-12, slice 31: `AppCore` covers (Opus orchestrator, lane B, no user turns)**
+
+- The first slice of this session (three allowed). The worktree was cut from `main` (with 0.50.0), so the fast-forward
+  failed and the branch was reset to `ios-port` (clean tree), as the dispatcher said.
+- The scope mapped through `SOURCE_REFACTOR_PLAN.md` step 4c: four cover files now in `source:core`, three keyed maps in
+  place of the three server classes and credential stores.
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached; codex-cli 0.177.1): coder 16 minutes, 165k tokens; review 10
+  minutes, 171k; one fix round 10 minutes, 148k. About 36 minutes and 484k tokens.
+- Claude read the PDF renderer against `FeatureReaderPDF` (findings 1 and 4 confirmed), checked Android's
+  `PersistentRemoteCoverStore` for finding 3 (it stats files the same way, so declined), ran the full suite outside the
+  sandbox and built `AppCore` for the iOS simulator. Nothing fetched or installed. No subagents.

@@ -10,13 +10,13 @@ struct ImportedComicMetadata: Hashable, Sendable {
   var writer: String? = nil
   var summary: String? = nil
 }
-struct ImportedEpubMetadata: Hashable, Sendable {
+public struct ImportedEpubMetadata: Hashable, Sendable {
   var title: String? = nil
   var author: String? = nil
-  var coverEntryName: String? = nil
+  public internal(set) var coverEntryName: String? = nil
   var description: String? = nil
 }
-@concurrent func extractEpubMetadata(url: URL) async throws -> ImportedEpubMetadata? {
+@concurrent public func extractEpubMetadata(url: URL) async throws -> ImportedEpubMetadata? {
   guard let bytes = try await readZipEntryBytes(url: url, entryName: "META-INF/container.xml"),
     let container = parseXmlDocument(bytes) else { return nil }
   let path = trimmed(container.firstElementByLocalName("rootfile")?.attribute("full-path") ?? "")
@@ -26,7 +26,7 @@ struct ImportedEpubMetadata: Hashable, Sendable {
     author: package.firstTextByLocalName("creator"), coverEntryName: package.resolveEpubCoverEntryPath(path),
     description: package.firstTextByLocalName("description"))
 }
-func readZipEntryBytes(url: URL, entryName: String) async throws -> Data? {
+public func readZipEntryBytes(url: URL, entryName: String) async throws -> Data? {
   try await ZipComicArchiveCodec().readEntryBytes(archiveURL: url, entryName: entryName)
 }
 func isComicInfoEntryName(_ entryName: String) -> Bool {
@@ -157,6 +157,6 @@ extension ImportedComicMetadata {
 }
 extension ImportedEpubMetadata {
   private var identity: [[UInt16]?] { [title, author, coverEntryName, description].map { $0.map(textKey) } }
-  static func == (lhs: Self, rhs: Self) -> Bool { lhs.identity == rhs.identity }
-  func hash(into hasher: inout Hasher) { hasher.combine(identity) }
+  public static func == (lhs: Self, rhs: Self) -> Bool { lhs.identity == rhs.identity }
+  public func hash(into hasher: inout Hasher) { hasher.combine(identity) }
 }

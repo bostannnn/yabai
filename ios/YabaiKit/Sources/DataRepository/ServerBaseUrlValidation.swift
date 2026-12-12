@@ -41,15 +41,15 @@ public func validateServerBaseUrl(baseUrl: String) -> ServerBaseUrlValidation {
 
 /// The java.net.URI subset used here: strict input, decoded components, then the seven-argument
 /// constructor's quoting. In particular decoded %2F and %26 become structural '/' and '&'.
-struct RemoteURI {
-  var scheme: String?
+public struct RemoteURI {
+  public internal(set) var scheme: String?
   var userInfo: String?
   var host: String?
   var port: Int?
   var path: String
   var query: String?
-  var fragment: String?
-  init?(_ value: String) {
+  public var fragment: String?
+  public init?(_ value: String) {
     guard !value.unicodeScalars.contains(where: {
       $0.value <= 32 || $0.value == 127 || "<>\"{}|\\^`".unicodeScalars.contains($0)
     }) else { return nil }
@@ -102,7 +102,7 @@ struct RemoteURI {
     let lower = rootLower(scheme)
     return "\(lower)://\(rootLower(host)):\(port ?? (lower == "https" ? 443 : lower == "http" ? 80 : -1))"
   }
-  func rendered() -> String? {
+  public func rendered() -> String? {
     // Opaque URIs have null paths in Java and cannot be rebuilt by this constructor.
     if scheme != nil && host == nil && !path.hasPrefix("/") { return nil }
     var result = scheme.map { $0 + ":" } ?? ""

@@ -50,9 +50,15 @@ import Observation
     }
   }
   public func remove(itemId: String) {
-    let keys = entryOrder.filter { $0.itemId == textKey(itemId) }
-    for key in keys { entries.removeValue(forKey: key) }
-    entryOrder.removeAll { $0.itemId == textKey(itemId) }
+    let id = textKey(itemId)
+    removeAll { $0 == id }
+  }
+  package func removeAll(where matchesItemId: ([UInt16]) -> Bool) {
+    entryOrder.removeAll { key in
+      guard matchesItemId(key.itemId) else { return false }
+      entries.removeValue(forKey: key)
+      return true
+    }
   }
   internal func containsEntry(
     itemId: String, variant: LibraryCoverVariant, coverIdentity: String? = nil
