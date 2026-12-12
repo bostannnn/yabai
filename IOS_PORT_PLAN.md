@@ -42,7 +42,7 @@ change, and the reviewer applies it.
   (resolver for all 14 modes and both appearances, `resolvedIsDark`, semantic colours by hand for Paper and Graphite,
   aliases and characters against the Kotlin derivation, type scale, shapes, preferred scheme, a render probe of the
   root). Seven token-versus-Kotlin differences are pinned with `withKnownIssue` (Open questions). Full `kit-test.sh`
-  outside the sandbox: 2,713 tests in 25 targets, all pass (the seven pinned known issues recorded). `YabaiUI` and `FeatureSettings` build for the iOS 26 simulator. No Kotlin fixtures
+  outside the sandbox: 2,713 tests in 25 targets, all pass (the seven pinned known issues recorded); after merging lane B's slice 32: 2,745 tests in 25 targets, all pass. `YabaiUI` and `FeatureSettings` build for the iOS 26 simulator. No Kotlin fixtures
   (`app` is an Android module).
 - Review (second Codex session): no production finding; all 200 base colours, all 14 modes in both appearances, the
   eight reader roles, the 15 type styles and 5 radii checked against the Kotlin. Two test findings, fixed by Claude
