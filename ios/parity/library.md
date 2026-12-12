@@ -269,6 +269,9 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Source order:** drag to reorder in Settings, persisted; missing sources are normalised back in. — `FN/DrawerOrderSettingsGroup.kt`, `FN/SourceNavigationPreferencesStore.kt`, `FN/SourceNavigationStateCoordinator.kt`
 - [ ] **Connected servers at launch:** the last known set is recorded. Before sessions load, unknown servers count as connected if nothing was recorded. The startup source is the first in order that was connected last time, else Local. — `FN/SourceNavigationSources.kt`, `FN/SourceNavigationStateCoordinator.kt`, `APP/AppNavigationStateBridge.kt`
   - 2026-12-08 (slice 12): the source order store, the coordinator, the sources helpers and the destinations are ported into `FeatureNavigation` (logic only; the Settings page and the tab bar's source menu are lines 49 and 60). The phone has no rail or drawer (Decisions, 2026-12-07).
+  - 2026-12-12 (slice 32): the app-side navigation and settings controllers and bridges (`serverSessions`,
+    `navigationConnectedServers`, the active route restore with the keyed series selections) and the tags owner are
+    ported into `AppCore`. Not ticked: not wired until lines 38 and 46.
 
 ## Settings that affect the library (persisted)
 - [ ] Per source: filters, sort and filter panel order. Global: grid cell size, fade read items, cover shape. Defaults are not written. All stored in DataStore with a SharedPreferences snapshot for instant startup. — `FL/LibraryBrowsePreferencesStore.kt`, `FL/LibraryBrowsePreferencesCodec.kt`

@@ -5,6 +5,26 @@ import Testing
 @testable import CoreCommon
 
 struct LibraryPreferencesAdditionsTest {
+  @Test("Added: a startup apply batch is immediately visible through the preferences protocol")
+  func appliedStartupBatch() {
+    let fixture = StoreFixture()
+    defer { fixture.clean() }
+    let preferences: any StartupPreferences = fixture.startup
+    preferences.putStringApplied("keep", forKey: "unrelated")
+    preferences.apply(StartupPreferencesEdit([
+      .putBoolean(key: "present", value: true),
+      .putString(key: "selection", value: "first"),
+      .putString(key: "selection", value: ""),
+      .putInt(key: "previous", value: 1),
+      .remove(key: "previous"),
+    ]))
+    let reopened = fixture.startup
+    #expect(reopened.getBoolean("present") == true)
+    #expect(reopened.getString("selection") == "")
+    #expect(reopened.getInt("previous") == nil)
+    #expect(reopened.getString("unrelated") == "keep")
+  }
+
   @Test("Added: Int32 preference values keep type, equality and hashing")
   func typedIntegers() {
     let values: ModelStringMap<PreferenceValue> = [

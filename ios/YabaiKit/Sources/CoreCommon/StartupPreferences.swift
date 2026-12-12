@@ -7,9 +7,14 @@ public protocol StartupPreferences: Sendable {
   func getInt(_ key: String) -> Int32?
   func getBoolean(_ key: String) -> Bool?
   @discardableResult func commit(_ edit: StartupPreferencesEdit) -> Bool
+  func apply(_ edit: StartupPreferencesEdit)
   func getString(_ key: String) -> String?
   @discardableResult func putStringCommitted(_ value: String, forKey key: String) -> Bool
   func putStringApplied(_ value: String, forKey key: String)
+}
+
+extension StartupPreferences {
+  public func apply(_ edit: StartupPreferencesEdit) { commit(edit) }
 }
 
 public final class UserDefaultsStartupPreferences: StartupPreferences {
@@ -31,6 +36,12 @@ public final class UserDefaultsStartupPreferences: StartupPreferences {
   /// Applies the changes key by key under the lock every writer of this process takes, so keys the edit
   /// does not name are merged, never replaced from an earlier snapshot (as a SharedPreferences editor).
   @discardableResult public func commit(_ edit: StartupPreferencesEdit) -> Bool {
+    write(edit, synchronize: true)
+  }
+  public func apply(_ edit: StartupPreferencesEdit) {
+    _ = write(edit, synchronize: false)
+  }
+  private func write(_ edit: StartupPreferencesEdit, synchronize: Bool) -> Bool {
     Self.editLock.withLock { _ in
       guard let defaults = UserDefaults(suiteName: suiteName) else { return false }
       for change in edit.changes {
@@ -41,7 +52,7 @@ public final class UserDefaultsStartupPreferences: StartupPreferences {
         case .remove(let key): defaults.removeObject(forKey: key)
         }
       }
-      return defaults.synchronize()
+      return !synchronize || defaults.synchronize()
     }
   }
   public func getString(_ key: String) -> String? {

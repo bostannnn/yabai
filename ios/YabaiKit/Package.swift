@@ -85,7 +85,7 @@ let package = Package(
             .product(name: "ReadiumZIPFoundation", package: "ZIPFoundation"),
             .product(name: "Unrar", package: "Unrar.swift"),
         ], resources: [.copy("Fixtures")]),
-        .target(name: "AppCore", dependencies: ["CoreModel", "DataRepository", "FeatureSettings", "CoreCommon", "CoreDatabase", "FeatureReaderCore", "FeatureReaderComics", "FeatureLibrary", "FeatureLibraryCovers", "FeatureLibraryShelves", "DataLocal", "FeatureDownloads", "YabaiUI"]),
+        .target(name: "AppCore", dependencies: ["CoreModel", "DataRepository", "FeatureSettings", "CoreCommon", "CoreDatabase", "FeatureReaderCore", "FeatureReaderComics", "FeatureLibrary", "FeatureLibraryCovers", "FeatureLibraryShelves", "DataLocal", "FeatureDownloads", "YabaiUI", "FeatureNavigation", "FeatureReaderPreferences"]),
         .testTarget(name: "AppCoreTests", dependencies: ["AppCore", "CoreDatabase", .product(name: "ReadiumZIPFoundation", package: "ZIPFoundation"), .product(name: "GRDB", package: "GRDB.swift")]),
         .target(name: "AppKavita", dependencies: ["CoreModel", "CoreDatabase", "DataKavita", "DataRepository", "FeatureReaderCore", "FeatureReaderEPUB", "AppCore", "YabaiUI"]),
         .testTarget(name: "AppKavitaTests", dependencies: ["AppKavita", "CoreModel", "CoreDatabase", "DataKavita", "DataRepository", "FeatureReaderCore", "FeatureSettings", "AppCore"]),
