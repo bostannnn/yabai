@@ -11,10 +11,11 @@ public struct LibraryShelvesSavedState: Codable, Equatable, Sendable {
 @MainActor @Observable public final class LibraryShelvesZoneState {
   public private(set) var shelves: LibraryShelvesState
   public private(set) var browseContextKey: String
-  public private(set) var saved: LibraryShelvesSavedState
+  public package(set) var saved: LibraryShelvesSavedState
   public private(set) var actionContext: LibraryItemActionContext
   public let prefetch = LibraryShelvesPreviewCoverPrefetcher()
   @ObservationIgnored public var onItemSelected: (ReadableItem) -> Void
+  @ObservationIgnored package var canSelectItem: ((ReadableItem) -> Bool)?
   @ObservationIgnored public var onSelectItem: ((ReadableItem) -> Void)?
   @ObservationIgnored public var onDeleteImportedItem: ((ReadableItem) -> Void)?
   public var deleteImportedItem: ReadableItem?
@@ -72,8 +73,9 @@ public struct LibraryShelvesSavedState: Codable, Equatable, Sendable {
   }
   func contextActions(for item: ReadableItem) -> [AppContextAction] {
     let selectable =
-      onSelectItem != nil && actionContext.downloadableItemIds.contains(item.id)
-      && !actionContext.downloadingItemIds.contains(item.id)
+      onSelectItem != nil && (canSelectItem?(item) ?? (
+        actionContext.downloadableItemIds.contains(item.id)
+          && !actionContext.downloadingItemIds.contains(item.id)))
     return libraryItemMenuEntries(
       item: item, context: actionContext, canSelect: selectable,
       canDeleteImported: onDeleteImportedItem != nil

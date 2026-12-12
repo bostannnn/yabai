@@ -24,7 +24,7 @@ public struct JournalFinishedSavedState: Codable, Hashable, Sendable {
 @MainActor @Observable public final class JournalFinishedState {
   public let review: JournalReviewState
   public let rating: JournalRatingEditorState
-  public let next: JournalFinishedNext?
+  public package(set) var next: JournalFinishedNext?
   public let fromList: Bool
   public var noteOpen: Bool
   public private(set) var focusNote = false
@@ -171,7 +171,7 @@ public struct JournalFinishedScreen: View {
   private func cover(_ item: ReadableItem, variant: LibraryCoverImageVariant) -> some View { VisibleResolvedLibraryCover(item: item, coverImageUrlProvider: provider, onCoverVisible: visible, imageVariant: variant) }
 }
 
-/// Line 46 applies this to its reader surface. Completion is delivered after the native sheet hides.
+/// The root hosts this across reader and shell destinations. Completion is delivered after the native sheet hides.
 public extension View {
   func journalFinishedSheet(state: JournalFinishedState, item: ReadableItem, title: String, subtitle: String?, colors: AppCoverColors,
     coverImageUrlProvider: @escaping LibraryCoverURLProvider = { item, _ in item.coverUrl }, onCoverVisible: @escaping LibraryCoverVisibleAction = { _, _ in }) -> some View {

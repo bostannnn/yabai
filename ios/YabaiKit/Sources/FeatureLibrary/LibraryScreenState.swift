@@ -90,7 +90,7 @@ public struct LibraryScrollCommand: Equatable {
 @MainActor @Observable public final class LibraryScreenState {
   public private(set) var input: LibraryScreenInput
   public var saved: LibraryScreenSavedState
-  public let paging: LibraryGridPagingWindow?
+  public private(set) var paging: LibraryGridPagingWindow?
   public let badges = LibraryWindowBadgesState()
   public let prefetch = LibraryVisibleCoverPrefetcherState()
   public let refresh = LibraryRefreshState()
@@ -180,6 +180,14 @@ public struct LibraryScrollCommand: Equatable {
     if let paging { return paging.item(at: index) }
     return input.items.indices.contains(index) ? input.items[index] : nil
   }
+  package func update(_ next: LibraryScreenInput, paging: LibraryGridPagingWindow?) {
+    if self.paging !== paging {
+      self.paging = paging
+      previousPagedTopID = nil
+      alphabetSections = []
+    }
+    update(next)
+  }
   public func update(_ next: LibraryScreenInput) {
     let previous = input
     let oldLeading = leadingCount
@@ -242,12 +250,24 @@ public struct LibraryScrollCommand: Equatable {
     callbacks.onSelectableItemsChanged(selectableItems)
     if selectableItems.isEmpty && selectionMode && paging == nil { closeSelection() }
   }
+  package func canSelect(_ item: ReadableItem) -> Bool {
+    // Same union as allSelectableItems, without materializing the full catalog for every shelf tile.
+    selectableItems.contains { textEquals($0.id, item.id) }
+      || (paging != nil && input.viewSelectableItems.contains { textEquals($0.id, item.id) })
+  }
   public func startSelection(item: ReadableItem? = nil) {
-    if let item, !selectableItems.contains(where: { textEquals($0.id, item.id) }) { return }
+    if let item, !canSelect(item) { return }
     selectionMode = true
     callbacks.onSelectionModeChanged(true)
     setSelected(item.map { [$0.id] } ?? [])
     sanitizeSelection()
+  }
+  /// Restore the scaffold's selection, including IDs beyond the loaded paging window.
+  package func restoreSelection(_ ids: [String]) {
+    let available = ModelStringSet(allSelectableItems.map(\.id))
+    guard !available.isEmpty else { closeSelection(); return }
+    selectionMode = true
+    setSelected(ids.filter(available.contains))
   }
   public func closeSelection() {
     selectionMode = false

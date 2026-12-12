@@ -14,8 +14,8 @@ import YabaiUI
   let catalog: AppCatalogStateCoordinator
   let library: AppLibraryActionsCoordinator
   let readStatus: AppLibraryReadStatusController
-  let direction: AppComicReadingDirectionController
-  let mode: AppComicReaderModeController
+  package let direction: AppComicReadingDirectionController
+  package let mode: AppComicReaderModeController
   let reader: AppReaderCoordinator
   let sources: AppRemoteSourcesCoordinator
   let checks: RemoteSourceConnectivityStartupCoordinator

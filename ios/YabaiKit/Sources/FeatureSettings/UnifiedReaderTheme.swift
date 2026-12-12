@@ -41,7 +41,7 @@ internal func unifiedReaderPreferredColorScheme(for mode: ThemeMode) -> ColorSch
 }
 
 extension EnvironmentValues {
-    @Entry var systemAppearanceIsDark: Bool? = nil
+    @Entry package var systemAppearanceIsDark: Bool? = nil
 }
 
 private struct UnifiedReaderTheme: ViewModifier {

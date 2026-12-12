@@ -95,8 +95,14 @@ public struct LibraryScreen: View {
         }
       }
     }
-    .task { try? await state.paging?.observe() }
-    .task(id: AlphabetTaskKey(context: state.input.browseContextKey, sort: state.input.sortMode)) {
+    .task(id: state.paging.map(ObjectIdentifier.init)) { [paging = state.paging] in
+      try? await paging?.observe()
+    }
+    .task(
+      id: AlphabetTaskKey(
+        context: textKey(state.input.browseContextKey), window: state.paging.map(ObjectIdentifier.init),
+        sort: state.input.sortMode)
+    ) {
       try? await state.observeAlphabet()
     }
     .task(
@@ -307,7 +313,8 @@ private struct LibraryViewport: Equatable {
   let height: CGFloat
 }
 private struct AlphabetTaskKey: Hashable {
-  let context: String
+  let context: [UInt16]
+  let window: ObjectIdentifier?
   let sort: LibrarySortMode
 }
 private struct SuggestionTaskKey: Hashable {
@@ -338,11 +345,13 @@ private struct RestoreTaskKey: Hashable {
 public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
   let state: LibraryScreenState
   let status: String?
+  let downloads: AnyView?
   let leading: Leading
   public init(
-    state: LibraryScreenState, connectionStatus: String? = nil, @ViewBuilder leading: () -> Leading
+    state: LibraryScreenState, connectionStatus: String? = nil, downloads: AnyView? = nil, @ViewBuilder leading: () -> Leading
   ) {
     self.state = state
+    self.downloads = downloads
     status = connectionStatus
     self.leading = leading()
   }
@@ -363,7 +372,8 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
       }
     } actions: {
       if !state.selectionMode {
-        AppIconButton(.Download, label: "Downloads", action: state.callbacks.onDownloads)
+        if let downloads { downloads }
+        else { AppIconButton(.Download, label: "Downloads", action: state.callbacks.onDownloads) }
         LibraryTopBarMoreMenu(
           onImportFile: { state.callbacks.onImportFile?() },
           refresh: state.input.source == .LOCAL ? nil : state.refresh.action

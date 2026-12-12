@@ -1,0 +1,188 @@
+import AppCore
+import CoreModel
+import FeatureLibrary
+import FeatureLibraryShelves
+import FeatureNavigation
+import FeatureSettings
+import SwiftUI
+import YabaiUI
+
+extension TopLevelDestination {
+  var tab: AppTab {
+    switch self {
+    case .Library: .library
+    case .Lists: .lists
+    case .Journal: .journal
+    case .Settings: .settings
+    }
+  }
+
+  init?(tab: AppTab) {
+    switch tab {
+    case .library: self = .Library
+    case .lists: self = .Lists
+    case .journal: self = .Journal
+    case .settings: self = .Settings
+    case .search: return nil
+    }
+  }
+}
+
+@MainActor @Observable final class PhoneFrame {
+  let graph: YabaiAppGraph
+  let start: SourceStartRoute
+  let files = FilesImportState()
+  let library: LibraryRoute
+  let journal = AppJournalWarmup()
+  let finished = FinishedPresentation()
+  var page: SettingsPage?
+  var tagSource: SourceType
+  var syncTimes: ModelOrderedMap<SourceType, Int64>
+  var generation: Int64
+  var snackbar: AppSnackbarMessage?
+  @ObservationIgnored var sourceSearch: SourceSearch?
+  var search: LibrarySearchPanelState?
+  var searchingShelves = false
+  var searchingLists = false
+  private var closingReader = false
+  private var shownNotice: Int64?
+
+  init(graph: YabaiAppGraph, start: SourceStartRoute = .init()) {
+    self.graph = graph
+    self.start = start
+    let ui = graph.owner.uiState
+    tagSource = ui.selectedSource
+    syncTimes = graph.stores.preferences.syncTimes.syncTimes.value
+    generation = graph.owner.coverResetGeneration.value
+    library = LibraryRoute(graph: graph, files: files, start: start)
+    start.resolve(ui)
+  }
+
+  var tab: AppTab {
+    search != nil || (searchingShelves && library.browser != nil) || searchingLists
+      ? .search : graph.owner.uiState.topLevel.tab
+  }
+
+  func select(_ tab: AppTab) {
+    if tab == .search {
+      guard self.tab != .search else { return }
+      switch self.tab {
+      case .lists: searchingLists = true
+      case .library where library.browser != nil: searchingShelves = true
+      default: openSearch()
+      }
+      return
+    }
+    guard let destination = TopLevelDestination(tab: tab) else { return }
+    cancelSearch()
+    if tab == .settings { page = nil }
+    graph.owner.onTopLevelSelected(destination)
+  }
+
+  func closeReader() {
+    guard !closingReader, graph.owner.uiState.isReading else { return }
+    closingReader = true
+    graph.applicationScope.launch { @MainActor [weak self] in
+      guard let self else { return }
+      defer { self.closingReader = false }
+      try await self.graph.owner.onBackPressed()
+    }
+  }
+
+  func showFailure(_ error: Error) {
+    guard !isCancellation(error) else { return }
+    snackbar = .init(text: error.localizedDescription, actionLabel: "Dismiss") { [weak self] in
+      self?.snackbar = nil
+    }
+  }
+
+  func update(_ ui: AppUiState, savedReview: Binding<Data?> = .constant(nil)) {
+    start.resolve(ui)
+    updateFinished(ui, saved: savedReview)
+    library.update(ui)
+    updateSearch(ui)
+    if let notice = ui.progressSyncNotice, shownNotice != notice.id {
+      shownNotice = notice.id
+      graph.toasts.show(AppToasts.syncFailure(notice, onRetry: graph.owner.retryPendingRemoteSync))
+      graph.owner.dismissProgressSyncNotice(notice.id)
+    } else if ui.progressSyncNotice == nil {
+      shownNotice = nil
+    }
+  }
+
+  var sorting: LibraryTagSortingContext {
+    rememberLibraryTagSortingContext(
+      tagsViewModel: graph.tags, items: graph.owner.uiState.items,
+      coverImageUrlProvider: graph.owner.coverImageUrlFor,
+      onOpenTagSettings: { [weak self] source in
+        DispatchQueue.main.async {
+          guard let self else { return }
+          self.tagSource = source
+          self.page = .tags
+          self.graph.owner.onTopLevelSelected(.Settings)
+        }
+      })
+  }
+}
+
+struct UnifiedReaderScaffold: View {
+  let frame: PhoneFrame
+  @SceneStorage("settings_page") private var pageKey: String?
+  @SceneStorage("tags_source") private var tagKey: String?
+
+  var body: some View {
+    let library = frame.library
+    let shelfItems = library.ui.libraryShelvesState.allItems()
+    AppTabBar(
+      selection: Binding(get: { frame.tab }, set: frame.select),
+      query: Binding(
+        get: { library.browser?.search.query ?? "" },
+        set: { library.browser?.setSearchQuery($0) }),
+      searchPrompt: library.browser?.search.placeholder ?? "Search library",
+      usesNativeSearchField: frame.searchingShelves
+    ) {
+      LibraryHost(route: library).modifier(ReaderDestination(frame: frame, tab: .library))
+    } lists: {
+      ListsSlot().modifier(ReaderDestination(frame: frame, tab: .lists))
+    } journal: {
+      JournalHost(frame: frame).modifier(ReaderDestination(frame: frame, tab: .journal))
+    } settings: {
+      SettingsHost(frame: frame).modifier(ReaderDestination(frame: frame, tab: .settings))
+    } search: { _ in
+      if let panel = frame.search {
+        LibrarySearchPanel(state: panel)
+          #if os(iOS)
+            .toolbar(.hidden, for: .tabBar)
+          #endif
+      } else if frame.searchingShelves, let browser = library.browser {
+        LibraryShelfItemsBrowser(state: browser)
+      } else {
+        ListsSlot()
+      }
+    }
+    .modifier(LibrarySceneStorage(route: library))
+    .background { LibraryBookPageHost(route: library, page: library.book) }
+    .modifier(DownloadsHost(route: library))
+    .task(id: shelfItems) {
+      do { try await library.resolveShelfBadges(shelfItems) } catch { frame.showFailure(error) }
+    }
+    .onChange(of: library.browser == nil) {
+      if library.browser == nil { frame.searchingShelves = false }
+    }
+    .onChange(of: frame.graph.tags.sortings) { frame.updateSearch(frame.graph.owner.uiState) }
+    .onAppear {
+      if frame.page == nil { frame.page = SettingsPage.fromKey(pageKey) }
+      if let tagKey, let source = SourceType(rawValue: tagKey) { frame.tagSource = source }
+    }
+    .onChange(of: frame.page) { pageKey = frame.page?.key }
+    .onChange(of: frame.tagSource) { tagKey = frame.tagSource.rawValue }
+    .environment(\.libraryTagSorting, frame.sorting)
+    .environment(\.libraryCoverAsPrinted, frame.graph.owner.uiState.libraryCoverAsPrinted)
+    .environment(\.libraryCoverGeneration, frame.generation)
+  }
+}
+
+// Line 64 supplies Lists and its search scope here.
+private struct ListsSlot: View {
+  var body: some View { AppScreenHost { AppEmptyState("No lists yet", body: "") } }
+}

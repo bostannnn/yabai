@@ -19,6 +19,7 @@ public struct AppSheet<Body: View, PrimaryAction: View>: ViewModifier {
     public func body(content: Content) -> some View {
         content.sheet(isPresented: $isPresented, onDismiss: onDismiss) {
             AppSheetLayout(title: title, subtitle: subtitle, height: height, scrollsContent: scrollsContent, onBack: onBack, headerActions: headerActions, headerContent: headerContent, content: sheetContent, primaryAction: primaryAction)
+                .overlay { AppToastHost() }
         }
     }
 }
