@@ -20,6 +20,12 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-12, phone walkthrough 1** (Opus, driven by the new test-only `ios/YabaiUITests` target plus `xctrace`, on the
+user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 15 findings feed the next fix slices. The blocker is a
+19 s main-thread freeze on every cold launch (`LibrarySourceIndex.build`, quadratic). The majors: no launch screen,
+comic Auto pairs pages in portrait, the EPUB edge swipe turns back, and All books defaults to Large. Not checked: the
+book page and Settings sub-pages (the phone ran out of storage).
+
 **2026-12-12, slice 65 (lane B, branch `claude/gifted-darwin-bfbf4a`, Opus): the lists hosts on the phone, done**
 
 - Scope: the Compose part of `app` §31 (`ListsRoute.kt`, `AppListLibraryModes.kt`, `AddToListHost.kt`,

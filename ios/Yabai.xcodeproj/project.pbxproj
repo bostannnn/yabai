@@ -12,6 +12,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		A1000000000000000000F003 /* YabaiUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = YabaiUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000F001 /* Yabai.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Yabai.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000F002 /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fonts; path = "../feature/reader-epub/src/main/assets/fonts"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
@@ -27,6 +28,11 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		A1000000000000000000G003 /* YabaiUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = YabaiUITests;
+			sourceTree = "<group>";
+		};
 		A1000000000000000000G001 /* Yabai */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -46,13 +52,31 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000P005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXContainerItemProxy section */
+		A1000000000000000000I001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000000000000000A001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1000000000000000000C001;
+			remoteInfo = Yabai;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXGroup section */
 		A1000000000000000000G000 = {
 			isa = PBXGroup;
 			children = (
 				A1000000000000000000G001 /* Yabai */,
+				A1000000000000000000G003 /* YabaiUITests */,
 				A1000000000000000000F002 /* fonts */,
 				A1000000000000000000G002 /* Products */,
 			);
@@ -62,6 +86,7 @@
 			isa = PBXGroup;
 			children = (
 				A1000000000000000000F001 /* Yabai.app */,
+				A1000000000000000000F003 /* YabaiUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -92,6 +117,26 @@
 			productReference = A1000000000000000000F001 /* Yabai.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A1000000000000000000C002 /* YabaiUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1000000000000000000L003 /* Build configuration list for PBXNativeTarget "YabaiUITests" */;
+			buildPhases = (
+				A1000000000000000000P004 /* Sources */,
+				A1000000000000000000P005 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A1000000000000000000T001 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A1000000000000000000G003 /* YabaiUITests */,
+			);
+			name = YabaiUITests;
+			productName = YabaiUITests;
+			productReference = A1000000000000000000F003 /* YabaiUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -120,6 +165,7 @@
 			projectRoot = "";
 			targets = (
 				A1000000000000000000C001 /* Yabai */,
+				A1000000000000000000C002 /* YabaiUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -143,7 +189,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000P004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A1000000000000000000T001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1000000000000000000C001 /* Yabai */;
+			targetProxy = A1000000000000000000I001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A1000000000000000000X001 /* Debug */ = {
@@ -242,6 +303,38 @@
 			};
 			name = Release;
 		};
+		A1000000000000000000X005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.unifiedreader.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Yabai;
+			};
+			name = Debug;
+		};
+		A1000000000000000000X006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.unifiedreader.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Yabai;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -259,6 +352,15 @@
 			buildConfigurations = (
 				A1000000000000000000X003 /* Debug */,
 				A1000000000000000000X004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000L003 /* Build configuration list for PBXNativeTarget "YabaiUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000X005 /* Debug */,
+				A1000000000000000000X006 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
