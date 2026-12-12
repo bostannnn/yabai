@@ -36,6 +36,17 @@ import YabaiUI
   public var selection: ModelStringSet?
   public var renameOpen = false
   public var deleteOpen = false
+  private var pendingRemoval: (item: ReadableItem, delete: (ReadableItem) -> Void)?
+  package var deleteImportedItem: ReadableItem? { pendingRemoval?.item }
+
+  package func dismissImportedRemoval() { pendingRemoval = nil }
+
+  package func confirmImportedRemoval(_ item: ReadableItem) {
+    guard let pendingRemoval, textEquals(pendingRemoval.item.id, item.id) else { return }
+    self.pendingRemoval = nil
+    pendingRemoval.delete(pendingRemoval.item)
+  }
+
   public var renameName: String
   public var renameDescription: String
   private let selectionEnabled: Bool
@@ -87,6 +98,7 @@ import YabaiUI
       return
     }
     if !textEquals(self.list.id, list.id) {
+      dismissImportedRemoval()
       narrowing = LibraryFilterState()
       selection = nil
       renameName = list.name
@@ -166,7 +178,10 @@ import YabaiUI
         dividerBefore: entry.dividerBefore
       ) {
         performLibraryItemMenuAction(
-          entry.action, item: item, context: context, onDeleteImported: { onDeleteImported?($0) },
+          entry.action, item: item, context: context,
+          onDeleteImported: { item in
+            if let onDeleteImported { self.pendingRemoval = (item, onDeleteImported) }
+          },
           onSelect: { _ in self.select(ModelStringSet([book.entry.itemId])) })
       }
     }

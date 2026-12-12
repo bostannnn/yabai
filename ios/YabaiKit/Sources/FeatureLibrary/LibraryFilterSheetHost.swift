@@ -2,23 +2,25 @@ import CoreModel
 import SwiftUI
 
 /// Slot adapter: the host still owns coherent catalog/filter recomputes and persistence.
-struct LibraryFilterSheetHost: View {
+package struct LibraryFilterSheetHost: View {
+    private var dialog: AnyView?
     @Environment(\.libraryTagSorting) private var tagSorting
     let screen: LibraryScreenState
     @State private var owner: LibraryFilterSheetState
     @State private var covers: LibraryFilterSeriesCovers?
     @State private var tagged = LibraryFilterFacetsState()
-    init(screen: LibraryScreenState) {
+    package init(screen: LibraryScreenState, dialog: AnyView? = nil) {
+        self.dialog = dialog
         self.screen = screen
         let input = screen.input
         _owner = State(initialValue: LibraryFilterSheetState(panels: input.filterPanels, filters: input.filters, facets: input.filterFacets,
             libraryTitlesById: input.libraryTitlesById, shownCount: screen.filterShownCount, totalCount: input.totalItemCount,
             source: input.source, initialPanel: screen.saved.openFilterPanel.flatMap(LibraryFilterPanel.init(rawValue:)),
-            onFilterStateChanged: { screen.callbacks.onFilterStateChanged($0) }, onClearFilters: { screen.callbacks.onClearFilters() },
+            listMode: input.filterListMode, onFilterStateChanged: { screen.callbacks.onFilterStateChanged($0) }, onClearFilters: { screen.callbacks.onClearFilters() },
             onDismiss: screen.dismissFilters, onSaveAsList: screen.callbacks.onSaveFiltersAsList.map { callback in { callback(screen.input.filters) } }))
     }
-    var body: some View {
-        LibraryFilterSheet(state: owner, seriesCovers: covers)
+    package var body: some View {
+        LibraryFilterSheet(state: owner, seriesCovers: covers, dialog: dialog)
             .onChange(of: screen.revision) { _, _ in synchronize() }
             .onChange(of: screen.saved.openFilterPanel) { _, name in owner.open(at: name.flatMap(LibraryFilterPanel.init(rawValue:))) }
             .onChange(of: screen.input.filterPanelRequest) { _, request in
@@ -37,6 +39,7 @@ struct LibraryFilterSheetHost: View {
     }
     private func synchronize() {
         let input = screen.input
+        owner.listMode = input.filterListMode
         owner.update(panels: input.filterPanels, filters: input.filters, facets: tagged.value.map { input.filterFacets.withTagFacets($0) } ?? input.filterFacets,
                      libraryTitlesById: input.libraryTitlesById, shownCount: screen.filterShownCount, totalCount: input.totalItemCount)
     }

@@ -58,6 +58,17 @@ public struct UserListPage: View {
     } action: { _, value in
       onScrolledChanged(value)
     }
+    .appDialog(
+      isPresented: Binding(
+        get: { state.deleteImportedItem != nil },
+        set: { if !$0 { state.dismissImportedRemoval() } })
+    ) {
+      if let item = state.deleteImportedItem {
+        LibraryDeleteImportedItemDialog(
+          item: item, onDismiss: state.dismissImportedRemoval,
+          onConfirmDelete: state.confirmImportedRemoval)
+      }
+    }
     .appDialog(isPresented: $state.renameOpen) {
       AppDialogCard("Rename") {
         VStack(spacing: AppLayout.gridGap) {
@@ -263,11 +274,13 @@ public struct UserListPageToolbarItems: View {
 public struct UserListBookSelectionActions: View {
   let state: UserListPageState
   let onMoveToTop: (ModelStringSet) -> Void, onRemove: (ModelStringSet) -> Void
+  let canSelectAll: Bool
   public init(
-    state: UserListPageState, onMoveToTop: @escaping (ModelStringSet) -> Void,
+    state: UserListPageState, canSelectAll: Bool = true, onMoveToTop: @escaping (ModelStringSet) -> Void,
     onRemove: @escaping (ModelStringSet) -> Void
   ) {
     self.state = state
+    self.canSelectAll = canSelectAll
     self.onMoveToTop = onMoveToTop
     self.onRemove = onRemove
   }
@@ -277,7 +290,9 @@ public struct UserListBookSelectionActions: View {
         AppIconButton(.Close, label: "Stop selecting") { state.select(nil) }
         Text("\(state.selection?.count ?? 0) selected").appTextStyle(
           DesignTokens.Typography.sectionHeading)
-        AppTextButton("Select all", action: state.selectAll)
+        if canSelectAll {
+          AppTextButton("Select all", action: state.selectAll)
+        }
       }
       HStack {
         if state.list.kind != .ServerShelf && state.list.kind != .ServerCollection {

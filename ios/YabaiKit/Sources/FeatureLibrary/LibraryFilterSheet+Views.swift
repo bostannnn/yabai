@@ -8,12 +8,19 @@ public struct LibraryFilterSheet: View {
     let state: LibraryFilterSheetState
     let covers: LibraryFilterSeriesCovers?
     public init(state: LibraryFilterSheetState, seriesCovers: LibraryFilterSeriesCovers? = nil) { self.state = state; covers = seriesCovers }
+    private var dialog: AnyView?
+    init(state: LibraryFilterSheetState, seriesCovers: LibraryFilterSeriesCovers?, dialog: AnyView?) {
+        self.state = state
+        covers = seriesCovers
+        self.dialog = dialog
+    }
     public var body: some View {
         Rectangle().opacity(0).frame(width: .zero, height: .zero)
             .modifier(AppSideSheet(isPresented: Binding(get: { state.isPresented }, set: { if !$0 { state.dismiss() } }),
                                    title: state.title, subtitle: state.subtitle, height: .full, scrollsContent: false,
                                    onBack: state.page == nil ? nil : { state.back() }, headerActions: AnyView(headerActions), onDismiss: state.dismiss) {
                 LibraryFilterContent(state: state, seriesCovers: covers)
+                    .background { dialog }
                     .overlay {
                         if let sheet = state.tagSheet {
                             LibraryTagSortSheet(state: sheet, items: tagContext.items, coverImageUrlProvider: tagContext.coverImageUrlProvider)
@@ -35,11 +42,11 @@ public struct LibraryFilterSheet: View {
             }
         } else {
             VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-                if state.onSaveAsList != nil {
+                if state.onSaveAsList != nil && !state.filters.isEmpty {
                     Text("Save as list keeps these filters, so the list changes as your library does.").appTextStyle(DesignTokens.Typography.bodySmall)
                 }
                 HStack(spacing: AppLayout.headingGap) {
-                    if state.onSaveAsList != nil { AppTonalButton("Save as list", action: state.saveAsList) }
+                    if state.onSaveAsList != nil && !state.filters.isEmpty { AppTonalButton("Save as list", action: state.saveAsList) }
                     AppButton(state.showLabel, action: state.showBooks)
                 }
             }

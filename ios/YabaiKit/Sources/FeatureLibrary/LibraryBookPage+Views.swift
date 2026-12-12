@@ -5,7 +5,12 @@ import YabaiUI
 /// Mount once beside the library content. The owner's openingContext wires all details actions.
 public struct LibraryBookPage: View {
   let state: LibraryBookPageState
+  private var nestedSheet: AnyView?
   public init(state: LibraryBookPageState) { self.state = state }
+  package init(state: LibraryBookPageState, nestedSheet: AnyView) {
+    self.state = state
+    self.nestedSheet = nestedSheet
+  }
   public var body: some View {
     Rectangle().opacity(0).frame(width: .zero, height: .zero)
       .modifier(AppSideSheet(
@@ -14,6 +19,7 @@ public struct LibraryBookPage: View {
         headerContent: AnyView(LibraryBookPageHeader(state: state)),
         onDismiss: state.close) {
           LibraryBookPageContent(state: state)
+            .background { nestedSheet }
             .appInternalBackAction(enabled: state.canGoBack, action: state.back)
         } primaryAction: {
           LibraryBookPagePrimaryAction(state: state)

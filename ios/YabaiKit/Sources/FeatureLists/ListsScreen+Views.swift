@@ -39,6 +39,8 @@ public struct ListsScreen: View {
                 (geometry.size.width - appGutter() * 2 - AppLayout.gridGap
                   * CGFloat(state.columns - 1)) / CGFloat(state.columns))
             )
+            // Keep the gutter inside each scroll target, including Search rows.
+            .padding(.horizontal, appGutter())
             .id(row.firstCellIndex)
             .onGeometryChange(for: CGRect.self) {
               $0.frame(in: .named(space))
@@ -52,7 +54,7 @@ public struct ListsScreen: View {
               }
             }
           }
-        }.animation(reduceMotion ? nil : AppMotion.spatial, value: state.revision).scrollTargetLayout().padding(.horizontal, appGutter())
+        }.animation(reduceMotion ? nil : AppMotion.spatial, value: state.revision).scrollTargetLayout()
           .padding(.top, contentTopInset + AppLayout.contentTop).padding(
             .bottom, AppLayout.contentBottom
           )
@@ -241,12 +243,16 @@ private struct ListsToolRow: View {
 }
 public struct ListsSelectionActions: View {
   let state: ListsScreenState
-  public init(state: ListsScreenState) { self.state = state }
+  private let title: String?
+  public init(state: ListsScreenState, title: String? = nil) {
+    self.state = state
+    self.title = title
+  }
   public var body: some View {
     VStack(spacing: AppLayout.headingGap) {
       HStack {
         AppIconButton(.Close, label: "Close") { state.select(nil) }
-        Text("\(state.route.selection?.count ?? 0) selected").appTextStyle(
+        Text(title ?? "\(state.route.selection?.count ?? 0) selected").appTextStyle(
           DesignTokens.Typography.sectionHeading)
         AppTextButton("Select all", action: state.selectAll)
       }

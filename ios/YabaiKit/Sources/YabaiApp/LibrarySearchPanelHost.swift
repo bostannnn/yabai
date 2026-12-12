@@ -23,7 +23,7 @@ extension PhoneFrame {
         owner.onLibrarySearchQueryChanged(value)
         if crossTab { self?.updateSearch(owner.uiState) }
       },
-      onFiltersChanged: { owner.onLibraryFiltersChanged($0) },
+      onFiltersChanged: { [weak library] in library?.applyFilters($0) },
       onOpenItem: { item in
         if crossTab { owner.openLibrarySource(source) }
         owner.onItemSelected(item)
@@ -43,7 +43,7 @@ extension PhoneFrame {
 
   func cancelSearch() {
     searchingShelves = false
-    searchingLists = false
+    library.lists.leaveSearch()
     guard let search else { return }
     search.leave(.Cancel)
     search.finishClosing()

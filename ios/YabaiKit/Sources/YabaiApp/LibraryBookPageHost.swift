@@ -27,7 +27,7 @@ extension LibraryRoute {
     let owner = graph.owner
     let items = ui.libraryShelvesState.allItems()
     page.update(
-      sourceItems: ui.sourceItems, items: ui.items, shelfItems: items, actionContext: itemActions())
+      sourceItems: ui.sourceItems, items: ui.items, shelfItems: items, actionContext: itemActions(bookPage: page))
     guard let item = page.item else { return }
     page.coverURL = owner.coverImageUrlFor
     page.onDeleteImported = owner.onDeleteImportedItem
@@ -47,7 +47,7 @@ extension LibraryRoute {
       else { return }
       self?.closeShelf()
       owner.hideDownloadsSheet()
-      owner.onLibraryFiltersChanged(filters)
+      self?.applyFilters(filters)
     }
     let container = libraryBookPageHostModel(
       itemId: item.id, sourceItems: ui.sourceItems,
@@ -62,7 +62,7 @@ extension LibraryRoute {
         case .open(let series):
           self?.closeShelf()
           owner.onItemSelected(series)
-        case .filter(let filters): owner.onLibraryFiltersChanged(filters)
+        case .filter(let filters): self?.applyFilters(filters)
         }
       }
     }
@@ -73,7 +73,7 @@ struct LibraryBookPageHost: View {
   let route: LibraryRoute
   let page: LibraryBookPageState
   var body: some View {
-    LibraryBookPage(state: page)
+    LibraryBookPage(state: page, nestedSheet: AnyView(AddToListPresenter(lists: route.lists, book: page)))
       .onChange(of: page.item.map { textKey($0.id) }, initial: true) {
         if page.isPresented { route.configure(page) }
       }

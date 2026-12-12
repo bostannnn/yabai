@@ -37,6 +37,8 @@ public struct LibraryScreenInput {
   public var viewSelectableItems: [ReadableItem] = []
   public var initialScrollPosition = LibraryScrollPosition()
   public var filterPanelRequest = 0
+  package var filterListMode: LibraryFilterListMode?
+  package var addingToList: String?
   public var scrollToTopRequest: Int64 = 0
   public var resolveWindowBadgesForVisibleItems = false
   public var windowBadgesNeeded = true
@@ -56,6 +58,7 @@ public struct LibraryScreenSavedState: Codable, Equatable, Sendable {
 }
 public struct LibraryScreenCallbacks {
   public var onItemSelected: (ReadableItem) -> Void = { _ in }
+  package var onCancelAdding: (() -> Void)?
   public var onSelectionModeChanged: (Bool) -> Void = { _ in }
   public var onSelectedIdsChanged: ([String]) -> Void = { _ in }
   public var onSelectableItemsChanged: ([ReadableItem]) -> Void = { _ in }
@@ -136,7 +139,7 @@ public struct LibraryScrollCommand: Equatable {
     headerTitleVisible = input.initialScrollPosition.index == 0
     refresh.update(source: input.source, action: input.refreshAction)
     picks.record(contextKey: input.browseContextKey, filters: input.filters)
-    if input.filterPanelRequest != 0 { self.saved.isFilterSheetOpen = true }
+    if input.filterPanelRequest != 0 { openRequestedFilters() }
   }
   public var renderedItems: [ReadableItem] { paging?.loadedItems ?? input.items }
   public var itemCount: Int { paging?.itemCount ?? input.items.count }
@@ -216,7 +219,7 @@ public struct LibraryScrollCommand: Equatable {
     }
     picks.record(contextKey: next.browseContextKey, filters: next.filters)
     if next.filterPanelRequest != previous.filterPanelRequest && next.filterPanelRequest != 0 {
-      saved.isFilterSheetOpen = true
+      openRequestedFilters()
     }
     if next.scrollToTopRequest > previous.scrollToTopRequest { requestScroll(.init()) }
     if !contextChanged && next.sortMode == .DATE_ADDED && next.showSortControl,
@@ -307,6 +310,10 @@ public struct LibraryScrollCommand: Equatable {
           : "\(ids.count) books marked as \(read ? "finished" : "unread")")
     }
     closeSelection()
+  }
+  private func openRequestedFilters() {
+    if input.filterListMode != nil { saved.openFilterPanel = nil }
+    saved.isFilterSheetOpen = true
   }
   public func openFilters(_ panel: LibraryFilterPanel?) {
     saved.openFilterPanel = panel?.rawValue

@@ -135,7 +135,8 @@ struct ReaderFinishedHost: View {
         Rectangle().opacity(.zero).journalFinishedSheet(
           state: state, item: book.item, title: book.item.libraryPrimaryText(),
           subtitle: book.item.librarySecondaryText(), colors: colors,
-          coverImageUrlProvider: owner.coverImageUrlFor, onCoverVisible: owner.ensureCoverCached)
+          coverImageUrlProvider: owner.coverImageUrlFor, onCoverVisible: owner.ensureCoverCached,
+          dialog: AnyView(FinishedListPresenter(lists: frame.library.lists)))
       }
       .task(id: PaletteKey(url: url.map(textKey), generation: frame.generation)) {
         do { try await palette.load(imageURL: url, palettes: frame.graph.palettes) } catch {

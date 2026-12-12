@@ -174,9 +174,11 @@ public struct JournalFinishedScreen: View {
 /// The root hosts this across reader and shell destinations. Completion is delivered after the native sheet hides.
 public extension View {
   func journalFinishedSheet(state: JournalFinishedState, item: ReadableItem, title: String, subtitle: String?, colors: AppCoverColors,
-    coverImageUrlProvider: @escaping LibraryCoverURLProvider = { item, _ in item.coverUrl }, onCoverVisible: @escaping LibraryCoverVisibleAction = { _, _ in }) -> some View {
+    coverImageUrlProvider: @escaping LibraryCoverURLProvider = { item, _ in item.coverUrl }, onCoverVisible: @escaping LibraryCoverVisibleAction = { _, _ in },
+    dialog: AnyView? = nil) -> some View {
     AppCoverAccentTheme(colors: colors) { appSheet(isPresented: Binding(get: { state.presented }, set: { if !$0 { state.requestClose(.dismiss) } }), title: nil, height: .content, onDismiss: state.didDismiss) {
       JournalFinishedScreen(item: item, title: title, subtitle: subtitle, colors: colors, state: state, coverImageUrlProvider: coverImageUrlProvider, onCoverVisible: onCoverVisible)
+        .background { dialog }
     } }
   }
 }

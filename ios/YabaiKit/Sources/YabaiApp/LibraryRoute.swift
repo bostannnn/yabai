@@ -45,6 +45,7 @@ extension AppUiState {
 
 @MainActor @Observable final class LibraryRoute {
   let graph: YabaiAppGraph
+  @ObservationIgnored lazy var lists = ListHosts(library: self)
   let files: FilesImportState
   let start: SourceStartRoute
   let tip = LibrarySelectionTip()
@@ -80,6 +81,7 @@ extension AppUiState {
   }
 
   func update(_ next: AppUiState) {
+    lists.adding.reconcile(lists, ui: next, screen: series?.screen ?? pendingSeries ?? home)
     if ui.items != next.items { itemsRevision &+= 1 }
     if !textEquals(ui.libraryBrowseContextKey, next.libraryBrowseContextKey) {
       if home?.selectionMode == true { home?.closeSelection() }
@@ -92,6 +94,7 @@ extension AppUiState {
       if ui.topLevel == .Library { pendingBook = nil }
     }
     if ui.libraryShelvesState.allItems() != next.libraryShelvesState.allItems() { badges = .init() }
+    if ui.selectedSource != next.selectedSource { lists.readingOrder = nil }
     let nextKey = libraryScreenKey(next, shelvesOpen: browser != nil)
     if libraryScreenTransition(key, nextKey) == .fadeThrough && key != nextKey {
       series = nil
@@ -147,8 +150,9 @@ extension AppUiState {
         home = makeScreen(input, paging: paging)
       }
     }
-    if let screen = series?.screen ?? home, screen.selectionMode {
-      screen.restoreSelection(screen.selectedIds)
+    if let screen = series?.screen ?? pendingSeries ?? home {
+      if screen.input.selectAnyItem { lists.adding.seed(screen, tip: tip) }
+      else if screen.selectionMode { screen.restoreSelection(screen.selectedIds) }
     }
     updateBooks()
   }
@@ -168,7 +172,7 @@ extension AppUiState {
     updateShelves(itemActions())
   }
 
-  private func updateShelves(_ context: LibraryItemActionContext) {
+  func updateShelves(_ context: LibraryItemActionContext) {
     let actions = context.withWindowBadges(badges)
     shelves.update(shouldReserveSlot: ui.shouldReserveLibraryShelvesSlot)
     shelves.zone.update(
@@ -235,6 +239,10 @@ struct LibraryHost: View {
 
   private var slots: LibraryScreenSlots {
     var slots = LibraryScreenSlots()
+    slots.filterSheet = { screen in
+      AnyView(LibraryFilterSheetHost(screen: screen,
+        dialog: AnyView(SaveFiltersDialog(lists: route.lists, inFilters: true))))
+    }
     if route.ui.shouldShowLibraryShelves {
       let owner = route.graph.owner
       let snapshot = route.ui.journalSnapshot
@@ -259,7 +267,7 @@ struct LibraryHost: View {
         LibraryScreen(state: home, slots: slots)
           .id(ObjectIdentifier(home))
           .modifier(LibraryTopBar(route: route, screen: home))
-          .modifier(SelectionBar(screen: home, clearSearch: route.clearSearch))
+          .modifier(SelectionBar(route: route, screen: home, clearSearch: route.clearSearch))
           .transition(reduceMotion ? .identity : .phoneFadeThrough)
       } else {
         Rectangle().opacity(.zero)
@@ -272,12 +280,16 @@ struct LibraryHost: View {
     ) {
       if let series = route.series {
         route.seriesPage(series)
-          .modifier(SelectionBar(screen: series.screen, clearSearch: route.clearSearch))
+          .modifier(SelectionBar(route: route, screen: series.screen, clearSearch: route.clearSearch))
           .id(route.key.seriesKey)
           .transition(reduceMotion ? .identity : .phoneFadeThrough)
       } else if let pending = route.pendingSeries {
         LibraryScreen(state: pending)
-          .appTopBar(actions: { route.connectionBadge })
+          .appTopBar(actions: {
+            if pending.selectionMode { LibrarySelectionTopBar(state: pending) }
+            else { route.connectionBadge }
+          })
+          .modifier(SelectionBar(route: route, screen: pending))
       }
     }
     .navigationDestination(

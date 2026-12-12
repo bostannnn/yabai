@@ -188,6 +188,7 @@ import YabaiUI
     return result
   }
   public func select(_ ids: ModelStringSet?) {
+    guard ids == nil || route.openListId == nil else { return }
     route.selection = ids
     actions.onSelectionChange(ids)
   }
@@ -220,7 +221,8 @@ import YabaiUI
     return listMenuActions(
       list: list, preference: preference,
       onPin: { self.actions.onPin([list], $0) }, onHide: { self.actions.onHide([list], $0) },
-      onSelect: { self.select(ModelStringSet([list.id])) }, onEdit: { self.actions.onEdit(list) })
+      onSelect: route.openListId == nil ? { self.select(ModelStringSet([list.id])) } : nil,
+      onEdit: { self.actions.onEdit(list) })
   }
   public func reportScroll(index: Int, offset: Int) {
     route.gridState = ListsGridState(
@@ -265,13 +267,13 @@ public struct ListsDrawingRow: Identifiable {
 public func listMenuActions(
   list: UserList, preference: ListPreference,
   onPin: @escaping (Bool) -> Void, onHide: @escaping (Bool) -> Void,
-  onSelect: @escaping () -> Void, onEdit: @escaping () -> Void
+  onSelect: (() -> Void)?, onEdit: @escaping () -> Void
 ) -> [AppContextAction] {
   let place = list.server?.sourceType.displayName()
   let reason =
     list.kind == .Stalled
     ? "Works itself out from your reading" : !list.isEditable ? "Someone else's: read-only" : nil
-  return [
+  var actions = [
     AppContextAction(
       id: "pin", title: preference.isPinned ? "Unpin" : "Pin to the top",
       supporting: preference.isPinned ? nil : "First on All and on \(place ?? "Your lists")",
@@ -281,9 +283,12 @@ public func listMenuActions(
       supporting: preference.hidden
         ? nil : "Stays on \(place ?? "this device"). Hidden brings it back.",
       icon: .VisibilityOff, action: { onHide(!preference.hidden) }),
-    AppContextAction(id: "select", title: "Select several", icon: .SelectAll, action: onSelect),
-    AppContextAction(
-      id: "edit", title: "Edit", supporting: reason, icon: .Edit, enabled: reason == nil,
-      action: onEdit),
   ]
+  if let onSelect {
+    actions.append(.init(id: "select", title: "Select several", icon: .SelectAll, action: onSelect))
+  }
+  actions.append(.init(
+    id: "edit", title: "Edit", supporting: reason, icon: .Edit, enabled: reason == nil,
+    action: onEdit))
+  return actions
 }

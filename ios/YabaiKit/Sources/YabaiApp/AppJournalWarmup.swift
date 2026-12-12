@@ -62,7 +62,8 @@ struct JournalHost: View {
     AppBackground {
       if let state {
         JournalScreen(
-          state: state, onSaveJournalEntry: owner.saveJournalEntry,
+          state: state, finishedLists: frame.graph.lists.journalFinishedLists(owner.uiState),
+          listCover: frame.library.lists.journalCover, onSaveJournalEntry: owner.saveJournalEntry,
           onDeleteItemJournal: owner.deleteItemJournal,
           onOpenInLibrary: { frame.library.requestBook($0.id, source: $0.sourceType) }
         )

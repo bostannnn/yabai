@@ -99,17 +99,21 @@ struct DownloadsButton: View {
 }
 
 struct SelectionBar: ViewModifier {
+  let route: LibraryRoute
   let screen: LibraryScreenState
   var clearSearch: (() -> Void)?
   func body(content: Content) -> some View {
     content.safeAreaInset(edge: .bottom, spacing: .zero) {
-      if screen.selectionMode { LibrarySelectionBottomBar(state: screen) }
+      if screen.selectionMode {
+        if screen.input.addingToList != nil { AddingBooksBar(route: route, screen: screen) }
+        else { LibrarySelectionBottomBar(state: screen) }
+      }
     }
     #if os(iOS)
       .toolbar(screen.hideTabBar ? .hidden : .automatic, for: .tabBar)
       .navigationBarBackButtonHidden(screen.selectionMode || clearSearch != nil)
       .appInternalBackAction(enabled: screen.selectionMode || clearSearch != nil) {
-        if screen.selectionMode { screen.closeSelection() } else { clearSearch?() }
+        if screen.selectionMode { route.cancelAdding(screen) } else { clearSearch?() }
       }
     #endif
   }

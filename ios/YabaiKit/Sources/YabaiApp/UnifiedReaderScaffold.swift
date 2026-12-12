@@ -1,6 +1,7 @@
 import AppCore
 import CoreModel
 import FeatureLibrary
+import FeatureLists
 import FeatureLibraryShelves
 import FeatureNavigation
 import FeatureSettings
@@ -43,7 +44,7 @@ extension TopLevelDestination {
   @ObservationIgnored var sourceSearch: SourceSearch?
   var search: LibrarySearchPanelState?
   var searchingShelves = false
-  var searchingLists = false
+  var searchingLists: Bool { library.lists.searching }
   private var closingReader = false
   private var shownNotice: Int64?
 
@@ -67,7 +68,9 @@ extension TopLevelDestination {
     if tab == .search {
       guard self.tab != .search else { return }
       switch self.tab {
-      case .lists: searchingLists = true
+      case .lists:
+        guard !library.lists.state.isEditing else { return }
+        library.lists.searching = true
       case .library where library.browser != nil: searchingShelves = true
       default: openSearch()
       }
@@ -100,6 +103,7 @@ extension TopLevelDestination {
     start.resolve(ui)
     updateFinished(ui, saved: savedReview)
     library.update(ui)
+    library.lists.update()
     updateSearch(ui)
     if let notice = ui.progressSyncNotice, shownNotice != notice.id {
       shownNotice = notice.id
@@ -132,18 +136,19 @@ struct UnifiedReaderScaffold: View {
 
   var body: some View {
     let library = frame.library
+    let lists = library.lists
     let shelfItems = library.ui.libraryShelvesState.allItems()
     AppTabBar(
       selection: Binding(get: { frame.tab }, set: frame.select),
       query: Binding(
-        get: { library.browser?.search.query ?? "" },
-        set: { library.browser?.setSearchQuery($0) }),
-      searchPrompt: library.browser?.search.placeholder ?? "Search library",
-      usesNativeSearchField: frame.searchingShelves
+        get: { lists.searching ? lists.state.searchQuery : library.browser?.search.query ?? "" },
+        set: { if lists.searching { lists.query($0) } else { library.browser?.setSearchQuery($0) } }),
+      searchPrompt: lists.searching ? "Search lists" : library.browser?.search.placeholder ?? "Search library",
+      usesNativeSearchField: frame.searchingShelves || lists.searching
     ) {
       LibraryHost(route: library).modifier(ReaderDestination(frame: frame, tab: .library))
     } lists: {
-      ListsSlot().modifier(ReaderDestination(frame: frame, tab: .lists))
+      ListsTab(library: library).modifier(ReaderDestination(frame: frame, tab: .lists))
     } journal: {
       JournalHost(frame: frame).modifier(ReaderDestination(frame: frame, tab: .journal))
     } settings: {
@@ -156,10 +161,12 @@ struct UnifiedReaderScaffold: View {
           #endif
       } else if frame.searchingShelves, let browser = library.browser {
         LibraryShelfItemsBrowser(state: browser)
-      } else {
-        ListsSlot()
+      } else if lists.searching, let screen = lists.screen {
+        ListsSearchResults(state: screen, contentTopInset: .zero, cover: lists.cover)
       }
     }
+    .background { AddToListPresenter(lists: lists) }
+    .background { SaveFiltersDialog(lists: lists, inFilters: false) }
     .modifier(LibrarySceneStorage(route: library))
     .background { LibraryBookPageHost(route: library, page: library.book) }
     .modifier(DownloadsHost(route: library))
@@ -180,9 +187,4 @@ struct UnifiedReaderScaffold: View {
     .environment(\.libraryCoverAsPrinted, frame.graph.owner.uiState.libraryCoverAsPrinted)
     .environment(\.libraryCoverGeneration, frame.generation)
   }
-}
-
-// Line 65 supplies Lists and its search scope here.
-private struct ListsSlot: View {
-  var body: some View { AppScreenHost { AppEmptyState("No lists yet", body: "") } }
 }

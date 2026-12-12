@@ -16,7 +16,7 @@ public struct LibraryItemActionContext: Sendable, ModelCopying {
   public var onSetReadStatus: @Sendable (ReadableItem, Bool) -> Void
   public var onOpenItemPage: @Sendable (ReadableItem) -> Void
   public var onAddToList: (@Sendable (ReadableItem) -> Void)?
-  public var listsContaining: @Sendable (ReadableItem) -> [LibraryItemListMembership]
+  public var listsContaining: @MainActor @Sendable (ReadableItem) -> [LibraryItemListMembership]
   public var onOpenList: @Sendable (String) -> Void
   public var readingOrderCard: LibraryReadingOrderCard?
   public init(
@@ -36,7 +36,7 @@ public struct LibraryItemActionContext: Sendable, ModelCopying {
     onSetReadStatus: @escaping @Sendable (ReadableItem, Bool) -> Void = { _, _ in },
     onOpenItemPage: @escaping @Sendable (ReadableItem) -> Void = { _ in },
     onAddToList: (@Sendable (ReadableItem) -> Void)? = nil,
-    listsContaining: @escaping @Sendable (ReadableItem) -> [LibraryItemListMembership] = { _ in []
+    listsContaining: @escaping @MainActor @Sendable (ReadableItem) -> [LibraryItemListMembership] = { _ in []
     }, onOpenList: @escaping @Sendable (String) -> Void = { _ in },
     readingOrderCard: LibraryReadingOrderCard? = nil
   ) {

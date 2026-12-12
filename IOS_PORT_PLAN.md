@@ -20,6 +20,31 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-12, slice 65 (lane B, branch `claude/gifted-darwin-bfbf4a`, Opus): the lists hosts on the phone, done**
+
+- Scope: the Compose part of `app` §31 (`ListsRoute.kt`, `AppListLibraryModes.kt`, `AddToListHost.kt`,
+  `AppListFinished.kt`, `AppSmartListSave.kt`, `AppCblImport.kt`, `AppHomeReadingOrder.kt`,
+  `AppReaderListContextSaver.kt`, `AppListDownloads.kt`, `AppBookPageLists.kt`, the composable of
+  `AppListsCatalogData.kt`; about 1,700 lines), split from line 46. Their logic (line 37) and screens (line 59) were
+  ported; this line mounts them.
+- Swift: in `YabaiApp`, the Lists tab replaces line 46's slot (overview and its search, a list's page and the manual and
+  smart editors pushed in the tab's stack, New list and Save as list, What Lists shows, selection, reading orders, the
+  library modes with Filters over list books, keep-downloaded, the CBL import through the Files picker), and outside the
+  tab: Add to list from the book page and library selection, the home reading-order card, finished lists on the
+  Finished screen, the reader's list context saved and restored, Save filters as list. About 1,170 Swift lines, with
+  small slots in `FeatureLibrary`, `FeatureLists` and `FeatureJournal` (`reviews/app-lists-hosts-swift.md`, section 1).
+- Tests: the two Kotlin unit files were ported by line 37 (6 cases, faithful); no instrumentation tests; 21 added over
+  the real graph (`AppListsHostsTests`). `YabaiAppTests` 81. Full `kit-test.sh` outside the sandbox: 3,399 tests in 28
+  targets; one failure, `added_book_page_top_and_pinned_primary_render` (two renders of the same book page differ by
+  more than a pixel), passed on two reruns of `FeatureLibraryTests` (Open questions). The app builds for the iOS
+  simulator, no warnings in our code, and the Lists tab shows Want to read on the iPhone 17 simulator. Reports:
+  `ios/reviews/app-lists-hosts-swift.md`, `app-lists-hosts.md`, `app-lists-hosts-round-1-swift.md`.
+- Review (second Codex session): one P1, three P2, one P3, all fixed in one round with regression tests: Remove from
+  library in a list page's cover menu deleted an imported book without the confirmation; opening the list being edited
+  from Search dropped its draft; Select several from Search left selection behind another list's page; Clear filters in
+  Add books left the old filters saved; New smart list opened the last Library filter subpage. Claude added one from the
+  simulator: the Lists tab had no side gutter (content at x = 0; now 16).
+
 **2026-12-12, slice 46 (lane B, branch `claude/gifted-darwin-bfbf4a`, Opus): the app's root, phone frame and screen hosts, and the Xcode shell, done**
 
 - **The app launches on the simulator.** `ios/Yabai.xcodeproj` was written by hand (no project generator here; Decisions):
@@ -2290,7 +2315,7 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 **Next, in lane order**
 
 - Lane A: 64, the second half of 43 (43 done and split 2026-12-12; 41 and 40 done 2026-12-12; 35 landed 2026-12-12; 60 done 2026-12-12; 44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
-- Lane B: 65, the lists hosts (46 done 2026-12-12: the app launches on the simulator; 65 split from it). Done before: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 45 (44, 57 and 60 moved to lane A on 2026-12-12).
+- Lane B: no eligible line (46 and 65 done 2026-12-12: the app launches on the simulator with every tab). Done before: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 45 (44, 57 and 60 moved to lane A on 2026-12-12).
 - Lane C: 57 (done 2026-12-12). Added 2026-12-12 at the user's request: a third lane for small lines that no running slice of lanes A and B touches. It takes a line only when its "Needs" are done and neither other lane is working on it; a third worktree adds about 5.4 GB and a third Codex stream on the usage limits.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library; said yes 2026-12-10).
 
@@ -2439,7 +2464,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 44 | A | `YabaiUI`, the theme from the app's `ui/theme` (the generated tokens stay the authority; System maps to Paper and Graphite) | `app` §35 (804) | 9, 19 | Done 2026-12-12 (moved to lane A that day): resolver and root modifier in `FeatureSettings`, semantic colours and the Material type scale in `YabaiUI`; 5 Kotlin tests ported (1 filter adaptation), 11 added; review found no production issue, two test fixes. Terminal 95, Crimson Court and VHS Night fell back to Graphite until the tokens had them; since the lane A prep step of 2026-12-12 they resolve to their own themes |
 | 45 | B | Yabai app, dependency assembly: builds every kit object, no root screen. Construction only, no policy; starts the long-lived observers such as `observeCatalog()` (line 23) in the application scope | `app` §34 (1,126) less `MainActivity.kt` | 18, 38, 40, 41, 51, 52, 62, 63 | Done 2026-12-12: scope after R (with the two `source:*` modules); new target `YabaiApp`, the Xcode shell left for 46; 11 Kotlin contract tests ported, 12 added; two review findings fixed in one round, one accepted |
 | 46 | B | Yabai app, screen hosts, navigation frame and the root hookup, on the phone layout, and the thin Xcode app shell `ios/Yabai.xcodeproj` (written by hand: no project generator here). The sync-settings projection in `UnifiedReaderScaffold.kt:843-905` goes to `FeatureSettings`. Split 2026-12-12: the lists hosts of §31 are line 65 | `app` §36 (about 2,680 with the library, search and book-page hosts), `MainActivity.kt` | 44, 45, 47 to 60 | Done 2026-12-12: the app launches on the simulator from the hand-written `ios/Yabai.xcodeproj`; §31's hosts split to line 65; 9 Kotlin unit cases and 6 of 8 instrumentation cases ported, 29 added; eight review findings and two simulator findings fixed in one round |
-| 65 | B | Yabai app, the lists hosts on the phone: the Lists tab in line 46's slot (your lists, a list's page, reading orders, smart-list save), Add to list from the book page and the reader, the CBL import, the home reading order, keep-downloaded, finished lists and the reader's list context | the Compose part of §31: `ListsRoute.kt` (832), `AppListLibraryModes.kt` (328), `AddToListHost.kt` (95), `AppListFinished.kt` (111), `AppSmartListSave.kt` (90), `AppCblImport.kt` (60), `AppHomeReadingOrder.kt` (47), `AppReaderListContextSaver.kt` (46), `AppListDownloads.kt` (43), `AppBookPageLists.kt` (25), the Compose part of `AppListsCatalogData.kt`; about 1,700 | 46 | Open (added 2026-12-12 by the slice 46 session: line 46 with §31 was about 4,400 Kotlin lines) |
+| 65 | B | Yabai app, the lists hosts on the phone: the Lists tab in line 46's slot (your lists, a list's page, reading orders, smart-list save), Add to list from the book page and the reader, the CBL import, the home reading order, keep-downloaded, finished lists and the reader's list context | the Compose part of §31: `ListsRoute.kt` (832), `AppListLibraryModes.kt` (328), `AddToListHost.kt` (95), `AppListFinished.kt` (111), `AppSmartListSave.kt` (90), `AppCblImport.kt` (60), `AppHomeReadingOrder.kt` (47), `AppReaderListContextSaver.kt` (46), `AppListDownloads.kt` (43), `AppBookPageLists.kt` (25), the Compose part of `AppListsCatalogData.kt`; about 1,700 | 46 | Done 2026-12-12: the Lists tab and every lists host mounted over lines 37 and 59; 21 tests added over the real graph; five review findings and the simulator gutter fixed in one round (line added by the slice 46 session: line 46 with §31 was about 4,400 Kotlin lines) |
 | 47 | B | `YabaiUI` kit, part 1: theme in the environment, Manrope, text styles, `AppLayout`, icons (generated from the Android drawables), ground, glass, press, buttons, controls, fields, chips, pill, progress, panels, panel header, sheets, top bar, screen host, segmented row, menu, dialog, `appCount`; and the `AppTabBar` frame. Rail, drawer, window size, insets and the splash hold are not ported | `core:ui-components` about 3,660 of 7,616; `core:ui-theme` about 270 | 9 | Done 2026-12-08: 70 `YabaiUI` tests, icons generated, builds for the iOS simulator; 9 review findings fixed |
 | 48 | B | `YabaiUI` kit, part 2: rows (settings, form, check, list, book), covers (list cover, cover stack, cover colours), tile and letter grids, the A–Z strip, timeline, anchored card, range slider, reorder, empty state, tab pill, search panel, the reader panel (`AppFloatingPanel` as the phone's bottom sheet and landscape right-edge sheet), toast, snackbar | `core:ui-components` about 3,510; `AppCoverColors.kt` 217 | 47 | Done 2026-12-08: 20 Kotlin tests ported, 125 `YabaiUI` tests, builds for the iOS simulator; 7 review findings fixed; the flaky spine test fixed |
 | 49 | B | `FeatureReaderCore` screens: the reader frame on the phone (glass bars, dock and page strip, tap zones, panels, status bar and Dynamic Island, the left-edge leave, landscape), `ReaderPageColors`, the page curl as a Metal shader over the geometry and commit rules already in `FeatureReaderCore` (`PageCurlMath`, `PageCurlTurn`; this line ports the shader, surface, drag gesture and drag session with `PageCurlDragSessionTest`; check that both `kit-test.sh` and `xcodebuild` compile it), the rest slice 13 left (its report lists it: `ReaderChromeDefaults` and its test, `ReaderOpeningState.colors`, a display-link `ReaderFrameClock`); and `FeatureNavigation` screens | `feature:reader-core` UI about 1,700 (the curl folder 570 of it), `feature:navigation` UI 428 | 13, 48 | Done 2026-12-08: all 52 + 13 Kotlin tests of both modules run in Swift, 26 added; the curl in Metal compiled at runtime, checked on the Mac GPU; builds with `xcodebuild` for the simulator; two findings fixed |
@@ -2612,11 +2637,16 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **`added_book_page_top_and_pinned_primary_render` is flaky** (found 2026-12-12, slice 65). It failed once in a full
+  `kit-test.sh` run outside the sandbox (two renders of the same book page differ by more than a pixel) and passed on
+  two reruns of `FeatureLibraryTests`. Slice 65 touched the book page's views (an Add to list slot). Rerun once before
+  treating it as a failure; a fix (wait for the render to settle) is a small lane B task.
 - **Line 46's phone checks** (2026-12-12). On the iPhone: launch and first launch, Files import and the Files app's
   yabai folder, the EPUB fonts, the edge swipe leaving a reader versus a page turn, the reader's place kept without an
   explicit flush, portrait lock with the three readers turning to landscape and back, sheets stacked over the book page
   and Downloads, the keyboard in search, the tab bar's selected tab in Paper and a character theme, and the source button
-  beside Offline and Downloads. The review also lists the instrumentation cases that are only Mac tests
+  beside Offline and Downloads. Since line 65 also the Lists tab: a list's page and the editors at the gutter, Add to
+  list's height, Remove from library's confirmation over a list page, the CBL import from Files. The review also lists the instrumentation cases that are only Mac tests
   (`reviews/app-frame.md`, "Test parity"); an app-hosted UI test target could now run them, and the Readium tests.
 - **The `AppTabBar` guideline and the tab tint** (2026-12-12, slice 46). For a design-system session: say that on the
   iPhone the selected tab's tint is the selected content role, not the indicator fill (Decisions).
@@ -3886,3 +3916,13 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Claude launched the app on a shut-down iPhone 17 simulator (headless: screenshots only), found the faint selected tab
   and the clipped source name, added them to the fix round, ran the full suite outside the sandbox and rebuilt the app
   after the fix. No subagents.
+
+**2026-12-12, slice 65: the lists hosts on the phone (Opus orchestrator, lane B, no user turns)**
+
+- The second slice of this session, split from line 46 by this session and run next, as the dispatcher's brief asked.
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached): coder 27 minutes, 335k tokens; review 13 minutes, 314k; one fix
+  round 14 minutes, 154k. About 54 minutes and 803k tokens.
+- Claude saw the missing gutter on the simulator (the Lists tab opened by writing `top_level` = Lists into the app's
+  `unified_reader_active_route` defaults), added it to the fix round, ran the full suite outside the sandbox, reran the
+  one flaky render test twice and rebuilt the app. No subagents.
+- Lane B has no eligible line after 65; the session stops after two slices.

@@ -113,6 +113,7 @@ public struct AddToListSheet: ViewModifier {
   let state: AddToListState
   let onSetInList: (UserList, Bool) -> Void, onNewList: () -> Void, onDismiss: () -> Void
   let onBack: (() -> Void)?
+  package var dialog: AnyView?
   public init(
     isPresented: Binding<Bool>, state: AddToListState,
     onSetInList: @escaping (UserList, Bool) -> Void, onNewList: @escaping () -> Void,
@@ -132,6 +133,7 @@ public struct AddToListSheet: ViewModifier {
         height: .content, onBack: onBack, onDismiss: onDismiss
       ) {
         AddToListSheetContent(state: state, onSetInList: onSetInList, onNewList: onNewList)
+          .background { dialog }
       })
   }
 }

@@ -138,6 +138,7 @@ struct UnifiedReaderRoute: View {
         }
       } catch { frame.showFailure(error) }
     }
+    .modifier(AppListEffects(frame: frame))
     .modifier(JournalSubscription(frame: frame, foreground: phase != .background))
   }
 }

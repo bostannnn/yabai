@@ -54,13 +54,18 @@ public struct LibrarySelectionTopBar: View {
   public init(state: LibraryScreenState) { self.state = state }
   public var body: some View {
     HStack(spacing: AppLayout.smallGap) {
-      AppIconButton(.Close, label: "Cancel selection", action: state.closeSelection)
-      Text("\(state.selectedIds.count) selected").appTextStyle(
-        DesignTokens.Typography.sectionHeading)
-      Spacer(minLength: AppLayout.smallGap)
-      AppTextButton(
-        "Select all", enabled: state.selectedIds.count < state.allSelectableItems.count,
-        action: state.selectAll)
+      if let name = state.input.addingToList {
+        AppIconButton(.Close, label: "Stop adding") { state.callbacks.onCancelAdding?() }
+        Text("Adding to “\(name)”").appTextStyle(DesignTokens.Typography.sectionHeading).lineLimit(1)
+      } else {
+        AppIconButton(.Close, label: "Cancel selection", action: state.closeSelection)
+        Text("\(state.selectedIds.count) selected").appTextStyle(
+          DesignTokens.Typography.sectionHeading)
+        Spacer(minLength: AppLayout.smallGap)
+        AppTextButton(
+          "Select all", enabled: state.selectedIds.count < state.allSelectableItems.count,
+          action: state.selectAll)
+      }
     }
   }
 }

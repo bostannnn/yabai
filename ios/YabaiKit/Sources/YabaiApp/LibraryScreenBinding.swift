@@ -2,12 +2,13 @@ import AppCore
 import CoreModel
 import Dispatch
 import FeatureLibrary
+import FeatureLists
 import FeatureReaderPreferences
 import FeatureSettings
 import YabaiUI
 
 extension LibraryRoute {
-  func itemActions() -> LibraryItemActionContext {
+  func itemActions(bookPage: LibraryBookPageState? = nil) -> LibraryItemActionContext {
     let owner = graph.owner
     let availability = ui.remoteDownloadActionAvailability
     let direction = ui.comicReadingDirectionPreferences
@@ -37,7 +38,13 @@ extension LibraryRoute {
         },
         onSetReadStatus: { item, value in
           DispatchQueue.main.async { owner.onSetReadStatus(item, markAsRead: value) }
-        }))
+        },
+        onAddToList: { [weak lists, weak bookPage] item in
+          DispatchQueue.main.async { lists?.presentAdd([item], from: bookPage) }
+        },
+        listsContaining: graph.lists.memberships,
+        onOpenList: { [weak lists] id in DispatchQueue.main.async { lists?.open(id) } },
+        readingOrderCard: lists.readingOrder))
   }
 
   func screenInput(_ actions: LibraryItemActionContext) -> LibraryScreenInput {
@@ -84,6 +91,7 @@ extension LibraryRoute {
         DispatchQueue.main.async { owner.refreshSelectedRemoteLibrary() }
       }
     }
+    listInput(&input)
     return input
   }
 
@@ -106,11 +114,21 @@ extension LibraryRoute {
       let keys = ModelStringSet(ids)
       return screen?.allSelectableItems.filter { keys.contains($0.id) } ?? []
     }
+    callbacks.onCancelAdding = { [weak self, weak screen] in
+      if let screen { self?.cancelAdding(screen) }
+    }
+    callbacks.onSelectableItemsChanged = { [weak self, weak screen] _ in
+      if let self, let screen, screen.input.selectAnyItem {
+        self.lists.adding.seed(screen, tip: self.tip)
+      }
+    }
+    callbacks.onAddSelectionToList = { [weak lists] ids in lists?.presentAdd(picked(ids)) }
+    callbacks.onSaveFiltersAsList = { [weak lists] in lists?.askToSave($0) }
     callbacks.onDownloadSelection = { owner.onDownloadRemoteItems(picked($0)) }
     callbacks.onMarkSelectionRead = { owner.onSetReadStatus(picked($0), markAsRead: $1) }
     // The owner supplies the read-status toast after the write.
     callbacks.onDeleteImported = owner.onDeleteImportedItem
-    callbacks.onFilterStateChanged = { owner.onLibraryFiltersChanged($0) }
+    callbacks.onFilterStateChanged = { [weak self] in self?.applyFilters($0) }
     callbacks.onClearFilters = owner.clearLibraryFilters
     callbacks.onSortModeChanged = owner.onLibrarySortModeChanged
     callbacks.onViewModeChanged = { [weak self] in self?.viewMode = $0 }
@@ -124,13 +142,13 @@ extension LibraryRoute {
       start.request = .init(mode: .addSource, server: source == .LOCAL ? nil : source)
     }
     if input.showSortControl {
-      callbacks.onFilterByTag = { chip in
+      callbacks.onFilterByTag = { [weak self] chip in
         let ui = owner.uiState
         if let filters = libraryBookPageTagFilter(
           chip: chip, filters: ui.selectedLibraryFilters,
           panels: ui.selectedLibraryFilterPanels)
         {
-          owner.onLibraryFiltersChanged(filters)
+          self?.applyFilters(filters)
           owner.onLibrarySearchQueryChanged("")
         }
       }
