@@ -152,6 +152,36 @@ struct RemoteAccessSessionSupportTest {
       try await cancelling.run(api: (), session: AccessSession()) { $0 }
     }
   }
+  @Test func fixRound1CancelledEarlyRenewalSkipsRequestBlock() async {
+    let initial = AccessSession()
+    let store = AccessStore(initial)
+    let runner = AccessTokenSessionRequestRunner<AccessSession, Void>(
+      credentialStore: store, isUnauthorized: { _ in false },
+      refreshSession: { _, _ in throw URLError(.cancelled) }, wantsEarlyRenewal: { _ in true })
+    await #expect(throws: CancellationError.self) {
+      try await runner.run(api: (), session: initial) { _ in
+        Issue.record("Request ran after cancelled renewal")
+      }
+    }
+    #expect(!Task.isCancelled)
+    #expect(store.sessionFlow.value == initial)
+  }
+
+  @Test func fixRound1CancelledRequestSkipsUnauthorizedRecovery() async {
+    let runner = AccessTokenSessionRequestRunner<AccessSession, Void>(
+      credentialStore: AccessStore(), isUnauthorized: { _ in true },
+      refreshSession: { _, session in
+        Issue.record("Attempted to refresh after request cancellation")
+        return session
+      })
+    await #expect(throws: CancellationError.self) {
+      try await runner.run(api: (), session: AccessSession()) { _ -> String in
+        throw URLError(.cancelled)
+      }
+    }
+    #expect(!Task.isCancelled)
+  }
+
   @Test func missingStoreSessionFallsBackToPassedSession() async throws {
     let store = AccessStore(nil)
     let runner = AccessTokenSessionRequestRunner<AccessSession, Void>(credentialStore: store,

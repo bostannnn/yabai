@@ -31,8 +31,8 @@ public final class AccessTokenSessionRequestRunner<Session: AccessTokenStoredSes
                               block: @Sendable (Session) async throws -> T) async throws -> T {
     let activeSession = try await renewEarlyIfDue(api: api, session: session)
     do { return try await block(activeSession) }
-    catch is CancellationError { throw CancellationError() }
     catch {
+      if isCancellation(error) { throw CancellationError() }
       try Task.checkCancellation()
       guard isUnauthorized(error) else { throw error }
       return try await block(refreshSessionAfterUnauthorized(api: api, session: activeSession))
@@ -52,8 +52,11 @@ public final class AccessTokenSessionRequestRunner<Session: AccessTokenStoredSes
         let refreshed = try await refreshSession(api, current)
         try await credentialStore.save(session: refreshed)
         return refreshed
-      } catch is CancellationError { throw CancellationError() }
-      catch { try Task.checkCancellation(); return current }
+      } catch {
+        if isCancellation(error) { throw CancellationError() }
+        try Task.checkCancellation()
+        return current
+      }
     }
   }
   private func refreshSessionAfterUnauthorized(api: Api, session: Session) async throws -> Session {

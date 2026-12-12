@@ -403,6 +403,22 @@ struct SwiftParityTests {
     }
   }
 
+  @Test func fixRound1SuspendCatchingRethrowsCancelledURLRequest() async {
+    await #expect(throws: CancellationError.self) {
+      let _: Result<Int, any Error> = try await runSuspendCatching { throw URLError(.cancelled) }
+    }
+    #expect(!Task.isCancelled)
+  }
+
+  @Test func fixRound1SuspendCatchingReturnsTimeoutAsFailure() async throws {
+    let result: Result<Int, any Error> = try await runSuspendCatching { throw URLError(.timedOut) }
+    guard case .failure(let error) = result else {
+      Issue.record("Expected failure")
+      return
+    }
+    #expect((error as? URLError)?.code == .timedOut)
+  }
+
   @Test func atomicWriteReplacesAndCleansUpOnFailureOrCancellation() async throws {
     let directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
       .deletingLastPathComponent().deletingLastPathComponent()
