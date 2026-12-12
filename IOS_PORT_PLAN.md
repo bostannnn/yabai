@@ -39,7 +39,8 @@ change, and the reviewer applies it.
 - Tests: all 11 Kotlin tests due here ported faithfully (`AppListLibraryModesTest` 4, `AppListsCatalogDataTest` 2,
   `SourceListOrderTest` 1 and 2, the deferred assertions of `AppConnectionStateTest` 4 to 6); `SourceListOrderTest` 3
   (`toSyncSettingsUiState`) goes with line 46. 23 added. `AppCoreTests` 489, `FeatureListsTests` 106, `AppKavitaTests` 143.
-  Full `kit-test.sh` outside the sandbox: 3,140 tests in 25 targets, all pass. No Kotlin fixtures (Android module).
+  Full `kit-test.sh` outside the sandbox: 3,140 tests in 25 targets, all pass; after merging lane A's slice 41 (only
+  this file conflicted): 3,224 tests in 26 targets, all pass. No Kotlin fixtures (Android module).
 - Review (second Codex session): two high and four medium; five fixed in one round (Select all over a fallen-back chip
   hid other servers' lists; a cancelled magic-shelf refresh reported a save; a server refusal lost its reason; a
   retained page kept selection after losing ownership; one server's pending request blocked another's), plus the owner
