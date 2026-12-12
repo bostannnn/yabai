@@ -40,7 +40,12 @@ change, and the reviewer applies it.
   `AppRemoteArtifactAutoFlushPolicyTest` 4), none set aside for line 43; virtual time is the injected clock and sleeper
   at the Kotlin's instants; 17 added. `AppCoreTests` 353. Full `kit-test.sh` outside the sandbox: 2,906 tests in 25
   targets, all pass. `AppCore` builds for the iOS simulator with `xcodebuild`, no warnings. No Kotlin fixtures (Android
-  modules).
+  modules). After merging the lane A token step (only this file conflicted): 2,911 tests in 25 targets, all pass.
+- Flaky test fixed: slice 30's `RemoteItemScopeIdsTest.addedConcurrentReadersBuildEachLazySetOnce` failed in 2 of 6
+  `AppCoreTests` runs, because other suites running in parallel replace the one process-wide `RemoteItemScopeIds`
+  entry; it now reads the entry it holds (6 of 6 green after). Its sibling `addedEqualRebuildHitsAndPartialComputations
+  LeaveTheCatalogCached` checks the shared entry's identity and can fail the same way (seen once); rerun it once before
+  treating it as a failure (Open questions).
 - Review (second Codex session): two P2, both fixed in one round. An explicit background flush could pick up a reader
   exit made in the same turn and push progress and journal twice (Swift read the journal in a new task; Kotlin's
   `first()` on a non-suspending flow runs the whole first pass before returning); nine "no push" test checkpoints could
@@ -2254,6 +2259,11 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **`RemoteItemScopeIdsTest.addedEqualRebuildHitsAndPartialComputationsLeaveTheCatalogCached` is flaky** (found
+  2026-12-12, slice 34). It asserts the identity of the one process-wide `RemoteItemScopeIds` entry, which other
+  `AppCoreTests` suites running in parallel can replace between its lines. Seen once in about ten `AppCoreTests` runs.
+  Rerun once before treating it as a failure. A real fix needs the cache injectable or a test-only lock every catalog
+  test takes; left for line 38, which owns `AppUiState`'s wiring.
 - **Startup can drop the saved series selection** (found 2026-12-12, slice 33 review). With the app's composite catalog
   repository, the readiness flag can reach the snapshot before the hydrated items: the intermediate snapshot is
   "remote hydrated" with only the local item, so `retainedSeriesKeys` drops the saved Akira series (39 of 40 runs in a
