@@ -78,10 +78,26 @@ public final class GrimmoryShelfClientAdapter: ServerShelfClient {
   private func withShelves<T: Sendable>(
     _ block: @Sendable (any GrimmoryShelvesApi, String) async throws -> T
   ) async throws -> T {
-    guard let session = requests.store.sessionFlow.value else {
-      throw GrimmoryError("Grimmory is not connected.")
+    try await requests.withLists { api, token in try await block(api.shelves, token) }
+  }
+}
+
+extension GrimmorySessionRequests {
+  /// Kotlin's shelf adapters fail with `IllegalStateException` ("not connected", a server refusal), whose message the
+  /// list toast shows; Swift's `GrimmoryError` is that exception, so it becomes `ListsError.illegalState` here.
+  /// Transport errors and cancellation pass through unchanged.
+  func withLists<T: Sendable>(_ block: @Sendable (any GrimmoryApi, String) async throws -> T)
+    async throws -> T
+  {
+    guard let session = store.sessionFlow.value else {
+      throw ListsError.illegalState("Grimmory is not connected.")
     }
-    return try await requests.run(session) { api, token in try await block(api.shelves, token) }
+    do {
+      return try await run(session, block)
+    } catch let error as GrimmoryError {
+      try Task.checkCancellation()
+      throw ListsError.illegalState(error.message)
+    }
   }
 }
 

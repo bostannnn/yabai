@@ -20,6 +20,16 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-12, Grimmory list errors (lane A, branch `claude/jovial-dubinsky-8d4181`, Opus, before slice 43): done**
+
+- Closes the open question from slice 37. `AppGrimmory`'s shelf and magic-shelf adapters now go through
+  `GrimmorySessionRequests.withLists` (as `AppKavita`'s `withLists`): "Grimmory is not connected." and every
+  `GrimmoryError` (a server refusal, "no magic shelf … now", a refused rule) become `ListsError.illegalState` with the
+  same text, so the toast reads "Grimmory didn't save that: <reason>" as Kotlin's `IllegalStateException` does;
+  transport errors and cancellation pass through ("Couldn't reach Grimmory"). The two magic-shelf refusals throw
+  `ListsError.illegalState` directly. Made by Claude (no Codex round: about 20 lines). `GrimmoryListErrorsTest` (4
+  added); `AppGrimmoryTests` 84, all pass.
+
 **2026-12-12, slice 45 (lane B, branch `claude/wizardly-curran-73e823`, Opus): the app's dependency assembly, done**
 
 - Scope after R: the Hilt wiring of `AppModule`, `AppCoroutinesModule`, `AppPreferencesModule`, `AppReaderModule`,
@@ -2529,13 +2539,6 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
-- **Grimmory list-change toasts lose their reason** (found 2026-12-12, slice 37, after slice 41 landed). Kotlin's
-  Grimmory shelf and magic-shelf adapters fail with `IllegalStateException` (`error("Grimmory is not connected.")`, the
-  magic-shelf refusals at `GrimmoryMagicShelfClientAdapter.kt:67-98`), so the toast reads "Grimmory didn't save that:
-  <reason>". Swift's `AppGrimmory` adapters throw `GrimmoryError`, which `shelfChangeFailedMessage` treats as a transport
-  failure ("Couldn't reach Grimmory, so nothing changed."). Fix as slice 37 did for Kavita
-  (`KavitaReadingListClientAdapter.swift`, `withLists`): map Grimmory's state errors to `ListsError.illegalState` with
-  the same text, transport errors untouched, with a test. A small lane A follow-up (or line 43).
 - **`addedInvalidationClearsEntriesAndSolidExtractionButPreservesDownload` fails often inside Codex's sandbox** (found
   2026-12-12, slice 37). Slice 36's test failed at `DownloadedRemoteComicPageSourceTest.swift:170` (`current != old`,
   the solid-extraction directory did not change after invalidation) in 4 of about 6 sandboxed `AppCoreTests` runs, and

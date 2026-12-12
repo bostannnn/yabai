@@ -63,13 +63,13 @@ struct GrimmoryListAdaptersAdditionsTest {
       _ = try await magic.createShelf(name: "New")
       Issue.record("Expected refusal")
     } catch {
-      #expect((error as? GrimmoryError)?.errorDescription == "A magic shelf is made from rules.")
+      #expect(error as? ListsError == .illegalState("A magic shelf is made from rules."))
     }
     do {
       try await magic.setOnShelf(remoteId: "7", itemIds: [], onShelf: true)
       Issue.record("Expected refusal")
     } catch {
-      #expect((error as? GrimmoryError)?.errorDescription == "A magic shelf picks its own books.")
+      #expect(error as? ListsError == .illegalState("A magic shelf picks its own books."))
     }
   }
 }
