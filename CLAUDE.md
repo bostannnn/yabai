@@ -13,22 +13,21 @@ Icons artifacts; a unit test enforces this. UI font: bundled Manrope; icons: Mat
   source-specific logic in per-source classes, don't grow the listed hotspot files, and
   performance changes need measured proof. It also holds the DB-paging pattern and the
   library presentation-coherence rules.
-- `LIBRARY_DB_PAGING_PLAN.md` is the live handoff for the library paging/performance work.
 - `docs/design/system/` is the design source of truth; see "UI work" below.
-- `UI_REDESIGN_PLAN.md` tracks the visual redesign: what's done, what's left, and the design decisions.
-- `APP_REVIEW.md` is the live tracker for the 2026-10-18 app review: the prioritized fix list, what is
-  fixed (with commits), what is next, and the product decisions. Its status section says where work stopped.
-- `LISTS_PLAN.md` is the live handoff for the lists feature (your own lists and reading orders): what version 1
-  holds, what waits for version 2, and the ownership of each piece.
-- `UI_POLISH_PLAN.md` is the live handoff for the 2026-11-01 polish pass (Lists, Journal, Filters, Pages sort,
-  Mark unread): the steps in order, where each problem lives in the code, and the open questions.
-- `CODE_PRACTICES_PLAN.md` is the live handoff for the 2026-11-05 code-practices review: duplication to consolidate,
-  coroutine and build hygiene, moving behaviour out of `app`, and the decisions still open. Its status section says
-  where work stopped.
-- `SOURCE_REFACTOR_PLAN.md` is the live handoff for the 2026-12-09 server refactor (one `RemoteSource` contract per
-  server, `source:*` modules, so BookOrbit can be added): the layout, the steps, what moved where (for the iOS port)
-  and where work stopped.
-- `CURRENT_STATUS.md`, `ROADMAP.md` and the other plan docs are historical (April-July 2026).
+- `ROADMAP.md` is the index of open work: one line per live plan with what is next in it. Start there.
+- Live plans are in `docs/plans/`; each has a status section that says where work stopped:
+  - `READER_FEATURES_PLAN.md`: highlights and notes, bookmarks, search in the book, read aloud (2026-12-12).
+  - `SOURCE_REFACTOR_PLAN.md`: one `RemoteSource` contract per server, `source:*` modules, so BookOrbit can be
+    added; what moved where (for the iOS port).
+  - `CODE_PRACTICES_PLAN.md`: the 2026-11-05 code-practices review (duplication, coroutine and build hygiene,
+    moving behaviour out of `app`).
+  - `UI_POLISH_PLAN.md`: the 2026-11-01 polish pass (Lists, Journal, Filters, Pages sort, Mark unread).
+  - `UI_REDESIGN_PLAN.md`: the visual redesign: what's done, what's left, and the design decisions.
+  - `APP_REVIEW.md`: the 2026-10-18 app review: the prioritized fix list, what is fixed (with commits), the
+    product decisions.
+  - `LIBRARY_DB_PAGING_PLAN.md`: the library paging/performance work.
+- A plan that is finished moves to `docs/archive/` and leaves `ROADMAP.md`. The archive (the April-July 2026 docs,
+  the old roadmap, the lists plan) is history: don't follow it.
 
 ## UI work (design system)
 

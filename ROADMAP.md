@@ -1,150 +1,40 @@
-# Unified Reader Roadmap
+# Roadmap
 
-This file is the product backlog for future app work. It should stay focused on user-facing improvements, not only technical milestones.
+The index of open work, rewritten 2026-12-12. One entry per live plan in `docs/plans/`, with what is next in it.
+The plan's own status section is the detail and wins over this file. When a plan is finished, move it to
+`docs/archive/` and drop its entry. The old April 2026 roadmap is `docs/archive/ROADMAP_2026-04.md`.
 
-## Product Direction
+## Features
 
-Build a reader that feels strong in three areas:
+- **Reader features** ([`READER_FEATURES_PLAN.md`](docs/plans/READER_FEATURES_PLAN.md)): highlights and notes,
+  bookmarks, search in the book, read aloud, export. Nothing built. Next: design-system mocks for highlights, and
+  decide which module owns the annotations.
+- **Servers** ([`SOURCE_REFACTOR_PLAN.md`](docs/plans/SOURCE_REFACTOR_PLAN.md)): steps 1-4 shipped (0.48.0,
+  0.49.0), Stump removed (0.50.0). Step 5 (BookOrbit) is paused until the iOS port is done.
 
-- library browsing that helps users pick what to read next
-- local and offline reading that works reliably
-- progress and state management that stays correct across sources
+## Polish and design
 
-## Current Priorities
+- **Polish pass** ([`UI_POLISH_PLAN.md`](docs/plans/UI_POLISH_PLAN.md)): steps 1-4 built. Left: 5 (the
+  new-list dialog and editors), 6 (Library and other filter chips, not started), 7 (Journal grid, half built).
+- **Redesign** ([`UI_REDESIGN_PLAN.md`](docs/plans/UI_REDESIGN_PLAN.md)): long tracker. On 2026-12-12 it still
+  showed 37 unchecked and 43 half-done boxes. Some are likely stale (section 2, typography and icons, is unchecked,
+  yet Manrope and Material Symbols are in). Clean up its boxes before working from it. Open by design: 7 (reader
+  menus), "Not yet designed", "Open questions".
 
-### 1. Shelves on every main screen
+## Code health
 
-Add lightweight shelves that make the app feel alive and reduce taps.
+- **Code practices** ([`CODE_PRACTICES_PLAN.md`](docs/plans/CODE_PRACTICES_PLAN.md)): steps 1-5 done. Next: step 6
+  (move behaviour out of `app`), then step 7 (security and release hardening: cleartext traffic, the Kavita API key in
+  URLs).
+- **Library paging** ([`LIBRARY_DB_PAGING_PLAN.md`](docs/plans/LIBRARY_DB_PAGING_PLAN.md)): next is M3, dropping
+  `AppUiState.items` (the heap win). `items` is still in `AppUiState` on 2026-12-12.
+- **App review** ([`APP_REVIEW.md`](docs/plans/APP_REVIEW.md)): every P0 and P1 item is fixed. Left as of its last
+  status (2026-10-21): P2 #26-#35, P3 #36-#40, and the "Unfinished features" list. Many releases have shipped since,
+  so check each item against the code before fixing it. Stump items no longer apply.
 
-- `In Progress` shelf for books and comics
-- `Next In Series` shelf for comics
-- show these on each relevant source/home screen, not only in one place
-- opening a shelf item should resume directly into the reader when possible
-- shelf ordering should be driven by recent activity and unfinished status
+## Ideas not planned yet
 
-Why this matters:
-
-- gives users an immediate "what should I read now?" entry point
-- makes the library feel personalized instead of purely browse-based
-- surfaces series continuity for comics without needing manual search
-
-### 2. Local downloading for comics
-
-Bring comics downloads to parity with the book flow.
-
-- allow remote comics to be downloaded for offline reading
-- store download state clearly in the library UI
-- support deleting the local copy without losing the remote item
-- keep local reading progress when switching between streamed and downloaded copies
-- handle interrupted downloads and retry cleanly
-
-Why this matters:
-
-- comics are a primary use case and need first-class offline support
-- users should not have to re-import files manually just to read offline
-
-### 3. Mark items as read or unread
-
-Add explicit read-state controls beyond inferred progress.
-
-- action on book/comic cards and details views
-- allow both `Mark as read` and `Mark as unread`
-- update local progress immediately
-- sync the read-state change back to connected servers when supported
-- use the read state in shelves, filters, and sorting
-
-Why this matters:
-
-- users often want to manage their library manually
-- read/unread is needed before building better shelves and discovery
-
-### 4. Improve library progress visuals
-
-Make files with progress much easier to recognize directly in the library UI.
-
-- add stronger visual indicators for items that are in progress
-- show progress consistently in both grid and detailed library views
-- surface useful status at a glance, such as page, percent, or finished state
-- make active reading items stand out without overwhelming unread items
-- ensure the visual treatment works for books and comics
-
-Why this matters:
-
-- users should be able to spot partially read items immediately
-- the library should communicate reading state without opening item details
-- better progress visibility makes shelves and continue-reading flows feel more connected
-
-### 5. Refactoring and deduplication
-
-Reduce repeated logic and UI patterns so future feature work is easier to ship and maintain.
-
-- identify duplicate code paths across library, reader, download, and source-specific flows
-- extract shared logic where the duplication is already proven, not preemptively
-- simplify state handling where multiple code paths represent the same concept
-- standardize common UI elements for progress, actions, and item status
-- keep refactors incremental and tied to real feature work when possible
-
-Why this matters:
-
-- duplicated logic makes new features slower and riskier to implement
-- shared behavior should stay consistent across books, comics, local items, and remote items
-- targeted cleanup now prevents larger regressions later
-
-## Next Ideas
-
-### Library and discovery
-
-- add a series details screen with issue order, progress badges, and quick jump to the next unread issue
-- add filters for `Unread`, `Finished`, `In Progress`, and `Downloaded`
-- add search improvements such as series-first matching for comics and author-first matching for books
-- add a dedicated `Recently Added` shelf per source
-- add a `Downloaded` shelf so offline content is easy to reach
-
-### Reader quality
-
-- finish the real PDF reader experience beyond the current placeholder path
-- keep improving EPUB polish, including typography presets and theme control
-- add per-format reader settings that are easier to discover from the library flow
-- improve restore behavior after backgrounding, process death, and source refresh
-
-### Offline and sync
-
-- add a download queue screen with progress, failures, retry, and storage visibility
-- show sync state more clearly when progress is pending upload or has failed
-- define conflict behavior for explicit unread resets vs. remote progress updates
-- support batch download actions for a full comic series or selected items
-
-### Source integrations
-
-- improve remote source onboarding with clearer connection health and error states
-- add stronger series grouping and navigation for comics across supported servers
-- make remote metadata refresh more visible and user-triggerable
-
-## Suggested Order
-
-1. Shelves on every main screen
-2. Mark read and unread
-3. Read-state filters and sorting updates
-4. Improve library progress visuals
-5. Refactoring and deduplication
-6. Local comic downloads
-7. Series details screen
-8. Download queue and storage management
-9. PDF and EPUB reader polish
-10. Sync conflict visibility and recovery UX
-
-## Delivery Notes
-
-When implementing roadmap items, keep using small vertical slices:
-
-1. ship the narrowest useful version first
-2. add the smallest meaningful automated test coverage
-3. verify the real user flow from library to reader and back
-4. avoid broad refactors unless the feature is blocked without them
-
-## Open Questions
-
-- should shelves live on the unified library screen, each source tab, or both?
-- should `Next In Series` be based only on remote series metadata, local progress, or a hybrid model?
-- when marking an item unread, should local reader session preferences stay intact or be cleared?
-- should downloaded comics appear as one merged item or as separate local/remote states behind one card?
+- On-device neural voices for read aloud (`sherpa-onnx` with Piper or Kokoro), after the system-voice version.
+- PDF text (search, highlights, read aloud): Android 15's `getTextContents` or Readium's PDFium adapter.
+- "Open with" from a file manager, RAR5 CBRs, and PDF swipe and continuous mode (from the app review's
+  unfinished features).
