@@ -49,6 +49,12 @@ Paths are relative to the repo root. `app/…` is short for `app/src/main/java/c
 
 ### Kavita (`data/kavita/.../KavitaApi.kt`, `KavitaSessionRenewal.kt`, `app/KavitaCatalogSyncService.kt`, `app/KavitaCatalogFetch.kt`, `app/KavitaAuthHelpers.kt`, `app/KavitaProgressSyncService.kt`, `app/KavitaProgressSyncSupport.kt`, `app/KavitaSeriesMetadataFetch.kt`)
 
+- iOS (2026-12-12, slice 39): session, auth, connect, full and fast catalog sync, series metadata, the sync steps and
+  `KavitaProgressSyncSupport` are ported into the new target `AppKavita` (from `source/kavita/`); 62 Kotlin tests ported
+  (5 adapted), 19 added. The session is a Keychain item (`unified_reader_kavita_credentials`, extra field `api_key`). A
+  cancelled request (`URLError.cancelled`) counts as cancellation at every catch, as Kotlin's `CancellationException`
+  does. Not yet: the coordinator, `syncItem`, content, pages, covers, descriptions, list and journal adapters (line 40).
+
 **Auth**
 - `POST api/Account/login` returns access token, refresh token and apiKey.
 - `POST api/Account/refresh-token` with `{token, refreshToken}`.
