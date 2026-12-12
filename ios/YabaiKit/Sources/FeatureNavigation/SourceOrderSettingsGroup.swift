@@ -4,7 +4,7 @@ import YabaiUI
 
 @MainActor @Observable public final class SourceOrderSettingsState {
   public private(set) var order: [SourceType]
-  public var onSourceOrderChanged: ([SourceType]) -> Void
+  @ObservationIgnored public var onSourceOrderChanged: ([SourceType]) -> Void
   public init(sourceOrder: [SourceType], onSourceOrderChanged: @escaping ([SourceType]) -> Void) {
     order = sourceOrder
     self.onSourceOrderChanged = onSourceOrderChanged
@@ -30,7 +30,9 @@ public struct SourceOrderSettingsGroup: View {
     _reorder = State(initialValue: AppReorderState { state.move(from: $0, to: $1) })
   }
   public var body: some View {
-    VStack(alignment: .leading, spacing: AppLayout.gridGap) {
+    // A replacement host can keep the same order, even during a drag.
+    state.onSourceOrderChanged = onSourceOrderChanged
+    return VStack(alignment: .leading, spacing: AppLayout.gridGap) {
       Text("The source menu lists your sources in this order.")
         .appTextStyle(DesignTokens.Typography.bodyMedium).foregroundStyle(
           theme.colors[.onSurfaceVariant].color)
@@ -49,8 +51,6 @@ public struct SourceOrderSettingsGroup: View {
         }.appReorderContainer(state: reorder)
       }
     }.onChange(of: sourceOrder) { _, order in state.receive(order) }
-      .onAppear { state.onSourceOrderChanged = onSourceOrderChanged }
-      .onChange(of: sourceOrder) { _, _ in state.onSourceOrderChanged = onSourceOrderChanged }
   }
 }
 private enum ReaderNavigationDefaults { static let noGap: CGFloat = 0 }

@@ -307,6 +307,12 @@ Path shorthands, all relative to the repo root:
   - Settings › About › Version row;
   - updater dialogs never shown inside readers.
   - Files: `U/AppUpdateHost.kt`, `U/AppUpdateSettingsRows.kt`.
+- 2026-12-12 (slice 60): the hub and every page are drawn in `FeatureSettings` (`SettingsScreen`): pushed pages with
+  Back and the back swipe, the one-column sign-in form with saved-password content types, the server page connected and
+  not, Reading progress sync, Filter chips with tab pills and drag handles, Source order, Theme with all eleven themes
+  and System, About with Version (no update check) and an iOS licences list of what the app bundles (11 components).
+  iOS differences: no two-pane layout; the pages' sub-state is not restored after a killed process (only the page key).
+  Not ticked: line 46 wires the data and actions, and nothing ran on the phone.
 
 ## First launch / onboarding
 - [ ] Shown only on a fresh install that has not answered it; an update over an older version never shows it. Stored in SharedPreferences. File: `A/SourceStartRoute.kt` (`firstLaunchPending`).
@@ -322,6 +328,10 @@ Path shorthands, all relative to the repo root:
   - Open library, Connect another;
   - the first connected server opens at app start.
   - Files: `S/SourceStartFlow.kt`, `S/SourceStartModel.kt`, `A/SourceStartRoute.kt`.
+- 2026-12-12 (slice 60): `SourceStartFlow` (first launch and Add a server) is drawn in `FeatureSettings`: the choices,
+  the Connect page with its full-width Connect, the first sync's states into Open library, Not now; Files on this device
+  calls the host, which presents `.filesImportPicker(isPresented:onPick:)` (any type, one file) and hands the URL to
+  `DataLocal`. Not ticked: the `firstLaunchPending` gate and the routing are line 46; nothing ran on the phone.
 
 ## Local file import
 - [ ] System file picker (any type), then a persistable read permission. The file is referenced by URI, not copied (inferred). Files: `A/UnifiedReaderRoute.kt` (`importDocumentIntoApp`), `A/AppViewModel.kt` (`onDocumentImported`).

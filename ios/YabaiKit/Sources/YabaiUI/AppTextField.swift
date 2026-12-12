@@ -1,7 +1,25 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
+
+public enum AppTextContentType: Sendable {
+    case username, password, URL
+
+    #if os(iOS)
+    public var native: UITextContentType {
+        switch self {
+        case .username: .username
+        case .password: .password
+        case .URL: .URL
+        }
+    }
+    #endif
+}
 
 public struct AppTextField<Leading: View, Trailing: View>: View {
     @Binding var value: String
+    let contentType: AppTextContentType?
     let focusRequest: Bool; let contentColor: Color?; let labelBackground: Color?
     let label: String; let placeholder: String; let supportingText: String?
     let enabled: Bool; let readOnly: Bool; let isError: Bool; let secure: Bool
@@ -13,8 +31,9 @@ public struct AppTextField<Leading: View, Trailing: View>: View {
     public init(_ label: String, value: Binding<String>, placeholder: String = "", supportingText: String? = nil,
                 enabled: Bool = true, readOnly: Bool = false, isError: Bool = false, secure: Bool = false,
                 focusRequest: Bool = false, contentColor: Color? = nil, labelBackground: Color? = nil,
-                numeric: Bool = false, onFocusChanged: @escaping (Bool) -> Void = { _ in }, singleLine: Bool = false, minLines: Int = 1, maxLines: Int = Int.max, onSubmit: @escaping () -> Void = {},
+                numeric: Bool = false, contentType: AppTextContentType? = nil, onFocusChanged: @escaping (Bool) -> Void = { _ in }, singleLine: Bool = false, minLines: Int = 1, maxLines: Int = Int.max, onSubmit: @escaping () -> Void = {},
                 @ViewBuilder leading: () -> Leading = { EmptyView() }, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
+        self.contentType = contentType
         self.focusRequest = focusRequest; self.contentColor = contentColor; self.labelBackground = labelBackground
         _value = value; self.label = label; self.placeholder = placeholder; self.supportingText = supportingText
         self.enabled = enabled; self.readOnly = readOnly; self.isError = isError; self.secure = secure
@@ -32,7 +51,8 @@ public struct AppTextField<Leading: View, Trailing: View>: View {
                 }.textFieldStyle(.plain).appTextStyle(DesignTokens.Typography.bodyLarge).focused($focused)
                     .accessibilityLabel(label).onSubmit { onSubmit(); if numeric { focused = false } }
                     #if os(iOS)
-                    .keyboardType(numeric ? .numberPad : .default)
+                    .keyboardType(numeric ? .numberPad : contentType == .URL ? .URL : .default)
+                    .modifier(AppFieldAutofill(contentType: contentType))
                     #endif
                 trailing
             }.padding(.horizontal, AppLayout.gridGap).padding(.vertical, AppLayout.headingGap)
@@ -54,3 +74,17 @@ public struct AppTextField<Leading: View, Trailing: View>: View {
     }
 }
 #Preview { KitPreview { AppTextField("Server", value: .constant("https://books.example")); AppTextField("Name", value: .constant(""), supportingText: "Required", isError: true) } }
+
+#if os(iOS)
+private struct AppFieldAutofill: ViewModifier {
+    let contentType: AppTextContentType?
+    @ViewBuilder func body(content: Content) -> some View {
+        if let contentType {
+            content.textContentType(contentType.native)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+        } else {
+            content
+        }
+    }
+}
+#endif

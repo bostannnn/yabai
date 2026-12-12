@@ -1,0 +1,123 @@
+import CoreModel
+import FeatureNavigation
+import FeatureReaderPreferences
+import FeatureTranslation
+import SwiftUI
+import YabaiUI
+
+/// Mount inside the Settings tab's existing NavigationStack.
+public struct SettingsScreen: View {
+  @State private var state: SettingsScreenState
+  private let route: SettingsRoute
+  private let themeMode: ThemeMode
+  private let onThemeModeSelected: (ThemeMode) -> Void
+  private let sources: [SourceSettingsEntry]
+  private let sourceOrder: [SourceType]
+  private let onSourceOrderChanged: ([SourceType]) -> Void
+  private let panels: [SourceType: [LibraryFilterPanel]]
+  private let onLibraryFilterPanelsChanged: (SourceType, [LibraryFilterPanel]) -> Void
+  private let syncSettings: SyncSettingsUiState
+  private let onRetrySync: () -> Void
+  private let onKeepUploadsOnDevice: () -> Void
+  private let onLibraryDirectionSelected: (String, ComicReadingDirection) -> Void
+  private let onLibraryReaderModeSelected: (String, ComicReaderMode) -> Void
+  private let versionName: String
+  private let contentTopInset: CGFloat
+  private let onScrolledChanged: (Bool) -> Void
+  private let tagsPage: SettingsTagsPage?
+  private let translationService: TranslationService?
+
+  public init(
+    page: SettingsPage?, onPageChanged: @escaping (SettingsPage?) -> Void,
+    themeMode: ThemeMode, onThemeModeSelected: @escaping (ThemeMode) -> Void,
+    sources: [SourceSettingsEntry], sourceOrder: [SourceType],
+    onSourceOrderChanged: @escaping ([SourceType]) -> Void,
+    libraryFilterPanelsBySource: [SourceType: [LibraryFilterPanel]],
+    onLibraryFilterPanelsChanged: @escaping (SourceType, [LibraryFilterPanel]) -> Void,
+    syncSettings: SyncSettingsUiState, onRetrySync: @escaping () -> Void,
+    onKeepUploadsOnDevice: @escaping () -> Void,
+    onLibraryDirectionSelected: @escaping (String, ComicReadingDirection) -> Void,
+    onLibraryReaderModeSelected: @escaping (String, ComicReaderMode) -> Void,
+    versionName: String, contentTopInset: CGFloat = 0,
+    onScrolledChanged: @escaping (Bool) -> Void = { _ in },
+    tagsPage: SettingsTagsPage? = nil, translationService: TranslationService? = nil,
+    state: SettingsScreenState = SettingsScreenState()
+  ) {
+    _state = State(initialValue: state)
+    route = SettingsRoute(page: page, onPageChanged: onPageChanged)
+    self.themeMode = themeMode
+    self.onThemeModeSelected = onThemeModeSelected
+    // Only the hub needs rail order. Page lookup uses the latest entry and its actions.
+    self.sources = sources
+    self.sourceOrder = sourceOrder
+    self.onSourceOrderChanged = onSourceOrderChanged
+    panels = libraryFilterPanelsBySource
+    self.onLibraryFilterPanelsChanged = onLibraryFilterPanelsChanged
+    self.syncSettings = syncSettings
+    self.onRetrySync = onRetrySync
+    self.onKeepUploadsOnDevice = onKeepUploadsOnDevice
+    self.onLibraryDirectionSelected = onLibraryDirectionSelected
+    self.onLibraryReaderModeSelected = onLibraryReaderModeSelected
+    self.versionName = versionName
+    self.contentTopInset = contentTopInset
+    self.onScrolledChanged = onScrolledChanged
+    self.tagsPage = tagsPage
+    self.translationService = translationService
+  }
+
+  public var body: some View {
+    SettingsPageContainer(page: nil, state: state, contentTopInset: contentTopInset) {
+      SettingsHub(
+        themeMode: themeMode, sources: sources, sourceOrder: sourceOrder, panels: panels,
+        sync: syncSettings, tags: tagsPage?.summary, version: versionName,
+        service: translationService, open: route.open)
+    }
+    .navigationDestination(isPresented: route.presentsPage) {
+      destination(route.first)
+        .navigationDestination(isPresented: route.presentsNotice) { destination(route.notice) }
+    }
+    .onChange(of: route.page, initial: true) { previous, current in
+      if let previous, previous != current, previous != current?.parent { state.remove(previous) }
+      state.report(current, to: onScrolledChanged)
+    }
+    .onChange(of: state.scrolled(route.page)) { _, _ in
+      state.report(route.page, to: onScrolledChanged)
+    }
+  }
+
+  private func destination(_ page: SettingsPage?) -> some View {
+    SettingsDestination(page: page) { shown in
+      SettingsPageContainer(page: shown, state: state, contentTopInset: contentTopInset) {
+        content(shown)
+      }
+    }
+  }
+
+  @ViewBuilder private func content(_ page: SettingsPage) -> some View {
+    switch page {
+    case .theme:
+      ThemeSettingsPage(mode: themeMode, onSelected: onThemeModeSelected)
+    case .source(let source):
+      if let entry = sources.first(where: { $0.sourceType == source }) {
+        SourceSettingsPage(
+          entry: entry, onDirection: onLibraryDirectionSelected,
+          onMode: onLibraryReaderModeSelected)
+      }
+    case .filterChips:
+      FilterChipsSettingsPage(
+        sourceOrder: sourceOrder, panels: panels,
+        onChange: onLibraryFilterPanelsChanged)
+    case .tags: tagsPage?.content()
+    case .drawerOrder:
+      SourceOrderSettingsGroup(sourceOrder: sourceOrder, onSourceOrderChanged: onSourceOrderChanged)
+    case .syncStatus:
+      SyncStatusSettingsPage(state: syncSettings, retry: onRetrySync, keep: onKeepUploadsOnDevice)
+    case .translation:
+      if let translationService { TranslationSettingsContent(service: translationService) }
+    case .licenses:
+      LicensesSettingsPage { route.open(.license($0)) }
+    case .license(let name):
+      LicenseNoticePage(name: name)
+    }
+  }
+}
