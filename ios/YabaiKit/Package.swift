@@ -10,6 +10,7 @@ let package = Package(
         .macOS("26.0"),
     ],
     products: [
+        .library(name: "YabaiApp", targets: ["YabaiApp"]),
         .library(name: "FeatureLists", targets: ["FeatureLists"]),
         .library(name: "FeatureJournal", targets: ["FeatureJournal"]),
         .library(name: "DataLocal", targets: ["DataLocal"]),
@@ -47,6 +48,18 @@ let package = Package(
         .package(url: "https://github.com/mtgto/Unrar.swift", exact: "0.5.4"),
     ],
     targets: [
+        .target(name: "YabaiApp", dependencies: [
+            "CoreModel", "CoreCommon", "CoreNetwork", "CoreDatabase", "YabaiUI",
+            "DataRepository", "DataLocal", "DataKavita", "DataGrimmory",
+            "FeatureLibrary", "FeatureLibraryCovers", "FeatureLibraryShelves", "FeatureNavigation",
+            "FeatureReaderCore", "FeatureReaderPreferences", "FeatureReaderComics", "FeatureReaderPDF",
+            "FeatureReaderEPUB", "FeatureDownloads", "FeatureJournal", "FeatureLists",
+            "FeatureSettings", "FeatureTranslation", "AppCore", "AppKavita", "AppGrimmory",
+        ]),
+        .testTarget(name: "YabaiAppTests", dependencies: [
+            "YabaiApp", "AppCore", "AppKavita", "AppGrimmory", "CoreCommon", "CoreModel", "DataRepository",
+            "CoreDatabase", "FeatureDownloads", "FeatureLibrary", "FeatureLists", "FeatureSettings",
+        ]),
         .target(name: "FeatureLists", dependencies: ["CoreModel", "CoreDatabase", "FeatureLibrary", "DataRepository", "YabaiUI"]),
         .testTarget(name: "FeatureListsTests", dependencies: ["FeatureLists", "CoreDatabase", .product(name: "GRDB", package: "GRDB.swift")]),
         .target(name: "FeatureJournal", dependencies: ["CoreModel", "CoreDatabase", "DataRepository", "FeatureLibrary", "YabaiUI"]),

@@ -20,6 +20,37 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-12, slice 45 (lane B, branch `claude/wizardly-curran-73e823`, Opus): the app's dependency assembly, done**
+
+- Scope after R: the Hilt wiring of `AppModule`, `AppCoroutinesModule`, `AppPreferencesModule`, `AppReaderModule`,
+  `AppTranslationModule`, `ReaderDisplayPreferencesModule`, `RemoteSourceContributionsModule` with
+  `EmptyRemoteSourceContributionsModule`, the `@Module` parts of `AppListsModule` and `AppLibraryTags`,
+  `UnifiedReaderApp`, and the two server modules `KavitaSourceModule` and `GrimmorySourceModule` (moved to `source:*` in
+  R); not `AppUpdatesModule` or `MainActivity` (line 46). About 1,300 Kotlin lines.
+- New package target `YabaiApp` (13 files, about 860 lines; Decisions): `YabaiAppGraph` builds every object once from a
+  `YabaiAppConfiguration` (directories, `UserDefaults` suite names, Keychain service and secure storage, URLSession
+  configuration, network monitor, clock, the servers to wire), and `start()` runs the stale RAR cleanup, then
+  `observeCatalog()`, `observeLists()`, the tag sortings and the startup initializer on the application scope, then the
+  state owner's `start()`. The per-server Hilt maps are `SourceType`-keyed dictionaries with empty defaults; `AppCore`
+  gained `ReaderDocumentResolver` (local file, then download, then source read cache), which the EPUB and PDF factories
+  use. Real defaults: Application Support (`yabai.sqlite`), Caches, Documents for imports, the bundle identifier (or
+  `com.example.unifiedreader`) as Keychain service. Reports: `ios/reviews/app-assembly-swift.md`, `app-assembly.md`,
+  `app-assembly-round-1.md`.
+- Tests: the three post-refactor contract tests (`RemoteSourceAssemblyTest` 3, `RemoteSourceContributionsContractTest`
+  5, `RemoteSourcesContractTest` 3) ported over the real graph; 12 added (the graph in a temporary directory with
+  isolated defaults and an in-memory Keychain, shared singletons, stored sessions, start order, cancellation, two
+  independent graphs, the document resolver). `YabaiAppTests` 20, `AppCoreTests` 520. Full `kit-test.sh` outside the
+  sandbox: 3,275 tests in 27 targets, all pass. `YabaiApp` (with the iOS-only EPUB factory) builds for the iOS
+  simulator, no warnings.
+- Review (second Codex session): two P2, one P3. Fixed in one round: the book-file fallback order lived in the assembly
+  (moved to `AppCore`); the contract tests were missing (the brief wrongly said there were none). Accepted: the stores'
+  own collectors start when the graph builds them, as Android's eager Hilt singletons do (Decisions).
+- Left for line 46 and the app shell: the Xcode app project `ios/Yabai` (`@main`, Info.plist with
+  `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace`, the bundled fonts, signing), which builds one
+  `YabaiAppGraph` and awaits `start()` before showing readers; the root modifier, live theme, journal subscription, list
+  effects, screens, scene handling and the sync-settings projection (`app-assembly-swift.md` section 4).
+- Stump: none added.
+
 **2026-12-12, slice 38 (lane B, branch `claude/wizardly-curran-73e823`, Opus): `AppCore` state owner, done**
 
 - Scope after R: `AppViewModel.kt` (1,038) and `AppInitialUiStateFactory.kt` (46), whole; `AppToasts.kt` (line 30) and
@@ -1980,6 +2011,7 @@ change, and the reviewer applies it.
 | 2026-12-12 | Reader actions in `AppCore` (line 36). Where Kotlin's main-immediate launch finishes without suspending (a completion with no list or series lookup, a progress pull with no session, an empty download batch), Swift finishes before the method returns; the progress-sync contract gains `completesSyncImmediately(item:)` so the coordinator can tell. A RAR invalidation makes the old solid extraction ineligible synchronously (a per-root generation in the cache key) and deletes it later on the application scope. `SourceComicPages` is a class-bound protocol, not a wrapper. | Keeps the Kotlin's order of effects (slice 36 review). Decided by the slice 36 session (Opus) from the coder's design and the review. |
 | 2026-12-12 | Lists integration in `AppCore` (line 37). The lists owner's five eager flows are one `observeLists` the caller runs on its `TaskScope`, with the Kotlin's first values (`shelves` and finished lists nil until the database answers); device writes share one `SerialWriter`; server changes run on one serial writer per store (source and list kind), so a slow server never holds up another's change. A state error from a server's list adapter is `ListsError.illegalState` with the Kotlin's message (the toast's reason). Accepted deviation: a server change that fails before any suspension (a session gone while New list is open) reports its failure one main-actor turn after the call returns, not before. | Keeps the Kotlin's order where it is visible; the deviation's toast is the same, and making it synchronous would need a synchronous session check in the source-neutral contract (slice 37 review, finding 6). Decided by the slice 37 session (Opus) from the coder's design and the review. |
 | 2026-12-12 | The state owner in `AppCore` (line 38). `AppViewModel` is a thin `@MainActor @Observable` owner over `AppStateServices` (collaborators passed in, built by line 45) and small per-job types; Kotlin's `init` is `start()`, run once by the caller, and `onCleared` cancels the owner's scope. Where Kotlin's main-immediate launch does work before its first suspension, the Swift collaborator exposes a synchronous begin step that runs before the method returns and an async remainder on the owner's scope (read status, connectivity probes and retry, source sessions, network baseline, comic preferences). A source health check answers `beginCheck()` with an immediate result when it knows synchronously (no stored session). The owner does not hold the lists model. | Keeps the Kotlin's order of effects (slice 38 review: a deferred read-status write lost marks and reversed undos; a no-session retry stayed Checking). Decided by the slice 38 session (Opus) from the coder's design and the review. |
+| 2026-12-12 | The app's dependency assembly (line 45) is a package target `YabaiApp`, tested on the Mac with `kit-test.sh`; the Xcode app target `ios/Yabai` stays a thin shell (line 46 or phase 3) that builds one `YabaiAppGraph` from a `YabaiAppConfiguration` and awaits `start()`. The graph builds each Hilt `@Singleton` once; per-server Hilt maps are `SourceType`-keyed dictionaries. Construction starts only the stores' own collectors (preferences, comics session), as Android's eager singletons do; `start()` starts the app's observers and the owner. Stale RAR solid extractions are invalidated and deleted at every start (answers the slice 36 open question). Background downloads stay on the in-process scheduler (open question kept). | No Xcode project can be made here without new tools, and a package target keeps the wiring testable; the shell's `@Main` adds no logic, so the 2026-12-06 "thin app target" holds. The RAR cleanup costs one re-extraction per launch and only touches disposable files. Decided by the slice 45 session (Opus) from the brief, the coder's design and the review. |
 | 2026-12-12 | Source lifecycle in `AppCore` (line 35). `CoreCommon`'s `AppStartupTasks.initialize()` is `async throws`. `AppDispatchers.io` is not ported (the work runs `@concurrent`). Kotlin's `coroutineScope { async … await }` becomes a task group in which an ordinary child failure cancels the siblings at once but a child's own cancellation surfaces only at its await, in launch order; `collectLatest`'s per-value child becomes a lookup task whose own cancellation does not end the observation, and a queued value is dropped once the scope or the observer is cancelled. | Kotlin's structured-concurrency semantics (slice 35 review: a reader cancellation otherwise left the catalog hydrated and empty). Decided by the slice 35 session (Opus) from the coder's design and the review. |
 | 2026-12-12 | Pending uploads in `AppCore` (line 34). Kotlin's `debounce` and throttle clocks become `AppCore`'s injected epoch clock and an injected millisecond sleeper. An explicit flush on a journal with a current value runs keys, the open-book hold and the attempt record before it returns (Kotlin's main-immediate `first()` does not suspend); on a journal that must emit first, the hold check waits for that value. A cancelled push request, thrown or returned in a failure list, is cancellation in both `DataRepository` push paths. `AppPendingProgressFlushCoordinator` is split into the observation and the flush. | Keeps the Kotlin's order of effects (slice 34 review P2: otherwise a same-turn reader exit pushed twice) and the 2026-12-12 cancellation row. Decided by the slice 34 session (Opus) from the coder's design and the review. |
 | 2026-12-12 | Translation and Downloads UI on the iPhone (line 57). Downloads is the kit's half-to-full sheet and a row opens the book page over it (`onOpenBookPage` at once; the Kotlin's after-close action kept for a host that closes first); the host passes an `Equatable` `itemsRevision` so rows re-resolve when the library changes. The card is `AppAnchoredCard` at the selection, the sheet `AppFloatingPanel`; Open in… is the system share sheet with the translated text. Apple's download prompt runs through `SwiftUITranslationModelPreparer`: one request at a time, a host attached once (`.translationModelPreparer(_:)`), no host fails at once with `noHost`, a prompt task that ends without the caller cancelling fails with `promptEnded` so the card offers Try again. `TranslationService.refreshInstalledLanguages()` rereads the installed languages when Settings › Translation appears or the reader opens, and on return to the app while Settings › Translation shows, because a language can be removed in the iPhone's Settings. | Apple downloads only from SwiftUI and manages the files itself; the review showed the waits and stale lists these rules prevent. Decided by the slice 57 session (Opus) in the brief and the fix round; the user can reopen it. |
@@ -2323,7 +2355,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 42 | A | `AppStump` (new target): §21, plus the source controller and the health check | `app` §21 (1,137), `AppStumpRemoteSourceController.kt`, `AppViewModelSupport.kt:74-88`; about 1,220 | 4, 6, 7, 13, 22, 23, 24, 26, 28, 29, 31, 35, 62 | Dropped 2026-12-11: Stump is removed (see the note above the table) |
 | 43 | A | App integration tests: a test target over `AppCore` and the three server targets, for the tests built on `AppViewModelTestSupport` and any test lines 29 to 38 set aside because it builds real server code. Tests only; split in two if it passes about 4,000 test lines | `app` tests of §32 (6,750 with the 1,746 of shared support) | 38, 40, 41, 62, 63 | Open (released 2026-12-10; scope written before R, see the note above the table) |
 | 44 | A | `YabaiUI`, the theme from the app's `ui/theme` (the generated tokens stay the authority; System maps to Paper and Graphite) | `app` §35 (804) | 9, 19 | Done 2026-12-12 (moved to lane A that day): resolver and root modifier in `FeatureSettings`, semantic colours and the Material type scale in `YabaiUI`; 5 Kotlin tests ported (1 filter adaptation), 11 added; review found no production issue, two test fixes. Terminal 95, Crimson Court and VHS Night fell back to Graphite until the tokens had them; since the lane A prep step of 2026-12-12 they resolve to their own themes |
-| 45 | B | Yabai app, dependency assembly: builds every kit object, no root screen. Construction only, no policy; starts the long-lived observers such as `observeCatalog()` (line 23) in the application scope | `app` §34 (1,126) less `MainActivity.kt` | 18, 38, 40, 41, 51, 52, 62, 63 | Open (released 2026-12-10; scope written before R, see the note above the table) |
+| 45 | B | Yabai app, dependency assembly: builds every kit object, no root screen. Construction only, no policy; starts the long-lived observers such as `observeCatalog()` (line 23) in the application scope | `app` §34 (1,126) less `MainActivity.kt` | 18, 38, 40, 41, 51, 52, 62, 63 | Done 2026-12-12: scope after R (with the two `source:*` modules); new target `YabaiApp`, the Xcode shell left for 46; 11 Kotlin contract tests ported, 12 added; two review findings fixed in one round, one accepted |
 | 46 | B | Yabai app, screen hosts, navigation frame and the root hookup, on the phone layout. The sync-settings projection in `UnifiedReaderScaffold.kt:861-920` goes to `FeatureSettings` | `app` §36 (2,529 without the two library hosts), `MainActivity.kt`, the Compose part of §31 | 44, 45, 47 to 60 | Open |
 | 47 | B | `YabaiUI` kit, part 1: theme in the environment, Manrope, text styles, `AppLayout`, icons (generated from the Android drawables), ground, glass, press, buttons, controls, fields, chips, pill, progress, panels, panel header, sheets, top bar, screen host, segmented row, menu, dialog, `appCount`; and the `AppTabBar` frame. Rail, drawer, window size, insets and the splash hold are not ported | `core:ui-components` about 3,660 of 7,616; `core:ui-theme` about 270 | 9 | Done 2026-12-08: 70 `YabaiUI` tests, icons generated, builds for the iOS simulator; 9 review findings fixed |
 | 48 | B | `YabaiUI` kit, part 2: rows (settings, form, check, list, book), covers (list cover, cover stack, cover colours), tile and letter grids, the A–Z strip, timeline, anchored card, range slider, reorder, empty state, tab pill, search panel, the reader panel (`AppFloatingPanel` as the phone's bottom sheet and landscape right-edge sheet), toast, snackbar | `core:ui-components` about 3,510; `AppCoverColors.kt` 217 | 47 | Done 2026-12-08: 20 Kotlin tests ported, 125 `YabaiUI` tests, builds for the iOS simulator; 7 review findings fixed; the flaky spine test fixed |
@@ -2508,12 +2540,6 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   2026-12-12, slice 37). Slice 36's test failed at `DownloadedRemoteComicPageSourceTest.swift:170` (`current != old`,
   the solid-extraction directory did not change after invalidation) in 4 of about 6 sandboxed `AppCoreTests` runs, and
   passed in the full run outside. Not investigated: rerun once, and look at it if it fails outside the sandbox.
-- **The RAR solid-extraction generation lives in memory** (found 2026-12-12, slice 36). A downloaded RAR's invalidation
-  bumps an in-memory generation and deletes the old extraction later on the application scope. If the app is killed
-  before that deletion and the archive file is unchanged (same path, size and modification time), the next launch's
-  generation is empty again and could reuse the old extraction. A re-download changes the file and so the key; Kotlin
-  deletes under the lock before returning. Decide in line 45 or 46 whether to persist the generation or clear stale
-  extractions at startup.
 - **Startup can drop the saved series selection** (found 2026-12-12, slice 33 review). With the app's composite catalog
   repository, the readiness flag can reach the snapshot before the hydrated items: the intermediate snapshot is
   "remote hydrated" with only the local item, so `retainedSeriesKeys` drops the saved Akira series (39 of 40 runs in a
@@ -3729,3 +3755,15 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Claude confirmed the read-status finding against the Kotlin (`AppViewModel.kt:647-656`, main-immediate launch)
   before the fix round, read the fix's `DataRepository`, health-check and controller diffs, ran the full suite outside
   the sandbox and built `AppCore` for the iOS simulator. No subagents.
+
+**2026-12-12, slice 45: the app's dependency assembly (Opus orchestrator, lane B, no user turns)**
+
+- The third slice of this session. With no Xcode project and no tool to create one, the session put the assembly in a
+  package target and left the shell to line 46 (Decisions), rather than stopping for the user: the 2026-12-06 decision
+  already asks for a thin app target.
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached): coder 22 minutes, 311k tokens; review 9 minutes, 203k; one fix
+  round 7 minutes, 123k. About 38 minutes and 637k tokens.
+- Claude accepted the eager-collector finding as Android's behaviour (the review itself says the Kotlin stores collect
+  eagerly), corrected the brief's "no Kotlin tests" in the fix round, ran the full suite outside the sandbox and built
+  `YabaiApp` for the iOS simulator twice. No subagents.
+- The session as a whole (lines 37, 38, 45): Codex about 120 minutes and 1.86M tokens; each slice took one fix round.
