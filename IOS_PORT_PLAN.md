@@ -43,7 +43,7 @@ change, and the reviewer applies it.
   layer animations too); the 70 s idle wait stays for line 73 to measure.
 - Tests: 4 Kotlin cases adapted to the decisions above (Kotlin names kept), none weakened or missing, 6 added. Full
   `kit-test.sh` outside the sandbox: 3,461 tests in 28 targets, all pass (YabaiUI's 9 known issues). The app builds for the
-  iOS simulator. Not seen on the simulator: first launch (both shared simulators have a server saved; a clean one needs a
+  iOS simulator. After merging slice 66: 3,470 tests in 28 targets, all pass. Not seen on the simulator: first launch (both shared simulators have a server saved; a clean one needs a
   new device), the scroll edge and the book-page title (a headless simulator takes no taps). Reports:
   `ios/reviews/library-screen-fixes-swift.md`, `library-screen-fixes.md`, `library-screen-fixes-round-1-swift.md`.
 - Review (second Codex session): one P2 (above), two P3 (the reading-order card beyond twelve; two Kotlin test names),
