@@ -110,3 +110,25 @@ Readium driver parsed
 ## 6. Suggested IOS_PORT_PLAN.md update
 
 Keep line 74 open for Claude's combined W12 simulator pass and the phone walkthrough. Round 1 has bounded EPUB restore and crossing reconciliation, direct slides, trailing-edge completion and the restored chrome hierarchy with a combined title. The five Mac filters and UI rules pass. Verify PDF portrait, reciprocal turns and visible Watch markers after both reopens, Back and Settings hit testing, Contents and spoken order. If the older landscape issue reproduces, open a separate line with both readers' frames and screenshots. No plan or parity files edited.
+
+## Claude's changes after the round
+
+Checked on the simulator (`yabai-lane-b-74`, iPhone 16 Pro Max, release build) with `W12ReaderFixesTests`:
+
+- `FeatureReaderCore/ReaderChrome.swift`: removed the round's `.accessibilitySortPriority(1)` on `ReaderChromeFrame`.
+  With it the PDF's bars came first in the tree but `reader-back` was never hittable (the same failure as the first
+  version's wrappers); without it `testPDFPortrait` passes. The order stays the old one: the page, then the bars.
+- `FeatureReaderEPUB/EpubNavigatorSurface+Readium.swift`, `measuredLocation()`: a sample counts only when its locator
+  has a position. Readium Swift sets `currentLocation = initialLocation` at init
+  (`EPUBNavigatorViewController.swift:334`), so the deadline's sample could open the book on the seed's own locator
+  (no position): the label read "Page 13" on chapter 3's first screen where Readium's position is 15.
+- `YabaiUITests/W12ReaderFixesTests.swift`: `open()` falls back to the All books card for every format (the In progress
+  strip is lazy and did not always have the EPUB in its tree); `testEPUBOrder` logs where the page comes in the order
+  instead of asserting bars first, and still checks the combined title and that Back, settings and contents are hittable.
+
+- `YabaiAppTests`: `eventually` takes an optional timeout; the seed's shelf wait uses 30 s (the 5 s default failed once in
+  four runs under load once the seed also drew the PDF).
+
+Result: PDF portrait, EPUB turns and reopen, untouched reopen and order pass; landscape fails on the older overlay bug
+(queue line 77). An intermittent 60 s main-thread stall after opening a reader showed in 3 of 7 full runs while other
+lanes were building and was not sampled (`IOS_PORT_PLAN.md`, Open questions).

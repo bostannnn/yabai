@@ -20,6 +20,41 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-13, slice 74 (lane B, branch `claude/ios-slice-lane-b-74-27fdb8`, Opus): reader fixes from walkthrough 2, done**
+
+- Scope: walkthrough 2 findings 1, 2, 5. No new Kotlin. Reports: `ios/reviews/reader-fixes-2-swift.md`, the review
+  `reader-fixes-2.md`, the round `reader-fixes-2-swift-round-1.md` (with "Claude's changes after the round").
+- **PDF blank in portrait, dead taps (finding 1): fixed.** An empty-page fit fed a zero size back into
+  `configureViewport`, wiping the pager's width: the bitmap drew at 0×0 and every tap read as a centre tap. The measured
+  size is now kept apart (`PdfReaderScreenState.swift`). Simulator: page 1 draws in portrait, side taps turn 1 → 2 → 1,
+  a centre tap hides and shows the bars, the strip jumps.
+- **EPUB page number and saved place (finding 2): fixed.**
+  - `EpubPagination` pairs Readium's locator with its measured viewport and holds back the in-between reports at
+    chapter edges, only for a pending turn or jump with a short deadline.
+  - A restore opens on the first computed location, with one retry in the middle of the saved screen when Readium lands
+    one screen early, and a deadline so "Finding your page…" always clears.
+  - A sampled location counts only once Readium has computed it (it has a position): Readium's `currentLocation` starts
+    as the initial locator.
+  - Slide taps go to the navigator as on Android; the end of the book needs the window's trailing edge at the end.
+  - Simulator: every tap and swipe there and back returns to the same screen and label, across chapter boundaries too;
+    bursts return; a reopen shows the same paragraph and label; an untouched reopen keeps the saved place.
+- **VoiceOver (finding 5): partly.**
+  - The title and subtitle are one element (the comic's subtitle no longer comes after Settings).
+  - The bars still come after the page: ordering them first with `accessibilitySortPriority` (on the content, the
+    chrome or the top bar) made the bar buttons unhittable on the simulator, so the old order stays (Decisions).
+  - The settings labels already follow Android ("Reader preferences" in the EPUB, "Reading settings" in the comic).
+  - A spoken check is still the user's (walkthrough 2, question 4).
+- Seed: a generated 30-page PDF ("Channel Markers": Letter, tall and landscape pages) joins the EPUB and the CBZ.
+- Tests: Mac 733 in the five reader and app targets (PDF portrait regression, 16 EPUB pagination tests, the seed).
+  `W12ReaderFixesTests` (simulator, seed of 9): PDF portrait, EPUB turns and reopen, untouched reopen and order pass;
+  landscape fails on the older overlay bug, now line 77.
+- Open:
+  - Line 77, landscape settings: the reader bars are not hittable in landscape (lane C's report, confirmed in the EPUB and
+    the comic, older than this slice).
+  - An intermittent stall of the app's main thread for over 60 s right after opening a reader, seen in 3 of 7 full W12
+    runs while two other lanes were building, with the EPUB and the PDF, never in 3 watched runs (Open questions).
+  - Phone checks for the next walkthrough: the original Ninth House turns and reopen, Subway Art in portrait.
+
 **2026-12-13, slice 76 (lane A, branch `claude/ios-slice-lane-a-76-efd89c`, Opus): speed leftovers from walkthrough 2, done**
 
 - Scope: walkthrough 2 findings 6, 7, 8. No new Kotlin. Reports: `ios/reviews/speed-leftovers-swift.md` (with
@@ -2502,6 +2537,8 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-13 | The In progress shelf leaves out just-started books (under 1 %, or page 1 of several), as on Android; Filters' In progress keeps counting every started book, so the two counts may differ. | The user's answer to the open question from slice 72. Counting them would also let a book opened once take over the reading card. |
 | 2026-12-13 | Search keeps no debounce and publishes its quick state synchronously on the main actor; line 67's "debounce as the Kotlin does" was wrong. The cost is cut with caches instead. | The Kotlin passes every keystroke straight to `updateState` (`AppViewModel.kt:220`, `AppLibraryBrowseController.kt`), which runs `computeQuick` inline. Decided by the slice 67 session (Opus). |
 | 2026-12-13 | When the library's heading row is too narrow for the heading with its count, Filters and sort at their whole labels, the count moves onto its own line under "All books"; Filters and sort keep their whole labels; if even then Filters does not fit, its slot scrolls sideways (the Kotlin's rule). Reader sheets show one header with one Close, pinned above their scrolling rows. | The user's choice (option A of three: count under the title, an icon-only sort chip, or the Kotlin's shrinking Filters), relayed by the dispatcher, after slice 75's review showed Filters at 0 pt on 375 and 393 pt phones with a filtered count. Recorded in `docs/design/system` (`LibraryHome`, `AppSectionHeading`). |
+| 2026-12-13 | EPUB restore (line 74): the first location Readium has computed (it has a position) opens the book through the first-location path, as the Kotlin does (no save, no completion; leaving untouched keeps the saved place). If a plain saved paginated locator lands on another screen than its progression points to, the restore is retried once with a temporary locator in the middle of that screen (the stored CFI and progression stay); a deadline (1.5 s after a mismatched report, 10 s with none) always clears the opening layer. Chapter-edge reports are held back only for a pending turn or jump, with a short deadline. Slide taps all go to the navigator (Readium refuses a move while moving), curls keep their mutex. | The first filter waited for an exact screen and hung the reopen on the simulator when Readium landed one screen early (a stale width or a shorter layout at restore, per the review's run of Readium's own snapping script). Readium Swift starts `currentLocation` as the initial locator, which has no position, so a sample before its first computation must not move the label. |
+| 2026-12-13 | Reader VoiceOver order (line 74): the bars keep coming after the page; only the title and subtitle are combined into one element. | Every bars-first ordering tried on the simulator (`accessibilitySortPriority` on the content, the whole chrome group, or the top bar with the page in a full-size container) made the bar buttons unhittable for XCUITest's accessibility hit test, so presumably for VoiceOver touch too. Reachable buttons matter more than the order. The settings labels stay as on Android, which itself says "Reader preferences" (EPUB) and "Reading settings" (comic). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -2873,9 +2910,10 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 71 | C | App shell and defaults (walkthrough 1, findings 2, 11, 5, 7): a launch screen (`AppLaunchSplash` in the design system; the app target sets `INFOPLIST_KEY_UILaunchScreen_Generation` with no content, `ios/Yabai.xcodeproj/project.pbxproj:263,290`); the app icon, from the Android icon or the design system (no new design; if neither fits, `SLICE BLOCKED` and ask); All books and the series page start at Small, three columns, on the iPhone (`defaultLibraryGridCellSizeDp = 176` in `FeatureLibrary/LibraryGridConfiguration.swift:76`, used by `AppCore/AppUiState.swift:101`). The user never chose Large: if the old default was stored rather than picked, decide whether to migrate it and record why in Decisions | none new | – | Done 2026-12-13 (slice 71, branch `claude/ios-slice-lane-c-71`) |
 | 72 | C | Small library and screen fixes (walkthrough 1, findings 12, 15, 16, 17 and question 6): the In progress shelf also counts and shows the reading card's book (the user's choice 2026-12-13: Filters counts 9, the shelf 8; check what Android does and record any difference in Decisions); shelf covers fit their 96×144 frames (reported 96×171, cropped at the top); top-level screens (Settings, Journal) fade the scroll edge under the status bar; the scrolled book page carries the book's title in its header instead of an empty band (check its guideline first); first launch: each server row is one accessibility element, Kavita's row opens its Connect page on the first tap, and the screen goes idle (an endless animation is suspected) | none new | – | Done 2026-12-13 (slice 72, branch `claude/ios-slice-lane-c-71`) |
 | 73 | A | Phone walkthrough 2 (Claude, no Codex; needs the user's iPhone on the cable, unlocked, Auto-Lock Never, and about 1 GB free on it): rerun `YabaiUITests`' flows with `xctrace` (Time Profiler; Animation Hitches with `--time-limit`, never stopped with Ctrl-C) on a Release build, and compare with walkthrough 1. Then what walkthrough 1 could not check: a PDF and a CBR (each left on the page it started on), landscape, the comic edge swipe, the Kavita settings page, hitches after the first minute. Report `ios/reviews/phone-walkthrough-2.md`, its questions at the end, findings that need work as new lines | – | 66, 67, 68, 69, 70, 71, 72 | Done 2026-12-13: `ios/reviews/phone-walkthrough-2.md`. The launch freeze is gone (first frame 0.47–0.56 s, main thread quiet from 2.5–3.5 s), the idle library is at 0 %, Lists 0.9 s; slices 69–72's phone checks pass; Animation Hitches cannot record on this phone; findings became lines 74, 75 and 76 |
-| 74 | B | Reader fixes from walkthrough 2 (findings 1, 2, 5): the PDF reader in portrait shows a blank page (the page image is in the tree, 440×860 at 100 % zoom; the strip's thumbnails draw; landscape renders) and its side and centre taps do nothing (`test04`, Subway Art). The EPUB's page number jumps on single turns (157 → 166 on a swipe; 165 → 148 and 149 → 166 on taps), the opposite turn does not come back, a reopen shows another page than the saved one (165 saved, 160 shown), and W6's three taps forward and three back moved the saved place 152 → 157: reproduce with the simulator's seeded EPUB, make the page label and the saved locator follow the screen shown, and check quick taps during a running turn. VoiceOver: the EPUB exposes the whole chapter's text (about 200 elements, most off screen) before the bars, the comic reads its subtitle after Settings, and the settings button is "Reading settings" in the comic and "Reader preferences" in the EPUB (take the Android wording). Proof: UI tests on the simulator (a turn there and back returns to the same page and saved locator; the PDF page draws in portrait and turns), then the phone in the next walkthrough | – | none new | Open (added 2026-12-13 from `ios/reviews/phone-walkthrough-2.md`) |
+| 74 | B | Reader fixes from walkthrough 2 (findings 1, 2, 5): the PDF reader in portrait shows a blank page (the page image is in the tree, 440×860 at 100 % zoom; the strip's thumbnails draw; landscape renders) and its side and centre taps do nothing (`test04`, Subway Art). The EPUB's page number jumps on single turns (157 → 166 on a swipe; 165 → 148 and 149 → 166 on taps), the opposite turn does not come back, a reopen shows another page than the saved one (165 saved, 160 shown), and W6's three taps forward and three back moved the saved place 152 → 157: reproduce with the simulator's seeded EPUB, make the page label and the saved locator follow the screen shown, and check quick taps during a running turn. VoiceOver: the EPUB exposes the whole chapter's text (about 200 elements, most off screen) before the bars, the comic reads its subtitle after Settings, and the settings button is "Reading settings" in the comic and "Reader preferences" in the EPUB (take the Android wording). Proof: UI tests on the simulator (a turn there and back returns to the same page and saved locator; the PDF page draws in portrait and turns), then the phone in the next walkthrough | – | none new | Done 2026-12-13 (slice 74): the PDF draws and turns in portrait; EPUB turns, chapter crossings and reopens keep the screen, label and saved place; title and subtitle are one VoiceOver element, the bars still follow the page (Decisions); landscape bar taps split to line 77 (added 2026-12-13 from `ios/reviews/phone-walkthrough-2.md`) |
 | 75 | C | Small screen fixes from walkthrough 2 (findings 3, 4): every reader sheet (the comic's and the EPUB's Reading settings, the EPUB's Contents) has two close buttons, because `AppFloatingPanel` (`YabaiUI/AppFloatingPanel.swift:112`) always draws an `AppPanelHeader` with a close, even with no title, and the reader panels draw their own header: keep one, as Filters does (check the guideline). The library's sort chip truncates to "Last…" once the count ("2,190") shows: check what the design system says for a narrow heading row first | – | none new | Done 2026-12-13 (slice 75, branch `claude/ios-slice-lane-c-75-d7428b`; landscape and the phone open) |
 | 76 | A | Speed leftovers from walkthrough 2 (findings 6, 7, 8): scrolling All books still takes 30–32 % of the main thread, mostly AttributeGraph invalidation (`UpdateStack::update`, `propagate_dirty`) with `LibraryScrollTracking`, `LibraryViewportTracker.report` → `LibraryScreenState.reportViewport` and `LibraryMeasure.body` on top: find what each viewport report invalidates (the SwiftUI instrument) and keep it out of the grid's inputs. A page turn costs about 150 ms of main thread because the reader's updates re-run `AppUiState.selectedItem` (a `ReadableItem` copy, about 50 ms), `isReading` and the hidden library's shelves (`LibraryShelvesZoneState.contextActions` → `LibraryScreenState.canSelect`): keep a reader's updates from invalidating the library screen. The Kavita shelf marquee redraws its text on the CPU every frame while it runs (`ResolvedStyledText.TextLayoutManager.draw`, about 30 % of the main thread for 4–7 s after the library appears): move a pre-rendered title instead. Proof: `W9SimulatorMeasureTests` and `W10SimulatorReaderTests` on the simulator with the seeded library (scroll CPU, `XCTOSSignpostMetric` scroll hitches, main-thread time per turn), before and after; Animation Hitches cannot record on the phone | – | none new | Done 2026-12-13: scroll viewport out of the grid inputs, selected-item index and a route observation key, rasterised marquee strip; scroll about 7–8 % fewer instructions on the simulator, turns and the marquee need the phone (Status); review: one P2 fixed in one round |
+| 77 | B | Reader bars in landscape: after rotating a reader to landscape the bar buttons are not hittable (`W12ReaderFixesTests.testLandscapeSettings`: "epub Settings covered, comic Settings covered"; `reader-settings` at 837,15 and `reader-back` at 77,15 on a 956×440 window, while the chrome's accessibility group stays 424×404 at 70,8, its portrait size). Found by slice 75 on the simulator, confirmed by slice 74 in the EPUB and the comic, older than slice 74. Compare the outer and inner safe proxies, the painted bar edges and the accessibility parent after rotation (review `ios/reviews/reader-fixes-2.md`, "Landscape Settings": first suspect the spanning `.contain` group in `ReaderChrome.swift` keeping the portrait union; else the overlay's proposal from `ReaderHost+Views.swift`); never recreate the reader or navigator to refresh a bar. Check on the phone whether it happens there. Proof: W12 landscape passes (EPUB, comic, PDF), then portrait again | – | none new | – | Open (added 2026-12-13 by slice 74) |
 
 ### The `app` split (line 11, decided 2026-12-08)
 
@@ -3031,10 +3069,14 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
-- **The reader overlay keeps its portrait width after a rotation on the simulator** (found 2026-12-13, slice 75): in
-  landscape `epub-reader-overlay` stays 424×404 on a 956×440 screen and the bar's buttons outside it are not hittable
-  (`W12ReaderSheetsTests`, the comic likewise). Walkthrough 2 used landscape on the phone without noticing it, so check
-  whether it is simulator-only; lane B's readers own it. W12 runs portrait only until then.
+- **The reader overlay keeps its portrait width after a rotation on the simulator**: confirmed by slice 74 in the EPUB and
+  the comic; now queue line 77.
+- **An intermittent main-thread stall after opening a reader on the simulator** (found 2026-12-13, slice 74): in 3 of 7
+  full `W12ReaderFixesTests` runs the app stayed busy for over 60 s right after a cover tap (XCUITest: "main thread busy
+  for 30 s", "idle notification not received"), once with the PDF, twice with the EPUB; never in single-test runs or in
+  3 runs with a CPU watcher that would have sampled it. Two other lanes were building and measuring at the time. Not
+  sampled, so not known to be the app's. Next time it shows: `sample <pid>` of the simulator's `Yabai` process (script
+  in slice 74's notes, `watch.sh`), and check it on the phone in the next walkthrough.
 - **The Design System artifact is behind the repo** for slice 75's two README changes (`LibraryHome`,
   `AppSectionHeading`): republish them.
 
@@ -4511,3 +4553,26 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   comparisons run only at 1x, and the inline-boundary case checks 3 points either side. `SyntheticLibrarySeederTests`
   (`YabaiAppTests`) failed once under the parallel full run and passed on its own and in the rerun.
 - Lane C has no eligible line after 75; the session stops after one slice.
+
+**2026-12-13, slice 74: reader fixes from walkthrough 2 (Opus orchestrator, lane B, no user turns)**
+
+- Codex (`gpt-6.3-astra`, high, from `ios/`): coder 46 minutes, 395k tokens; a first review was stopped by the disk
+  rule before it wrote anything; review 20 minutes, 190k; one fix round 18 minutes, 184k. About 84 minutes and 769k
+  tokens, plus the stopped run.
+- The session stopped once with `SLICE BLOCKED` when free disk fell to 9.7 GB (three lanes building; 21 GB of old
+  `.ktrace` files in `$TMPDIR`, deleted by the user's approval through the dispatcher) and resumed at 39 GB.
+- Claude reproduced on its own simulator (`yabai-lane-b-74`, iPhone 16 Pro Max, the user's screen size; shut down, left
+  in place). It isolated the slice's VoiceOver change by reverting it for a run, which showed the PDF and EPUB fixes
+  working and the reopen hang, and gave the review the evidence.
+- After the fix round Claude made three small changes itself, each confirmed on the simulator:
+  - It removed the last sort priority (it still broke hit-testing).
+  - A sampled EPUB location must carry a position (it opened on Readium's initial locator: "Page 13" for chapter 3's
+    first screen, 15 expected).
+  - W12 falls back to the All books card when the In progress strip does not have the book in its tree.
+  - `SyntheticLibrarySeederTests.localBooksOpenFromTheInProgressShelf` waits up to 30 s for the three seeded books
+    (`eventually(timeout:)`); with the PDF added, the 5 s default failed under load (1 of 4 runs, as lane C saw).
+- `W12ReaderFixesTests` then passed four of five in full runs; landscape fails on the older overlay bug (line 77).
+- A main-thread stall after opening a reader showed in 3 of 7 full runs and was never caught by the sampler (Open
+  questions). Kit tests: the five reader and app targets (733) pass; after merging slice 76, also `AppCoreTests` and
+  `FeatureLibraryTests`.
+- Lane C's landscape report was checked as the dispatcher asked: real, older than 74, now line 77 (lane B).

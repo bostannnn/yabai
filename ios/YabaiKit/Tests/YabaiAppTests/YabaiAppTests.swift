@@ -70,9 +70,9 @@ final class Sandbox: Sendable {
 }
 
 @MainActor func eventually(
-  _ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation
+  timeout: Duration = .seconds(5), _ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation
 ) async throws {
-  let limit = ContinuousClock.now + .seconds(5)
+  let limit = ContinuousClock.now + timeout
   while !condition() && ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(5)) }
   try #require(condition(), sourceLocation: sourceLocation)
 }

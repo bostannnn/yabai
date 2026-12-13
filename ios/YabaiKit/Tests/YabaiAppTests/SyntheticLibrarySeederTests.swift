@@ -114,7 +114,8 @@ import Testing
     let graph = try await YabaiAppGraph(configuration: config)
     defer { graph.cancel() }
     try await graph.start()
-    try await eventually { graph.owner.uiState.libraryShelvesState.continueReading.count == 3 }
+    // The seed writes three real books (a 40-page CBZ and a 30-page PDF drawn with Core Graphics): allow a loaded Mac.
+    try await eventually(timeout: .seconds(30)) { graph.owner.uiState.libraryShelvesState.continueReading.count == 3 }
     let ui = graph.owner.uiState
     #expect(ui.selectedSource == .LOCAL && ui.shouldShowLibraryShelves)
     let books = ui.libraryShelvesState.continueReading.map(\.item)
