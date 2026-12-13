@@ -50,6 +50,23 @@ func browserShelves(_ ids: [String]) -> LibraryShelvesState {
   }
 }
 @MainActor struct LibraryShelfItemsBrowserAddedTests {
+  @Test func browserMarqueesWaitForBothOptionsAndDeletionToDismiss() throws {
+    let state = try LibraryShelfItemsBrowserState(
+      shelves: browserShelves((1...30).map(String.init)), kind: .ContinueReading)
+    #expect(state.usesOptionsSheet && state.marqueesEnabled)
+    state.options.open()
+    #expect(!state.marqueesEnabled)
+    state.options.dismiss()
+    #expect(state.marqueesEnabled)
+    state.deleteImportedItem = shelfComic("2")
+    #expect(!state.marqueesEnabled)
+    state.options.open()
+    state.deleteImportedItem = nil
+    #expect(!state.marqueesEnabled)
+    state.options.dismiss()
+    #expect(state.marqueesEnabled)
+  }
+
   @Test func added_tabs_keep_empty_selected_shelf_query_and_per_shelf_options() throws {
     let shelves = LibraryShelvesState(continueReading: browserShelves(["alpha", "metro"]).continueReading,
       recentlyFinished: [.init(item: browserComic("done"), progress: .init(label: "Finished", fraction: 1, isFinished: true))])

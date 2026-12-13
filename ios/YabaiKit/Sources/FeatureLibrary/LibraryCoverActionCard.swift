@@ -1,34 +1,141 @@
 import CoreModel
-import Observation
 import SwiftUI
 import YabaiUI
 
-@MainActor @Observable public final class LibraryCardMarqueeState {
-  public private(set) var elapsed: Int64 = 0
-  public private(set) var running = false
-  public init() {}
-  public func offset(title: String, textWidth: CGFloat, availableWidth: CGFloat) -> CGFloat {
-    guard title.utf16.count >= 32, textWidth > availableWidth else { return 0 }
-    let distance = textWidth + availableWidth / 3
-    let travel = CGFloat(max(0, elapsed - 1_200)) / 1_000 * 30
-    return travel >= distance ? 0 : -travel
+/// Observe the mounted timeline, without publishing per-frame state.
+@MainActor protocol LibraryTimelineObserver: AnyObject, Sendable {
+  func timelineChanged(_ running: Bool)
+}
+
+extension EnvironmentValues {
+  @Entry package var libraryMarqueesEnabled = true
+  @Entry var libraryTimelineObserver: (any LibraryTimelineObserver)? = nil
+  @Entry package var libraryFrontScreen: ObjectIdentifier? = nil
+}
+
+struct LibraryCardMarqueeState: Equatable {
+  static let delay: TimeInterval = 1.2
+  private static let speed: CGFloat = 30
+  let distance: CGFloat
+  var duration: TimeInterval { distance / Self.speed }
+
+  init(title: String, textWidth: CGFloat, availableWidth: CGFloat) {
+    distance = title.utf16.count >= 32 && availableWidth > 0 && textWidth > availableWidth
+      ? textWidth + availableWidth / 3 : 0
   }
-  public func run(
-    title: String, textWidth: CGFloat, availableWidth: CGFloat,
-    sleep: LibraryScreenSleep = libraryScreenSleep
-  ) async throws {
-    elapsed = 0
-    guard title.utf16.count >= 32, textWidth > availableWidth else { return }
-    running = true
-    defer { running = false }
-    let end = Int64(ceil((textWidth + availableWidth / 3) / 30 * 1_000)) + 1_200
-    while elapsed < end {
-      try await sleep(16)
-      try Task.checkCancellation()
-      elapsed += 16
-    }
+
+  func offset(elapsed: TimeInterval) -> CGFloat {
+    let travel = max(0, elapsed - Self.delay) * Self.speed
+    return elapsed >= Self.delay + duration ? 0 : -travel
   }
 }
+
+/// One entry per mounted title. Hidden cards keep their measurement, never a running clock.
+@MainActor final class LibraryTitleWidthCache {
+  struct Key: Hashable {
+    let title: [UInt16]
+    let style: AppTextStyle
+    let width: CGFloat
+  }
+  private var last: (Key, CGFloat)?
+
+  func width(for key: Key, measure: () -> CGFloat) -> CGFloat {
+    if let last, last.0 == key { return last.1 }
+    let width = measure()
+    last = (key, width)
+    return width
+  }
+}
+
+private struct LibraryCardTitle: View {
+  let title: String
+  let style: AppTextStyle
+  @Environment(\.scenePhase) private var phase
+  @Environment(\.libraryMarqueesEnabled) private var enabled
+  @State private var visible = false
+  @State private var cache = LibraryTitleWidthCache()
+
+  var body: some View {
+    GeometryReader { geometry in
+      let width = geometry.size.width
+      if enabled && visible && phase == .active && width > 0 {
+        let key = LibraryTitleWidthCache.Key(title: textKey(title), style: style, width: width)
+        let measured = cache.width(for: key) {
+          appMeasuredTextLines(title, style: style, width: .greatestFiniteMagnitude, wrap: false)
+            .first?.width ?? 0
+        }
+        let pass = LibraryCardMarqueeState(title: title, textWidth: measured, availableWidth: width)
+        if pass.distance > 0 {
+          LibraryTitlePass(title: title, gap: width / 3, pass: pass).id(key)
+        } else {
+          resting
+        }
+      } else {
+        resting
+      }
+    }
+    .onGeometryChange(for: Bool.self) { proxy in
+      // A horizontal shelf can remain mounted outside the vertical library viewport.
+      var area = CGRect(origin: .zero, size: proxy.size)
+      if let strip = proxy.bounds(of: .scrollView(axis: .horizontal)) { area = area.intersection(strip) }
+      if let page = proxy.bounds(of: .scrollView(axis: .vertical)) { area = area.intersection(page) }
+      return !area.isEmpty
+    } action: { visible = $0 }
+    .font(style.font)
+  }
+
+  private var resting: some View {
+    Text(title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+private struct LibraryTitlePass: View {
+  let title: String
+  let gap: CGFloat
+  let pass: LibraryCardMarqueeState
+  @Environment(\.libraryTimelineObserver) private var observer
+  @State private var start: Date?
+  @State private var settled = false
+
+  var body: some View {
+    // A concrete container keeps the same task as the delayed strip switches to
+    // the timeline and then to the truncated resting label.
+    ZStack(alignment: .topLeading) {
+      if settled {
+        Text(title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+      } else if let start {
+        TimelineView(.animation) { tick in
+          strip.offset(x: pass.offset(elapsed: tick.date.timeIntervalSince(start)))
+        }
+        .onAppear { observer?.timelineChanged(true) }
+        .onDisappear { observer?.timelineChanged(false) }
+      } else {
+        strip
+      }
+    }.task {
+      settled = false
+      start = nil
+      let origin = Date()
+      do {
+        try await Task.sleep(for: .seconds(LibraryCardMarqueeState.delay))
+        try Task.checkCancellation()
+        start = origin
+        try await Task.sleep(for: .seconds(pass.duration))
+        try Task.checkCancellation()
+        settled = true
+        start = nil
+      } catch { return }
+    }
+  }
+
+  private var strip: some View {
+    HStack(spacing: gap) {
+      Text(title).fixedSize()
+      Text(title).fixedSize()
+    }.fixedSize()
+  }
+}
+
 public struct LibraryCoverActionCard: View {
   @Environment(\.appTheme) private var theme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -50,7 +157,6 @@ public struct LibraryCoverActionCard: View {
   let selection: Bool?
   let action: () -> Void
   let menu: [AppContextAction]
-  @State private var marquee = LibraryCardMarqueeState()
   public init(
     item: ReadableItem, title: String, coverImageUrlProvider: @escaping LibraryCoverURLProvider,
     imageVariant: LibraryCoverImageVariant = .Grid, isDownloaded: Bool = false,
@@ -89,30 +195,15 @@ public struct LibraryCoverActionCard: View {
       }
       if showTitle {
         AppCoverButton(title, action: action) {
-          GeometryReader { geometry in
-            let style = AppBookType.title(DesignTokens.Typography.labelMedium, comic: item.isComic)
-            let width =
-              appMeasuredTextLines(
-                title, style: style, width: .greatestFiniteMagnitude, wrap: false
-              ).first?.width ?? 0
-            Group {
-              if marquee.running {
-                let offset = marquee.offset(
-                  title: title, textWidth: width, availableWidth: geometry.size.width)
-                HStack(spacing: geometry.size.width / 3) {
-                  Text(title).fixedSize()
-                  Text(title).fixedSize()
-                }.font(style.font).offset(x: offset)
-              } else {
-                Text(title).font(style.font).lineLimit(1).frame(
-                  maxWidth: .infinity, alignment: .leading)
-              }
-            }.foregroundStyle(theme.colors[.onSurface].color)
-              .task(id: MarqueeKey(title: title, width: geometry.size.width)) {
-                try? await marquee.run(
-                  title: title, textWidth: width, availableWidth: geometry.size.width)
-              }
-          }.frame(height: DesignTokens.Typography.labelMedium.lineHeight).clipped()
+          let style = AppBookType.title(DesignTokens.Typography.labelMedium, comic: item.isComic)
+          Group {
+            if title.utf16.count >= 32 {
+              LibraryCardTitle(title: title, style: style)
+            } else {
+              Text(title).font(style.font).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            }
+          }.foregroundStyle(theme.colors[.onSurface].color)
+            .frame(height: DesignTokens.Typography.labelMedium.lineHeight, alignment: .topLeading).clipped()
         }
       }
       if let supporting {
@@ -136,10 +227,6 @@ public struct LibraryCoverActionCard: View {
       showReadBadge: showReadBadge, pile: pile, imageVariant: variant, progress: progress,
       rating: rating, selection: selection)
     if (item.issueCount ?? 0) > 1 && !item.isComic { face.librarySeriesStack() } else { face }
-  }
-  private struct MarqueeKey: Hashable {
-    let title: String
-    let width: CGFloat
   }
 }
 private enum LibraryCardLayout {

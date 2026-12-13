@@ -21,6 +21,9 @@ public struct JournalScreen: View {
     ScrollView(.vertical, showsIndicators: true) {
       JournalStatsContent(state: state, contentTopInset: contentTopInset, finishedLists: finishedLists, listCover: listCover)
     }.onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 0 } action: { _, value in onScrolledChanged(value) }
+      #if os(iOS)
+      .scrollEdgeEffectStyle(.soft, for: .top)
+      #endif
       .onAppear { onScrolledChanged(false) }
       .task { do { try await state.time.run() } catch { } }
       .onChange(of: state.time.now) { _, _ in state.clampSelection() }

@@ -29,6 +29,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Tabs:** pill tabs In progress / Up next / Finished with whole-shelf counts.
   - A tab with 0 items is hidden.
   - In progress is hidden when the reading card holds its only book; its strip leaves out the card's book.
+  - 2026-12-13 (slice 72): on the iPhone the strip keeps the card's book (a reading-order card beyond twelve takes the last slot) and the tab shows with only the card's book, by the user's choice (Decisions). Eligibility unchanged. Not ticked: phone.
   - The selected tab is remembered per browse context.
   - "See all" sits at the end of the tab row.
   - — `FS/LibraryShelvesSections.kt`

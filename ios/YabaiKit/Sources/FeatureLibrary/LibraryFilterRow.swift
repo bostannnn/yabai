@@ -8,15 +8,6 @@ import YabaiUI
     public var filtersEnabled: Bool {
         !input.filters.isEmpty || input.filterPanels.contains { $0.isEnabled(filterState: input.filters, filterFacets: input.filterFacets, libraryTitlesById: input.libraryTitlesById) }
     }
-    public var availableSortModes: [LibrarySortMode] {
-        LibrarySortMode.allCases.filter { mode in
-            switch mode {
-            case .ISSUE_COUNT: input.sortMode == mode || renderedItems.contains { $0.issueCount != nil }
-            case .PAGES: input.sortMode == mode || renderedItems.contains { input.pageCounts.pageCountOf(item: $0) != nil }
-            default: true
-            }
-        }
-    }
     public func tapAppliedFilter(at index: Int) {
         guard appliedFilterValues.indices.contains(index) else { return }
         openFilters(appliedFilterValues[index].panel)
@@ -60,6 +51,8 @@ public struct LibraryFilterRow: View {
             LibraryBrowseOptionsSelector(state: browse)
         }.onChange(of: state.revision, initial: true) { _, _ in synchronize() }
             .onChange(of: state.paging?.revision ?? 0) { _, _ in synchronize() }
+            .onChange(of: browse.saved.expanded, initial: true) { _, open in state.sortSheetOpen = open }
+            .onDisappear { state.sortSheetOpen = false }
             .onChange(of: printed) { _, _ in synchronize() }
     }
     private func synchronize() {

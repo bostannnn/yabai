@@ -63,6 +63,31 @@ extension RemoteCatalogDao {
       }
     }
   }
+  // Check the persisted tables inside the same writer transaction as the inserts.
+  // The repository's observed snapshot is still empty at startup, even on a relaunch.
+  package func insertCatalogIfEmpty(
+    sources: [SourceType], updatedAt: Int64,
+    makeCatalog: @escaping @Sendable (SourceType) throws -> (
+      library: Library, items: [ReadableItem], progress: [ReadingProgressEntity]
+    )
+  ) async throws -> Bool {
+    try await database.write { db in
+      guard try ReadableItemEntity.all().isEmpty(db), try !ImportedComicArchiveDao.hasAny(db)
+      else { return false }
+      for source in sources {
+        try Task.checkCancellation()
+        let catalog = try makeCatalog(source)
+        try catalog.library.toEntity().insert(db)
+        try Self.insertOrReplaceItems(
+          db, items: catalog.items.map { $0.toEntity(updatedAtEpochMillis: updatedAt) })
+        for row in catalog.progress { try row.insert(db) }
+        try Self.persistDerivedRoots(db, source: source, items: catalog.items)
+      }
+      try Task.checkCancellation()
+      return true
+    }
+  }
+
   public func replaceSourceCatalog(
     sourceType: String, libraries: [LibraryEntity], items: [ReadableItemEntity],
     syncGroups: [RemoteCatalogSyncGroupEntity] = []

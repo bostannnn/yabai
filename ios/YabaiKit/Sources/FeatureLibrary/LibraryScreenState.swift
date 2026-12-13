@@ -89,6 +89,7 @@ public struct LibraryScrollCommand: Equatable {
   public let serial: Int
   public let position: LibraryScrollPosition
   public let animated: Bool
+  var targetsTopEdge = false
 }
 @MainActor @Observable public final class LibraryScreenState {
   public private(set) var input: LibraryScreenInput
@@ -99,7 +100,14 @@ public struct LibraryScrollCommand: Equatable {
   public let refresh = LibraryRefreshState()
   public private(set) var selectionMode = false
   public private(set) var selectedIds: [String] = []
-  public private(set) var scrollPosition = LibraryScrollPosition()
+  public private(set) var scrollPosition = LibraryScrollPosition() {
+    didSet {
+      if oldValue.index != scrollPosition.index { firstVisibleIndex = scrollPosition.index }
+      scrolled = scrollPosition.index > 0 || scrollPosition.offset > 0
+    }
+  }
+  private var firstVisibleIndex = 0
+  private(set) var scrolled = false
   public private(set) var headerTitleVisible = true
   public private(set) var scrollCommand: LibraryScrollCommand?
   public private(set) var pendingScrollRestore: LibraryScrollPosition?
@@ -109,6 +117,7 @@ public struct LibraryScrollCommand: Equatable {
   public private(set) var tagSuggestions: [LibrarySearchTagSuggestion] = []
   public private(set) var alphabetSections: [LibraryAlphabetSection] = []
   public private(set) var revision = 0
+  var sortSheetOpen = false
   public var deleteImportedItem: ReadableItem?
   @ObservationIgnored public var callbacks: LibraryScreenCallbacks
   @ObservationIgnored public var coverURL: LibraryCoverURLProvider = { item, _ in item.coverUrl }
@@ -118,6 +127,11 @@ public struct LibraryScrollCommand: Equatable {
     (@Sendable ([ReadableItem]) async throws -> LibraryWindowBadges)?
   @ObservationIgnored public var alphabetProvider:
     (@Sendable (LibrarySortMode) -> ModelFlow<[LibraryAlphabetSection]>)?
+  @ObservationIgnored private var sortCache: (pagingRevision: Int?, modes: [LibrarySortMode])?
+  @ObservationIgnored private var headingCache: (key: HeadingKey, heading: LibraryGridHeading)?
+  @ObservationIgnored private var lengthLabels: [LengthKey: String] = [:]
+  @ObservationIgnored private(set) var sortComputations = 0
+  @ObservationIgnored private(set) var headingComputations = 0
   @ObservationIgnored private let picks = LibraryContextPicks()
   @ObservationIgnored private var commandSerial = 0
   @ObservationIgnored private var tagRevision = 0
@@ -136,11 +150,73 @@ public struct LibraryScrollCommand: Equatable {
       (input.initialScrollPosition.index > 0 || input.initialScrollPosition.offset > 0)
       ? input.initialScrollPosition : nil
     scrollPosition = input.initialScrollPosition
+    firstVisibleIndex = input.initialScrollPosition.index
+    scrolled = input.initialScrollPosition.index > 0 || input.initialScrollPosition.offset > 0
     headerTitleVisible = input.initialScrollPosition.index == 0
     refresh.update(source: input.source, action: input.refreshAction)
     picks.record(contextKey: input.browseContextKey, filters: input.filters)
     if input.filterPanelRequest != 0 { openRequestedFilters() }
   }
+  public var availableSortModes: [LibrarySortMode] {
+    // Read input even on a hit so Observation tracks replacements. A paging revision
+    // invalidates the window without flattening or comparing its items on each read.
+    let mode = input.sortMode
+    let window = paging?.revision
+    if let sortCache, sortCache.pagingRevision == window { return sortCache.modes }
+    let items = renderedItems
+    let counts = input.pageCounts
+    let modes = LibrarySortMode.allCases.filter { option in
+      switch option {
+      case .ISSUE_COUNT: mode == option || items.contains { $0.issueCount != nil }
+      case .PAGES: mode == option || items.contains { counts.pageCountOf(item: $0) != nil }
+      default: true
+      }
+    }
+    sortComputations += 1
+    sortCache = (window, modes)
+    return modes
+  }
+
+  private struct HeadingKey: Equatable {
+    let kind: LibraryCatalogKind
+    let search: Bool
+    let filtered: Bool
+    let shown: Int?
+    let total: Int?
+    let locale: Locale
+  }
+
+  func gridHeading(locale: Locale = .current) -> LibraryGridHeading? {
+    guard let kind = input.catalogKind else { return nil }
+    let key = HeadingKey(
+      kind: kind, search: !trimmed(input.searchQuery).isEmpty, filtered: !input.filters.isEmpty,
+      shown: input.catalogCountKnown ? filterShownCount : nil,
+      total: input.catalogCountKnown ? input.totalItemCount : nil, locale: locale)
+    if let headingCache, headingCache.key == key { return headingCache.heading }
+    let heading = libraryGridHeading(
+      kind: kind, searchActive: key.search, filtersActive: key.filtered,
+      shownCount: key.shown, totalCount: key.total, locale: locale)
+    headingComputations += 1
+    headingCache = (key, heading)
+    return heading
+  }
+
+  private struct LengthKey: Hashable {
+    let pages: Int
+    let issues: Int?
+    let locale: Locale
+  }
+
+  func lengthLabel(for item: ReadableItem, locale: Locale = .current) -> String? {
+    guard let pages = input.pageCounts.pageCountOf(item: item) else { return nil }
+    let key = LengthKey(pages: pages, issues: item.issueCount, locale: locale)
+    if let label = lengthLabels[key] { return label }
+    let label = libraryLengthLabel(pageCount: pages, seriesIssueCount: item.issueCount, locale: locale)
+    if lengthLabels.count >= 512 { lengthLabels.removeAll(keepingCapacity: true) }
+    lengthLabels[key] = label
+    return label
+  }
+
   public var renderedItems: [ReadableItem] { paging?.loadedItems ?? input.items }
   public var itemCount: Int { paging?.itemCount ?? input.items.count }
   public var loading: Bool { input.isLoadingSource || paging?.isRefreshing == true }
@@ -152,13 +228,11 @@ public struct LibraryScrollCommand: Equatable {
   public var effectiveRatings: ModelStringMap<LibraryRatingBadgeState> {
     badges.value.displayRatingByItemId.overlaidBy(input.ratings)
   }
-  public var selectableItems: [ReadableItem] {
-    renderedItems.filter {
-      input.selectAnyItem
-        || (input.actionContext.downloadableItemIds.contains($0.id)
-          && !input.actionContext.downloadingItemIds.contains($0.id))
-    }
+  func isSelectable(_ item: ReadableItem) -> Bool {
+    input.selectAnyItem || (input.actionContext.downloadableItemIds.contains(item.id)
+      && !input.actionContext.downloadingItemIds.contains(item.id))
   }
+  public var selectableItems: [ReadableItem] { renderedItems.filter { isSelectable($0) } }
   public var allSelectableItems: [ReadableItem] {
     libraryDownloadSelectableItems(
       screenSelectableItems: selectableItems, viewDownloadableItems: input.viewSelectableItems,
@@ -174,7 +248,7 @@ public struct LibraryScrollCommand: Equatable {
       && !letters.isEmpty
   }
   public var activeLetter: String? {
-    let index = scrollPosition.index - leadingCount
+    let index = firstVisibleIndex - leadingCount
     if paging != nil { return alphabetSections.last { $0.itemOffset <= index }?.letter }
     guard input.items.indices.contains(index) else { return nil }
     return input.items[index].sortFilterLetter(sortMode: input.sortMode)
@@ -186,6 +260,7 @@ public struct LibraryScrollCommand: Equatable {
   package func update(_ next: LibraryScreenInput, paging: LibraryGridPagingWindow?) {
     if self.paging !== paging {
       self.paging = paging
+      sortCache = nil
       previousPagedTopID = nil
       alphabetSections = []
     }
@@ -194,6 +269,11 @@ public struct LibraryScrollCommand: Equatable {
   public func update(_ next: LibraryScreenInput) {
     let previous = input
     let oldLeading = leadingCount
+    if sortCache != nil && (previous.sortMode != next.sortMode
+      || previous.pageCounts != next.pageCounts || (paging == nil && previous.items != next.items))
+    {
+      sortCache = nil
+    }
     input = next
     revision += 1
     refresh.update(source: next.source, action: next.refreshAction)
@@ -328,8 +408,8 @@ public struct LibraryScrollCommand: Equatable {
         || (position.index == scrollPosition.index && position.offset > scrollPosition.offset)
     }
     if scrolling { pendingScrollRestore = nil }
-    scrollPosition = position
-    visibleIndices = visible
+    if scrollPosition != position { scrollPosition = position }
+    if visibleIndices != visible { visibleIndices = visible }
     if self.scrolling != scrolling {
       self.scrolling = scrolling
       callbacks.onCoverViewportScrollingChanged(scrolling)
@@ -362,6 +442,12 @@ public struct LibraryScrollCommand: Equatable {
   public func requestScroll(_ position: LibraryScrollPosition, animated: Bool = false) {
     commandSerial += 1
     scrollCommand = .init(serial: commandSerial, position: position, animated: animated)
+  }
+  package func requestScrollToTop() {
+    // A reselect supersedes restoration, including while more pages are loading.
+    pendingScrollRestore = nil
+    commandSerial += 1
+    scrollCommand = .init(serial: commandSerial, position: .init(), animated: false, targetsTopEdge: true)
   }
   public func backToTop() { requestScroll(.init(), animated: scrollPosition.index <= 80) }
   public func jump(to letter: String) {

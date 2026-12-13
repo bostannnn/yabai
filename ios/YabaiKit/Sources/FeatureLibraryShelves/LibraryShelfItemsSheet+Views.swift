@@ -1,6 +1,7 @@
 import CoreModel
 import FeatureLibrary
 import Observation
+import OSLog
 import SwiftUI
 import YabaiUI
 
@@ -22,6 +23,7 @@ private struct ShelfBrowserMeasure: ViewModifier {
 }
 public struct LibraryShelfItemsBrowser: View {
   @Environment(\.libraryCoverGeneration) private var generation
+  @Environment(\.libraryMarqueesEnabled) private var marqueeEnabled
   let state: LibraryShelfItemsBrowserState
   @State private var scroll = ScrollPosition(edge: .top)
   @State private var frames: [ShelfBrowserFrame] = []
@@ -47,8 +49,12 @@ public struct LibraryShelfItemsBrowser: View {
           .init(offset: $0.contentOffset.y + $0.contentInsets.top, height: $0.containerSize.height)
         } action: { _, value in offset = value.offset; viewport = value.height; report() }
         .onScrollPhaseChange { _, phase in moving = phase == .interacting || phase == .decelerating; report() }
-        .onChange(of: state.scrollReset) { _, _ in scroll.scrollTo(edge: .top) }
-    }.modifier(LibraryShelfBrowserTopBar(state: state))
+        .onChange(of: state.scrollReset) { _, _ in
+          Logger(subsystem: "com.example.unifiedreader", category: "library").debug("Shelf handling scroll to top")
+          withTransaction(Transaction(animation: nil)) { scroll.scrollTo(edge: .top) }
+        }
+    }.environment(\.libraryMarqueesEnabled, marqueeEnabled && state.marqueesEnabled)
+      .modifier(LibraryShelfBrowserTopBar(state: state))
       .onAppear { state.opened() }
       .task(id: ShelfBrowserPrefetchPass(context: state.browseContextKey, generation: generation,
         entries: state.entries, indices: state.visibleIndices, scrolling: state.scrolling,

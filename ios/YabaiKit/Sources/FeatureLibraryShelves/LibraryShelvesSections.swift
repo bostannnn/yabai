@@ -11,17 +11,14 @@ internal enum LibraryShelfTab: String, CaseIterable, Hashable, Sendable {
     }
   }
 }
-internal func libraryShelfTabCounts(_ state: LibraryShelvesState, readingCardItemId: String?) -> [(
-  LibraryShelfTab, Int
-)] {
-  var result: [(LibraryShelfTab, Int)] = []
-  if state.continueReading.contains(where: { textKey($0.item.id) != readingCardItemId.map(textKey) }
-  ) {
-    result.append((.InProgress, state.continueReading.count))
-  }
-  result.append((.UpNext, state.nextInSeries.count))
-  result.append((.Finished, state.recentlyFinished.count))
-  return result.filter { $0.1 > 0 }
+internal func libraryShelfTabCounts(_ state: LibraryShelvesState) -> [(LibraryShelfTab, Int)] {
+  // User choice (2026-12-13): show In progress even when the reading card is its only book.
+  let counts: [(LibraryShelfTab, Int)] = [
+    (.InProgress, state.continueReading.count),
+    (.UpNext, state.nextInSeries.count),
+    (.Finished, state.recentlyFinished.count),
+  ]
+  return counts.filter { $0.1 > 0 }
 }
 internal let ShelfStripItemLimit = 12
 internal let ShelfPreviewItemLimit = 4

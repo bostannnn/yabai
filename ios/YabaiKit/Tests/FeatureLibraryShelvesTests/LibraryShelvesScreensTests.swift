@@ -119,7 +119,7 @@ private final class ShelfManualClock: Sendable {
       coverImageUrlProvider: { _, _ in nil }, onCoverVisible: { _, _ in }, onContinue: {})
     #expect(card.headline == "CONTINUE READING")
     #expect(state.cardItem == item)
-    #expect(state.tabs.isEmpty)
+    #expect(state.tabs.map(\.0) == [.InProgress])
     state.openReadingCardDetails()
     #expect(opened.withLock { $0 } == item)
   }
@@ -138,7 +138,7 @@ private final class ShelfManualClock: Sendable {
             progress: .init(
               label: "Finished", fraction: 1, lastReadAtEpochMillis: 100, isFinished: true))
         ]))
-    #expect(state.stripItems == [strip])
+    #expect(state.stripItems == [shelfComic("card"), strip])
     #expect(!state.stripItems.contains(finished))
     state.select(.RecentlyFinished)
     #expect(state.stripItems == [finished])
@@ -160,7 +160,7 @@ private final class ShelfManualClock: Sendable {
     #expect(card.lines == ["Chapter 7 · Page 3 of 10"])
     #expect(card.barLabel == "30%")
     #expect(card.headline.hasPrefix("Continue reading"))
-    #expect(zone.tabs.isEmpty)
+    #expect(zone.tabs.map(\.0) == [.InProgress])
     zone.openReadingCardDetails()
     #expect(opened.withLock { $0 } == item)
     #expect(try #require(ImageRenderer(content: card.frame(width: 361)).cgImage).height == 160)
@@ -174,6 +174,16 @@ private final class ShelfManualClock: Sendable {
     zone.update(browseContextKey: "kavita:collection:42", state: shelfState().asLoading())
     #expect(slot.presentation == .placeholder)
     #expect(shelfPixelDifference(before, try slotPixels(slot)) > 1)
+  }
+  @Test func addedSmallShelfCoverSlotIs96By144() throws {
+    // Render the shelf's shared card without the metadata below the cover.
+    let item = shelfComic("small")
+    let card = LibraryCoverActionCard(
+      item: item, title: item.title, coverImageUrlProvider: { _, _ in nil },
+      showTitle: false, onClick: {}
+    ).frame(width: ShelfCoverLayout().width)
+    let rendered = try #require(ImageRenderer(content: card).cgImage)
+    #expect(rendered.width == 96 && rendered.height == 144)
   }
   @Test func added_small_strip_and_saved_selection_see_all_seam() throws {
     #expect(ShelfCoverLayout().width == 96)

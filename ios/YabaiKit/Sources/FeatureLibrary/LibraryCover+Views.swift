@@ -119,7 +119,7 @@ public struct LibraryCover: View {
       GeometryReader { proxy in
         Image(decorative: image, scale: 1).resizable().scaledToFill().frame(
           width: proxy.size.width, height: proxy.size.height
-        ).clipped()
+        ).clipped().accessibilityHidden(true)
       }
     } else if let emptyContent {
       emptyContent()

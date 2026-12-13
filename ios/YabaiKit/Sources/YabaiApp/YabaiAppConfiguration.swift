@@ -14,6 +14,7 @@ public struct YabaiAppConfiguration: Sendable {
   public var configureSession: (@Sendable (URLSessionConfiguration) -> Void)?
   public var network: any AppNetworkConnectivityMonitor
   public var clock: @Sendable () -> Int64
+  var syntheticLibraryCount: Int?
   public var servers: Set<SourceType>
 
   public init(

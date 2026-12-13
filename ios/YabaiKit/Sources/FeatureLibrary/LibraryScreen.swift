@@ -1,4 +1,5 @@
 import CoreModel
+import OSLog
 import SwiftUI
 import YabaiUI
 
@@ -33,19 +34,14 @@ private struct LibraryFrames: PreferenceKey {
   }
 }
 public struct LibraryScreen: View {
-  @Environment(\.libraryCoverGeneration) private var generation
   @Environment(\.libraryTagSorting) private var tagSorting
+  @Environment(\.libraryMarqueesEnabled) private var marqueeEnabled
+  @Environment(\.libraryFrontScreen) private var frontScreen
   @Environment(\.displayScale) private var scale
   let state: LibraryScreenState
   let slots: LibraryScreenSlots
   let contentTopInset: CGFloat
-  @State private var scroll = ScrollPosition(idType: LibraryRowID.self)
-  @State private var frames: [LibraryRowFrame] = []
-  @State private var headerTitleHeight: CGFloat = 0
-  @State private var offset: CGFloat = 0
-  @State private var viewport: CGFloat = 0
-  @State private var moving = false
-  @State private var pendingNativeRestore: LibraryScrollPosition?
+  @State private var viewport = LibraryViewportTracker()
   public init(
     state: LibraryScreenState, slots: LibraryScreenSlots = .init(), contentTopInset: CGFloat = 0
   ) {
@@ -60,27 +56,18 @@ public struct LibraryScreen: View {
           availableWidth: Float(proxy.size.width - AppLayout.gutter * 2),
           metrics: .init(cellSizeDp: state.input.gridCellSizeDp), pixelsPerPoint: Float(scale)))
         ?? .init(count: 1, cellWidth: 0)
+      let railVisible = state.railVisible
       scrollContent(columns: columns.count)
         .overlay(alignment: .trailing) {
-          if state.railVisible {
-            AlphabetNavigationRail(
-              sections: state.letters, activeSection: state.activeLetter,
-              onSectionSelected: state.jump
-            ).padding(.trailing, AppLayout.smallGap)
-          }
+          if railVisible { LibraryRail(state: state, letters: state.letters) }
         }
         .overlay(alignment: .bottomTrailing) {
-          if shouldShowLibraryBackToTop(
-            firstVisibleItemIndex: state.scrollPosition.index,
-            firstVisibleItemScrollOffset: state.scrollPosition.offset,
-            leadingContentItemCount: state.leadingCount, columnCount: columns.count)
-          {
-            LibraryBackToTopButton(onClick: state.backToTop).padding(
-              .trailing, state.railVisible ? AppLayout.iconTouchSize : AppLayout.gutter
-            ).padding(.bottom, AppLayout.contentBottom)
-          }
+          LibraryBackToTop(state: state, columns: columns.count, railVisible: railVisible)
         }
     }
+    .environment(\.libraryMarqueesEnabled, marqueeEnabled
+      && (frontScreen == nil || frontScreen == ObjectIdentifier(state))
+      && !state.saved.isFilterSheetOpen && !state.sortSheetOpen && state.deleteImportedItem == nil)
     .overlay { if state.saved.isFilterSheetOpen { slots.filterSheet?(state) } }
     .appDialog(
       isPresented: Binding(
@@ -112,44 +99,7 @@ public struct LibraryScreen: View {
       try? await state.updateSuggestions(
         sorting: tagSorting.sortingFor(source: state.input.source) ?? .init())
     }
-    .task(
-      id: BadgeTaskKey(
-        items: state.renderedItems, revision: state.revision,
-        pagingRevision: state.paging?.revision ?? 0)
-    ) {
-      try? await state.badges.resolve(
-        items: state.renderedItems,
-        needed: state.input.windowBadgesNeeded
-          && (state.paging != nil || state.input.resolveWindowBadgesForVisibleItems),
-        resolver: state.badgeResolver)
-    }
-    .task(
-      id: PrefetchTaskKey(
-        indices: state.visibleIndices, scrolling: state.scrolling, forward: state.scrollingForward,
-        generation: generation,
-        revision: state.revision, pagingRevision: state.paging?.revision ?? 0)
-    ) {
-      let visible = state.visibleIndices.compactMap { index -> ReadableItem? in
-        state.item(at: index - state.leadingCount)
-      }
-      try? await state.prefetch.run(
-        context: state.input.browseContextKey, generation: generation,
-        items: visible.map(Optional.some),
-        visibleIndices: Array(visible.indices), leadingCount: 0,
-        variant: libraryGridCoverImageVariant(gridCellSizeDp: state.input.gridCellSizeDp),
-        scrolling: state.scrolling, forward: state.scrollingForward,
-        limit: state.input.gridCellSizeDp <= 140 ? 2 : 4,
-        key: state.prefetchKey, visible: state.onCoverVisible)
-    }
-    .task(
-      id: RestoreTaskKey(
-        count: state.itemCount, loading: state.loading, revision: state.revision,
-        pagingRevision: state.paging?.revision ?? 0)
-    ) {
-      state.pagingWindowChanged()
-      try? await state.restoreIfReady()
-    }
-    .onChange(of: state.scrollCommand) { _, command in if let command { execute(command) } }
+    .background { LibraryWindowTasks(state: state) }
     .onDisappear { state.dispose() }
   }
   @ViewBuilder private func scrollContent(columns: Int) -> some View {
@@ -163,7 +113,10 @@ public struct LibraryScreen: View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: AppLayout.gridGap) {
         if let header = state.input.header {
-          LibraryHeaderBlock(header: header, onTitleHeightChanged: { headerTitleHeight = $0; report() }).id(LibraryRowID.header).modifier(measure(0))
+          LibraryHeaderBlock(header: header) { height in
+            viewport.headerTitleHeight = height
+            viewport.report(state, inset: contentTopInset, scale: scale)
+          }.id(LibraryRowID.header).modifier(measure(0))
         }
         if state.input.hasTopContent, let top = slots.topContent {
           top(.init(cellSizeDp: LibraryCoverSize.Small.cellSizeDp)).id(LibraryRowID.top).modifier(
@@ -171,12 +124,7 @@ public struct LibraryScreen: View {
         }
         VStack(alignment: .leading, spacing: AppLayout.headingGap) {
           HStack {
-            if let kind = state.input.catalogKind {
-              let heading = libraryGridHeading(
-                kind: kind, searchActive: !trimmed(state.input.searchQuery).isEmpty,
-                filtersActive: !state.input.filters.isEmpty,
-                shownCount: state.input.catalogCountKnown ? shownCount : nil,
-                totalCount: state.input.catalogCountKnown ? state.input.totalItemCount : nil)
+            if let heading = state.gridHeading() {
               AppSectionHeading(heading.title, count: heading.count)
             }
             Spacer(minLength: .zero)
@@ -190,49 +138,13 @@ public struct LibraryScreen: View {
           emptyGridContent(columns: columns)
             .id(LibraryRowID.empty).modifier(measure(state.leadingCount))
         } else {
-          LazyVGrid(
-            columns: Array(
-              repeating: GridItem(.flexible(), spacing: AppLayout.gridGap), count: columns),
-            spacing: AppLayout.gridGap
-          ) {
-            ForEach(LibraryGridSlots(state: state), id: \.id) { slot in
-              let index = slot.index
-              Group {
-                if let item = slot.item {
-                  LibraryGridCoverCard(item: item, state: state).id(
-                    LibraryRowID.tile(textKey(item.id)))
-                } else {
-                  LibraryGridPlaceholderCard().id(LibraryRowID.placeholder(index))
-                }
-              }.id(rowID(state.leadingCount + index)).modifier(measure(state.leadingCount + index))
-                .onAppear { state.paging?.demand(index) }
-                .onChange(of: state.paging?.revision ?? 0) { _, _ in state.paging?.demand(index) }
-            }
-          }.scrollTargetLayout()
+          LibraryGridTiles(state: state, columns: columns)
         }
       }.scrollTargetLayout().coordinateSpace(name: "library-content")
         .padding(.horizontal, AppLayout.gutter).padding(
           .top, contentTopInset + AppLayout.contentTop
         ).padding(.bottom, AppLayout.contentBottom)
-    }.scrollPosition($scroll)
-      .onPreferenceChange(LibraryFrames.self) { value in
-        frames = value
-        report()
-        finishRestore()
-      }
-      .onScrollGeometryChange(for: LibraryViewport.self) { geometry in
-        .init(
-          offset: geometry.contentOffset.y + geometry.contentInsets.top,
-          height: geometry.containerSize.height)
-      } action: { _, value in
-        offset = value.offset
-        viewport = value.height
-        report()
-      }
-      .onScrollPhaseChange { _, phase in
-        moving = phase == .interacting || phase == .decelerating
-        report()
-      }
+    }.modifier(LibraryScrollTracking(state: state, viewport: viewport, contentTopInset: contentTopInset))
   }
   /// The screen's empty/loading branch, also rendered by the owner-level instrumentation port.
   @ViewBuilder func emptyGridContent(columns: Int) -> some View {
@@ -246,24 +158,20 @@ public struct LibraryScreen: View {
         sourceNotConnected: state.input.sourceNotConnected, callbacks: state.callbacks)
     }
   }
-  private var shownCount: Int {
-    libraryShownItemCount(
-      isPaged: state.paging != nil, visibleCount: state.input.items.count,
-      loadedCount: state.itemCount,
-      filterState: state.input.filters, facetCounts: state.input.filterFacets.counts,
-      totalCount: state.input.totalItemCount)
-  }
   private func measure(_ index: Int) -> LibraryMeasure { .init(index: index) }
-  private func rowID(_ index: Int) -> LibraryRowID {
-    if index == 0 && state.input.header != nil { return .header }
-    if state.input.hasTopContent && index == (state.input.header == nil ? 0 : 1) { return .top }
-    if index < state.leadingCount { return .heading }
-    if let item = state.item(at: index - state.leadingCount) { return .tile(textKey(item.id)) }
-    return .placeholder(index - state.leadingCount)
-  }
-  private func report() {
+}
+
+/// Geometry is input to callbacks only. No SwiftUI view subscribes to this buffer.
+@MainActor private final class LibraryViewportTracker {
+  var frames: [LibraryRowFrame] = []
+  var headerTitleHeight: CGFloat = 0
+  var offset: CGFloat = 0
+  var height: CGFloat = 0
+  var moving = false
+
+  func report(_ state: LibraryScreenState, inset contentTopInset: CGFloat, scale: CGFloat) {
     let top = max(0, offset - contentTopInset - AppLayout.contentTop)
-    let visible = frames.filter { $0.frame.maxY > top && $0.frame.minY < top + viewport }.sorted {
+    let visible = frames.filter { $0.frame.maxY > top && $0.frame.minY < top + height }.sorted {
       $0.index < $1.index
     }
     guard let first = visible.first else { return }
@@ -273,7 +181,53 @@ public struct LibraryScreen: View {
       visible: visible.map(\.index), scrolling: moving,
       headerTitleVisible: frames.first(where: { $0.index == 0 }).map { $0.frame.minY + headerTitleHeight > top })
   }
+}
+
+private struct LibraryScrollTracking: ViewModifier {
+  @Environment(\.displayScale) private var scale
+  let state: LibraryScreenState
+  let viewport: LibraryViewportTracker
+  let contentTopInset: CGFloat
+  @State private var scroll = ScrollPosition(idType: LibraryRowID.self)
+  @State private var pendingNativeRestore: LibraryScrollPosition?
+
+  func body(content: Content) -> some View {
+    content.scrollPosition($scroll)
+      .onPreferenceChange(LibraryFrames.self) { value in
+        viewport.frames = value
+        viewport.report(state, inset: contentTopInset, scale: scale)
+        finishRestore()
+      }
+      .onScrollGeometryChange(for: LibraryViewport.self) { geometry in
+        .init(
+          offset: geometry.contentOffset.y + geometry.contentInsets.top,
+          height: geometry.containerSize.height)
+      } action: { _, value in
+        viewport.offset = value.offset
+        viewport.height = value.height
+        viewport.report(state, inset: contentTopInset, scale: scale)
+      }
+      .onScrollPhaseChange { _, phase in
+        viewport.moving = phase == .interacting || phase == .decelerating
+        viewport.report(state, inset: contentTopInset, scale: scale)
+      }
+      .onChange(of: state.scrollCommand) { _, command in if let command { execute(command) } }
+  }
+  private func rowID(_ index: Int) -> LibraryRowID {
+    if index == 0 && state.input.header != nil { return .header }
+    if state.input.hasTopContent && index == (state.input.header == nil ? 0 : 1) { return .top }
+    if index < state.leadingCount { return .heading }
+    if let item = state.item(at: index - state.leadingCount) { return .tile(textKey(item.id)) }
+    return .placeholder(index - state.leadingCount)
+  }
   private func execute(_ command: LibraryScrollCommand) {
+    if command.targetsTopEdge {
+      // The first row starts below the content padding. Target the actual scroll edge.
+      pendingNativeRestore = nil
+      Logger(subsystem: "com.example.unifiedreader", category: "library").debug("Library handling scroll to top")
+      withTransaction(Transaction(animation: nil)) { scroll.scrollTo(edge: .top) }
+      return
+    }
     pendingNativeRestore = command.position
     if command.animated {
       withAnimation(AppMotion.spatial) {
@@ -286,7 +240,7 @@ public struct LibraryScreen: View {
   }
   private func finishRestore() {
     guard let pending = pendingNativeRestore,
-      let frame = frames.first(where: { $0.index == pending.index })
+      let frame = viewport.frames.first(where: { $0.index == pending.index })
     else { return }
     pendingNativeRestore = nil
     if pending.offset != 0 {
@@ -294,6 +248,85 @@ public struct LibraryScreen: View {
         y: frame.frame.minY + CGFloat(pending.offset) / max(1, scale) + contentTopInset
           + AppLayout.contentTop)
     }
+  }
+}
+
+private struct LibraryRail: View {
+  let state: LibraryScreenState
+  let letters: [String]
+  var body: some View {
+    AlphabetNavigationRail(
+      sections: letters, activeSection: state.activeLetter, onSectionSelected: state.jump
+    ).padding(.trailing, AppLayout.smallGap)
+  }
+}
+
+private struct LibraryBackToTop: View {
+  let state: LibraryScreenState
+  let columns: Int
+  let railVisible: Bool
+  var body: some View {
+    if shouldShowLibraryBackToTop(
+      firstVisibleItemIndex: state.scrollPosition.index,
+      firstVisibleItemScrollOffset: state.scrollPosition.offset,
+      leadingContentItemCount: state.leadingCount, columnCount: columns)
+    {
+      LibraryBackToTopButton(onClick: state.backToTop).padding(
+        .trailing, railVisible ? AppLayout.iconTouchSize : AppLayout.gutter
+      ).padding(.bottom, AppLayout.contentBottom)
+    }
+  }
+}
+
+private struct LibraryWindowTasks: View {
+  let state: LibraryScreenState
+  var body: some View {
+    LibraryPrefetchTask(state: state)
+      .task(
+        id: BadgeTaskKey(
+          revision: state.revision,
+          pagingRevision: state.paging?.revision ?? 0)
+      ) {
+        try? await state.badges.resolve(
+          items: state.renderedItems,
+          needed: state.input.windowBadgesNeeded
+            && (state.paging != nil || state.input.resolveWindowBadgesForVisibleItems),
+          resolver: state.badgeResolver)
+      }
+      .task(
+        id: RestoreTaskKey(
+          count: state.itemCount, loading: state.loading, revision: state.revision,
+          pagingRevision: state.paging?.revision ?? 0)
+      ) {
+        state.pagingWindowChanged()
+        try? await state.restoreIfReady()
+      }
+  }
+}
+
+private struct LibraryPrefetchTask: View {
+  @Environment(\.libraryCoverGeneration) private var generation
+  let state: LibraryScreenState
+  var body: some View {
+    Rectangle().opacity(0).allowsHitTesting(false).accessibilityHidden(true)
+      .task(
+        id: PrefetchTaskKey(
+          indices: state.visibleIndices, scrolling: state.scrolling, forward: state.scrollingForward,
+          generation: generation,
+          revision: state.revision, pagingRevision: state.paging?.revision ?? 0)
+      ) {
+        let visible = state.visibleIndices.compactMap { index -> ReadableItem? in
+          state.item(at: index - state.leadingCount)
+        }
+        try? await state.prefetch.run(
+          context: state.input.browseContextKey, generation: generation,
+          items: visible.map(Optional.some),
+          visibleIndices: Array(visible.indices), leadingCount: 0,
+          variant: libraryGridCoverImageVariant(gridCellSizeDp: state.input.gridCellSizeDp),
+          scrolling: state.scrolling, forward: state.scrollingForward,
+          limit: state.input.gridCellSizeDp <= 140 ? 2 : 4,
+          key: state.prefetchKey, visible: state.onCoverVisible)
+      }
   }
 }
 private struct LibraryMeasure: ViewModifier {
@@ -322,7 +355,6 @@ private struct SuggestionTaskKey: Hashable {
   let sorting: LibraryTagSorting?
 }
 private struct BadgeTaskKey: Hashable {
-  let items: [ReadableItem]
   let revision: Int
   let pagingRevision: Int
 }
@@ -357,7 +389,7 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
   }
   public func body(content: Content) -> some View {
     content.appTopBar(
-      surfaceVisible: state.scrollPosition.index > 0 || state.scrollPosition.offset > 0,
+      surfaceVisible: state.scrolled,
       containerColor: state.selectionMode ? .surfaceSelected : nil
     ) {
       if state.selectionMode {
@@ -383,12 +415,51 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
   }
 }
 
+private struct LibraryGridTiles: View {
+  @Environment(\.libraryCoverGeneration) private var generation
+  let state: LibraryScreenState
+  let columns: Int
+  var body: some View {
+    let context = state.effectiveContext
+    let leading = state.leadingCount
+    let window = state.paging
+    let revision = window?.revision ?? 0
+    LazyVGrid(
+      columns: Array(repeating: GridItem(.flexible(), spacing: AppLayout.gridGap), count: columns),
+      spacing: AppLayout.gridGap
+    ) {
+      ForEach(LibraryGridSlots(state: state), id: \.id) { slot in
+        Group {
+          if let item = slot.source.first {
+            // Reset removes the old registry entry. Re-resolve the URL even
+            // when the page itself stays put, then compare the resolved tile.
+            let _ = generation
+            LibraryGridCoverCard(
+              model: .init(item: item, state: state, context: context),
+              state: state, source: slot.source, index: slot.index
+            ).equatable()
+          } else {
+            LibraryGridPlaceholderCard()
+          }
+        }.id(slot.id).modifier(LibraryMeasure(index: leading + slot.index))
+          .onAppear { window?.demand(slot.index) }
+          .onChange(of: revision) { _, _ in window?.demand(slot.index) }
+      }
+    }.scrollTargetLayout()
+  }
+}
+
 /// A lazy collection gives ForEach item identities without allocating every unloaded placeholder.
 private struct LibraryGridSlots: RandomAccessCollection {
   struct Element {
     let index: Int
-    let item: ReadableItem?
-    var id: LibraryRowID { item.map { .tile(textKey($0.id)) } ?? .placeholder(index) }
+    let source: ArraySlice<ReadableItem>
+    let id: LibraryRowID
+    init(index: Int, source: ArraySlice<ReadableItem> = []) {
+      self.index = index
+      self.source = source
+      id = source.isEmpty ? .placeholder(index) : .tile(textKey(source[source.startIndex].id))
+    }
   }
   let pages: [LibraryGridRootsPage]
   let items: [ReadableItem]
@@ -402,12 +473,13 @@ private struct LibraryGridSlots: RandomAccessCollection {
     endIndex = state.itemCount
   }
   subscript(index: Int) -> Element {
-    if items.indices.contains(index) { return .init(index: index, item: items[index]) }
+    if items.indices.contains(index) { return .init(index: index, source: items[index...index]) }
     let absolute = base + index
     for page in pages
     where absolute >= page.itemsBefore && absolute < page.itemsBefore + page.data.count {
-      return .init(index: index, item: page.data[absolute - page.itemsBefore])
+      let row = absolute - page.itemsBefore
+      return .init(index: index, source: page.data[row...row])
     }
-    return .init(index: index, item: nil)
+    return .init(index: index)
   }
 }
