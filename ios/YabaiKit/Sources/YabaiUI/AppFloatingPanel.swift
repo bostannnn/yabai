@@ -109,10 +109,15 @@ public struct AppFloatingPanel<Content: View>: View {
                         .accessibilityAction { expanded.toggle() }
                 } else { handle }
             }
-            AppPanelHeader(title, subtitle: subtitle, onBack: onBack, onClose: onDismissRequest, closeIdentifier: testTag.map { $0 + "-close" })
-            ViewThatFits(in: .vertical) {
-                content.frame(maxWidth: .infinity, alignment: .leading)
-                ScrollView { content.frame(maxWidth: .infinity, alignment: .leading) }
+            if let title {
+                AppPanelHeader(title, subtitle: subtitle, onBack: onBack, onClose: onDismissRequest, closeIdentifier: testTag.map { $0 + "-close" })
+                ViewThatFits(in: .vertical) {
+                    content.frame(maxWidth: .infinity, alignment: .leading)
+                    ScrollView { content.frame(maxWidth: .infinity, alignment: .leading) }
+                }
+            } else {
+                // Reader content owns its header and scrolls only the rows below it.
+                content
             }
         }.frame(maxHeight: bottom ? nil : .infinity, alignment: .top).environment(\.layoutDirection, direction).contentShape(shape).onTapGesture {}
             .background(theme.colors[containerColor].color.opacity(glass ? 0 : 1), in: shape)
@@ -138,7 +143,7 @@ public struct AppFloatingPanelScrim: View {
     }
 }
 
-/// Measures the same panel it places; ViewThatFits uses a scrolling body only when it exceeds the cap.
+/// Measures the same panel it places, then proposes its capped height.
 private struct PhoneFloatingPanelLayout: Layout {
     let container: CGSize; let topBarInset: CGFloat; let maxHeight: CGFloat?; let windowHeight: CGFloat?; var expanded = false
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { container }

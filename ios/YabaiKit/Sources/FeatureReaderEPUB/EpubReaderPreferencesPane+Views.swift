@@ -8,10 +8,11 @@ struct EpubPreferencesPaneContent: View {
     var body: some View {
         VStack(spacing: ReaderChromeDefaults.noGap) {
             if screen.panels.fontPickerOpen {
-                AppPanelHeader("Font", onBack: { screen.panels.fontPickerOpen = false }, onClose: screen.panels.close)
+                AppPanelHeader("Font", onBack: { screen.panels.fontPickerOpen = false }, onClose: screen.panels.close,
+                               closeIdentifier: EpubPreferencesSheetTag + "-close")
                 ScrollView { EpubFontPicker(screen: screen).padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.inset) }
             } else {
-                AppPanelHeader("Reading settings", onClose: screen.panels.close)
+                AppPanelHeader("Reading settings", onClose: screen.panels.close, closeIdentifier: EpubPreferencesSheetTag + "-close")
                 AppSegmentedRow {
                     ForEach(EpubPreferencesTab.allCases, id: \.self) { tab in
                         AppSegment(tab.label, selected: screen.panels.selectedTab == tab) { screen.panels.selectedTab = tab }

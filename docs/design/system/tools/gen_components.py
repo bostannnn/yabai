@@ -273,6 +273,7 @@ The heading on the page ground above a grid or a list: `section-heading` 20 Semi
 - It sits **on the gutter line**, flush with the grid under it, `heading-gap` 8 above it.
 - Use it for the library's All books, a search's Results, the shelf browser, and the Lists screen's sections (Your lists, Kavita reading lists) and a list page's books.
 - Not inside panels (a panel's title is its own) and not in sheets (`AppPanelHeader`, then `sheet-label`s).
+- **Count under the text** when the row is too narrow for the heading, its count and the actions at their whole labels: the count moves onto a line of its own under the text, still one heading, and the actions keep their labels (the iPhone's All books row; see LibraryHome; decided 2026-12-13).
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:760px">
   <div style="display:flex;align-items:center;gap:8px">

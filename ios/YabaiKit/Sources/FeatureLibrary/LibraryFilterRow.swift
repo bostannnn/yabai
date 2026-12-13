@@ -31,7 +31,49 @@ public struct LibraryFiltersChip: View {
             .accessibilityLabel(appliedCount > 0 ? "Filters, \(appliedCount) applied" : "Filters")
     }
 }
-/// Heading actions only: the existing AppSectionHeading retains the catalog count.
+@MainActor @ViewBuilder func libraryHeadingContent(_ heading: LibraryGridHeading?, actions: AnyView?) -> some View {
+    if let heading, let actions {
+        LibraryHeadingLayout {
+            ViewThatFits(in: .horizontal) {
+                AppSectionHeading(heading.title, count: heading.count).fixedSize()
+                AppSectionHeading(heading.title, count: heading.count, countBelow: true).fixedSize()
+            }
+            actions
+        }
+    } else if let heading {
+        AppSectionHeading(heading.title, count: heading.count).fixedSize()
+    } else {
+        actions
+    }
+}
+
+/// Keep a single instance of the actions (including the sort sheet) as the count changes.
+/// Offer the heading the space left by the ideal chips, then give the chips all remaining width.
+private struct LibraryHeadingLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let heading = subviews.first, let actions = subviews.last else { return .zero }
+        let chips = actions.sizeThatFits(.unspecified)
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil }
+        let title = heading.sizeThatFits(headingProposal(width: width, chips: chips.width))
+        let ideal = title.width + AppLayout.controlInset + chips.width
+        return CGSize(width: width ?? ideal, height: max(title.height, chips.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let heading = subviews.first, let actions = subviews.last else { return }
+        let offer = headingProposal(width: bounds.width, chips: actions.sizeThatFits(.unspecified).width)
+        let remaining = bounds.width - heading.sizeThatFits(offer).width - AppLayout.controlInset
+        heading.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: offer)
+        actions.place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing,
+                      proposal: ProposedViewSize(width: max(0, remaining), height: nil))
+    }
+
+    private func headingProposal(width: CGFloat?, chips: CGFloat) -> ProposedViewSize {
+        ProposedViewSize(width: width.map { max(0, $0 - AppLayout.controlInset - chips) }, height: nil)
+    }
+}
+
+/// Only the Filters viewport yields width. The sort selector keeps its full label.
 public struct LibraryFilterRow: View {
     @Environment(\.libraryCoverAsPrinted) private var printed
     let state: LibraryScreenState
@@ -46,14 +88,23 @@ public struct LibraryFilterRow: View {
             onCoverAsPrintedChanged: state.callbacks.onCoverAsPrintedChanged))
     }
     public var body: some View {
-        HStack(spacing: AppLayout.headingGap) {
-            LibraryFiltersChip(appliedCount: state.appliedFilterCount, enabled: state.filtersEnabled) { state.openFilters(nil) }
-            LibraryBrowseOptionsSelector(state: browse)
-        }.onChange(of: state.revision, initial: true) { _, _ in synchronize() }
+        chips(browse)
+            .onChange(of: state.revision, initial: true) { _, _ in synchronize() }
             .onChange(of: state.paging?.revision ?? 0) { _, _ in synchronize() }
             .onChange(of: browse.saved.expanded, initial: true) { _, open in state.sortSheetOpen = open }
             .onDisappear { state.sortSheetOpen = false }
             .onChange(of: printed) { _, _ in synchronize() }
+    }
+    func chips(_ browse: LibraryBrowseControlsState) -> some View {
+        HStack(spacing: AppLayout.headingGap) {
+            ScrollView(.horizontal) {
+                LibraryFiltersChip(appliedCount: state.appliedFilterCount, enabled: state.filtersEnabled) { state.openFilters(nil) }
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            .scrollIndicators(.hidden)
+            .defaultScrollAnchor(state.input.catalogKind == nil ? .leading : .trailing, for: .alignment)
+            LibraryBrowseOptionsSelector(state: browse).fixedSize(horizontal: true, vertical: false)
+        }
     }
     private func synchronize() {
         let input = state.input

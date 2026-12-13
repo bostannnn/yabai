@@ -20,6 +20,36 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-13, slice 75 (lane C, branch `claude/ios-slice-lane-c-75-d7428b`, Opus): reader sheets and the sort chip, done**
+
+- Scope: walkthrough 2 findings 3 and 4. No new Kotlin. Reports: `ios/reviews/reader-sheets-and-sort-chip-swift.md`
+  (with `-round-1`), `reader-sheets-and-sort-chip.md`.
+- One Close per reader sheet (finding 3): `AppFloatingPanel` draws its `AppPanelHeader` only when given a title (as
+  the Kotlin's draws none); the reader panels keep their own header, now pinned above their scrolling rows (the comic's
+  Reading settings had it inside the scroll view; an iPhone deviation, the Kotlin's scrolls). The UI tests' close
+  identifiers (`<testTag>-close`) moved onto those headers, the EPUB Font page's too. Titled callers (translation sheet,
+  gallery) are unchanged.
+- The sort chip (finding 4): the cause was SwiftUI's `HStack` sizing the less flexible chips first once the count
+  widened the heading. The row now follows the Kotlin `LibraryFilterRow`: heading and count whole, 12, the sort chip
+  whole at the end, only the Filters chip's slot gives way (scrolls sideways). The review found that a filtered count
+  ("Comics 1,234 of 2,190") then left Filters 0 pt on 375 and 393 pt phones; by the user's choice (Decisions) the count
+  moves under "All books" when the row is too narrow (`AppSectionHeading(countBelow:)`, a custom `Layout`, no state).
+  Measured on the Mac: count and sort always whole, Filters at least 48 pt (375 pt, filtered, "Number of issues"); on a
+  393 pt phone the count is always stacked, on 440 pt only with a filter or "Number of issues".
+- Design system first: `LibraryHome` (iPhone, the heading row) and `AppSectionHeading` (count under the text) READMEs
+  and their generators. **Not republished to the Design System artifact** (open).
+- Tests added (Swift): the heading's inline and stacked forms rendered; the All books row mounted at 375, 393 and
+  440 pt in 27 cases (unfiltered and filtered counts, three sort labels; Filters clicked); the real comic and EPUB
+  Reading settings sheets scrolled with their header and Close pinned; one header per reader panel. Full kit suite: see
+  the discussion log.
+- Simulator (`W12ReaderSheetsTests`, new, own simulator `yabai-lane-c-75`, iPhone 16 Pro Max): in portrait the comic's
+  Reading settings and Pages and the EPUB's Reading settings and Contents each show exactly one Close, tapped by its
+  identifier; the All books row draws "Last read" at its full 118 pt. **Landscape not verified:** after rotating on the
+  simulator the reader overlay keeps its portrait width (`epub-reader-overlay` 424×404 on a 956×440 screen; the comic
+  likewise), so the bar's settings button outside it is not hittable. Not caused by this slice (no reader overlay code
+  changed); W12 runs portrait only until it is fixed (Open questions).
+- Seen in passing, not changed: the comic Reading settings' choice rows truncate "Spre…" and "Scre…" in portrait.
+
 **2026-12-13, phone walkthrough 2 (line 73, lane A, branch `ios-slice-lane-a-73`, Opus, Claude only): done**
 
 - Report: `ios/reviews/phone-walkthrough-2.md` (screenshots in `phone-walkthrough-2/`). Release build of `ios-port` at
@@ -2423,6 +2453,7 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-13 | Performance benchmarks are Swift Testing tests behind `.enabled(if: YABAI_BENCHMARKS=1)`, run serially (`--no-parallel`) and never in the normal suite; each prints its median and asserts a generous bound with a thread-CPU limit. | A 20,000-item benchmark in the normal run held the main actor for seconds and failed 28 unrelated checks in `AppCoreTests` (slice 66 review). |
 | 2026-12-13 | The In progress shelf leaves out just-started books (under 1 %, or page 1 of several), as on Android; Filters' In progress keeps counting every started book, so the two counts may differ. | The user's answer to the open question from slice 72. Counting them would also let a book opened once take over the reading card. |
 | 2026-12-13 | Search keeps no debounce and publishes its quick state synchronously on the main actor; line 67's "debounce as the Kotlin does" was wrong. The cost is cut with caches instead. | The Kotlin passes every keystroke straight to `updateState` (`AppViewModel.kt:220`, `AppLibraryBrowseController.kt`), which runs `computeQuick` inline. Decided by the slice 67 session (Opus). |
+| 2026-12-13 | When the library's heading row is too narrow for the heading with its count, Filters and sort at their whole labels, the count moves onto its own line under "All books"; Filters and sort keep their whole labels; if even then Filters does not fit, its slot scrolls sideways (the Kotlin's rule). Reader sheets show one header with one Close, pinned above their scrolling rows. | The user's choice (option A of three: count under the title, an icon-only sort chip, or the Kotlin's shrinking Filters), relayed by the dispatcher, after slice 75's review showed Filters at 0 pt on 375 and 393 pt phones with a filtered count. Recorded in `docs/design/system` (`LibraryHome`, `AppSectionHeading`). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -2795,7 +2826,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 72 | C | Small library and screen fixes (walkthrough 1, findings 12, 15, 16, 17 and question 6): the In progress shelf also counts and shows the reading card's book (the user's choice 2026-12-13: Filters counts 9, the shelf 8; check what Android does and record any difference in Decisions); shelf covers fit their 96×144 frames (reported 96×171, cropped at the top); top-level screens (Settings, Journal) fade the scroll edge under the status bar; the scrolled book page carries the book's title in its header instead of an empty band (check its guideline first); first launch: each server row is one accessibility element, Kavita's row opens its Connect page on the first tap, and the screen goes idle (an endless animation is suspected) | none new | – | Done 2026-12-13 (slice 72, branch `claude/ios-slice-lane-c-71`) |
 | 73 | A | Phone walkthrough 2 (Claude, no Codex; needs the user's iPhone on the cable, unlocked, Auto-Lock Never, and about 1 GB free on it): rerun `YabaiUITests`' flows with `xctrace` (Time Profiler; Animation Hitches with `--time-limit`, never stopped with Ctrl-C) on a Release build, and compare with walkthrough 1. Then what walkthrough 1 could not check: a PDF and a CBR (each left on the page it started on), landscape, the comic edge swipe, the Kavita settings page, hitches after the first minute. Report `ios/reviews/phone-walkthrough-2.md`, its questions at the end, findings that need work as new lines | – | 66, 67, 68, 69, 70, 71, 72 | Done 2026-12-13: `ios/reviews/phone-walkthrough-2.md`. The launch freeze is gone (first frame 0.47–0.56 s, main thread quiet from 2.5–3.5 s), the idle library is at 0 %, Lists 0.9 s; slices 69–72's phone checks pass; Animation Hitches cannot record on this phone; findings became lines 74, 75 and 76 |
 | 74 | B | Reader fixes from walkthrough 2 (findings 1, 2, 5): the PDF reader in portrait shows a blank page (the page image is in the tree, 440×860 at 100 % zoom; the strip's thumbnails draw; landscape renders) and its side and centre taps do nothing (`test04`, Subway Art). The EPUB's page number jumps on single turns (157 → 166 on a swipe; 165 → 148 and 149 → 166 on taps), the opposite turn does not come back, a reopen shows another page than the saved one (165 saved, 160 shown), and W6's three taps forward and three back moved the saved place 152 → 157: reproduce with the simulator's seeded EPUB, make the page label and the saved locator follow the screen shown, and check quick taps during a running turn. VoiceOver: the EPUB exposes the whole chapter's text (about 200 elements, most off screen) before the bars, the comic reads its subtitle after Settings, and the settings button is "Reading settings" in the comic and "Reader preferences" in the EPUB (take the Android wording). Proof: UI tests on the simulator (a turn there and back returns to the same page and saved locator; the PDF page draws in portrait and turns), then the phone in the next walkthrough | – | none new | Open (added 2026-12-13 from `ios/reviews/phone-walkthrough-2.md`) |
-| 75 | C | Small screen fixes from walkthrough 2 (findings 3, 4): every reader sheet (the comic's and the EPUB's Reading settings, the EPUB's Contents) has two close buttons, because `AppFloatingPanel` (`YabaiUI/AppFloatingPanel.swift:112`) always draws an `AppPanelHeader` with a close, even with no title, and the reader panels draw their own header: keep one, as Filters does (check the guideline). The library's sort chip truncates to "Last…" once the count ("2,190") shows: check what the design system says for a narrow heading row first | – | none new | Open (added 2026-12-13 from `ios/reviews/phone-walkthrough-2.md`) |
+| 75 | C | Small screen fixes from walkthrough 2 (findings 3, 4): every reader sheet (the comic's and the EPUB's Reading settings, the EPUB's Contents) has two close buttons, because `AppFloatingPanel` (`YabaiUI/AppFloatingPanel.swift:112`) always draws an `AppPanelHeader` with a close, even with no title, and the reader panels draw their own header: keep one, as Filters does (check the guideline). The library's sort chip truncates to "Last…" once the count ("2,190") shows: check what the design system says for a narrow heading row first | – | none new | Done 2026-12-13 (slice 75, branch `claude/ios-slice-lane-c-75-d7428b`; landscape and the phone open) |
 | 76 | A | Speed leftovers from walkthrough 2 (findings 6, 7, 8): scrolling All books still takes 30–32 % of the main thread, mostly AttributeGraph invalidation (`UpdateStack::update`, `propagate_dirty`) with `LibraryScrollTracking`, `LibraryViewportTracker.report` → `LibraryScreenState.reportViewport` and `LibraryMeasure.body` on top: find what each viewport report invalidates (the SwiftUI instrument) and keep it out of the grid's inputs. A page turn costs about 150 ms of main thread because the reader's updates re-run `AppUiState.selectedItem` (a `ReadableItem` copy, about 50 ms), `isReading` and the hidden library's shelves (`LibraryShelvesZoneState.contextActions` → `LibraryScreenState.canSelect`): keep a reader's updates from invalidating the library screen. The Kavita shelf marquee redraws its text on the CPU every frame while it runs (`ResolvedStyledText.TextLayoutManager.draw`, about 30 % of the main thread for 4–7 s after the library appears): move a pre-rendered title instead. Proof: `W9SimulatorMeasureTests` and `W10SimulatorReaderTests` on the simulator with the seeded library (scroll CPU, `XCTOSSignpostMetric` scroll hitches, main-thread time per turn), before and after; Animation Hitches cannot record on the phone | – | none new | Open (added 2026-12-13 from `ios/reviews/phone-walkthrough-2.md`) |
 
 ### The `app` split (line 11, decided 2026-12-08)
@@ -2951,6 +2982,13 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   (background downloads are fine; anything iCloud or push is not needed).
 
 ## Open questions
+
+- **The reader overlay keeps its portrait width after a rotation on the simulator** (found 2026-12-13, slice 75): in
+  landscape `epub-reader-overlay` stays 424×404 on a 956×440 screen and the bar's buttons outside it are not hittable
+  (`W12ReaderSheetsTests`, the comic likewise). Walkthrough 2 used landscape on the phone without noticing it, so check
+  whether it is simulator-only; lane B's readers own it. W12 runs portrait only until then.
+- **The Design System artifact is behind the repo** for slice 75's two README changes (`LibraryHome`,
+  `AppSectionHeading`): republish them.
 
 - **Phone walkthrough 2's questions wait on the user** (2026-12-13, `ios/reviews/phone-walkthrough-2.md`, Questions):
   a CBR to check (none on the phone or the Mac); whether the walks' synced Journal sessions (about 20 s each) are
@@ -4383,3 +4421,24 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Two of three App Launch runs failed late in the session ("waiting for device to boot").
 - First launch was checked on a new simulator device, deleted afterwards; the shared simulators were not touched.
 - Nothing downloaded or installed beyond the app's own build.
+
+**2026-12-13, slice 75: reader sheets and the sort chip (Opus orchestrator, lane C)**
+
+- Both findings were settled by the design system and the Kotlin, except the narrow heading row: the review found that
+  the Kotlin's rule leaves Filters 0 pt wide on 375 and 393 pt phones with a filtered count. The design system had no
+  rule; the session stopped and offered three options (count under the title, recommended; an icon-only sort chip; the
+  Kotlin's shrinking Filters); the user chose the first through the dispatcher. The design system was changed first,
+  then the fix round ran (it also replaced a source-grep test of the pinned reader header with a mounted one).
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached): coder 37 minutes, 177k tokens; review 25 minutes, 140k; one fix
+  round 17 minutes, 132k. About 79 minutes and 449k tokens.
+- Claude built the app and wrote and ran `W12ReaderSheetsTests` on its own new simulator (`yabai-lane-c-75`, left in
+  place, shut down). Landscape failed on the reader overlay's stale width (Open questions), not on the sheets. Free disk
+  dipped to 9.7 GB while three lanes built; Claude deleted its own DerivedData and result bundles (back to 15 GB) and
+  went on. No subagents.
+- Full kit suite outside the sandbox: all 27 Swift Testing runs (3,396 tests) and the XCTest runs pass. Claude fixed the
+  slice's new library-row render test itself: it passed in Codex's sandbox (which renders at 1x) but failed on the Mac's
+  2x screen (exact frame and pixel equality with fractional expected values; `fittingSize` rounding each measure up to a
+  whole point). Expected frames are now snapped to the pixel grid with a one-pixel tolerance, the exact pixel
+  comparisons run only at 1x, and the inline-boundary case checks 3 points either side. `SyntheticLibrarySeederTests`
+  (`YabaiAppTests`) failed once under the parallel full run and passed on its own and in the rerun.
+- Lane C has no eligible line after 75; the session stops after one slice.
