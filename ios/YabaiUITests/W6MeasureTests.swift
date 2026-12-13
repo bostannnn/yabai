@@ -8,10 +8,13 @@ final class W6MeasureTests: XCTestCase {
 
   @MainActor func test1Flows() {
     mark("M start")
-    app.activate()
     let launchWait = Date()
-    _ = app.tabBars.firstMatch.waitForExistence(timeout: 90)
+    // Walkthrough 2: `ready()` also leaves a reader the app restored at launch.
+    ready()
     mark(String(format: "TIME tab bar after activate %.0f ms", Date().timeIntervalSince(launchWait) * 1000))
+    // Walkthrough 2 attaches xctrace to the running app (launching it from xctrace lost the recording when
+    // xcodebuild connected): give the recording time to start.
+    sleep(15)
     toTop()
     mark("M idle-home start"); sleep(8); mark("M idle-home end")
 
@@ -58,7 +61,8 @@ final class W6MeasureTests: XCTestCase {
     mark("M epub-turns end")
     attachScreen("m-epub-after-turns")
     mark("M epub-leave start")
-    tapAt(0.08, 0.105, "Back arrow")
+    setReaderBars(visible: true)
+    tapReaderControl("reader-back")
     _ = app.tabBars.firstMatch.waitForExistence(timeout: 30)
     mark("M epub-leave end")
     sleep(2)
@@ -83,7 +87,8 @@ final class W6MeasureTests: XCTestCase {
     mark("M comic-turns end")
     attachScreen("m-comic-after-turns")
     mark("M comic-leave start")
-    tapAt(0.08, 0.105, "Back arrow")
+    setReaderBars(visible: true)
+    tapReaderControl("reader-back")
     _ = app.tabBars.firstMatch.waitForExistence(timeout: 30)
     mark("M comic-leave end")
     sleep(2)

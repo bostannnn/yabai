@@ -20,6 +20,44 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-13, phone walkthrough 2 (line 73, lane A, branch `ios-slice-lane-a-73`, Opus, Claude only): done**
+
+- Report: `ios/reviews/phone-walkthrough-2.md` (screenshots in `phone-walkthrough-2/`). Release build of `ios-port` at
+  `13585089` on the user's iPhone 16 Pro Max, driven by `W6MeasureTests` (now leaving readers by identifier) and the new
+  `W11PhoneWalk2Tests` (eight tests, `test08RestoreEpub` included), measured with App Launch and Time Profiler attached
+  to the running app.
+- Against walkthrough 1:
+  - Cold launch: first frame 0.47–0.56 s (0.64), and the main thread is quiet from 2.5–3.5 s with 0.8–0.9 s of work
+    (22.1 s in 48 s, a 14.1 s hang).
+  - The library is drawn at 1.5 s (black until 5–7 s).
+  - Idle Grimmory library: 1 ms in 22 s (2,839 ms in 8 s).
+  - All books scroll: 30–32 % of the main thread (42 %).
+  - Lists 0.86 s (4.2), Search 2.0 (3.5), Filters 1.8 (2.9), Journal 0.5 (2.1), comic idle 0.09 (1.5).
+  - A tap turn about 150 ms (about 150 ms).
+- Phone checks that pass:
+  - Comic: one page per tap in portrait (78 → 79), spreads in landscape.
+  - The left edge leaves both readers; page swipes still turn.
+  - Three columns in All books, the Kavita grid and a series.
+  - The book page title when scrolled, and the scroll-edge fade in Settings and Journal.
+  - Library reselect scrolls to the top.
+  - The readers go idle after their panels close.
+  - Settings › Kavita.
+  - The rotate-during-curl bug was not reproduced in one try.
+- New lines:
+  - 74 (B): the PDF blank in portrait; EPUB page and saved-place drift; reader VoiceOver order.
+  - 75 (C): two close buttons in reader sheets; the "Last…" sort chip.
+  - 76 (A): scroll invalidation, turn cost, the Kavita marquee's CPU text drawing.
+- Not checked:
+  - Hitches: Animation Hitches does not record on the phone (Open questions).
+  - A CBR: none exists.
+  - The icon: not on the first home page.
+  - The launch screen: shorter than the first screenshot at 1.5 s.
+- First launch ran on a new, since deleted, simulator: the app idles (one burst of about 1 s at about a minute after
+  install).
+- Net effect on the user's data: reading progress as before. The EPUB drifted to p. 165 during the walk and was put back
+  on position 152 by `test08RestoreEpub`. 13 synced Journal sessions of about 20 s were added (question 2).
+- Five questions for the user at the end of the report (Open questions).
+
 **2026-12-13, slice 70 (lane B, branch `claude/ios-slice-lane-b-68-1abd7b`, Opus): reader accessibility and idle, done**
 
 - Scope: walkthrough 1 findings 10 and 6. No new Kotlin. Reports: `ios/reviews/reader-accessibility-swift.md` (with
@@ -2579,9 +2617,9 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 **Next, in lane order**
 
-- Lane A: 73 (66 and 67 done 2026-12-13) once 66 to 72 are done and the user has the phone ready (added 2026-12-13 from phone walkthrough 1). Before: none eligible (64 done 2026-12-12; 43 done and split 2026-12-12; 41 and 40 done 2026-12-12; 35 landed 2026-12-12; 60 done 2026-12-12; 44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
-- Lane B: no eligible line (68, 69 and 70 done 2026-12-13, added from phone walkthrough 1). Before: no eligible line (46 and 65 done 2026-12-12: the app launches on the simulator with every tab). Done before: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 45 (44, 57 and 60 moved to lane A on 2026-12-12).
-- Lane C: no eligible line (71 and 72, added 2026-12-13 from phone walkthrough 1, done 2026-12-13); 57 done 2026-12-12. Lane C was added 2026-12-12 at the user's request: a third lane for small lines that no running slice of lanes A and B touches. It takes a line only when its "Needs" are done and neither other lane is working on it; a third worktree adds about 5.4 GB and a third Codex stream on the usage limits.
+- Lane A: 76 (added 2026-12-13 from phone walkthrough 2; 73 done 2026-12-13). Before: 73 (66 and 67 done 2026-12-13) once 66 to 72 were done and the user had the phone ready (added 2026-12-13 from phone walkthrough 1). Before that: none eligible (64 done 2026-12-12; 43 done and split 2026-12-12; 41 and 40 done 2026-12-12; 35 landed 2026-12-12; 60 done 2026-12-12; 44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
+- Lane B: 74 (added 2026-12-13 from phone walkthrough 2). Before: no eligible line (68, 69 and 70 done 2026-12-13, added from phone walkthrough 1). Before that: no eligible line (46 and 65 done 2026-12-12: the app launches on the simulator with every tab). Done before: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 45 (44, 57 and 60 moved to lane A on 2026-12-12).
+- Lane C: 75 (added 2026-12-13 from phone walkthrough 2). Before: no eligible line (71 and 72, added 2026-12-13 from phone walkthrough 1, done 2026-12-13); 57 done 2026-12-12. Lane C was added 2026-12-12 at the user's request: a third lane for small lines that no running slice of lanes A and B touches. It takes a line only when its "Needs" are done and neither other lane is working on it; a third worktree adds about 5.4 GB and a third Codex stream on the usage limits.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library; said yes 2026-12-10).
 
 **Waiting on the user** (detail in Open questions)
@@ -2630,10 +2668,10 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 One line is one session. Two lanes run side by side (see "The chain"): a session is given its lane and takes the
 first line of that lane, in the order the lane lists, that is not done and whose "Needs" are done. A line whose
 "Needs" are open is skipped, not waited for. Lane A (the servers, the data targets and what the servers stand
-on): 5, 6, 7, 22, 23, 18, 19, 28, 15, 16, 24, 26, 25, 27, 20, 61, 62, 21, 63, 39, 40, 41, 43, 64, 66, 67, 73 (lines 66, 67 and 73, from phone walkthrough 1, added 2026-12-13; line 64, the second half of 43, added 2026-12-12; lines 61 and 62, the R catch-up, added 2026-12-10; line 42 (`AppStump`) dropped and line 63 (the Stump removal) added on 2026-12-11; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, and 20 and 21 on 2026-12-10, by the user, so lane A is not idle while its own lines wait on lane B). Lane B (reader and library logic, journal,
+on): 5, 6, 7, 22, 23, 18, 19, 28, 15, 16, 24, 26, 25, 27, 20, 61, 62, 21, 63, 39, 40, 41, 43, 64, 66, 67, 73, 76 (line 76, from phone walkthrough 2, added 2026-12-13; lines 66, 67 and 73, from phone walkthrough 1, added 2026-12-13; line 64, the second half of 43, added 2026-12-12; lines 61 and 62, the R catch-up, added 2026-12-10; line 42 (`AppStump`) dropped and line 63 (the Stump removal) added on 2026-12-11; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, and 20 and 21 on 2026-12-10, by the user, so lane A is not idle while its own lines wait on lane B). Lane B (reader and library logic, journal,
 lists, the rest of `AppCore`, the UI): 4, 10, 47, 48, 12, 13, 49, 14, 50, 51, 52, 53, 17, 54, 55, 56, 58,
-59, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 57, 60, 45, 46, 65, 68, 69, 70 (68 to 70, from phone walkthrough 1, added 2026-12-13; 65 split from 46 on 2026-12-12). Lane C
-(small lines that no running slice of lanes A and B touches): 57, 71, 72 (71 and 72 added 2026-12-13). The session that splits line 10 gives its new lines numbers from 47 and says where they go in
+59, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 44, 57, 60, 45, 46, 65, 68, 69, 70, 74 (74, from phone walkthrough 2, added 2026-12-13; 68 to 70, from phone walkthrough 1, added 2026-12-13; 65 split from 46 on 2026-12-12). Lane C
+(small lines that no running slice of lanes A and B touches): 57, 71, 72, 75 (71 and 72 added 2026-12-13; 75, from phone walkthrough 2, added 2026-12-13). The session that splits line 10 gives its new lines numbers from 47 and says where they go in
 lane B's order (a screen after the logic line of its feature). New lines get a lane when they are added; a line
 that needs work from the other lane names it under "Needs". The session that finishes a line marks it with the
 date and commit; the session that takes the last open line also adds the next lines from the phases above,
@@ -2755,7 +2793,10 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 70 | B | Reader accessibility and idle (walkthrough 1, findings 10, 6): the reader's glass bars expose Back, settings (Aa), contents and the page slider as labelled accessibility elements (VoiceOver can leave a book), and `YabaiUITests` taps them by identifier instead of by coordinates; find what keeps a reader busy after its panels have been opened (XCUITest waited about 20 s for idle each step, and leaving took about 20 s; suspects the dock's page strip and the slider) and stop it, measured with `YabaiUITests` on the simulator | none new | 69 | Done 2026-12-13: labelled bar controls with identifiers and an adjustable page slider in the three readers; W3 taps by identifier; the seed adds a generated EPUB and CBZ; W10 found the readers idle after their panels on the simulator (finding 6 not reproduced, phone check in line 73) (added 2026-12-13 from `ios/reviews/phone-walkthrough-1.md`) |
 | 71 | C | App shell and defaults (walkthrough 1, findings 2, 11, 5, 7): a launch screen (`AppLaunchSplash` in the design system; the app target sets `INFOPLIST_KEY_UILaunchScreen_Generation` with no content, `ios/Yabai.xcodeproj/project.pbxproj:263,290`); the app icon, from the Android icon or the design system (no new design; if neither fits, `SLICE BLOCKED` and ask); All books and the series page start at Small, three columns, on the iPhone (`defaultLibraryGridCellSizeDp = 176` in `FeatureLibrary/LibraryGridConfiguration.swift:76`, used by `AppCore/AppUiState.swift:101`). The user never chose Large: if the old default was stored rather than picked, decide whether to migrate it and record why in Decisions | none new | – | Done 2026-12-13 (slice 71, branch `claude/ios-slice-lane-c-71`) |
 | 72 | C | Small library and screen fixes (walkthrough 1, findings 12, 15, 16, 17 and question 6): the In progress shelf also counts and shows the reading card's book (the user's choice 2026-12-13: Filters counts 9, the shelf 8; check what Android does and record any difference in Decisions); shelf covers fit their 96×144 frames (reported 96×171, cropped at the top); top-level screens (Settings, Journal) fade the scroll edge under the status bar; the scrolled book page carries the book's title in its header instead of an empty band (check its guideline first); first launch: each server row is one accessibility element, Kavita's row opens its Connect page on the first tap, and the screen goes idle (an endless animation is suspected) | none new | – | Done 2026-12-13 (slice 72, branch `claude/ios-slice-lane-c-71`) |
-| 73 | A | Phone walkthrough 2 (Claude, no Codex; needs the user's iPhone on the cable, unlocked, Auto-Lock Never, and about 1 GB free on it): rerun `YabaiUITests`' flows with `xctrace` (Time Profiler; Animation Hitches with `--time-limit`, never stopped with Ctrl-C) on a Release build, and compare with walkthrough 1. Then what walkthrough 1 could not check: a PDF and a CBR (each left on the page it started on), landscape, the comic edge swipe, the Kavita settings page, hitches after the first minute. Report `ios/reviews/phone-walkthrough-2.md`, its questions at the end, findings that need work as new lines | – | 66, 67, 68, 69, 70, 71, 72 | Open (added 2026-12-13) |
+| 73 | A | Phone walkthrough 2 (Claude, no Codex; needs the user's iPhone on the cable, unlocked, Auto-Lock Never, and about 1 GB free on it): rerun `YabaiUITests`' flows with `xctrace` (Time Profiler; Animation Hitches with `--time-limit`, never stopped with Ctrl-C) on a Release build, and compare with walkthrough 1. Then what walkthrough 1 could not check: a PDF and a CBR (each left on the page it started on), landscape, the comic edge swipe, the Kavita settings page, hitches after the first minute. Report `ios/reviews/phone-walkthrough-2.md`, its questions at the end, findings that need work as new lines | – | 66, 67, 68, 69, 70, 71, 72 | Done 2026-12-13: `ios/reviews/phone-walkthrough-2.md`. The launch freeze is gone (first frame 0.47–0.56 s, main thread quiet from 2.5–3.5 s), the idle library is at 0 %, Lists 0.9 s; slices 69–72's phone checks pass; Animation Hitches cannot record on this phone; findings became lines 74, 75 and 76 |
+| 74 | B | Reader fixes from walkthrough 2 (findings 1, 2, 5): the PDF reader in portrait shows a blank page (the page image is in the tree, 440×860 at 100 % zoom; the strip's thumbnails draw; landscape renders) and its side and centre taps do nothing (`test04`, Subway Art). The EPUB's page number jumps on single turns (157 → 166 on a swipe; 165 → 148 and 149 → 166 on taps), the opposite turn does not come back, a reopen shows another page than the saved one (165 saved, 160 shown), and W6's three taps forward and three back moved the saved place 152 → 157: reproduce with the simulator's seeded EPUB, make the page label and the saved locator follow the screen shown, and check quick taps during a running turn. VoiceOver: the EPUB exposes the whole chapter's text (about 200 elements, most off screen) before the bars, the comic reads its subtitle after Settings, and the settings button is "Reading settings" in the comic and "Reader preferences" in the EPUB (take the Android wording). Proof: UI tests on the simulator (a turn there and back returns to the same page and saved locator; the PDF page draws in portrait and turns), then the phone in the next walkthrough | – | none new | Open (added 2026-12-13 from `ios/reviews/phone-walkthrough-2.md`) |
+| 75 | C | Small screen fixes from walkthrough 2 (findings 3, 4): every reader sheet (the comic's and the EPUB's Reading settings, the EPUB's Contents) has two close buttons, because `AppFloatingPanel` (`YabaiUI/AppFloatingPanel.swift:112`) always draws an `AppPanelHeader` with a close, even with no title, and the reader panels draw their own header: keep one, as Filters does (check the guideline). The library's sort chip truncates to "Last…" once the count ("2,190") shows: check what the design system says for a narrow heading row first | – | none new | Open (added 2026-12-13 from `ios/reviews/phone-walkthrough-2.md`) |
+| 76 | A | Speed leftovers from walkthrough 2 (findings 6, 7, 8): scrolling All books still takes 30–32 % of the main thread, mostly AttributeGraph invalidation (`UpdateStack::update`, `propagate_dirty`) with `LibraryScrollTracking`, `LibraryViewportTracker.report` → `LibraryScreenState.reportViewport` and `LibraryMeasure.body` on top: find what each viewport report invalidates (the SwiftUI instrument) and keep it out of the grid's inputs. A page turn costs about 150 ms of main thread because the reader's updates re-run `AppUiState.selectedItem` (a `ReadableItem` copy, about 50 ms), `isReading` and the hidden library's shelves (`LibraryShelvesZoneState.contextActions` → `LibraryScreenState.canSelect`): keep a reader's updates from invalidating the library screen. The Kavita shelf marquee redraws its text on the CPU every frame while it runs (`ResolvedStyledText.TextLayoutManager.draw`, about 30 % of the main thread for 4–7 s after the library appears): move a pre-rendered title instead. Proof: `W9SimulatorMeasureTests` and `W10SimulatorReaderTests` on the simulator with the seeded library (scroll CPU, `XCTOSSignpostMetric` scroll hitches, main-thread time per turn), before and after; Animation Hitches cannot record on the phone | – | none new | Open (added 2026-12-13 from `ios/reviews/phone-walkthrough-2.md`) |
 
 ### The `app` split (line 11, decided 2026-12-08)
 
@@ -2911,10 +2952,22 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **Phone walkthrough 2's questions wait on the user** (2026-12-13, `ios/reviews/phone-walkthrough-2.md`, Questions):
+  a CBR to check (none on the phone or the Mac); whether the walks' synced Journal sessions (about 20 s each) are
+  acceptable or need a test-only switch; a look at the app icon; one try with VoiceOver in an EPUB; whether PDFs are read
+  on the phone (the order of line 74).
+
+- **Animation Hitches does not record on the phone** (found 2026-12-13, walkthrough 2). Attached (`xctrace record
+  --attach yabai`; lowercase, as `Yabai` matches the test runner and a pid is not found) xctrace asserts when saving
+  (`DTKTraceTapMessageHandler.m:76`) and leaves an empty trace, whether the app exits first or the time limit ends it;
+  launched from xctrace, the recording disconnects when `xcodebuild` connects for the UI test. Each failed attempt left
+  6–9 GB in `$TMPDIR/instruments*.ktrace` (one filled the disk). Time Profiler attached works. Measure hitches on the
+  simulator (`XCTOSSignpostMetric`) or with Instruments by hand; after any xctrace run check `$TMPDIR` for leftovers.
+
 - **A tap curl still animating when the phone rotates commits the old spread index** (found 2026-12-13, slice 69 review,
   pre-existing): from 78–79 in landscape Auto, a right-zone tap's curl that is still running when the phone turns to
   portrait lands on page 41 (the old index 40 in the new single-page plan). The Kotlin also commits a captured index;
-  Android's rotation lifecycle was not checked. Rare (a rotation inside the curl's animation); a small lane B task.
+  Android's rotation lifecycle was not checked. Rare (a rotation inside the curl's animation); a small lane B task. Phone walkthrough 2 (2026-12-13) tried it once on the phone: not reproduced (the turn was dropped and the comic stayed on p. 78).
 
 - **A release build of the test targets crashes the Swift compiler** (found 2026-12-13, slice 66). `swift test -c
   release -Xswiftc -enable-testing` dies in LLVM's coroutine split on `AppIntegrationTests`
@@ -4313,3 +4366,20 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   Release, ran W10, read the metrics from the result bundle and the XCUITest idle waits from the log. No subagents.
 - Lane B has no eligible line after 70; 73 (walkthrough 2) is lane A's and needs the phone.
 
+**2026-12-13, phone walkthrough 2 (Opus, lane A, line 73; Claude only, no Codex, no subagents)**
+
+- Started by the dispatcher. Paused twice:
+  - once when the user took the phone away;
+  - once when the disk filled. Failed Animation Hitches attempts had left about 16 GB of Instruments temp files in
+    `$TMPDIR`, on top of older ones. The user cleaned up; the session deleted only its own files from 17:10 on, and the
+    dispatcher's rule since is to check `df` and `$TMPDIR/instruments*.ktrace` after each recording.
+- The phone asked once for its passcode to enable UI Automation; the user entered it.
+- Recording:
+  - `xctrace --launch` lost the recording when `xcodebuild` connected.
+  - Attaching by name works for Time Profiler, but needs retries until the process is listed.
+  - Animation Hitches never saved a trace, so it was dropped.
+- The EPUB's saved place drifted during the walk (finding 2) and was restored by tapping the slider track at the saved
+  percent; the DB copied before, during and after confirms it.
+- Two of three App Launch runs failed late in the session ("waiting for device to boot").
+- First launch was checked on a new simulator device, deleted afterwards; the shared simulators were not touched.
+- Nothing downloaded or installed beyond the app's own build.
