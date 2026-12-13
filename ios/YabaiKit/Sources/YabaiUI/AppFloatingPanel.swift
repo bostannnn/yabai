@@ -79,6 +79,7 @@ public struct AppFloatingPanel<Content: View>: View {
                     if visible {
                         panel(bottom: bottom)
                             .transition(reduceMotion ? .opacity : appFloatingPanelTransition(bottom: bottom))
+                            .accessibilityElement(children: .contain)
                             .accessibilityIdentifier(testTag ?? "AppFloatingPanel")
                     }
                 }
@@ -108,7 +109,7 @@ public struct AppFloatingPanel<Content: View>: View {
                         .accessibilityAction { expanded.toggle() }
                 } else { handle }
             }
-            AppPanelHeader(title, subtitle: subtitle, onBack: onBack, onClose: onDismissRequest)
+            AppPanelHeader(title, subtitle: subtitle, onBack: onBack, onClose: onDismissRequest, closeIdentifier: testTag.map { $0 + "-close" })
             ViewThatFits(in: .vertical) {
                 content.frame(maxWidth: .infinity, alignment: .leading)
                 ScrollView { content.frame(maxWidth: .infinity, alignment: .leading) }

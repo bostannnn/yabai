@@ -9,6 +9,15 @@ enum Walk {
   @MainActor static let app = XCUIApplication(bundleIdentifier: "com.example.unifiedreader")
 }
 
+enum ReaderWalkBook: String {
+  case epub, comic
+
+  var viewport: String { rawValue + "-reader-viewport" }
+  var settingsClose: String { self == .epub ? "epub-preferences-sheet-close" : "comics-preferences-sheet-close" }
+  var dockButton: String { self == .epub ? "reader-contents" : "reader-pages" }
+  var dockClose: String { self == .epub ? "epub-toc-sheet-close" : "comic-pages-panel-close" }
+}
+
 extension XCTestCase {
   @MainActor
   var app: XCUIApplication { Walk.app }
@@ -98,6 +107,35 @@ extension XCTestCase {
   }
 
   @MainActor
+  func readerElement(_ identifier: String) -> XCUIElement {
+    app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+  }
+
+  @MainActor
+  func tapReaderControl(_ identifier: String) {
+    let control = readerElement(identifier)
+    guard control.wait(for: \.isHittable, toEqual: true, timeout: 45) else {
+      XCTFail("Missing or covered reader control \(identifier)")
+      return
+    }
+    control.tap()
+    mark("tap \(identifier)")
+  }
+
+  // Readers currently open with their bars up. A middle tap toggles them in either direction.
+  @MainActor
+  func setReaderBars(visible: Bool) {
+    let back = readerElement("reader-back")
+    if back.exists != visible { tapAt(0.5, 0.5, "middle (bars)") }
+    if visible {
+      XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 45))
+    } else {
+      XCTAssertTrue(back.waitForNonExistence(timeout: 45))
+      XCTAssertTrue(readerElement("reader-page-slider").waitForNonExistence(timeout: 45))
+    }
+  }
+
+  @MainActor
   func ready() {
     app.activate()
     if app.tabBars.firstMatch.waitForExistence(timeout: 20) { return }
@@ -105,9 +143,8 @@ extension XCTestCase {
     mark("ready: no tab bar, trying to leave")
     for label in ["Close search", "Close", "Done"] where button(label).exists { button(label).tap() }
     if app.tabBars.firstMatch.waitForExistence(timeout: 3) { return }
-    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-    sleep(1)
-    app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.105)).tap()
+    setReaderBars(visible: true)
+    tapReaderControl("reader-back")
     if !app.tabBars.firstMatch.waitForExistence(timeout: 20) { mark("ready: still no tab bar") }
   }
 }

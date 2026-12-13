@@ -49,6 +49,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "YabaiApp", dependencies: [
+            .product(name: "ReadiumZIPFoundation", package: "ZIPFoundation"),
             "CoreModel", "CoreCommon", "CoreNetwork", "CoreDatabase", "YabaiUI",
             "DataRepository", "DataLocal", "DataKavita", "DataGrimmory",
             "FeatureLibrary", "FeatureLibraryCovers", "FeatureLibraryShelves", "FeatureNavigation",
@@ -57,6 +58,7 @@ let package = Package(
             "FeatureSettings", "FeatureTranslation", "AppCore", "AppKavita", "AppGrimmory",
         ]),
         .testTarget(name: "YabaiAppTests", dependencies: [
+            "DataLocal", "FeatureReaderCore", "FeatureReaderEPUB", "FeatureReaderComics",
             "YabaiApp", "AppCore", "AppKavita", "AppGrimmory", "CoreCommon", "CoreModel", "DataRepository",
             "CoreDatabase", "FeatureDownloads", "FeatureLibrary", "FeatureLists", "FeatureSettings",
         ]),

@@ -13,7 +13,7 @@ final class W9SimulatorMeasureTests: XCTestCase {
   @MainActor private func launchHome() -> XCUIApplication {
     continueAfterFailure = false
     let app = XCUIApplication(bundleIdentifier: "com.example.unifiedreader")
-    app.launchArguments = ["-YabaiSeedSyntheticLibrary", "20000"]
+    app.launchArguments = ["-YabaiSeedSyntheticLibrary", "20000", "-YabaiSeedStartOnKavita"]
     app.launch()
     let deadline = Date().addingTimeInterval(120)
     let library = app.tabBars.buttons["Library"].firstMatch

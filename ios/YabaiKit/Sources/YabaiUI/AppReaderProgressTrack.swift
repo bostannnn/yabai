@@ -91,12 +91,7 @@ public struct AppReaderProgressTrack: View {
             }, including: onSelected == nil ? .none : .all
         )
         .onChange(of: dragging) { _, value in if !value { dragProgress = nil } }
-    }.frame(height: touchHeight).accessibilityLabel("Reading position")
-      .accessibilityValue("\(Int(min(max(progress, 0), 1) * 100))%")
-      .accessibilityAdjustableAction { direction in
-        if direction == .increment { onSelected?(min(progress + 0.01, 1)) }
-        if direction == .decrement { onSelected?(max(progress - 0.01, 0)) }
-      }
+    }.frame(height: touchHeight)
   }
   private func selection(_ x: CGFloat, width: CGFloat) -> Float? {
     guard width > 0 else { return nil }

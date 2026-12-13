@@ -4,13 +4,15 @@ public struct AppPanelHeader<Actions: View>: View {
     @Environment(\.appTheme) private var theme
     let containerColor: Color?; let contentColor: Color?
     let title: String?; let subtitle: String?; let onBack: (() -> Void)?; let onClose: (() -> Void)?
+    let closeIdentifier: String?
     let backLabel: String; let closeLabel: String; let actions: Actions
     public init(_ title: String?, subtitle: String? = nil, onBack: (() -> Void)? = nil, onClose: (() -> Void)? = nil,
-                backContentDescription: String = "Back", closeContentDescription: String = "Close",
+                backContentDescription: String = "Back", closeContentDescription: String = "Close", closeIdentifier: String? = nil,
                 containerColor: Color? = nil, contentColor: Color? = nil,
                 @ViewBuilder actions: () -> Actions = { EmptyView() }) {
         self.containerColor = containerColor; self.contentColor = contentColor
         self.title = title; self.subtitle = subtitle; self.onBack = onBack; self.onClose = onClose
+        self.closeIdentifier = closeIdentifier
         backLabel = backContentDescription; closeLabel = closeContentDescription; self.actions = actions()
     }
     public var body: some View {
@@ -21,7 +23,10 @@ public struct AppPanelHeader<Actions: View>: View {
                 if let subtitle { Text(subtitle).appTextStyle(DesignTokens.Typography.labelMedium).foregroundStyle(contentColor?.opacity(0.74) ?? theme.colors[.onSurfaceVariant].color).lineLimit(2) }
             }.frame(maxWidth: .infinity, alignment: .leading)
             actions
-            if let onClose { AppIconButton(.Close, label: closeLabel, contentColor: contentColor, action: onClose) }
+            if let onClose {
+                let button = AppIconButton(.Close, label: closeLabel, contentColor: contentColor, action: onClose)
+                if let closeIdentifier { button.accessibilityIdentifier(closeIdentifier) } else { button }
+            }
         }.modifier(AppForegroundColor(color: contentColor))
             .padding(.leading, onBack == nil ? AppLayout.inset : AppLayout.headingGap)
             .padding(.trailing, AppLayout.headingGap)

@@ -46,7 +46,7 @@ public struct ReaderTopBar<Actions: View>: View {
     let tokens = readerOverlayTokens(theme: theme)
     ZStack {
       HStack(spacing: ReaderChromeDefaults.noGap) {
-        ReaderBarButton(icon: .ArrowBack, contentDescription: "Back to library", onClick: onBack)
+        ReaderBarButton(.back, onClick: onBack)
         Spacer()
         actions
       }
@@ -83,19 +83,30 @@ public struct ReaderDock<Strip: View, Row: View>: View {
     }.readerChromeSurface()
   }
 }
-public struct ReaderBarButton: View {
+public struct ReaderBarControl: Sendable {
   let icon: AppIcons
-  let contentDescription: String
+  let label: String
+  let identifier: String
+
+  public static let back = Self(icon: .ArrowBack, label: "Back to library", identifier: "reader-back")
+  public static let preferences = Self(icon: .FormatSize, label: "Reader preferences", identifier: "reader-settings")
+  public static let settings = Self(icon: .Tune, label: "Reading settings", identifier: "reader-settings")
+  public static let contents = Self(icon: .Toc, label: "Table of contents", identifier: "reader-contents")
+  public static let pages = Self(icon: .GridView, label: "Pages", identifier: "reader-pages")
+  public static let previous = Self(icon: .NavigateBefore, label: "Previous page", identifier: "reader-previous-page")
+  public static let next = Self(icon: .NavigateNext, label: "Next page", identifier: "reader-next-page")
+}
+public struct ReaderBarButton: View {
+  let control: ReaderBarControl
   let onClick: () -> Void
   let active: Bool
   let enabled: Bool
   @Environment(\.appTheme) private var theme
   public init(
-    icon: AppIcons, contentDescription: String, onClick: @escaping () -> Void, active: Bool = false,
+    _ control: ReaderBarControl, onClick: @escaping () -> Void, active: Bool = false,
     enabled: Bool = true
   ) {
-    self.icon = icon
-    self.contentDescription = contentDescription
+    self.control = control
     self.onClick = onClick
     self.active = active
     self.enabled = enabled
@@ -103,11 +114,12 @@ public struct ReaderBarButton: View {
   public var body: some View {
     let tokens = readerOverlayTokens(theme: theme)
     AppIconButton(
-      icon, label: contentDescription, enabled: enabled, size: ReaderChromeDefaults.buttonSize,
+      control.icon, label: control.label, enabled: enabled, size: ReaderChromeDefaults.buttonSize,
       containerColor: active ? tokens.colors.selectedContainer.color : nil,
       contentColor: active
         ? theme.colors[.onPrimaryContainer].color : tokens.colors.primaryText.color, action: onClick
     )
+    .accessibilityIdentifier(control.identifier)
     .accessibilityAddTraits(active ? .isSelected : [])
   }
 }
@@ -215,7 +227,8 @@ public struct ReaderChromeFrame<TopBar: View, Dock: View, Panels: View>: View {
         panels(geometry.slot)
       }.onChange(of: geometry.dockReach, initial: true) { _, value in dockReach?.value = value }
         .animation(reduceMotion ? nil : AppMotion.spatial, value: panelOpen)
-    }.onDisappear { dockReach?.value = 0 }
+    }.accessibilityElement(children: .contain)
+      .onDisappear { dockReach?.value = 0 }
   }
 }
 public struct ReaderPanel<Content: View>: View {
@@ -269,5 +282,5 @@ private struct ReaderChromeSurface: ViewModifier {
   }
 }
 extension View {
-  fileprivate func readerChromeSurface() -> some View { modifier(ReaderChromeSurface()) }
+  fileprivate func readerChromeSurface() -> some View { modifier(ReaderChromeSurface()).accessibilityElement(children: .contain) }
 }

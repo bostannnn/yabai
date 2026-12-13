@@ -1,7 +1,11 @@
 import AppCore
 import CoreDatabase
 import CoreModel
+@testable import DataLocal
 import DataRepository
+import FeatureReaderComics
+import FeatureReaderCore
+@testable import FeatureReaderEPUB
 import FeatureLibrary
 import Foundation
 import Testing
@@ -22,6 +26,7 @@ import Testing
     let box = Sandbox()
     var config = box.config
     config.syntheticLibraryCount = 2_000
+    config.syntheticStartOnKavita = true
     let graph = try await YabaiAppGraph(configuration: config)
     defer { graph.cancel() }
     let defaults = UserDefaults(suiteName: config.suiteName("first_launch"))
@@ -70,10 +75,106 @@ import Testing
     try await stop(graph)
   }
 
-  @Test func relaunchRefusesASecondSeed() async throws {
+  @Test func bothArchivesAreCompleteBeforeTheCatalogTransaction() async throws {
+    let box = Sandbox()
+    let graph = try await YabaiAppGraph(configuration: box.config)
+    defer { graph.cancel() }
+    let dao = graph.stores.remoteDao
+    let imports = ImportedComicArchiveDao(database: dao.database)
+    let books = SyntheticReaderBooks()
+    do {
+      _ = try await books.seed(into: graph.stores.documents,
+        progress: ReadingProgressDao(database: dao.database), epoch: 42) {
+          #expect(try await readZipEntryBytes(url: books.book, entryName: "chapter8.xhtml") != nil)
+          #expect(try await readZipEntryBytes(url: books.comic, entryName: "40.png") != nil)
+          #expect(try await dao.getItems().isEmpty)
+          #expect(try await imports.getAll().isEmpty)
+          throw CancellationError()
+        }
+      Issue.record("Expected interruption before inserting the catalog")
+    } catch is CancellationError {}
+    #expect(!FileManager.default.fileExists(atPath: books.book.path))
+    #expect(!FileManager.default.fileExists(atPath: books.comic.path))
+    #expect(try await dao.getItems().isEmpty)
+    #expect(try await imports.getAll().isEmpty)
+    let seed = SyntheticLibrarySeeder(count: 9, firstLaunchSuite: box.config.suiteName("first_launch"))
+    try await seed.run(stores: graph.stores, owner: graph.owner)
+    #expect(try await dao.getItems().count == 9)
+    #expect(try await imports.getAll().count == 2)
+    try await stop(graph)
+  }
+
+  @Test func localBooksOpenFromTheInProgressShelf() async throws {
     let box = Sandbox()
     var config = box.config
     config.syntheticLibraryCount = 9
+    let graph = try await YabaiAppGraph(configuration: config)
+    defer { graph.cancel() }
+    try await graph.start()
+    try await eventually { graph.owner.uiState.libraryShelvesState.continueReading.count == 2 }
+    let ui = graph.owner.uiState
+    #expect(ui.selectedSource == .LOCAL && ui.shouldShowLibraryShelves)
+    let books = ui.libraryShelvesState.continueReading.map(\.item)
+    #expect(books.allSatisfy { $0.isLocalImport && $0.sourceType == .LOCAL })
+    #expect(books.map(\.id) == ["comic-bceb809c", "document-f60b1a8c"])
+    let comic = try #require(books.first)
+    let epub = try #require(books.last)
+    let documents = graph.stores.documents
+    #expect(documents.getImportedItems().count == 2)
+    for book in books {
+      let url = try #require(documents.getDocumentUri(item: book))
+      #expect(url.deletingLastPathComponent().standardizedFileURL == config.documents.standardizedFileURL)
+      #expect(FileManager.default.fileExists(atPath: url.path))
+    }
+    #expect(comic.format == .CBZ && comic.pageCount == 40)
+    #expect(graph.stores.comicSession.loadPage(item: comic) == 11)
+    let source = documents.comicPages
+    let pages = source.getPages(item: comic)
+    #expect(pages.map(\.id) == (1...40).map { String(format: "%02d.png", $0) })
+    for page in pages {
+      let result = try await source.loadPageImage(item: comic, page: page, priority: .Visible)
+      let image = try #require(result.image)
+      #expect(image.width < image.height)
+    }
+
+    #expect(epub.format == .EPUB && epub.title == "Harbour Lights")
+    let url = try #require(documents.getDocumentUri(item: epub))
+    let copy = try await prepareImportedEpubFile(cachesDirectory: config.caches, item: epub, documentUri: url)
+    let metadata = try await extractEpubMetadata(url: copy)
+    #expect(metadata != nil && epub.bookMetadata?.primaryAuthor() == "Clara North")
+    let opf = try #require(try await readZipEntryBytes(url: copy, entryName: "package.opf"))
+    let package = try #require(parseXmlDocument(opf))
+    let manifest = package.manifestItemElements()
+    let toc = try #require(manifest.first { $0.attribute("properties") == "nav" })
+    let nav = try #require(try await readZipEntryBytes(url: copy, entryName: toc.attribute("href")))
+    let navigation = try #require(parseXmlDocument(nav))
+    let links = navigation.elementsByLocalName("a").map { EpubLink(href: $0.attribute("href"), title: $0.textContent) }
+    let spine = try package.elementsByLocalName("itemref").map { ref in
+      let item = try #require(manifest.first { $0.attribute("id") == ref.attribute("idref") })
+      return EpubLink(href: item.attribute("href"), mediaType: item.attribute("media-type"))
+    }
+    #expect(spine.count == 8)
+    #expect(links.map(\.href) == spine.map(\.href))
+    for link in spine {
+      let bytes = try #require(try await readZipEntryBytes(url: copy, entryName: link.href))
+      let chapter = try #require(parseXmlDocument(bytes))
+      #expect(chapter.textContent.utf8.count > 6_000)
+    }
+    let progress = try #require(graph.stores.sessions.getProgress(item: epub))
+    let saved = try #require(progress.toReadiumLocator())
+    let model = EpubPublicationModel(readingOrder: spine, tableOfContents: links)
+    let restored = try #require(model.resolveEpubRestoredLocator(saved))
+    #expect(restored.href == "chapter3.xhtml" && restored.locations.progression == 0)
+    #expect(model.buildEpubBookProgress().tocEntries.currentEpubChapterTitle(
+      currentProgress: progress.percent ?? 0, currentHref: restored.href) == "Chapter 3")
+    try await stop(graph)
+  }
+
+  @Test(arguments: [false, true]) func relaunchRefusesASecondSeed(startOnKavita: Bool) async throws {
+    let box = Sandbox()
+    var config = box.config
+    config.syntheticLibraryCount = 9
+    config.syntheticStartOnKavita = startOnKavita
     let first = try await YabaiAppGraph(configuration: config)
     defer { first.cancel() }
     try await first.start()
@@ -83,12 +184,17 @@ import Testing
     #expect(original.count == 9)
     try await stop(first)
     config.syntheticLibraryCount = 20
+    config.syntheticStartOnKavita.toggle()
     let second = try await YabaiAppGraph(configuration: config)
     defer { second.cancel() }
     try await second.start()
     #expect(try await second.stores.remoteDao.getItems() == original)
-    #expect(second.owner.uiState.selectedSource == .KAVITA)
-    try await eventually { second.owner.uiState.sourceItems.count == 5 }
+    #expect(second.owner.uiState.selectedSource == (startOnKavita ? .KAVITA : .LOCAL))
+    try await eventually {
+      second.owner.uiState.sourceItems.count == (startOnKavita ? 5 : 2)
+        && second.stores.documents.isHydratedFlow.value
+    }
+    #expect(second.stores.documents.getImportedItems().count == 2)
     try await stop(second)
   }
 
@@ -104,9 +210,10 @@ import Testing
       pageEntryNamesJson: #"["page.jpg"]"#, author: nil, series: nil, issueTitle: nil,
       volume: nil, issueNumber: nil, updatedAtEpochMillis: 42))
     let seed = SyntheticLibrarySeeder(count: 10, firstLaunchSuite: box.config.suiteName("first_launch"))
-    try await seed.run(dao: dao, owner: graph.owner)
+    try await seed.run(stores: graph.stores, owner: graph.owner)
     #expect(try await dao.getItems().isEmpty)
-    #expect(try await imports.hasAny())
+    #expect(try await imports.getAll().map(\.itemId) == ["local"])
+    #expect(graph.stores.documents.getImportedItems().isEmpty)
     try await stop(graph)
   }
 
@@ -114,6 +221,7 @@ import Testing
     let box = Sandbox()
     var config = box.config
     config.syntheticLibraryCount = 2_000
+    config.syntheticStartOnKavita = true
     let graph = try await YabaiAppGraph(configuration: config)
     defer { graph.cancel() }
     let existing = ReadableItem(
@@ -124,6 +232,7 @@ import Testing
     try await graph.start()
     #expect(try await graph.stores.remoteDao.getItems() == [existing])
     #expect(try await graph.stores.remoteDao.getLibraries().isEmpty)
+    #expect(graph.stores.documents.getImportedItems().isEmpty)
     #expect(graph.owner.uiState.selectedSource == .GRIMMORY)
     let defaults = UserDefaults(suiteName: config.suiteName("first_launch"))
     #expect(!SourceStartRoute(preferences: defaults).resolved)

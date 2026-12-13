@@ -72,7 +72,7 @@ public struct ReaderOpeningLayer: View {
               wordsAtOnce: awaitingDownload)
           }
           AppToastHost()
-        }.accessibilityIdentifier(ReaderOpeningLayerTag).transition(.opacity)
+        }.accessibilityElement(children: .contain).accessibilityIdentifier(ReaderOpeningLayerTag).transition(.opacity)
       }
     }.animation(AppMotion.effects, value: status)
       .onChange(of: DownloadKey(awaiting: awaitingDownload, downloaded: downloaded)) { _, key in

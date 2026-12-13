@@ -27,7 +27,7 @@ struct ComicsReaderChrome: View {
     ReaderChromeFrame(panelOpen: state.openPanel != .None, onDismissPanel: { state.openPanel = .None }) {
       ReaderTopBar(title: titles.title, subtitle: ComicsReaderPhoneLayout.titleLineCount(width: Float(window.width), height: Float(window.height)) == 2 ? titles.subtitle : nil,
         onBack: screen.lifecycle.close) {
-        ReaderBarButton(icon: .Tune, contentDescription: "Reading settings", onClick: { state.toggle(.Settings) }, active: state.openPanel == .Settings)
+        ReaderBarButton(.settings, onClick: { state.toggle(.Settings) }, active: state.openPanel == .Settings)
       }
     } dock: {
       if ComicsReaderPhoneLayout.showsPageStrip(width: Float(window.width), height: Float(window.height)) {
@@ -48,13 +48,34 @@ struct ComicsReaderChrome: View {
     }.onChange(of: screen.overlay.isVisible, initial: true) { _, visible in state.overlayChanged(visible: visible) }
   }
   @ViewBuilder private var dockRow: some View {
-    ReaderBarButton(icon: .GridView, contentDescription: "Pages", onClick: { state.toggle(.Pages) }, active: state.openPanel == .Pages)
+    ReaderBarButton(.pages, onClick: { state.toggle(.Pages) }, active: state.openPanel == .Pages)
+    slider
+  }
+  var slider: ReaderDockProgress {
     ReaderDockProgress(progress: screen.progressFraction, percentLabel: (try? comicPercentLabel(progress: screen.progressFraction)) ?? "",
       positionLabel: comicDockPositionLabel(pageIndexes: currentPageIndexes, pageCount: screen.pages.count),
+      page: (screen.reader?.currentPage ?? 0) + 1, pageCount: screen.pages.count,
+      pageValue: comicPagesPositionLabel(pageIndexes: currentPageIndexes, pageCount: screen.pages.count),
+      onPageTurn: adjustPage,
       readingDirection: comicProgressBarDirection(readerMode: screen.reader?.readerMode ?? .paged, readingDirection: screen.reader?.readingDirection ?? .ltr),
       onProgressSelected: { value in
         guard let index = try? comicRoundToInt(value * Float(max(0, screen.pages.count - 1))) else { return }
         try? screen.selectPage(index)
       })
+  }
+  private func adjustPage(_ target: PageCurlTarget) {
+    guard let reader = screen.reader else { return }
+    let step = target == .Next ? 1 : -1
+    if reader.readerMode == .verticalScroll {
+      let next = reader.currentPage + step
+      guard screen.pages.indices.contains(next) else { return }
+      try? screen.selectPage(next)
+      return
+    }
+    let current = layout.spreads.indexOfPage(pageIndex: reader.resumeAnchorPage, segment: reader.resumeSegment)
+    let next = current + step
+    guard layout.spreads.indices.contains(next) else { return }
+    let position = layout.spreads[next].settledReadingPosition(currentPage: reader.currentPage, pageCount: screen.pages.count)
+    try? reader.onPageSettled(pageIndex: position.pageIndex, resumeAnchorPage: position.resumeAnchorPage, segment: position.segment)
   }
 }

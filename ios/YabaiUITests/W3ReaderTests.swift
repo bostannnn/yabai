@@ -6,26 +6,22 @@ final class W3ReaderTests: XCTestCase {
   override func setUp() { continueAfterFailure = true }
 
   @MainActor
-  private func readerVisit(_ prefix: String) {
+  private func readerVisit(_ book: ReaderWalkBook) {
+    let prefix = "w3-\(book.rawValue)"
     sleep(3)
     look("\(prefix)-opened")
-    tapAt(0.5, 0.5, "middle (bars)")
-    sleep(1)
+    setReaderBars(visible: true)
     look("\(prefix)-bars")
-    // The bar buttons carry no accessibility labels (finding), so they are tapped by place:
-    // the top bar's end button (settings) and the dock's start button (contents or pages).
-    tapAt(0.92, 0.105, "top bar end button (settings)")
+    tapReaderControl("reader-settings")
     sleep(2)
     look("\(prefix)-panel-settings")
-    backOrClose()
-    sleep(1)
-    tapAt(0.5, 0.5, "middle (bars)")
-    sleep(1)
-    tapAt(0.07, 0.925, "dock start button (contents/pages)")
+    tapReaderControl(book.settingsClose)
+    setReaderBars(visible: true)
+    tapReaderControl(book.dockButton)
     sleep(2)
     look("\(prefix)-panel-dock")
-    backOrClose()
-    sleep(1)
+    tapReaderControl(book.dockClose)
+    setReaderBars(visible: false)
     attachScreen("\(prefix)-after-panels")
     sleep(1)
     mark("\(prefix) turn forward start")
@@ -48,11 +44,11 @@ final class W3ReaderTests: XCTestCase {
     sleep(2)
     mark("\(prefix) swipe back end")
     // Leave through the bar's Back.
-    tapAt(0.5, 0.5, "middle (bars)")
+    setReaderBars(visible: true)
     sleep(1)
     attachScreen("\(prefix)-before-leave")
     let leaveStart = Date()
-    tapAt(0.08, 0.105, "reader Back arrow")
+    tapReaderControl("reader-back")
     _ = app.tabBars.firstMatch.waitForExistence(timeout: 20)
     mark(String(format: "TIME %@ leave %.0f ms", prefix, Date().timeIntervalSince(leaveStart) * 1000))
     sleep(2)
@@ -66,7 +62,7 @@ final class W3ReaderTests: XCTestCase {
     tapIf(button("Continue"), "reading card Continue (EPUB)")
     _ = app.otherElements["epub-reader-viewport"].waitForExistence(timeout: 30)
     mark(String(format: "TIME epub open (viewport exists) %.0f ms", Date().timeIntervalSince(start) * 1000))
-    readerVisit("w3-epub")
+    readerVisit(.epub)
   }
 
   @MainActor func test2Comic() {
@@ -82,7 +78,7 @@ final class W3ReaderTests: XCTestCase {
     expectation(for: gone, evaluatedWith: app.tabBars.firstMatch)
     waitForExpectations(timeout: 30)
     mark(String(format: "TIME comic open (tab bar gone) %.0f ms", Date().timeIntervalSince(cardStart) * 1000))
-    readerVisit("w3-comic")
+    readerVisit(.comic)
   }
 
   @MainActor func test3KavitaSeries() {

@@ -38,7 +38,8 @@ import YabaiUI
     self.ownerScope = ownerScope
     caches = config.caches
     seed = config.syntheticLibraryCount.map {
-      SyntheticLibrarySeeder(count: $0, firstLaunchSuite: config.suiteName("first_launch"))
+      SyntheticLibrarySeeder(count: $0, firstLaunchSuite: config.suiteName("first_launch"),
+        startOnKavita: config.syntheticStartOnKavita)
     }
     do {
       let stores = try await AppStores.open(config, scope: scope)
@@ -79,11 +80,11 @@ import YabaiUI
     // A previous process may have died between invalidation and deletion.
     // Share the preparation across concurrent start calls, before any reader can open.
     if preparation == nil {
-      preparation = applicationScope.launch { [caches, seed, owner, dao = stores.remoteDao] in
+      preparation = applicationScope.launch { [caches, seed, owner, stores] in
         try Task.checkCancellation()
         RarComicArchiveCodec.invalidateLocalArchiveCache(cacheDirectory: caches)
         try await RarComicArchiveCodec.clearLocalArchiveCache(cacheDirectory: caches)
-        try await seed?.run(dao: dao, owner: owner)
+        try await seed?.run(stores: stores, owner: owner)
       }
     }
     try await preparation?.value

@@ -68,6 +68,7 @@ public struct ComicsReaderScreen: View {
         ComicsReaderChrome(screen: state,
           currentPageIndexes: Set(current?.pageIndexes ?? [reader.currentPage]), layout: layout)
       })
+      .accessibilityElement(children: .contain).accessibilityIdentifier("comic-reader-viewport")
       .task(id: PlanKey(pages: state.pages, page: reader.currentPage, direction: reader.readingDirection,
         mode: reader.spreadMode, double: layout.double, enabled: state.currentPageLoaded)) {
           try? await state.plan.load(item: item, pages: state.pages, source: state.source,

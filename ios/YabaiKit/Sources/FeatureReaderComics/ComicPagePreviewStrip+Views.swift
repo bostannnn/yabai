@@ -63,7 +63,8 @@ struct ComicPagePreviewStrip: View {
           let current = screen.reader?.currentPage ?? 0
           screen.source.prefetchPagePreviews(item: screen.item, pages: screen.pages.previewPrefetchWindow(currentPage: current), options: PreviewOptions, priorityPageIndex: current)
         }
-    }.frame(height: ComicPreviewLayout.totalHeight).accessibilityIdentifier(ComicPagePreviewStripTag)
+    }.frame(height: ComicPreviewLayout.totalHeight).accessibilityElement(children: .contain)
+      .accessibilityIdentifier(ComicPagePreviewStripTag)
   }
   private func targetID(spreads: [ComicPageSpread], current: Int) -> [UInt16]? {
     let target = spreads.firstIndex { $0.pageIndexes.contains(current) } ?? current
@@ -96,6 +97,8 @@ private struct ComicSpreadPreviewItem: View {
           }
         }
       }.frame(height: height)
+      .accessibilityLabel(spread.pages.map { $0.spec.contentDescription }.joined(separator: ", "))
+      .accessibilityIdentifier("reader-page-preview-\(spread.resumePageIndex + 1)")
       Text((try? spread.previewLabel()) ?? "").appTextStyle(ComicPreviewLayout.labelStyle.adjusted(weight: selected ? 600 : 500))
         .foregroundStyle((selected ? tokens.colors.primaryText : tokens.colors.secondaryText).color).monospacedDigit()
     }.frame(width: CGFloat(previewItemWidth(spread: spread, previewResults: state.results, previewHeight: Float(height))))

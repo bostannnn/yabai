@@ -48,7 +48,7 @@ public struct EpubReaderScreen: View {
                                 EpubStripTapSurface(screen: state)
                             }
                         }, overlay: { EpubReaderChrome(screen: state) })
-                    .accessibilityIdentifier(EpubReaderViewportTag)
+                    .accessibilityElement(children: .contain).accessibilityIdentifier(EpubReaderViewportTag)
                     .onChange(of: EpubScreenGeometry(size: proxy.size, safeArea: .init(top: proxy.safeAreaInsets.top, bottom: proxy.safeAreaInsets.bottom,
                         leading: proxy.safeAreaInsets.leading, trailing: proxy.safeAreaInsets.trailing), light: !theme.isDark), initial: true) { _, value in
                         state.configure(window: value.size, safeArea: value.safeArea, appBackgroundIsLight: value.light)

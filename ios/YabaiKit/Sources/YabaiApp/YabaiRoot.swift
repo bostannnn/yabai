@@ -21,6 +21,7 @@ import YabaiUI
     build: @escaping @MainActor () async throws -> YabaiAppGraph = {
       var config = YabaiAppConfiguration()
       config.syntheticLibraryCount = SyntheticLibrarySeeder.count(in: ProcessInfo.processInfo.arguments)
+      config.syntheticStartOnKavita = ProcessInfo.processInfo.arguments.contains("-YabaiSeedStartOnKavita")
       return try await YabaiAppGraph(configuration: config)
     },
     start: @escaping @MainActor (YabaiAppGraph) async throws -> Void = { try await $0.start() }

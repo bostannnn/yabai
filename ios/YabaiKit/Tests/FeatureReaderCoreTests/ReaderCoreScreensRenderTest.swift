@@ -15,8 +15,9 @@ import YabaiUI
     #expect(barImage.width == 377 && barImage.height == 56)
     let dock = ImageRenderer(
       content: ReaderDock {
-        ReaderBarButton(icon: .MenuBook, contentDescription: "Pages", onClick: {})
-        ReaderDockProgress(progress: 0.5, percentLabel: "50%", positionLabel: "2–3 / 8")
+        ReaderBarButton(.pages, onClick: {})
+        ReaderDockProgress(progress: 0.5, percentLabel: "50%", positionLabel: "2–3 / 8",
+          page: 2, pageCount: 8, onPageTurn: { _ in })
       }.frame(width: 377))
     #expect(try #require(dock.cgImage).height == 60)
     let withStrip = ImageRenderer(

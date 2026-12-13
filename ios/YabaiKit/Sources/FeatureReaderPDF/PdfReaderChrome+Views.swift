@@ -9,9 +9,9 @@ struct PdfReaderChrome: View {
   var body: some View {
     ReaderChromeFrame(panelOpen: false, onDismissPanel: {}) {
       ReaderTopBar(title: screen.item.title, subtitle: screen.item.bookMetadata?.primaryAuthor(), onBack: screen.lifecycle.close) {
-        ReaderBarButton(icon: .NavigateBefore, contentDescription: "Previous page", onClick: screen.navigatePrevious,
+        ReaderBarButton(.previous, onClick: screen.navigatePrevious,
           enabled: screen.pageCount > 0 && screen.currentPageIndex > 0)
-        ReaderBarButton(icon: .NavigateNext, contentDescription: "Next page", onClick: screen.navigateNext, enabled: screen.pageCount > 0)
+        ReaderBarButton(.next, onClick: screen.navigateNext, enabled: screen.pageCount > 0)
       }
     } dock: {
       if screen.pageCount > 0, PdfReaderPhoneLayout.stripHeight(width: Float(window.width), height: Float(window.height)) != nil {
@@ -19,9 +19,11 @@ struct PdfReaderChrome: View {
       } else { ReaderDock { dockRow } }
     } panels: { _ in }
   }
-  private var dockRow: some View {
+  var dockRow: ReaderDockProgress {
     ReaderDockProgress(progress: screen.progress, percentLabel: "\(Int((clamped(screen.progress, 0, 1) * 100).rounded()))%",
       positionLabel: screen.pageCount > 0 ? "\(screen.safePageIndex + 1) / \(screen.pageCount)" : "",
+      page: screen.pageCount > 0 ? screen.safePageIndex + 1 : 0, pageCount: screen.pageCount,
+      onPageTurn: { screen.navigateToPage(screen.safePageIndex + ($0 == .Next ? 1 : -1)) },
       onProgressSelected: { value in
         guard screen.pageCount > 0 else { return }
         screen.navigateToPage(Int((value * Float(screen.pageCount - 1)).rounded()))
@@ -48,7 +50,8 @@ struct PdfPagePreviewStrip: View {
         .onChange(of: PreviewKey(document: screen.document, index: screen.safePageIndex), initial: true) { _, key in
           proxy.scrollTo(max(0, key.index - 2), anchor: .leading)
         }
-    }.frame(height: PdfPreviewLayout.totalHeight).accessibilityIdentifier(PdfPreviewDefaults.stripTag)
+    }.frame(height: PdfPreviewLayout.totalHeight).accessibilityElement(children: .contain)
+      .accessibilityIdentifier(PdfPreviewDefaults.stripTag)
   }
 }
 private struct PdfPagePreviewItem: View {
@@ -70,6 +73,8 @@ private struct PdfPagePreviewItem: View {
           else { PdfPreviewFallback(pageIndex: index) }
         }
       }.frame(width: PdfPreviewLayout.width, height: PdfPreviewLayout.height)
+      .accessibilityLabel("PDF page \(index + 1)")
+      .accessibilityIdentifier("reader-page-preview-\(index + 1)")
       Text("\(index + 1)").appTextStyle(PdfPreviewLayout.labelStyle.adjusted(weight: selected ? 600 : 500))
         .foregroundStyle((selected ? tokens.colors.primaryText : tokens.colors.secondaryText).color).monospacedDigit()
     }.frame(width: PdfPreviewLayout.width)

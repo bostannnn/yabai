@@ -66,7 +66,8 @@ public struct ReaderSessionLifecycleEffect<Content: View>: View {
     .onChange(of: scenePhase) { _, phase in
       if phase == .background { lifecycle.background() }
       if phase == .active { lifecycle.foreground() }
-    }.accessibilityAction(.escape) { lifecycle.close() }
+    }.accessibilityElement(children: .contain)
+    .accessibilityAction(.escape) { lifecycle.close() }
   }
 }
 /// Store this returned tracker in the reader's @State, keyed by the item/recorder/scope lifetime.

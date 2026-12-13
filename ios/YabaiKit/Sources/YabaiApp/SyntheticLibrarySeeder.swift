@@ -8,6 +8,7 @@ import OSLog
 struct SyntheticLibrarySeeder: Sendable {
   let count: Int
   let firstLaunchSuite: String
+  var startOnKavita = false
 
   static func count(in arguments: [String]) -> Int? {
     guard let index = arguments.firstIndex(of: "-YabaiSeedSyntheticLibrary"),
@@ -17,15 +18,21 @@ struct SyntheticLibrarySeeder: Sendable {
     return count
   }
 
-  @MainActor func run(dao: RemoteCatalogDao, owner: AppViewModel) async throws {
-    let inserted = try await dao.insertCatalogIfEmpty(
-      sources: [.KAVITA, .GRIMMORY], updatedAt: Self.epoch, makeCatalog: catalog)
-    guard inserted else {
+  @MainActor func run(stores: AppStores, owner: AppViewModel) async throws {
+    let dao = stores.remoteDao
+    // An empty source list runs only the guard. Skip archive generation on relaunch,
+    // then check both tables again in the actual catalog transaction.
+    guard try await dao.insertCatalogIfEmpty(sources: [], updatedAt: Self.epoch, makeCatalog: catalog),
+      try await SyntheticReaderBooks().seed(into: stores.documents,
+        progress: ReadingProgressDao(database: dao.database), epoch: Self.epoch, insertCatalogIfEmpty: {
+          try await dao.insertCatalogIfEmpty(sources: [.KAVITA, .GRIMMORY], updatedAt: Self.epoch, makeCatalog: catalog)
+        })
+    else {
       Logger(subsystem: "yabai", category: "Seed").notice("Skipping synthetic library: library is not empty.")
       return
     }
     SourceStartRoute(preferences: UserDefaults(suiteName: firstLaunchSuite)).markDone()
-    owner.openLibrarySource(.KAVITA)
+    owner.openLibrarySource(startOnKavita ? .KAVITA : .LOCAL)
   }
 
   private static let epoch: Int64 = 1_790_000_000_000
@@ -68,7 +75,7 @@ struct SyntheticLibrarySeeder: Sendable {
     return (library, items, progress)
   }
 
-  // The reading card takes the most recent item out of the In progress strip.
+  // W9 uses these long titles in the Kavita shelf.
   private static func title(_ index: Int, kavita: Bool) -> String? {
     switch (kavita, index) {
     case (true, 0): "The Lighthouse at the Far End of the Northern Passage"
