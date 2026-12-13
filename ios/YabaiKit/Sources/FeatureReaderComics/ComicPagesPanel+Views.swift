@@ -12,7 +12,8 @@ struct ComicPagesPanel: View {
   var body: some View {
     ReaderPanel(visible: isOpen, placement: .start, width: ReaderChromeDefaults.pagesWidth, slot: slot,
       onDismissRequest: onDismiss, testTag: ComicPagesPanelTag) {
-      AppPanelHeader( "Pages", subtitle: comicPagesSubtitle(issueLabel: comicReaderTitles(item: screen.item).title, pageCount: screen.pages.count), onClose: onDismiss)
+      AppPanelHeader("Pages", subtitle: comicPagesSubtitle(issueLabel: comicReaderTitles(item: screen.item).title, pageCount: screen.pages.count),
+        onClose: onDismiss, closeIdentifier: ComicPagesPanelTag + "-close")
       ScrollViewReader { proxy in
         ScrollView {
           LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AppLayout.controlInset), count: PagesGridColumns), spacing: AppLayout.controlInset) {
