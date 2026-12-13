@@ -27,16 +27,13 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.primaryAuthor
 import com.example.unifiedreader.feature.reader.core.ImmersiveReaderOverlay
 import com.example.unifiedreader.feature.reader.core.rememberReaderActiveSessionTracker
 import com.example.unifiedreader.feature.reader.core.rememberReaderSessionLifecycle
 import com.example.unifiedreader.feature.reader.core.ReaderChapterPosition
 import com.example.unifiedreader.feature.reader.core.ReaderDocumentState
-import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderOpenFailure
 import com.example.unifiedreader.feature.reader.core.ReaderOpenStatus
 import com.example.unifiedreader.feature.reader.core.ReaderOpeningStep
@@ -107,7 +104,7 @@ fun EpubReaderScreen(
     // Locations reported before the page is touched or navigated are the book opening and settling
     // where it was. Saving them would stamp it as read now, over newer progress from another device.
     var readerTouched by remember(item.id) { mutableStateOf(false) }
-    var positionMovedSinceOpen by rememberSaveable(item.id) { mutableStateOf(false) }
+    val readingProgress = remember(item.id) { EpubReaderProgress() }
     var restoreProgressSnapshot by remember(item.id) {
         mutableStateOf(progressSnapshot)
     }
@@ -282,17 +279,7 @@ fun EpubReaderScreen(
                     currentProgress = savedProgress,
                 )
             ) {
-                if (positionMovedSinceOpen) sessionStore.saveProgress(
-                    item = item,
-                    locator = buildCurrentReaderLocator(
-                        locator = savedLocator.takeUnless { navigationRequest != null },
-                        page = savedPage.takeIf { it > 0 },
-                        percent = savedProgress,
-                    ),
-                    isFinished = pageCount > 0 && savedPage >= pageCount,
-                    syncState = SyncState.DIRTY,
-                    pageCount = pageCount.takeIf { it > 0 },
-                )
+                readingProgress.save(sessionStore, item, pageCount)
                 sessionStore.updateSession(
                     item = item,
                     pageCount = pageCount.takeIf { it > 0 },
@@ -304,22 +291,6 @@ fun EpubReaderScreen(
     val flushSessionStoreWrites by rememberUpdatedState(
         newValue = {
             sessionStore.requestFlushPendingWrites()
-        },
-    )
-    val persistFinishedProgress by rememberUpdatedState(
-        newValue = {
-            val terminalPage = pageCount.takeIf { it > 0 } ?: currentPage.takeIf { it > 0 }
-            sessionStore.saveProgress(
-                item = item,
-                locator = buildCurrentReaderLocator(
-                    locator = currentLocator.takeUnless { navigationRequest != null },
-                    page = terminalPage,
-                    percent = 1.0,
-                ),
-                isFinished = true,
-                syncState = SyncState.DIRTY,
-                pageCount = pageCount.takeIf { it > 0 },
-            )
         },
     )
     val flushReadingSession by rememberUpdatedState(
@@ -498,12 +469,16 @@ fun EpubReaderScreen(
                             val locator = reportedLocator.withReadingOrderIndex(
                                 state.publication.readingOrderIndexOf(reportedLocator),
                             )
-                            val shouldPersistProgress = initialRestoreLocked
-                            if (!initialRestoreLocked) {
-                                initialRestoreLocked = true
+                            // Navigator removal echoes its locator without a new pagination result.
+                            if (resourcePage.totalPages == null) return@ReadiumEpubNavigatorHost
+                            val wasShowingBook = initialRestoreLocked
+                            initialRestoreLocked = true
+                            val href = locator.href.removeFragment().toString()
+                            noteReturn?.let { note ->
+                                if (currentHref == note.noteHref && href != note.noteHref) noteReturn = null
                             }
                             currentLocator = locator
-                            currentHref = locator.href.removeFragment().toString()
+                            currentHref = href
                             val bookPageCount = bookProgress.pageCount
                                 .takeIf { it > 0 }
                                 ?: state.publication.readingOrder.size.takeIf { it > 0 }
@@ -517,11 +492,8 @@ fun EpubReaderScreen(
                                 currentPage = reportedPage
                             }
                             framePage = resourcePage
-                            if (readerTouched) positionMovedSinceOpen = true
-                            if (resourcePage.totalPages != null) {
-                                secondSpreadPage = state.publication
-                                    .epubSecondSpreadPage(locator, resourcePage, bookProgress.resourcePositions)
-                            }
+                            secondSpreadPage = state.publication
+                                .epubSecondSpreadPage(locator, resourcePage, bookProgress.resourcePositions)
                             currentProgress = (
                                 locator.locations.totalProgression
                                     ?: locator.locations.progression
@@ -530,29 +502,34 @@ fun EpubReaderScreen(
                                     }
                                     ?: currentProgress
                                 ).coerceIn(0.0, 1.0)
-                            // A note opened with Go to note is a visit: not progress, and not the book's end.
-                            if (shouldPersistProgress && noteReturn == null) {
-                                if (positionMovedSinceOpen) sessionStore.saveProgress(
-                                    item = item,
-                                    locator = buildReaderLocator(
-                                        locator = locator,
-                                        page = reportedPage.takeIf { it > 0 },
-                                    ),
-                                    isFinished = isAtBookEnd,
-                                    syncState = SyncState.DIRTY,
-                                    pageCount = bookPageCount ?: pageCount.takeIf { it > 0 },
-                                )
+                            val moved = readingProgress.record(
+                                locator = locator,
+                                page = currentPage,
+                                isAtBookEnd = isAtBookEnd,
+                                readerTouched = wasShowingBook && readerTouched,
+                                visitingNote = noteReturn != null,
+                            )
+                            if (moved) {
+                                readingProgress.save(sessionStore, item, pageCount)
                                 if (isAtBookEnd && !hasAutoRequestedCompletion) {
                                     hasAutoRequestedCompletion = true
-                                    persistFinishedProgress()
                                     onCompletionRequested()
                                 }
                             }
                         },
                         onSurfaceTap = overlayState::toggle,
                         onEndNavigationRequested = {
-                            persistFinishedProgress()
-                            onCompletionRequested()
+                            val finished = readingProgress.record(
+                                locator = currentLocator,
+                                page = currentPage,
+                                isAtBookEnd = true,
+                                readerTouched = true,
+                                visitingNote = noteReturn != null,
+                            )
+                            if (finished) {
+                                readingProgress.save(sessionStore, item, pageCount)
+                                onCompletionRequested()
+                            }
                         },
                         onFootnoteActivated = { footnote ->
                             overlayState.hide()
@@ -598,6 +575,7 @@ fun EpubReaderScreen(
                             },
                             onProgressSelected = { selectedProgress ->
                                 currentProgress = selectedProgress.toDouble()
+                                if (noteReturn == null) readingProgress.seek(currentProgress)
                                 readerTouched = true
                                 navigationRequest = EpubProgressSeekRequest(
                                     id = seekRequestId++,
@@ -737,21 +715,6 @@ private fun ReaderProgressSnapshot?.needsEpubProgressionLocator(
 ): Boolean = this != null &&
     serializedLocator == null &&
     percent != null
-
-private fun buildCurrentReaderLocator(
-    locator: Locator?,
-    page: Int?,
-    percent: Double,
-): ReaderLocator = locator?.let { currentLocator ->
-    buildReaderLocator(
-        locator = currentLocator,
-        page = page,
-    )
-} ?: ReaderLocator(
-    locatorType = LocatorType.CFI,
-    page = page,
-    percent = percent.coerceIn(0.0, 1.0),
-)
 
 internal sealed interface EpubNavigationRequest {
     val id: Int

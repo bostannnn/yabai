@@ -47,23 +47,18 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.primaryAuthor
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.feature.reader.core.ImmersiveReaderOverlay
 import com.example.unifiedreader.feature.reader.core.rememberReaderActiveSessionTracker
 import com.example.unifiedreader.feature.reader.core.rememberReaderSessionLifecycle
 import com.example.unifiedreader.feature.reader.core.ReaderDocumentState
-import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderOpenFailure
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 import com.example.unifiedreader.feature.reader.core.ReaderOpenStatus
 import com.example.unifiedreader.feature.reader.core.ReaderPageNumber
 import com.example.unifiedreader.feature.reader.core.ReaderPageNumberPills
-import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.feature.reader.core.ReaderTapSide
 import com.example.unifiedreader.feature.reader.core.ReaderZoomLayout
@@ -129,16 +124,14 @@ fun PdfReaderScreen(
         }
     }
     val pageCount = (documentInfo as? PdfDocumentInfoState.Ready)?.pageCount ?: 0
-    var currentPageIndex by remember(item.id, documentState.cacheKey) {
-        mutableIntStateOf(0)
+    var position by remember(item.id, documentState.cacheKey, openMode) {
+        mutableStateOf(PdfReaderPosition())
     }
+    val currentPageIndex = position.pageIndex
     var renderLongEdgePx by remember(item.id, documentState.cacheKey, currentPageIndex) {
         mutableIntStateOf(PDF_RENDER_LONG_EDGE_PX)
     }
     var initialRestoreCompleted by remember(item.id, documentState.cacheKey, openMode) {
-        mutableStateOf(false)
-    }
-    var userNavigated by remember(item.id, documentState.cacheKey, openMode) {
         mutableStateOf(false)
     }
     val restoredProgress = savedProgressByItemId[item.id]
@@ -153,15 +146,14 @@ fun PdfReaderScreen(
         if (initialRestoreCompleted) return@LaunchedEffect
         if (!sessionHydrated) return@LaunchedEffect
         if (pageCount <= 0) return@LaunchedEffect
-        if (userNavigated) {
-            initialRestoreCompleted = true
-            return@LaunchedEffect
+        if (!position.userNavigated) {
+            val page = initialPdfPageIndex(
+                savedProgress = restoredProgress ?: sessionStore?.getProgress(item),
+                pageCount = pageCount,
+                openMode = openMode,
+            )
+            position = PdfReaderPosition(page)
         }
-        currentPageIndex = initialPdfPageIndex(
-            savedProgress = restoredProgress ?: sessionStore?.getProgress(item),
-            pageCount = pageCount,
-            openMode = openMode,
-        )
         initialRestoreCompleted = true
     }
     val pageState by produceState<PdfPageRenderState>(
@@ -216,46 +208,22 @@ fun PdfReaderScreen(
             )
         }
     }
-    LaunchedEffect(item.id, currentPageIndex, pageCount, initialRestoreCompleted, userNavigated) {
-        if (!shouldPersistPdfProgress(
-                pageCount = pageCount,
-                initialRestoreCompleted = initialRestoreCompleted,
-                userNavigated = userNavigated,
-            )
-        ) {
-            return@LaunchedEffect
+    fun persistPdfProgress() {
+        position.forSave(pageCount, initialRestoreCompleted)?.let { progress ->
+            sessionStore?.savePdfProgress(item, progress, pageCount)
         }
-        sessionStore?.savePdfProgress(
-            item = item,
-            pageIndex = currentPageIndex,
-            pageCount = pageCount,
-        )
     }
-    val latestPageIndex by rememberUpdatedState(currentPageIndex)
+    LaunchedEffect(item.id, currentPageIndex, pageCount, initialRestoreCompleted, position.userNavigated) {
+        persistPdfProgress()
+    }
     val latestPageCount by rememberUpdatedState(pageCount)
     val latestInitialRestoreCompleted by rememberUpdatedState(initialRestoreCompleted)
     val flushReadingSession by rememberUpdatedState(
         newValue = {
             if (latestPageCount > 0) {
                 tracker?.flushAndReset(
-                    page = latestPageIndex + 1,
-                    percent = (latestPageIndex + 1).toDouble() / latestPageCount.toDouble(),
-                    pageCount = latestPageCount,
-                )
-            }
-        },
-    )
-    val persistPdfProgress by rememberUpdatedState(
-        newValue = {
-            if (shouldPersistPdfProgress(
-                    pageCount = latestPageCount,
-                    initialRestoreCompleted = latestInitialRestoreCompleted,
-                    userNavigated = userNavigated,
-                )
-            ) {
-                sessionStore?.savePdfProgress(
-                    item = item,
-                    pageIndex = latestPageIndex,
+                    page = position.pageIndex + 1,
+                    percent = (position.pageIndex + 1).toDouble() / latestPageCount.toDouble(),
                     pageCount = latestPageCount,
                 )
             }
@@ -270,8 +238,8 @@ fun PdfReaderScreen(
         newValue = {
             if (latestPageCount > 0 && latestInitialRestoreCompleted) {
                 tracker?.start(
-                    page = latestPageIndex + 1,
-                    percent = (latestPageIndex + 1).toDouble() / latestPageCount.toDouble(),
+                    page = position.pageIndex + 1,
+                    percent = (position.pageIndex + 1).toDouble() / latestPageCount.toDouble(),
                 )
             }
         },
@@ -296,31 +264,18 @@ fun PdfReaderScreen(
         0f
     }
     val navigateToPage: (Int) -> Unit = { targetPage ->
-        if (pageCount > 0) {
-            val safeTargetPage = targetPage.coerceIn(0, pageCount - 1)
-            if (safeTargetPage != currentPageIndex) {
-                userNavigated = true
-                currentPageIndex = safeTargetPage
-            }
-        }
+        position = position.moveTo(targetPage, pageCount)
     }
     val navigatePrevious = {
-        navigateToPage(currentPageIndex - 1)
+        navigateToPage(position.pageIndex - 1)
     }
     val navigateNext = {
-        if (pageCount > 0 && currentPageIndex >= pageCount - 1) {
-            userNavigated = true
-            sessionStore?.savePdfProgress(
-                item = item,
-                pageIndex = currentPageIndex,
-                pageCount = pageCount,
-                isFinished = true,
-            )
+        position = position.next(pageCount)
+        if (pageCount > 0 && position.isFinished) {
+            sessionStore?.savePdfProgress(item, position, pageCount)
             flushSessionStoreWrites()
             flushReadingSession()
             onCompletionRequested()
-        } else {
-            navigateToPage(currentPageIndex + 1)
         }
     }
 
@@ -640,53 +595,6 @@ internal suspend fun renderPdfPage(
         PdfPageRenderState.Error("Unable to open this PDF.")
     }
 }
-
-private fun initialPdfPageIndex(
-    savedProgress: ReaderProgressSnapshot?,
-    pageCount: Int,
-    openMode: ReaderOpenMode,
-): Int {
-    if (openMode == ReaderOpenMode.StartFromBeginning) return 0
-    val savedPage = savedProgress
-        ?.takeIf { progress -> progress.locatorType == LocatorType.PAGE && !progress.isFinished }
-        ?.page
-    return savedPage?.coerceIn(0, (pageCount - 1).coerceAtLeast(0)) ?: 0
-}
-
-private fun ReaderSessionStore.savePdfProgress(
-    item: ReadableItem,
-    pageIndex: Int,
-    pageCount: Int,
-    isFinished: Boolean = false,
-) {
-    val safePageCount = pageCount.coerceAtLeast(0)
-    val safePageIndex = if (safePageCount > 0) {
-        pageIndex.coerceIn(0, safePageCount - 1)
-    } else {
-        0
-    }
-    saveProgress(
-        item = item,
-        locator = ReaderLocator(
-            locatorType = LocatorType.PAGE,
-            page = safePageIndex,
-            percent = if (safePageCount > 0) {
-                (safePageIndex + 1).toDouble() / safePageCount.toDouble()
-            } else {
-                null
-            },
-        ),
-        isFinished = isFinished,
-        syncState = if (item.sourceType == SourceType.LOCAL) SyncState.CLEAN else SyncState.DIRTY,
-        pageCount = safePageCount,
-    )
-}
-
-private fun shouldPersistPdfProgress(
-    pageCount: Int,
-    initialRestoreCompleted: Boolean,
-    userNavigated: Boolean,
-): Boolean = pageCount > 0 && initialRestoreCompleted && userNavigated
 
 private fun pdfProgressLabel(
     currentPageIndex: Int,
