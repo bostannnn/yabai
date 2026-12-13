@@ -4487,8 +4487,8 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   retired instructions are the number to trust.
 - Time Profiler attached to the simulator app only (`xctrace --device <sim> --attach <pid>`); each run's own `$TMPDIR`
   ktrace was deleted after it. Free disk dipped to about 9–10 GB for a few minutes while other lanes built. About
-  22.5 GB of older `instruments*.ktrace` files from earlier sessions are still in `$TMPDIR`; the dispatcher was asked
-  whether to delete them.
+  22.5 GB of older `instruments*.ktrace` files from earlier sessions were in `$TMPDIR`; the session asked the dispatcher
+  and did not delete them; they were gone by the end of the slice (39 GB free).
 - No subagents. Nothing downloaded or installed beyond the build.
 
 **2026-12-13, slice 75: reader sheets and the sort chip (Opus orchestrator, lane C)**
