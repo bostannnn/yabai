@@ -2,8 +2,10 @@ import CoreModel
 
 /// A cached snapshot may cover only some libraries. Replace those scopes and retain the other
 /// known IDs only when both the document set and the container set still match.
-struct AppCatalogSnapshotMerge {
+struct AppCatalogSnapshotMerge: Sendable {
   let snapshot: AppCatalogSnapshot
+  let activeItemIds: ModelStringSet
+  let remote: RemoteItemScopeIds
   private let ids: ModelStringSet
   private let availability: ModelStringSet
   private let scopes: ModelStringSet
@@ -12,12 +14,14 @@ struct AppCatalogSnapshotMerge {
 
   init(_ snapshot: AppCatalogSnapshot) {
     self.snapshot = snapshot
-    ids = snapshot.items.remoteItemLocalStateScopeItemIds()
-    availability = snapshot.items.remoteItemLocalAvailabilityScopeIds()
-    scopes = snapshot.items.remoteItemLocalStateSourceLibraryScopeIds()
-    let known = snapshot.items.remoteItemLocalStateCacheScopes().filter {
-      snapshot.remoteItemLocalStateKnownSourceLibraryScopeIds.contains($0.sourceLibraryScopeId)
-    }
+    activeItemIds = ModelStringSet(snapshot.items.lazy.map(\.id))
+    remote = RemoteItemScopeIds.of(snapshot.items)
+    ids = remote.itemIds
+    availability = remote.availabilityScopeIds
+    scopes = remote.sourceLibraryScopeIds
+    let knownScopes = snapshot.remoteItemLocalStateKnownSourceLibraryScopeIds
+    let known = knownScopes.isEmpty ? [] : snapshot.items.remoteItemLocalStateCacheScopes()
+      .filter { knownScopes.contains($0.sourceLibraryScopeId) }
     knownItems = ModelStringSet(known.flatMap(\.itemIds))
     knownAvailability = ModelStringSet(known.flatMap(\.availabilityScopeIds))
   }
@@ -41,7 +45,9 @@ struct AppCatalogSnapshotMerge {
     }
     var next = state
     next.libraries = snapshot.libraries
-    next.replaceCatalogItems(snapshot.items)
+    // The scope cache already verified every item. Share its equal array with the index
+    // and publication, but still renew the scheduling token for every snapshot.
+    next.replaceCatalogItems(remote.items)
     next.progressByItemId = snapshot.progressByItemId
     next.downloadedRemoteItemIds = merge(
       state.downloadedRemoteItemIds, ids, knownItems, snapshot.downloadedRemoteItemIds)

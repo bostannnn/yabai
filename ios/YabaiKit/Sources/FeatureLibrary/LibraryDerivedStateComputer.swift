@@ -106,7 +106,14 @@ public final class LibraryDerivedStateComputer: Sendable {
       let index = try LibraryPerfLog.section("derived.sourceIndex") {
         try caches.sourceIndexFor(input)
       }
-      let key = DerivedKey(input: input)
+      // sourceIndexFor already compared this catalog by value. Like the facets key,
+      // reuse those buffers for both the dictionary lookup and the LRU order scan.
+      var keyed = input
+      if let source = caches.sourceKey {
+        keyed.libraries = source.libraries
+        keyed.items = source.items
+      }
+      let key = DerivedKey(input: keyed)
       let label =
         "[\(input.selectedSource) sort=\(input.selectedLibrarySortMode) paged=\(input.pagedGridActive)]"
       if let cached = caches.derived.get(key) {

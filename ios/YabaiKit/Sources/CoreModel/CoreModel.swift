@@ -74,6 +74,7 @@ func distinctTextOrder(_ values: [String]) -> [String] {
 }
 // Java CASE_INSENSITIVE_ORDER uses simple upper-then-lower mapping, without expanding ß to ss.
 func simpleCaseFold(_ unit: UInt32) -> UInt32 {
+  if unit < 0x80 { return (0x41...0x5A).contains(unit) ? unit + 0x20 : unit }
   if unit == 0x130 || unit == 0x131 { return 0x69 }
   guard let scalar = UnicodeScalar(unit) else { return unit }
   let up = Array(rootUpper(String(scalar)).unicodeScalars)
@@ -84,10 +85,15 @@ func simpleCaseFold(_ unit: UInt32) -> UInt32 {
   return down.count == 1 ? down[0].value : upper.value
 }
 public func caseInsensitiveCompare(_ a: String, _ b: String) -> Int {
-  let left = a.unicodeScalars.map { simpleCaseFold($0.value) }
-  let right = b.unicodeScalars.map { simpleCaseFold($0.value) }
-  if left == right { return 0 }
-  return left.lexicographicallyPrecedes(right) ? -1 : 1
+  var right = b.unicodeScalars.makeIterator()
+  for lhs in a.unicodeScalars {
+    guard let rhs = right.next() else { return 1 }
+    if lhs == rhs { continue }
+    let x = simpleCaseFold(lhs.value)
+    let y = simpleCaseFold(rhs.value)
+    if x != y { return x < y ? -1 : 1 }
+  }
+  return right.next() == nil ? 0 : -1
 }
 public func clamped<T: Comparable>(_ value: T, _ low: T, _ high: T) -> T {
   if value < low { return low }

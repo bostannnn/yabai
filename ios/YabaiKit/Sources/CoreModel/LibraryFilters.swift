@@ -199,7 +199,7 @@ private func matches<T>(_ set: ModelOrderedSet<T>, _ value: T?) -> Bool {
   set.isEmpty || value.map { set.contains($0) } ?? false
 }
 private func matchesAny(_ set: ModelStringSet, _ values: [String]) -> Bool {
-  set.isEmpty || values.contains { value in set.contains { textEquals($0, value) } }
+  set.isEmpty || values.contains { set.contains($0) }
 }
 extension ReadableItem {
   func fileLocation(_ downloadedRemoteItemIds: ModelStringSet) -> LibraryFileLocation {
