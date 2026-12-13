@@ -54,7 +54,7 @@ struct LibraryTopBar: ViewModifier {
 
   func body(content: Content) -> some View {
     let owner = route.graph.owner
-    let ui = owner.uiState
+    let ui = owner.routeState
     let servers = ui.navigationConnectedServers
     content.modifier(
       LibraryPhoneTopBar(

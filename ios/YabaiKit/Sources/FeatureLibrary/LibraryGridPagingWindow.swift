@@ -95,7 +95,8 @@ public final class LibraryGridPagingWindow {
     return nil
   }
   public func setFirstVisibleIndex(_ index: Int) {
-    anchor = max(0, config.enablePlaceholders ? index : loadedStart + index)
+    let next = max(0, config.enablePlaceholders ? index : loadedStart + index)
+    if anchor != next { anchor = next }
   }
   public func refresh(invalidated: Bool = false) async throws {
     let previousLoad = loadTask

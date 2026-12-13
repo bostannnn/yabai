@@ -20,30 +20,53 @@ change, and the reviewer applies it.
 
 ## Status
 
-**2026-12-13, slice 74 (lane B, branch `claude/ios-slice-lane-b-74-27fdb8`, Opus): stopped, free disk under 10 GB**
+**2026-12-13, slice 76 (lane A, branch `claude/ios-slice-lane-a-76-efd89c`, Opus): speed leftovers from walkthrough 2, done**
 
-- Stopped by the run's rule (free disk 9.7 GB with three lanes building; about 21 GB of old `instruments*.ktrace` files
-  from 2026-12-12/13 sit in `$TMPDIR`, not this lane's). The coder's work is a WIP commit on this branch, not on
-  `ios-port`; line 74 stays open. Coder report: `ios/reviews/reader-fixes-2-swift.md` (`gpt-6.3-astra`, 46 min, 395k
-  tokens). The Codex review was stopped before it wrote a report.
-- Seed: a generated 30-page PDF ("Channel Markers") is imported with the EPUB and CBZ.
-- Simulator (iPhone 16 Pro Max, release, `W12ReaderFixesTests`), with the VoiceOver changes temporarily reverted:
-  - **PDF fixed:** page 1 draws in portrait, side taps turn 1 → 2 → 1, a centre tap hides and shows the bars, the strip
-    jumps. Cause: an empty-page fit fed a zero size back into `configureViewport` (`PdfReaderScreenState.swift`).
-  - **EPUB turns fixed:** every tap and swipe, forward and back, returns to the same screen and label, also across a
-    chapter boundary; bursts of three return. `EpubPagination.swift` filters Readium's intermediate chapter-edge reports.
-  - **EPUB reopen hangs (new, P1):** reopening at chapter 3 screen 1 of 4 stays on "Finding your page…": Readium
-    restores one screen early (screen 0 for progression 0.25; likely the phone's "160 shown, 165 saved") and
-    `EpubPagination.receive` rejects that report while `destination` is set, so no location is ever accepted.
-- **The VoiceOver change breaks hit-testing (P1):** with it, `reader-back` exists but never becomes hittable (the
-  content container's `.contain` and sort priority, or the `epub-page-…` container over the top bar, are the suspects),
-  and the web text was still listed before the bars in one run.
-- W12 harness: the app restores an open reader on relaunch, so one failure inside a reader fails every later test at
-  the tab bar; the first launch must finish seeding before a test queries (seed once with `simctl launch … 
-  -YabaiSeedSyntheticLibrary 20000`, wait for `Documents/Channel Markers.pdf`, then run).
-- Next: rerun the review (brief `lane-b-slice-74-review-brief.md` in the side-session notes, with these findings), then
-  one fix round for the reopen hang, the hit-test regression and the harness; settings labels stay as Android has them
-  ("Reader preferences" in the EPUB, "Reading settings" in the comic, `EpubReaderChrome.kt:55`, `ComicsReaderChrome.kt:85`).
+- Scope: walkthrough 2 findings 6, 7, 8. No new Kotlin. Reports: `ios/reviews/speed-leftovers-swift.md` (with
+  "Round 1"), `speed-leftovers.md`.
+- All books scroll (finding 6): rows report their frames through `onGeometryChange` into a non-observable
+  `LibraryViewportTracker` (new file), which keeps them ordered and intersects them with the latest offset in one pass,
+  batched on the main queue. The per-row `GeometryReader` preference reduce is gone. Back to top reads a threshold
+  Bool, not the position. The rail reads the active letter, not the first index. The paging anchor is written only when
+  it changes. The cover prefetch task no longer restarts on every visible-index change: it reads the window after its
+  delay.
+- Page turns (finding 7):
+  - `AppUiState` caches the selected item's index (refreshed when `items` storage or the selected id changes; left out
+    of equality and hashing), so `selectedItem` and `isReading` no longer scan the catalog.
+  - `AppStatePublication` exposes the same value under two observation keys. `uiState` fires on every change.
+    `routeState` stays quiet for changes confined to raw progress, the journal snapshot and the pending-sync summary
+    while a reader is open with no Finished sheet (Decisions).
+  - The root, route, scaffold, top bar, reader destination and journal warmup read `routeState`, so the hidden library
+    is not rebuilt on a turn.
+- Kavita marquee (finding 8): the strip is a `drawingGroup()` of the two title copies, moved by one linear offset
+  animation instead of a `TimelineView` re-running the body every frame. The timing and pauses are slice 68's.
+- Measured (my own simulator `yabai-lane-a-76`, iPhone Air, iOS 27.2, Release, fresh 20,000-book seed per app, the
+  before and after apps swapped under the same runner). The Mac was shared with two lanes (load average up to 1,000),
+  so CPU time moved with the load; retired instructions did not:
+  - All books, 20 fast swipes (W9): instructions 56.6–57.2 G → 50.9–53.0 G in a quiet pair, 58.4–61.4 → 54.1–60.3 G
+    in a loaded one (about 7–8 % fewer). App CPU 14.9–17.6 s → 9.9–12.0 s (quiet), 25.1–26.2 → 20.1–24.0 s (loaded).
+    XCUITest's own snapshots are inside these numbers.
+  - EPUB, 12 tap turns (new `W12SimulatorSpeedTests`): 10.17 G → 10.03 G instructions, CPU 1.49–1.51 → 1.44–1.51 s.
+    Time Profiler (attached to the app only) shows `selectedItem` 19 ms and `ReadableItem` copies 16 ms in 36 s
+    before, 0 after. The simulator's turn is Readium's `EPUBNavigatorViewController.go` (about 850 ms in 36 s both
+    times), and the hidden library's shelves never showed there. The phone's 50 ms per turn came with the user's
+    19,593-item library on the phone CPU.
+  - Kavita marquee: **not reproducible on the simulator.** Time Profiler of launch onto Kavita shows no
+    `TextLayoutManager` or `ResolvedStyledText` frames in either build (the simulator draws text outside the app).
+    The Mac test shows the strip's body is not re-evaluated per frame. The CPU saving needs the phone.
+  - Mac benchmark (debug, 20,000 items): `selectedItem` 14.5 ms → 3 µs, `isReading` 14.2 ms → 5 µs thread CPU.
+- Tests: 7 Swift tests added (observation of the grid, tiles, shelves and route keys, the viewport tracker, the
+  marquee strip), 2 more in the fix round, 1 gated benchmark (`SelectionBenchmarkTests`). `W12SimulatorSpeedTests`
+  (EPUB and comic turns, leaving a book the app relaunched into). Full `kit-test.sh` outside the sandbox: 3,541 tests in 28 targets, all pass; the app builds for the simulator (Release). After
+  merging slice 75: 3,551 tests in 28 targets; `SyntheticLibrarySeederTests.localBooksOpenFromTheInProgressShelf`
+  timed out once in its `eventually` wait under load and passed in three reruns (`YabaiAppTests`, then the suite twice).
+- Review (second Codex session): one P2, fixed in one round. Leaving All books during a reverse scroll before the
+  main queue drained saved the intermediate row (19/0 instead of 16/126). The tracker now flushes the final viewport
+  synchronously when the screen goes away, and a queued batch is tied to its screen and context. The review found no
+  missed update from the narrowed observation, no stale selection, and no change in cover order or the marquee pass.
+- Needs the phone (next walkthrough): the scroll's main-thread share, the turn cost with the user's library, the
+  Kavita marquee's CPU, and the strip's sharpness while it moves.
+
 **2026-12-13, slice 75 (lane C, branch `claude/ios-slice-lane-c-75-d7428b`, Opus): reader sheets and the sort chip, done**
 
 - Scope: walkthrough 2 findings 3 and 4. No new Kotlin. Reports: `ios/reviews/reader-sheets-and-sort-chip-swift.md`
@@ -2475,6 +2498,7 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-13 | The book page's pinned header shows the book's title once the hero's title has scrolled out (line 72). | Walkthrough 1, finding 17: an empty glass band under the handle. `titles.md`: "Close, and the title where the sheet has one". The tablet's header scrolls away untitled; on the iPhone the sheet keeps Close pinned. The design system's book page should say so (not edited by this lane). |
 | 2026-12-13 | `computeQuick` stays on the main actor in `AppLibraryStateRecomputeCoordinator.updateState`; only pure snapshot work (`AppCatalogSnapshotMerge`) runs before the main-actor hop in `observeCatalog`. Line 66's text ("the Kotlin computes off the main thread") was wrong for this path. | The Kotlin collects the catalog on the main thread and runs `computeQuick` inline (`AppLibraryStateRecomputeCoordinator.kt:209-213`); only the full `compute` and the off-main servers' shelves run in the background. Moving it would change when callers see a coherent state. Decided by the slice 66 session (Opus); the cost is cut instead (line 67 continues). |
 | 2026-12-13 | Performance benchmarks are Swift Testing tests behind `.enabled(if: YABAI_BENCHMARKS=1)`, run serially (`--no-parallel`) and never in the normal suite; each prints its median and asserts a generous bound with a thread-CPU limit. | A 20,000-item benchmark in the normal run held the main actor for seconds and failed 28 unrelated checks in `AppCoreTests` (slice 66 review). |
+| 2026-12-13 | `AppStatePublication` gives one `AppUiState` two observation keys. `uiState` fires on every change; `routeState` skips changes confined to raw progress, the journal snapshot and the pending-sync summary while a reader is open and no Finished sheet is shown. The app's navigation (root, route, scaffold, top bar, reader destination, journal warmup) reads `routeState`; Lists effects, the Journal and Settings read `uiState`. | A page turn rebuilt the hidden library behind the reader (walkthrough 2, finding 7). Compose skips unchanged inputs; Swift's Observation fires on any write. Decided by the slice 76 session (Opus); the review traced each narrowed read. |
 | 2026-12-13 | The In progress shelf leaves out just-started books (under 1 %, or page 1 of several), as on Android; Filters' In progress keeps counting every started book, so the two counts may differ. | The user's answer to the open question from slice 72. Counting them would also let a book opened once take over the reading card. |
 | 2026-12-13 | Search keeps no debounce and publishes its quick state synchronously on the main actor; line 67's "debounce as the Kotlin does" was wrong. The cost is cut with caches instead. | The Kotlin passes every keystroke straight to `updateState` (`AppViewModel.kt:220`, `AppLibraryBrowseController.kt`), which runs `computeQuick` inline. Decided by the slice 67 session (Opus). |
 | 2026-12-13 | When the library's heading row is too narrow for the heading with its count, Filters and sort at their whole labels, the count moves onto its own line under "All books"; Filters and sort keep their whole labels; if even then Filters does not fit, its slot scrolls sideways (the Kotlin's rule). Reader sheets show one header with one Close, pinned above their scrolling rows. | The user's choice (option A of three: count under the title, an icon-only sort chip, or the Kotlin's shrinking Filters), relayed by the dispatcher, after slice 75's review showed Filters at 0 pt on 375 and 393 pt phones with a filtered count. Recorded in `docs/design/system` (`LibraryHome`, `AppSectionHeading`). |
@@ -2851,7 +2875,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 73 | A | Phone walkthrough 2 (Claude, no Codex; needs the user's iPhone on the cable, unlocked, Auto-Lock Never, and about 1 GB free on it): rerun `YabaiUITests`' flows with `xctrace` (Time Profiler; Animation Hitches with `--time-limit`, never stopped with Ctrl-C) on a Release build, and compare with walkthrough 1. Then what walkthrough 1 could not check: a PDF and a CBR (each left on the page it started on), landscape, the comic edge swipe, the Kavita settings page, hitches after the first minute. Report `ios/reviews/phone-walkthrough-2.md`, its questions at the end, findings that need work as new lines | – | 66, 67, 68, 69, 70, 71, 72 | Done 2026-12-13: `ios/reviews/phone-walkthrough-2.md`. The launch freeze is gone (first frame 0.47–0.56 s, main thread quiet from 2.5–3.5 s), the idle library is at 0 %, Lists 0.9 s; slices 69–72's phone checks pass; Animation Hitches cannot record on this phone; findings became lines 74, 75 and 76 |
 | 74 | B | Reader fixes from walkthrough 2 (findings 1, 2, 5): the PDF reader in portrait shows a blank page (the page image is in the tree, 440×860 at 100 % zoom; the strip's thumbnails draw; landscape renders) and its side and centre taps do nothing (`test04`, Subway Art). The EPUB's page number jumps on single turns (157 → 166 on a swipe; 165 → 148 and 149 → 166 on taps), the opposite turn does not come back, a reopen shows another page than the saved one (165 saved, 160 shown), and W6's three taps forward and three back moved the saved place 152 → 157: reproduce with the simulator's seeded EPUB, make the page label and the saved locator follow the screen shown, and check quick taps during a running turn. VoiceOver: the EPUB exposes the whole chapter's text (about 200 elements, most off screen) before the bars, the comic reads its subtitle after Settings, and the settings button is "Reading settings" in the comic and "Reader preferences" in the EPUB (take the Android wording). Proof: UI tests on the simulator (a turn there and back returns to the same page and saved locator; the PDF page draws in portrait and turns), then the phone in the next walkthrough | – | none new | Open (added 2026-12-13 from `ios/reviews/phone-walkthrough-2.md`) |
 | 75 | C | Small screen fixes from walkthrough 2 (findings 3, 4): every reader sheet (the comic's and the EPUB's Reading settings, the EPUB's Contents) has two close buttons, because `AppFloatingPanel` (`YabaiUI/AppFloatingPanel.swift:112`) always draws an `AppPanelHeader` with a close, even with no title, and the reader panels draw their own header: keep one, as Filters does (check the guideline). The library's sort chip truncates to "Last…" once the count ("2,190") shows: check what the design system says for a narrow heading row first | – | none new | Done 2026-12-13 (slice 75, branch `claude/ios-slice-lane-c-75-d7428b`; landscape and the phone open) |
-| 76 | A | Speed leftovers from walkthrough 2 (findings 6, 7, 8): scrolling All books still takes 30–32 % of the main thread, mostly AttributeGraph invalidation (`UpdateStack::update`, `propagate_dirty`) with `LibraryScrollTracking`, `LibraryViewportTracker.report` → `LibraryScreenState.reportViewport` and `LibraryMeasure.body` on top: find what each viewport report invalidates (the SwiftUI instrument) and keep it out of the grid's inputs. A page turn costs about 150 ms of main thread because the reader's updates re-run `AppUiState.selectedItem` (a `ReadableItem` copy, about 50 ms), `isReading` and the hidden library's shelves (`LibraryShelvesZoneState.contextActions` → `LibraryScreenState.canSelect`): keep a reader's updates from invalidating the library screen. The Kavita shelf marquee redraws its text on the CPU every frame while it runs (`ResolvedStyledText.TextLayoutManager.draw`, about 30 % of the main thread for 4–7 s after the library appears): move a pre-rendered title instead. Proof: `W9SimulatorMeasureTests` and `W10SimulatorReaderTests` on the simulator with the seeded library (scroll CPU, `XCTOSSignpostMetric` scroll hitches, main-thread time per turn), before and after; Animation Hitches cannot record on the phone | – | none new | Open (added 2026-12-13 from `ios/reviews/phone-walkthrough-2.md`) |
+| 76 | A | Speed leftovers from walkthrough 2 (findings 6, 7, 8): scrolling All books still takes 30–32 % of the main thread, mostly AttributeGraph invalidation (`UpdateStack::update`, `propagate_dirty`) with `LibraryScrollTracking`, `LibraryViewportTracker.report` → `LibraryScreenState.reportViewport` and `LibraryMeasure.body` on top: find what each viewport report invalidates (the SwiftUI instrument) and keep it out of the grid's inputs. A page turn costs about 150 ms of main thread because the reader's updates re-run `AppUiState.selectedItem` (a `ReadableItem` copy, about 50 ms), `isReading` and the hidden library's shelves (`LibraryShelvesZoneState.contextActions` → `LibraryScreenState.canSelect`): keep a reader's updates from invalidating the library screen. The Kavita shelf marquee redraws its text on the CPU every frame while it runs (`ResolvedStyledText.TextLayoutManager.draw`, about 30 % of the main thread for 4–7 s after the library appears): move a pre-rendered title instead. Proof: `W9SimulatorMeasureTests` and `W10SimulatorReaderTests` on the simulator with the seeded library (scroll CPU, `XCTOSSignpostMetric` scroll hitches, main-thread time per turn), before and after; Animation Hitches cannot record on the phone | – | none new | Done 2026-12-13: scroll viewport out of the grid inputs, selected-item index and a route observation key, rasterised marquee strip; scroll about 7–8 % fewer instructions on the simulator, turns and the marquee need the phone (Status); review: one P2 fixed in one round |
 
 ### The `app` split (line 11, decided 2026-12-08)
 
@@ -3030,6 +3054,12 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   pre-existing): from 78–79 in landscape Auto, a right-zone tap's curl that is still running when the phone turns to
   portrait lands on page 41 (the old index 40 in the new single-page plan). The Kotlin also commits a captured index;
   Android's rotation lifecycle was not checked. Rare (a rotation inside the curl's animation); a small lane B task. Phone walkthrough 2 (2026-12-13) tried it once on the phone: not reproduced (the turn was dropped and the comic stayed on p. 78).
+
+- **The simulator cannot show the Kavita marquee's text cost or the phone's turn cost** (found 2026-12-13, slice 76).
+  Time Profiler on the simulator shows no CPU text drawing in the app, and a turn there is mostly Readium's navigator;
+  the scroll's CPU time moves with the Mac's load (compare retired instructions). Check findings 6–8 of walkthrough 2
+  in the next phone walkthrough. `W12SimulatorSpeedTests.testComicTurns` timed out opening the comic under heavy load
+  and has not passed yet; the library's source menu items were not found by `pickSource` on the simulator.
 
 - **A release build of the test targets crashes the Swift compiler** (found 2026-12-13, slice 66). `swift test -c
   release -Xswiftc -enable-testing` dies in LLVM's coroutine split on `AppIntegrationTests`
@@ -4445,6 +4475,21 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 - Two of three App Launch runs failed late in the session ("waiting for device to boot").
 - First launch was checked on a new simulator device, deleted afterwards; the shared simulators were not touched.
 - Nothing downloaded or installed beyond the app's own build.
+
+**2026-12-13, slice 76: speed leftovers (Opus, lane A, started by the dispatcher, no user turns)**
+
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached): coder 58 minutes, 209k tokens; review 17 minutes, 178k; one
+  fix round 21 minutes, 111k. About 96 minutes and 498k tokens.
+- Claude wrote `W12SimulatorSpeedTests` before any fix and built the unchanged app first, so before and after ran under
+  the same runner (the app swapped by `UITargetAppPath` in a copied `.xctestrun`). Runs were on Claude's own new
+  simulator (`yabai-lane-a-76`), not the shared ones. The Mac was shared with lanes B and C (load average up to about
+  1,000), which made UI tests time out and CPU time unreliable. So the pairs were rerun when the machine was quiet, and
+  retired instructions are the number to trust.
+- Time Profiler attached to the simulator app only (`xctrace --device <sim> --attach <pid>`); each run's own `$TMPDIR`
+  ktrace was deleted after it. Free disk dipped to about 9–10 GB for a few minutes while other lanes built. About
+  22.5 GB of older `instruments*.ktrace` files from earlier sessions were in `$TMPDIR`; the session asked the dispatcher
+  and did not delete them; they were gone by the end of the slice (39 GB free).
+- No subagents. Nothing downloaded or installed beyond the build.
 
 **2026-12-13, slice 75: reader sheets and the sort chip (Opus orchestrator, lane C)**
 

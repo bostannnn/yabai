@@ -11,7 +11,7 @@ import YabaiUI
 #endif
 
 extension AppUiState {
-  var isReading: Bool { activeReader != nil && selectedItem != nil }
+  var isReading: Bool { activeReader != nil && hasSelectedItem }
 
   func refreshSource(active: Bool, downloads: Bool) -> SourceType? {
     guard active, !isReading, topLevel == .Library, !downloads, readerCompletionState == nil,
@@ -61,7 +61,7 @@ struct UnifiedReaderRoute: View {
 
   private func root(_ frame: PhoneFrame) -> some View {
     let owner = graph.owner
-    let ui = owner.uiState
+    let ui = owner.routeState
     let known = knownConnectedServers(sessions: ui.serverSessions)
     let refresh = ui.refreshSource(
       active: phase == .active, downloads: owner.isDownloadsSheetVisible)

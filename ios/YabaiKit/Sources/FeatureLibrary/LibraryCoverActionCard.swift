@@ -2,9 +2,14 @@ import CoreModel
 import SwiftUI
 import YabaiUI
 
-/// Observe the mounted timeline, without publishing per-frame state.
+/// Test hooks for the mounted pass and its static text.
 @MainActor protocol LibraryTimelineObserver: AnyObject, Sendable {
   func timelineChanged(_ running: Bool)
+  func stripBodyEvaluated()
+}
+
+extension LibraryTimelineObserver {
+  func stripBodyEvaluated() {}
 }
 
 extension EnvironmentValues {
@@ -94,41 +99,42 @@ private struct LibraryTitlePass: View {
   let gap: CGFloat
   let pass: LibraryCardMarqueeState
   @Environment(\.libraryTimelineObserver) private var observer
-  @State private var start: Date?
+  @State private var moving = false
   @State private var settled = false
 
   var body: some View {
-    // A concrete container keeps the same task as the delayed strip switches to
-    // the timeline and then to the truncated resting label.
     ZStack(alignment: .topLeading) {
       if settled {
         Text(title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-      } else if let start {
-        TimelineView(.animation) { tick in
-          strip.offset(x: pass.offset(elapsed: tick.date.timeIntervalSince(start)))
-        }
-        .onAppear { observer?.timelineChanged(true) }
-        .onDisappear { observer?.timelineChanged(false) }
       } else {
-        strip
+        LibraryTitleStrip(title: title, gap: gap)
+          .drawingGroup()
+          .offset(x: moving ? -pass.distance : 0)
       }
     }.task {
+      moving = false
       settled = false
-      start = nil
-      let origin = Date()
       do {
         try await Task.sleep(for: .seconds(LibraryCardMarqueeState.delay))
         try Task.checkCancellation()
-        start = origin
+        observer?.timelineChanged(true)
+        defer { observer?.timelineChanged(false) }
+        withAnimation(.linear(duration: pass.duration)) { moving = true }
         try await Task.sleep(for: .seconds(pass.duration))
         try Task.checkCancellation()
         settled = true
-        start = nil
       } catch { return }
     }
   }
+}
 
-  private var strip: some View {
+private struct LibraryTitleStrip: View {
+  let title: String
+  let gap: CGFloat
+  @Environment(\.libraryTimelineObserver) private var observer
+
+  var body: some View {
+    let _ = observer?.stripBodyEvaluated()
     HStack(spacing: gap) {
       Text(title).fixedSize()
       Text(title).fixedSize()

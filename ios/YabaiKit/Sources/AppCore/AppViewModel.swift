@@ -21,6 +21,7 @@ import YabaiUI
   private let sync: AppOwnerSync
   @ObservationIgnored private var started = false
 
+  package var routeState: AppUiState { state.routeState }
   public var uiState: AppUiState { state.uiState }
   public var downloadsSnapshot: DownloadEntriesSnapshot { state.downloadsSnapshot }
   public var isDownloadsSheetVisible: Bool { state.isDownloadsSheetVisible }

@@ -46,11 +46,16 @@ extension AppUiState {
     selectedSource.profile.seriesGrouping != nil && selectedSeriesKeys[selectedSource] != nil
   }
 
+  private var matchesReaderItem: Bool {
+    guard let selectedItemId, let selectedReaderItem else { return false }
+    return textEquals(selectedReaderItem.id, selectedItemId)
+  }
+
+  package var hasSelectedItem: Bool { selectedIndex != nil || matchesReaderItem }
+
   public var selectedItem: ReadableItem? {
-    guard let selectedItemId else { return nil }
-    if let item = items.first(where: { textEquals($0.id, selectedItemId) }) { return item }
-    guard let selectedReaderItem, textEquals(selectedReaderItem.id, selectedItemId) else { return nil }
-    return selectedReaderItem
+    if let selectedIndex, items.indices.contains(selectedIndex) { return items[selectedIndex] }
+    return matchesReaderItem ? selectedReaderItem : nil
   }
 
   public func selectedSeriesTitle(sourceType: SourceType) -> String? {

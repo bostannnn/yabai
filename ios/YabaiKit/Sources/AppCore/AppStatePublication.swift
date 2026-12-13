@@ -7,7 +7,17 @@ import OSLog
 /// A pending library computation may be ahead of the visible screen. Only a commit
 /// changes the observation streams and saves the route, including the early shelf seed.
 @MainActor @Observable final class AppStatePublication {
-  private(set) var uiState: AppUiState
+  // One live value, two dependencies. A page turn must still reach sync, journal
+  // and list observers without rebuilding the navigation stack behind the reader.
+  @ObservationIgnored private var current: AppUiState
+  var uiState: AppUiState {
+    access(keyPath: \.uiState)
+    return current
+  }
+  var routeState: AppUiState {
+    access(keyPath: \.routeState)
+    return current
+  }
   private(set) var downloadsSnapshot = DownloadEntriesSnapshot(entries: [])
   var isDownloadsSheetVisible = false
   let states: CurrentValueFlow<AppUiState>
@@ -18,7 +28,7 @@ import OSLog
 
   init(factory: AppInitialUiStateFactory, scope: TaskScope) throws {
     let initial = try factory.create()
-    uiState = initial
+    current = initial
     states = CurrentValueFlow(initial)
     items = CurrentValueFlow(initial.items)
     self.factory = factory
@@ -46,7 +56,17 @@ import OSLog
     { [weak self] next in
       guard let self, !scope.isCancelled, !Task.isCancelled else { return }
       let changedItems = uiState.itemsIdentity !== next.itemsIdentity
-      uiState = next
+      if current == next {
+        current = next
+      } else {
+        withMutation(keyPath: \.uiState) {
+          if next.isReaderProgressUpdate(from: current) {
+            current = next
+          } else {
+            withMutation(keyPath: \.routeState) { current = next }
+          }
+        }
+      }
       states.set(next)
       if changedItems { items.set(next.items) }
       saveRoute()

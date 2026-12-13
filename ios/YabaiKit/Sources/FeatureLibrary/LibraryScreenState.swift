@@ -102,11 +102,17 @@ public struct LibraryScrollCommand: Equatable {
   public private(set) var selectedIds: [String] = []
   public private(set) var scrollPosition = LibraryScrollPosition() {
     didSet {
-      if oldValue.index != scrollPosition.index { firstVisibleIndex = scrollPosition.index }
-      scrolled = scrollPosition.index > 0 || scrollPosition.offset > 0
+      if oldValue.index != scrollPosition.index { updateActiveLetter() }
+      let away = scrollPosition.index > 0 || scrollPosition.offset > 0
+      if scrolled != away { scrolled = away }
+      updateBackToTop()
     }
   }
-  private var firstVisibleIndex = 0
+  @ObservationIgnored private var gridColumns = 1
+  // Queued layout work belongs to this visit, even if the same browse key returns.
+  private(set) var viewportID = UUID()
+  private(set) var backToTopVisible = false
+  private(set) var prefetchChange = ContinuousClock.now
   private(set) var scrolled = false
   public private(set) var headerTitleVisible = true
   public private(set) var scrollCommand: LibraryScrollCommand?
@@ -150,7 +156,8 @@ public struct LibraryScrollCommand: Equatable {
       (input.initialScrollPosition.index > 0 || input.initialScrollPosition.offset > 0)
       ? input.initialScrollPosition : nil
     scrollPosition = input.initialScrollPosition
-    firstVisibleIndex = input.initialScrollPosition.index
+    updateActiveLetter()
+    updateBackToTop()
     scrolled = input.initialScrollPosition.index > 0 || input.initialScrollPosition.offset > 0
     headerTitleVisible = input.initialScrollPosition.index == 0
     refresh.update(source: input.source, action: input.refreshAction)
@@ -247,8 +254,27 @@ public struct LibraryScrollCommand: Equatable {
     input.showSortControl && input.sortMode.usesAlphabetRail && trimmed(input.searchQuery).isEmpty
       && !letters.isEmpty
   }
-  public var activeLetter: String? {
-    let index = firstVisibleIndex - leadingCount
+  public private(set) var activeLetter: String?
+
+  func setGridColumns(_ count: Int) {
+    gridColumns = count
+    updateBackToTop()
+  }
+
+  private func updateBackToTop() {
+    let visible = shouldShowLibraryBackToTop(
+      firstVisibleItemIndex: scrollPosition.index, firstVisibleItemScrollOffset: scrollPosition.offset,
+      leadingContentItemCount: leadingCount, columnCount: gridColumns)
+    if backToTopVisible != visible { backToTopVisible = visible }
+  }
+
+  private func updateActiveLetter() {
+    let letter = currentLetter()
+    if activeLetter.map(textKey) != letter.map(textKey) { activeLetter = letter }
+  }
+
+  private func currentLetter() -> String? {
+    let index = scrollPosition.index - leadingCount
     if paging != nil { return alphabetSections.last { $0.itemOffset <= index }?.letter }
     guard input.items.indices.contains(index) else { return nil }
     return input.items[index].sortFilterLetter(sortMode: input.sortMode)
@@ -275,11 +301,14 @@ public struct LibraryScrollCommand: Equatable {
       sortCache = nil
     }
     input = next
+    updateActiveLetter()
+    updateBackToTop()
     revision += 1
     refresh.update(source: next.source, action: next.refreshAction)
     let contextChanged = !textEquals(previous.browseContextKey, next.browseContextKey)
     if contextChanged || previous.gridIdentityKey.map(textKey) != next.gridIdentityKey.map(textKey)
     {
+      viewportID = UUID()
       previousPagedTopID = nil
       lastReportedPosition = nil
       lastReportedScrolled = nil
@@ -335,8 +364,11 @@ public struct LibraryScrollCommand: Equatable {
   }
   package func canSelect(_ item: ReadableItem) -> Bool {
     // Same union as allSelectableItems, without materializing the full catalog for every shelf tile.
-    selectableItems.contains { textEquals($0.id, item.id) }
-      || (paging != nil && input.viewSelectableItems.contains { textEquals($0.id, item.id) })
+    guard isSelectable(item) || paging != nil else { return false }
+    let matches: (ReadableItem) -> Bool = { textEquals($0.id, item.id) }
+    guard let paging else { return input.items.contains(where: matches) }
+    return (isSelectable(item) && paging.pages.contains { $0.data.contains(where: matches) })
+      || input.viewSelectableItems.contains(where: matches)
   }
   public func startSelection(item: ReadableItem? = nil) {
     if let item, !canSelect(item) { return }
@@ -401,13 +433,18 @@ public struct LibraryScrollCommand: Equatable {
   }
   public func dismissFilters() { saved.isFilterSheetOpen = false }
   public func reportViewport(position: LibraryScrollPosition, visible: [Int], scrolling: Bool, headerTitleVisible: Bool? = nil) {
-    self.headerTitleVisible = headerTitleVisible ?? (position.index == 0)
+    let titleVisible = headerTitleVisible ?? (position.index == 0)
+    if self.headerTitleVisible != titleVisible { self.headerTitleVisible = titleVisible }
+    let oldForward = scrollingForward
     if position != scrollPosition {
       scrollingForward =
         position.index > scrollPosition.index
         || (position.index == scrollPosition.index && position.offset > scrollPosition.offset)
     }
-    if scrolling { pendingScrollRestore = nil }
+    if scrolling && pendingScrollRestore != nil { pendingScrollRestore = nil }
+    if visibleIndices != visible || scrollingForward != oldForward || self.scrolling != scrolling {
+      prefetchChange = .now
+    }
     if scrollPosition != position { scrollPosition = position }
     if visibleIndices != visible { visibleIndices = visible }
     if self.scrolling != scrolling {
@@ -464,11 +501,13 @@ public struct LibraryScrollCommand: Equatable {
   public func observeAlphabet() async throws {
     guard paging != nil, input.sortMode.usesAlphabetRail, let alphabetProvider else {
       alphabetSections = []
+      updateActiveLetter()
       return
     }
     for try await sections in alphabetProvider(input.sortMode) {
       try Task.checkCancellation()
       alphabetSections = sections
+      updateActiveLetter()
     }
   }
   public func updateSuggestions(sorting: LibraryTagSorting) async throws {
