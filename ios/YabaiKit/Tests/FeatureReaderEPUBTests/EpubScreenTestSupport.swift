@@ -61,6 +61,9 @@ actor EpubManualClock: ReaderFrameClock {
         for (id, value) in due { waiters[id] = nil; value.1.resume() }
     }
     var pending: Int { waiters.count }
+    func waiting(for milliseconds: Int64) -> Bool {
+        waiters.values.contains { $0.0 == now + milliseconds }
+    }
 }
 @MainActor final class EpubFakePublication: EpubPublicationServing {
     var model = EpubPublicationModel(readingOrder: [.init(href: "chapter.xhtml"), .init(href: "notes.xhtml")],
@@ -95,8 +98,10 @@ actor EpubManualClock: ReaderFrameClock {
 @MainActor final class EpubFakeNavigator: EpubNavigatorDriving {
     var currentLocation: EpubLocator? = epubScreenLocator()
     var effectiveReadingProgression = EpubReadingProgression.LTR
-    let locations: AsyncStream<EpubNavigatorLocation>
-    let output: AsyncStream<EpubNavigatorLocation>.Continuation
+    let pagination = EpubPagination()
+    var measurement: EpubNavigatorLocation?
+    func measuredLocation() -> EpubNavigatorLocation? { measurement }
+    var onJump: ((EpubLocator) async throws -> Bool)?
     var insets = ReaderFrameInsets()
     var moves: [(EpubLocator, Bool)] = []
     var submitted: [EpubReaderPreferences] = []
@@ -107,22 +112,20 @@ actor EpubManualClock: ReaderFrameClock {
     var sendChanges = true
     var onTurn: ((PageCurlTarget) async throws -> Bool)?
     var onLocation: ((EpubNavigatorLocation) throws -> Void)?
-    init() { let pair = AsyncStream<EpubNavigatorLocation>.makeStream(); locations = pair.stream; output = pair.continuation }
-    func go(to locator: EpubLocator, animated: Bool) async throws -> Bool {
-        try Task.checkCancellation(); currentLocation = locator; moves.append((locator, animated))
+    func jump(to locator: EpubLocator, animated: Bool) async throws -> Bool {
+        try Task.checkCancellation(); moves.append((locator, animated))
+        if let onJump { return try await onJump(locator) }
+        currentLocation = locator
         if sendChanges {
             let event = EpubNavigatorLocation(locator: locator, page: .init(pageIndex: (locator.locations.position ?? 1) - 1, totalPages: 10), isAtBookEnd: false)
-            output.yield(event); try onLocation?(event)
+            try onLocation?(event)
         }
         return true
     }
-    func goForward(animated: Bool) async throws -> Bool {
-        if let onTurn { return try await onTurn(.Next) }
-        return try await go(to: epubScreenLocator((currentLocation?.locations.position ?? 1) + 1), animated: animated)
-    }
-    func goBackward(animated: Bool) async throws -> Bool {
-        if let onTurn { return try await onTurn(.Previous) }
-        return try await go(to: epubScreenLocator(max(1, (currentLocation?.locations.position ?? 1) - 1)), animated: animated)
+    func turn(_ direction: PageCurlTarget, animated: Bool) async throws -> Bool {
+        if let onTurn { return try await onTurn(direction) }
+        let position = (currentLocation?.locations.position ?? 1) + (direction == .Next ? 1 : -1)
+        return try await jump(to: epubScreenLocator(max(1, position)), animated: animated)
     }
     func submitPreferences(_ preferences: EpubReaderPreferences) { submitted.append(preferences) }
     func evaluateScript(_ script: String) async throws -> String? { "1" }

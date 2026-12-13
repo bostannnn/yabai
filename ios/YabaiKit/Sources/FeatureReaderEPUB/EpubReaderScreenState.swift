@@ -44,7 +44,6 @@ import YabaiUI
     var safeArea = ReaderFrameInsets()
     var openAttempt = 0
     var navigationPending = false
-    @ObservationIgnored var sliding = false
     var translationShown = false
     var footnote: EpubFootnoteContent?
     var restoredProgress: ReaderProgressSnapshot?
@@ -173,21 +172,15 @@ import YabaiUI
     }
     func attach(_ driver: any EpubNavigatorDriving) {
         acceptsOperations = true
+        navigator?.pagination.dispose()
         navigator = driver; driver.insets = contentInsets; driver.submitPreferences(preferences)
+        driver.pagination.attach(self)
         curl.navigator = driver; updateCurl()
     }
-    func observeLocations(_ driver: any EpubNavigatorDriving) async throws {
-        for await location in driver.locations {
-            try Task.checkCancellation()
-            guard navigator === driver else { return }
-            try acceptLocation(location)
-        }
-        try Task.checkCancellation()
-    }
-    func acceptLocation(_ event: EpubNavigatorLocation) throws {
+    func acceptLocation(_ event: EpubNavigatorLocation, restoring: Bool = false) throws {
         guard let model = publication?.model else { return }
         let locator = event.locator.withReadingOrderIndex(model.readingOrderIndexOf(event.locator))
-        let canSave = initialRestoreLocked
+        let canSave = initialRestoreLocked && !restoring
         initialRestoreLocked = true; openingStatus = .Open; currentLocator = locator; framePage = event.page
         pageCount = bookProgress.pageCount > 0 ? bookProgress.pageCount : model.readingOrder.count
         let page = locator.locations.position ?? model.readingOrderPositionFor(locator) ?? event.page.pageIndex + 1

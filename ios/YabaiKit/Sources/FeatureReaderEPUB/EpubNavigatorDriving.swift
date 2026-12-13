@@ -9,11 +9,11 @@ import YabaiUI
 @MainActor protocol EpubNavigatorDriving: AnyObject {
     var currentLocation: EpubLocator? { get }
     var effectiveReadingProgression: EpubReadingProgression { get }
-    var locations: AsyncStream<EpubNavigatorLocation> { get }
+    var pagination: EpubPagination { get }
+    func measuredLocation() -> EpubNavigatorLocation?
     var insets: ReaderFrameInsets { get set }
-    func go(to locator: EpubLocator, animated: Bool) async throws -> Bool
-    func goForward(animated: Bool) async throws -> Bool
-    func goBackward(animated: Bool) async throws -> Bool
+    func jump(to locator: EpubLocator, animated: Bool) async throws -> Bool
+    func turn(_ direction: PageCurlTarget, animated: Bool) async throws -> Bool
     func submitPreferences(_ preferences: EpubReaderPreferences)
     func evaluateScript(_ script: String) async throws -> String?
     func currentSelection() async throws -> ReaderTextSelection?
@@ -21,6 +21,17 @@ import YabaiUI
     func markNote(_ locator: EpubLocator, tint: AppRGBA)
     func unmarkNote()
     func snapshot() async throws -> CGImage?
+}
+extension EpubNavigatorDriving {
+    func go(to locator: EpubLocator, animated: Bool) async throws -> Bool {
+        try await pagination.navigate(to: locator) { try await jump(to: locator, animated: animated) }
+    }
+    func goForward(animated: Bool) async throws -> Bool {
+        try await pagination.navigate(to: nil) { try await turn(.Next, animated: animated) }
+    }
+    func goBackward(animated: Bool) async throws -> Bool {
+        try await pagination.navigate(to: nil) { try await turn(.Previous, animated: animated) }
+    }
 }
 struct EpubNavigatorLocation: Hashable, Sendable {
     let locator: EpubLocator

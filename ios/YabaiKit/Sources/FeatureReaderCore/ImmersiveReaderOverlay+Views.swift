@@ -36,14 +36,6 @@ public func readerToastPlacement(barsVisible: Bool, dockReach: CGFloat) -> Reade
     bottomPadding: above ? dockReach + ReaderToastGap : ReaderToastPageClearance,
     aboveNavigationBar: !above)
 }
-// The dock button and slider straddle the page in VoiceOver. Keep them
-// siblings of the page container, not nested in a separate chrome group.
-enum ReaderReadingOrder {
-  static let topBar: Double = 3
-  static let dockAction: Double = 2
-  static let page: Double = 1
-}
-
 public struct ImmersiveReaderOverlay<Content: View, Overlay: View, Indicator: View, Sheet: View>:
   View
 {
@@ -79,7 +71,7 @@ public struct ImmersiveReaderOverlay<Content: View, Overlay: View, Indicator: Vi
     let toast = readerToastPlacement(
       barsVisible: overlayState.isVisible, dockReach: dockReach.value)
     ZStack {
-      content.accessibilityElement(children: .contain).accessibilitySortPriority(ReaderReadingOrder.page)
+      content
       if !overlayState.isVisible { pageIndicator.transition(.opacity) }
       if overlayState.isVisible { overlay.transition(.opacity).zIndex(1) }
       sheet.zIndex(1.5)

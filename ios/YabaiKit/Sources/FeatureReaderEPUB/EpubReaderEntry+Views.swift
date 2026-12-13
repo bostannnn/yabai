@@ -47,8 +47,6 @@ public struct EpubReaderScreen: View {
                                 ReadiumEpubNavigatorHost(screen: state)
                                 EpubStripTapSurface(screen: state)
                             }
-                            .accessibilityElement(children: .contain)
-                            .accessibilityIdentifier(state.pageIdentifier)
                         }, overlay: { EpubReaderChrome(screen: state) })
                     .accessibilityElement(children: .contain).accessibilityIdentifier(EpubReaderViewportTag)
                     .onChange(of: EpubScreenGeometry(size: proxy.size, safeArea: .init(top: proxy.safeAreaInsets.top, bottom: proxy.safeAreaInsets.bottom,

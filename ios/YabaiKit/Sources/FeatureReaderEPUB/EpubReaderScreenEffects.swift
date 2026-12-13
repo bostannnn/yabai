@@ -8,6 +8,7 @@ import YabaiUI
 extension EpubReaderScreenState {
     func configure(window: CGSize, safeArea: ReaderFrameInsets, appBackgroundIsLight: Bool) {
         let changed = self.window != window || self.safeArea != safeArea
+        if changed { navigator?.pagination.relayout() }
         self.window = window; self.safeArea = safeArea; landscape = window.width > window.height
         self.appBackgroundIsLight = appBackgroundIsLight
         var next = preferences
@@ -19,6 +20,7 @@ extension EpubReaderScreenState {
     }
     func setPreferences(_ next: EpubReaderPreferences) {
         let layoutChanged = preferences.layoutMode != next.layoutMode || preferences.pageTurnStyle != next.pageTurnStyle
+        if preferences != next { navigator?.pagination.relayout() }
         preferences = next
         if next.typographyMode == .Original { panels.fontPickerOpen = false }
         if layoutChanged { curl.cancel() }
@@ -52,7 +54,8 @@ extension EpubReaderScreenState {
                 currentLocator: locator, currentPage: page, currentProgress: progress) else { return }
         if positionMovedSinceOpen {
             store.saveProgress(item: item, locator: try buildCurrentReaderLocator(locator: navigationPending ? nil : locator,
-                page: page > 0 ? page : nil, percent: progress), isFinished: pageCount > 0 && page >= pageCount,
+                page: page > 0 ? page : nil, percent: progress), isFinished: pageCount > 0 && page >= pageCount
+                    && (saved != nil || navigator?.pagination.visible?.isAtBookEnd != false),
                 syncState: .DIRTY, pageCount: pageCount > 0 ? pageCount : nil)
         }
         var values = buildEpubPreferencesMap(preferences)
@@ -61,6 +64,7 @@ extension EpubReaderScreenState {
     }
     func start() { tracker?.start(page: currentPage > 0 ? currentPage : nil, percent: currentProgress) }
     func leave() {
+        navigator?.pagination.reconcile()
         tracker?.flushAndReset(page: currentPage > 0 ? currentPage : nil, percent: currentProgress, pageCount: pageCount > 0 ? pageCount : nil)
         do { try persist() } catch { report(error) }
         store.requestFlushPendingWrites()
@@ -95,9 +99,7 @@ extension EpubReaderScreenState {
         // Only curls share the drag/tap mutex. Slides go straight to the
         // navigator, whose moving state rejects overlapping requests.
         if curl.enabled, try await curl.tapTurner.turn(target: target) { return }
-        guard !sliding, let navigator else { return }
-        sliding = true
-        defer { sliding = false }
+        guard let navigator else { return }
         switch target {
         case .Next: _ = try await navigator.goForward(animated: true)
         case .Previous: _ = try await navigator.goBackward(animated: true)
@@ -200,6 +202,7 @@ extension EpubReaderScreenState {
         return task
     }
     func disposeNavigator() {
+        navigator?.pagination.dispose()
         acceptsOperations = false
         navigationID = UUID(); navigationPending = false
         let pending = Array(operations.values); operations.removeAll()

@@ -39,18 +39,19 @@ import Testing
     }
   }
 
-  @Test func navigationPrecedesThePageAndTheDockTrackFollowsIt() {
-    #expect(ReaderReadingOrder.topBar > ReaderBarControl.contents.readingPriority)
-    #expect(ReaderBarControl.contents.readingPriority > ReaderReadingOrder.page)
-    #expect(ReaderBarControl.pages.readingPriority > ReaderReadingOrder.page)
-    #expect(ReaderReadingOrder.page > 0)
-    #expect(ReaderBarControl.back.readingPriority > 1)
-    #expect(ReaderBarControl.settings.readingPriority < 1)
-    #expect(ReaderBarControl.preferences.readingPriority < 1)
+  @Test func epubWindowIdentifierReplacesOnlyTheDefaultTitleIdentifier() {
     let bar = ReaderTopBar(title: "Signal Flags", subtitle: "Volume 1", onBack: {}) {
       ReaderBarButton(.settings, onClick: {})
     }
-    #expect(attachedValues(bar.body).contains("reader-title"))
+    let values = attachedValues(bar.body)
+    #expect(values.contains("reader-title"))
+    let book = ReaderTopBar(title: "Harbour Lights", subtitle: "Chapter 3",
+      titleIdentifier: "epub-page-2-1-4", onBack: {}) {
+      ReaderBarButton(.preferences, onClick: {})
+    }
+    let epub = attachedValues(book.body)
+    #expect(epub.contains("epub-page-2-1-4"))
+    #expect(!epub.contains("reader-title"))
   }
 
   @Test func sliderExposesPageInsteadOfPercentage() {

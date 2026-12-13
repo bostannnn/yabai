@@ -19,6 +19,16 @@ struct SyntheticLibrarySeeder: Sendable {
   }
 
   @MainActor func run(stores: AppStores, owner: AppViewModel) async throws {
+    try await seedIfEmpty(stores: stores, owner: owner)
+    #if targetEnvironment(simulator)
+    // The test runner lives in a separate process. Signal both a completed
+    // import and a relaunch that passed the nonempty-library guard.
+    CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+      CFNotificationName("com.example.unifiedreader.syntheticLibraryReady" as CFString), nil, nil, true)
+    #endif
+  }
+
+  @MainActor private func seedIfEmpty(stores: AppStores, owner: AppViewModel) async throws {
     let dao = stores.remoteDao
     // An empty source list runs only the guard. Skip EPUB, CBZ and PDF generation on relaunch,
     // then check both tables again in the actual catalog transaction.
