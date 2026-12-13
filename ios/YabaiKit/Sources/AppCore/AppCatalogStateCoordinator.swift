@@ -93,27 +93,31 @@ import FeatureReaderCore
     let flow = snapshots.observe(scope: scope)
     return scope.launch { [self] in
       for try await snapshot in flow {
+        try Task.checkCancellation()
+        let merge = AppCatalogSnapshotMerge(snapshot)
         try await MainActor.run {
           try Task.checkCancellation()
-          self.libraries = snapshot.libraries
-          self.catalog = snapshot.catalogItems
-          let merge = AppCatalogSnapshotMerge(snapshot)
-          self.covers.removeMissingItems(
-            activeItemIds: ModelStringSet(snapshot.items.lazy.map(\.id)))
-          updateState(merge.apply)
-          self.refreshDownloadedRemoteItemIdsAsync(
-            scope: scope, stateProvider: stateProvider, updateState: updateState,
-            items: snapshot.items)
+          self.applyCatalog(merge, updateState: updateState)
+          self.refresh.start(
+            scope: scope, assembler: self.assembler, updateState: updateState, remote: merge.remote)
         }
       }
       try Task.checkCancellation()
     }
   }
 
+  func applyCatalog(_ merge: AppCatalogSnapshotMerge, updateState: AppUiStateUpdater) {
+    libraries = merge.snapshot.libraries
+    catalog = merge.snapshot.catalogItems
+    covers.removeMissingItems(activeItemIds: merge.activeItemIds)
+    updateState(merge.apply)
+  }
+
   public func refreshDownloadedRemoteItemIdsAsync(
     scope: TaskScope, stateProvider: AppUiStateProvider,
     updateState: @escaping AppUiStateUpdater, items: [ReadableItem]
   ) {
-    refresh.start(scope: scope, assembler: assembler, updateState: updateState, items: items)
+    refresh.start(
+      scope: scope, assembler: assembler, updateState: updateState, remote: RemoteItemScopeIds.of(items))
   }
 }

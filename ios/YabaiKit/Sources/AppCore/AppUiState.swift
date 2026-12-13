@@ -199,8 +199,13 @@ public struct AppUiState: Hashable, Sendable {
       && lhs.selectedItemId.map(textKey) == rhs.selectedItemId.map(textKey)
       && lhs.activeReader == rhs.activeReader
       && lhs.selectedReaderOpenMode == rhs.selectedReaderOpenMode
-      && lhs.libraries == rhs.libraries
-      && lhs.items == rhs.items
+      && lhs.isRemoteItemLocalStateKnown == rhs.isRemoteItemLocalStateKnown
+      && lhs.isRemoteItemLocalStateRefreshing == rhs.isRemoteItemLocalStateRefreshing
+      && lhs.libraryHasAllBadges == rhs.libraryHasAllBadges
+      && lhs.hydratedSources == rhs.hydratedSources
+      && lhs.themeMode == rhs.themeMode
+      && (lhs.librariesIdentity === rhs.librariesIdentity || lhs.libraries == rhs.libraries)
+      && (lhs.itemsIdentity === rhs.itemsIdentity || lhs.items == rhs.items)
       && lhs.selectedReaderItem == rhs.selectedReaderItem
       && lhs.libraryFiltersBySource == rhs.libraryFiltersBySource
       && lhs.librarySearchQueriesBySource.count == rhs.librarySearchQueriesBySource.count
@@ -218,11 +223,7 @@ public struct AppUiState: Hashable, Sendable {
       && lhs.remoteItemLocalStateItemIds == rhs.remoteItemLocalStateItemIds
       && lhs.remoteItemLocalAvailabilityScopeIds == rhs.remoteItemLocalAvailabilityScopeIds
       && lhs.remoteItemLocalStateKnownSourceLibraryScopeIds == rhs.remoteItemLocalStateKnownSourceLibraryScopeIds
-      && lhs.isRemoteItemLocalStateKnown == rhs.isRemoteItemLocalStateKnown
-      && lhs.isRemoteItemLocalStateRefreshing == rhs.isRemoteItemLocalStateRefreshing
       && lhs.downloadingRemoteItemIds == rhs.downloadingRemoteItemIds
-      && lhs.hydratedSources == rhs.hydratedSources
-      && lhs.themeMode == rhs.themeMode
       && lhs.comicReadingDirectionPreferences == rhs.comicReadingDirectionPreferences
       && lhs.comicReaderModePreferences == rhs.comicReaderModePreferences
       && lhs.connections == rhs.connections
@@ -240,7 +241,6 @@ public struct AppUiState: Hashable, Sendable {
       && lhs.displayRatingByItemId == rhs.displayRatingByItemId
       && lhs.displayPageCountByItemId == rhs.displayPageCountByItemId
       && lhs.remoteDownloadActionAvailability == rhs.remoteDownloadActionAvailability
-      && lhs.libraryHasAllBadges == rhs.libraryHasAllBadges
       && lhs.visibleItems == rhs.visibleItems
       && textEquals(lhs.libraryBrowseContextKey, rhs.libraryBrowseContextKey)
       && lhs.coldStartOrderedItemIdsBySource.count == rhs.coldStartOrderedItemIdsBySource.count

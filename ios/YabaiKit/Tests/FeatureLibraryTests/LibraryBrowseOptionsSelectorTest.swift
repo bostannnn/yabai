@@ -10,11 +10,19 @@ import Testing
     // Adaptation: tap opens the phone's half-height sheet, rather than a Compose menu.
     state.open()
     #expect(state.saved.expanded && state.showGridSizeOptions)
-    #expect(state.coverSize.label == "Large")
+    // Adapted for the iPhone default (layout.md).
+    #expect(state.coverSize.label == "Small")
     #expect(LibraryGridSizeSliderTag == "library-grid-size-slider")
     state.setCoverSize(position: 0)
     #expect(selected == 70)
     #expect(state.coverSize.label == "Tiny")
+  }
+  @Test func addedSortChipIsClearAtSmallAndSelectedAtLarge() {
+    let controls = LibraryBrowseControlsState(sortMode: defaultLibrarySortMode)
+    #expect(controls.coverSize == .Small)
+    #expect(!controls.selected)
+    let large = LibraryBrowseControlsState(sortMode: defaultLibrarySortMode, gridCellSizeDp: 176)
+    #expect(large.selected)
   }
   @Test func browseMenuShowsIssueCountSortWhenAvailable() {
     var selected = LibrarySortMode.LAST_READ

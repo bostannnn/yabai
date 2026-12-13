@@ -73,7 +73,9 @@ struct LibraryGridPresentation: Hashable, Sendable, ModelCopying {
   }
 }
 
-public let defaultLibraryGridCellSizeDp = 176
+// The iPhone starts at Small (layout.md). Large remains the Android thumbnail threshold and legacy preset.
+public let defaultLibraryGridCellSizeDp = LibraryCoverSize.Small.cellSizeDp
+internal let largeLibraryGridCellSizeDp = 176
 public let minLibraryGridCellSizeDp = 70
 public let maxLibraryGridCellSizeDp = 240
 internal let supportedLibraryGridCellSizesDp = LibraryCoverSize.allCases.map(\.cellSizeDp)
@@ -85,7 +87,7 @@ public enum LibraryCoverSize: String, CaseIterable, Hashable, Sendable {
     case .Tiny: 70
     case .Small: 96
     case .Medium: 140
-    case .Large: 176
+    case .Large: largeLibraryGridCellSizeDp
     case .Huge: 240
     }
   }
@@ -122,7 +124,7 @@ public func sanitizeLibraryGridCellSizeDp(value: Int) -> Int {
   case ...118: 96
   case ...150: 140
   case 220...: 240
-  default: 176
+  default: largeLibraryGridCellSizeDp
   }
 }
 internal func libraryGridPresentation(
@@ -156,7 +158,7 @@ internal func libraryGridPresentation(
 }
 public func libraryGridCoverImageVariant(gridCellSizeDp: Int) -> LibraryCoverImageVariant {
   if gridCellSizeDp >= 200 { return .GridExtraLarge }
-  if gridCellSizeDp >= defaultLibraryGridCellSizeDp { return .GridLarge }
+  if gridCellSizeDp >= largeLibraryGridCellSizeDp { return .GridLarge }
   return .Grid
 }
 public func availableLibraryGridSizeOptions(maxWidth: Float, startPadding: Float, endPadding: Float)

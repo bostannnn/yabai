@@ -17,6 +17,7 @@ import YabaiUI
     let source: SourceType
     let title: String
     let supporting: String
+    var buttonLabel: String { "\(title), \(supporting)" }
     init(_ source: SourceType) {
       self.source = source
       title = source == .LOCAL ? "Files on this device" : source.displayName()
@@ -28,11 +29,13 @@ import YabaiUI
       Choice(.LOCAL)
     ]
   }
-  func select(_ source: SourceType, importFile: () -> Void, presentPicker: Bool) {
+  func select(_ source: SourceType, servers: [SourceSettingsEntry], importFile: () -> Void, presentPicker: Bool) {
     if source == .LOCAL {
       importFile()
       if presentPicker { files.present() }
-    } else {
+    } else if let entry = servers.first(where: { $0.sourceType == source }) {
+      // The push can read the destination before StartPages.update runs again.
+      _ = connectPage(entry, servers: servers)
       page = source
     }
   }
@@ -197,7 +200,7 @@ public struct SourceStartFlow: View {
   private var showsBack: Bool { owner.showsBack(mode) }
   private func back() { owner.back(close: onClose) }
   private func select(_ source: SourceType) {
-    owner.select(source, importFile: onImportFile, presentPicker: onPick != nil)
+    owner.select(source, servers: pages.servers, importFile: onImportFile, presentPicker: onPick != nil)
   }
   private var pushed: Binding<Bool> {
     Binding(get: { !direct && entry != nil }, set: { if !$0 && owner.page != nil { back() } })
@@ -268,7 +271,7 @@ struct SourceStartChoices: View {
             }
             AppSettingsRow(
               choice.title, supporting: choice.supporting, onClick: { select(choice.source) },
-              leading: {
+              buttonLabel: choice.buttonLabel, leading: {
                 AppIcon(choice.source.navigationIcon()).foregroundStyle(
                   theme.colors.onSurfaceVariant.color
                 )

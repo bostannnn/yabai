@@ -66,7 +66,7 @@ import YabaiUI
       }
       try await settle { !owner.choices.isEmpty }
       #expect(owner.choices.map(\.source) == [.KAVITA, .LOCAL])
-      owner.select(.KAVITA, importFile: {}, presentPicker: false)
+      owner.select(.KAVITA, servers: [entry], importFile: {}, presentPicker: false)
       try await settle { owner.model != nil }
       #expect(owner.model?.title == "Connect Kavita")
       owner.signIn(entry)

@@ -14,6 +14,7 @@ public struct AppTopBar<Leading: View, Actions: View>: ViewModifier {
     public func body(content: Content) -> some View {
         #if os(iOS)
         content.navigationTitle(title ?? "").navigationBarTitleDisplayMode(.inline)
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) { leading }
                 ToolbarItemGroup(placement: .topBarTrailing) { actions }

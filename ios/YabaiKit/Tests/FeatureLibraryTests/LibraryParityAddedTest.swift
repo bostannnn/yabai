@@ -113,14 +113,14 @@ struct LibraryParityAddedTest {
       try await store.setFilters(sourceType: .LOCAL, filters: filters)
       try await store.setSortMode(sourceType: .LOCAL, sortMode: .TITLE)
       try await store.setFilterPanels(sourceType: .LOCAL, panels: [.Format, .Tag])
-      try await store.setGridCellSizeDp(gridCellSizeDp: 96)
+      try await store.setGridCellSizeDp(gridCellSizeDp: 176)
       try await store.setFadeReadItems(fadeReadItems: true)
       try await store.setCoverAsPrinted(true)
       let saved = loadStartupLibraryBrowsePreferences(startupPreferences: fixture.startup)
       #expect(saved.filtersBySource[.LOCAL] == filters)
       #expect(saved.sortsBySource[.LOCAL] == .TITLE)
       #expect(saved.filterPanelsBySource[.LOCAL] == [.Format])
-      #expect(saved.gridCellSizeDp == 96)
+      #expect(saved.gridCellSizeDp == 176)
       #expect(saved.fadeReadItems && saved.coverAsPrinted)
       #expect(store.preferencesFlow.value == LibraryBrowsePreferences())
     }
@@ -134,7 +134,7 @@ struct LibraryParityAddedTest {
         dataStore: data, startupPreferences: fixture.startup, scope: fixture.scope,
         ioRetryDelayMillis: 30_000)
       _ = try await libraryFirst(data.collections) { $0 == 1 }
-      let saved = LibraryBrowsePreferences(gridCellSizeDp: 96, coverAsPrinted: true)
+      let saved = LibraryBrowsePreferences(gridCellSizeDp: 176, coverAsPrinted: true)
       writeStartupLibraryBrowsePreferences(startupPreferences: fixture.startup, preferences: saved)
       data.fail()
       #expect(try await libraryFirst(store.preferencesFlow) { $0 == saved } == saved)

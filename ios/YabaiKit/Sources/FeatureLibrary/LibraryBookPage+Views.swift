@@ -120,6 +120,10 @@ public struct LibraryBookPageTop: View {
               Text(text.title).appTextStyle(AppBookType.title(
                 LibraryBookPageMetrics.titleStyle, comic: item.isComic))
                 .lineLimit(4).accessibilityAddTraits(.isHeader)
+                .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).maxY <= 0 } action: { above in
+                  guard state.item.map({ textKey($0.id) }) == textKey(item.id) else { return }
+                  state.heroTitleAboveViewport = above
+                }
               if let line = text.seriesLine { Text(line).appTextStyle(DesignTokens.Typography.bodyMedium).lineLimit(2) }
               if let creators = text.creators { Text(creators).appTextStyle(DesignTokens.Typography.bodyMedium).lineLimit(2) }
               if let line = text.progressLine {
@@ -205,12 +209,15 @@ private struct LibraryBookPageRow: View {
 
 struct LibraryBookPageHeader: View {
   @Environment(\.appTheme) private var theme
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let state: LibraryBookPageState
   private var onBack: (() -> Void)? { state.canGoBack ? { state.back() } : nil }
   var body: some View {
-    AppPanelHeader(nil, onBack: onBack, onClose: { state.close() },
+    // iPhone decision: keep Close pinned and show the book title only after the hero title leaves.
+    AppPanelHeader(state.headerTitle, onBack: onBack, onClose: { state.close() },
       backContentDescription: "Previous book", closeContentDescription: "Close book page",
       contentColor: bookPageTint(state: state, theme: theme).content.color)
+      .animation(reduceMotion ? nil : AppMotion.effects, value: state.heroTitleAboveViewport)
       .libraryCoverTint(colors: bookPageTint(state: state, theme: theme))
   }
 }

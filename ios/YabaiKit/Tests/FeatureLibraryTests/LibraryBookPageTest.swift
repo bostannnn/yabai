@@ -10,6 +10,27 @@ func slice56Book(_ id: String = "1", source: SourceType = .GRIMMORY) -> Readable
     bookMetadata: .init(author: "Mira Kalden", genres: ["Fantasy"], languages: ["English"]))
 }
 @MainActor struct LibraryBookPageTest {
+  @Test func addedPinnedTitleFollowsHeroVisibilityAndResetsBetweenBooks() throws {
+    let book = slice56Book()
+    let state = LibraryBookPageState()
+    state.open(book)
+    #expect(state.headerTitle == nil)
+    state.heroTitleAboveViewport = true
+    let hero = try #require(try state.pageText())
+    #expect(state.headerTitle == hero.title)
+    state.heroTitleAboveViewport = false
+    #expect(state.headerTitle == nil)
+    state.heroTitleAboveViewport = true
+    state.showRelated(slice56Book("2"))
+    #expect(state.headerTitle == nil)
+    state.heroTitleAboveViewport = true
+    state.back()
+    #expect(state.headerTitle == nil)
+    state.heroTitleAboveViewport = true
+    state.close()
+    state.open(book)
+    #expect(state.headerTitle == nil)
+  }
   @Test func pageShowsTheBookAndRunsItsActions() throws {
     let book = slice56Book()
     let downloaded = Mutex<ReadableItem?>(nil)

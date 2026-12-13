@@ -29,6 +29,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
 - [ ] **Tabs:** pill tabs In progress / Up next / Finished with whole-shelf counts.
   - A tab with 0 items is hidden.
   - In progress is hidden when the reading card holds its only book; its strip leaves out the card's book.
+  - 2026-12-13 (slice 72): on the iPhone the strip keeps the card's book (a reading-order card beyond twelve takes the last slot) and the tab shows with only the card's book, by the user's choice (Decisions). Eligibility unchanged. Not ticked: phone.
   - The selected tab is remembered per browse context.
   - "See all" sits at the end of the tab row.
   - — `FS/LibraryShelvesSections.kt`
@@ -68,6 +69,7 @@ I read the four modules, the library classes in `app/`, the core model they rely
   - No count until the catalog has loaded.
   - No heading inside a series. — `FL/LibraryGridHeading.kt`
 - [ ] **Cover sizes:** Tiny 70 / Small 96 / Medium 140 / Large 176 (default) / Huge 240 dp minimum width, adaptive columns. Old saved values 160 and 200 read as Large. Tiny hides titles. The size is one global setting (also used by See all). — `FL/LibraryGridConfiguration.kt`
+  - 2026-12-13 (slice 71): on the iPhone the default is Small (96, three columns; `layout.md`); Large stays 176 and the image-variant threshold. No migration of the old default (it was never stored). Not ticked: phone.
 - [ ] **Docked filters:** columns drop to keep cover width close to the undocked width, instead of stretching. — `FL/LibraryGridConfiguration.kt` (`libraryGridPresentation`)
 - [ ] **Grid card:**
   - Cover with a progress bar (4 dp pill, 7 dp inset).

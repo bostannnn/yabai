@@ -21,7 +21,7 @@ public struct LibraryScreenInput {
   public var searchPool: [ReadableItem] = []
   public var searchQuery = ""
   public var sortMode = defaultLibrarySortMode
-  public var gridCellSizeDp = LibraryCoverSize.Small.cellSizeDp
+  public var gridCellSizeDp = defaultLibraryGridCellSizeDp
   public var showSortControl = true
   public var preferIssueLabels = false
   public var includeSeriesInIssueLabels = false

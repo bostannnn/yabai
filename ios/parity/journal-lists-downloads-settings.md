@@ -430,6 +430,7 @@ Path shorthands, all relative to the repo root:
     scale. Character themes come from the tokens; `ThemeCharacterTest` is ported. Seven token values differ from the
     Kotlin by a step (Open questions). Not ticked: the theme picker (line 60), the root's wiring (line 46), no splash
     (an iOS static launch screen), and nothing seen on the phone.
+  - 2026-12-13 (slice 71): the iOS launch screen is the splash's static resting pose on the device appearance (Paper or Graphite), as Android before 13; the app icon is the Android adaptive icon. Seen on the simulator; not ticked: phone.
 - [ ] Icons: Material Symbols Rounded drawables `ic_*.xml`. File: `K/AppIcons.kt`.
   - 2026-12-08 (slice 47): generated into `YabaiUI` by `ios/scripts/gen-icons.py` from the same 60 drawables, drawn by a Swift path parser.
 

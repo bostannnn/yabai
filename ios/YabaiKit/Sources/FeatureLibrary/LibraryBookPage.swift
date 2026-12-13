@@ -46,6 +46,8 @@ public enum LibraryBookPageAction: Hashable, Sendable {
   public private(set) var relatedPool: [ReadableItem]
   public private(set) var actionContext: LibraryItemActionContext
   public private(set) var revision = 0
+  var heroTitleAboveViewport = false
+  var headerTitle: String? { heroTitleAboveViewport ? (try? pageText())?.title : nil }
   var related = LibraryBookPageRelated()
   var coverColors = LibraryCoverColorsState()
   public private(set) var description: LibraryBookDescriptionOwner?
@@ -109,6 +111,7 @@ public enum LibraryBookPageAction: Hashable, Sendable {
     stack = []; changedBook(); onDismiss()
   }
   private func changedBook() {
+    heroTitleAboveViewport = false
     revision += 1; related = .init(); coverColors = .init(); confirmRemove = false; tagSheet = nil; unfoldedRows = [:]
     description = item.map(LibraryBookDescriptionOwner.init)
     expandable.update(item?.description.map(plainTextDescription) ?? "")

@@ -67,6 +67,7 @@ struct LibraryBrowsePreferencesStoreTest {
       let store = try await fixture.readyStore()
       try await store.setGridCellSizeDp(gridCellSizeDp: 140)
       _ = try await libraryFirst(store.preferencesFlow) { $0.gridCellSizeDp == 140 }
+      // Adapted for the iPhone default (layout.md).
       try await store.setGridCellSizeDp(gridCellSizeDp: defaultLibraryGridCellSizeDp)
       #expect(
         try await libraryFirst(store.preferencesFlow) {
