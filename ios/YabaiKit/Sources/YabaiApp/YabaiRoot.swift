@@ -19,7 +19,9 @@ import YabaiUI
   // it without cancelling the other scene's graph or starting another one.
   func load(
     build: @escaping @MainActor () async throws -> YabaiAppGraph = {
-      try await YabaiAppGraph(configuration: YabaiAppConfiguration())
+      var config = YabaiAppConfiguration()
+      config.syntheticLibraryCount = SyntheticLibrarySeeder.count(in: ProcessInfo.processInfo.arguments)
+      return try await YabaiAppGraph(configuration: config)
     },
     start: @escaping @MainActor (YabaiAppGraph) async throws -> Void = { try await $0.start() }
   ) async {

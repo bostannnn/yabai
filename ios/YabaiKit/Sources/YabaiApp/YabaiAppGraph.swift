@@ -27,7 +27,8 @@ import YabaiUI
   public var startupTheme: ThemeMode { stores.preferences.startupTheme }
 
   private let caches: URL
-  private var archiveCleanup: Task<Void, Error>?
+  private let seed: SyntheticLibrarySeeder?
+  private var preparation: Task<Void, Error>?
   private var started = false
 
   public init(configuration config: YabaiAppConfiguration = .init()) async throws {
@@ -36,6 +37,9 @@ import YabaiUI
     applicationScope = scope
     self.ownerScope = ownerScope
     caches = config.caches
+    seed = config.syntheticLibraryCount.map {
+      SyntheticLibrarySeeder(count: $0, firstLaunchSuite: config.suiteName("first_launch"))
+    }
     do {
       let stores = try await AppStores.open(config, scope: scope)
       try Task.checkCancellation()
@@ -73,15 +77,16 @@ import YabaiUI
     guard !started, !applicationScope.isCancelled else { return }
     try Task.checkCancellation()
     // A previous process may have died between invalidation and deletion.
-    // Share the cleanup across concurrent start calls, before any reader can open.
-    if archiveCleanup == nil {
-      archiveCleanup = applicationScope.launch { [caches] in
+    // Share the preparation across concurrent start calls, before any reader can open.
+    if preparation == nil {
+      preparation = applicationScope.launch { [caches, seed, owner, dao = stores.remoteDao] in
         try Task.checkCancellation()
         RarComicArchiveCodec.invalidateLocalArchiveCache(cacheDirectory: caches)
         try await RarComicArchiveCodec.clearLocalArchiveCache(cacheDirectory: caches)
+        try await seed?.run(dao: dao, owner: owner)
       }
     }
-    try await archiveCleanup?.value
+    try await preparation?.value
     try Task.checkCancellation()
     guard !started, !applicationScope.isCancelled else { return }
     started = true

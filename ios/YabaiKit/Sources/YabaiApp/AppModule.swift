@@ -46,6 +46,7 @@ public struct AppStores: Sendable {
   public let comicSession: ComicsReaderSessionAdapter
   public let availability: RemoteItemLocalAvailability
   public let checks: RemoteSourceConnectivityStartupCoordinator
+  let remoteDao: RemoteCatalogDao
   let startup: AppStartupInitializer
   let storage: any SessionSecureStorage
   let http: URLSession
@@ -126,6 +127,6 @@ public struct AppStores: Sendable {
         readerModePreferencesStore: preferences.mode, scope: scope),
       availability: .init(remoteDownloadDataSources: data, documentReadCaches: sources.documentReadCaches),
       checks: .init(healthChecks: sources.healthChecks.inSourceOrder, remoteSourceConnectivityPolicy: policy),
-      startup: startup, storage: storage, http: http, deepLHTTP: config.client(deepL: true), downloadSources: data)
+      remoteDao: remoteDao, startup: startup, storage: storage, http: http, deepLHTTP: config.client(deepL: true), downloadSources: data)
   }
 }
