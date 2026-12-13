@@ -259,53 +259,9 @@ public func applyLibrarySearch(
   preserveInputOrder: Bool = false
 ) -> [ReadableItem] {
   let tokens = words(normalizedSearchText(query))
-  if tokens.isEmpty { return items }
-  let phrase = tokens.joined(separator: " ")
-  let matches = items.enumerated().compactMap { index, item in
-    item.librarySearchRank(tokens, phrase).map { (index, item, $0) }
-  }
-  if preserveInputOrder { return matches.map { $0.1 } }
-  return matches.sorted { a, b in
-    if a.2 != b.2 { return a.2 < b.2 }
-    let order =
-      tieBreaker.map { $0(a.1, b.1) }
-      ?? caseInsensitiveCompare(a.1.libraryDisplayLabel(), b.1.libraryDisplayLabel())
-    return order == 0 ? a.0 < b.0 : order < 0
-  }.map { $0.1 }
-}
-extension ReadableItem {
-  fileprivate func librarySearchRank(_ tokens: [String], _ phrase: String) -> Int? {
-    func normalize(_ values: [String?]) -> [String] {
-      values.compactMap { $0 }.map(normalizedSearchText).filter { !trimmed($0).isEmpty }
-    }
-    let f = facetMetadata()
-    let primary = normalize([
-      title, libraryDisplayLabel(), libraryPrimaryText(), comicMetadata?.series,
-      bookMetadata?.seriesName,
-    ])
-    let secondary = normalize(
-      [librarySecondaryText(), comicMetadata?.issueTitle, bookMetadata?.primaryAuthor()]
-        + f.authors.map(Optional.some))
-    let metadata = normalize(
-      [description, format.rawValue, comicMetadata?.volume, comicMetadata?.issueNumber]
-        + (f.publishers + f.genres + f.tags + f.languages).map(Optional.some))
-    if primary.contains(where: { textEquals($0, phrase) }) { return 0 }
-    if primary.contains(where: { value in
-      let w = words(value)
-      guard tokens.count <= w.count else { return false }
-      return (0...(w.count - tokens.count)).contains { start in
-        zip(w[start...], tokens).allSatisfy { literalPrefix($0, $1) }
-      }
-    }) {
-      return 1
-    }
-    for (rank, values) in [(2, primary), (3, secondary), (4, metadata)] {
-      if values.contains(where: { value in tokens.allSatisfy { literalContains(value, $0) } }) {
-        return rank
-      }
-    }
-    return nil
-  }
+  guard !tokens.isEmpty else { return items }
+  return LibrarySearchIndex(items).matches(
+    tokens: tokens, tieBreaker: tieBreaker, preserveInputOrder: preserveInputOrder)
 }
 public func applyLibrarySort(
   items: [ReadableItem], sortMode: LibrarySortMode,
@@ -349,18 +305,18 @@ func enumOrder<T: CaseIterable & Hashable>(_ values: [T]) -> [T] {
   return T.allCases.filter { present.contains($0) }
 }
 private func authorOrder(_ values: [String]) -> [String] {
-  distinctBy(values) { textKey(rootLower($0)) }.sorted { a, b in
-    let left = rootLower(a.authorFacetKey())
-    let right = rootLower(b.authorFacetKey())
-    return textEquals(left, right) ? textLess(rootLower(a), rootLower(b)) : textLess(left, right)
-  }
+  let distinct = distinctBy(values) { textKey(rootLower($0)) }
+  let keyed = distinct.map { (name: $0, surname: rootLower($0.authorFacetKey()), full: rootLower($0)) }
+  return keyed.sorted { a, b in
+    textEquals(a.surname, b.surname) ? textLess(a.full, b.full) : textLess(a.surname, b.surname)
+  }.map(\.name)
 }
+private let particles: ModelStringSet = [
+  "da", "de", "del", "der", "di", "du", "la", "le", "van", "von",
+]
 extension String {
   public func authorFacetKey() -> String {
     let tokens = words(trimmed(self))
-    let particles: ModelStringSet = [
-      "da", "de", "del", "der", "di", "du", "la", "le", "van", "von",
-    ]
     if tokens.count >= 2, particles.contains(rootLower(tokens[tokens.count - 2])) {
       return tokens.suffix(2).joined(separator: " ")
     }
@@ -396,21 +352,31 @@ public func buildContextualLibraryFilterFacets(
   let formatItems = without { $0.formats = [] }
   let locationItems = without { $0.fileLocations = [] }
   let libraries = tallyTextFacet(without { $0.libraries = [] }) { [$0.libraryId] }
-  let authors = tallyTextFacet(without { $0.authors = [] }) { $0.facetMetadata().authors }
-  let series = tallyTextFacet(without { $0.series = [] }) { $0.facetMetadata().series }
-  let publishers = tallyTextFacet(without { $0.publishers = [] }) { $0.facetMetadata().publishers }
-  let genres = tallyTextFacet(without { $0.genres = [] }) { $0.facetMetadata().genres }
-  let tags = tallyTextFacet(without { $0.tags = [] }) {
-    $0.facetMetadata().tags.filter { tagKindOf($0) == .THEME }
+  // With no filters every dimension sees the same rows, including duplicate IDs.
+  // Project once in row order, keeping the tag callbacks in their original passes.
+  let metadata = filters.isEmpty ? items.map { $0.facetMetadata() } : nil
+  func tallyMetadata(
+    _ clear: (inout LibraryFilterState) -> Void,
+    _ values: (ReadableItemFacetMetadata) -> [String]
+  ) -> TextFacetTally {
+    if let metadata { return tallyTextFacet(metadata, valuesOf: values) }
+    return tallyTextFacet(without(clear)) { values($0.facetMetadata()) }
   }
-  let languages = tallyTextFacet(without { $0.languages = [] }) { $0.facetMetadata().languages }
-  let places = tallyTextFacet(without { $0.places = [] }) {
-    $0.facetMetadata().libraryFilterPlaces(tagKindOf)
+  let authors = tallyMetadata({ $0.authors = [] }) { $0.authors }
+  let series = tallyMetadata({ $0.series = [] }) { $0.series }
+  let publishers = tallyMetadata({ $0.publishers = [] }) { $0.publishers }
+  let genres = tallyMetadata({ $0.genres = [] }) { $0.genres }
+  let tags = tallyMetadata({ $0.tags = [] }) {
+    $0.tags.filter { tagKindOf($0) == .THEME }
   }
-  let times = tallyTextFacet(without { $0.times = [] }) {
-    $0.facetMetadata().libraryFilterTimes(tagKindOf)
+  let languages = tallyMetadata({ $0.languages = [] }) { $0.languages }
+  let places = tallyMetadata({ $0.places = [] }) {
+    $0.libraryFilterPlaces(tagKindOf)
   }
-  let moods = tallyTextFacet(without { $0.moods = [] }) { $0.facetMetadata().moods }
+  let times = tallyMetadata({ $0.times = [] }) {
+    $0.libraryFilterTimes(tagKindOf)
+  }
+  let moods = tallyMetadata({ $0.moods = [] }) { $0.moods }
   return LibraryFilterFacets(
     formats: enumOrder(formatItems.map(\.format)), libraries: distinctTextOrder(libraries.values),
     fileLocations: enumOrder(locationItems.map { $0.fileLocation(downloadedRemoteItemIds) }),

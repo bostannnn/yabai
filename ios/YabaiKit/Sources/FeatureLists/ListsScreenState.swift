@@ -11,7 +11,8 @@ import YabaiUI
   public private(set) var catalog: ListsCatalog
   public private(set) var choices: ListsChoices
   public private(set) var underWay: UserListUnderWay?
-  public private(set) var itemsById: ModelStringMap<ReadableItem>
+  private var lookup: ListsItemLookup
+  public var itemsById: ModelStringMap<ReadableItem> { lookup.itemsById }
   public private(set) var shown: ListsFilter = .All
   public private(set) var page: ListsPlacePage?
   public private(set) var cells: [PlacedListsCell] = []
@@ -35,6 +36,7 @@ import YabaiUI
   @ObservationIgnored private var cellsKey: CellsKey?
   @ObservationIgnored private var pageKey: PageKey?
   @ObservationIgnored private var presentationKey: PresentationKey?
+  @ObservationIgnored private var previews = ListPreviews()
   public struct Snapshot: Codable, Sendable {
     public var route: ListsRouteState.Snapshot
     public var shownBefore: String
@@ -56,18 +58,27 @@ import YabaiUI
   }
   private struct PresentationKey: Equatable {
     let catalog: ObjectIdentifier
-    let items: ModelStringMap<ReadableItem>
+    let lookup: ObjectIdentifier
+    let hiddenPage: PageKey?
   }
-  public init(
+  public convenience init(
     catalog: ListsCatalog, underWay: UserListUnderWay? = nil,
     itemsById: ModelStringMap<ReadableItem> = [:],
     choices: ListsChoices = ListsChoices(), route: ListsRouteState? = nil,
     saved: Snapshot? = nil,
     actions: ListsScreenActions
   ) throws {
+    try self.init(catalog: catalog, underWay: underWay, lookup: ListsItemLookup(itemsById),
+                  choices: choices, route: route, saved: saved, actions: actions)
+  }
+  package init(
+    catalog: ListsCatalog, underWay: UserListUnderWay?, lookup: ListsItemLookup,
+    choices: ListsChoices, route: ListsRouteState?, saved: Snapshot? = nil,
+    actions: ListsScreenActions
+  ) throws {
     self.catalog = catalog
     self.underWay = underWay
-    self.itemsById = itemsById
+    self.lookup = lookup
     self.choices = choices
     ownsRoute = saved != nil || route == nil
     self.route = saved.map { ListsRouteState.restore($0.route) } ?? route ?? ListsRouteState()
@@ -90,14 +101,38 @@ import YabaiUI
     catalog: ListsCatalog, underWay: UserListUnderWay?, itemsById: ModelStringMap<ReadableItem>,
     choices: ListsChoices
   ) throws {
-    self.catalog = catalog
+    try update(catalog: catalog, underWay: underWay, lookup: ListsItemLookup(itemsById), choices: choices)
+  }
+  package func update(
+    catalog: ListsCatalog, underWay: UserListUnderWay?, lookup: ListsItemLookup, choices: ListsChoices
+  ) throws {
+    if self.catalog !== catalog { self.catalog = catalog }
     self.underWay = underWay
-    self.itemsById = itemsById
+    if self.lookup !== lookup { self.lookup = lookup }
     self.choices = choices
     try synchronize()
   }
   public func synchronize() throws {
-    let next = catalog.places.contains { $0.first == route.filter } ? route.filter : .All
+    // All and Yours always exist. Server chips follow the catalog's server list.
+    let next: ListsFilter = route.filter.sourceType.map { catalog.servers.contains($0) } == false
+      ? .All : route.filter
+    let pk = PageKey(catalog: ObjectIdentifier(catalog), shown: next, choices: choices)
+    let query = trimmed(route.searchQuery)
+    let ck = CellsKey(
+      page: pk, underWay: underWay, query: textKey(query),
+      fold: next == shown ? openFold : nil, columns: columns)
+    let presentation = PresentationKey(
+      catalog: pk.catalog, lookup: ObjectIdentifier(lookup),
+      hiddenPage: ck.fold == .Hidden && query.isEmpty ? pk : nil)
+    if ck == cellsKey {
+      if presentation != presentationKey {
+        if let updated = previews.replacingCovers(in: presentations, lookup: lookup, caption: tileCaption) {
+          presentations = updated
+        }
+        presentationKey = presentation
+      }
+      return
+    }
     if next != shown { openFold = nil }
     shown = next
     if let before = shownBefore, !textEquals(before, shown.key) {
@@ -106,64 +141,65 @@ import YabaiUI
       scrollReset += 1
     }
     shownBefore = shown.key
-    let pk = PageKey(catalog: ObjectIdentifier(catalog), shown: shown, choices: choices)
     if pk != pageKey {
       page =
         shown == .All
         ? nil : catalog.placePage(shown, choices.placeChoice(shown))
       pageKey = pk
     }
-    let query = trimmed(route.searchQuery)
-    let ck = CellsKey(
-      page: pk, underWay: underWay, query: textKey(query), fold: openFold, columns: columns)
-    if ck != cellsKey {
-      var built = try buildListsCells(
-        catalog: catalog, filter: shown, page: page, underWay: underWay,
-        query: query, openFold: openFold, columns: columns, rowColumns: 1)
-      if query.isEmpty, let page {
-        built = listsCoverGroupCells(built, page: page)
-      }
-      // The decided iPhone order puts the reading card before the place chips.
-      if let card = built.firstIndex(where: { if case .Card = $0.cell { true } else { false } }) {
-        var first = built.remove(at: card)
-        first.top = .zero
-        if !built.isEmpty { built[0].top = AppLayout.sectionGap }
-        built.insert(first, at: 0)
-      }
-      cells = built
-      letterTargets = ModelStringMap(built.enumerated().compactMap { index, placed in
-        if case .Letter(let letter) = placed.cell { return (letter, index) }
-        return nil
-      })
-      letterStrip = page?.letters.map { AppLetterStripDefaults.lettersFor(present: $0) } ?? []
-      currentLetter = Array(letterTargets).last { $0.value <= route.gridState.firstVisibleItemIndex }?.key
-      rows = try ListsDrawingRow.pack(
-        built.map { placed in
-          ListsCellPresentation(placed: placed, progress: catalog.progressByItemId,
-            computeCaption: computeCaption)
-        }, columns: columns)
-      searchResult = catalog.search(query, shown)
-      cellsKey = ck
-      revision += 1
+    if presentation != presentationKey {
+      let hidden = presentation.hiddenPage == nil ? [] : page?.hidden ?? []
+      presentations = previews.refresh(
+        catalog: catalog, hidden: hidden, lookup: lookup, previous: presentations,
+        caption: tileCaption)
+      presentationKey = presentation
     }
-    let presentationKey = PresentationKey(catalog: ObjectIdentifier(catalog), items: itemsById)
-    if self.presentationKey != presentationKey {
-      presentations = ModelStringMap(
-        catalog.listsOf(.All).map { list in
-          (
-            list.id,
-            ListPresentation(
-              list: list,
-              coverItems: Array(list.sortedEntries().prefix(4)).map {
-                itemsById[$0.itemId] ?? $0.asReadableItem()
-              },
-              fraction: list.readFraction(catalog.progressByItemId),
-              tileCaption: computeCaption(.tile) { list.tileCaption(catalog.progressByItemId) })
-          )
-        })
-      self.presentationKey = presentationKey
+    let found = catalog.search(query, shown)
+    var built = try buildListsCells(
+      catalog: catalog, filter: shown, page: page, underWay: underWay,
+      query: query, openFold: openFold, columns: columns, rowColumns: 1,
+      found: found, caption: { list in
+        if let tile = presentations[list.id], tile.list == list { return tile.tileCaption }
+        return list.tileCaption(catalog.progressByItemId)
+      })
+    if query.isEmpty, let page {
+      built = listsCoverGroupCells(built, page: page)
+    }
+    // The decided iPhone order puts the reading card before the place chips.
+    if let card = built.firstIndex(where: { if case .Card = $0.cell { true } else { false } }) {
+      var first = built.remove(at: card)
+      first.top = .zero
+      if !built.isEmpty { built[0].top = AppLayout.sectionGap }
+      built.insert(first, at: 0)
+    }
+    cells = built
+    letterTargets = ModelStringMap(built.enumerated().compactMap { index, placed in
+      if case .Letter(let letter) = placed.cell { return (letter, index) }
+      return nil
+    })
+    letterStrip = page?.letters.map { AppLetterStripDefaults.lettersFor(present: $0) } ?? []
+    currentLetter = Array(letterTargets).last { $0.value <= route.gridState.firstVisibleItemIndex }?.key
+    rows = try ListsDrawingRow.pack(
+      built.map { placed in
+        ListsCellPresentation(placed: placed, progress: catalog.progressByItemId,
+          bookLine: { book in computeCaption(.book) { bookLine(book) } },
+          computeCaption: computeCaption)
+      }, columns: columns)
+    searchResult = found
+    cellsKey = ck
+    revision += 1
+  }
+
+  private func tileCaption(_ list: UserList, _ read: Int) -> String {
+    computeCaption(.tile) { list.tileCaption(read: read) }
+  }
+
+  private func bookLine(_ book: ListsFoundBook) -> String {
+    book.whereLine { list in
+      previews.position(of: book.entry.itemId, in: list, tile: presentations[list.id])
     }
   }
+
   public func setFilter(_ filter: ListsFilter) throws {
     route.filter = filter
     try synchronize()

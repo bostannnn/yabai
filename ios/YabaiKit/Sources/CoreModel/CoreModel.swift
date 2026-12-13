@@ -29,16 +29,22 @@ func kotlinWhitespace(_ unit: UInt16) -> Bool {
     || unit == 0x205F || unit == 0x3000
 }
 public func trimmed(_ text: String) -> String {
+  if let first = text.utf16.first, let last = text.utf16.last,
+    !kotlinWhitespace(first), !kotlinWhitespace(last) { return text }
   let units = Array(text.utf16)
   let start = units.firstIndex(where: { !kotlinWhitespace($0) }) ?? units.count
   let end = units.lastIndex(where: { !kotlinWhitespace($0) }).map { $0 + 1 } ?? start
   return String(decoding: units[start..<end], as: UTF16.self)
 }
-public func nonblank(_ text: String?) -> String? { text.flatMap { trimmed($0).isEmpty ? nil : $0 } }
+public func nonblank(_ text: String?) -> String? {
+  text.flatMap { $0.utf16.allSatisfy(kotlinWhitespace) ? nil : $0 }
+}
 func nonempty(_ text: String?) -> String? { text.flatMap { $0.isEmpty ? nil : $0 } }
 public func regexGroups(_ pattern: String, _ text: String) -> [String]? {
-  guard let regex = try? NSRegularExpression(pattern: pattern),
-    let match = regex.firstMatch(in: text, range: NSRange(location: 0, length: text.utf16.count)),
+  regexGroups(try? NSRegularExpression(pattern: pattern), text)
+}
+func regexGroups(_ regex: NSRegularExpression?, _ text: String) -> [String]? {
+  guard let regex, let match = regex.firstMatch(in: text, range: NSRange(location: 0, length: text.utf16.count)),
     match.range == NSRange(location: 0, length: text.utf16.count)
   else { return nil }
   let ns = text as NSString
@@ -53,8 +59,11 @@ func words(_ text: String) -> [String] {
   }
 }
 func normalizedSearchText(_ text: String) -> String {
-  rootLower(
-    trimmed(text).precomposedStringWithCompatibilityMapping.precomposedStringWithCanonicalMapping
+  let value = trimmed(text)
+  // ASCII is already NFKC, and its lowercase mapping has no contextual forms.
+  if value.utf8.allSatisfy({ $0 < 128 }) { return value.lowercased() }
+  return rootLower(
+    value.precomposedStringWithCompatibilityMapping.precomposedStringWithCanonicalMapping
   ).replacingOccurrences(
     of: "ё", with: "е", options: .literal)
 }
@@ -62,7 +71,7 @@ func literalContains(_ text: String, _ part: String) -> Bool {
   (text as NSString).range(of: part, options: .literal).location != NSNotFound
 }
 public func literalPrefix(_ text: String, _ prefix: String) -> Bool {
-  Array(text.utf16.prefix(prefix.utf16.count)) == textKey(prefix)
+  text.utf8.starts(with: prefix.utf8)
 }
 public func distinctBy<T, K: Hashable>(_ values: [T], _ key: (T) -> K) -> [T] {
   var seen = Set<K>()
@@ -73,7 +82,7 @@ func distinctTextOrder(_ values: [String]) -> [String] {
   distinctBy(values) { textKey(rootLower($0)) }.sorted { caseInsensitiveCompare($0, $1) < 0 }
 }
 // Java CASE_INSENSITIVE_ORDER uses simple upper-then-lower mapping, without expanding ß to ss.
-func simpleCaseFold(_ unit: UInt32) -> UInt32 {
+package func simpleCaseFold(_ unit: UInt32) -> UInt32 {
   if unit < 0x80 { return (0x41...0x5A).contains(unit) ? unit + 0x20 : unit }
   if unit == 0x130 || unit == 0x131 { return 0x69 }
   guard let scalar = UnicodeScalar(unit) else { return unit }

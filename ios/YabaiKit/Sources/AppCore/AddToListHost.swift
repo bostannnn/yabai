@@ -10,7 +10,7 @@ import Observation
   private let failure: ListCallback
   private var items: [ReadableItem] = []
   private var library: [ReadableItem]?
-  private var byId = ModelStringMap<ReadableItem>()
+  private var lookup = ListsItemLookup([:])
 
   public init(model: AppListsViewModel, isNewListOpen: Bool = false, toast: @escaping ListsToast) {
     self.model = model
@@ -27,11 +27,11 @@ import Observation
     choices = next
     if library.map({ sharesCatalogStorage($0, libraryItems) }) != true {
       library = libraryItems
-      byId = ModelStringMap(libraryItems.map { ($0.id, $0) })
+      lookup = ListsItemLookup(ModelStringMap(libraryItems.map { ($0.id, $0) }))
     }
-    model.catalog = byId
+    model.useCatalog(lookup)
     sheet.update(items: items, lists: model.lists,
-                 serverLists: try next.lists(model.shelves ?? [], itemsById: byId),
+                 serverLists: try next.lists(model.shelves ?? [], itemsById: lookup.itemsById),
                  wantToReadNote: next.wantToReadNote)
   }
 

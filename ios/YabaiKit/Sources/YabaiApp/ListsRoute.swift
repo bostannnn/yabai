@@ -125,11 +125,11 @@ import YabaiUI
       if let screen {
         try screen.update(
           catalog: next.catalog, underWay: next.underWay,
-          itemsById: next.data.itemsById, choices: graph.lists.choices)
+          lookup: next.data.lookup, choices: graph.lists.choices)
       } else {
         screen = try ListsScreenState(
           catalog: next.catalog, underWay: next.underWay,
-          itemsById: next.data.itemsById, choices: graph.lists.choices, route: state,
+          lookup: next.data.lookup, choices: graph.lists.choices, route: state,
           actions: actions)
       }
       if state.isWhatListsShowsOpen {

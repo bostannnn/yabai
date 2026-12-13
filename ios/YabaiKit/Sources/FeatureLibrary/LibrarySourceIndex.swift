@@ -66,6 +66,6 @@ internal struct LibrarySourceIndex: Hashable, Sendable {
     }
     return Self(
       librariesBySource: titles, rawItemsBySource: raw, rootItemsBySource: roots,
-      issuesBySource: issues, itemsById: ModelStringMap(items.map { ($0.id, $0) }))
+      issuesBySource: issues, itemsById: ModelStringMap(items.lazy.map { ($0.id, $0) }))
   }
 }

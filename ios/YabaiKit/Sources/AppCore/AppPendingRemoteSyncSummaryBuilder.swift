@@ -11,6 +11,17 @@ public func buildPendingRemoteSyncSummary(
 ) -> AppPendingRemoteSyncSummary {
   let catalog = ModelStringMap(catalogItems.lazy.map { ($0.id, $0) })
   let sources = isCatalogComplete ? ModelOrderedSet(catalogItems.lazy.map(\.sourceType)) : []
+  return buildPendingRemoteSyncSummary(
+    progressByItemId: progressByItemId, journalSnapshot: journalSnapshot, catalog: catalog,
+    sources: sources, reachabilityBySource: reachabilityBySource, attemptsBySource: attemptsBySource)
+}
+
+func buildPendingRemoteSyncSummary(
+  progressByItemId: ModelStringMap<ReaderProgressSnapshot>, journalSnapshot: JournalSnapshot,
+  catalog: ModelStringMap<ReadableItem>, sources: ModelOrderedSet<SourceType>,
+  reachabilityBySource: ModelOrderedMap<SourceType, SourceConnectivityState>,
+  attemptsBySource: ModelOrderedMap<SourceType, AppRemoteSyncAttempt>
+) -> AppPendingRemoteSyncSummary {
   var items: [AppPendingRemoteSyncItem] = []
   for progress in progressByItemId.values {
     guard let state = progress.syncState.toPendingRemoteSyncItemState() else { continue }

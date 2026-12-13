@@ -71,7 +71,7 @@ public func smartListSources(_ uiState: AppUiState) -> [SourceType] {
     let ui = modes.app.uiState
     let inputs = model.catalogInputs(ui)
     let data = try model.initialCatalog(inputs)
-    model.catalog = data.itemsById
+    model.useCatalog(data.lookup)
     if lastConnected != inputs.connected {
       lastConnected = inputs.connected
       if !inputs.connected.isEmpty { model.refreshShelves() }

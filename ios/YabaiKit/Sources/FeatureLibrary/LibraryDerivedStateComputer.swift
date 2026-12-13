@@ -57,9 +57,31 @@ private struct FacetsKey: Hashable, Sendable {
   let local: ModelStringSet
   let statuses: ModelStringMap<LibraryReadingStatus>
   let pages: ModelStringMap<Int>
+  func hash(into hasher: inout Hasher) {
+    hasher.combine(source)
+    hasher.combine(selectedSource)
+    hasher.combine(seriesKeys)
+    hasher.combine(scope)
+    hasher.combine(filters)
+    hasher.combine(local.count)
+    hasher.combine(statuses.count)
+    hasher.combine(pages.count)
+  }
 }
 public final class LibraryDerivedStateComputer: Sendable {
+  // One current browse projection. The existing LRUs still handle older views.
+  private struct Projection: Sendable {
+    let key: LibraryDerivedStateInput
+    let base: LibraryDerivedState
+    let statuses: ModelStringMap<LibraryReadingStatus>
+    var filtered: [ReadableItem]?
+    var search: LibrarySearchIndex?
+    var sorted: [ReadableItem]?
+    var availability: RemoteDownloadActionAvailability?
+  }
+
   private struct Caches: Sendable {
+    var projection: Projection?
     var sourceKey: SourceIndexCacheKey?
     var sourceIndex: LibrarySourceIndex?
     var derived = LibraryLRU<DerivedKey, LibraryDerivedState>(limit: 24)
@@ -136,6 +158,94 @@ public final class LibraryDerivedStateComputer: Sendable {
   private func makeState(
     _ input: LibraryDerivedStateInput, index: LibrarySourceIndex, quick: Bool, caches: inout Caches
   ) -> LibraryDerivedState {
+    var key = input
+    key.selectedLibrarySearchQuery = ""
+    // Paging only chooses whether to bypass the visible-items pipeline.
+    key.pagedGridActive = false
+    if let source = caches.sourceKey {
+      key.libraries = source.libraries
+      key.items = source.items
+    }
+    var projection: Projection
+    if let current = caches.projection, current.key == key,
+      current.key.progressByItemId.hasSameKeyOrder(as: key.progressByItemId),
+      current.key.ratingByItemId.hasSameKeyOrder(as: key.ratingByItemId),
+      current.key.downloadingRemoteItemIds.hasSameOrder(as: key.downloadingRemoteItemIds)
+    {
+      caches.facetsHits += 1
+      projection = current
+    } else {
+      projection = makeProjection(key, index: index, quick: quick, caches: &caches)
+    }
+    var result = projection.base
+    let sourceItems = result.sourceItems
+    if !quick && projection.availability == nil {
+      var active = input.downloadingRemoteItemIds
+      for id in input.downloadingRemoteItemIds {
+        if let item = index.itemById(id) {
+          active = active.unionWith(index.trackedRemoteDownloadItemIds(item))
+        }
+      }
+      let downloadItems = distinctBy(sourceItems + index.rawSourceItems(input.selectedSource)) {
+        textKey($0.id)
+      }
+      projection.availability = LibraryPerfLog.section(
+        "derived.downloadAvailability[roots=\(downloadItems.count)]"
+      ) {
+        buildRemoteDownloadActionAvailability(
+          sourceItems: downloadItems, downloadedItemIds: input.downloadedRemoteItemIds,
+          activeDownloadingItemIds: active, actionItemsProvider: index.resolveDownloadActionItems)
+      }
+    }
+    if !quick, let availability = projection.availability {
+      result.remoteDownloadActionAvailability = availability
+      result.hasAllBadges = true
+    }
+    if !input.pagedGridActive {
+      result.visibleItems = LibraryPerfLog.section(
+        "derived.visibleItems.sort[\(input.selectedLibrarySortMode)]"
+      ) { visible(input, index: index, projection: &projection) }
+    }
+    result.libraryBrowseContextKey = buildLibraryBrowseContextKey(input)
+    caches.projection = projection
+    return result
+  }
+
+  private func visible(
+    _ input: LibraryDerivedStateInput, index: LibrarySourceIndex, projection: inout Projection
+  ) -> [ReadableItem] {
+    let base = projection.base
+    if projection.filtered == nil {
+      projection.filtered = applyLibraryFilters(
+        items: base.sourceItems, filters: input.selectedLibraryFilters,
+        downloadedRemoteItemIds: input.locallyAvailableRemoteItemIds,
+        readingStatusProvider: { projection.statuses[$0.id] },
+        pageCountProvider: { base.pageCountByItemId[$0.id] ?? $0.libraryPageCount() })
+    }
+    let filtered = projection.filtered ?? []
+    if nonblank(input.selectedLibrarySearchQuery) != nil {
+      let search = projection.search ?? LibrarySearchIndex(filtered)
+      projection.search = search
+      let comparator: LibraryItemComparator? =
+        input.isSeriesBrowseActive ? { canonicalSeriesIssueComparator($0, $1) } : nil
+      return search.matches(
+        query: input.selectedLibrarySearchQuery, tieBreaker: comparator,
+        preserveInputOrder: input.orderedItemScope != nil)
+    }
+    if let sorted = projection.sorted { return sorted }
+    let sorted = buildVisibleLibraryItems(
+      sourceItems: filtered, filterState: .init(), searchQuery: "",
+      sortMode: input.selectedLibrarySortMode,
+      lastReadAtEpochMillisByItemId: lastReadMap(input, index: index, progress: base.displayProgressByItemId),
+      pageCountByItemId: base.pageCountByItemId, forceSeriesIssueOrder: input.isSeriesBrowseActive,
+      preserveInputOrder: input.orderedItemScope != nil)
+    projection.sorted = sorted
+    return sorted
+  }
+
+  private func makeProjection(
+    _ input: LibraryDerivedStateInput, index: LibrarySourceIndex, quick: Bool, caches: inout Caches
+  ) -> Projection {
     let sourceItems = index.sourceItems(input)
     var progress = input.progressByItemId
     if !input.isSeriesBrowseActive, let container = containerFactory(input.selectedSource) {
@@ -164,55 +274,18 @@ public final class LibraryDerivedStateComputer: Sendable {
         issuesBySeriesKey: index.issueGroupsFor(input.selectedSource),
         ratingByItemId: input.ratingByItemId, seriesContainerId: container)
     }
-    var availability = RemoteDownloadActionAvailability()
-    if !quick {
-      var active = input.downloadingRemoteItemIds
-      for id in input.downloadingRemoteItemIds {
-        if let item = index.itemById(id) {
-          active = active.unionWith(index.trackedRemoteDownloadItemIds(item))
-        }
-      }
-      let downloadItems = distinctBy(sourceItems + index.rawSourceItems(input.selectedSource)) {
-        textKey($0.id)
-      }
-      availability = LibraryPerfLog.section(
-        "derived.downloadAvailability[roots=\(downloadItems.count)]"
-      ) {
-        buildRemoteDownloadActionAvailability(
-          sourceItems: downloadItems, downloadedItemIds: input.downloadedRemoteItemIds,
-          activeDownloadingItemIds: active, actionItemsProvider: index.resolveDownloadActionItems)
-      }
-    }
-    func visible() -> [ReadableItem] {
-      buildVisibleLibraryItems(
-        sourceItems: sourceItems, filterState: input.selectedLibraryFilters,
-        searchQuery: input.selectedLibrarySearchQuery, sortMode: input.selectedLibrarySortMode,
-        downloadedRemoteItemIds: input.locallyAvailableRemoteItemIds,
-        lastReadAtEpochMillisByItemId: lastReadMap(input, index: index, progress: progress),
-        readingStatusByItemId: statuses, pageCountByItemId: pages,
-        forceSeriesIssueOrder: input.isSeriesBrowseActive,
-        preserveInputOrder: input.orderedItemScope != nil)
-    }
-    let visibleItems =
-      input.pagedGridActive
-      ? sourceItems
-      : quick
-        ? visible()
-        : LibraryPerfLog.section(
-          "derived.visibleItems.sort[\(input.selectedLibrarySortMode)]", block: visible)
     let facets =
       quick
       ? caches.cachedFacets(input, items: sourceItems, statuses: statuses, pages: pages)
       : LibraryPerfLog.section("derived.facets") {
         caches.cachedFacets(input, items: sourceItems, statuses: statuses, pages: pages)
       }
-    return LibraryDerivedState(
+    let base = LibraryDerivedState(
       sourceItems: sourceItems, selectedLibraryFilterFacets: facets,
       selectedSourceLibraryTitlesById: index.selectedSourceLibraryTitlesById(input.selectedSource),
       displayProgressByItemId: progress, displayRatingByItemId: ratings, pageCountByItemId: pages,
-      remoteDownloadActionAvailability: availability,
-      visibleItems: visibleItems, libraryBrowseContextKey: buildLibraryBrowseContextKey(input),
-      hasAllBadges: !quick)
+      visibleItems: sourceItems, hasAllBadges: false)
+    return Projection(key: input, base: base, statuses: statuses)
   }
 }
 internal func containerFactory(_ source: SourceType) -> (@Sendable (String) -> String)? {

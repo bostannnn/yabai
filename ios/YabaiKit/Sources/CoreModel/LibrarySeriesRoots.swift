@@ -51,22 +51,20 @@ public func deriveSeriesGrouping(sourceType: SourceType, items: [ReadableItem]) 
   guard sourceType.profile.seriesGrouping != nil else {
     return LibrarySeriesGrouping(rootItems: items)
   }
-  let keyOf: (ReadableItem) -> String? = {
-    $0.sourceType == sourceType ? $0.seriesGroupKey() : nil
-  }
   var groups: ModelStringMap<[ReadableItem]> = [:]
-  var order: [String] = []
+  var roots: [ReadableItem] = []
   for item in items {
-    guard let key = keyOf(item), !item.isSeriesContainer()
-    else { continue }
-    if groups[key] == nil { order.append(key) }
-    groups[key, default: []].append(item)
+    // seriesGroupKey already excludes containers. belongsToSeries compares this exact key.
+    if item.sourceType == sourceType, let key = item.seriesGroupKey() {
+      groups[key, default: []].append(item)
+    } else {
+      roots.append(item)
+    }
   }
-  let direct = items.filter { keyOf($0) == nil }
-  return LibrarySeriesGrouping(
-    rootItems: direct
-      + (try order.compactMap { key in try groups[key].map { try buildSeriesContainer(sourceType: sourceType, seriesKey: key, issues: $0.filter { $0.belongsToSeries(key) }) } }),
-    issuesBySeriesKey: groups)
+  for (key, issues) in groups {
+    roots.append(try buildSeriesContainer(sourceType: sourceType, seriesKey: key, issues: issues))
+  }
+  return LibrarySeriesGrouping(rootItems: roots, issuesBySeriesKey: groups)
 }
 
 extension LibrarySeriesGrouping {

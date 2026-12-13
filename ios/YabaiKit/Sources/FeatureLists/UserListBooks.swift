@@ -80,8 +80,14 @@ extension UserList {
     }
   }
   public func tileCaption(_ progressByItemId: ModelStringMap<ItemProgressSummary>) -> String {
+    tileCaption(read: finishedForTile(progressByItemId))
+  }
+  func finishedForTile(_ progress: ModelStringMap<ItemProgressSummary>) -> Int {
+    guard isReadingOrder || kind == .ServerReadingList else { return 0 }
+    return entries.count { progress[$0.itemId]?.isFinished == true }
+  }
+  func tileCaption(read: Int) -> String {
     let count = entries.count
-    let read = entries.filter { progressByItemId[$0.itemId]?.isFinished == true }.count
     switch kind {
     case .Stalled: return count == 0 ? "Nothing stalled" : "Updates itself · \(count)"
     case .Smart: return count == 0 ? "Updates itself · nothing now" : "Updates itself · \(count)"

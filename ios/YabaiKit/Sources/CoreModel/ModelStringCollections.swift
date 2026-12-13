@@ -85,12 +85,23 @@ public struct ModelOrderedSet<Element: Hashable & Sendable>: Hashable, Sendable,
   public func makeIterator() -> IndexingIterator<[Element]> { storage.keys.makeIterator() }
 }
 
+// Match Array<UInt16>.hash(into:) without materializing the array on each access.
+private struct LiteralKey: Hashable, Sendable {
+  let text: String
+  init(_ text: String) { self.text = text }
+  static func == (lhs: Self, rhs: Self) -> Bool { textEquals(lhs.text, rhs.text) }
+  func hash(into hasher: inout Hasher) {
+    hasher.combine(text.utf16.count)
+    for unit in text.utf16 { hasher.combine(unit) }
+  }
+}
+
 /// String-keyed model collections use Kotlin's exact UTF-16 identity. Swift's native String keys
 /// would merge composed and decomposed spellings even where Android deliberately does not normalize.
 public struct ModelStringMap<Value: Hashable & Sendable>: Hashable, Sendable,
   ExpressibleByDictionaryLiteral, Sequence
 {
-  private var storage = ModelOrderedMap<[UInt16], Value>()
+  private var storage = [LiteralKey: Value]()
   // Retain original strings, and their shared array storage, rather than decode on every read.
   private var orderedKeys: [String] = []
   public init() {}
@@ -99,25 +110,43 @@ public struct ModelStringMap<Value: Hashable & Sendable>: Hashable, Sendable,
     _ elements: some Sequence<(String, Value)>,
     uniquingKeysWith combine: (Value, Value) -> Value = { _, last in last }
   ) {
-    for (key, value) in elements { self[key] = self[key].map { combine($0, value) } ?? value }
+    let capacity = elements.underestimatedCount
+    storage.reserveCapacity(capacity)
+    orderedKeys.reserveCapacity(capacity)
+    for (key, value) in elements {
+      let literal = LiteralKey(key)
+      if let old = storage.updateValue(value, forKey: literal) {
+        storage[literal] = combine(old, value)
+      } else {
+        orderedKeys.append(key)
+      }
+    }
   }
   public var count: Int { storage.count }
   public var isEmpty: Bool { storage.isEmpty }
   public var keys: [String] { orderedKeys }
-  public var values: [Value] { storage.values }
+  public var values: [Value] { orderedKeys.compactMap { storage[LiteralKey($0)] } }
+  // Equality is order-independent. A cached result that exposes the input's
+  // iteration order must additionally verify the sequence of literal keys.
+  package func hasSameKeyOrder(as other: Self) -> Bool {
+    guard count == other.count else { return false }
+    let shared = orderedKeys.withUnsafeBufferPointer { left in
+      other.orderedKeys.withUnsafeBufferPointer { right in left.baseAddress == right.baseAddress }
+    }
+    return shared || orderedKeys.elementsEqual(other.orderedKeys, by: textEquals)
+  }
   public subscript(key: String) -> Value? {
-    get { storage[textKey(key)] }
+    get { storage[LiteralKey(key)] }
     set {
       if let newValue {
-        if storage[textKey(key)] == nil { orderedKeys.append(key) }
-        storage[textKey(key)] = newValue
+        if storage.updateValue(newValue, forKey: LiteralKey(key)) == nil { orderedKeys.append(key) }
       } else {
-        storage[textKey(key)] = nil
+        guard storage.removeValue(forKey: LiteralKey(key)) != nil else { return }
         orderedKeys.removeAll { textEquals($0, key) }
       }
     }
     _modify {
-      let literal = textKey(key)
+      let literal = LiteralKey(key)
       let oldCount = storage.count
       defer {
         if storage.count < oldCount { orderedKeys.removeAll { textEquals($0, key) } }
@@ -130,8 +159,9 @@ public struct ModelStringMap<Value: Hashable & Sendable>: Hashable, Sendable,
     get { self[key] ?? defaultValue() }
     set { self[key] = newValue }
     _modify {
-      let literal = textKey(key)
-      if storage[literal] == nil { orderedKeys.append(key) }
+      let literal = LiteralKey(key)
+      let oldCount = storage.count
+      defer { if storage.count > oldCount { orderedKeys.append(key) } }
       yield &storage[literal, default: defaultValue()]
     }
   }
@@ -139,7 +169,7 @@ public struct ModelStringMap<Value: Hashable & Sendable>: Hashable, Sendable,
     var iterator = orderedKeys.makeIterator()
     let values = storage
     return AnyIterator {
-      guard let key = iterator.next(), let value = values[textKey(key)] else { return nil }
+      guard let key = iterator.next(), let value = values[LiteralKey(key)] else { return nil }
       return (key, value)
     }
   }
@@ -155,6 +185,7 @@ public struct ModelStringSet: Hashable, Sendable, ExpressibleByArrayLiteral, Seq
   public var count: Int { storage.count }
   public var isEmpty: Bool { storage.isEmpty }
   public func contains(_ value: String) -> Bool { storage[value] != nil }
+  package func hasSameOrder(as other: Self) -> Bool { storage.hasSameKeyOrder(as: other.storage) }
   @discardableResult public mutating func insert(_ value: String) -> Bool {
     let inserted = storage[value] == nil
     storage[value] = true
