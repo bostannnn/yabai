@@ -49,17 +49,15 @@ struct LibraryShelvesAddedTest {
       try LibraryShelfBrowserViewState.restore(.init(strings: [])).sortMode(.ContinueReading)
         == .ShelfOrder)
   }
-  @Test("Added: reading card's only in-progress book hides that tab without hiding other shelves")
+  @Test("Added: reading card's only in-progress book keeps its tab alongside other shelves")
   func onlyReadingCard() {
     let item = shelfComic("one")
     let state = LibraryShelvesState(
       continueReading: [.init(item: item, progress: shelfProgress(fraction: 0.5))],
       recentlyFinished: [shelfFinished(1)])
-    let tabs = libraryShelfTabCounts(state, readingCardItemId: item.id)
-    #expect(tabs.map(\.0) == [.Finished] && tabs.map(\.1) == [1])
-    #expect(state.browserState(.ContinueReading).count == 1)
-    #expect(
-      libraryShelfTabCounts(state, readingCardItemId: nil).map(\.0) == [.InProgress, .Finished])
+    let tabs = libraryShelfTabCounts(state)
+    #expect(tabs.map(\.0) == [.InProgress, .Finished] && tabs.map(\.1) == [1, 1])
+    #expect(state.browserState(.ContinueReading).books == [item])
   }
   @Test(
     "Added: every browser sort keeps Kotlin case ties and leading articles; search includes metadata"

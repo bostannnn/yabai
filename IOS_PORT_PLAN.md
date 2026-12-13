@@ -20,6 +20,37 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-13, slice 72 (lane C, branch `claude/ios-slice-lane-c-71`, Opus): small library and screen fixes, done**
+
+- Scope: walkthrough 1 findings 12, 15, 16, 17 and question 6. No new Kotlin.
+- In progress (question 6): the 8 vs 9 was **not** the reading card's book. The card's book was already counted (the
+  tab counts the whole list, Kotlin and Swift alike); Filters counts every started book, while the shelf skips
+  "just started" ones (under 1 %, or page 1 of several; `LibraryShelvesStateComputer.kt`, kept). So the user's premise
+  did not hold, and the eligibility stays the Kotlin's (a wider rule let a book opened once to page 1 take over the
+  reading card; review P2). What changed, by the user's choice: the strip shows the reading card's book too, in shelf
+  order; the tab shows whenever In progress has a book (also when it is only the card's); a reading-order card beyond
+  the first twelve takes the strip's last slot. Whether the shelf should count just-started books is an open question.
+- Shelf covers (finding 12): no visual crop; the 96×171 was the unclipped image frame in the accessibility tree. The
+  cover image is now hidden from accessibility (it is decorative). A Canvas redraw was tried and reverted (a per-cover
+  Canvas is a scroll-speed risk on the grid).
+- Top-level screens (finding 16): `.scrollEdgeEffectStyle(.soft, for: .top)` in `AppTopBar` (Settings, Lists, Library,
+  the Finished browser) and `JournalScreen`. Sheets unchanged.
+- Book page (finding 17): the header stays pinned and shows the book's title once the hero's title has scrolled out,
+  and drops it when scrolled back (an iPhone deviation; the tablet's header scrolls away untitled; Decisions).
+- First launch (finding 15): each server row is one button labelled "title, subtitle" (`AppSettingsRow` gained an
+  optional `buttonLabel`); Kavita's row builds its Connect model when tapped (before, the page was pushed before the
+  model existed and appeared only on the next update). No endless animation found in our code (the review sampled
+  layer animations too); the 70 s idle wait stays for line 73 to measure.
+- Tests: 4 Kotlin cases adapted to the decisions above (Kotlin names kept), none weakened or missing, 6 added. Full
+  `kit-test.sh` outside the sandbox: 3,461 tests in 28 targets, all pass (YabaiUI's 9 known issues). The app builds for the
+  iOS simulator. Not seen on the simulator: first launch (both shared simulators have a server saved; a clean one needs a
+  new device), the scroll edge and the book-page title (a headless simulator takes no taps). Reports:
+  `ios/reviews/library-screen-fixes-swift.md`, `library-screen-fixes.md`, `library-screen-fixes-round-1-swift.md`.
+- Review (second Codex session): one P2 (above), two P3 (the reading-order card beyond twelve; two Kotlin test names),
+  all fixed in one round with the reverts above.
+- Seen in passing: on the iPhone 17 simulator with a small Grimmory library, a cold launch shows the empty ground for
+  about 15 to 25 s before it restores the open book (both slices' builds). Line 66 (launch freeze) or 73 should check it.
+
 **2026-12-13, slice 71 (lane C, branch `claude/ios-slice-lane-c-71`, Opus): app shell and defaults, done**
 
 - Scope: walkthrough 1 findings 2, 11, 5 and 7. No new Kotlin; a correction to the app target and the cover-size default.
@@ -2193,6 +2224,8 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-13 | On the iPhone a swipe from the screen's left edge always leaves a book, and the status bar hides while reading whatever the immersive option says (walkthrough 1, questions 4 and 7). | The user confirmed what `layout.md` says; line 69. |
 | 2026-12-13 | The iPhone's library starts at Small (96, three columns); no migration of the old Large default (line 71). The Kotlin's 176 stays as the Large size, the image-variant threshold and the sanitize fall-back. | `layout.md`, Covers. The codec never stores the default (it removes the key at the default), so a phone showing Large had nothing stored and now reads Small; a Large chosen on purpose was stored the same way and cannot be told apart, and the only user never chose it (walkthrough 1, question 1). Choosing Large now stores 176. |
 | 2026-12-13 | The iOS launch screen is the static resting pose of the splash on the device's light or dark appearance (Paper or Graphite), like Android's splash before 13; the app icon is the Android adaptive icon, upscaled from its 432-pixel foreground (line 71). | iOS launch screens cannot animate or read the saved theme. No new design (the line's rule); a sharper icon needs a larger source from the design system. |
+| 2026-12-13 | In progress on the iPhone (line 72): the strip shows the reading card's book too (in shelf order; a reading-order card beyond the first twelve takes the last slot), and the tab shows whenever In progress has a book. Which books are In progress stays the Kotlin's rule (just-started books are left out). | The user's choice for question 6. The Kotlin leaves the card's book out of the strip and hides a card-only tab. The 8 vs 9 the user saw came from just-started books, not the card (Status, slice 72); widening the rule would let a book opened once take over the reading card, so it waits for the user (Open questions). |
+| 2026-12-13 | The book page's pinned header shows the book's title once the hero's title has scrolled out (line 72). | Walkthrough 1, finding 17: an empty glass band under the handle. `titles.md`: "Close, and the title where the sheet has one". The tablet's header scrolls away untitled; on the iPhone the sheet keeps Close pinned. The design system's book page should say so (not edited by this lane). |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -2389,7 +2422,7 @@ Kept by the dispatcher; last updated 2026-12-08, 23:00. Status has each slice's 
 
 - Lane A: 66, then 67 (needs 66), then 73 once 66 to 72 are done and the user has the phone ready (added 2026-12-13 from phone walkthrough 1). Before: none eligible (64 done 2026-12-12; 43 done and split 2026-12-12; 41 and 40 done 2026-12-12; 35 landed 2026-12-12; 60 done 2026-12-12; 44 done 2026-12-12; 44, 57 and 60 moved from lane B on 2026-12-12, 57 on to lane C the same day, the user's request, while 40, 41 and 43 wait on lane B; 39 done 2026-12-12; 63 done 2026-12-11; 42 dropped 2026-12-11, Stump removed; 15 and 16 moved from lane B on 2026-12-09, 25 on 2026-12-10, 20 and 21 on 2026-12-10). 15, 16, 24, 25, 26 and 27 are done.
 - Lane B: 68 and 69, then 70 (needs 69) (added 2026-12-13 from phone walkthrough 1). Before: no eligible line (46 and 65 done 2026-12-12: the app launches on the simulator with every tab). Done before: 14, 50, 51, 52, 53, 17, 54, 55, 56, 58, 59, 29 to 38, 45 (44, 57 and 60 moved to lane A on 2026-12-12).
-- Lane C: 72 (added 2026-12-13 from phone walkthrough 1); 71 done 2026-12-13; 57 done 2026-12-12. Lane C was added 2026-12-12 at the user's request: a third lane for small lines that no running slice of lanes A and B touches. It takes a line only when its "Needs" are done and neither other lane is working on it; a third worktree adds about 5.4 GB and a third Codex stream on the usage limits.
+- Lane C: no eligible line (71 and 72, added 2026-12-13 from phone walkthrough 1, done 2026-12-13); 57 done 2026-12-12. Lane C was added 2026-12-12 at the user's request: a third lane for small lines that no running slice of lanes A and B touches. It takes a line only when its "Needs" are done and neither other lane is working on it; a third worktree adds about 5.4 GB and a third Codex stream on the usage limits.
 - Two slices stop for the user's yes on a dependency: 52 (Readium; said yes 2026-12-09) and 25 (a zip and a RAR library; said yes 2026-12-10).
 
 **Waiting on the user** (detail in Open questions)
@@ -2562,7 +2595,7 @@ shelves, journal) fall to the unknown-source guard from R: hidden, kept on disk,
 | 69 | B | Reader behaviour on the iPhone (walkthrough 1, findings 3, 4, 9): comic Auto in portrait shows and turns one page: the page strip decides spreads from its own size (`FeatureReaderComics/ComicPagePreviewStrip+Views.swift:52`, about 440×90, so always pairs); give it the reader's size, then reproduce the two-page turn (78 → 80) in a test before fixing it (the user is not sure they see it); a swipe from the screen's left edge always leaves the book, never turns back, in the EPUB and the comic reader (the user confirmed 2026-12-13; `layout.md`, The iPhone); the status bar hides while reading and returns with the bars on the iPhone whatever the immersive option says (the user confirmed; `FeatureReaderCore/ReaderHost+Views.swift:150`) | none new | – | Open (added 2026-12-13 from `ios/reviews/phone-walkthrough-1.md`) |
 | 70 | B | Reader accessibility and idle (walkthrough 1, findings 10, 6): the reader's glass bars expose Back, settings (Aa), contents and the page slider as labelled accessibility elements (VoiceOver can leave a book), and `YabaiUITests` taps them by identifier instead of by coordinates; find what keeps a reader busy after its panels have been opened (XCUITest waited about 20 s for idle each step, and leaving took about 20 s; suspects the dock's page strip and the slider) and stop it, measured with `YabaiUITests` on the simulator | none new | 69 | Open (added 2026-12-13 from `ios/reviews/phone-walkthrough-1.md`) |
 | 71 | C | App shell and defaults (walkthrough 1, findings 2, 11, 5, 7): a launch screen (`AppLaunchSplash` in the design system; the app target sets `INFOPLIST_KEY_UILaunchScreen_Generation` with no content, `ios/Yabai.xcodeproj/project.pbxproj:263,290`); the app icon, from the Android icon or the design system (no new design; if neither fits, `SLICE BLOCKED` and ask); All books and the series page start at Small, three columns, on the iPhone (`defaultLibraryGridCellSizeDp = 176` in `FeatureLibrary/LibraryGridConfiguration.swift:76`, used by `AppCore/AppUiState.swift:101`). The user never chose Large: if the old default was stored rather than picked, decide whether to migrate it and record why in Decisions | none new | – | Done 2026-12-13 (slice 71, branch `claude/ios-slice-lane-c-71`) |
-| 72 | C | Small library and screen fixes (walkthrough 1, findings 12, 15, 16, 17 and question 6): the In progress shelf also counts and shows the reading card's book (the user's choice 2026-12-13: Filters counts 9, the shelf 8; check what Android does and record any difference in Decisions); shelf covers fit their 96×144 frames (reported 96×171, cropped at the top); top-level screens (Settings, Journal) fade the scroll edge under the status bar; the scrolled book page carries the book's title in its header instead of an empty band (check its guideline first); first launch: each server row is one accessibility element, Kavita's row opens its Connect page on the first tap, and the screen goes idle (an endless animation is suspected) | none new | – | Open (added 2026-12-13 from `ios/reviews/phone-walkthrough-1.md`) |
+| 72 | C | Small library and screen fixes (walkthrough 1, findings 12, 15, 16, 17 and question 6): the In progress shelf also counts and shows the reading card's book (the user's choice 2026-12-13: Filters counts 9, the shelf 8; check what Android does and record any difference in Decisions); shelf covers fit their 96×144 frames (reported 96×171, cropped at the top); top-level screens (Settings, Journal) fade the scroll edge under the status bar; the scrolled book page carries the book's title in its header instead of an empty band (check its guideline first); first launch: each server row is one accessibility element, Kavita's row opens its Connect page on the first tap, and the screen goes idle (an endless animation is suspected) | none new | – | Done 2026-12-13 (slice 72, branch `claude/ios-slice-lane-c-71`) |
 | 73 | A | Phone walkthrough 2 (Claude, no Codex; needs the user's iPhone on the cable, unlocked, Auto-Lock Never, and about 1 GB free on it): rerun `YabaiUITests`' flows with `xctrace` (Time Profiler; Animation Hitches with `--time-limit`, never stopped with Ctrl-C) on a Release build, and compare with walkthrough 1. Then what walkthrough 1 could not check: a PDF and a CBR (each left on the page it started on), landscape, the comic edge swipe, the Kavita settings page, hitches after the first minute. Report `ios/reviews/phone-walkthrough-2.md`, its questions at the end, findings that need work as new lines | – | 66, 67, 68, 69, 70, 71, 72 | Open (added 2026-12-13) |
 
 ### The `app` split (line 11, decided 2026-12-08)
@@ -2719,6 +2752,10 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **Should the In progress shelf count just-started books?** (found 2026-12-13, slice 72). Filters' In progress counts
+  every started book; the shelf (Kotlin and Swift) leaves out books under 1 % or on page 1 of several, so the user saw 8
+  vs 9. Counting them would also let such a book become the reading card unless the card keeps the old rule. Yours to
+  decide; the phone can confirm which book was the ninth.
 - **`added_book_page_top_and_pinned_primary_render` is flaky** (found 2026-12-12, slice 65). It failed once in a full
   `kit-test.sh` run outside the sandbox (two renders of the same book page differ by more than a pixel) and passed on
   two reruns of `FeatureLibraryTests`. Slice 65 touched the book page's views (an Add to list slot). Rerun once before
@@ -4040,3 +4077,16 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   round (one P3, a test name, fixed by Claude). About 18 minutes and 272k tokens.
 - Claude looked at the generated icon and launch marks, ran the full suite outside the sandbox, built the app and checked
   the launch screen (light and dark) and the icon on a shut-down iPhone 17 simulator. No subagents.
+
+**2026-12-13, slice 72: small library and screen fixes (Opus orchestrator, lane C, no user turns)**
+
+- The second slice of this session. The brief asked the coder to make the shelf count equal Filters'; the coder found the
+  real cause (just-started books) and widened the shelf, which the review showed takes over the reading card. Claude put
+  the Kotlin rule back in the fix round and made it a question for the user, kept the user's strip choice, and reverted
+  an unrequested Canvas cover redraw and a scroll-edge change to every sheet.
+- Codex (`gpt-6.3-astra`, high, from `ios/`, detached): coder 17 minutes, 203k tokens; review 11 minutes, 173k; one fix
+  round 14 minutes, 125k. About 42 minutes and 501k tokens.
+- Claude ran the full suite outside the sandbox and built the app. By mistake it installed this build over the app on
+  the iPhone Air simulator, which another lane had booted meanwhile; it terminated the app at once and told lanes A and B.
+  Lesson: check `simctl list` right before installing, not only at the start. No subagents.
+- Lane C has no eligible line after 72; the session stops after two slices.

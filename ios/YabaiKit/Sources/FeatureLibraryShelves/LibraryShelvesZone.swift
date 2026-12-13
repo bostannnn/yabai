@@ -49,7 +49,7 @@ public struct LibraryShelvesSavedState: Codable, Equatable, Sendable {
     actionContext.readingOrderCard.map { $0.progress } ?? shelves.continueReading.first?.progress
   }
   var tabs: [(LibraryShelfTab, Int)] {
-    libraryShelfTabCounts(shelves, readingCardItemId: cardItem?.id)
+    libraryShelfTabCounts(shelves)
   }
   var selectedTab: LibraryShelfTab? {
     tabs.first { $0.0.rawValue == saved.selectedTabName }?.0 ?? tabs.first?.0
@@ -96,9 +96,16 @@ public struct LibraryShelvesSavedState: Codable, Equatable, Sendable {
   var strip: [ShelfStripEntry] {
     switch selectedTab {
     case .InProgress:
-      return shelves.continueReading.filter {
-        textKey($0.item.id) != cardItem.map { textKey($0.id) }
-      }.prefix(ShelfStripItemLimit).map {
+      // User choice (2026-12-13): keep the reading card's book in the strip in shelf order.
+      let entries = shelves.continueReading
+      var preview = entries.prefix(ShelfStripItemLimit)
+      if entries.count > ShelfStripItemLimit, let id = actionContext.readingOrderCard?.item.id,
+        !preview.contains(where: { textEquals($0.item.id, id) }),
+        let card = entries.dropFirst(ShelfStripItemLimit).first(where: { textEquals($0.item.id, id) })
+      {
+        preview = preview.dropLast() + [card]
+      }
+      return preview.map {
         .init(
           item: $0.item, supporting: $0.tileSupportingText(),
           trailing: (try? $0.tileMetaText()) ?? "", progress: $0.progress)

@@ -40,15 +40,17 @@ public struct AppSettingsRow<Supporting: View, Trailing: View, Leading: View>: V
     let onClick: (() -> Void)?; let enabled: Bool; let selected: Bool; let showChevron: Bool
     let supportingColor: Color?; let supportingIcon: AppIcons?; let supportingTone: AppStatusTone?; let iconTint: Color?
     let horizontalInset: CGFloat; let sheetValue: Bool
+    let buttonLabel: String?
     let supportingContent: Supporting; let trailing: Trailing; let leading: Leading
     public init(_ title: String, supporting: String? = nil, icon: AppIcons? = nil, value: String? = nil,
                 onClick: (() -> Void)? = nil, enabled: Bool = true, selected: Bool = false, showChevron: Bool? = nil,
-                supportingColor: Color? = nil, supportingIcon: AppIcons? = nil, supportingTone: AppStatusTone? = nil,
+                buttonLabel: String? = nil, supportingColor: Color? = nil, supportingIcon: AppIcons? = nil, supportingTone: AppStatusTone? = nil,
                 iconTint: Color? = nil, horizontalInset: CGFloat = AppSettingsDefaults.horizontalPadding, sheetValue: Bool = false,
                 @ViewBuilder supportingContent: () -> Supporting = { EmptyView() },
                 @ViewBuilder trailing: () -> Trailing = { EmptyView() }, @ViewBuilder leading: () -> Leading = { EmptyView() }) {
         self.title = title; self.supporting = supporting; self.icon = icon; self.value = value; self.onClick = onClick
         self.enabled = enabled; self.selected = selected; self.showChevron = showChevron ?? (onClick != nil)
+        self.buttonLabel = buttonLabel
         self.supportingColor = supportingColor; self.supportingIcon = supportingIcon; self.supportingTone = supportingTone
         self.iconTint = iconTint; self.horizontalInset = horizontalInset; self.sheetValue = sheetValue
         self.supportingContent = supportingContent(); self.trailing = trailing(); self.leading = leading()
@@ -95,11 +97,17 @@ public struct AppSettingsRow<Supporting: View, Trailing: View, Leading: View>: V
             .contentShape(Rectangle())
     }
     public var body: some View {
-        // A gesture leaves independent controls in the trailing/leading slots independently operable.
-        row.modifier(AppOptionalRowAction(onClick: enabled ? onClick : nil))
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(selected ? .isSelected : [])
-            .animation(reduceMotion ? nil : AppMotion.spatial, value: supporting)
+        if let buttonLabel, let onClick {
+            Button(action: onClick) { row.accessibilityHidden(true) }
+                .buttonStyle(.plain).disabled(!enabled)
+                .accessibilityLabel(buttonLabel)
+        } else {
+            // A gesture leaves independent controls in the trailing/leading slots independently operable.
+            row.modifier(AppOptionalRowAction(onClick: enabled ? onClick : nil))
+                .accessibilityElement(children: .contain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .animation(reduceMotion ? nil : AppMotion.spatial, value: supporting)
+        }
     }
 }
 public struct AppSettingsRowDivider: View {

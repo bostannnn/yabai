@@ -132,6 +132,26 @@ import YabaiUI
     #expect(!files.isPresented && picked == [url])
   }
 
+  @Test func addedFirstLaunchChoiceLabelsAndImmediateKavitaDestination() throws {
+    let servers = [screenServer(), screenServer(.GRIMMORY)]
+    let owner = SourceStartOwner()
+    owner.receive(servers)
+    #expect(owner.choices.map(\.buttonLabel) == [
+      "Kavita, Manga, comics and books from a Kavita server",
+      "Grimmory, Books from a Grimmory server",
+      "Files on this device, Import EPUB, PDF, CBZ or CBR files",
+    ])
+    let first = try #require(owner.choices.first)
+    owner.select(first.source, servers: servers, importFile: { Issue.record("Unexpected import") },
+                 presentPicker: true)
+    #expect(owner.page == .KAVITA)
+    #expect(owner.model?.title == "Connect Kavita")
+    #expect(owner.model?.sync == nil && !owner.signingIn && !owner.files.isPresented)
+    owner.back { Issue.record("Unexpected close") }
+    owner.select(.GRIMMORY, servers: servers, importFile: {}, presentPicker: false)
+    #expect(owner.model?.title == "Connect Grimmory")
+  }
+
   @Test("added: first launch, unconnected choices, Not now, Back and direct Connect")
   func choices() {
     let servers = [screenServer(.GRIMMORY), screenServer(stored: true)]
@@ -145,9 +165,9 @@ import YabaiUI
     var closes = 0
     #expect(!owner.showsBack(.firstLaunch) && owner.showsBack(.addSource))
     var imports = 0
-    owner.select(.LOCAL, importFile: { imports += 1 }, presentPicker: true)
+    owner.select(.LOCAL, servers: servers, importFile: { imports += 1 }, presentPicker: true)
     #expect(owner.files.isPresented && owner.page == nil && imports == 1)
-    owner.select(.GRIMMORY, importFile: {}, presentPicker: false)
+    owner.select(.GRIMMORY, servers: servers, importFile: {}, presentPicker: false)
     #expect(owner.page == .GRIMMORY)
     let page = owner.connectPage(servers[0], servers: servers)
     #expect(page.title == "Connect Grimmory" && page.sync == nil)
@@ -171,7 +191,7 @@ import YabaiUI
     entry.actions.onConnect = { calls.withLock { $0.append("connect") } }
     entry.actions.onSync = { calls.withLock { $0.append("sync") } }
     let owner = SourceStartOwner()
-    owner.select(.KAVITA, importFile: {}, presentPicker: false)
+    owner.select(.KAVITA, servers: [entry], importFile: {}, presentPicker: false)
     owner.signIn(entry)
     entry.connection.hasStoredSession = true
     entry.connection.isConnecting = true
@@ -207,7 +227,7 @@ import YabaiUI
     #expect(page().sync?.title == "Your library is here")
     owner.connectAnother()
     #expect(owner.page == nil)
-    owner.select(.KAVITA, importFile: {}, presentPicker: false)
+    owner.select(.KAVITA, servers: [entry], importFile: {}, presentPicker: false)
     finish()
     #expect(calls.withLock { $0.count } == 3)
   }
