@@ -1,4 +1,5 @@
 import CoreModel
+import Observation
 import SwiftUI
 import Synchronization
 import Testing
@@ -61,38 +62,60 @@ import YabaiUI
 @MainActor struct LibraryCoverActionCardMarqueeTest {
   @Test func long_title_marquee_settles_after_its_pass() async throws {
     let title = "An Extraordinarily Long Comic Title For Marquee Testing"
-    let state = LibraryCardMarqueeState()
+    let state = LibraryCardMarqueeState(title: title, textWidth: 450, availableWidth: 160)
     let clock = ScreenTestClock()
-    let snapshots = Mutex<[Data]>([])
-    try await state.run(title: title, textWidth: 450, availableWidth: 160) { delay in
-      try await clock.sleep(delay)
-      if clock.now == 3_008 || clock.now == 3_504 {
-        let pixels = try await MainActor.run {
-          try screenPixels(
-            Text(title).offset(x: state.offset(title: title, textWidth: 450, availableWidth: 160))
-              .frame(width: 160).clipped())
-        }
-        snapshots.withLock { $0.append(pixels) }
-      }
+    func pixels() throws -> Data {
+      try screenPixels(
+        Text(title).offset(x: state.offset(elapsed: Double(clock.now) / 1000))
+          .frame(width: 160).clipped())
     }
-    let moving = snapshots.withLock { $0 }
-    #expect(moving.count == 2)
-    if moving.count == 2 { #expect(screenPixelDifference(moving[0], moving[1]) > 1) }
+    try await clock.sleep(3_000)
+    let moving = try pixels()
+    try await clock.sleep(500)
+    #expect(try screenPixelDifference(moving, pixels()) > 1)
     try await clock.sleep(60_000)
-    let settled = try screenPixels(
-      Text(title).offset(x: state.offset(title: title, textWidth: 450, availableWidth: 160)).frame(
-        width: 160
-      ).clipped())
+    let settled = try pixels()
     for _ in 0..<6 {
       try await clock.sleep(500)
-      #expect(
-        screenPixelDifference(
-          settled,
-          try screenPixels(
-            Text(title).offset(x: state.offset(title: title, textWidth: 450, availableWidth: 160))
-              .frame(width: 160).clipped())) <= 1)
+      #expect(try screenPixelDifference(settled, pixels()) <= 1)
     }
-    #expect(!state.running)
+    #expect(state.offset(elapsed: Double(clock.now) / 1000) == 0)
+    #expect(state.duration < 60)
+  }
+
+  @Test func onePassUsesUTF16LengthDelaySpeedAndSlotGap() {
+    let title = String(repeating: "a", count: 30) + "📖"
+    let pass = LibraryCardMarqueeState(title: title, textWidth: 240, availableWidth: 90)
+    #expect(pass.offset(elapsed: 0) == 0)
+    #expect(pass.offset(elapsed: 1.2) == 0)
+    #expect(abs(pass.offset(elapsed: 2.2) + 30) < 0.001)
+    #expect(abs(pass.offset(elapsed: 10.1) + 267) < 0.001)
+    #expect(pass.offset(elapsed: 10.2) == 0)
+    #expect(pass.offset(elapsed: 15) == 0)
+    for (text, width) in [(String(repeating: "a", count: 31), 240), (title, 90), (title, 89)] {
+      let idle = LibraryCardMarqueeState(title: text, textWidth: CGFloat(width), availableWidth: 90)
+      #expect(idle.duration == 0)
+      #expect(idle.offset(elapsed: 2) == 0)
+    }
+  }
+
+  @Test func titleMeasurementReusedUntilTitleStyleOrWidthChanges() {
+    let cache = LibraryTitleWidthCache()
+    var calls = 0
+    func width(_ title: String, _ comic: Bool, _ slot: CGFloat) -> CGFloat {
+      let style = AppBookType.title(DesignTokens.Typography.labelMedium, comic: comic)
+      return cache.width(for: .init(title: textKey(title), style: style, width: slot)) {
+        calls += 1
+        return CGFloat(calls)
+      }
+    }
+    #expect(width("é", true, 120) == 1)
+    #expect(width("é", true, 120) == 1)
+    #expect(width("e\u{301}", true, 120) == 2)
+    #expect(width("e\u{301}", false, 120) == 3)
+    #expect(width("e\u{301}", false, 130) == 4)
+    #expect(width("e\u{301}", false, 130) == 4)
+    #expect(calls == 4)
   }
 }
 @MainActor struct LibraryScreenGridActionsTest {
@@ -223,3 +246,148 @@ private struct ScreenTestGenerationHost: View {
   }
 }
 #endif
+
+@MainActor struct LibraryScreenPerformanceTests {
+  @Test func offsetChangesDoNotInvalidateRailOrTopBar() {
+    var input = LibraryScreenInput(
+      source: .KAVITA, browseContextKey: "letters",
+      items: [screenItem("a", title: "Alice"), screenItem("b", title: "Batman")])
+    input.sortMode = .TITLE
+    let screen = LibraryScreenState(input: input)
+    screen.reportViewport(position: .init(index: 1), visible: [1, 2], scrolling: true)
+    let changed = Mutex(false)
+    withObservationTracking {
+      _ = screen.activeLetter
+      _ = screen.scrolled
+      _ = screen.visibleIndices
+      _ = screen.scrollingForward
+    } onChange: {
+      changed.withLock { $0 = true }
+    }
+    screen.reportViewport(position: .init(index: 1, offset: 3), visible: [1, 2], scrolling: true)
+    #expect(!changed.withLock { $0 })
+    #expect(screen.scrolled && screen.activeLetter == "A")
+    screen.reportViewport(position: .init(index: 2), visible: [2], scrolling: true)
+    #expect(changed.withLock { $0 })
+    #expect(screen.activeLetter == "B")
+    screen.reportViewport(position: .init(), visible: [0, 1], scrolling: false)
+    #expect(!screen.scrolled && screen.activeLetter == nil)
+  }
+
+  @Test func sortAndCountCachesFollowThePagingWindow() async throws {
+    struct Source: LibraryGridRootsPagingSource {
+      func invalidations() -> AsyncThrowingStream<Void, Error> {
+        AsyncThrowingStream { $0.finish() }
+      }
+      func load(key: Int?, loadSize: Int) async throws -> LibraryGridRootsPage {
+        .init(data: [screenItem("first", issues: 2)], prevKey: nil, nextKey: nil,
+              itemsBefore: 0, itemsAfter: 0)
+      }
+    }
+    let window = LibraryGridPagingWindow(config: .init(sortMode: .LAST_READ)) { Source() }
+    let input = LibraryScreenInput(source: .KAVITA, browseContextKey: "window")
+    let screen = LibraryScreenState(input: input, paging: window)
+    #expect(!screen.availableSortModes.contains(.ISSUE_COUNT))
+    #expect(screen.gridHeading()?.count == "0")
+    try await window.refresh()
+    #expect(screen.availableSortModes.contains(.ISSUE_COUNT))
+    #expect(screen.gridHeading()?.count == "1")
+    screen.reportViewport(position: .init(index: 1), visible: [1], scrolling: true)
+    #expect(screen.availableSortModes.contains(.ISSUE_COUNT))
+    #expect(screen.gridHeading()?.count == "1")
+    #expect(screen.sortComputations == 2 && screen.headingComputations == 2)
+  }
+
+  @Test func scrollAndUnrelatedUpdatesReuseSortAndCountWork() {
+    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "cache", items: [screenItem()])
+    input.totalItemCount = 10000
+    let screen = LibraryScreenState(input: input)
+    let locale = Locale(identifier: "en_US")
+    for offset in 0..<100 {
+      screen.reportViewport(position: .init(index: 1, offset: offset), visible: [1], scrolling: true)
+      #expect(!screen.availableSortModes.contains(.PAGES))
+      #expect(screen.gridHeading(locale: locale)?.count == "10,000")
+    }
+    input.fadeReadItems = true
+    screen.update(input)
+    #expect(!screen.availableSortModes.contains(.ISSUE_COUNT))
+    #expect(screen.gridHeading(locale: locale)?.title == "All books")
+    #expect(screen.sortComputations == 1 && screen.headingComputations == 1)
+
+    input.pageCounts = [screenItem().id: 1234]
+    screen.update(input)
+    #expect(screen.availableSortModes.contains(.PAGES))
+    #expect(screen.lengthLabel(for: screenItem(), locale: locale) == "1,234 pages")
+    #expect(screen.sortComputations == 2)
+    input.items = [screenItem(issues: 3)]
+    screen.update(input)
+    #expect(screen.availableSortModes.contains(.ISSUE_COUNT))
+    #expect(screen.sortComputations == 3)
+    input.items = []
+    input.sortMode = .ISSUE_COUNT
+    screen.update(input)
+    #expect(screen.availableSortModes.contains(.ISSUE_COUNT))
+    #expect(!screen.availableSortModes.contains(.PAGES))
+    #expect(screen.sortComputations == 4)
+    input.sortMode = .PAGES
+    screen.update(input)
+    #expect(screen.availableSortModes.contains(.PAGES))
+    #expect(screen.sortComputations == 5)
+    input.filters = .init(tags: ["History"])
+    screen.update(input)
+    #expect(screen.gridHeading(locale: locale)?.count == "0 of 10,000")
+    #expect(screen.headingComputations == 2)
+    input.items = [screenItem()]
+    input.totalItemCount = 2000
+    screen.update(input)
+    #expect(screen.gridHeading(locale: locale)?.count == "1 of 2,000")
+    #expect(screen.gridHeading(locale: Locale(identifier: "de_DE"))?.count == "1 of 2.000")
+    #expect(screen.headingComputations == 4)
+    input.searchQuery = "a"
+    screen.update(input)
+    #expect(screen.gridHeading(locale: locale)?.count == "1")
+    input.catalogCountKnown = false
+    screen.update(input)
+    #expect(screen.gridHeading(locale: locale)?.count == nil)
+    #expect(screen.headingComputations == 6)
+  }
+
+  @Test func cellEqualityIncludesDrawingAndActionsAndIgnoresUnshownMetadata() {
+    var book = screenItem(title: "Island", format: .EPUB)
+    book.bookMetadata = .init(author: "Lee", genres: ["Poetry"])
+    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "cell", items: [book])
+    let screen = LibraryScreenState(input: input)
+    func cell() -> LibraryGridCoverCard { LibraryGridCoverCard(item: book, state: screen) }
+    let initial = cell()
+    book.description = "Only on the book page"
+    book.bookMetadata?.genres = ["History"]
+    input.items = [book]
+    screen.update(input)
+    #expect(cell() == initial)
+    book.bookMetadata?.author = "Dee"
+    #expect(cell() != initial)
+    book.bookMetadata?.author = "Lee"
+    book.coverUrl = "cover"
+    #expect(cell() != initial)
+    book.coverUrl = nil
+    input.ratings[book.id] = ratingBadgeState(7)
+    screen.update(input)
+    #expect(cell() != initial)
+    input.ratings = [:]
+    input.actionContext.downloadableItemIds = [book.id]
+    screen.update(input)
+    let selectable = cell()
+    #expect(selectable != initial)
+    #expect(selectable.model.menu == screen.menuEntries(for: book))
+    screen.startSelection()
+    let unselected = cell()
+    #expect(unselected != selectable)
+    screen.toggle(book)
+    #expect(cell() != unselected)
+    screen.closeSelection()
+    input.actionContext = .init(progressByItemId: [book.id: .init(label: "42%", fraction: 0.42)])
+    screen.update(input)
+    #expect(cell() != initial)
+    #expect(cell().metaLabel == "42%")
+  }
+}

@@ -1,39 +1,8 @@
 #if targetEnvironment(simulator)
 import XCTest
 
-// XCTest's measure block returns Void. Forward each iteration to the real metric and
-// echo its measurements before handing them back to XCTest for the result bundle.
-private final class LoggingMetric: NSObject, XCTMetric {
-  private let test: String
-  private let metric: any XCTMetric
-
-  init(_ metric: any XCTMetric, test: String) {
-    self.metric = metric
-    self.test = test
-  }
-
-  func copy(with zone: NSZone? = nil) -> Any {
-    guard let copy = metric.copy(with: zone) as? any XCTMetric else {
-      XCTFail("Could not copy \(metric)")
-      return self
-    }
-    return LoggingMetric(copy, test: test)
-  }
-
-  func willBeginMeasuring() { metric.willBeginMeasuring?() }
-  func didStopMeasuring() { metric.didStopMeasuring?() }
-
-  func reportMeasurements(
-    from startTime: XCTPerformanceMeasurementTimestamp, to endTime: XCTPerformanceMeasurementTimestamp
-  ) throws -> [XCTPerformanceMeasurement] {
-    let results = try metric.reportMeasurements(from: startTime, to: endTime)
-    for result in results {
-      print("MEASURE \(test) \(result.identifier) \(result.doubleValue) \(result.unitSymbol)")
-    }
-    return results
-  }
-}
-
+// The metrics are read from the result bundle (`xcrun xcresulttool get test-results metrics`):
+// wrapping XCTest's own metrics in a custom XCTMetric breaks their harvesting.
 final class W9SimulatorMeasureTests: XCTestCase {
   private var measureOptions: XCTMeasureOptions {
     let options = XCTMeasureOptions()
@@ -62,7 +31,10 @@ final class W9SimulatorMeasureTests: XCTestCase {
 
   @MainActor func testIdleLibrary() {
     let app = launchHome()
-    measure(metrics: [LoggingMetric(XCTCPUMetric(application: app), test: #function)],
+    // Let the launch recompute of the 20,000-item catalog settle (line 66); the long shelf title's pass
+    // (about 30 s at 30 points a second) is still running after this.
+    sleep(20)
+    measure(metrics: [XCTCPUMetric(application: app)],
             options: measureOptions) {
       sleep(8)
     }
@@ -73,7 +45,8 @@ final class W9SimulatorMeasureTests: XCTestCase {
     let journal = app.tabBars.buttons["Journal"].firstMatch
     journal.tap()
     XCTAssertTrue(journal.wait(for: \.isSelected, toEqual: true, timeout: 20))
-    measure(metrics: [LoggingMetric(XCTCPUMetric(application: app), test: #function)],
+    sleep(20)
+    measure(metrics: [XCTCPUMetric(application: app)],
             options: measureOptions) {
       sleep(8)
     }
@@ -105,8 +78,8 @@ final class W9SimulatorMeasureTests: XCTestCase {
     let options = measureOptions
     options.invocationOptions = [.manuallyStart]
     measure(metrics: [
-      LoggingMetric(XCTOSSignpostMetric.scrollingAndDecelerationMetric, test: #function),
-      LoggingMetric(XCTCPUMetric(application: app), test: #function),
+      XCTOSSignpostMetric.scrollingAndDecelerationMetric,
+      XCTCPUMetric(application: app),
     ], options: options) {
       self.showGrid(app, scroll: scroll)
       self.startMeasuring()
@@ -115,19 +88,30 @@ final class W9SimulatorMeasureTests: XCTestCase {
     }
   }
 
-  @MainActor func testReselectLibrary() {
+  @MainActor func testReselectLibrary() throws {
     let app = launchHome()
     let scroll = app.scrollViews.firstMatch
+    let resume = app.buttons["Continue"].firstMatch
+    XCTAssertTrue(resume.wait(for: \.isHittable, toEqual: true, timeout: 5))
+    let initialY = resume.frame.midY
     showGrid(app, scroll: scroll)
     for _ in 0..<5 { scroll.swipeUp(velocity: .fast) }
-    let first = firstTile(app, number: 1)
-    let second = firstTile(app, number: 2)
-    let away = !(first.exists && first.isHittable) && !(second.exists && second.isHittable)
+    let away = !resume.exists || !resume.isHittable
+    XCTAssertTrue(away, "The five swipes must take the reading card off screen")
     let library = app.tabBars.buttons["Library"].firstMatch
     XCTAssertTrue(library.isSelected)
     library.tap()
-    let back = first.wait(for: \.isHittable, toEqual: true, timeout: 5) && second.exists && second.isHittable
-    print("MEASURE \(#function) firstTilesHittable \(back) scrolledAway=\(away)")
+    let deadline = Date().addingTimeInterval(5)
+    var returnedY: CGFloat?
+    repeat {
+      if resume.exists && resume.isHittable {
+        returnedY = resume.frame.midY
+        if let returnedY, abs(returnedY - initialY) <= 3 { break }
+      }
+      RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+    } while Date() < deadline
+    print("MEASURE \(#function) continueY=\(initialY) returnedY=\(String(describing: returnedY)) scrolledAway=\(away)")
+    XCTAssertEqual(try XCTUnwrap(returnedY), initialY, accuracy: 10, "Reselecting Library must restore the reading card")
   }
 }
 #endif

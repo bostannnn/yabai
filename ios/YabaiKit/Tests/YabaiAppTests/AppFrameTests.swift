@@ -4,6 +4,7 @@ import FeatureDownloads
 import FeatureLibrary
 import FeatureSettings
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import YabaiApp
@@ -64,6 +65,51 @@ import Testing
       Issue.record("Retried")
       throw CocoaError(.fileReadNoPermission)
     })
+  }
+
+  @Test func libraryMarqueeVisibilityFollowsSheetsAndTabs() async throws {
+    try await withFrame { frame, _ in
+      frame.start.finish()
+      frame.select(.library)
+      try await eventually { frame.tab == .library }
+      #expect(frame.libraryMarqueesEnabled)
+      frame.graph.owner.showDownloadsSheet()
+      #expect(!frame.libraryMarqueesEnabled)
+      frame.graph.owner.hideDownloadsSheet()
+      #expect(frame.libraryMarqueesEnabled)
+      frame.library.book.open(.init(
+        id: "a", sourceType: .LOCAL, libraryId: "l", title: "First", format: .PDF))
+      #expect(!frame.libraryMarqueesEnabled)
+      frame.library.book.close()
+      #expect(frame.libraryMarqueesEnabled)
+      frame.select(.journal)
+      try await eventually { frame.tab == .journal }
+      #expect(!frame.libraryMarqueesEnabled)
+    }
+  }
+
+  @Test func libraryReselectIssuesInstantScrollOnlyForAnAlreadySelectedLibrary() async throws {
+    try await withFrame { frame, _ in
+      let tabs = AppTabBar(
+        selection: Binding(get: { frame.tab }, set: frame.select), query: .constant(""),
+        onLibraryReselected: frame.reselectLibrary,
+        library: { EmptyView() }, lists: { EmptyView() }, journal: { EmptyView() },
+        settings: { EmptyView() }, search: { _ in EmptyView() })
+      let screen = try #require(frame.library.home)
+      screen.reportViewport(position: .init(index: 105, offset: 70), visible: [105], scrolling: false)
+      let previous = screen.scrollCommand
+      tabs.tabSelection.wrappedValue = .journal
+      try await eventually { frame.tab == .journal }
+      tabs.tabSelection.wrappedValue = .journal
+      tabs.tabSelection.wrappedValue = .library
+      try await eventually { frame.tab == .library }
+      #expect(screen.scrollCommand == previous)
+      tabs.tabSelection.wrappedValue = .library
+      let first = try #require(screen.scrollCommand)
+      #expect(first != previous && !first.animated && first.position == .init())
+      tabs.tabSelection.wrappedValue = .library
+      #expect(screen.scrollCommand?.serial == first.serial + 1)
+    }
   }
 
   @Test func ownerAndTabSelectionFollowOneAnother() async throws {

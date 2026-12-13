@@ -130,7 +130,9 @@ public struct LibraryShelfItemsSavedState: Codable, Equatable, Sendable {
     guard size != gridCellSizeDp else { return }
     gridCellSizeDp = size; resetScroll(); synchronizeOptions(); onGridCellSizeDpChanged(size)
   }
-  private func resetScroll() {
+  var marqueesEnabled: Bool { !options.saved.expanded && deleteImportedItem == nil }
+
+  package func resetScroll() {
     scrollReset += 1; revision += 1; visibleIndices = []; lastOffset = 0
     viewState.scrolled = false; direction = .Idle
   }

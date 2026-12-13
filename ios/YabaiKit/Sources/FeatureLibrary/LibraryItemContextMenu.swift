@@ -71,13 +71,21 @@ extension LibraryScreenState {
   }
 
   public func contextActions(for item: ReadableItem) -> [AppContextAction] {
-    menuEntries(for: item).enumerated().map { index, entry in
-      AppContextAction(
-        id: String(index), title: entry.title, enabled: entry.enabled,
-        destructive: entry.action == .deleteImported || entry.action == .deleteDownload,
-        dividerBefore: entry.dividerBefore
-      ) { [weak self] in self?.perform(entry.action, item: item) }
+    libraryContextActions(menuEntries(for: item)) { [weak self] action in
+      self?.perform(action, item: item)
     }
+  }
+}
+
+@MainActor func libraryContextActions(
+  _ entries: [LibraryItemMenuEntry], perform: @escaping @MainActor (LibraryItemMenuAction) -> Void
+) -> [AppContextAction] {
+  entries.enumerated().map { index, entry in
+    AppContextAction(
+      id: String(index), title: entry.title, enabled: entry.enabled,
+      destructive: entry.action == .deleteImported || entry.action == .deleteDownload,
+      dividerBefore: entry.dividerBefore
+    ) { perform(entry.action) }
   }
 }
 
