@@ -31,7 +31,7 @@ extension Array where Element == ReadableItem {
     sorted { canonicalSeriesIssueComparator($0, $1) < 0 }
   }
 }
-private func canonicalSeriesIssueComparator(_ left: ReadableItem, _ right: ReadableItem) -> Int {
+func canonicalSeriesIssueComparator(_ left: ReadableItem, _ right: ReadableItem) -> Int {
   for (a, b) in [
     (seriesIssueOrderKey(left), seriesIssueOrderKey(right)), (left.title, right.title),
     (left.comicMetadata?.issueTitle, right.comicMetadata?.issueTitle),

@@ -116,7 +116,17 @@ public struct ReadableItemFacetMetadata: Hashable, Sendable, ModelCopying {
 }
 
 func normalizedMetadataValues(_ values: [String?]) -> [String] {
-  distinctBy(values.compactMap { nonempty($0.map(trimmed)) }) { textKey(rootLower($0)) }
+  guard !values.isEmpty else { return [] }
+  if values.count == 1 { return values.compactMap { nonempty($0.map(trimmed)) } }
+  var result: [String] = []
+  var seen = ModelStringSet()
+  for case let raw? in values {
+    let value = trimmed(raw)
+    guard !value.isEmpty else { continue }
+    if let last = result.last, textEquals(last, value) { continue }
+    if seen.insert(rootLower(value)) { result.append(value) }
+  }
+  return result
 }
 extension BookMetadata {
   public func primaryAuthor() -> String? { normalizedAuthors().first }

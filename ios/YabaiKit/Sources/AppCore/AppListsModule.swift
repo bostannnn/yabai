@@ -11,7 +11,14 @@ public typealias ListCallback = @MainActor @Sendable (String) -> Void
 
 @MainActor @Observable public final class AppListsViewModel {
   public let routeState: ListsRouteState
-  public var catalog: ModelStringMap<ReadableItem> = [:]
+  private var lookup = ListsItemLookup([:])
+  public var catalog: ModelStringMap<ReadableItem> {
+    get { lookup.itemsById }
+    set { useCatalog(ListsItemLookup(newValue)) }
+  }
+  func useCatalog(_ next: ListsItemLookup) {
+    if lookup !== next { lookup = next }
+  }
   public internal(set) var catalogData: ListsCatalogData?
   @ObservationIgnored var keepDownloadedAsked: ModelStringSet = []
 

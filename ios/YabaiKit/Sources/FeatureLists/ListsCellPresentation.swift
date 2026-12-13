@@ -15,6 +15,7 @@ public struct ListsCellPresentation {
 
   @MainActor init(
     placed: PlacedListsCell, progress: ModelStringMap<ItemProgressSummary>,
+    bookLine: (ListsFoundBook) -> String,
     computeCaption: (ListsScreenState.CaptionComputation, () -> String) -> String
   ) {
     self.placed = placed
@@ -29,7 +30,7 @@ public struct ListsCellPresentation {
     if case .Books(let books, _, _, _) = placed.cell {
       bookLines = ModelStringMap(
         books.map { book in
-          (book.entry.itemId, computeCaption(.book) { book.whereLine() })
+          (book.entry.itemId, bookLine(book))
         })
     } else {
       bookLines = [:]

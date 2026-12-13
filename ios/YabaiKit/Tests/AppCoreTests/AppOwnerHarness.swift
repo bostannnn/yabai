@@ -39,7 +39,11 @@ import YabaiUI
 
   init(hydrated: Bool = true, composite: DatabaseRemoteCatalogRepository? = nil,
        saved: AppActiveRouteSnapshot? = nil, restores: [String] = [],
-       sessions: any ReaderSessionStore = PendingStore()) throws {
+       sessions: any ReaderSessionStore = PendingStore(), initialCatalog: LaunchCatalog? = nil) throws {
+    if let initialCatalog {
+      catalog.libraries.set(initialCatalog.libraries)
+      catalog.items.set(initialCatalog.items)
+    }
     self.sessions = sessions
     let events = self.events
     let source = FixtureRemoteSource(.KAVITA, backup: false)

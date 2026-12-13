@@ -83,13 +83,14 @@ public typealias PendingSummaryReporter = @MainActor @Sendable (AppPendingRemote
     let keys = observation.pendingSyncKeys
     let ids = ModelStringSet(keys.lazy.map(\.itemId))
     retained = ModelStringMap(retained.compactMap { ids.contains($0.key) ? ($0.key, $0.value) : nil })
-    let items = remoteItems(observation.catalogItems, state().selectedItem, keys)
+    let catalog = observation.catalog
+    let items = remoteItems(catalog, catalog.missingSelection(in: state()), ids)
+    let summaryBooks = catalog.resolve(ids, selected: catalog.missingSelection(in: state()), retained: retained)
     publishPendingRemoteSyncSummary(
       buildPendingRemoteSyncSummary(
         progressByItemId: observation.progressByItemId, journalSnapshot: observation.journalSnapshot,
-        catalogItems: withPendingSyncItems(observation.catalogItems, state().selectedItem),
-        reachabilityBySource: observation.reachabilityBySource, attemptsBySource: attempts,
-        isCatalogComplete: observation.isCatalogComplete),
+        catalog: summaryBooks.books, sources: observation.isCatalogComplete ? summaryBooks.sources : [],
+        reachabilityBySource: observation.reachabilityBySource, attemptsBySource: attempts),
       to: summary)
     let pending = keys.toAutoFlushKeys()
     let eligible = policy.eligibleItemsForAutomaticFlush(
@@ -135,7 +136,8 @@ public typealias PendingSummaryReporter = @MainActor @Sendable (AppPendingRemote
   ) -> ExplicitAttempt {
     let keys = pendingSyncKeys(progressByItemId: progress, journalSnapshot: snapshot)
     let held = leaving ? [] : progress.heldAtBookEnd(openItemIds: reader.activeReaderItemIds.value)
-    let remote = remoteItems(items, selected, keys).withoutHeld(heldItemIds: held)
+    let remote = remoteItems(PendingCatalog(items), selected, ModelStringSet(keys.lazy.map(\.itemId)))
+      .withoutHeld(heldItemIds: held)
     let pending = keys.toAutoFlushKeys()
     policy.recordExternalFlushAttempt(pendingKeys: pending, attemptedItems: remote, failures: [])
     return (pending, remote)
@@ -196,17 +198,10 @@ public typealias PendingSummaryReporter = @MainActor @Sendable (AppPendingRemote
     callback?(value)
   }
 
-  private func withPendingSyncItems(_ items: [ReadableItem], _ selected: ReadableItem?) -> [ReadableItem] {
-    var byID = ModelStringMap(items.lazy.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-    if let selected, byID[selected.id] == nil { byID[selected.id] = selected }
-    for (id, item) in retained where byID[id] == nil { byID[id] = item }
-    return byID.values
-  }
-
   private func remoteItems(
-    _ items: [ReadableItem], _ selected: ReadableItem?, _ keys: [PendingRemoteSyncKey]
+    _ catalog: PendingCatalog, _ selected: ReadableItem?, _ ids: ModelStringSet
   ) -> [ReadableItem] {
-    withPendingSyncItems(items, selected).withPendingSyncKeys(keys)
+    catalog.resolve(ids, selected: selected, retained: retained).books.values
       .filter { connectivity.canAttemptProgressSync($0.sourceType) }
   }
 }

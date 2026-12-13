@@ -74,15 +74,19 @@ struct TextFacetTally {
   let values: [String]
   let counts: ModelStringMap<Int>
 }
-func tallyTextFacet(_ items: [ReadableItem], valuesOf: (ReadableItem) -> [String]) -> TextFacetTally
+func tallyTextFacet<T>(_ items: [T], valuesOf: (T) -> [String]) -> TextFacetTally
 {
   var values: [String] = []
-  var seen: Set<[UInt16]> = []
+  var seen = Set<[UInt16]>()
   var counts: ModelStringMap<Int> = [:]
   for item in items {
-    for value in distinctBy(valuesOf(item), { textKey(rootLower($0)) }) {
+    let candidates = valuesOf(item)
+    if candidates.isEmpty { continue }
+    seen.removeAll(keepingCapacity: true)
+    for value in candidates {
       let key = rootLower(value)
-      if seen.insert(textKey(key)).inserted { values.append(value) }
+      if candidates.count > 1 && !seen.insert(textKey(key)).inserted { continue }
+      if counts[key] == nil { values.append(value) }
       counts[key, default: 0] += 1
     }
   }

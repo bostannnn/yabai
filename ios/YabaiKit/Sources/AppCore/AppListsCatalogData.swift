@@ -4,8 +4,9 @@ import FeatureLists
 
 public final class ListsCatalogData: Sendable {
   private let inputs: ListsCatalogInputs
-  private let books: ListCatalogBooks
-  public var itemsById: ModelStringMap<ReadableItem> { books.itemsById }
+  fileprivate let books: ListCatalogBooks
+  package let lookup: ListsItemLookup
+  public var itemsById: ModelStringMap<ReadableItem> { lookup.itemsById }
   public var stored: [UserList] { books.stored }
   public var stalled: UserList { books.stalled }
   public var shelves: [UserList] { books.shelves }
@@ -13,6 +14,7 @@ public final class ListsCatalogData: Sendable {
   fileprivate init(inputs: ListsCatalogInputs, books: ListCatalogBooks) {
     self.inputs = inputs
     self.books = books
+    lookup = ListsItemLookup(books.itemsById)
   }
   public func isFor(_ other: ListsCatalogInputs) -> Bool { inputs.isSameAs(other) }
 }
@@ -53,14 +55,18 @@ public struct ListsCatalogInputs: Sendable, Equatable {
   public static func == (lhs: Self, rhs: Self) -> Bool { lhs.isSameAs(rhs) }
 
   public func catalogData() throws -> ListsCatalogData {
-    try ListsCatalogData(inputs: self, books: ListCatalogBooks(
-      stored: stored, storedShelves: storedShelves ?? [], items: items, progress: progress,
-      onDevice: onDevice, connected: connected))
+    try catalogData(previous: nil)
   }
 
-  @concurrent fileprivate func compute() async throws -> ListsCatalogData {
+  private func catalogData(previous: ListCatalogBooks?) throws -> ListsCatalogData {
+    try ListsCatalogData(inputs: self, books: ListCatalogBooks(
+      stored: stored, storedShelves: storedShelves ?? [], items: items, progress: progress,
+      onDevice: onDevice, connected: connected, previous: previous))
+  }
+
+  @concurrent fileprivate func compute(previous: ListCatalogBooks?) async throws -> ListsCatalogData {
     try Task.checkCancellation()
-    return try catalogData()
+    return try catalogData(previous: previous)
   }
 }
 
@@ -80,7 +86,7 @@ extension AppListsViewModel {
   /// The calling screen keys and cancels this task by inputs, as produceState does.
   public func refreshCatalog(_ inputs: ListsCatalogInputs) async throws {
     guard catalogData?.isFor(inputs) != true else { return }
-    let data = try await inputs.compute()
+    let data = try await inputs.compute(previous: catalogData?.books)
     try Task.checkCancellation()
     if catalogData?.isFor(inputs) != true { catalogData = data }
   }

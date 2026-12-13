@@ -99,12 +99,15 @@ public struct UserList: Hashable, Sendable, ModelCopying {
     self.endYear = endYear
   }
   public static func == (lhs: Self, rhs: Self) -> Bool {
+    sameListFields(lhs, rhs) && lhs.entries == rhs.entries
+  }
+  static func sameListFields(_ lhs: Self, _ rhs: Self) -> Bool {
     textKey(lhs.id) == textKey(rhs.id) && textKey(lhs.name) == textKey(rhs.name)
       && lhs.description.map(textKey) == rhs.description.map(textKey) && lhs.kind == rhs.kind
       && lhs.order == rhs.order && lhs.hideFinished == rhs.hideFinished
       && lhs.createdAtEpochMillis == rhs.createdAtEpochMillis
       && lhs.updatedAtEpochMillis == rhs.updatedAtEpochMillis
-      && lhs.lastOpenedAtEpochMillis == rhs.lastOpenedAtEpochMillis && lhs.entries == rhs.entries
+      && lhs.lastOpenedAtEpochMillis == rhs.lastOpenedAtEpochMillis
       && lhs.server == rhs.server && lhs.keepNextDownloaded == rhs.keepNextDownloaded
       && lhs.smart == rhs.smart && lhs.startYear == rhs.startYear && lhs.endYear == rhs.endYear
   }

@@ -312,22 +312,23 @@ public final class ListsCatalog: Sendable {
     }
   }
   public func search(_ query: String, _ filter: ListsFilter) -> ListsSearchResult {
-    let needle = trimmed(query)
-    if needle.isEmpty { return ListsSearchResult(lists: [], books: []) }
+    let value = trimmed(query)
+    if value.isEmpty { return ListsSearchResult(lists: [], books: []) }
+    let needle = ListsSearchNeedle(value)
     let scope = visibleOf(filter)
     var found = ModelStringMap<ListsFoundBook>()
+    var membership = ModelStringMap<ModelStringSet>()
     for list in scope {
       for entry in list.entries
-      where containsIgnoringCase(entry.title, needle)
-        || entry.primaryText.map({ containsIgnoringCase($0, needle) }) == true
+      where needle.matches(entry.title) || entry.primaryText.map(needle.matches) == true
       {
-        var row = found[entry.itemId] ?? ListsFoundBook(entry: entry, lists: [])
-        if !row.lists.contains(where: { textEquals($0.id, list.id) }) { row.lists.append(list) }
-        found[entry.itemId] = row
+        if membership[entry.itemId, default: []].insert(list.id) {
+          found[entry.itemId, default: ListsFoundBook(entry: entry, lists: [])].lists.append(list)
+        }
       }
     }
     return ListsSearchResult(
-      lists: scope.filter { containsIgnoringCase($0.name, needle) }.sorted(by: byName),
+      lists: scope.filter { needle.matches($0.name) }.sorted(by: byName),
       books: Array(
         found.values.sorted { caseInsensitiveCompare($0.entry.title, $1.entry.title) < 0 }.prefix(
           FoundBookLimit)))
@@ -360,7 +361,7 @@ extension UserList {
     case .ServerCollection: parts = [withKind ? "Collection" : nil, "\(count) series"]
     case .ServerMagicShelf: parts = [withKind ? "Magic shelf" : nil, books]
     case .ServerShelf: parts = [withKind ? "Shelf" : nil, books, read > 0 ? "\(read) read" : nil]
-    default: parts = [tileCaption(progressByItemId)]
+    default: parts = [tileCaption(read: read)]
     }
     return firstCharCase(parts.compactMap { $0 }.joined(separator: " · "), upper: true)
   }
@@ -370,8 +371,10 @@ extension UserList {
     return String(startYear)
   }
   public func readFraction(_ progressByItemId: ModelStringMap<ItemProgressSummary>) -> Float? {
+    readFraction(read: finishedForTile(progressByItemId))
+  }
+  func readFraction(read: Int) -> Float? {
     guard isReadingOrder, !entries.isEmpty else { return nil }
-    let read = entries.filter { progressByItemId[$0.itemId]?.isFinished == true }.count
     return read > 0 && read < entries.count ? Float(read) / Float(entries.count) : nil
   }
   public func placeCaption(_ progressByItemId: ModelStringMap<ItemProgressSummary>) -> String {
@@ -380,10 +383,15 @@ extension UserList {
 }
 extension ListsFoundBook {
   public func whereLine() -> String {
+    whereLine { list in
+      (list.sortedEntries().firstIndex { textEquals($0.itemId, entry.itemId) } ?? -1) + 1
+    }
+  }
+  func whereLine(position: (UserList) -> Int) -> String {
     "In "
       + lists.map { list in
         list.isReadingOrder
-          ? "\(list.name), \((list.sortedEntries().firstIndex { textEquals($0.itemId,entry.itemId) } ?? -1)+1) of \(list.entries.count)"
+          ? "\(list.name), \(position(list)) of \(list.entries.count)"
           : list.name
       }.joined(separator: " · ")
   }

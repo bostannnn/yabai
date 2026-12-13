@@ -21,6 +21,33 @@ public enum ListsError: Error, Equatable, Sendable {
   case illegalState(String)
   case illegalArgument(String)
 }
+/// Lists uses Java's simple case comparison. Fold once per field, without normalization
+/// or multi-character expansions. Searching the resulting string is literal.
+struct ListsSearchNeedle {
+  private let folded: String
+  private let original: String?
+
+  init(_ value: String) {
+    folded = Self.fold(value)
+    // Keep the original UTF-16 window semantics for a replacement character at a split surrogate.
+    original = value.utf16.contains(0xFFFD) ? value : nil
+  }
+
+  func matches(_ text: String) -> Bool {
+    if let original { return containsIgnoringCase(text, original) }
+    return (Self.fold(text) as NSString).range(of: folded, options: .literal).location != NSNotFound
+  }
+
+  private static func fold(_ text: String) -> String {
+    if text.canBeConverted(to: .ascii) { return text.lowercased() }
+    var result = String.UnicodeScalarView()
+    for scalar in text.unicodeScalars {
+      result.append(UnicodeScalar(simpleCaseFold(scalar.value)) ?? scalar)
+    }
+    return String(result)
+  }
+}
+
 func containsIgnoringCase(_ text: String, _ part: String) -> Bool {
   let a = Array(text.utf16)
   let b = Array(part.utf16)

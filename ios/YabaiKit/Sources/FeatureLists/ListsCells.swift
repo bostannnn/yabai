@@ -67,6 +67,17 @@ public func buildListsCells(
   catalog: ListsCatalog, filter: ListsFilter, page: ListsPlacePage?, underWay: UserListUnderWay?,
   query: String, openFold: ListsFold?, columns: Int, rowColumns: Int
 ) throws -> [PlacedListsCell] {
+  try buildListsCells(
+    catalog: catalog, filter: filter, page: page, underWay: underWay, query: query,
+    openFold: openFold, columns: columns, rowColumns: rowColumns,
+    found: catalog.search(query, filter), caption: { $0.tileCaption(catalog.progressByItemId) })
+}
+
+func buildListsCells(
+  catalog: ListsCatalog, filter: ListsFilter, page: ListsPlacePage?, underWay: UserListUnderWay?,
+  query: String, openFold: ListsFold?, columns: Int, rowColumns: Int,
+  found: ListsSearchResult, caption: (UserList) -> String
+) throws -> [PlacedListsCell] {
   var cells: [ListsCell] = [.Places(catalog.places)]
   let progress = catalog.progressByItemId
   func chunks<T>(_ values: [T]) throws -> [[T]] {
@@ -91,7 +102,6 @@ public func buildListsCells(
     }
   }
   if !query.isEmpty {
-    let found = catalog.search(query, filter)
     if found.lists.isEmpty && found.books.isEmpty { cells.append(.NoMatch(query)) }
     if !found.lists.isEmpty {
       cells.append(.Heading(id: "found-lists", title: "Lists", count: found.lists.count))
@@ -116,7 +126,7 @@ public func buildListsCells(
       if asRows {
         try rows(section, lists, withKind)
       } else {
-        cells += lists.map { .Tile(section: section, list: $0, caption: $0.tileCaption(progress)) }
+        cells += lists.map { .Tile(section: section, list: $0, caption: caption($0)) }
       }
     }
     if !page.recent.isEmpty {
@@ -156,7 +166,7 @@ public func buildListsCells(
           id: "yours", title: "Your lists", count: count,
           seeAll: overview.yours.count > columns ? .Yours : nil, seeAllCount: count))
       cells += try takeLists(overview.yours, columns).map {
-        .Tile(section: "yours", list: $0, caption: $0.tileCaption(progress))
+        .Tile(section: "yours", list: $0, caption: caption($0))
       }
     }
     for row in overview.servers {

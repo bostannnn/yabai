@@ -5,11 +5,11 @@ import FeatureReaderCore
 
 private let pendingProgressDebounceMillis: Int64 = 1_500
 
-struct PendingProgressObservation: Hashable, Sendable {
+struct PendingProgressObservation: Sendable {
   let pendingSyncKeys: [PendingRemoteSyncKey]
   let progressByItemId: ModelStringMap<ReaderProgressSnapshot>
   let journalSnapshot: JournalSnapshot
-  let catalogItems: [ReadableItem]
+  let catalog: PendingCatalog
   let reachabilityBySource: ModelOrderedMap<SourceType, SourceConnectivityState>
   let resolvablePendingItemIds: ModelStringSet
   let isCatalogComplete: Bool
@@ -107,7 +107,7 @@ private actor PendingProgressInputs {
   let events = AsyncThrowingStream<Event, Error>.makeStream()
   private var progress: ModelStringMap<ReaderProgressSnapshot>?
   private var journal: JournalSnapshot?
-  private var catalog: [ReadableItem]?
+  private var catalog: PendingCatalog?
   private var reachability: ModelOrderedMap<SourceType, SourceConnectivityState>?
   private var hydrated: Bool?
   private var open: ModelStringSet?
@@ -119,7 +119,8 @@ private actor PendingProgressInputs {
     switch input {
     case .progress(let value): progress = value
     case .journal(let value): journal = value
-    case .catalog(let value): catalog = value
+    case .catalog(let value):
+      if catalog?.items != value { catalog = PendingCatalog(value) }
     case .reachability(let value): reachability = value
     case .hydrated(let value): hydrated = value
     case .open(let value): open = value
@@ -128,8 +129,8 @@ private actor PendingProgressInputs {
     let keys = pendingSyncKeys(progressByItemId: progress, journalSnapshot: journal)
     let observation = PendingProgressObservation(
       pendingSyncKeys: keys, progressByItemId: progress, journalSnapshot: journal,
-      catalogItems: catalog, reachabilityBySource: reachability,
-      resolvablePendingItemIds: keys.resolvableIn(catalog), isCatalogComplete: hydrated,
+      catalog: catalog, reachabilityBySource: reachability,
+      resolvablePendingItemIds: catalog.resolvable(ModelStringSet(keys.lazy.map(\.itemId))), isCatalogComplete: hydrated,
       heldItemIds: progress.heldAtBookEnd(openItemIds: open))
     guard last?.matches(observation) != true else { return }
     last = observation

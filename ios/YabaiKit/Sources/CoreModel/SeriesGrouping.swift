@@ -33,7 +33,29 @@ public func buildSeriesContainer(sourceType: SourceType, seriesKey: String, issu
     throw SeriesContainerError.missingSeriesGrouping
   }
   guard let first = issues.first else { throw SeriesContainerError.emptyIssues }
-  let metadata = issues.aggregateFacetMetadata()
+  // Only these five facets survive on the container. Normalizing the concatenation
+  // once keeps the first trimmed spelling across books and comics in issue order.
+  var publishers = [String](), genres = [String](), tags = [String]()
+  var languages = [String](), locations = [String]()
+  var added: Int64?
+  var year: Int?
+  for issue in issues {
+    if let book = issue.bookMetadata {
+      publishers += book.publishers
+      genres += book.genres
+      tags += book.tags
+      languages += book.languages
+    }
+    if let comic = issue.comicMetadata {
+      publishers += comic.publishers
+      genres += comic.genres
+      tags += comic.tags
+      languages += comic.languages
+      if grouping.includesLocations { locations += comic.locations }
+    }
+    if let time = issue.addedAtEpochMillis { added = max(added ?? time, time) }
+    if let value = issue.publishedYear { year = min(year ?? value, value) }
+  }
   func firstNonblank(_ value: (ReadableItem) -> String?) -> String? {
     for issue in issues {
       if let match = nonblank(value(issue)) { return match }
@@ -48,12 +70,14 @@ public func buildSeriesContainer(sourceType: SourceType, seriesKey: String, issu
     title: title, format: first.format, kind: .COMIC,
     coverUrl: grouping.coverUrl(first),
     description: firstNonblank(\.description),
-    addedAtEpochMillis: issues.compactMap(\.addedAtEpochMillis).max(),
-    publishedYear: issues.compactMap(\.publishedYear).min(), issueCount: issues.count,
+    addedAtEpochMillis: added,
+    publishedYear: year, issueCount: issues.count,
     comicMetadata: ComicMetadata(
       series: title, issueTitle: issues.count == 1 ? "1 issue" : "\(issues.count) issues",
-      publishers: metadata.publishers, genres: metadata.genres, tags: metadata.tags,
-      languages: metadata.languages, locations: grouping.includesLocations ? metadata.locations : [])
+      publishers: normalizedMetadataValues(publishers), genres: normalizedMetadataValues(genres),
+      tags: normalizedMetadataValues(tags),
+      languages: normalizedMetadataValues(languages),
+      locations: normalizedMetadataValues(locations))
   )
 }
 
