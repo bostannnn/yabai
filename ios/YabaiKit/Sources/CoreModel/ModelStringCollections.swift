@@ -29,10 +29,24 @@ public struct ModelOrderedMap<Key: Hashable & Sendable, Value: Hashable & Sendab
         orderedKeys.removeAll { $0 == key }
       }
     }
+    _modify {
+      // The caller can insert or erase the slot, including on a throwing path.
+      let oldCount = storage.count
+      defer {
+        if storage.count < oldCount { orderedKeys.removeAll { $0 == key } }
+        if storage.count > oldCount { orderedKeys.append(key) }
+      }
+      yield &storage[key]
+    }
   }
   public subscript(key: Key, default defaultValue: @autoclosure () -> Value) -> Value {
     get { self[key] ?? defaultValue() }
     set { self[key] = newValue }
+    _modify {
+      // Forward Dictionary's in-place access so appending doesn't copy the entire bucket.
+      if storage[key] == nil { orderedKeys.append(key) }
+      yield &storage[key, default: defaultValue()]
+    }
   }
   public func makeIterator() -> AnyIterator<(key: Key, value: Value)> {
     var iterator = orderedKeys.makeIterator()
@@ -102,10 +116,24 @@ public struct ModelStringMap<Value: Hashable & Sendable>: Hashable, Sendable,
         orderedKeys.removeAll { textEquals($0, key) }
       }
     }
+    _modify {
+      let literal = textKey(key)
+      let oldCount = storage.count
+      defer {
+        if storage.count < oldCount { orderedKeys.removeAll { textEquals($0, key) } }
+        if storage.count > oldCount { orderedKeys.append(key) }
+      }
+      yield &storage[literal]
+    }
   }
   public subscript(key: String, default defaultValue: @autoclosure () -> Value) -> Value {
     get { self[key] ?? defaultValue() }
     set { self[key] = newValue }
+    _modify {
+      let literal = textKey(key)
+      if storage[literal] == nil { orderedKeys.append(key) }
+      yield &storage[literal, default: defaultValue()]
+    }
   }
   public func makeIterator() -> AnyIterator<(key: String, value: Value)> {
     var iterator = orderedKeys.makeIterator()

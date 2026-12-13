@@ -25,10 +25,11 @@ private struct RemoteItemLocalStateRefreshAnchor: Hashable, Sendable {
   private var job: Task<Void, Error>?
   func start(
     scope: TaskScope, assembler: AppLibraryStateAssembler, updateState: @escaping AppUiStateUpdater,
-    items: [ReadableItem]
+    remote: RemoteItemScopeIds
   ) {
-    let ids = items.remoteItemLocalStateScopeItemIds()
-    let available = items.remoteItemLocalAvailabilityScopeIds()
+    let items = remote.items
+    let ids = remote.itemIds
+    let available = remote.availabilityScopeIds
     request &+= 1
     let ticket = request
     // Capture inside the reducer. The last published state may lag behind a pending recompute.

@@ -34,14 +34,20 @@ public func buildSeriesContainer(sourceType: SourceType, seriesKey: String, issu
   }
   guard let first = issues.first else { throw SeriesContainerError.emptyIssues }
   let metadata = issues.aggregateFacetMetadata()
-  let title = issues.compactMap { nonblank($0.comicMetadata?.series) }.first ?? first.title
+  func firstNonblank(_ value: (ReadableItem) -> String?) -> String? {
+    for issue in issues {
+      if let match = nonblank(value(issue)) { return match }
+    }
+    return nil
+  }
+  let title = firstNonblank { $0.comicMetadata?.series } ?? first.title
   return ReadableItem(
     id: try seriesContainerId(sourceType: sourceType, seriesKey: seriesKey),
     sourceType: sourceType, libraryId: first.libraryId, remoteId: seriesKey,
     remoteFileId: grouping.usesRemoteFileId ? first.remoteFileType : nil,
     title: title, format: first.format, kind: .COMIC,
     coverUrl: grouping.coverUrl(first),
-    description: issues.compactMap { nonblank($0.description) }.first,
+    description: firstNonblank(\.description),
     addedAtEpochMillis: issues.compactMap(\.addedAtEpochMillis).max(),
     publishedYear: issues.compactMap(\.publishedYear).min(), issueCount: issues.count,
     comicMetadata: ComicMetadata(
