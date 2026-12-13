@@ -21,7 +21,8 @@ extension EnvironmentValues {
 }
 public struct ReaderBarsVisiblePreference: PreferenceKey {
   public static let defaultValue = true
-  public static func reduce(value: inout Bool, nextValue: () -> Bool) { value = nextValue() }
+  // A sibling without a reader overlay contributes the default. It must not undo a hidden report.
+  public static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value && nextValue() }
 }
 public let ReaderToastGap = AppLayout.controlInset
 public let ReaderToastPageClearance: CGFloat = 44

@@ -39,8 +39,15 @@ import Observation
     (Float(page) - position) * width * (rightToLeft ? -1 : 1)
   }
   public func syncPageCount(_ count: Int) {
+    syncPageCount(count, remappingTo: currentPage)
+  }
+  // A new spread plan can change both the count and the meaning of every index.
+  // Settle directly on its target so observers never see a temporary last page.
+  package func syncPageCount(_ count: Int, remappingTo target: Int) {
     pageCount = max(1, count)
-    if position > Float(pageCount - 1) { scrollToPage(pageCount - 1) }
+    if position > Float(pageCount - 1) || currentPage != target {
+      scrollToPage(target)
+    }
   }
   @discardableResult public func beginDrag() -> Bool {
     guard userScrollEnabled, width > 0 else { return false }

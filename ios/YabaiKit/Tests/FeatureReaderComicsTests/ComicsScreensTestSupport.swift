@@ -119,7 +119,11 @@ final class ScreensPageSource: ComicPageSource, Sendable {
 final class ScreensProgress: ComicReaderProgressStore, Sendable {
   let isHydratedFlow = CurrentValueFlow(true)
   let savedPagesFlow: CurrentValueFlow<ModelStringMap<Int>>
-  private struct State { var persisted: ModelStringMap<Int> = [:]; var enabled = false; var saves = 0; var flushes = 0 }
+  private struct State {
+    var persisted: ModelStringMap<Int> = [:]
+    var savedFinished: Bool?
+    var enabled = false; var saves = 0; var flushes = 0
+  }
   private let storage = Mutex(State())
   private let initial: ModelStringMap<Int>
   init(initial: Int? = nil, restored: Int? = nil) {
@@ -127,12 +131,16 @@ final class ScreensProgress: ComicReaderProgressStore, Sendable {
     savedPagesFlow = CurrentValueFlow(restored.map { ["smoke-comic": $0] } ?? [:])
   }
   var saved: Int? { storage.withLock { $0.persisted["smoke-comic"] } }
+  var savedFinished: Bool? { storage.withLock { $0.savedFinished } }
   var saveCalls: Int { storage.withLock { $0.saves } }
   var flushes: Int { storage.withLock { $0.flushes } }
   func enable() { storage.withLock { $0.enabled = true } }
   func loadPage(item: ReadableItem) -> Int? { storage.withLock { $0.persisted[item.id] } ?? initial[item.id] }
   func savePage(item: ReadableItem, pageIndex: Int, pageCount: Int, isFinished: Bool) {
-    storage.withLock { $0.saves += 1; if $0.enabled { $0.persisted[item.id] = pageIndex } }
+    storage.withLock {
+      $0.saves += 1
+      if $0.enabled { $0.persisted[item.id] = pageIndex; $0.savedFinished = isFinished }
+    }
   }
   func requestFlushPendingWrites() { storage.withLock { $0.flushes += 1 } }
 }

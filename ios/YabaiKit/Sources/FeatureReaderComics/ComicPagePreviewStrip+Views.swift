@@ -41,20 +41,9 @@ struct PreviewLoadStateKey: Hashable { let version: Int64; let enabled: Bool; le
 
 struct ComicPagePreviewStrip: View {
   let screen: ComicsReaderScreenState
+  let spreads: [ComicPageSpread]
   let enabled: Bool
   var body: some View {
-    GeometryReader { geometry in
-      strip(spreads: spreads(in: geometry.size))
-    }.frame(height: ComicPreviewLayout.totalHeight).accessibilityIdentifier(ComicPagePreviewStripTag)
-  }
-  func spreads(in size: CGSize) -> [ComicPageSpread] {
-    let reader = screen.reader
-    let double = shouldUseDoublePageSpreads(spreadMode: reader?.readerMode == .paged ? reader?.spreadMode ?? .Auto : .Single,
-      maxWidthDp: Float(size.width), maxHeightDp: Float(size.height), pageCount: screen.pages.count)
-    return buildComicPageSpreads(pages: screen.pages, readingDirection: reader?.readingDirection ?? .ltr,
-      useDoublePageSpreads: double, pageMetadataById: screen.plan.state.metadataByPageId)
-  }
-  private func strip(spreads: [ComicPageSpread]) -> some View {
     let displaySpreads = screen.reader?.readingDirection == .rtl ? spreads.reversed() : spreads
     let current = clamped(screen.reader?.currentPage ?? 0, 0, max(0, screen.pages.count - 1))
     return ScrollViewReader { proxy in
@@ -74,7 +63,7 @@ struct ComicPagePreviewStrip: View {
           let current = screen.reader?.currentPage ?? 0
           screen.source.prefetchPagePreviews(item: screen.item, pages: screen.pages.previewPrefetchWindow(currentPage: current), options: PreviewOptions, priorityPageIndex: current)
         }
-    }
+    }.frame(height: ComicPreviewLayout.totalHeight).accessibilityIdentifier(ComicPagePreviewStripTag)
   }
   private func targetID(spreads: [ComicPageSpread], current: Int) -> [UInt16]? {
     let target = spreads.firstIndex { $0.pageIndexes.contains(current) } ?? current

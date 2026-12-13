@@ -32,9 +32,11 @@ import SwiftUI
     self.isZoomed = isZoomed; self.onNavigatePastEnd = onNavigatePastEnd
   }
   // The spread owns zoom/taps, but the outer curl pointer stream survives page settlement.
-  func rebind(gestures: ComicReaderGestureController, isZoomed: @escaping () -> Bool) {
+  func rebind(gestures: ComicReaderGestureController, isZoomed: @escaping () -> Bool, cancelPendingTap: Bool) {
     self.gestures.zoomGestures.cancel()
-    tapTask?.cancel(); tapTask = nil; pendingTap = nil
+    if cancelPendingTap {
+      tapTask?.cancel(); tapTask = nil; pendingTap = nil
+    }
     self.gestures = gestures
     self.isZoomed = isZoomed
   }
@@ -51,7 +53,7 @@ import SwiftUI
     let pressed = samples.filter(\.pressed).count
     multiple = multiple || pressed > 1
     moved = moved || (current.position - start.position).getDistance() > 8
-    if reservesSystemEdge && start.position.x <= 20 && moved && !multiple {
+    if reservesSystemEdge && moved && !multiple && ReaderLeftEdge(start: start.position) != nil {
       edgeYielded = true
       gestures.zoomGestures.cancel(); curl?.cancel(); pager.cancelDrag()
     }

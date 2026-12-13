@@ -49,10 +49,8 @@ public struct ComicsReaderScreen: View {
   private func content(_ reader: ComicsReaderState) -> some View {
     GeometryReader { proxy in
       let size = ReaderIntSize(width: Int(proxy.size.width), height: Int(proxy.size.height))
-      let double = shouldUseDoublePageSpreads(spreadMode: reader.readerMode == .paged ? reader.spreadMode : .Single,
-        maxWidthDp: Float(proxy.size.width), maxHeightDp: Float(proxy.size.height), pageCount: state.pages.count)
-      let spreads = buildComicPageSpreads(pages: state.pages, readingDirection: reader.readingDirection,
-        useDoublePageSpreads: double, pageMetadataById: state.plan.state.metadataByPageId)
+      let layout = ComicReaderSpreadLayout(screen: state, reader: reader, window: proxy.size)
+      let spreads = layout.spreads
       let spreadIndex = spreads.indexOfPage(pageIndex: reader.resumeAnchorPage, segment: reader.resumeSegment)
       let current = reader.readerMode == .paged && spreads.indices.contains(spreadIndex) ? spreads[spreadIndex] : nil
       ImmersiveReaderOverlay(overlayState: state.overlay, autoHideDelayMillis: 0, pageIndicator: {
@@ -68,12 +66,12 @@ public struct ComicsReaderScreen: View {
           first: state.pages.first.map { textKey($0.id) }, last: state.pages.last.map { textKey($0.id) }))
       }, overlay: {
         ComicsReaderChrome(screen: state,
-          currentPageIndexes: Set(current?.pageIndexes ?? [reader.currentPage]), window: proxy.size)
+          currentPageIndexes: Set(current?.pageIndexes ?? [reader.currentPage]), layout: layout)
       })
       .task(id: PlanKey(pages: state.pages, page: reader.currentPage, direction: reader.readingDirection,
-        mode: reader.spreadMode, double: double, enabled: state.currentPageLoaded)) {
+        mode: reader.spreadMode, double: layout.double, enabled: state.currentPageLoaded)) {
           try? await state.plan.load(item: item, pages: state.pages, source: state.source,
-            currentPage: reader.currentPage, useDoublePageSpreads: double, enabled: state.currentPageLoaded, coordinator: state.coordinator)
+            currentPage: reader.currentPage, useDoublePageSpreads: layout.double, enabled: state.currentPageLoaded, coordinator: state.coordinator)
         }
     }
   }
@@ -96,5 +94,20 @@ public struct ComicsReaderScreen: View {
   private struct PreferencesKey: Hashable {
     let ready: Bool; let mode: ComicReaderMode?; let direction: ComicReadingDirection?
     let fit: ComicPageFitMode?; let spread: ComicSpreadMode?; let turn: PageTurnStyle?
+  }
+}
+
+/// The pager, dock and preview strip share one snapshot of the reader's geometry and metadata.
+struct ComicReaderSpreadLayout {
+  let window: CGSize
+  let double: Bool
+  let spreads: [ComicPageSpread]
+
+  @MainActor init(screen: ComicsReaderScreenState, reader: ComicsReaderState, window: CGSize) {
+    self.window = window
+    double = shouldUseDoublePageSpreads(spreadMode: reader.readerMode == .paged ? reader.spreadMode : .Single,
+      maxWidthDp: Float(window.width), maxHeightDp: Float(window.height), pageCount: screen.pages.count)
+    spreads = buildComicPageSpreads(pages: screen.pages, readingDirection: reader.readingDirection,
+      useDoublePageSpreads: double, pageMetadataById: screen.plan.state.metadataByPageId)
   }
 }

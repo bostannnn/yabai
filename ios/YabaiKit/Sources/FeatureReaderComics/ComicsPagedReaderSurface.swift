@@ -11,6 +11,14 @@ import YabaiUI
   private(set) var touch: ComicReaderTouchController?
   private(set) var curl: ComicPageCurlController?
   private var viewportID: String?
+  private struct TapKey: Equatable {
+    let spreadID: [UInt16]
+    let container: ReaderIntSize
+    let image: ReaderIntSize
+    let direction: ComicReadingDirection
+    let fit: ComicPageFitMode
+  }
+  @ObservationIgnored private var tapKey: TapKey?
   private let viewports = ComicPageViewportStore()
   private let screen: ComicsReaderScreenState
   private var spreads: [ComicPageSpread] = []
@@ -28,14 +36,13 @@ import YabaiUI
   }
   func configure(spreads: [ComicPageSpread], size: ReaderIntSize, canvas: ReaderColor) throws {
     guard let r = screen.reader else { return }
+    let anchor = r.resumeAnchorPage, segment = r.resumeSegment
+    let current = pager.currentPage
+    let matches = spreads.indices.contains(current) && spreads[current].matchesPosition(pageIndex: anchor, segment: segment)
+    let target = matches ? current : spreads.indexOfPage(pageIndex: anchor, segment: segment)
     self.spreads = spreads; self.size = size
     pager.width = Float(size.width); pager.rightToLeft = r.readingDirection == .rtl
-    pager.syncPageCount(spreads.count)
-    let target = spreads.indexOfPage(pageIndex: r.resumeAnchorPage, segment: r.resumeSegment)
-    if !spreads.indices.contains(pager.currentPage) || (pager.currentPage != target
-      && !spreads[pager.currentPage].matchesPosition(pageIndex: r.resumeAnchorPage, segment: r.resumeSegment)) {
-      pager.scrollToPage(target)
-    }
+    pager.syncPageCount(spreads.count, remappingTo: target)
     let useCurl = shouldUseComicPageCurlPagerLayer(pageTurnStyle: r.pageTurnStyle, readerMode: r.readerMode, shaderSupported: shaderSupported)
     if !useCurl || self.canvas != canvas {
       curl?.dispose(); curl = nil
@@ -60,18 +67,21 @@ import YabaiUI
     }
     guard let viewport else { return }
     viewport.reconcileLayout(containerSize: size, imageSize: imageSize, fitMode: r.pageFitMode)
+    let key = TapKey(spreadID: textKey(spread.id), container: size, image: imageSize,
+      direction: r.readingDirection, fit: r.pageFitMode)
     let gestures = ComicReaderGestureController(containerSize: size, imageSize: imageSize,
       viewportState: viewport, readingDirection: r.readingDirection, pageFitMode: r.pageFitMode,
       animationScope: screen.scope, onInteraction: {}, onToggleOverlay: { [screen] in screen.overlay.toggle() },
       onNavigatePrevious: { [weak self] in self?.navigate(.Previous) },
       onNavigateNext: { [weak self] in self?.navigate(.Next) })
     if let touch {
-      touch.rebind(gestures: gestures, isZoomed: { viewport.isZoomed })
+      touch.rebind(gestures: gestures, isZoomed: { viewport.isZoomed }, cancelPendingTap: tapKey != key)
     } else {
       touch = ComicReaderTouchController(gestures: gestures, pager: pager, scope: screen.scope, sleep: screen.sleep,
         reservesSystemEdge: false, // ReaderTouchSource reserves the window edge, including landscape safe insets.
         isZoomed: { viewport.isZoomed }, onNavigatePastEnd: { [screen] in screen.navigatePastEnd() })
     }
+    tapKey = key
     if touch?.curl !== curl?.gestures {
       touch?.curl?.cancel()
       touch?.curl = curl?.gestures

@@ -15,7 +15,12 @@ public enum ComicsReaderPhoneLayout {
 struct ComicsReaderChrome: View {
   let screen: ComicsReaderScreenState
   let currentPageIndexes: Set<Int>
-  let window: CGSize
+  let layout: ComicReaderSpreadLayout
+  private var window: CGSize { layout.window }
+  var previewStrip: ComicPagePreviewStrip {
+    ComicPagePreviewStrip(screen: screen, spreads: layout.spreads,
+      enabled: screen.previewLoadingArmed && screen.currentPageLoaded)
+  }
   @State private var state = ComicsReaderChromeState()
   var body: some View {
     let titles = comicReaderTitles(item: screen.item)
@@ -27,7 +32,7 @@ struct ComicsReaderChrome: View {
     } dock: {
       if ComicsReaderPhoneLayout.showsPageStrip(width: Float(window.width), height: Float(window.height)) {
         ReaderDock(strip: {
-          ComicPagePreviewStrip(screen: screen, enabled: screen.previewLoadingArmed && screen.currentPageLoaded)
+          previewStrip
         }, row: { dockRow })
       } else {
         ReaderDock { dockRow }

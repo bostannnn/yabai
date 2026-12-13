@@ -139,62 +139,20 @@ private struct ReaderWorkEffect: ViewModifier {
   }
 }
 public struct ReaderWindowEffect: ViewModifier {
-  let isImmersive: Bool
-  let barsVisible: Bool
-  public init(isImmersive: Bool, barsVisible: Bool) {
-    self.isImmersive = isImmersive
-    self.barsVisible = barsVisible
+  let systemBarsHidden: Bool
+
+  // Chrome controls who draws the reader toolbar. Both chrome styles follow the same phone rule.
+  public init(isImmersive _: Bool, barsVisible: Bool) {
+    systemBarsHidden = !barsVisible
   }
   public func body(content: Content) -> some View {
     #if os(iOS)
-      content.statusBarHidden(isImmersive && !barsVisible)
-        .persistentSystemOverlays(.hidden).toolbar(.hidden, for: .navigationBar, .tabBar)
+      content.statusBarHidden(systemBarsHidden)
+        .persistentSystemOverlays(systemBarsHidden ? .hidden : .visible)
+        .toolbar(.hidden, for: .navigationBar, .tabBar)
         .background(ReaderPopGestureGuard())
     #else
       content
     #endif
   }
 }
-#if os(iOS)
-  import UIKit
-  private struct ReaderPopGestureGuard: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> ReaderPopGuardController {
-      ReaderPopGuardController()
-    }
-    func updateUIViewController(_ controller: ReaderPopGuardController, context: Context) {
-      controller.install()
-    }
-    static func dismantleUIViewController(_ controller: ReaderPopGuardController, coordinator: ()) {
-      controller.restore()
-    }
-  }
-  private final class ReaderPopGuardController: UIViewController {
-    private weak var contentGesture: UIGestureRecognizer?
-    private var wasEnabled: Bool?
-    override func viewDidAppear(_ animated: Bool) {
-      super.viewDidAppear(animated)
-      install()
-    }
-    override func didMove(toParent parent: UIViewController?) {
-      super.didMove(toParent: parent)
-      install()
-    }
-    override func viewWillDisappear(_ animated: Bool) {
-      super.viewWillDisappear(animated)
-      restore()
-    }
-    func install() {
-      guard wasEnabled == nil,
-        let gesture = navigationController?.interactiveContentPopGestureRecognizer
-      else { return }
-      contentGesture = gesture
-      wasEnabled = gesture.isEnabled
-      gesture.isEnabled = false
-    }
-    func restore() {
-      if let wasEnabled { contentGesture?.isEnabled = wasEnabled }
-      contentGesture = nil
-      wasEnabled = nil
-    }
-  }
-#endif

@@ -160,27 +160,30 @@ private final class FixRound1Recorder: JournalReadingSessionRecorder, Sendable {
     #expect(!metadataRestoredSpreadIsVisible(spreads: spreads, pager: surface.pager))
   }
 
-  @Test func fixRound1AutoPreviewUsesStripSize() throws {
+  @Test(arguments: [false, true])
+  func autoPreviewUsesReaderSize(landscape: Bool) throws {
     let scope = TaskScope(); defer { scope.cancel() }
     let screen = ComicsReaderScreenState(item: screenItem(count: 6), pageSource: try ScreensPageSource(count: 6),
       progressStore: ScreensProgress(initial: 2), preferencesStore: ScreensPreferences(spread: .Auto),
       scope: scope, onBack: {})
     try screen.installPages()
     let reader = try #require(screen.reader)
-    let main = buildComicPageSpreads(pages: screen.pages, readingDirection: .ltr,
-      useDoublePageSpreads: shouldUseDoublePageSpreads(spreadMode: reader.spreadMode,
-        maxWidthDp: 393, maxHeightDp: 852, pageCount: 6), pageMetadataById: [:])
-    #expect(main.map(\.pageIndexes) == [[0], [1], [2], [3], [4], [5]])
-    let strip = ComicPagePreviewStrip(screen: screen, enabled: false)
-    let spreads = strip.spreads(in: .init(width: 353, height: 92))
-    #expect(spreads.map(\.pageIndexes) == [[0], [1, 2], [3, 4], [5]])
-    #expect(try spreads.map { try $0.previewLabel() } == ["1", "2–3", "4–5", "6"])
+    let window = landscape ? CGSize(width: 852, height: 393) : CGSize(width: 393, height: 852)
+    func chrome() -> ComicsReaderChrome {
+      ComicsReaderChrome(screen: screen, currentPageIndexes: [reader.currentPage],
+        layout: ComicReaderSpreadLayout(screen: screen, reader: reader, window: window))
+    }
+    let view = chrome()
+    let spreads = view.previewStrip.spreads
+    #expect(spreads == view.layout.spreads)
+    #expect(spreads.map(\.pageIndexes) == (landscape ? [[0], [1, 2], [3, 4], [5]] : [[0], [1], [2], [3], [4], [5]]))
+    #expect(try spreads.map { try $0.previewLabel() } == (landscape ? ["1", "2–3", "4–5", "6"] : ["1", "2", "3", "4", "5", "6"]))
     let selected = try #require(spreads.first { $0.pageIndexes.contains(reader.currentPage) })
-    #expect(selected.pageIndexes == [1, 2])
-    #expect(selected.resumePageIndex == 1)
+    #expect(selected.pageIndexes == (landscape ? [1, 2] : [2]))
+    #expect(selected.resumePageIndex == (landscape ? 1 : 2))
     try screen.selectPage(selected.resumePageIndex)
-    #expect(reader.currentPage == 1)
+    #expect(reader.currentPage == (landscape ? 1 : 2))
     try reader.onReaderModeChanged(mode: .verticalScroll)
-    #expect(strip.spreads(in: .init(width: 353, height: 92)).map(\.pageIndexes) == [[0], [1], [2], [3], [4], [5]])
+    #expect(chrome().previewStrip.spreads.map(\.pageIndexes) == [[0], [1], [2], [3], [4], [5]])
   }
 }
