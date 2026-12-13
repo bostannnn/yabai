@@ -12,7 +12,8 @@ struct EpubTableOfContentsSheet: View {
         ReaderPanel(visible: screen.panels.isContentsOpen, placement: .start, width: ReaderChromeDefaults.contentsWidth,
                     slot: slot, onDismissRequest: screen.panels.close, testTag: EpubTocSheetTag) {
             VStack(spacing: ReaderChromeDefaults.noGap) {
-                AppPanelHeader("Contents", subtitle: epubTocSubtitle(bookTitle: screen.item.title, chapterCount: entries.epubTocChapterIndices().count), onClose: screen.panels.close)
+                AppPanelHeader("Contents", subtitle: epubTocSubtitle(bookTitle: screen.item.title, chapterCount: entries.epubTocChapterIndices().count),
+                               onClose: screen.panels.close, closeIdentifier: EpubTocSheetTag + "-close")
                 if entries.isEmpty {
                     Text("No table of contents").appTextStyle(DesignTokens.Typography.bodyMedium)
                         .padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.gridGap)

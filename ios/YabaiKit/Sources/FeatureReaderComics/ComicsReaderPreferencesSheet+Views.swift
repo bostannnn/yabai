@@ -13,9 +13,9 @@ struct ComicsReaderPreferencesSheet: View {
   var body: some View {
     ReaderPanel(visible: isOpen, placement: .topEnd, width: ReaderChromeDefaults.settingsWidth,
       slot: slot, onDismissRequest: onDismiss, testTag: ComicsPreferencesSheetTag) {
+      AppPanelHeader("Reading settings", onClose: onDismiss, closeIdentifier: ComicsPreferencesSheetTag + "-close")
       ScrollView {
         VStack(spacing: ReaderChromeDefaults.noGap) {
-          AppPanelHeader( "Reading settings", onClose: onDismiss)
           AppChoiceRow("Layout", options: ComicReaderMode.allCases, selected: reader.readerMode,
             onSelected: { try? reader.onReaderModeChanged(mode: $0) }, optionLabel: { $0.label })
           AppChoiceRow("Direction", options: ComicReadingDirection.allCases, selected: reader.readingDirection,

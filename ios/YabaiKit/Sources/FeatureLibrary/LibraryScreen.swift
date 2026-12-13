@@ -118,11 +118,7 @@ public struct LibraryScreen: View {
         }
         VStack(alignment: .leading, spacing: AppLayout.headingGap) {
           HStack {
-            if let heading = state.gridHeading() {
-              AppSectionHeading(heading.title, count: heading.count)
-            }
-            Spacer(minLength: .zero)
-            slots.headingActions?(state)
+            libraryHeadingContent(state.gridHeading(), actions: slots.headingActions?(state))
           }
           if state.appliedFilterCount > 0 { slots.appliedFilters?(state).id(LibraryRowID.filters) }
           if !state.tagSuggestions.isEmpty { slots.searchTagStrip?(state).id(LibraryRowID.tags) }
