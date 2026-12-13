@@ -57,7 +57,9 @@ change, and the reviewer applies it.
   - Mac benchmark (debug, 20,000 items): `selectedItem` 14.5 ms → 3 µs, `isReading` 14.2 ms → 5 µs thread CPU.
 - Tests: 7 Swift tests added (observation of the grid, tiles, shelves and route keys, the viewport tracker, the
   marquee strip), 2 more in the fix round, 1 gated benchmark (`SelectionBenchmarkTests`). `W12SimulatorSpeedTests`
-  (EPUB and comic turns, leaving a book the app relaunched into). Full `kit-test.sh` outside the sandbox: 3,541 tests in 28 targets, all pass; the app builds for the simulator (Release).
+  (EPUB and comic turns, leaving a book the app relaunched into). Full `kit-test.sh` outside the sandbox: 3,541 tests in 28 targets, all pass; the app builds for the simulator (Release). After
+  merging slice 75: 3,551 tests in 28 targets; `SyntheticLibrarySeederTests.localBooksOpenFromTheInProgressShelf`
+  timed out once in its `eventually` wait under load and passed in three reruns (`YabaiAppTests`, then the suite twice).
 - Review (second Codex session): one P2, fixed in one round. Leaving All books during a reverse scroll before the
   main queue drained saved the intermediate row (19/0 instead of 16/126). The tracker now flushes the final viewport
   synchronously when the screen goes away, and a queued batch is tied to its screen and context. The review found no
