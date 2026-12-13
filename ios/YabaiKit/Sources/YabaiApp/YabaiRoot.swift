@@ -12,7 +12,7 @@ import YabaiUI
 
   var theme: ThemeMode {
     guard let graph else { return .system }
-    return ready ? graph.owner.uiState.themeMode : graph.startupTheme
+    return ready ? graph.owner.routeState.themeMode : graph.startupTheme
   }
 
   // The process owns the startup task. A disappearing scene may stop awaiting

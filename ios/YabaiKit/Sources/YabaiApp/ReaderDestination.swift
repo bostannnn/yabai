@@ -12,11 +12,11 @@ struct ReaderDestination: ViewModifier {
     let owner = frame.graph.owner
     content.navigationDestination(
       isPresented: Binding(
-        get: { owner.uiState.topLevel.tab == tab && owner.uiState.isReading },
-        set: { if !$0 && owner.uiState.topLevel.tab == tab { frame.closeReader() } }
+        get: { owner.routeState.topLevel.tab == tab && owner.routeState.isReading },
+        set: { if !$0 && owner.routeState.topLevel.tab == tab { frame.closeReader() } }
       )
     ) {
-      if let item = owner.uiState.selectedItem {
+      if let item = owner.routeState.selectedItem {
         ReaderPage(frame: frame, item: item)
       }
     }
@@ -43,7 +43,7 @@ private struct ReaderPage: View {
         navigationActions: .init(
           onRequestNextInSeries: owner.onReaderNextRequested,
           onRequestCompletion: owner.onReaderCompletionRequested,
-          currentOpenMode: owner.uiState.selectedReaderOpenMode),
+          currentOpenMode: owner.routeState.selectedReaderOpenMode),
         readerWorkCoordinator: owner.readerWorkCoordinator,
         cover: { book in
           AnyView(
@@ -52,7 +52,7 @@ private struct ReaderPage: View {
               onCoverVisible: owner.ensureCoverCached))
         },
         downloadAgain: .init(
-          isDownloaded: { owner.uiState.downloadedRemoteItemIds.contains($0.id) },
+          isDownloaded: { owner.routeState.downloadedRemoteItemIds.contains($0.id) },
           start: owner.onDownloadAgain))
     }
     .task(id: PaletteKey(url: url.map(textKey), generation: generation)) {

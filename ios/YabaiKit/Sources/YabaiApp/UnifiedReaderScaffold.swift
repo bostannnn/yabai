@@ -52,7 +52,7 @@ extension TopLevelDestination {
   init(graph: YabaiAppGraph, start: SourceStartRoute = .init()) {
     self.graph = graph
     self.start = start
-    let ui = graph.owner.uiState
+    let ui = graph.owner.routeState
     tagSource = ui.selectedSource
     syncTimes = graph.stores.preferences.syncTimes.syncTimes.value
     generation = graph.owner.coverResetGeneration.value
@@ -62,7 +62,7 @@ extension TopLevelDestination {
 
   var tab: AppTab {
     search != nil || (searchingShelves && library.browser != nil) || searchingLists
-      ? .search : graph.owner.uiState.topLevel.tab
+      ? .search : graph.owner.routeState.topLevel.tab
   }
 
   var libraryPage: LibraryScreenState? {
@@ -78,8 +78,8 @@ extension TopLevelDestination {
   }
 
   private var libraryContentVisible: Bool {
-    !graph.owner.uiState.isReading
-      && graph.owner.uiState.readerCompletionState == nil && start.request == nil
+    !graph.owner.routeState.isReading
+      && graph.owner.routeState.readerCompletionState == nil && start.request == nil
       && !files.isPresented && !graph.owner.isDownloadsSheetVisible
       && !library.book.isPresented && library.lists.add == nil && library.lists.save == nil
   }
@@ -113,7 +113,7 @@ extension TopLevelDestination {
   }
 
   func closeReader() {
-    guard !closingReader, graph.owner.uiState.isReading else { return }
+    guard !closingReader, graph.owner.routeState.isReading else { return }
     closingReader = true
     graph.applicationScope.launch { @MainActor [weak self] in
       guard let self else { return }
@@ -132,7 +132,7 @@ extension TopLevelDestination {
   func update(_ ui: AppUiState, savedReview: Binding<Data?> = .constant(nil)) {
     start.resolve(ui)
     updateFinished(ui, saved: savedReview)
-    library.update(ui)
+    if !ui.isReaderProgressUpdate(from: library.ui) { library.update(ui) }
     library.lists.update()
     updateSearch(ui)
     if let notice = ui.progressSyncNotice, shownNotice != notice.id {
@@ -146,7 +146,7 @@ extension TopLevelDestination {
 
   var sorting: LibraryTagSortingContext {
     rememberLibraryTagSortingContext(
-      tagsViewModel: graph.tags, items: graph.owner.uiState.items,
+      tagsViewModel: graph.tags, items: graph.owner.routeState.items,
       coverImageUrlProvider: graph.owner.coverImageUrlFor,
       onOpenTagSettings: { [weak self] source in
         DispatchQueue.main.async {
@@ -212,7 +212,7 @@ struct UnifiedReaderScaffold: View {
     .onChange(of: library.browser == nil) {
       if library.browser == nil { frame.searchingShelves = false }
     }
-    .onChange(of: frame.graph.tags.sortings) { frame.updateSearch(frame.graph.owner.uiState) }
+    .onChange(of: frame.graph.tags.sortings) { frame.updateSearch(frame.graph.owner.routeState) }
     .onAppear {
       if frame.page == nil { frame.page = SettingsPage.fromKey(pageKey) }
       if let tagKey, let source = SourceType(rawValue: tagKey) { frame.tagSource = source }
@@ -220,7 +220,7 @@ struct UnifiedReaderScaffold: View {
     .onChange(of: frame.page) { pageKey = frame.page?.key }
     .onChange(of: frame.tagSource) { tagKey = frame.tagSource.rawValue }
     .environment(\.libraryTagSorting, frame.sorting)
-    .environment(\.libraryCoverAsPrinted, frame.graph.owner.uiState.libraryCoverAsPrinted)
+    .environment(\.libraryCoverAsPrinted, frame.graph.owner.routeState.libraryCoverAsPrinted)
     .environment(\.libraryCoverGeneration, frame.generation)
   }
 }

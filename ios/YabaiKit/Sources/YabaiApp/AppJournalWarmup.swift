@@ -20,9 +20,9 @@ struct JournalSubscription: ViewModifier {
   func body(content: Content) -> some View {
     let owner = frame.graph.owner
     let journal = frame.journal
-    let shell = !owner.uiState.isReading && frame.start.resolved && frame.start.request == nil
-    let loaded = shell && !owner.uiState.hydratedSources.isEmpty
-    let collect = shell && journal.shouldCollect(owner.uiState, foreground: foreground)
+    let shell = !owner.routeState.isReading && frame.start.resolved && frame.start.request == nil
+    let loaded = shell && !owner.routeState.hydratedSources.isEmpty
+    let collect = shell && journal.shouldCollect(owner.routeState, foreground: foreground)
     content
       .onChange(of: shell, initial: true) { _, visible in
         if !visible {

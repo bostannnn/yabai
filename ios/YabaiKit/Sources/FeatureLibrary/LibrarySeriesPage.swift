@@ -78,18 +78,30 @@ public struct LibrarySeriesPage: View {
   }
   public var body: some View {
     AppBackground { LibraryScreen(state: state.screen, slots: slots) }
-      .appTopBar(title: state.navigationTitle, surfaceVisible: !state.screen.headerTitleVisible) {
-        if state.screen.selectionMode { LibrarySelectionTopBar(state: state.screen) }
-        else if let clearSearch { AppIconButton(.ArrowBack, label: "Back", action: clearSearch) }
-      } actions: {
-        if !state.screen.selectionMode {
-          connectivity
-          downloads
-          LibraryTopBarMoreMenu(onImportFile: { state.screen.callbacks.onImportFile?() }, refresh: state.screen.refresh.action) {
-            state.screen.startSelection()
-          }
+      .modifier(LibrarySeriesBar(state: state, connectivity: connectivity,
+                                 downloads: downloads, clearSearch: clearSearch))
+  }
+}
+
+private struct LibrarySeriesBar: ViewModifier {
+  let state: LibrarySeriesPageState
+  let connectivity: AnyView?
+  let downloads: AnyView?
+  let clearSearch: (() -> Void)?
+
+  func body(content: Content) -> some View {
+    content.appTopBar(title: state.navigationTitle, surfaceVisible: !state.screen.headerTitleVisible) {
+      if state.screen.selectionMode { LibrarySelectionTopBar(state: state.screen) }
+      else if let clearSearch { AppIconButton(.ArrowBack, label: "Back", action: clearSearch) }
+    } actions: {
+      if !state.screen.selectionMode {
+        connectivity
+        downloads
+        LibraryTopBarMoreMenu(onImportFile: { state.screen.callbacks.onImportFile?() }, refresh: state.screen.refresh.action) {
+          state.screen.startSelection()
         }
       }
+    }
   }
 }
 public struct LibrarySeriesPageTopContent: View {

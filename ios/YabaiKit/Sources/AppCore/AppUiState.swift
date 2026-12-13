@@ -14,7 +14,17 @@ public struct AppUiState: Hashable, Sendable {
   public var sourceOrder: [SourceType]
   public var lastConnectedSources: ModelOrderedSet<SourceType>?
   public var selectedSource: SourceType
-  public var selectedItemId: String?
+  public var selectedItemId: String? {
+    didSet {
+      if oldValue.map(textKey) != selectedItemId.map(textKey) { refreshSelectedIndex() }
+    }
+  }
+  // Derived from this value's array and ID only. Copies share the result until either input changes.
+  private(set) var selectedIndex: Int?
+  private mutating func refreshSelectedIndex() {
+    guard let selectedItemId else { selectedIndex = nil; return }
+    selectedIndex = items.indices.first { textEquals(items[$0].id, selectedItemId) }
+  }
   public var activeReader: FormatType?
   public var selectedReaderOpenMode: ReaderOpenMode
   // Scheduling distinguishes a new catalog from an unchanged copy even for equal contents.
@@ -25,7 +35,12 @@ public struct AppUiState: Hashable, Sendable {
     didSet { if !sharesCatalogStorage(oldValue, libraries) { librariesIdentity = CatalogListIdentity() } }
   }
   public var items: [ReadableItem] {
-    didSet { if !sharesCatalogStorage(oldValue, items) { itemsIdentity = CatalogListIdentity() } }
+    didSet {
+      if !sharesCatalogStorage(oldValue, items) {
+        itemsIdentity = CatalogListIdentity()
+        refreshSelectedIndex()
+      }
+    }
   }
   // Kotlin's catalog + imports always creates a new list. Swift may share storage when one
   // operand is empty, but a new snapshot must still invalidate the applied signatures.
@@ -189,9 +204,24 @@ public struct AppUiState: Hashable, Sendable {
     self.sourceConnectivityBySource = sourceConnectivityBySource
     self.readerCompletionState = readerCompletionState
     self.readerListContext = readerListContext
+    refreshSelectedIndex()
   }
 
   public static func == (lhs: Self, rhs: Self) -> Bool {
+    samePresentation(lhs, rhs)
+      && lhs.progressByItemId == rhs.progressByItemId
+      && lhs.journalSnapshot == rhs.journalSnapshot
+      && lhs.pendingRemoteSyncSummary == rhs.pendingRemoteSyncSummary
+  }
+
+  // While covered, the library retains its derived presentation. The completion sheet
+  // needs live journal entries, and any change to the actual presentation must pass.
+  package func isReaderProgressUpdate(from previous: Self) -> Bool {
+    activeReader != nil && hasSelectedItem && readerCompletionState == nil
+      && Self.samePresentation(previous, self)
+  }
+
+  private static func samePresentation(_ lhs: Self, _ rhs: Self) -> Bool {
     lhs.topLevel == rhs.topLevel
       && lhs.sourceOrder == rhs.sourceOrder
       && lhs.lastConnectedSources == rhs.lastConnectedSources
@@ -217,7 +247,6 @@ public struct AppUiState: Hashable, Sendable {
       && lhs.libraryGridCellSizeDp == rhs.libraryGridCellSizeDp
       && lhs.libraryFadeReadItems == rhs.libraryFadeReadItems
       && lhs.libraryCoverAsPrinted == rhs.libraryCoverAsPrinted
-      && lhs.progressByItemId == rhs.progressByItemId
       && lhs.downloadedRemoteItemIds == rhs.downloadedRemoteItemIds
       && lhs.locallyAvailableRemoteItemIds == rhs.locallyAvailableRemoteItemIds
       && lhs.remoteItemLocalStateItemIds == rhs.remoteItemLocalStateItemIds
@@ -249,9 +278,7 @@ public struct AppUiState: Hashable, Sendable {
       }
       && lhs.libraryScrollToTopRequest == rhs.libraryScrollToTopRequest
       && lhs.libraryShelvesState == rhs.libraryShelvesState
-      && lhs.journalSnapshot == rhs.journalSnapshot
       && lhs.progressSyncNotice == rhs.progressSyncNotice
-      && lhs.pendingRemoteSyncSummary == rhs.pendingRemoteSyncSummary
       && lhs.sourceConnectivityBySource == rhs.sourceConnectivityBySource
       && lhs.readerCompletionState == rhs.readerCompletionState
       && lhs.readerListContext == rhs.readerListContext
