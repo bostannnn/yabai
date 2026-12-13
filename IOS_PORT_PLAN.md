@@ -29,7 +29,7 @@ change, and the reviewer applies it.
   did not hold, and the eligibility stays the Kotlin's (a wider rule let a book opened once to page 1 take over the
   reading card; review P2). What changed, by the user's choice: the strip shows the reading card's book too, in shelf
   order; the tab shows whenever In progress has a book (also when it is only the card's); a reading-order card beyond
-  the first twelve takes the strip's last slot. Whether the shelf should count just-started books is an open question.
+  the first twelve takes the strip's last slot. Just-started books stay off the shelf, as on Android (the user, 2026-12-13).
 - Shelf covers (finding 12): no visual crop; the 96×171 was the unclipped image frame in the accessibility tree. The
   cover image is now hidden from accessibility (it is decorative). A Canvas redraw was tried and reverted (a per-cover
   Canvas is a scroll-speed risk on the grid).
@@ -2256,6 +2256,7 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-13 | The book page's pinned header shows the book's title once the hero's title has scrolled out (line 72). | Walkthrough 1, finding 17: an empty glass band under the handle. `titles.md`: "Close, and the title where the sheet has one". The tablet's header scrolls away untitled; on the iPhone the sheet keeps Close pinned. The design system's book page should say so (not edited by this lane). |
 | 2026-12-13 | `computeQuick` stays on the main actor in `AppLibraryStateRecomputeCoordinator.updateState`; only pure snapshot work (`AppCatalogSnapshotMerge`) runs before the main-actor hop in `observeCatalog`. Line 66's text ("the Kotlin computes off the main thread") was wrong for this path. | The Kotlin collects the catalog on the main thread and runs `computeQuick` inline (`AppLibraryStateRecomputeCoordinator.kt:209-213`); only the full `compute` and the off-main servers' shelves run in the background. Moving it would change when callers see a coherent state. Decided by the slice 66 session (Opus); the cost is cut instead (line 67 continues). |
 | 2026-12-13 | Performance benchmarks are Swift Testing tests behind `.enabled(if: YABAI_BENCHMARKS=1)`, run serially (`--no-parallel`) and never in the normal suite; each prints its median and asserts a generous bound with a thread-CPU limit. | A 20,000-item benchmark in the normal run held the main actor for seconds and failed 28 unrelated checks in `AppCoreTests` (slice 66 review). |
+| 2026-12-13 | The In progress shelf leaves out just-started books (under 1 %, or page 1 of several), as on Android; Filters' In progress keeps counting every started book, so the two counts may differ. | The user's answer to the open question from slice 72. Counting them would also let a book opened once take over the reading card. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -2782,10 +2783,6 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
-- **Should the In progress shelf count just-started books?** (found 2026-12-13, slice 72). Filters' In progress counts
-  every started book; the shelf (Kotlin and Swift) leaves out books under 1 % or on page 1 of several, so the user saw 8
-  vs 9. Counting them would also let such a book become the reading card unless the card keeps the old rule. Yours to
-  decide; the phone can confirm which book was the ninth.
 - **A release build of the test targets crashes the Swift compiler** (found 2026-12-13, slice 66). `swift test -c
   release -Xswiftc -enable-testing` dies in LLVM's coroutine split on `AppIntegrationTests`
   (`AppViewModelRemoteDownloadsTest.downloadGrimmoryItem`, Swift 6.4.2, Xcode's toolchain); the debug build is fine.
