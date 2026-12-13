@@ -44,6 +44,7 @@ import YabaiUI
     var safeArea = ReaderFrameInsets()
     var openAttempt = 0
     var navigationPending = false
+    @ObservationIgnored var sliding = false
     var translationShown = false
     var footnote: EpubFootnoteContent?
     var restoredProgress: ReaderProgressSnapshot?
@@ -85,6 +86,13 @@ import YabaiUI
         pageNumbersVisible = displayPreferences.pageNumbers.isVisibleFlow.value
         tracker = rememberReaderActiveSessionTracker(item: item, recorder: journalReadingSessionRecorder, scope: scope)
         notes = EpubNoteReturnEffects(scope: scope, sleep: sleep)
+    }
+    // Publication positions can repeat or skip. Expose the actual screen
+    // separately for the walkthrough without changing the spoken slider.
+    var pageIdentifier: String {
+        guard let locator = currentLocator, let chapter = publication?.model.readingOrderIndexOf(locator),
+              let count = framePage.totalPages else { return "epub-page" }
+        return "epub-page-\(chapter)-\(framePage.pageIndex)-\(count)"
     }
     var currentHref: String? { currentLocator.map { epubRemoveFragment($0.href) } }
     var currentChapter: ReaderChapterPosition? { bookProgress.tocEntries.epubReaderChapterPosition(currentProgress: currentProgress, currentHref: currentHref) }

@@ -5,6 +5,7 @@ import CoreModel
 import DataRepository
 import FeatureReaderComics
 import FeatureReaderCore
+import FeatureReaderPDF
 @testable import FeatureReaderEPUB
 import FeatureLibrary
 import Foundation
@@ -75,7 +76,7 @@ import Testing
     try await stop(graph)
   }
 
-  @Test func bothArchivesAreCompleteBeforeTheCatalogTransaction() async throws {
+  @Test func allReaderFilesAreCompleteBeforeTheCatalogTransaction() async throws {
     let box = Sandbox()
     let graph = try await YabaiAppGraph(configuration: box.config)
     defer { graph.cancel() }
@@ -87,6 +88,7 @@ import Testing
         progress: ReadingProgressDao(database: dao.database), epoch: 42) {
           #expect(try await readZipEntryBytes(url: books.book, entryName: "chapter8.xhtml") != nil)
           #expect(try await readZipEntryBytes(url: books.comic, entryName: "40.png") != nil)
+          #expect(try await renderPdfPage(documentUri: books.pdf, pageIndex: 29, targetLongEdgePx: 120).ready?.pageIndex == 29)
           #expect(try await dao.getItems().isEmpty)
           #expect(try await imports.getAll().isEmpty)
           throw CancellationError()
@@ -95,12 +97,13 @@ import Testing
     } catch is CancellationError {}
     #expect(!FileManager.default.fileExists(atPath: books.book.path))
     #expect(!FileManager.default.fileExists(atPath: books.comic.path))
+    #expect(!FileManager.default.fileExists(atPath: books.pdf.path))
     #expect(try await dao.getItems().isEmpty)
     #expect(try await imports.getAll().isEmpty)
     let seed = SyntheticLibrarySeeder(count: 9, firstLaunchSuite: box.config.suiteName("first_launch"))
     try await seed.run(stores: graph.stores, owner: graph.owner)
     #expect(try await dao.getItems().count == 9)
-    #expect(try await imports.getAll().count == 2)
+    #expect(try await imports.getAll().count == 3)
     try await stop(graph)
   }
 
@@ -111,21 +114,35 @@ import Testing
     let graph = try await YabaiAppGraph(configuration: config)
     defer { graph.cancel() }
     try await graph.start()
-    try await eventually { graph.owner.uiState.libraryShelvesState.continueReading.count == 2 }
+    try await eventually { graph.owner.uiState.libraryShelvesState.continueReading.count == 3 }
     let ui = graph.owner.uiState
     #expect(ui.selectedSource == .LOCAL && ui.shouldShowLibraryShelves)
     let books = ui.libraryShelvesState.continueReading.map(\.item)
     #expect(books.allSatisfy { $0.isLocalImport && $0.sourceType == .LOCAL })
-    #expect(books.map(\.id) == ["comic-bceb809c", "document-f60b1a8c"])
+    #expect(books.map(\.id) == ["comic-bceb809c", "document-f60b1a8c", "document-ec275520"])
     let comic = try #require(books.first)
-    let epub = try #require(books.last)
+    let epub = try #require(books.first { $0.format == .EPUB })
+    let pdf = try #require(books.last)
     let documents = graph.stores.documents
-    #expect(documents.getImportedItems().count == 2)
+    #expect(documents.getImportedItems().count == 3)
     for book in books {
       let url = try #require(documents.getDocumentUri(item: book))
       #expect(url.deletingLastPathComponent().standardizedFileURL == config.documents.standardizedFileURL)
       #expect(FileManager.default.fileExists(atPath: url.path))
     }
+    #expect(pdf.format == .PDF && pdf.title == "Channel Markers")
+    let pdfURL = try #require(documents.getDocumentUri(item: pdf))
+    let place = try #require(graph.stores.sessions.getProgress(item: pdf))
+    #expect(place.locatorType == .PERCENT && !place.isFinished)
+    #expect(place.percent == 1.0 / 30)
+    #expect(initialPdfPageIndex(savedProgress: place, pageCount: 30, openMode: .Default) == 0)
+    #expect(try await inspectPdfDocument(item: pdf, documentUri: pdfURL) == .Ready(pageCount: 30))
+    for (index, width, height) in [(0, 612, 792), (1, 396, 792), (2, 792, 612), (29, 612, 792)] {
+      let result = try await renderPdfPage(documentUri: pdfURL, pageIndex: index, targetLongEdgePx: 792)
+      let page = try #require(result.ready)
+      #expect(page.pageIndex == index && page.bitmap.width == width && page.bitmap.height == height)
+    }
+
     #expect(comic.format == .CBZ && comic.pageCount == 40)
     #expect(graph.stores.comicSession.loadPage(item: comic) == 11)
     let source = documents.comicPages
@@ -191,10 +208,10 @@ import Testing
     #expect(try await second.stores.remoteDao.getItems() == original)
     #expect(second.owner.uiState.selectedSource == (startOnKavita ? .KAVITA : .LOCAL))
     try await eventually {
-      second.owner.uiState.sourceItems.count == (startOnKavita ? 5 : 2)
+      second.owner.uiState.sourceItems.count == (startOnKavita ? 5 : 3)
         && second.stores.documents.isHydratedFlow.value
     }
-    #expect(second.stores.documents.getImportedItems().count == 2)
+    #expect(second.stores.documents.getImportedItems().count == 3)
     try await stop(second)
   }
 

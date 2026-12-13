@@ -58,7 +58,7 @@ let package = Package(
             "FeatureSettings", "FeatureTranslation", "AppCore", "AppKavita", "AppGrimmory",
         ]),
         .testTarget(name: "YabaiAppTests", dependencies: [
-            "DataLocal", "FeatureReaderCore", "FeatureReaderEPUB", "FeatureReaderComics",
+            "DataLocal", "FeatureReaderCore", "FeatureReaderEPUB", "FeatureReaderComics", "FeatureReaderPDF",
             "YabaiApp", "AppCore", "AppKavita", "AppGrimmory", "CoreCommon", "CoreModel", "DataRepository",
             "CoreDatabase", "FeatureDownloads", "FeatureLibrary", "FeatureLists", "FeatureSettings",
         ]),

@@ -20,7 +20,7 @@ struct SyntheticLibrarySeeder: Sendable {
 
   @MainActor func run(stores: AppStores, owner: AppViewModel) async throws {
     let dao = stores.remoteDao
-    // An empty source list runs only the guard. Skip archive generation on relaunch,
+    // An empty source list runs only the guard. Skip EPUB, CBZ and PDF generation on relaunch,
     // then check both tables again in the actual catalog transaction.
     guard try await dao.insertCatalogIfEmpty(sources: [], updatedAt: Self.epoch, makeCatalog: catalog),
       try await SyntheticReaderBooks().seed(into: stores.documents,

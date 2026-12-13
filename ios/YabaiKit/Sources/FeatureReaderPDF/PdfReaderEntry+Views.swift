@@ -31,6 +31,7 @@ public struct PdfReaderScreen: View {
             }
           }, content: { PdfPageViewport(screen: state, window: proxy.size, displayScale: Float(displayScale)) },
           overlay: { PdfReaderChrome(screen: state, window: proxy.size) })
+          .accessibilityElement(children: .contain).accessibilityIdentifier("pdf-reader-viewport")
         }
         ReportReaderOpening(status: state.openingStatus, retry: state.retry)
       }
@@ -80,11 +81,11 @@ struct PdfPageViewport: View {
     case .Error(let message): PdfStatus(message: message)
     case .Ready(let page):
       let layout = screen.zoomLayout
-      Image(decorative: page.bitmap, scale: 1).resizable().interpolation(.high)
+      Image(page.bitmap, scale: 1, label: Text(page.contentDescription)).resizable().interpolation(.high)
         .frame(width: CGFloat(layout.contentSize.width), height: CGFloat(layout.contentSize.height))
         .scaleEffect(CGFloat(active ? screen.viewport?.scale ?? 1 : 1))
         .offset(x: CGFloat(active ? screen.viewport?.offset.x ?? 0 : 0), y: CGFloat(active ? screen.viewport?.offset.y ?? 0 : 0))
-        .accessibilityLabel(page.contentDescription)
+        .accessibilityIdentifier("pdf-page-image-\(page.pageIndex + 1)")
     }
   }
   private struct Configuration: Equatable { let size: ReaderIntSize; let landscape: Bool; let scale: Float }

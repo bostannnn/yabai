@@ -9,10 +9,12 @@ import ImageIO
 import ReadiumZIPFoundation
 import UniformTypeIdentifiers
 
-/// Generate outside Documents so both books take the Files copy, probe and persistence path.
+/// Generate outside Documents so all three books take the Files copy, probe and persistence path.
 struct SyntheticReaderBooks: Sendable {
   private let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   var book: URL { directory.appendingPathComponent("Harbour Lights.epub") }
+  var pdf: URL { directory.appendingPathComponent("Channel Markers.pdf") }
+  private static let pdfCount = 30
   var comic: URL { directory.appendingPathComponent("Signal Flags.cbz") }
 
   @concurrent func seed(into documents: LocalDocumentRepository, progress: ReadingProgressDao,
@@ -21,14 +23,21 @@ struct SyntheticReaderBooks: Sendable {
     defer { try? FileManager.default.removeItem(at: directory) }
     try await Self.writeBook(book)
     try await Self.writeComic(comic)
+    try Self.writePDF(pdf)
     try Task.checkCancellation()
     guard try await insertCatalogIfEmpty() else { return false }
     guard let epub = try await documents.import(url: book), epub.format == .EPUB,
+      let document = try await documents.import(url: pdf), document.format == .PDF,
       let cbz = try await documents.import(url: comic), cbz.format == .CBZ
     else { throw CocoaError(.fileReadCorruptFile) }
 
-    // Before session hydration. Readium restores a resource by href, comics store a zero-based index.
+    // A PAGE bookmark on the first page is "Just started" and excluded from
+    // In progress. A percent-only seed keeps it on the shelf and the PDF
+    // reader starts at index zero until its first real page turn.
     let start = #"{"href":"chapter3.xhtml","type":"application/xhtml+xml","locations":{"readingOrderIndex":2,"progression":0,"totalProgression":0.25}}"#
+    try await progress.insertOrReplace(entity: ReaderProgressSnapshot(
+      itemId: document.id, locatorType: .PERCENT, percent: 1 / Double(Self.pdfCount),
+      updatedAtEpochMillis: epoch).toEntity())
     try await progress.insertOrReplace(entity: ReaderProgressSnapshot(
       itemId: epub.id, locatorType: .CFI, cfi: start, percent: 0.25, updatedAtEpochMillis: epoch + 1).toEntity())
     try await progress.insertOrReplace(entity: ReaderProgressSnapshot(
@@ -104,15 +113,7 @@ struct SyntheticReaderBooks: Sendable {
     guard let context = CGContext(data: nil, width: Int(bounds.width), height: Int(bounds.height),
       bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
       bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { throw CocoaError(.fileWriteUnknown) }
-    context.setFillColor(CGColor(red: 0.06, green: page.isMultiple(of: 2) ? 0.25 : 0.4, blue: 0.46, alpha: 1))
-    context.fill(bounds)
-    let line = CTLineCreateWithAttributedString(NSAttributedString(string: String(page), attributes: [
-      .init(kCTFontAttributeName as String): CTFontCreateWithName("Helvetica-Bold" as CFString, 440, nil),
-      .init(kCTForegroundColorAttributeName as String): CGColor(gray: 1, alpha: 1),
-    ]))
-    let ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
-    context.textPosition = CGPoint(x: bounds.midX - ink.midX, y: bounds.midY - ink.midY)
-    CTLineDraw(line, context)
+    drawNumber(page, in: bounds, context: context)
     let data = NSMutableData()
     guard let image = context.makeImage(),
       let output = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
@@ -120,5 +121,37 @@ struct SyntheticReaderBooks: Sendable {
     CGImageDestinationAddImage(output, image, nil)
     guard CGImageDestinationFinalize(output) else { throw CocoaError(.fileWriteUnknown) }
     return data as Data
+  }
+
+  private static func writePDF(_ url: URL) throws {
+    let letter = CGRect(x: 0, y: 0, width: 612, height: 792)
+    var media = letter
+    guard let context = CGContext(url as CFURL, mediaBox: &media, nil) else { throw CocoaError(.fileWriteUnknown) }
+    defer { context.closePDF() }
+    for page in 1...pdfCount {
+      try Task.checkCancellation()
+      var box = letter
+      switch page {
+      case 2, 12, 22: box.size.width = 396
+      case 3, 23: box.size = CGSize(width: 792, height: 612)
+      default: break
+      }
+      let data = withUnsafeBytes(of: &box) { Data($0) }
+      context.beginPDFPage([kCGPDFContextMediaBox as String: data] as CFDictionary)
+      drawNumber(page, in: box, context: context)
+      context.endPDFPage()
+    }
+  }
+
+  private static func drawNumber(_ page: Int, in bounds: CGRect, context: CGContext) {
+    context.setFillColor(CGColor(red: 0.06, green: page.isMultiple(of: 2) ? 0.25 : 0.4, blue: 0.46, alpha: 1))
+    context.fill(bounds)
+    let line = CTLineCreateWithAttributedString(NSAttributedString(string: String(page), attributes: [
+      .init(kCTFontAttributeName as String): CTFontCreateWithName("Helvetica-Bold" as CFString, bounds.width * 0.55, nil),
+      .init(kCTForegroundColorAttributeName as String): CGColor(gray: 1, alpha: 1),
+    ]))
+    let ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+    context.textPosition = CGPoint(x: bounds.midX - ink.midX, y: bounds.midY - ink.midY)
+    CTLineDraw(line, context)
   }
 }

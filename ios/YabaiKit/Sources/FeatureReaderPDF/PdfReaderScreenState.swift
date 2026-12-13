@@ -42,6 +42,9 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
   private let onBack: () -> Void
   private let completion: () -> Void
   private var viewportPage: Int?
+  // Geometry can arrive before inspection or rendering. An empty fit has no
+  // viewport, so it must never be the source of the next measurement.
+  private var viewportSize = ReaderIntSize.zero
   @ObservationIgnored public lazy var lifecycle = ReaderSessionLifecycle(
     onStart: { [weak self] in self?.start() }, onLeave: { [weak self] _ in self?.leave() },
     onBack: { [weak self] in self?.onBack() })
@@ -154,7 +157,7 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
     if case .Error = result, page.ready?.pageIndex == safePageIndex { return }
     page = result
     if result.ready != nil { firstPageShown = true }
-    configureViewport(size: zoomLayout.viewportSize, landscape: landscape, displayScale: displayScale)
+    configureViewport(size: viewportSize, landscape: landscape, displayScale: displayScale)
   }
   public func navigateToPage(_ index: Int) {
     guard pageCount > 0 else { return }
@@ -187,6 +190,7 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
   }
   public func leave() { flushTracker(); persist(); store?.requestFlushPendingWrites() }
   public func configureViewport(size: ReaderIntSize, landscape: Bool, displayScale: Float) {
+    viewportSize = size
     let enteringLandscape = landscape && !self.landscape && !(viewport?.isZoomed ?? false)
     self.landscape = landscape; self.displayScale = displayScale; pager.width = Float(size.width)
     let image = page.ready?.pageIndex == safePageIndex ? page.ready?.bitmap : nil
@@ -215,7 +219,7 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
     return try await previews.load(document: url, page: index, renderer: renderer)
   }
   public func tap(_ point: ReaderOffset) {
-    switch pdfTapSide(point: point, width: Float(zoomLayout.viewportSize.width), zoomed: viewport?.isZoomed ?? false) {
+    switch pdfTapSide(point: point, width: Float(viewportSize.width), zoomed: viewport?.isZoomed ?? false) {
     case .Left: navigatePrevious()
     case .Right: navigateNext()
     case .Middle: overlay.toggle()

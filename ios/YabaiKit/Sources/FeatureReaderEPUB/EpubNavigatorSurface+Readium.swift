@@ -30,13 +30,30 @@ import YabaiUI
     let locations: AsyncStream<EpubNavigatorLocation>
     private let continuation: AsyncStream<EpubNavigatorLocation>.Continuation
     private var locationTask: Task<Void, any Error>?
-    private var generation = 0
+    private var pagination: EpubPagination
     private var preferences: EpubReaderPreferences
-    var insets = ReaderFrameInsets() { didSet { if insets != oldValue { controller.viewIfLoaded?.setNeedsLayout() } } }
-    var currentLocation: EpubLocator? { controller.currentLocation.flatMap { try? ReadiumEpubAdapter.epubLocator($0) } }
+    // Readium keeps neighbouring resources loaded across font changes.
+    // A preference change must reach those documents before the next turn.
+    private let surfaces = NSHashTable<WKWebView>.weakObjects()
+    private var installedStyle: String?
+    private var styleRevision = 0
+    var insets = ReaderFrameInsets() {
+        didSet {
+            if insets != oldValue { controller.viewIfLoaded?.setNeedsLayout() }
+            refreshSurface()
+        }
+    }
+    private var paginated: Bool {
+        controller.publication.metadata.layout != .fixed && !controller.settings.scroll
+    }
+    var currentLocation: EpubLocator? {
+        if paginated, let visible = pagination.visible { return visible.locator }
+        return controller.currentLocation.flatMap { try? ReadiumEpubAdapter.epubLocator($0) }
+    }
     var effectiveReadingProgression: EpubReadingProgression { controller.settings.readingProgression == .rtl ? .RTL : .LTR }
     init(publication: EpubReadiumPublication, screen: EpubReaderScreenState) throws {
         self.screen = screen; preferences = screen.preferences
+        pagination = EpubPagination(initial: screen.initialLocator)
         let stream = AsyncStream<EpubNavigatorLocation>.makeStream(bufferingPolicy: .bufferingNewest(16))
         locations = stream.stream; continuation = stream.continuation
         let configuration = EpubNavigatorConfiguration(pageGutterPx: screen.sideStrip > 0 ? EpubSpreadPageGutterPx : nil, fontsDirectory: screen.fontsDirectory)
@@ -47,7 +64,16 @@ import YabaiUI
     }
     func go(to locator: EpubLocator, animated: Bool) async throws -> Bool {
         try Task.checkCancellation()
-        return await controller.go(to: try ReadiumEpubAdapter.readiumLocator(locator), options: .init(animated: animated))
+        let target = try ReadiumEpubAdapter.readiumLocator(locator)
+        // A jump inside the visible resource needs no chapter override. A
+        // same-screen jump may emit no callback to clear one.
+        if paginated {
+            let sameResource = pagination.visible.map { isSameEpubResource($0.locator.href, locator.href) }
+            pagination.destination = sameResource == true ? nil : locator
+        }
+        let moved = await controller.go(to: target, options: .init(animated: animated))
+        if !moved { pagination.destination = nil }
+        return moved
     }
     func goForward(animated: Bool) async throws -> Bool {
         try Task.checkCancellation(); return await controller.goForward(options: .init(animated: animated))
@@ -56,8 +82,10 @@ import YabaiUI
         try Task.checkCancellation(); return await controller.goBackward(options: .init(animated: animated))
     }
     func submitPreferences(_ preferences: EpubReaderPreferences) {
+        let wasPaginated = paginated
         self.preferences = preferences
         controller.submitPreferences(preferences.toNavigatorPreferences())
+        if wasPaginated != paginated { pagination = EpubPagination(initial: nil) }
         refreshSurface()
     }
     func evaluateScript(_ script: String) async throws -> String? {
@@ -96,28 +124,42 @@ import YabaiUI
             bottom: max(0, insets.bottom - safe.bottom), right: max(0, insets.trailing - safe.trailing))
     }
     func navigator(_ navigator: Navigator, locationDidChange locator: Locator) {
-        generation += 1; let expected = generation
+        scheduleLocation()
+    }
+    func navigator(_ navigator: any ViewportObservingNavigator, viewportDidChange viewport: NavigatorViewport?) {
+        // A 0...0 placeholder and a real first page can have identical locators.
+        // Readium de-duplicates those locators, but still publishes the new range.
+        if paginated { scheduleLocation() }
+    }
+    private func scheduleLocation() {
         locationTask?.cancel()
         guard let screen, screen.navigator === self else { return }
         locationTask = screen.perform { [weak self] in
-            guard let self else { return }
-            do { try await applySurface(); try await screen.curl.refreshColumns() }
-            catch is CancellationError { throw CancellationError() }
-            catch { try Task.checkCancellation(); screen.report(error) }
-            let model = try ReadiumEpubAdapter.epubLocator(locator)
-            let json = try await evaluateScript(Self.paginationScript)
-            try Task.checkCancellation()
-            guard expected == generation else { return }
-            let page = json.flatMap { $0.data(using: .utf8) }.flatMap { try? JSONDecoder().decode(Page.self, from: $0) }
-            let blank = preferences.layoutMode == .DoublePage
-                ? try await evaluateScript(EpubSecondColumnBlankScript) : nil
-            try Task.checkCancellation()
-            guard expected == generation else { return }
-            let resource = EpubResourcePage(pageIndex: page?.index ?? 0, totalPages: page?.total,
-                isSecondColumnBlank: blank == "true" || blank == "1")
-            let last = screen.publication?.model.readingOrderIndexOf(model) == (screen.publication?.model.readingOrder.count ?? 0) - 1
-            continuation.yield(.init(locator: model, page: resource, isAtBookEnd: isEpubBookEnd(isLastResource: last,
-                isScrollMode: preferences.layoutMode == .Scroll, pageIndex: resource.pageIndex, totalPages: resource.totalPages, scrolledToResourceEnd: page?.end)))
+            guard let self, let publication = screen.publication?.model,
+                  let native = controller.currentLocation else { return }
+            let locator = try ReadiumEpubAdapter.epubLocator(native)
+            let viewport = controller.viewport
+            let scroll = controller.settings.scroll
+            if paginated {
+                guard let resource = viewport?.resources.first,
+                      isSameEpubResource(resource.href.string, locator.href) else { return }
+                let blank = preferences.layoutMode == .DoublePage && resource.progression.upperBound == 1
+                    ? try await evaluateScript(EpubSecondColumnBlankScript) : nil
+                try Task.checkCancellation()
+                guard let event = pagination.receive(locator, range: resource.progression, publication: publication,
+                    blankColumn: blank == "true" || blank == "1") else { return }
+                continuation.yield(event)
+            } else {
+                let last = publication.readingOrderIndexOf(locator) == publication.readingOrder.count - 1
+                let json = try await evaluateScript(Self.paginationScript)
+                try Task.checkCancellation()
+                let metrics = json.flatMap { try? JSONDecoder().decode(Page.self, from: Data($0.utf8)) }
+                let page = EpubResourcePage(pageIndex: metrics?.index ?? 0, totalPages: metrics?.total)
+                continuation.yield(.init(locator: locator, page: page, isAtBookEnd: isEpubBookEnd(
+                    isLastResource: last, isScrollMode: scroll, pageIndex: page.pageIndex,
+                    totalPages: page.totalPages, scrolledToResourceEnd: metrics?.end)))
+            }
+            if screen.curl.enabled { try await screen.curl.refreshColumns() }
         }
     }
     func navigator(_ navigator: VisualNavigator, didTapAt point: CGPoint) {
@@ -146,6 +188,13 @@ import YabaiUI
         screen?.selection.selectionChanged(); return true
     }
     func navigator(_ navigator: EPUBNavigatorViewController, setupUserScripts userContentController: WKUserContentController) {
+        // Lay out every resource, including preloads, before Readium restores
+        // its progression. Reflowing in locationDidChange invalidates the locator.
+        if let script = installedStyle {
+            let ready = "window.webkit.messageHandlers.yabaiEpub.postMessage({kind:'surface',revision:'\(styleRevision)'});"
+            userContentController.addUserScript(WKUserScript(source: script + "\n" + ready,
+                injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
         userContentController.add(EpubWeakScriptHandler(self), name: "yabaiEpub")
         userContentController.addUserScript(WKUserScript(source: Self.bridgeScript + EpubSameFileLinksScript,
             injectionTime: .atDocumentEnd, forMainFrameOnly: false))
@@ -153,6 +202,13 @@ import YabaiUI
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let value = message.body as? [String: String], let screen else { return }
         switch value["kind"] {
+        case "surface":
+            guard message.frameInfo.isMainFrame, let view = message.webView else { return }
+            surfaces.add(view)
+            // The font or orientation may have changed during the load.
+            if value["revision"] != String(styleRevision), let installedStyle {
+                apply(installedStyle, to: view)
+            }
         case "link":
             if let resource = currentLocation?.href, let anchor = value["anchor"], let link = epubSameFileLink(resource, anchor) { screen.openLink(link) }
         case "selected": screen.selection.selectionChanged()
@@ -163,18 +219,25 @@ import YabaiUI
         }
     }
     private func refreshSurface() {
-        guard controller.isViewLoaded, controller.currentLocation != nil else { return }
-        screen?.perform { [weak self] in try await self?.applySurface() }
+        guard let script = surfaceScript, script != installedStyle else { return }
+        installedStyle = script
+        styleRevision &+= 1
+        for view in surfaces.allObjects { apply(script, to: view) }
     }
-    private func applySurface() async throws {
-        guard let screen, let publication = screen.publication?.model else { return }
-        if let script = applyEpubViewportPadding(publication: publication,
-            paddingPx: epubViewportSpacing(isLandscape: screen.landscape, isCompact: true).contentPaddingPx,
-            textScale: preferences.navigatorPreferencesModel().fontSize ?? 1) {
-            _ = try await evaluateScript(script)
-            _ = try await evaluateScript(epubNativeTextScaleScript((preferences.navigatorPreferencesModel().fontSize ?? 1) * 100))
+    private func apply(_ script: String, to view: WKWebView) {
+        view.evaluateJavaScript(script) { [weak screen] _, error in
+            if let error { screen?.report(error) }
         }
     }
+    private var surfaceScript: String? {
+        let scale = preferences.navigatorPreferencesModel().fontSize ?? 1
+        guard let screen, let publication = screen.publication?.model,
+              let padding = applyEpubViewportPadding(publication: publication,
+                paddingPx: epubViewportSpacing(isLandscape: screen.landscape, isCompact: true).contentPaddingPx,
+                textScale: scale) else { return nil }
+        return padding + "\n" + epubNativeTextScaleScript(scale * 100)
+    }
+    // Scroll (including VoiceOver) and fixed layout have no paginated column range.
     private struct Page: Decodable { let index: Int; let total: Int; let end: Bool }
     private static let paginationScript = #"""
     (() => { const e = document.scrollingElement || document.documentElement;

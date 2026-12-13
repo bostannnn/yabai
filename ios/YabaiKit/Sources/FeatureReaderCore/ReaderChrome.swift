@@ -59,10 +59,15 @@ public struct ReaderTopBar<Actions: View>: View {
         }
       }.lineLimit(1).multilineTextAlignment(.center)
         .padding(.horizontal, ReaderChromeDefaults.titleClearance).allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("reader-title")
+        .accessibilitySortPriority(1)
     }.padding(.horizontal, ReaderChromeDefaults.barHorizontalInset).frame(
       height: ReaderChromeDefaults.barHeight
     )
     .readerChromeSurface()
+    .accessibilityElement(children: .contain)
+    .accessibilitySortPriority(ReaderReadingOrder.topBar)
   }
 }
 public struct ReaderDock<Strip: View, Row: View>: View {
@@ -87,6 +92,14 @@ public struct ReaderBarControl: Sendable {
   let icon: AppIcons
   let label: String
   let identifier: String
+
+  var readingPriority: Double {
+    switch icon {
+    case .ArrowBack: 2
+    case .Toc, .GridView: ReaderReadingOrder.dockAction
+    default: 0
+    }
+  }
 
   public static let back = Self(icon: .ArrowBack, label: "Back to library", identifier: "reader-back")
   public static let preferences = Self(icon: .FormatSize, label: "Reader preferences", identifier: "reader-settings")
@@ -120,6 +133,7 @@ public struct ReaderBarButton: View {
         ? theme.colors[.onPrimaryContainer].color : tokens.colors.primaryText.color, action: onClick
     )
     .accessibilityIdentifier(control.identifier)
+    .accessibilitySortPriority(control.readingPriority)
     .accessibilityAddTraits(active ? .isSelected : [])
   }
 }
@@ -227,7 +241,7 @@ public struct ReaderChromeFrame<TopBar: View, Dock: View, Panels: View>: View {
         panels(geometry.slot)
       }.onChange(of: geometry.dockReach, initial: true) { _, value in dockReach?.value = value }
         .animation(reduceMotion ? nil : AppMotion.spatial, value: panelOpen)
-    }.accessibilityElement(children: .contain)
+    }
       .onDisappear { dockReach?.value = 0 }
   }
 }
@@ -282,5 +296,5 @@ private struct ReaderChromeSurface: ViewModifier {
   }
 }
 extension View {
-  fileprivate func readerChromeSurface() -> some View { modifier(ReaderChromeSurface()).accessibilityElement(children: .contain) }
+  fileprivate func readerChromeSurface() -> some View { modifier(ReaderChromeSurface()) }
 }

@@ -20,6 +20,31 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-13, slice 74 (lane B, branch `claude/ios-slice-lane-b-74-27fdb8`, Opus): stopped, free disk under 10 GB**
+
+- Stopped by the run's rule (free disk 9.7 GB with three lanes building; about 21 GB of old `instruments*.ktrace` files
+  from 2026-12-12/13 sit in `$TMPDIR`, not this lane's). The coder's work is a WIP commit on this branch, not on
+  `ios-port`; line 74 stays open. Coder report: `ios/reviews/reader-fixes-2-swift.md` (`gpt-6.3-astra`, 46 min, 395k
+  tokens). The Codex review was stopped before it wrote a report.
+- Seed: a generated 30-page PDF ("Channel Markers") is imported with the EPUB and CBZ.
+- Simulator (iPhone 16 Pro Max, release, `W12ReaderFixesTests`), with the VoiceOver changes temporarily reverted:
+  - **PDF fixed:** page 1 draws in portrait, side taps turn 1 → 2 → 1, a centre tap hides and shows the bars, the strip
+    jumps. Cause: an empty-page fit fed a zero size back into `configureViewport` (`PdfReaderScreenState.swift`).
+  - **EPUB turns fixed:** every tap and swipe, forward and back, returns to the same screen and label, also across a
+    chapter boundary; bursts of three return. `EpubPagination.swift` filters Readium's intermediate chapter-edge reports.
+  - **EPUB reopen hangs (new, P1):** reopening at chapter 3 screen 1 of 4 stays on "Finding your page…": Readium
+    restores one screen early (screen 0 for progression 0.25; likely the phone's "160 shown, 165 saved") and
+    `EpubPagination.receive` rejects that report while `destination` is set, so no location is ever accepted.
+- **The VoiceOver change breaks hit-testing (P1):** with it, `reader-back` exists but never becomes hittable (the
+  content container's `.contain` and sort priority, or the `epub-page-…` container over the top bar, are the suspects),
+  and the web text was still listed before the bars in one run.
+- W12 harness: the app restores an open reader on relaunch, so one failure inside a reader fails every later test at
+  the tab bar; the first launch must finish seeding before a test queries (seed once with `simctl launch … 
+  -YabaiSeedSyntheticLibrary 20000`, wait for `Documents/Channel Markers.pdf`, then run).
+- Next: rerun the review (brief `lane-b-slice-74-review-brief.md` in the side-session notes, with these findings), then
+  one fix round for the reopen hang, the hit-test regression and the harness; settings labels stay as Android has them
+  ("Reader preferences" in the EPUB, "Reading settings" in the comic, `EpubReaderChrome.kt:55`, `ComicsReaderChrome.kt:85`).
+
 **2026-12-13, phone walkthrough 2 (line 73, lane A, branch `ios-slice-lane-a-73`, Opus, Claude only): done**
 
 - Report: `ios/reviews/phone-walkthrough-2.md` (screenshots in `phone-walkthrough-2/`). Release build of `ios-port` at

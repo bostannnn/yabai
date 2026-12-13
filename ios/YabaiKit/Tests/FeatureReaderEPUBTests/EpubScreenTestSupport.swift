@@ -105,6 +105,7 @@ actor EpubManualClock: ReaderFrameClock {
     var marked = false
     var snapshots = 0
     var sendChanges = true
+    var onTurn: ((PageCurlTarget) async throws -> Bool)?
     var onLocation: ((EpubNavigatorLocation) throws -> Void)?
     init() { let pair = AsyncStream<EpubNavigatorLocation>.makeStream(); locations = pair.stream; output = pair.continuation }
     func go(to locator: EpubLocator, animated: Bool) async throws -> Bool {
@@ -115,8 +116,14 @@ actor EpubManualClock: ReaderFrameClock {
         }
         return true
     }
-    func goForward(animated: Bool) async throws -> Bool { try await go(to: epubScreenLocator((currentLocation?.locations.position ?? 1) + 1), animated: animated) }
-    func goBackward(animated: Bool) async throws -> Bool { try await go(to: epubScreenLocator(max(1, (currentLocation?.locations.position ?? 1) - 1)), animated: animated) }
+    func goForward(animated: Bool) async throws -> Bool {
+        if let onTurn { return try await onTurn(.Next) }
+        return try await go(to: epubScreenLocator((currentLocation?.locations.position ?? 1) + 1), animated: animated)
+    }
+    func goBackward(animated: Bool) async throws -> Bool {
+        if let onTurn { return try await onTurn(.Previous) }
+        return try await go(to: epubScreenLocator(max(1, (currentLocation?.locations.position ?? 1) - 1)), animated: animated)
+    }
     func submitPreferences(_ preferences: EpubReaderPreferences) { submitted.append(preferences) }
     func evaluateScript(_ script: String) async throws -> String? { "1" }
     func currentSelection() async throws -> ReaderTextSelection? { selected }

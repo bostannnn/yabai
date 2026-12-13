@@ -10,7 +10,7 @@ struct EpubReaderChrome: View {
             ReaderTopBar(title: screen.item.title,
                 subtitle: epubReaderSubtitle(chapterTitle: screen.bookProgress.tocEntries.currentEpubChapterTitle(currentProgress: screen.currentProgress, currentHref: screen.currentHref), author: screen.item.bookMetadata?.primaryAuthor()), onBack: screen.back) {
                 ReaderBarButton(.preferences, onClick: screen.togglePreferences, active: screen.panels.isPreferencesOpen)
-            }
+            }.accessibilityIdentifier(EpubReaderOverlayTag)
         } dock: {
             ReaderDock {
                 ReaderBarButton(.contents, onClick: screen.toggleContents, active: screen.panels.isContentsOpen)
@@ -18,7 +18,7 @@ struct EpubReaderChrome: View {
             }
         } panels: { slot in
             panelContent(slot: slot)
-        }.accessibilityIdentifier(EpubReaderOverlayTag)
+        }
     }
     private var spreadValue: String? {
         guard screen.publication?.model.isEpubReflowableSpread(screen.preferences.layoutMode) == true,

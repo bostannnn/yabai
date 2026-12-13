@@ -87,9 +87,20 @@ extension EpubReaderScreenState {
         case .ToggleOverlay: toggleChrome()
         case .Next:
             if curl.isAtBookEnd { finishBook() }
-            else if !(try await curl.tapTurner.turn(target: .Next)) { _ = try await navigator?.goForward(animated: true) }
-        case .Previous:
-            if !(try await curl.tapTurner.turn(target: .Previous)) { _ = try await navigator?.goBackward(animated: true) }
+            else { try await turn(.Next) }
+        case .Previous: try await turn(.Previous)
+        }
+    }
+    private func turn(_ target: PageCurlTarget) async throws {
+        // Only curls share the drag/tap mutex. Slides go straight to the
+        // navigator, whose moving state rejects overlapping requests.
+        if curl.enabled, try await curl.tapTurner.turn(target: target) { return }
+        guard !sliding, let navigator else { return }
+        sliding = true
+        defer { sliding = false }
+        switch target {
+        case .Next: _ = try await navigator.goForward(animated: true)
+        case .Previous: _ = try await navigator.goBackward(animated: true)
         }
     }
     func seek(_ progress: Float) async throws {

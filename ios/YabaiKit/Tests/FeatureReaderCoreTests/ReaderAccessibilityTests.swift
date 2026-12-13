@@ -39,6 +39,20 @@ import Testing
     }
   }
 
+  @Test func navigationPrecedesThePageAndTheDockTrackFollowsIt() {
+    #expect(ReaderReadingOrder.topBar > ReaderBarControl.contents.readingPriority)
+    #expect(ReaderBarControl.contents.readingPriority > ReaderReadingOrder.page)
+    #expect(ReaderBarControl.pages.readingPriority > ReaderReadingOrder.page)
+    #expect(ReaderReadingOrder.page > 0)
+    #expect(ReaderBarControl.back.readingPriority > 1)
+    #expect(ReaderBarControl.settings.readingPriority < 1)
+    #expect(ReaderBarControl.preferences.readingPriority < 1)
+    let bar = ReaderTopBar(title: "Signal Flags", subtitle: "Volume 1", onBack: {}) {
+      ReaderBarButton(.settings, onClick: {})
+    }
+    #expect(attachedValues(bar.body).contains("reader-title"))
+  }
+
   @Test func sliderExposesPageInsteadOfPercentage() {
     let dock = ReaderDockProgress(progress: 0.3, percentLabel: "30%", positionLabel: "12 / 40",
       page: 12, pageCount: 40, onPageTurn: { _ in })
