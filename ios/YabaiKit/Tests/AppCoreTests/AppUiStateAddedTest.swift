@@ -11,6 +11,10 @@ struct AppUiStateAddedTest {
   private let book = ReadableItem(
     id: "book", sourceType: .GRIMMORY, libraryId: "a", title: "Book", format: .EPUB)
 
+  @Test func addedIPhoneLibraryStartsAtSmall() {
+    #expect(AppUiState().libraryGridCellSizeDp == 96)
+  }
+
   @Test func addedDefaultsAndSourceSpecificSelections() {
     // AppUiState.kt constructor and selectedLibrary* getters use only the selected source's overrides.
     let filters = LibraryFilterState(formats: [.PDF])

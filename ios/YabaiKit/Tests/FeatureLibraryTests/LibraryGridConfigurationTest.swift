@@ -67,6 +67,7 @@ struct LibraryGridConfigurationTest {
     #expect(options.map(\.cellSizeDp) == [70, 96, 140, 176, 240])
     #expect(options.map(\.columnCount) == [10, 7, 5, 4, 3])
   }
+  // Kotlin name kept: "the default" is the Android one (176, Large); the iPhone starts at Small (layout.md).
   @Test("large covers, the default, keep their column counts with the tablet gutter") func gutter()
   {
     for (width, gutter, count): (Float, Float, Int) in [
@@ -75,7 +76,7 @@ struct LibraryGridConfigurationTest {
       #expect(
         libraryGridPresentation(
           maxWidth: width, startPadding: gutter, endPadding: gutter,
-          requestedGridCellSizeDp: defaultLibraryGridCellSizeDp
+          requestedGridCellSizeDp: largeLibraryGridCellSizeDp
         ).selectedGridSize.columnCount == count)
     }
   }
@@ -84,6 +85,12 @@ struct LibraryGridConfigurationTest {
       maxWidth: 660, startPadding: 16, endPadding: 16, requestedGridCellSizeDp: 140)
     #expect(value.selectedGridSize.cellSizeDp == 140)
     #expect(value.scrollingPrefetchItemLimit == 2)
+  }
+  @Test func addedSmallDefaultKeepsLargeThumbnailThreshold() {
+    #expect(LibraryGridMetrics().cellSizeDp == 96)
+    #expect(libraryGridCoverImageVariant(gridCellSizeDp: 96) == .Grid)
+    #expect(libraryGridCoverImageVariant(gridCellSizeDp: 175) == .Grid)
+    #expect(libraryGridCoverImageVariant(gridCellSizeDp: 176) == .GridLarge)
   }
   @Test("large grid cells use larger cover thumbnails") func thumbnails() {
     #expect(libraryGridCoverImageVariant(gridCellSizeDp: 160) == .Grid)

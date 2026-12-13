@@ -237,6 +237,31 @@ import Testing
     }
   }
 
+  @Test func addedAllBooksAndSeriesStartWithThreeColumnsAt393Points() async throws {
+    try await withFrame { frame, _ in
+      let route = frame.library
+      let issue = ReadableItem(
+        id: "1", sourceType: .KAVITA, libraryId: "lib", title: "Salt", format: .CBZ)
+      var ui = AppUiState(selectedSource: .KAVITA)
+      ui.items = [issue]
+      ui.visibleItems = [issue]
+      route.update(ui)
+      let home = try #require(route.home)
+      ui.selectedSeriesKeys[.KAVITA] = "lib::Salt"
+      route.update(ui)
+      let series = try #require(route.series)
+      for screen in [home, series.screen] {
+        let columns = try libraryGridColumns(
+          availableWidth: 393 - Float(AppLayout.gutter * 2),
+          metrics: .init(cellSizeDp: screen.input.gridCellSizeDp), pixelsPerPoint: 3)
+        #expect(columns.count == 3)
+      }
+      ui.libraryGridCellSizeDp = LibraryCoverSize.Large.cellSizeDp
+      route.update(ui)
+      #expect(route.series?.screen.input.gridCellSizeDp == 176)
+    }
+  }
+
   @Test func restoredSeriesWaitsForIssuesThenKeepsItsScreenAcrossSearch() async throws {
     try await withFrame { frame, _ in
       let route = frame.library

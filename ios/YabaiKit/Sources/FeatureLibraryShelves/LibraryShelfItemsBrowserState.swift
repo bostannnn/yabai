@@ -48,7 +48,7 @@ public struct LibraryShelfItemsSavedState: Codable, Equatable, Sendable {
   @ObservationIgnored public var uptimeMillis: () -> Int64 = { Int64(ProcessInfo.processInfo.systemUptime * 1000) }
   @ObservationIgnored private var lastOffset: CGFloat = 0
   public init(shelves: LibraryShelvesState, kind: LibraryShelfBrowserKind, browseContextKey: String = "shelves",
-              gridCellSizeDp: Int = LibraryCoverSize.Small.cellSizeDp,
+              gridCellSizeDp: Int = defaultLibraryGridCellSizeDp,
               actionContext: LibraryItemActionContext = .init(), saved: LibraryShelfItemsSavedState? = nil,
               onBack: @escaping () -> Void = {}, onItemSelected: @escaping (ReadableItem) -> Void = { _ in }) throws {
     self.shelves = shelves; self.kind = kind; self.browseContextKey = browseContextKey
