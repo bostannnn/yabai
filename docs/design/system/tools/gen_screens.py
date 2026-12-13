@@ -708,7 +708,197 @@ journal = f"""
   </div>
 </div>"""
 
-comp("JournalScreen", "Screens", 900, """
+
+# The panels added 2026-12-12: Session lengths, Pace, Time to finish, Time by genre.
+def jpanel(title, caption, body, span, style=""):
+    return (f'<div class="yb-panel" style="padding:20px;grid-column:span {span};display:flex;flex-direction:column;{style}">'
+            f'<div style="font:600 17px/24px var(--font-sans)">{title}</div><div class="yb-caption">{caption}</div>{body}</div>')
+
+
+def length_bars(values, labels):
+    top = max(values)
+    cols = "".join(
+        f'<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%">'
+        f'<span class="yb-caption" style="font-variant-numeric:tabular-nums">{v}</span>'
+        f'<i style="width:100%;flex:0 0 {max(3, v * 96 // top)}px;margin-top:auto;border-radius:6px 6px 2px 2px;background:{"var(--primary)" if v == top else "var(--outline)"}"></i>'
+        f'<span class="yb-caption" style="white-space:nowrap">{label}</span></div>'
+        for v, label in zip(values, labels))
+    return f'<div style="flex:1;min-height:150px;display:flex;align-items:stretch;gap:12px;margin-top:16px">{cols}</div>'
+
+
+def pace_line(values, labels, width=560, height=110):
+    top, low = max(values) * 1.1, min(values) * 0.8
+    step = width / (len(values) - 1)
+    pts = [(round(i * step, 1), round(height - (v - low) / (top - low) * height, 1)) for i, v in enumerate(values)]
+    path = " ".join(f"{'M' if i == 0 else 'L'}{x} {y}" for i, (x, y) in enumerate(pts))
+    dots = "".join(
+        f'<circle cx="{x}" cy="{y}" r="{5 if i == len(pts) - 1 else 3.5}" fill="{"var(--primary)" if i == len(pts) - 1 else "var(--surface-container)"}" stroke="var(--primary)" stroke-width="2"/>'
+        f'<text x="{x}" y="{y - 12}" text-anchor="{"start" if i == 0 else "end" if i == len(pts) - 1 else "middle"}" font-size="12" font-weight="500" fill="var(--on-surface-variant)">{values[i]}</text>'
+        for i, (x, y) in enumerate(pts))
+    axis = "".join(f'<span>{label}</span>' for label in labels)
+    return (f'<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;margin-top:16px">'
+            f'<svg viewBox="-8 -24 {width + 16} {height + 32}" style="width:100%;height:auto;overflow:visible;font-family:var(--font-sans)">'
+            f'<path d="{path}" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round"/>{dots}</svg>'
+            f'<div class="yb-caption" style="display:flex;justify-content:space-between;margin-top:4px">{axis}</div></div>')
+
+
+def finish_row(i, title, days, hours, share):
+    return (f'<div style="display:flex;align-items:center;gap:16px;min-height:64px">{cover(i, width=36, font=4).replace('style="', 'style="flex:none;height:54px;padding:3px;')}'
+            f'<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">'
+            f'<div style="display:flex;gap:12px;align-items:baseline"><span style="flex:1;min-width:0;font:600 15px/20px var(--font-sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{title}</span>'
+            f'<span class="yb-caption" style="white-space:nowrap">{days} · {hours}</span></div>'
+            f'<div class="yb-progress" style="background:transparent"><i style="width:{share}%;background:var(--outline)"></i></div></div></div>')
+
+
+def genre_row(name, time, share, first=False):
+    return (f'<div style="display:grid;grid-template-columns:140px 1fr 84px;align-items:center;gap:16px;height:36px">'
+            f'<span style="font:500 14px/20px var(--font-sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{name}</span>'
+            f'<div style="height:12px;border-radius:6px;background:color-mix(in srgb,var(--on-surface) 8%,transparent)"><i style="display:block;height:100%;width:{share}%;border-radius:6px;background:{"var(--primary)" if first else "var(--outline)"}"></i></div>'
+            f'<span class="yb-caption" style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums">{time}</span></div>')
+
+
+def rating_line(stars, share, count):
+    return (f'<div style="display:grid;grid-template-columns:20px 1fr 20px;align-items:center;gap:12px;height:28px"><span class="yb-caption">{stars}</span>'
+            f'<div style="height:8px;border-radius:4px;background:color-mix(in srgb,var(--on-surface) 8%,transparent)"><i style="display:block;height:100%;width:{share}%;border-radius:4px;background:var(--outline)"></i></div>'
+            f'<span class="yb-caption" style="text-align:right">{count}</span></div>')
+
+
+GENRES = [("Fantasy", "5 h 10 min", 100), ("Mystery &amp; crime", "3 h 40 min", 71), ("Classics", "2 h 55 min", 56),
+          ("Horror", "1 h 30 min", 29), ("Literary", "50 min", 16), ("Humour", "35 min", 11)]
+GRID = 'display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px'
+journal_added = f"""
+<div class="yb-ground" style="width:1192px;padding:24px;display:flex;flex-direction:column;gap:24px">
+  <div class="yb-group-label" style="margin-bottom:-8px">Time <span class="yb-caption" style="font-weight:500">· after Reading days</span></div>
+  <div style="{GRID}">
+    {jpanel("Session lengths", "Most often 5 to 15 minutes · 14 min on average", length_bars([9, 21, 14, 6, 2], ["Under 5 min", "5–15", "15–30", "30–60", "Over an hour"]), 5)}
+    {jpanel("Pace", "38 pages an hour · 33 in September", pace_line([31, 36, 34, 41, 38], ["1–7 Oct", "8–14", "15–21", "22–28", "29–31"]), 7)}
+  </div>
+  <div class="yb-group-label" style="margin-bottom:-8px">Books <span class="yb-caption" style="font-weight:500">· after What you read</span></div>
+  <div style="{GRID}">
+    {jpanel("Time to finish", "About 8 days and 5 h 20 min a book",
+            '<div style="margin-top:8px">' + finish_row(0, "The Lantern Keepers", "19 days", "11 h 5 min", 100) + finish_row(3, "Moths of Lisbon", "9 days", "6 h 40 min", 47)
+            + finish_row(6, "The Salt Orchard", "6 days", "4 h 10 min", 32) + finish_row(2, "Quiet Engines", "2 days", "3 h 25 min", 11) + finish_row(5, "Star Courier #2", "The same day", "35 min", 3)
+            + '</div><button class="yb-btn is-text" style="align-self:flex-start;padding:0 8px;margin:4px 0 -8px -8px">Show all 15</button>', 7)}
+    {jpanel("Lists you finished", "1 this month", '<div style="flex:1;min-height:120px;margin-top:16px;border-radius:var(--radius-control);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--outline-variant) 60%,transparent);display:flex;align-items:center;justify-content:center" class="yb-caption">As it is today</div>', 5)}
+  </div>
+  <div class="yb-group-label" style="margin-bottom:-8px">Taste</div>
+  <div style="{GRID}">
+    {jpanel("Ratings", "Average 7.8 of 10", '<div style="margin-top:12px">' + "".join(rating_line(s, w, c) for s, w, c in [(10, 20, 1), (9, 60, 3), (8, 100, 5), (7, 40, 2), (6, 20, 1), (5, 0, 0)]) + '</div>', 4)}
+    {jpanel("Time by genre", "Where the 15 hours went · a book counts under each of its genres",
+            '<div style="margin-top:12px">' + "".join(genre_row(n, t, s, first=(i == 0)) for i, (n, t, s) in enumerate(GENRES))
+            + '</div><button class="yb-btn is-text" style="align-self:flex-start;padding:0 8px;margin:4px 0 -8px -8px">Show all 14</button>', 8)}
+  </div>
+  <div style="{GRID}">
+    {jpanel("Most read", "Authors, genres, writers, artists and tags", '<div style="height:56px;margin-top:16px;border-radius:var(--radius-control);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--outline-variant) 60%,transparent);display:flex;align-items:center;justify-content:center" class="yb-caption">As it is today, now the full row</div>', 12)}
+  </div>
+</div>"""
+
+
+# ------------------------------------------------------------------ Reading log (a page of the book sheet)
+def log_figure(value, label, line):
+    return (f'<div style="display:flex;flex-direction:column;gap:2px"><span style="font:600 20px/26px var(--font-sans)">{value}</span>'
+            f'<span style="font:600 13px/18px var(--font-sans)">{label}</span><span class="yb-caption">{line}</span></div>')
+
+
+def log_day(day, total):
+    return (f'<div style="display:flex;align-items:baseline;gap:8px;padding-top:12px"><span style="flex:1;font:600 14px/20px var(--font-sans)">{day}</span>'
+            f'<span class="yb-caption">{total}</span></div>')
+
+
+def log_session(time, length, reached, change):
+    return (f'<div style="display:grid;grid-template-columns:48px 1fr auto 44px;align-items:center;gap:12px;min-height:36px;font:500 14px/20px var(--font-sans);font-variant-numeric:tabular-nums">'
+            f'<span style="color:var(--on-surface-variant)">{time}</span><span>{length}</span>'
+            f'<span class="yb-caption">{change}</span><span style="text-align:right">{reached}</span></div>')
+
+
+def log_gap(text):
+    line = '<i style="flex:1;height:1px;background:color-mix(in srgb,var(--outline-variant) 60%,transparent)"></i>'
+    return f'<div style="display:flex;align-items:center;gap:12px;padding-top:12px">{line}<span class="yb-caption" style="font-style:italic">{text}</span>{line}</div>'
+
+
+def log_chart(minutes, reached, width=360, height=120):
+    top = max(minutes)
+    step = width / len(minutes)
+    bars = "".join(
+        f'<rect x="{round(i * step + 2, 1)}" y="{round(height - m / top * height, 1)}" width="{round(step - 4, 1)}" height="{round(m / top * height, 1)}" rx="2" fill="var(--outline)" opacity=".55"/>'
+        for i, m in enumerate(minutes) if m)
+    pts = [(round(i * step + step / 2, 1), round(height - r / 100 * height, 1)) for i, r in enumerate(reached)]
+    path = " ".join(f"{'M' if i == 0 else 'L'}{x} {y}" for i, (x, y) in enumerate(pts))
+    end = pts[-1]
+    return (f'<svg viewBox="0 0 {width} {height}" style="width:100%;height:auto;overflow:visible">'
+            f'<line x1="0" y1="{height}" x2="{width}" y2="{height}" stroke="var(--outline-variant)" stroke-width="1"/>'
+            f'{bars}<path d="{path}" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round"/>'
+            f'<circle cx="{end[0]}" cy="{end[1]}" r="4.5" fill="var(--primary)"/></svg>')
+
+
+LOG_MINUTES = [2, 14, 3, 75, 40, 0, 0, 0, 27, 0, 26, 0, 0, 12, 0, 13, 0, 0, 29, 30, 37, 8, 5, 0, 0, 30, 0, 1, 16, 6, 36, 9, 39, 0, 0, 0, 0, 1, 1]
+LOG_REACHED = []
+for _m in LOG_MINUTES:
+    LOG_REACHED.append(round((LOG_REACHED[-1] if LOG_REACHED else 0) + _m * 0.062, 1))
+reading_log = f"""
+<section class="yb-sheet" style="height:auto">
+  <div class="yb-panel-header has-back"><button class="yb-icon-btn">{ic("arrow_back")}</button><div class="yb-panel-header-text"><h2 class="yb-panel-title">Reading log</h2><span class="yb-panel-sub">The Lantern Keepers</span></div><button class="yb-icon-btn">{ic("close")}</button></div>
+  <div class="yb-sheet-body">
+    <div class="yb-progress"><i style="width:33%"></i></div>
+    <span class="yb-caption" style="font-weight:500">33% · about 12 h 30 min left</span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;padding-top:12px">
+      {log_figure("7 h 13 min", "Time read", "50 sessions, about 9 min each")}
+      {log_figure("23 days", "You read", "Of 39 since 4 Nov")}
+      {log_figure("38 pages", "An hour", "5.3% of the book")}
+      {log_figure("1 h 15 min", "Best day", "7 Nov · longest run 6 days")}
+    </div>
+    <div class="yb-divider" style="margin:12px 0 0"></div>
+    <h3 class="yb-sheet-label" style="padding-top:12px">Through the book</h3>
+    {log_chart(LOG_MINUTES, LOG_REACHED)}
+    <div class="yb-caption" style="display:flex;justify-content:space-between"><span>4 Nov</span><span>Minutes a day · the line is your place</span><span>Today</span></div>
+    <div class="yb-divider" style="margin:12px 0 0"></div>
+    <h3 class="yb-sheet-label" style="padding-top:12px">Sessions</h3>
+    {log_day("Today", "1 min")}
+    {log_session("19:32", "1 min", "33%", "")}
+    {log_day("Yesterday", "1 min")}
+    {log_session("16:52", "1 min", "33%", "+0.9%")}
+    {log_gap("4 days without reading")}
+    {log_day("Sunday 6 December", "38 min")}
+    {log_session("22:28", "7 min", "34%", "+0.5%")}
+    {log_session("21:56", "26 min", "33%", "+1.7%")}
+    {log_session("21:45", "5 min", "31%", "+0.5%")}
+    {log_day("Saturday 5 December", "9 min")}
+    {log_session("22:12", "6 min", "31%", "+0.5%")}
+    {log_session("21:52", "2 min", "30%", "+0.1%")}
+    {log_session("21:51", "Under a minute", "30%", "Went back")}
+    <button class="yb-btn is-text" style="align-self:flex-start;padding:0 8px;margin-left:-8px">Show earlier · 42</button>
+  </div>
+</section>"""
+reading_log_entry = f"""
+<div class="yb-sheet" style="height:auto;padding-bottom:12px">
+  <div class="yb-sheet-section" style="padding:16px 20px 0"><h3 class="yb-sheet-label">Reading</h3>
+    <div class="yb-progress"><i style="width:33%"></i></div>
+    <span class="yb-caption" style="font-weight:500">33% · about 12 h 30 min left</span>
+  </div>
+  {row("Reading log", "50 sessions · 7 h 13 min · last read today", dense=True)}
+  <div class="yb-sheet-section" style="padding:0 20px"><h3 class="yb-sheet-label">In your lists</h3></div>
+  {row("Book club picks", "Your list · 1 book", dense=True)}
+</div>"""
+
+comp("ReadingLog", "Screens", 1500, """
+# Reading log
+
+One book's reading, session by session: a page of the book sheet (`AppSideSheet`, `AppPanelHeader` with Back and the book's name under "Reading log"). It shows what the journal already holds for the book; nothing new is recorded for it.
+
+- **How you get there.** The book page's Reading section has one `AppSettingsRow` under the progress line: "Reading log", then "50 sessions · 7 h 13 min · last read today". A book with no sessions has no row. The journal's book rows open the book page as before, so the log is one tap further from What you read, Finished and a journal day.
+- **The top** repeats the book page's bar line ("33% · about 12 h 30 min left"; only the percentage when the pace isn't known; a finished book says "Finished 12 Dec · 19 days").
+- **Four figures**, two to a row: Time read (with the sessions and their average), You read (days read of the days since the first session), An hour (pages, with the share of the book under it; only the share where the book has no pages) and Best day (with the longest run of days). A figure with nothing to say steps aside and the last one widens.
+- **Through the book**: one chart, 120 tall. A bar per day from the first session to today, minutes read, `outline`; over them the place reached, a 2 wide `primary` line from 0 to 100% of the chart's height, with a dot at today. No toggles and no legend: the line under it says what the two are.
+- **Sessions**, newest first, under a day heading ("Sunday 6 December", the day's total at the end; Today and Yesterday by name). A session is one line: when it began, how long, how far it moved, where it ended. A session that moved back says "Went back"; one that didn't move says nothing. Days with no reading between two days of five or more show as one quiet line, "4 days without reading". The first 8 sessions show, then "Show earlier · 42".
+- **Read twice**: each finish starts the list again under "Read again from 3 March"; the figures count the latest reading, and the first line of the earlier one says "First reading · 9 h 40 min".
+- **Not here**: adding, editing or deleting a session, export, and which device a session came from. The servers the app reads don't give the device, and the journal has no editing yet.
+""", f"""
+<div class="yb" style="padding:16px">
+  <div class="yb-caption" style="margin-bottom:8px">The book page's Reading section with its new row, and the log it opens</div>
+  <div class="yb-ground" style="display:flex;gap:40px;align-items:flex-start;padding:24px">{reading_log_entry}{reading_log}</div>
+</div>""", width=920, page=True)
+
+comp("JournalScreen", "Screens", 2100, """
 # Journal
 
 The journal's month or year: the period with its arrows and Month / Year, then its panels in three groups, each under an `AppGroupLabel`: **Time**, **Books** and **Taste**.
@@ -716,17 +906,24 @@ The journal's month or year: the period with its arrows and Month / Year, then i
 - **No "Journal" eyebrow.** The period, "October 2026", is the first content and stays as the title: it is the content, and its arrows move it.
 - **Gutter 24** from Medium, 16 on phones; content top 84; bottom 24. Panels use `inset` 20 at every width, `grid-gap` 16 between panels and rows, `section-gap` 24 between groups.
 - **Rows, never columns.** Where the journal is 880 wide or more, a group is rows on a 12-column grid and every row ends flush: one big panel with up to two small ones stacked beside it, the stack as tall as the big panel (or the big panel as tall as the stack). Below 880 every panel takes the full width, in the same order.
-  - **Time:** the summary; then Reading days (7) beside When you read over Pages per day (5). The year: the year's Reading days (8) beside Reading time by month over Pages per month (4).
-  - **Books:** What you read (7) beside Finished over Needs rating (5); then Lists you finished. The year: Finished (8) beside Needs rating (4); then Lists you finished.
-  - **Taste:** Ratings (4) beside Most read (8).
+  - **Time:** the summary; then Reading days (7) beside When you read over Pages per day (5); then Session lengths (5) beside Pace (7). The year: the year's Reading days (8) beside Reading time by month over Pages per month (4); then the same Session lengths and Pace row.
+  - **Books:** What you read (7) beside Finished over Needs rating (5); then Time to finish (7) beside Lists you finished (5). The year: Finished (8) beside Needs rating (4); then the same Time to finish row.
+  - **Taste:** Ratings (4) beside Time by genre (8); then Most read, the full row.
 - **A panel with nothing in it steps aside**, and what is left in its row widens to fill it; a row with nothing goes, and so does a group. A period with nothing at all shows one empty state.
 - **The summary's rows end flush:** every figure in one row where they fit (all five on Expanded), else rows of three, two on phones, the cells of a shorter last row widening to fill it.
 - **Charts** are 72 tall at least and grow with their panel; **the month's calendar fills its panel**, its days as wide as a seventh of it; its days never taller than 64; the year's months go four to a row, three on phones.
 - What you read shows the longest six, then Show all; "Opened for a minute or two" closes the panel. Book rows are `AppBookRow`; Finished and Needs rating are rows of covers that scroll sideways.
+- **Session lengths**: how many sessions were under 5 minutes, 5 to 15, 15 to 30, 30 to 60 and over an hour: five bars with the count over each and the length under it, the tallest in `primary`, the rest `outline`. The caption names the tallest and the average. Sessions under a minute don't count.
+- **Pace**: pages an hour as a 2 wide `primary` line with a dot and its figure at each point: the month's weeks, the year's months. The caption gives the period's pace and the one before. It counts only sessions that moved forward in a book with pages (an EPUB's pages are its share read times its page count); a point with under 30 minutes of such reading is left out and the line passes over it, and the panel steps aside under two points.
+- **Time to finish**: the period's finished books, the latest first: cover, title, "9 days · 6 h 40 min" (first session to the finish, and the time in sessions), and under them a 4 tall `outline` bar as long as the days against the longest. Five, then Show all. A book with a finish and no sessions shows the days alone; "The same day" for one day.
+- **Time by genre**: the period's reading time under each genre, the longest first: name, a 12 tall bar against the longest (the first `primary`, the rest `outline`), the time. Six, then Show all. A book counts under each of its genres, so the bars add up to more than the reading time, and the caption says so. Books without genres are left out. Bars, not a treemap: the theme has one accent, and names and times stay readable at every size.
+- A book row in any of them opens the book page, where Reading log has its sessions (see Reading log).
 """, f"""
 <div class="yb" style="padding:16px">
   {TOGGLE}
   <div id="screens"><div class="yb-caption" style="margin-bottom:8px">Expanded, 1280 × 800</div>{journal}</div>
+  <div class="yb-caption" style="margin:24px 0 8px">Further down the month: the four new panels in their rows (Session lengths, Pace, Time to finish, Time by genre)</div>
+  {journal_added}
 </div>""", width=1312, page=True, script=TOGGLE_SCRIPT)
 
 

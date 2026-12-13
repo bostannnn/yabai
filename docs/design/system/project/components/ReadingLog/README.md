@@ -1,0 +1,11 @@
+# Reading log
+
+One book's reading, session by session: a page of the book sheet (`AppSideSheet`, `AppPanelHeader` with Back and the book's name under "Reading log"). It shows what the journal already holds for the book; nothing new is recorded for it.
+
+- **How you get there.** The book page's Reading section has one `AppSettingsRow` under the progress line: "Reading log", then "50 sessions · 7 h 13 min · last read today". A book with no sessions has no row. The journal's book rows open the book page as before, so the log is one tap further from What you read, Finished and a journal day.
+- **The top** repeats the book page's bar line ("33% · about 12 h 30 min left"; only the percentage when the pace isn't known; a finished book says "Finished 12 Dec · 19 days").
+- **Four figures**, two to a row: Time read (with the sessions and their average), You read (days read of the days since the first session), An hour (pages, with the share of the book under it; only the share where the book has no pages) and Best day (with the longest run of days). A figure with nothing to say steps aside and the last one widens.
+- **Through the book**: one chart, 120 tall. A bar per day from the first session to today, minutes read, `outline`; over them the place reached, a 2 wide `primary` line from 0 to 100% of the chart's height, with a dot at today. No toggles and no legend: the line under it says what the two are.
+- **Sessions**, newest first, under a day heading ("Sunday 6 December", the day's total at the end; Today and Yesterday by name). A session is one line: when it began, how long, how far it moved, where it ended. A session that moved back says "Went back"; one that didn't move says nothing. Days with no reading between two days of five or more show as one quiet line, "4 days without reading". The first 8 sessions show, then "Show earlier · 42".
+- **Read twice**: each finish starts the list again under "Read again from 3 March"; the figures count the latest reading, and the first line of the earlier one says "First reading · 9 h 40 min".
+- **Not here**: adding, editing or deleting a session, export, and which device a session came from. The servers the app reads don't give the device, and the journal has no editing yet.

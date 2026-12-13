@@ -16,6 +16,8 @@ Icons artifacts; a unit test enforces this. UI font: bundled Manrope; icons: Mat
 - `docs/design/system/` is the design source of truth; see "UI work" below.
 - `ROADMAP.md` is the index of open work: one line per live plan with what is next in it. Start there.
 - Live plans are in `docs/plans/`; each has a status section that says where work stopped:
+  - `SHELF_REDESIGN_PLAN.md`: the next look (Shelf, chosen 2026-12-12) for Android and iOS, screen by screen; its rules
+    are `docs/design/system/project/shelf.md`, binding for a screen once its step lands.
   - `READER_FEATURES_PLAN.md`: highlights and notes, bookmarks, search in the book, read aloud (2026-12-12).
   - `SOURCE_REFACTOR_PLAN.md`: one `RemoteSource` contract per server, `source:*` modules, so BookOrbit can be
     added; what moved where (for the iOS port).

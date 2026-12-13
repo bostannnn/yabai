@@ -10,6 +10,8 @@ artifact, then the code.
 - `project/README.md`: principles, copy, colour, type, shape, motion, icons.
 - `project/layout.md`: window classes, the frame (gutter, top bar, content top, sections), alignment, surfaces,
   rows, and what a screen may not do.
+- `project/shelf.md`: the next look, Shelf (chosen 2026-12-12): direction now, binding for each screen as its step in
+  `docs/plans/SHELF_REDESIGN_PLAN.md` lands.
 - `project/titles.md`: no screen-name titles; what the bar shows on each screen.
 - `project/tokens.json`: colour roles for eight of the twelve themes (from `UnifiedReaderTheme.kt`), the type
   roles, spacing and radius tokens. The spacing tokens are the target for `AppLayout` (plan section 10).

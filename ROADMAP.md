@@ -14,6 +14,10 @@ The plan's own status section is the detail and wins over this file. When a plan
 
 ## Polish and design
 
+- **Shelf redesign** ([`SHELF_REDESIGN_PLAN.md`](docs/plans/SHELF_REDESIGN_PLAN.md)): the next look for Android and
+  iOS, chosen 2026-12-12: the book in front of you colours the screen. Rules in `docs/design/system/project/shelf.md`,
+  prototype in `docs/design/shelf-prototype/`. Nothing built. Next: its five open decisions, then step 1 (the kit).
+  It carries the journal's new panels and the per-book Reading log.
 - **Polish pass** ([`UI_POLISH_PLAN.md`](docs/plans/UI_POLISH_PLAN.md)): steps 1-4 built. Left: 5 (the
   new-list dialog and editors), 6 (Library and other filter chips, not started), 7 (Journal grid, half built).
 - **Redesign** ([`UI_REDESIGN_PLAN.md`](docs/plans/UI_REDESIGN_PLAN.md)): long tracker. On 2026-12-12 it still
