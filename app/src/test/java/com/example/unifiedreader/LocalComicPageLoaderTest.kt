@@ -374,17 +374,18 @@ private class RecordingComicArchiveCodec : ComicArchiveCodec {
         uri: android.net.Uri,
     ): List<String> = emptyList()
 
-    override suspend fun readEntryBytes(
+    override suspend fun <T> readEntry(
         context: Context,
         uri: android.net.Uri,
         entryName: String,
-    ): ByteArray? {
+        reader: ComicEntryReader<T>,
+    ): T? {
         requestedEntryNames += entryName
         if (blockReads) {
             blockedReadStarted.complete(Unit)
             releaseBlockedReads.await()
         }
-        return LOCAL_TEST_PNG_BYTES
+        return reader.bytes(LOCAL_TEST_PNG_BYTES)
     }
 
     fun beginBlockingReads() {

@@ -3,11 +3,8 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.model.moveReplacing
 import com.example.unifiedreader.core.model.runSuspendCatching
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.annotation.VisibleForTesting
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.sha256Hex
 import com.github.junrar.Archive
@@ -15,50 +12,13 @@ import com.github.junrar.rarfile.FileHeader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 import java.util.zip.ZipFile
 import kotlin.concurrent.withLock
-
-internal interface ComicArchiveCodec {
-    val format: FormatType
-
-    fun matchesFileName(fileName: String): Boolean
-
-    suspend fun listEntries(
-        context: Context,
-        uri: Uri,
-    ): List<String>
-
-    suspend fun readEntryBytes(
-        context: Context,
-        uri: Uri,
-        entryName: String,
-    ): ByteArray?
-
-    suspend fun listImageEntries(
-        context: Context,
-        uri: Uri,
-    ): List<String> = listEntries(
-        context = context,
-        uri = uri,
-    ).filter(String::isImageEntryName).sortedWith(NaturalPageOrderComparator)
-
-    suspend fun decodePageImage(
-        context: Context,
-        uri: Uri,
-        entryName: String,
-    ): ImageBitmap? = readEntryBytes(
-        context = context,
-        uri = uri,
-        entryName = entryName,
-    )?.let { bytes ->
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-    }
-}
 
 internal object ZipComicArchiveCodec : ComicArchiveCodec {
     override val format: FormatType = FormatType.CBZ
@@ -89,11 +49,12 @@ internal object ZipComicArchiveCodec : ComicArchiveCodec {
         }
     }.getOrDefault(emptyList())
 
-    override suspend fun readEntryBytes(
+    override suspend fun <T> readEntry(
         context: Context,
         uri: Uri,
         entryName: String,
-    ): ByteArray? = runSuspendCatching {
+        reader: ComicEntryReader<T>,
+    ): T? = runSuspendCatching {
         withContext(Dispatchers.IO) {
             val archiveFile = context.ensureReadableArchiveFile(
                 uri = uri,
@@ -104,8 +65,8 @@ internal object ZipComicArchiveCodec : ComicArchiveCodec {
                 val entry = zipFile.getEntry(entryName)
                     ?.takeUnless { it.isDirectory }
                     ?: return@withContext null
-                zipFile.getInputStream(entry).use { input ->
-                    input.readBytes()
+                reader.extract(context.cacheDir, entry.size, coroutineContext) { output ->
+                    zipFile.getInputStream(entry).use { it.copyTo(output) }
                 }
             }
         }
@@ -136,11 +97,12 @@ internal class RarComicArchiveCodec(
         }
     }.getOrDefault(emptyList())
 
-    override suspend fun readEntryBytes(
+    override suspend fun <T> readEntry(
         context: Context,
         uri: Uri,
         entryName: String,
-    ): ByteArray? = runSuspendCatching {
+        reader: ComicEntryReader<T>,
+    ): T? = runSuspendCatching {
         withContext(ioDispatcher) {
             val archiveFile = ensureLocalArchiveFile(uri)
             val archive = Archive(archiveFile)
@@ -148,22 +110,25 @@ internal class RarComicArchiveCodec(
                 val matchingHeader = archive.fileHeaders.firstOrNull { header ->
                     !header.isDirectory && archiveEntryName(header) == entryName
                 } ?: return@withContext null
-                // A solid file continues the stream of the files before it (see solidArchiveEntryBytes).
+                val size = matchingHeader.fullUnpackSize
+                if (size !in 0L..ComicEntryHeapLimit.toLong() && reader.file == null) return@withContext null
                 if (matchingHeader.isSolid) {
-                    return@withContext solidArchiveEntryBytes(
+                    return@withContext withSolidArchiveEntry(
                         extractionDirectory = solidExtractionDirectory(archiveFile),
                         entryName = entryName,
+                        consume = { reader.cached(it, coroutineContext) },
                     ) { output ->
                         archive.fileHeaders.filterNot(FileHeader::isDirectory).forEach { header ->
-                            output(archiveEntryName(header)).use { stream -> archive.extractFile(header, stream) }
+                            coroutineContext.ensureActive()
+                            output(archiveEntryName(header)).use { stream ->
+                                stream.writeComicEntry(coroutineContext, header.fullUnpackSize) {
+                                    archive.extractFile(header, it)
+                                }
+                            }
                         }
                     }
                 }
-
-                ByteArrayOutputStream().use { output ->
-                    archive.extractFile(matchingHeader, output)
-                    output.toByteArray()
-                }
+                reader.extract(context.cacheDir, size, coroutineContext) { archive.extractFile(matchingHeader, it) }
             } finally {
                 archive.close()
             }
@@ -220,26 +185,31 @@ internal class RarComicArchiveCodec(
  * [extractionDirectory] ([extractAll] hands each file's name and gets the stream to write it to);
  * later reads, in any order, come from there. Only the most recent extractions are kept.
  */
-internal fun solidArchiveEntryBytes(
+internal fun <T> withSolidArchiveEntry(
     extractionDirectory: File,
     entryName: String,
+    consume: (File) -> T?,
     extractAll: (output: (entryName: String) -> java.io.OutputStream) -> Unit,
-): ByteArray? {
+): T? {
     val cacheRoot = extractionDirectory.parentFile ?: return null
     return archiveCacheLockFor(cacheRoot).withLock {
         val completeMarker = File(extractionDirectory, SOLID_EXTRACTION_COMPLETE_MARKER)
         if (!completeMarker.exists()) {
             extractionDirectory.deleteRecursively()
-            extractionDirectory.mkdirs()
-            extractAll { name -> File(extractionDirectory, name.sha256Hex()).outputStream().buffered() }
-            completeMarker.createNewFile()
+            try {
+                extractionDirectory.mkdirs()
+                extractAll { name -> File(extractionDirectory, name.sha256Hex()).outputStream().buffered() }
+                check(completeMarker.createNewFile())
+            } finally {
+                if (!completeMarker.exists()) extractionDirectory.deleteRecursively()
+            }
             cacheRoot.listFiles { file -> file.isDirectory && file != extractionDirectory }
                 ?.sortedByDescending(File::lastModified)
                 ?.drop(KEPT_SOLID_EXTRACTIONS - 1)
                 ?.forEach(File::deleteRecursively)
         }
         extractionDirectory.setLastModified(System.currentTimeMillis())
-        File(extractionDirectory, entryName.sha256Hex()).takeIf(File::isFile)?.readBytes()
+        File(extractionDirectory, entryName.sha256Hex()).takeIf(File::isFile)?.let(consume)
     }
 }
 
@@ -283,6 +253,7 @@ private suspend fun Context.ensureReadableArchiveFile(
         }
 
         refreshArchiveCacheFile(
+            jobContext = coroutineContext,
             uri = uri,
             localFile = localFile,
             signatureFile = signatureFile,
@@ -326,6 +297,7 @@ private fun shouldRefreshArchiveCache(
 }
 
 private fun Context.refreshArchiveCacheFile(
+    jobContext: kotlin.coroutines.CoroutineContext,
     uri: Uri,
     localFile: File,
     signatureFile: File,
@@ -338,7 +310,7 @@ private fun Context.refreshArchiveCacheFile(
         tempFile = refreshedFile
         val refreshed = contentResolver.openInputStream(uri)?.use { input ->
             refreshedFile.outputStream().use { output ->
-                input.copyTo(output)
+                output.writeComicEntry(jobContext, -1) { input.copyTo(it) }
             }
             refreshedFile.length() > 0L
         } ?: false

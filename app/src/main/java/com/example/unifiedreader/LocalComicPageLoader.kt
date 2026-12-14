@@ -15,10 +15,9 @@ import com.example.unifiedreader.feature.reader.comics.ComicPagePreviewResult
 import com.example.unifiedreader.feature.reader.comics.ComicPagePrefetchWindow
 import com.example.unifiedreader.feature.reader.comics.PersistentComicPagePreviewStore
 import com.example.unifiedreader.feature.reader.comics.candidateIndexes
-import com.example.unifiedreader.feature.reader.comics.decodeComicPageImage
+import com.example.unifiedreader.feature.reader.comics.ComicPageImageSource
 import com.example.unifiedreader.feature.reader.comics.decodeComicPageMetadata
 import com.example.unifiedreader.feature.reader.comics.decodeComicPagePreview
-import com.example.unifiedreader.feature.reader.comics.decodeComicPagePreviewBytes
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -72,8 +71,8 @@ internal class LocalComicPageLoader(
             memory.metadataLoadSemaphore.withPermit {
                 readerWorkCoordinator.awaitReaderBestEffortWorkAllowed()
                 memory.pageMetadataCache[cacheKey]?.let { return@withPermit it }
-                val bytes = try {
-                    loadEntryBytes(
+                val metadata = try {
+                    readPage(
                         itemId = item.id,
                         cacheKey = cacheKey,
                         requestGeneration = requestGeneration,
@@ -81,16 +80,15 @@ internal class LocalComicPageLoader(
                         codec = codec,
                         entryName = entryName,
                         priority = ComicPageLoadPriority.Prefetch,
-                    )
+                    ) { it.metadata }
                 } catch (cancellation: CancellationException) {
                     currentCoroutineContext().ensureActive()
                     null
-                } ?: return@withPermit null
-                decodeComicPageMetadata(bytes)?.also { metadata ->
-                    if (generationFor(item.id) == requestGeneration) {
-                        memory.pageMetadataCache.put(cacheKey, metadata)
-                    }
                 }
+                if (metadata != null && generationFor(item.id) == requestGeneration) {
+                    memory.pageMetadataCache.put(cacheKey, metadata)
+                }
+                metadata
             }
         }
     }
@@ -213,7 +211,7 @@ internal class LocalComicPageLoader(
                     bytes = previewBytes,
                     options = options,
                 ) ?: try {
-                    loadEntryBytes(
+                    readPage(
                         itemId = item.id,
                         cacheKey = cacheKey,
                         requestGeneration = requestGeneration,
@@ -221,18 +219,10 @@ internal class LocalComicPageLoader(
                         codec = codec,
                         entryName = entryName,
                         priority = ComicPageLoadPriority.Prefetch,
-                    )
+                    ) { source -> source.preview(options) }
                 } catch (cancellation: CancellationException) {
                     currentCoroutineContext().ensureActive()
                     null
-                }?.let { bytes ->
-                    decodePreviewResult(
-                        itemId = item.id,
-                        cacheKey = cacheKey,
-                        requestGeneration = requestGeneration,
-                        bytes = bytes,
-                        options = options,
-                    )
                 } ?: ComicPagePreviewResult.Unavailable
             }
         }
@@ -585,7 +575,7 @@ internal class LocalComicPageLoader(
         priority: ComicPageLoadPriority,
     ): ComicPageLoadResult {
         return runSuspendCatching {
-            val bytes = loadEntryBytes(
+            readPage(
                 itemId = itemId,
                 cacheKey = cacheKey,
                 requestGeneration = requestGeneration,
@@ -593,18 +583,37 @@ internal class LocalComicPageLoader(
                 codec = codec,
                 entryName = entryName,
                 priority = priority,
-            ) ?: return@runSuspendCatching ComicPageLoadResult.Failure("Unable to decode this page.")
-            decodeComicPageMetadata(bytes)?.let { metadata ->
-                if (generationFor(itemId) == requestGeneration) {
-                    memory.pageMetadataCache.put(cacheKey, metadata)
+            ) { source ->
+                source.metadata?.let { metadata ->
+                    if (generationFor(itemId) == requestGeneration) memory.pageMetadataCache.put(cacheKey, metadata)
                 }
-            }
-            decodeComicPageImage(bytes) ?: ComicPageLoadResult.Failure("Unable to decode this page.")
+                source.image()
+            } ?: ComicPageLoadResult.Failure("Unable to decode this page.")
         }.getOrElse { throwable ->
             if (throwable is CancellationException) throw throwable
             Log.w(LOG_TAG, "Failed to decode page $entryName for ${record.displayName}", throwable)
             ComicPageLoadResult.Failure("Unable to decode this page.")
         }
+    }
+
+    private suspend fun <T> readPage(
+        itemId: String,
+        cacheKey: String,
+        requestGeneration: Int,
+        record: LocalDocumentRecord,
+        codec: ComicArchiveCodec,
+        entryName: String,
+        priority: ComicPageLoadPriority,
+        decode: (ComicPageImageSource) -> T?,
+    ): T? {
+        // Only small encoded bytes can be shared across different requests (bounds, preview,
+        // full page). Decode a large file within its owner's lifetime, before cleanup.
+        var fromFile: T? = null
+        val bytes = loadEntryBytes(itemId, cacheKey, requestGeneration, record, codec, entryName, priority) {
+            fromFile = decode(ComicPageImageSource(it))
+        }
+        currentCoroutineContext().ensureActive()
+        return if (bytes != null) decode(ComicPageImageSource(bytes)) else fromFile
     }
 
     private suspend fun loadEntryBytes(
@@ -615,6 +624,7 @@ internal class LocalComicPageLoader(
         codec: ComicArchiveCodec,
         entryName: String,
         priority: ComicPageLoadPriority,
+        consumeFile: (File) -> Unit,
     ): ByteArray? {
         memory.pageBytesCache[cacheKey]?.let { return it }
         val requestKey = LocalPageByteRequestKey(
@@ -622,10 +632,11 @@ internal class LocalComicPageLoader(
             generation = requestGeneration,
         )
         suspend fun readAndCacheEntryBytes(): ByteArray? {
-            val bytes = codec.readEntryBytes(
+            val bytes = codec.readEntry(
                 context = context,
                 uri = Uri.parse(record.uri),
                 entryName = entryName,
+                reader = ComicEntryReader<ByteArray>(bytes = { it }, file = { consumeFile(it); null }),
             )
             currentCoroutineContext().ensureActive()
             if (bytes != null && generationFor(itemId) == requestGeneration) {
@@ -656,16 +667,17 @@ internal class LocalComicPageLoader(
                 }
             }
             cancelledBestEffortRequest?.cancel()
-            requestToAwait?.let { request -> return request.await() }
-            return readAndCacheEntryBytes()
+            return requestToAwait?.await() ?: readAndCacheEntryBytes()
         }
 
+        var joined = false
         val request = synchronized(byteRequestLock) {
             memory.pageBytesCache[cacheKey]?.let { cachedBytes ->
                 return cachedBytes
             }
             val existingRequest = inFlightByteRequests[requestKey]
             if (existingRequest != null) {
+                joined = true
                 return@synchronized existingRequest.deferred
             }
             scope.async(ioDispatcher) {
@@ -684,7 +696,9 @@ internal class LocalComicPageLoader(
                 }
             }
         }
-        return request.await()
+        val bytes = request.await()
+        // A joined request decoded its own file. Its file cannot escape or be shared.
+        return if (joined && bytes == null) readAndCacheEntryBytes() else bytes
     }
 
     private suspend fun loadPreviewBytes(
@@ -728,7 +742,7 @@ internal class LocalComicPageLoader(
                 }
             }
             scope.async(ioDispatcher) {
-                val bytes = loadEntryBytes(
+                val bytes = readPage(
                     itemId = itemId,
                     cacheKey = cacheKey,
                     requestGeneration = requestGeneration,
@@ -736,11 +750,8 @@ internal class LocalComicPageLoader(
                     codec = codec,
                     entryName = entryName,
                     priority = priority,
-                )?.also {
-                    currentCoroutineContext().ensureActive()
-                }?.let { sourceBytes ->
-                    decodeComicPagePreviewBytes(sourceBytes, options)
-                }
+                ) { it.previewBytes(options) }
+                currentCoroutineContext().ensureActive()
                 if (bytes != null && generationFor(itemId) == requestGeneration) {
                     synchronized(byteRequestLock) {
                         if (generationFor(itemId) == requestGeneration) {

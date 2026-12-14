@@ -38,6 +38,7 @@ class SolidRarExtractionTest {
         val directory = File(temporaryFolder.root, "solid/book-a")
 
         val failed = runCatching { solidArchiveEntryBytes(directory, "002.jpg", archive::extractAll) }
+        assertFalse(directory.exists())
         val retried = solidArchiveEntryBytes(directory, "002.jpg", archive::extractAll)
 
         assertTrue(failed.isFailure)
@@ -81,3 +82,9 @@ private class FakeSolidArchive(
         }
     }
 }
+
+private fun solidArchiveEntryBytes(
+    directory: File,
+    name: String,
+    extract: ((String) -> OutputStream) -> Unit,
+): ByteArray? = withSolidArchiveEntry(directory, name, File::readBytes, extract)

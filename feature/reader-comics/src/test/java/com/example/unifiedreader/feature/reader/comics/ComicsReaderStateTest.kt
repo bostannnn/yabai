@@ -17,6 +17,29 @@ import org.junit.Test
 
 class ComicsReaderStateTest {
     @Test
+    fun `splitting a saved spread retains the exact page after rotation and metadata reflow`() {
+        val pages = List(6) { ComicPageSpec("p$it", it, "Page $it") }
+        for (direction in ComicReadingDirection.entries) {
+            val paired = buildComicPageSpreads(pages, direction, true, emptyMap())
+            val single = buildComicPageSpreads(pages, direction, false, emptyMap())
+            val reflow = buildComicPageSpreads(pages, direction, true, mapOf("p4" to ComicPageMetadata(200, 100)))
+            for (plan in listOf(single, reflow)) {
+                val state = comicsReaderState(initialPage = 4, initialReadingDirection = direction)
+                val position = paired[paired.resumeSpreadIndex(state)].settledReadingPosition(4, pages.size)
+                state.onPageSettled(position.pageIndex, position.resumeAnchorPage, position.segment)
+                assertEquals(3, state.resumeAnchorPage)
+                val restored = restoreState(saveState(state))
+                val spread = plan[plan.resumeSpreadIndex(restored)]
+                val settled = spread.settledReadingPosition(restored.currentPage, pages.size)
+                restored.onPageSettled(settled.pageIndex, settled.resumeAnchorPage, settled.segment)
+                val savedAgain = restoreState(saveState(restored))
+                assertEquals(direction.name, 4, savedAgain.currentPage)
+                assertEquals(4, savedAgain.resumeAnchorPage)
+            }
+        }
+    }
+
+    @Test
     fun `page turn style defaults to slide`() {
         val state = comicsReaderState()
 

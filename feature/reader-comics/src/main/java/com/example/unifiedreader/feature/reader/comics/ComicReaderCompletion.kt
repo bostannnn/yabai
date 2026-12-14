@@ -29,3 +29,11 @@ internal fun ComicPageSpread.settledReadingPosition(
 internal fun completedComicPageIndex(
     pageCount: Int,
 ): Int = (pageCount - 1).coerceAtLeast(0)
+
+internal fun List<ComicPageSpread>.resumeSpreadIndex(state: ComicsReaderState): Int {
+    val anchor = indexOfPage(state.resumeAnchorPage, state.resumeSegment)
+    // The logical first page anchors a pair in either direction. If the pair splits, follow
+    // the exact progress page, including completed progress on the last page.
+    if (state.currentPage in getOrNull(anchor)?.pageIndexes.orEmpty()) return anchor
+    return indexOfFirst { state.currentPage in it.pageIndexes }.takeIf { it >= 0 } ?: anchor
+}

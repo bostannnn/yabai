@@ -416,9 +416,7 @@ fun ComicsReaderScreen(
         } else {
             emptyList()
         }
-        val currentSpread = pagedSpreads.getOrNull(
-            pagedSpreads.indexOfPage(readerState.resumeAnchorPage, readerState.resumeSegment),
-        )
+        val currentSpread = pagedSpreads.getOrNull(pagedSpreads.resumeSpreadIndex(readerState))
         val containerSize = IntSize(constraints.maxWidth, constraints.maxHeight)
         ImmersiveReaderOverlay(
             overlayState = overlayState,

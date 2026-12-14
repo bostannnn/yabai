@@ -1,11 +1,11 @@
 package com.example.unifiedreader.feature.reader.comics
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.reader.core.curl.PageCurlTapTurner
 import com.example.unifiedreader.feature.reader.core.curl.PageCurlTarget
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
@@ -28,40 +29,10 @@ internal fun ComicsPagedReaderSurface(
     onToggleOverlay: () -> Unit,
     onNavigatePastEnd: () -> Unit,
 ) {
-    val coroutineScope = rememberCoroutineScope()
     var lastPrefetchedPageIndex by remember(item.id) { mutableStateOf<Int?>(null) }
 
-    Box(
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        val pagerState = rememberPagerState(
-            initialPage = spreads.indexOfPage(readerState.resumeAnchorPage, readerState.resumeSegment),
-            pageCount = { spreads.size },
-        )
-        val currentSpread = spreads.getOrNull(pagerState.currentPage) ?: spreads.first()
-        val curlTapTurner = remember(item.id) { PageCurlTapTurner() }
-
-        LaunchedEffect(spreads, readerState.resumeAnchorPage, readerState.resumeSegment) {
-            val targetSpreadIndex = spreads.indexOfPage(readerState.resumeAnchorPage, readerState.resumeSegment)
-            if (pagerState.currentPage != targetSpreadIndex &&
-                !currentSpread.matchesPosition(readerState.resumeAnchorPage, readerState.resumeSegment)
-            ) {
-                pagerState.scrollToPage(targetSpreadIndex)
-            }
-        }
-
-        LaunchedEffect(pagerState.settledPage, spreads, item.id) {
-            val settledSpread = spreads.getOrNull(pagerState.settledPage) ?: return@LaunchedEffect
-            val settledPosition = settledSpread.settledReadingPosition(
-                currentPage = readerState.currentPage,
-                pageCount = pages.size,
-            )
-            readerState.onPageSettled(
-                pageIndex = settledPosition.pageIndex,
-                resumeAnchorPage = settledPosition.resumeAnchorPage,
-                segment = settledPosition.segment,
-            )
-        }
+    ComicPagerSession(item.id, spreads, pages.size, readerState) { pagerState, coroutineScope ->
+        val curlTapTurner = remember { PageCurlTapTurner() }
 
         LaunchedEffect(pagerState.settledPage, spreads, item.id, loadedVisiblePageIndexes) {
             val settledSpread = spreads.getOrNull(pagerState.settledPage) ?: return@LaunchedEffect
@@ -138,5 +109,32 @@ internal fun ComicsPagedReaderSurface(
         } else {
             spreadPagerContent(true)
         }
+    }
+}
+
+// A spread index is meaningful only within one grouping. Dispose taps, drags and slide jobs
+// together when that grouping changes. Metadata that leaves grouping intact can arrive mid-turn.
+@Composable
+internal fun ComicPagerSession(
+    itemId: String,
+    spreads: List<ComicPageSpread>,
+    pageCount: Int,
+    readerState: ComicsReaderState,
+    content: @Composable (PagerState, CoroutineScope) -> Unit,
+) {
+    val grouping = remember(spreads) { spreads.map { it.pageIndexes } }
+    key(itemId, readerState.readingDirection, grouping) {
+        // Only ComicsReaderState survives recreation. A saved pager index could refer to another page.
+        val target = spreads.resumeSpreadIndex(readerState)
+        val pager = remember { PagerState(currentPage = target, pageCount = { grouping.size }) }
+        LaunchedEffect(target) {
+            if (pager.currentPage != target) pager.scrollToPage(target)
+        }
+        LaunchedEffect(pager.settledPage) {
+            val spread = spreads.getOrNull(pager.settledPage) ?: return@LaunchedEffect
+            val position = spread.settledReadingPosition(readerState.currentPage, pageCount)
+            readerState.onPageSettled(position.pageIndex, position.resumeAnchorPage, position.segment)
+        }
+        content(pager, rememberCoroutineScope())
     }
 }

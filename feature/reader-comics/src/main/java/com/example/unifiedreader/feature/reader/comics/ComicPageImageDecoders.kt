@@ -1,8 +1,10 @@
 package com.example.unifiedreader.feature.reader.comics
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.asImageBitmap
 import java.io.ByteArrayOutputStream
+import java.io.File
 import kotlin.math.ceil
 
 data class ComicPageImageDecodeOptions(
@@ -72,83 +74,69 @@ fun comicPagePreviewCacheEntryBytes(
     .coerceAtMost(Int.MAX_VALUE.toLong())
     .toInt()
 
-fun decodeComicPageMetadata(
-    bytes: ByteArray,
-): ComicPageMetadata? {
-    val options = BitmapFactory.Options().apply {
-        inJustDecodeBounds = true
-    }
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-    val width = options.outWidth
-    val height = options.outHeight
-    return if (width > 0 && height > 0) {
-        ComicPageMetadata(
-            width = width,
-            height = height,
-        )
-    } else {
-        null
-    }
-}
+fun decodeComicPageMetadata(bytes: ByteArray): ComicPageMetadata? = ComicPageImageSource(bytes).metadata
 
 fun decodeComicPagePreview(
     bytes: ByteArray,
     options: ComicPagePreviewOptions = ComicPagePreviewOptions(),
-): ComicPagePreviewResult.Success? {
-    val bounds = decodeComicPageMetadata(bytes) ?: return null
-    val bitmapOptions = BitmapFactory.Options().apply {
-        inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
-        inSampleSize = comicPagePreviewSampleSize(
-            width = bounds.width,
-            height = bounds.height,
-            options = options,
-        )
-    }
-    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bitmapOptions)
-        ?.asImageBitmap()
-        ?.also { image -> image.prepareToDraw() }
-        ?.let(ComicPagePreviewResult::Success)
-}
+): ComicPagePreviewResult.Success? = ComicPageImageSource(bytes).preview(options)
 
 fun decodeComicPagePreviewBytes(
     bytes: ByteArray,
     options: ComicPagePreviewOptions = ComicPagePreviewOptions(),
-): ByteArray? {
-    val bounds = decodeComicPageMetadata(bytes) ?: return null
-    val bitmapOptions = BitmapFactory.Options().apply {
-        inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
-        inSampleSize = comicPagePreviewSampleSize(
-            width = bounds.width,
-            height = bounds.height,
-            options = options,
-        )
-    }
-    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bitmapOptions) ?: return null
-    return ByteArrayOutputStream().use { output ->
-        if (bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, PREVIEW_JPEG_QUALITY, output)) {
-            output.toByteArray().takeIf(ByteArray::isNotEmpty)
-        } else {
-            null
-        }
-    }
-}
+): ByteArray? = ComicPageImageSource(bytes).previewBytes(options)
 
 fun decodeComicPageImage(
     bytes: ByteArray,
     options: ComicPageImageDecodeOptions = ComicPageImageDecodeOptions(),
-): ComicPageLoadResult.Success? {
-    val bounds = decodeComicPageMetadata(bytes) ?: return null
-    val bitmapOptions = BitmapFactory.Options().apply {
-        inSampleSize = comicPageBitmapSampleSize(
-            width = bounds.width,
-            height = bounds.height,
-            options = options,
-        )
+): ComicPageLoadResult.Success? = ComicPageImageSource(bytes).image(options)
+
+/** Reopen the same encoded page for the bounds and sampled passes. Files stay owned by the caller. */
+class ComicPageImageSource private constructor(
+    private val decode: (BitmapFactory.Options) -> Bitmap?,
+) {
+    constructor(bytes: ByteArray) : this({ BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) })
+    constructor(file: File) : this({ BitmapFactory.decodeFile(file.path, it) })
+
+    val metadata: ComicPageMetadata? by lazy(LazyThreadSafetyMode.NONE) {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        decode(options)
+        if (options.outWidth > 0 && options.outHeight > 0) {
+            ComicPageMetadata(options.outWidth, options.outHeight)
+        } else {
+            null
+        }
     }
-    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bitmapOptions)
-        ?.asImageBitmap()
-        ?.also { image -> image.prepareToDraw() }
-        ?.let(ComicPageLoadResult::Success)
+
+    private fun previewBitmap(options: ComicPagePreviewOptions): Bitmap? {
+        val bounds = metadata ?: return null
+        return decode(BitmapFactory.Options().apply {
+            inPreferredConfig = Bitmap.Config.RGB_565
+            inSampleSize = comicPagePreviewSampleSize(bounds.width, bounds.height, options)
+        })
+    }
+
+    fun preview(options: ComicPagePreviewOptions): ComicPagePreviewResult.Success? =
+        previewBitmap(options)?.asImageBitmap()?.also { it.prepareToDraw() }?.let(ComicPagePreviewResult::Success)
+
+    fun previewBytes(options: ComicPagePreviewOptions): ByteArray? {
+        val bitmap = previewBitmap(options) ?: return null
+        return ByteArrayOutputStream().use { output ->
+            if (bitmap.compress(Bitmap.CompressFormat.JPEG, PREVIEW_JPEG_QUALITY, output)) {
+                output.toByteArray().takeIf(ByteArray::isNotEmpty)
+            } else {
+                null
+            }
+        }
+    }
+
+    fun image(options: ComicPageImageDecodeOptions = ComicPageImageDecodeOptions()): ComicPageLoadResult.Success? {
+        val bounds = metadata ?: return null
+        val bitmapOptions = BitmapFactory.Options().apply {
+            inSampleSize = comicPageBitmapSampleSize(bounds.width, bounds.height, options)
+        }
+        return decode(bitmapOptions)?.asImageBitmap()?.also { it.prepareToDraw() }?.let(ComicPageLoadResult::Success)
+    }
 }
 
 internal fun comicPagePreviewSampleSize(
