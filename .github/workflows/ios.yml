@@ -42,7 +42,11 @@ jobs:
       - run: xcodebuild -version && swift --version
       - run: python3 ios/scripts/test-install.py
       - run: python3 ios/scripts/test-gen-tokens.py
-      - run: ios/scripts/kit-test.sh -j 3 --disable-automatic-resolution --no-parallel
+      # Match Apple's compiler when SwiftUI and Translation are imported together.
+      - name: Run YabaiKit tests
+        run: >-
+          ios/scripts/kit-test.sh -j 3 --disable-automatic-resolution --no-parallel
+          -Xswiftc -Xfrontend -Xswiftc -enable-cross-import-overlays
 
   smoke:
     name: First launch and tabs
