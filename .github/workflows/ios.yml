@@ -1,0 +1,85 @@
+name: iOS
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: ['**']
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+      - 'feature/reader-epub/src/main/assets/fonts/**'
+      - 'docs/design/system/project/tokens.json'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+      - 'feature/reader-epub/src/main/assets/fonts/**'
+      - 'docs/design/system/project/tokens.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  kit:
+    name: Swift tests
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version && swift --version
+      - run: python3 ios/scripts/test-install.py
+      - run: python3 ios/scripts/test-gen-tokens.py
+      - run: ios/scripts/kit-test.sh -j 3 --disable-automatic-resolution --no-parallel
+
+  smoke:
+    name: First launch and tabs
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version
+      - run: ios/scripts/ci-smoke.sh -jobs 3 -resultBundlePath "$RUNNER_TEMP/Smoke.xcresult"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: simulator-failure
+          path: ${{ runner.temp }}/Smoke.xcresult
+          retention-days: 5
+
+  unsigned:
+    name: Unsigned iPhone Release
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version
+      - name: Compile for physical iPhones without signing
+        run: |
+          xcodebuild build -project ios/Yabai.xcodeproj -scheme YabaiUITests \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" -disableAutomaticPackageResolution \
+            -jobs 3 CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
+      - name: Package unsigned IPA
+        run: |
+          ios/scripts/package-unsigned.sh \
+            "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Yabai.app" \
+            "$RUNNER_TEMP/yabai-ios-unsigned.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yabai-ios-unsigned
+          path: ${{ runner.temp }}/yabai-ios-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
