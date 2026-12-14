@@ -228,7 +228,11 @@ import Testing
     let root = try #require(model.uiState.visibleItems.only)
     model.onDownloadRemoteItem(root)
     try await source.awaitFirstDownloadStarted()
-    try await waitForUiState { model.downloadsSnapshot.entries.only?.status == .Running }
+    // The queue and the library projection publish on separate tasks.
+    try await waitForUiState {
+      model.downloadsSnapshot.entries.only?.status == .Running
+        && model.uiState.downloadingRemoteItemIds.contains(root.id)
+    }
     #expect(model.uiState.downloadingRemoteItemIds == [root.id, first.id, second.id])
     model.onDownloadRemoteItem(first)
     try await waitForUiState { graph.queue.enqueueAttempts == 2 }

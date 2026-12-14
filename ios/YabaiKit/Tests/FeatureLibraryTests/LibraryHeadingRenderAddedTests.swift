@@ -10,20 +10,20 @@ import YabaiUI
 @MainActor struct LibraryHeadingRenderAddedTests {
   @Test("Added: count stacks before Filters scrolls, sort stays whole and Filters opens",
         arguments: [440, 393, 375])
-  func heading(width: Int) throws {
+  func heading(width: Int) async throws {
     let labels: [(LibrarySortMode, String)] = [
       (.LAST_READ, "Last read"), (.DATE_ADDED, "Date added"), (.ISSUE_COUNT, "Number of issues"),
       (.TITLE, "Title"), (.PAGES, "Pages"), (.ISSUE_COUNT, "Issues"),
     ]
     for (mode, label) in labels {
-      try check(width: CGFloat(width), mode: mode, label: label, filtered: false)
+      try await check(width: CGFloat(width), mode: mode, label: label, filtered: false)
     }
     for (mode, label) in labels.prefix(3) {
-      try check(width: CGFloat(width), mode: mode, label: label, filtered: true)
+      try await check(width: CGFloat(width), mode: mode, label: label, filtered: true)
     }
   }
 
-  @Test func lastReadAtInlineBoundary() throws {
+  @Test func lastReadAtInlineBoundary() async throws {
     let controls = HStack(spacing: AppLayout.headingGap) {
       LibraryFiltersChip(appliedCount: 0, enabled: true) {}
       LibraryBrowseOptionsSelector(state: LibraryBrowseControlsState(sortMode: .LAST_READ))
@@ -36,11 +36,11 @@ import YabaiUI
     // `fittingSize` rounds each of the three measures up to a whole point on a 2x screen while the layout uses the
     // half-point sizes, so the estimate can sit up to 3 points high: check 3 points either side of it.
     for width in [snapped - 3, snapped + 3] {
-      try check(width: width, mode: .LAST_READ, label: "Last read", filtered: false)
+      try await check(width: width, mode: .LAST_READ, label: "Last read", filtered: false)
     }
   }
 
-  private func check(width: CGFloat, mode: LibrarySortMode, label: String, filtered: Bool) throws {
+  private func check(width: CGFloat, mode: LibrarySortMode, label: String, filtered: Bool) async throws {
     var input = LibraryScreenInput(source: .GRIMMORY, browseContextKey: "home")
     input.totalItemCount = 2190
     input.sortMode = mode
@@ -77,19 +77,24 @@ import YabaiUI
     let context = "\(width) \(heading.title) \(label)"
     // The reference uses unconstrained controls. Only clip Filters when the stacked row runs out of space.
     let pair = VStack(spacing: 0) {
-      HStack { libraryHeadingContent(heading, actions: actions) }
+      HStack { libraryHeadingContent(heading, actions: actions) }.frame(height: height)
       HStack(spacing: 0) {
         title
         Spacer(minLength: AppLayout.controlInset)
         filters.frame(width: min(chipWidth, right - left), alignment: .leading).clipped()
         sort.padding(.leading, AppLayout.headingGap)
-      }
+      }.frame(height: height)
     }.padding(.horizontal, AppLayout.gutter).frame(width: width)
       .appTheme(DesignTokens.paper).background(DesignTokens.paper.colors[.surface].color)
     let mount = ScreenTestMount(pair)
     defer { mount.close() }
     mount.window.setContentSize(CGSize(width: width, height: 2 * height))
+    // NSScrollView applies the trailing alignment on its next AppKit layout pass.
+    // Wait for that pass before comparing pixels or delivering the click.
     mount.host.layoutSubtreeIfNeeded()
+    try await Task.sleep(for: .milliseconds(50))
+    mount.host.layoutSubtreeIfNeeded()
+    mount.host.displayIfNeeded()
     let bitmap = try #require(mount.host.bitmapImageRepForCachingDisplay(in: mount.host.bounds))
     mount.host.cacheDisplay(in: mount.host.bounds, to: bitmap)
     let image = try #require(bitmap.cgImage)
@@ -106,7 +111,8 @@ import YabaiUI
     }
     let scroll = try #require(findScroll(mount.host))
     let viewport = scroll.convert(scroll.bounds, to: mount.host)
-    #expect(viewport.midY == height / 2)
+    // Centering an odd pixel height in an even slot can land half a pixel off center.
+    #expect(abs(viewport.midY - height / 2) <= 0.5 / grid)
     #expect(abs(viewport.minX - left) <= 1 / grid && abs(viewport.maxX - right) <= 1 / grid, "Filters viewport \(viewport.minX)...\(viewport.maxX) vs \(left)...\(right), stacked \(stacked), \(context)")
     // Exact pixel equality with the reference row holds only at 1x: at 2x a chip at a third of a point antialiases
     // differently in the two rows. The frames above and the Filters click below run at every scale.
@@ -119,7 +125,11 @@ import YabaiUI
     #expect(abs((scroll.documentView?.bounds.width ?? 0) - chipWidth) <= 1 / grid, "Filters width, \(context)")
     #expect(viewport.width > 0)
     #expect(!state.saved.isFilterSheetOpen)
-    let point = CGPoint(x: right - min(chipWidth, viewport.width) / 2, y: height / 2)
+    let document = try #require(scroll.documentView)
+    let visibleChip = document.convert(document.bounds, to: mount.host).intersection(viewport)
+    #expect(abs(visibleChip.width - min(chipWidth, viewport.width)) <= 1 / grid)
+    #expect(abs(visibleChip.maxX - right) <= 1 / grid)
+    let point = CGPoint(x: visibleChip.midX, y: visibleChip.midY)
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
       let event = try #require(NSEvent.mouseEvent(with: type, location: mount.host.convert(point, to: nil),
         modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: mount.window.windowNumber,

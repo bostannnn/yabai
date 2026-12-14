@@ -188,6 +188,7 @@ extension LibraryViewportTests {
       LibraryCoverActionCard(item: book, title: book.title, coverImageUrlProvider: { _, _ in nil }, onClick: {})
         .frame(width: 100)
         .environment(\.scenePhase, .active)
+        .environment(\._accessibilityReduceMotion, false)
         .environment(\.libraryTimelineObserver, probe))
     defer { mount.close() }
     try await mount.settle { probe.running }

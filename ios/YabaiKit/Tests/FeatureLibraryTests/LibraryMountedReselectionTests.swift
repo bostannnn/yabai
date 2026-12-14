@@ -35,7 +35,8 @@ private struct MountedShelfCard: View {
 @MainActor struct LibraryMountedReselectionTests {
   @Test func mountedCardStopsWhileCoveredDelaysAgainAndSettles() async throws {
     let visibility = MarqueeVisibility()
-    let mount = ScreenTestMount(MountedShelfCard(visibility: visibility))
+    let mount = ScreenTestMount(
+      MountedShelfCard(visibility: visibility).environment(\._accessibilityReduceMotion, false))
     defer { mount.close() }
     try await mount.settle { visibility.changes == [true] }
     visibility.enabled = false

@@ -128,6 +128,7 @@ struct PartTwoFixRoundOneTest {
             Color.clear.frame(width: 100, height: 60)
                 .onGeometryChange(for: CGFloat.self) { ($0.frame(in: .global).width * 10).rounded() / 10 } action: { log.widths.append($0) }
         }.appTheme(DesignTokens.paper)
+            .environment(\._accessibilityReduceMotion, false)
         let host = NSHostingView(rootView: view)
         host.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
         let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
