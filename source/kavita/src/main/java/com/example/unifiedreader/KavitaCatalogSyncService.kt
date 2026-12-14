@@ -94,9 +94,7 @@ class KavitaCatalogSyncService(
         onProgress: (KavitaSyncProgress) -> Unit,
         onSessionRenewed: suspend (KavitaSession) -> Unit,
     ): KavitaCatalogSyncResult = offCallerThread(onProgress) { progress ->
-        readerSessionStore?.progressStoreForPull().use { store ->
-            syncCatalog(request, progress, onSessionRenewed, store)
-        }
+        syncCatalog(request, progress, onSessionRenewed)
     }
 
     override suspend fun fastSync(
@@ -104,9 +102,7 @@ class KavitaCatalogSyncService(
         onProgress: (KavitaSyncProgress) -> Unit,
         onSessionRenewed: suspend (KavitaSession) -> Unit,
     ): KavitaCatalogSyncResult = offCallerThread(onProgress) { progress ->
-        readerSessionStore?.progressStoreForPull().use { store ->
-            fastSyncCatalog(request, progress, onSessionRenewed, store)
-        }
+        fastSyncCatalog(request, progress, onSessionRenewed)
     }
 
     /**
@@ -130,8 +126,7 @@ class KavitaCatalogSyncService(
         request: KavitaCatalogSyncRequest,
         onProgress: (KavitaSyncProgress) -> Unit,
         onSessionRenewed: suspend (KavitaSession) -> Unit,
-        progressSyncStore: ProgressSyncStore?,
-    ): KavitaCatalogSyncResult {
+    ): KavitaCatalogSyncResult = readerSessionStore?.progressStoreForPull().use { progressSyncStore ->
         val syncStartedAt = nowEpochMillis()
         val result = runWithServerAddressFailover(
             baseUrl = request.baseUrl,
@@ -219,15 +214,14 @@ class KavitaCatalogSyncService(
                 progressPushFailures = syncOutcome.progressPushFailures + journalFailures,
             )
         }
-        return result.value.copy(activeBaseUrl = result.activeBaseUrl)
+        result.value.copy(activeBaseUrl = result.activeBaseUrl)
     }
 
     private suspend fun fastSyncCatalog(
         request: KavitaCatalogSyncRequest,
         onProgress: (KavitaSyncProgress) -> Unit,
         onSessionRenewed: suspend (KavitaSession) -> Unit,
-        progressSyncStore: ProgressSyncStore?,
-    ): KavitaCatalogSyncResult {
+    ): KavitaCatalogSyncResult = readerSessionStore?.progressStoreForPull().use { progressSyncStore ->
         val syncStartedAt = nowEpochMillis()
         val result = runWithServerAddressFailover(
             baseUrl = request.baseUrl,
@@ -342,7 +336,7 @@ class KavitaCatalogSyncService(
                 catalogRemovedItemIds = deltaPlan.removeItemIds,
             )
         }
-        return result.value.copy(activeBaseUrl = result.activeBaseUrl)
+        result.value.copy(activeBaseUrl = result.activeBaseUrl)
     }
 
     private suspend fun pushDirtyProgress(

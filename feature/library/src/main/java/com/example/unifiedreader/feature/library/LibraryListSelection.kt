@@ -1,9 +1,13 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.unifiedreader.core.model.ReadableItem
+
+// Only the active Add books session supplies selection across library pages.
+val LocalLibraryListSelection = compositionLocalOf<LibraryListSelection?> { null }
 
 /**
  * One Add books session. A cover's default comes from the list even when the cover arrives

@@ -323,8 +323,7 @@ private fun Context.refreshArchiveCacheFile(
         }
     } catch (exception: Exception) {
         if (exception is CancellationException) throw exception
-        if (localFile.hasReadableContent()) return
-        throw exception
+        if (!localFile.hasReadableContent()) throw exception
     } finally {
         tempFile?.delete()
     }

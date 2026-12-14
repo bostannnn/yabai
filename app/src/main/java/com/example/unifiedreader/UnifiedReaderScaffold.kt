@@ -67,6 +67,7 @@ import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirectio
 import com.example.unifiedreader.feature.settings.SettingsPage
 import com.example.unifiedreader.feature.settings.SettingsPageSaver
 import com.example.unifiedreader.feature.settings.SettingsTagsPage
+import com.example.unifiedreader.feature.library.LocalLibraryListSelection
 import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.feature.settings.SettingsScreen
 import com.example.unifiedreader.feature.settings.SourceStartMode
@@ -351,6 +352,7 @@ fun UnifiedReaderScaffold(
     CompositionLocalProvider(
         LocalAppGlassState provides glassState,
         LocalLibraryTagSorting provides tagSorting,
+        LocalLibraryListSelection provides adding?.selection,
         LocalLibraryCoverAsPrinted provides uiState.libraryCoverAsPrinted,
     ) {
     val waitingUpdateVersion = updateState.newerRelease?.version?.toString()
@@ -502,7 +504,7 @@ fun UnifiedReaderScaffold(
                                     listFilterMode(listMode, uiState, listsState, viewModel, it, onSaveAsList = { filters -> filtersToSave = filters }, onFailure = onListFailure)
                                 },
                                 filterPanelRequest = listFilterRequest,
-                                listSelection = adding?.selection,
+                                selectAnyItem = adding != null,
                                 onLibrarySearchQueryChanged = viewModel::onLibrarySearchQueryChanged,
                                 bookPageRequest = pendingBookPageItemId,
                                 onBookPageRequestHandled = { pendingBookPageItemId = null },

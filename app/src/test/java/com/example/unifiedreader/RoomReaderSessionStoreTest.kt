@@ -41,7 +41,12 @@ class RoomReaderSessionStoreTest {
     fun `cancelling the uploader after settlement cannot leave a dirty row for restart`() = runTest {
         val item = testItem()
         val progress = FakeReadingProgressDaoForStore()
-        val store = RoomReaderSessionStore(progress, RecordingReaderSessionStateDao(), StandardTestDispatcher(testScheduler), writeScope = this)
+        val store = RoomReaderSessionStore(
+            progress,
+            RecordingReaderSessionStateDao(),
+            StandardTestDispatcher(testScheduler),
+            writeScope = this,
+        )
         store.saveProgress(item, ReaderLocator(LocatorType.PAGE, page = 7), syncState = SyncState.DIRTY)
         store.flushPendingWrites()
         val dirty = checkNotNull(store.getProgress(item))
@@ -58,7 +63,12 @@ class RoomReaderSessionStoreTest {
     fun `a completed unread reset still invalidates an older pull that started empty`() = runTest {
         val item = testItem()
         val progress = FakeReadingProgressDaoForStore()
-        val store = RoomReaderSessionStore(progress, RecordingReaderSessionStateDao(), StandardTestDispatcher(testScheduler), writeScope = this)
+        val store = RoomReaderSessionStore(
+            progress,
+            RecordingReaderSessionStateDao(),
+            StandardTestDispatcher(testScheduler),
+            writeScope = this,
+        )
         store.hydrate()
         store.progressStoreForPull().use { pull ->
             store.saveProgress(item, ReaderLocator(LocatorType.PERCENT, percent = 0.0),

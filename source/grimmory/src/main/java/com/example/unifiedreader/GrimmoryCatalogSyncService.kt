@@ -6,7 +6,6 @@ import com.example.unifiedreader.data.grimmory.GrimmoryApi
 import com.example.unifiedreader.data.grimmory.GrimmoryBookCatalogEntry
 import com.example.unifiedreader.data.grimmory.GrimmorySession
 import com.example.unifiedreader.data.grimmory.enrichGrimmoryJournalCatalogMetadata
-import com.example.unifiedreader.core.model.progress.ProgressSyncStore
 import com.example.unifiedreader.journal.JournalRepository
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import kotlinx.coroutines.CoroutineDispatcher
@@ -92,18 +91,14 @@ class GrimmoryCatalogSyncService(
         request: GrimmoryCatalogSyncRequest,
         onProgress: (GrimmorySyncProgress) -> Unit,
     ): GrimmoryCatalogSyncResult = offCallerThread(onProgress) { progress ->
-        readerSessionStore?.progressStoreForPull().use { store ->
-            syncCatalog(request, progress, store, refresh = false)
-        }
+        syncCatalog(request, progress, refresh = false)
     }
 
     override suspend fun refresh(
         request: GrimmoryCatalogSyncRequest,
         onProgress: (GrimmorySyncProgress) -> Unit,
     ): GrimmoryCatalogSyncResult = offCallerThread(onProgress) { progress ->
-        readerSessionStore?.progressStoreForPull().use { store ->
-            syncCatalog(request, progress, store, refresh = true)
-        }
+        syncCatalog(request, progress, refresh = true)
     }
 
     /**
@@ -126,9 +121,8 @@ class GrimmoryCatalogSyncService(
     private suspend fun syncCatalog(
         request: GrimmoryCatalogSyncRequest,
         onProgress: (GrimmorySyncProgress) -> Unit,
-        progressSyncStore: ProgressSyncStore?,
         refresh: Boolean,
-    ): GrimmoryCatalogSyncResult {
+    ): GrimmoryCatalogSyncResult = readerSessionStore?.progressStoreForPull().use { progressSyncStore ->
         // Only the fetch moves to the other address and starts over: once the catalog is saved, the uploads
         // after it retry on their own, so a server that stops answering then can't fail the sync.
         val fetched = runWithServerAddressFailover(
@@ -202,7 +196,7 @@ class GrimmoryCatalogSyncService(
             refresh = refresh,
             onProgress = onProgress,
         )
-        return GrimmoryCatalogSyncResult(
+        GrimmoryCatalogSyncResult(
             libraryCount = syncOutcome.libraryCount,
             itemCount = syncOutcome.itemCount,
             supportedFormatCounts = syncOutcome.supportedFormatCounts,

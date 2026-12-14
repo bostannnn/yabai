@@ -27,18 +27,7 @@ class AppProgressSyncStartupRetryCoordinatorTest {
     @Test
     fun `startup holds observer during flush then releases a later save after throttle`() = runTest {
         val item = startupRemoteItem()
-        val readerSessionStore = FakeReaderSessionStore().apply {
-            saveProgress(
-                item = item,
-                locator = ReaderLocator(
-                    locatorType = LocatorType.PAGE,
-                    page = 4,
-                ),
-                syncState = SyncState.DIRTY,
-                pageCount = item.pageCount,
-                updatedAtEpochMillis = 123L,
-            )
-        }
+        val readerSessionStore = dirtyReaderStore(item)
         val readableItemRepository = FakeReadableItemRepository(items = listOf(item))
         val journalRepository = FakeJournalRepository()
         val connectivityPolicy = RemoteSourceConnectivityPolicy().apply {
@@ -97,18 +86,7 @@ class AppProgressSyncStartupRetryCoordinatorTest {
     @Test
     fun `startup retry skips pending source already recorded by automatic policy`() = runTest {
         val item = startupRemoteItem()
-        val readerSessionStore = FakeReaderSessionStore().apply {
-            saveProgress(
-                item = item,
-                locator = ReaderLocator(
-                    locatorType = LocatorType.PAGE,
-                    page = 4,
-                ),
-                syncState = SyncState.DIRTY,
-                pageCount = item.pageCount,
-                updatedAtEpochMillis = 123L,
-            )
-        }
+        val readerSessionStore = dirtyReaderStore(item)
         val journalRepository = FakeJournalRepository()
         val autoFlushPolicy = AppRemoteArtifactAutoFlushPolicy { 1_000L }
         autoFlushPolicy.recordAutomaticFlushAttempt(
@@ -199,6 +177,19 @@ private class BlockingStartupSourceProgressSync(
     fun release() {
         continuePush.complete(Unit)
     }
+}
+
+private suspend fun dirtyReaderStore(item: ReadableItem) = FakeReaderSessionStore().apply {
+    saveProgress(
+        item = item,
+        locator = ReaderLocator(
+            locatorType = LocatorType.PAGE,
+            page = 4,
+        ),
+        syncState = SyncState.DIRTY,
+        pageCount = item.pageCount,
+        updatedAtEpochMillis = 123L,
+    )
 }
 
 private fun startupRemoteItem(): ReadableItem = ReadableItem(

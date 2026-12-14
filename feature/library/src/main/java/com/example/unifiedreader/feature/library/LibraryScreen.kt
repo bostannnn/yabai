@@ -153,7 +153,6 @@ fun LibraryScreen(
     filterPanelRequest: Int = 0,
     // Picking books for a list: every book can be selected, not only those still to download.
     selectAnyItem: Boolean = false,
-    listSelection: LibraryListSelection? = null,
     // The empty library's actions; null leaves an action out.
     sourceUnreachable: Boolean = false,
     // A server source with no stored session: the empty state offers Connect instead of a sync.
@@ -346,6 +345,7 @@ fun LibraryScreen(
     // When paged, the grid body's emptiness/loading come from the paging flow, not [items].
     val gridIsEmpty = if (isPaged) pagedItems!!.itemCount == 0 else visibleItems.isEmpty()
     val showGridLoading = isLoadingSource || (isPaged && pagedItems!!.loadState.refresh is LoadState.Loading)
+    val listSelection = if (selectAnyItem) LocalLibraryListSelection.current else null
     val selectableDownloadItems = remember(renderedItems, downloadableItemIds, downloadingItemIds, selectAnyItem) {
         renderedItems.filter { item ->
             if (selectAnyItem) {

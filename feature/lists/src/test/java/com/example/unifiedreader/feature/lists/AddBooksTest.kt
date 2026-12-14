@@ -39,7 +39,13 @@ class AddBooksTest {
             title = "Akira",
             format = FormatType.CBZ,
         )
-        val book = ReadableItem(id = "grimmory:item:3", sourceType = SourceType.GRIMMORY, libraryId = "g", title = "Book", format = FormatType.EPUB)
+        val book = ReadableItem(
+            id = "grimmory:item:3",
+            sourceType = SourceType.GRIMMORY,
+            libraryId = "g",
+            title = "Book",
+            format = FormatType.EPUB,
+        )
 
         val books = listOf(book, series, first).withSeriesIssues(catalog = listOf(second, other, first, series))
 

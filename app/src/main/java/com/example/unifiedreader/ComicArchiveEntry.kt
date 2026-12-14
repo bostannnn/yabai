@@ -12,6 +12,9 @@ import java.io.OutputStream
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.ensureActive
 
+private const val CoverPreviewMaxDimension = 1024
+private const val CoverPreviewMaxPixels = 1_000_000
+
 internal interface ComicArchiveCodec {
     val format: FormatType
 
@@ -43,7 +46,9 @@ internal interface ComicArchiveCodec {
         readEntry(context, uri, entryName, ComicEntryReader(
             bytes = { it },
             file = if (!entryName.isImageEntryName()) null else { file ->
-                ComicPageImageSource(file).previewBytes(ComicPagePreviewOptions(1024, 1_000_000))
+                ComicPageImageSource(file).previewBytes(
+                    ComicPagePreviewOptions(CoverPreviewMaxDimension, CoverPreviewMaxPixels),
+                )
             },
         ))
 
@@ -77,6 +82,15 @@ internal class ComicEntryReader<T>(
             output.verifyComplete()
             return bytes(buffer)
         }
+        return extractFile(directory, size, context, write)
+    }
+
+    private fun extractFile(
+        directory: File,
+        size: Long,
+        context: CoroutineContext,
+        write: (OutputStream) -> Unit,
+    ): T? {
         val consume = file ?: return null
         val temp = File.createTempFile("comic-page-", ".tmp", directory)
         try {
@@ -94,7 +108,9 @@ internal class ComicEntryReader<T>(
         context.ensureActive()
         val size = entry.length()
         if (size > ComicEntryHeapLimit) return file?.invoke(entry)
-        return extract(entry.absoluteFile.parentFile ?: return null, size, context) { out -> entry.inputStream().use { it.copyTo(out) } }
+        return entry.absoluteFile.parentFile?.let { directory ->
+            extract(directory, size, context) { out -> entry.inputStream().use { it.copyTo(out) } }
+        }
     }
 }
 

@@ -40,19 +40,21 @@ class GrimmoryProgressSyncService @Inject constructor(
                     bookId = remoteItemId,
                 )
             }
-        } ?: return
-        applyRemoteProgressSyncDecision(
-            store = progressSyncStore,
-            item = entry.item,
-            pageCount = entry.item.pageCount,
-            decision = decideRemoteProgressSync(
-                local = progressSyncStore.getProgress(entry.item),
-                remote = entry.progress,
-                nowEpochMillis = nowEpochMillis(),
-                missingRemoteClearsLocal = entry.isExplicitUnreadReset,
-                remoteClearOverridesLocal = false,
-            ),
-        )
+        }
+        if (entry != null) {
+            applyRemoteProgressSyncDecision(
+                store = progressSyncStore,
+                item = entry.item,
+                pageCount = entry.item.pageCount,
+                decision = decideRemoteProgressSync(
+                    local = progressSyncStore.getProgress(entry.item),
+                    remote = entry.progress,
+                    nowEpochMillis = nowEpochMillis(),
+                    missingRemoteClearsLocal = entry.isExplicitUnreadReset,
+                    remoteClearOverridesLocal = false,
+                ),
+            )
+        }
     }
 
     override suspend fun pushPendingProgress(
