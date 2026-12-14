@@ -1,0 +1,54 @@
+import CoreModel
+import Observation
+import SwiftUI
+import YabaiUI
+
+public struct LibraryExpandableTextSavedState: Codable, Equatable, Sendable {
+  public var expanded: Bool
+  public init(expanded: Bool = false) { self.expanded = expanded }
+}
+
+@MainActor @Observable public final class LibraryExpandableTextState {
+  public private(set) var text: String
+  public var saved: LibraryExpandableTextSavedState
+  public private(set) var overflows = false
+  public static let collapsedLines = 4
+  public init(text: String, saved: LibraryExpandableTextSavedState = .init()) {
+    self.text = text; self.saved = saved
+  }
+  public var showsToggle: Bool { overflows || saved.expanded }
+  public var toggleLabel: String { saved.expanded ? "Less" : "More" }
+  public func update(_ text: String) {
+    guard !textEquals(self.text, text) else { return }
+    self.text = text; saved = .init(); overflows = false
+  }
+  public func measured(lineCount: Int) {
+    if !saved.expanded { overflows = lineCount > Self.collapsedLines }
+  }
+  public func toggle() { if showsToggle { saved.expanded.toggle() } }
+}
+
+public struct LibraryExpandableText: View {
+  @Environment(\.appTheme) private var theme
+  let state: LibraryExpandableTextState
+  let horizontalPadding: CGFloat
+  static let style = DesignTokens.Typography.bodyMedium
+  public init(state: LibraryExpandableTextState, horizontalPadding: CGFloat = .zero) {
+    self.state = state; self.horizontalPadding = horizontalPadding
+  }
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .zero) {
+      Text(state.text).appTextStyle(Self.style).foregroundStyle(theme.colors[.onSurface].color)
+        .lineLimit(state.saved.expanded ? nil : LibraryExpandableTextState.collapsedLines)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+          state.measured(lineCount: appMeasuredTextLines(state.text, style: Self.style, width: width).count)
+        }
+        .padding(.horizontal, horizontalPadding)
+      if state.showsToggle {
+        AppTextButton(state.toggleLabel, action: state.toggle)
+          .offset(x: horizontalPadding - AppLayout.controlInset)
+      } else { Spacer().frame(height: AppLayout.headingGap) }
+    }.id(textKey(state.text))
+  }
+}

@@ -1,0 +1,150 @@
+import CoreModel
+import Observation
+
+@MainActor @Observable public final class ListsRouteState {
+  public var openListId: String?
+  public var searchQuery: String
+  public var filter: ListsFilter
+  public var editDraft: UserListDraft?
+  public var smartDraft: SmartListDraft?
+  public var scrolled = false
+  public var isNewListOpen = false
+  public var isImportRequested = false
+  public var selection: ModelStringSet?
+  public private(set) var selectableIds: [String] = []
+
+  /// A disconnected place can still be the stored filter while the chips show All.
+  public func updateSelectableIds(from catalog: ListsCatalog) {
+    let ids = catalog.visibleOf(filter).map(\.id)
+    if !ids.elementsEqual(selectableIds, by: textEquals) { selectableIds = ids }
+  }
+  public var isWhatListsShowsOpen = false
+  public var isSmartSourcePickOpen = false
+  public var isRenameOpen = false
+  public var isDeleteOpen = false
+  public var isAddBooksRequested = false
+  public var isChangeFiltersRequested = false
+  public var bookSelection: ModelStringSet?
+  public var openListSnapshot: UserList?
+  public var libraryMode: ListLibraryMode?
+  /// Scroll position retained across opening a list; screen slice binds its grid to these values.
+  public var gridState = ListsGridState()
+  public init(openListId: String? = nil, searchQuery: String = "", filter: ListsFilter = .All) {
+    self.openListId = openListId
+    self.searchQuery = searchQuery
+    self.filter = filter
+  }
+  public var isEditing: Bool { editDraft != nil || smartDraft != nil }
+  public func openList(_ listId: String) {
+    openListId = listId
+    editDraft = nil
+    smartDraft = nil
+    selection = nil
+    bookSelection = nil
+    scrolled = false
+  }
+  public var canGoBack: Bool {
+    selection != nil || bookSelection != nil || isEditing || openListId != nil || filter != .All
+  }
+  @discardableResult public func back() -> Bool {
+    if selection != nil {
+      selection = nil
+    } else if bookSelection != nil {
+      bookSelection = nil
+    } else if smartDraft != nil {
+      smartDraft = nil
+    } else if editDraft != nil {
+      editDraft = nil
+    } else if openListId != nil {
+      openListId = nil
+      scrolled = false
+    } else if filter != .All {
+      filter = .All
+    } else {
+      return false
+    }
+    return true
+  }
+  public struct Snapshot: Codable, Hashable, Sendable {
+    public var openListId: String?
+    public var searchQuery: String?
+    public var filterKey: String?
+    public init(openListId: String?, searchQuery: String?, filterKey: String?) {
+      self.openListId = openListId
+      self.searchQuery = searchQuery
+      self.filterKey = filterKey
+    }
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+      lhs.openListId.map(textKey) == rhs.openListId.map(textKey)
+        && lhs.searchQuery.map(textKey) == rhs.searchQuery.map(textKey)
+        && lhs.filterKey.map(textKey) == rhs.filterKey.map(textKey)
+    }
+    public func hash(into hasher: inout Hasher) {
+      hasher.combine(openListId.map(textKey))
+      hasher.combine(searchQuery.map(textKey))
+      hasher.combine(filterKey.map(textKey))
+    }
+
+  }
+  public func save() -> Snapshot {
+    Snapshot(openListId: openListId, searchQuery: searchQuery, filterKey: filter.key)
+  }
+  public static func restore(_ saved: Snapshot) -> ListsRouteState {
+    ListsRouteState(
+      openListId: saved.openListId, searchQuery: saved.searchQuery ?? "",
+      filter: .fromKey(saved.filterKey))
+  }
+}
+public struct ListsGridState: Hashable, Sendable {
+  public var firstVisibleItemIndex: Int
+  public var firstVisibleItemScrollOffset: Int
+  public init(firstVisibleItemIndex: Int = 0, firstVisibleItemScrollOffset: Int = 0) {
+    self.firstVisibleItemIndex = firstVisibleItemIndex
+    self.firstVisibleItemScrollOffset = firstVisibleItemScrollOffset
+  }
+}
+public enum ListLibraryMode: Hashable, Sendable {
+  case NewSmart(sourceType: SourceType, previousFilters: LibraryFilterState)
+  case ChangeFilters(
+    listId: String, listName: String, sourceType: SourceType, previousFilters: LibraryFilterState)
+  case AddBooks(
+    listId: String, listName: String, sourceType: SourceType, inList: ModelStringSet = [])
+  public var sourceType: SourceType {
+    switch self {
+    case .NewSmart(let s, _), .ChangeFilters(_, _, let s, _), .AddBooks(_, _, let s, _): s
+    }
+  }
+}
+
+extension ListLibraryMode {
+  public static func == (lhs: Self, rhs: Self) -> Bool {
+    switch (lhs, rhs) {
+    case (.NewSmart(let a, let b), .NewSmart(let c, let d)): return a == c && b == d
+    case (.ChangeFilters(let a, let b, let c, let d), .ChangeFilters(let e, let f, let g, let h)):
+      return textEquals(a, e) && textEquals(b, f) && c == g && d == h
+    case (.AddBooks(let a, let b, let c, let d), .AddBooks(let e, let f, let g, let h)):
+      return textEquals(a, e) && textEquals(b, f) && c == g && d == h
+    default: return false
+    }
+  }
+  public func hash(into hasher: inout Hasher) {
+    switch self {
+    case .NewSmart(let s, let f):
+      hasher.combine(0)
+      hasher.combine(s)
+      hasher.combine(f)
+    case .ChangeFilters(let id, let name, let s, let f):
+      hasher.combine(1)
+      hasher.combine(textKey(id))
+      hasher.combine(textKey(name))
+      hasher.combine(s)
+      hasher.combine(f)
+    case .AddBooks(let id, let name, let s, let items):
+      hasher.combine(2)
+      hasher.combine(textKey(id))
+      hasher.combine(textKey(name))
+      hasher.combine(s)
+      hasher.combine(items)
+    }
+  }
+}

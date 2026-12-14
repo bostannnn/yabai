@@ -1,4 +1,4 @@
-# yabai (Android reader)
+# yabai (Android and iOS reader)
 
 Kotlin + Jetpack Compose reader for EPUB/PDF/CBZ/CBR from Kavita, Grimmory, or local files.
 Package `com.example.unifiedreader`. Hilt DI, Room DB, Ktor networking, Readium (EPUB),
@@ -30,6 +30,8 @@ Icons artifacts; a unit test enforces this. UI font: bundled Manrope; icons: Mat
   - `LIBRARY_DB_PAGING_PLAN.md`: the library paging/performance work.
 - A plan that is finished moves to `docs/archive/` and leaves `ROADMAP.md`. The archive (the April-July 2026 docs,
   the old roadmap, the lists plan) is history: don't follow it.
+- `IOS_PORT_PLAN.md` tracks the native iPhone app in `ios/`, its Android parity checklist and the remaining
+  device checks. See "iOS port" below.
 
 ## UI work (design system)
 
@@ -53,6 +55,35 @@ the app is wrong.
   file against `core/ui-components/src/test/design-baselines/`: a file may not gain any. After removing some,
   lower the baselines with `./gradlew :core:ui-components:testDebugUnitTest -PupdateDesignBaselines`; never
   raise them to make a test pass.
+
+## iOS port (`ios/`)
+
+The native SwiftUI app for iPhone targets parity with the Android app. Codex writes
+the Swift; the Claude session writes the brief, builds, tests, reviews against the Kotlin, and keeps the docs.
+
+- **Keep `IOS_PORT_PLAN.md` current. This is a rule, not a courtesy.** Before a session ends, it records there
+  what was decided, what was discussed and why (the discussion log), what changed in the plan, the checklist
+  lines that moved, and where work stopped. A decision that lives only in a chat is lost to the next agent.
+- **Spend the user's Claude limit sparingly.** Adopted 2026-12-06, after one session used up a whole 5-hour
+  limit on subagents. Binding for every session:
+  - No Claude subagents and no multi-run comparisons unless you first state the rough cost and the user agrees.
+  - The independent review of a slice is a second Codex session, not Claude agents. Claude reads the two
+    reports, runs the tests and spot-checks a few findings.
+  - Parity of logic is checked with fixtures generated from the Kotlin, not by reading both sides.
+  - One slice per session, started fresh from `IOS_PORT_PLAN.md`. Do not carry a long chat forward.
+    Slices are started by a dispatcher session in two lanes, not by hand (`IOS_PORT_PLAN.md`, "The chain").
+  - Do not hunt for differences on exotic input; the tolerance is in `IOS_PORT_PLAN.md` (Decisions).
+  - Batch findings into one fix round per slice.
+- `main` includes the native port and the iPhone build 4 fixes. For new work, start from a revision that
+  includes those fixes. The earlier slice workflow in `IOS_PORT_PLAN.md` used `ios-port` as its integration branch.
+- `ios/AGENTS.md` holds the rules Codex reads (it does not read this file): boundaries, the module-to-target
+  table, the Kotlin-to-Swift porting rules, and the report format. Change a rule there, not in a prompt.
+- Codex runs from the command line with its own provider, from `ios/` so it can write nowhere else; the exact
+  command and the chosen model are in `IOS_PORT_PLAN.md` ("How a slice runs"). Its default provider on this Mac
+  is a work proxy: never drop the `-c model_provider=openai` override, and never edit `~/.codex/config.toml`.
+- `ios/scripts/kit-test.sh` builds and tests the Swift package on the Mac (pure-logic targets need no simulator).
+- A design decision still changes `docs/design/system/` first; the phone is its Compact window class.
+- `feature:updates` is not ported.
 
 ## Build and test
 

@@ -1,0 +1,3699 @@
+{
+  "functions": {
+    "ReadableItem.libraryBrowseValues": [
+      {
+        "name": "SET_IN-0",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "SET_IN"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "NOT_STARTED"
+          }
+        },
+        "output": [
+          "Tokyo",
+          "Moscow"
+        ]
+      },
+      {
+        "name": "SET_IN-1",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "SET_IN"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "NOT_STARTED"
+          }
+        },
+        "output": [
+          "Tokyo",
+          "Moscow"
+        ]
+      },
+      {
+        "name": "WHEN-0",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "WHEN"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "IN_PROGRESS"
+          }
+        },
+        "output": []
+      },
+      {
+        "name": "WHEN-1",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "WHEN"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "IN_PROGRESS"
+          }
+        },
+        "output": [
+          "1930s"
+        ]
+      },
+      {
+        "name": "ABOUT-0",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "ABOUT"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "FINISHED"
+          }
+        },
+        "output": [
+          "Tokyo",
+          "1930s",
+          "Espionage"
+        ]
+      },
+      {
+        "name": "ABOUT-1",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "ABOUT"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "FINISHED"
+          }
+        },
+        "output": [
+          "Espionage"
+        ]
+      },
+      {
+        "name": "GENRE-0",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "GENRE"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": null
+        },
+        "output": [
+          "Science Fiction"
+        ]
+      },
+      {
+        "name": "GENRE-1",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "GENRE"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "readingStatus": null
+        },
+        "output": [
+          "Science Fiction"
+        ]
+      },
+      {
+        "name": "MOOD-0",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "MOOD"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "NOT_STARTED"
+          }
+        },
+        "output": [
+          "tense"
+        ]
+      },
+      {
+        "name": "MOOD-1",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "MOOD"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "NOT_STARTED"
+          }
+        },
+        "output": [
+          "tense"
+        ]
+      },
+      {
+        "name": "SHELF-0",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "SHELF"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "IN_PROGRESS"
+          }
+        },
+        "output": [
+          "Favorites"
+        ]
+      },
+      {
+        "name": "SHELF-1",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "SHELF"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "IN_PROGRESS"
+          }
+        },
+        "output": [
+          "Favorites"
+        ]
+      },
+      {
+        "name": "READING-0",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "READING"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "FINISHED"
+          }
+        },
+        "output": [
+          "Finished"
+        ]
+      },
+      {
+        "name": "READING-1",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "READING"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "FINISHED"
+          }
+        },
+        "output": [
+          "Finished"
+        ]
+      },
+      {
+        "name": "AUTHOR-0",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "AUTHOR"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": null
+        },
+        "output": [
+          "Frank Herbert",
+          "Лев Толстой",
+          "藤本タツキ"
+        ]
+      },
+      {
+        "name": "AUTHOR-1",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "AUTHOR"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "readingStatus": null
+        },
+        "output": [
+          "Frank Herbert",
+          "Лев Толстой",
+          "藤本タツキ"
+        ]
+      },
+      {
+        "name": "SERIES-0",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "SERIES"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "NOT_STARTED"
+          }
+        },
+        "output": [
+          "東京",
+          "Dune"
+        ]
+      },
+      {
+        "name": "SERIES-1",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "SERIES"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "NOT_STARTED"
+          }
+        },
+        "output": [
+          "東京",
+          "Dune"
+        ]
+      },
+      {
+        "name": "PUBLISHER-0",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "PUBLISHER"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "IN_PROGRESS"
+          }
+        },
+        "output": [
+          "Ace"
+        ]
+      },
+      {
+        "name": "PUBLISHER-1",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "PUBLISHER"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "IN_PROGRESS"
+          }
+        },
+        "output": [
+          "Ace"
+        ]
+      },
+      {
+        "name": "LANGUAGE-0",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "LANGUAGE"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "FINISHED"
+          }
+        },
+        "output": [
+          "en",
+          "ja"
+        ]
+      },
+      {
+        "name": "LANGUAGE-1",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "Frank Herbert",
+                "Лев Толстой"
+              ],
+              "genres": [
+                "Science Fiction"
+              ],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [
+                "tense"
+              ],
+              "publishers": [
+                "Ace"
+              ],
+              "seriesName": "Dune",
+              "shelves": [
+                "Favorites"
+              ],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Moscow"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                "frank herbert",
+                "藤本タツキ"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "LANGUAGE"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "ASIA"
+                  }
+                },
+                {
+                  "key": "gotham",
+                  "value": {
+                    "type": "LibraryPlaceRegion",
+                    "name": "MADE_UP"
+                  }
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "PLACE"
+                    },
+                    "region": {
+                      "type": "LibraryPlaceRegion",
+                      "name": "ASIA"
+                    }
+                  }
+                },
+                {
+                  "key": "1930s",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "espionage",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "THEME"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "19th century",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                },
+                {
+                  "key": "world war ii",
+                  "value": {
+                    "type": "LibraryTagChoice",
+                    "kind": {
+                      "type": "LibraryTagKind",
+                      "name": "ERA"
+                    },
+                    "region": null
+                  }
+                }
+              ]
+            }
+          },
+          "readingStatus": {
+            "type": "LibraryReadingStatus",
+            "name": "FINISHED"
+          }
+        },
+        "output": [
+          "en",
+          "ja"
+        ]
+      },
+      {
+        "name": "SET_IN-empty",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": ""
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "SET_IN"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": null
+        },
+        "output": []
+      },
+      {
+        "name": "WHEN-empty",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": ""
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "WHEN"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": null
+        },
+        "output": []
+      },
+      {
+        "name": "ABOUT-empty",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": ""
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "ABOUT"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": null
+        },
+        "output": []
+      },
+      {
+        "name": "GENRE-empty",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": ""
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "GENRE"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": null
+        },
+        "output": []
+      },
+      {
+        "name": "MOOD-empty",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": ""
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "MOOD"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": null
+        },
+        "output": []
+      },
+      {
+        "name": "SHELF-empty",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": ""
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "SHELF"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": null
+        },
+        "output": []
+      },
+      {
+        "name": "READING-empty",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": ""
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "READING"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": null
+        },
+        "output": []
+      },
+      {
+        "name": "AUTHOR-empty",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": ""
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "AUTHOR"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": null
+        },
+        "output": []
+      },
+      {
+        "name": "SERIES-empty",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": ""
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "SERIES"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": null
+        },
+        "output": []
+      },
+      {
+        "name": "PUBLISHER-empty",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": ""
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "PUBLISHER"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": null
+        },
+        "output": []
+      },
+      {
+        "name": "LANGUAGE-empty",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": null,
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": ""
+          },
+          "row": {
+            "type": "LibraryBrowseRow",
+            "name": "LANGUAGE"
+          },
+          "sorting": {
+            "type": "LibraryTagSorting",
+            "locationRegions": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            }
+          },
+          "readingStatus": null
+        },
+        "output": []
+      }
+    ],
+    "LibraryReadingStatus.libraryBrowseLabel": [
+      {
+        "name": "NOT_STARTED",
+        "input": {
+          "status": {
+            "type": "LibraryReadingStatus",
+            "name": "NOT_STARTED"
+          }
+        },
+        "output": "Not started"
+      },
+      {
+        "name": "IN_PROGRESS",
+        "input": {
+          "status": {
+            "type": "LibraryReadingStatus",
+            "name": "IN_PROGRESS"
+          }
+        },
+        "output": "In progress"
+      },
+      {
+        "name": "FINISHED",
+        "input": {
+          "status": {
+            "type": "LibraryReadingStatus",
+            "name": "FINISHED"
+          }
+        },
+        "output": "Finished"
+      }
+    ]
+  }
+}

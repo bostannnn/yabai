@@ -1,0 +1,1824 @@
+{
+  "functions": {
+    "ReadableItem.finishedProgressJournalEvent": [
+      {
+        "name": "item-0",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": null,
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:0",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": null,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "0",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": ""
+          },
+          "sourceKey": "kavita",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": -0.2,
+          "toPage": null
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=0&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "CBZ"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "kavita:progress:item:0:1796601600000",
+          "itemId": "item:0",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "COMIC"
+          },
+          "itemTitle": "",
+          "libraryId": "lib:comics",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": null,
+          "remoteEventId": "0",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": null,
+          "toPercent": 0.0
+        }
+      },
+      {
+        "name": "item-1",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796515200000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": " ",
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": " ",
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": " ",
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=1&apiKey=fixture-key&size=small",
+            "description": "",
+            "format": {
+              "type": "FormatType",
+              "name": "CBR"
+            },
+            "id": "item:1",
+            "isLocalImport": false,
+            "issueCount": 1,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:books",
+            "pageCount": 0,
+            "publishedYear": 1,
+            "remoteFileId": null,
+            "remoteFileType": null,
+            "remoteId": "1",
+            "seriesCoverUrl": " ",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": " "
+          },
+          "sourceKey": "grimmory",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": 0.0,
+          "toPage": -1
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=1&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "CBR"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "grimmory:progress:item:1:1796601600000",
+          "itemId": "item:1",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "COMIC"
+          },
+          "itemTitle": " ",
+          "libraryId": "lib:books",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": 0,
+          "remoteEventId": "1",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": -1,
+          "toPercent": 0.0
+        }
+      },
+      {
+        "name": "item-2",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Frank Herbert",
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": "1",
+              "issueTitle": "Dune",
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": "Dune",
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:2",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Dune"
+          },
+          "sourceKey": "local",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": 0.5,
+          "toPage": 0
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "PDF"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "local:progress:item:2:1796601600000",
+          "itemId": "item:2",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "BOOK"
+          },
+          "itemTitle": "Dune",
+          "libraryId": "lib:comics",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": -1,
+          "remoteEventId": "2",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": 0,
+          "toPercent": 0.5
+        }
+      },
+      {
+        "name": "item-3",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": " Frank Herbert ",
+              "authors": [
+                "frank herbert",
+                "Ursula Le Guin",
+                ""
+              ],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": "v1",
+              "issueTitle": "Chapter v1",
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": "進撃の巨人",
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=3&apiKey=fixture-key&size=small",
+            "description": "Москва. Ёжик в тумане.",
+            "format": {
+              "type": "FormatType",
+              "name": "EPUB"
+            },
+            "id": "item:3",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:books",
+            "pageCount": 24,
+            "publishedYear": 2021,
+            "remoteFileId": null,
+            "remoteFileType": null,
+            "remoteId": "3",
+            "seriesCoverUrl": " ",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": "dune"
+          },
+          "sourceKey": "kavita",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": 1.0,
+          "toPage": 1
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=3&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "EPUB"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "kavita:progress:item:3:1796601600000",
+          "itemId": "item:3",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "BOOK"
+          },
+          "itemTitle": "dune",
+          "libraryId": "lib:books",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": 24,
+          "remoteEventId": "3",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": 1,
+          "toPercent": 1.0
+        }
+      },
+      {
+        "name": "item-4",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [
+                "",
+                "Лев Толстой",
+                "ЛЕВ ТОЛСТОЙ",
+                "藤本タツキ"
+              ],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": "2",
+              "issueTitle": "Issue Vol. 2",
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": "Saga",
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:4",
+            "isLocalImport": false,
+            "issueCount": 1,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": 100,
+            "publishedYear": 2021,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "4",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune Vol. 2"
+          },
+          "sourceKey": "grimmory",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": 1.2,
+          "toPage": 100
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "CBZ"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "grimmory:progress:item:4:1796601600000",
+          "itemId": "item:4",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "COMIC"
+          },
+          "itemTitle": "Dune Vol. 2",
+          "libraryId": "lib:comics",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": 100,
+          "remoteEventId": "4",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": 100,
+          "toPercent": 1.0
+        }
+      },
+      {
+        "name": "item-5",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796515200000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Alexandre Dumas",
+              "authors": [],
+              "genres": [
+                "Adventure"
+              ],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": "D'Artagnan 1",
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": "3",
+              "issueTitle": "Начало",
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": "Ёжик",
+              "tags": [],
+              "volume": "2",
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=5&apiKey=fixture-key&size=small",
+            "description": "",
+            "format": {
+              "type": "FormatType",
+              "name": "CBR"
+            },
+            "id": "item:5",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:books",
+            "pageCount": 300,
+            "publishedYear": null,
+            "remoteFileId": null,
+            "remoteFileType": null,
+            "remoteId": "5",
+            "seriesCoverUrl": " ",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "Война и мир"
+          },
+          "sourceKey": "local",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": -0.2,
+          "toPage": null
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=5&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "CBR"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "local:progress:item:5:1796601600000",
+          "itemId": "item:5",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "COMIC"
+          },
+          "itemTitle": "Война и мир",
+          "libraryId": "lib:books",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": 300,
+          "remoteEventId": "5",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": null,
+          "toPercent": 0.0
+        }
+      },
+      {
+        "name": "item-6",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Virginia Woolf",
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [
+                "Vintage",
+                " vintage "
+              ],
+              "seriesName": " ",
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": "  A beginning  ",
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": "Saga",
+              "tags": [],
+              "volume": null,
+              "writers": [
+                " Brian Vaughan ",
+                "brian vaughan"
+              ]
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=6&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "item:6",
+            "isLocalImport": false,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": 1000,
+            "publishedYear": 1,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "6",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": "Ёжик"
+          },
+          "sourceKey": "kavita",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": 0.0,
+          "toPage": -1
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=6&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "PDF"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "kavita:progress:item:6:1796601600000",
+          "itemId": "item:6",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "BOOK"
+          },
+          "itemTitle": "Ёжик",
+          "libraryId": "lib:comics",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": 1000,
+          "remoteEventId": "6",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": -1,
+          "toPercent": 0.0
+        }
+      },
+      {
+        "name": "item-7",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796515200000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [],
+              "genres": [],
+              "languages": [
+                "en",
+                "ja"
+              ],
+              "moods": [],
+              "publishers": [],
+              "seriesName": "Dune",
+              "shelves": [],
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage",
+                "TOKYO"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [
+                "ja"
+              ],
+              "locations": [],
+              "pencillers": [
+                "藤本タツキ"
+              ],
+              "publishers": [
+                "集英社"
+              ],
+              "series": "東京",
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=7&apiKey=fixture-key&size=small",
+            "description": "Москва. Ёжик в тумане.",
+            "format": {
+              "type": "FormatType",
+              "name": "EPUB"
+            },
+            "id": "item:7",
+            "isLocalImport": false,
+            "issueCount": 1,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "BOOK"
+            },
+            "libraryId": "lib:books",
+            "pageCount": 1500,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": null,
+            "remoteId": "7",
+            "seriesCoverUrl": " ",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "進撃の巨人"
+          },
+          "sourceKey": "grimmory",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": 0.5,
+          "toPage": 0
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=7&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "EPUB"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "grimmory:progress:item:7:1796601600000",
+          "itemId": "item:7",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "BOOK"
+          },
+          "itemTitle": "進撃の巨人",
+          "libraryId": "lib:books",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": 1500,
+          "remoteEventId": "7",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": 0,
+          "toPercent": 0.5
+        }
+      },
+      {
+        "name": "item-8",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": null,
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [
+                "tense",
+                "Tense",
+                "reflective"
+              ],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [
+                "Read next",
+                "Favorites"
+              ],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Tokyo",
+                "Gotham"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "Batman",
+              "tags": [
+                "Tokyo",
+                "1930s",
+                "Espionage"
+              ],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=8&apiKey=fixture-key&size=small",
+            "description": null,
+            "format": {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            "id": "item:8",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": 200,
+            "publishedYear": 2021,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "8",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            "title": "東京 2"
+          },
+          "sourceKey": "local",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": 1.0,
+          "toPage": 1
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=8&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "CBZ"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "local:progress:item:8:1796601600000",
+          "itemId": "item:8",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "COMIC"
+          },
+          "itemTitle": "東京 2",
+          "libraryId": "lib:comics",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": 200,
+          "remoteEventId": "8",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": 1,
+          "toPercent": 1.0
+        }
+      },
+      {
+        "name": "item-9",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": null,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Иван Тургенев",
+              "authors": [],
+              "genres": [],
+              "languages": [
+                "ru"
+              ],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": [
+                "Moscow",
+                "19th century"
+              ]
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [
+                "Moscow",
+                "Paris"
+              ],
+              "pencillers": [],
+              "publishers": [],
+              "series": "Batman",
+              "tags": [
+                "TOKYO",
+                "War",
+                "World War II"
+              ],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=9&apiKey=fixture-key&size=small",
+            "description": "",
+            "format": {
+              "type": "FormatType",
+              "name": "CBR"
+            },
+            "id": "item:9",
+            "isLocalImport": true,
+            "issueCount": 0,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:books",
+            "pageCount": 200,
+            "publishedYear": 2021,
+            "remoteFileId": null,
+            "remoteFileType": null,
+            "remoteId": "9",
+            "seriesCoverUrl": " ",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": "1984"
+          },
+          "sourceKey": "kavita",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": 1.2,
+          "toPage": 100
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=9&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "CBR"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "kavita:progress:item:9:1796601600000",
+          "itemId": "item:9",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "COMIC"
+          },
+          "itemTitle": "1984",
+          "libraryId": "lib:books",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": 200,
+          "remoteEventId": "9",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": 100,
+          "toPercent": 1.0
+        }
+      },
+      {
+        "name": "item-10",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Frank Herbert",
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": "1",
+              "issueTitle": "Dune",
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": "Dune",
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "kavita:series:lib:comics::series:1",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "lib:comics::series:1",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": "Dune"
+          },
+          "sourceKey": "kavita",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": -0.2,
+          "toPage": null
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "PDF"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "kavita:progress:kavita:series:lib:comics::series:1:1796601600000",
+          "itemId": "kavita:series:lib:comics::series:1",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "COMIC"
+          },
+          "itemTitle": "Dune",
+          "libraryId": "lib:comics",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": -1,
+          "remoteEventId": "lib:comics::series:1",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": null,
+          "toPercent": 0.0
+        }
+      },
+      {
+        "name": "item-11",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Frank Herbert",
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": "1",
+              "issueTitle": "Dune",
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": "Dune",
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "grimmory:series:lib:comics::series:1",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": "lib:comics::series:1",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "sourceKey": "grimmory",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": 0.0,
+          "toPage": -1
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "PDF"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "grimmory:progress:grimmory:series:lib:comics::series:1:1796601600000",
+          "itemId": "grimmory:series:lib:comics::series:1",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "COMIC"
+          },
+          "itemTitle": "Dune",
+          "libraryId": "lib:comics",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": -1,
+          "remoteEventId": "lib:comics::series:1",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": -1,
+          "toPercent": 0.0
+        }
+      },
+      {
+        "name": "item-12",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Frank Herbert",
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "blank",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": " ",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": " "
+          },
+          "sourceKey": "kavita",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": 0.5,
+          "toPage": 0
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "PDF"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "kavita:progress:blank:1796601600000",
+          "itemId": "blank",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "COMIC"
+          },
+          "itemTitle": " ",
+          "libraryId": "lib:comics",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": -1,
+          "remoteEventId": "2",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": 0,
+          "toPercent": 0.5
+        }
+      },
+      {
+        "name": "item-13",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Frank Herbert",
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": null,
+              "issueTitle": null,
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": "Saga",
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "fallback",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": null,
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": "Dune"
+          },
+          "sourceKey": "kavita",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": 1.0,
+          "toPage": 1
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "PDF"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "kavita:progress:fallback:1796601600000",
+          "itemId": "fallback",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "COMIC"
+          },
+          "itemTitle": "Dune",
+          "libraryId": "lib:comics",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": -1,
+          "remoteEventId": "2",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": 1,
+          "toPercent": 1.0
+        }
+      },
+      {
+        "name": "item-14",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Frank Herbert",
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": "1",
+              "issueTitle": "Dune",
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": "Dune",
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "kavita:series:missing",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": null,
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": "Dune"
+          },
+          "sourceKey": "kavita",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": 1.2,
+          "toPage": 100
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "PDF"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "kavita:progress:kavita:series:missing:1796601600000",
+          "itemId": "kavita:series:missing",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "COMIC"
+          },
+          "itemTitle": "Dune",
+          "libraryId": "lib:comics",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": -1,
+          "remoteEventId": null,
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": 100,
+          "toPercent": 1.0
+        }
+      },
+      {
+        "name": "item-15",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Frank Herbert",
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": {
+              "type": "ComicMetadata",
+              "genres": [],
+              "issueNumber": "1",
+              "issueTitle": "Dune",
+              "languages": [],
+              "locations": [],
+              "pencillers": [],
+              "publishers": [],
+              "series": "Dune",
+              "tags": [],
+              "volume": null,
+              "writers": []
+            },
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "grimmory:series:missing",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "series:1",
+            "remoteId": " ",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "sourceKey": "grimmory",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": -0.2,
+          "toPage": null
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "PDF"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "grimmory:progress:grimmory:series:missing:1796601600000",
+          "itemId": "grimmory:series:missing",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "COMIC"
+          },
+          "itemTitle": "Dune",
+          "libraryId": "lib:comics",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": -1,
+          "remoteEventId": " ",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": null,
+          "toPercent": 0.0
+        }
+      },
+      {
+        "name": "item-16",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Frank Herbert",
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "fallback-title",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": null,
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            "title": "Saga"
+          },
+          "sourceKey": "kavita",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": 0.0,
+          "toPage": -1
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "PDF"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "kavita:progress:fallback-title:1796601600000",
+          "itemId": "fallback-title",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "COMIC"
+          },
+          "itemTitle": "Saga",
+          "libraryId": "lib:comics",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": -1,
+          "remoteEventId": "2",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": -1,
+          "toPercent": 0.0
+        }
+      },
+      {
+        "name": "item-17",
+        "input": {
+          "item": {
+            "type": "ReadableItem",
+            "addedAtEpochMillis": 1796601600000,
+            "bookMetadata": {
+              "type": "BookMetadata",
+              "author": "Frank Herbert",
+              "authors": [],
+              "genres": [],
+              "languages": [],
+              "moods": [],
+              "publishers": [],
+              "seriesName": null,
+              "shelves": [],
+              "tags": []
+            },
+            "comicMetadata": null,
+            "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+            "description": "Dr. Smith visits Tokyo. War follows!",
+            "format": {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            "id": "grimmory-fallback",
+            "isLocalImport": false,
+            "issueCount": 2,
+            "kind": {
+              "type": "ReadableItemKind",
+              "name": "COMIC"
+            },
+            "libraryId": "lib:comics",
+            "pageCount": -1,
+            "publishedYear": 1965,
+            "remoteFileId": null,
+            "remoteFileType": "",
+            "remoteId": "2",
+            "seriesCoverUrl": "https://books.example/series/1",
+            "sourceType": {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            "title": "Dune"
+          },
+          "sourceKey": "grimmory",
+          "occurredAtEpochMillis": 1796601600000,
+          "toPercent": 0.5,
+          "toPage": 0
+        },
+        "output": {
+          "type": "JournalReadingEvent",
+          "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=2&apiKey=fixture-key&size=small",
+          "eventType": {
+            "type": "JournalReadingEventType",
+            "name": "FINISHED"
+          },
+          "format": {
+            "type": "FormatType",
+            "name": "PDF"
+          },
+          "fromPage": null,
+          "fromPercent": 0.0,
+          "id": "grimmory:progress:grimmory-fallback:1796601600000",
+          "itemId": "grimmory-fallback",
+          "itemKind": {
+            "type": "ReadableItemKind",
+            "name": "COMIC"
+          },
+          "itemTitle": "Dune",
+          "libraryId": "lib:comics",
+          "occurredAtEpochMillis": 1796601600000,
+          "pageCount": -1,
+          "remoteEventId": "2",
+          "remoteUpdatedAtEpochMillis": 1796601600000,
+          "sourceType": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          "syncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "toPage": 0,
+          "toPercent": 0.5
+        }
+      }
+    ]
+  }
+}

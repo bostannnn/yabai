@@ -1,0 +1,83 @@
+#if os(macOS)
+import AppKit
+import CoreCommon
+import FeatureReaderCore
+import SwiftUI
+import Testing
+import YabaiUI
+@testable import FeatureReaderComics
+
+@MainActor struct ComicSettingsHeaderTests {
+  @Test func readingSettingsStaysAboveScrollingChoices() throws {
+    let slot = ReaderPanelSlot(sheetMaxHeight: 350, windowHeight: 667)
+    var dismissed = false
+    let sheet = ComicsReaderPreferencesSheet(reader: ComicsReaderState(initialPage: 0, pageCount: 3),
+      pageNumbersVisible: true, isOpen: true, slot: slot, onDismiss: { dismissed = true },
+      onPageNumbersVisibleChanged: { _ in })
+    var tree = ""
+    dump(sheet.body, to: &tree, maxDepth: 18, maxItems: 500)
+    #expect(tree.contains("comics-preferences-sheet-close"))
+
+    // Mount a reference in the unused space above the capped sheet.
+    let content = sheet.environment(\.readerGlassEnabled, false)
+      .overlay(alignment: .top) {
+        AppPanelHeader("Reading settings", onClose: {})
+          .background(readerOverlayTokens(theme: DesignTokens.graphite).colors.container.color)
+      }.frame(width: 375, height: 667).appTheme(DesignTokens.graphite)
+    let host = NSHostingView(rootView: content)
+    let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 375, height: 667),
+                          styleMask: .borderless, backing: .buffered, defer: false)
+    window.contentView = host
+    window.orderFront(nil)
+    defer { window.orderOut(nil); window.contentView = nil }
+    host.layoutSubtreeIfNeeded()
+    func scrollView(_ view: NSView) -> NSScrollView? {
+      if let scroll = view as? NSScrollView { return scroll }
+      return view.subviews.lazy.compactMap { scrollView($0) }.first
+    }
+    let scroll = try #require(scrollView(host))
+    let rows = try #require(scroll.documentView)
+    let top: CGFloat = 667 - 350 + 16 // portrait handle
+    let header = CGRect(x: 8, y: top, width: 359, height: 64)
+    #expect(scroll.convert(scroll.bounds, to: host).minY == header.maxY)
+    func pixels(_ rect: CGRect) throws -> Data {
+      let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: rect))
+      host.cacheDisplay(in: rect, to: bitmap)
+      return Data(bytes: try #require(bitmap.bitmapData), count: bitmap.bytesPerRow * bitmap.pixelsHigh)
+    }
+    let expected = try pixels(header.offsetBy(dx: 0, dy: -top))
+    func checkHeader() throws {
+        let actual = try pixels(header)
+        #expect(actual.count == expected.count)
+        #expect(zip(actual, expected).allSatisfy { abs(Int($0) - Int($1)) <= 1 })
+    }
+    try checkHeader()
+    let before = scroll.documentVisibleRect
+    rows.scroll(CGPoint(x: 0, y: rows.bounds.maxY - before.height))
+    scroll.reflectScrolledClipView(scroll.contentView)
+    host.layoutSubtreeIfNeeded()
+    #expect(scroll.documentVisibleRect.minY > before.minY + header.height)
+    try checkHeader()
+    #expect(!dismissed)
+    let close = host.convert(CGPoint(x: 347, y: top + 36), to: nil)
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+      window.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: close, modifierFlags: [],
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+        context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
+    }
+    #expect(dismissed)
+  }
+
+  @Test func pagesCloseIdentifier() throws {
+    let scope = TaskScope()
+    defer { scope.cancel() }
+    let screen = ComicsReaderScreenState(item: screenItem(), pageSource: try ScreensPageSource(),
+      progressStore: ScreensProgress(), preferencesStore: ScreensPreferences(), scope: scope, onBack: {})
+    let pages = ComicPagesPanel(screen: screen, currentPageIndexes: [0], isOpen: true,
+      slot: .init(sheetMaxHeight: 350), onDismiss: {})
+    var tree = ""
+    dump(pages.body, to: &tree, maxDepth: 18, maxItems: 500)
+    #expect(tree.contains("comic-pages-panel-close"))
+  }
+}
+#endif

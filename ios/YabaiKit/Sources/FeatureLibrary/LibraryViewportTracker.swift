@@ -1,0 +1,159 @@
+import SwiftUI
+import YabaiUI
+
+struct LibraryViewport: Equatable {
+  let id: UUID
+  let offset: CGFloat
+  let height: CGFloat
+}
+
+private struct LibraryRowFrame: Equatable {
+  let index: Int
+  let frame: CGRect
+}
+
+// A lazy child may reappear without a new geometry value. Keep its last
+// measurement, registering it only while mounted, independently of its index.
+@MainActor private final class LibraryMeasurement {
+  var row: LibraryRowFrame?
+  var mounted = false
+}
+
+struct LibraryMeasure: ViewModifier {
+  let index: Int
+  let viewport: LibraryViewportTracker
+  @State private var measurement = LibraryMeasurement()
+
+  func body(content: Content) -> some View {
+    content
+      .onGeometryChange(for: LibraryRowFrame.self) { [index] proxy in
+        .init(index: index, frame: proxy.frame(in: .named("library-content")))
+      } action: { row in
+        measurement.row = row
+        if measurement.mounted { viewport.update(measurement) }
+      }
+      .onAppear {
+        measurement.mounted = true
+        viewport.update(measurement)
+      }
+      .onDisappear {
+        measurement.mounted = false
+        viewport.update(measurement)
+      }
+  }
+}
+
+/// A layout can deliver the offset before the rows or vice versa. Publish both
+/// together, reusing the ordered frames on offset-only changes.
+@MainActor final class LibraryViewportTracker {
+  private var rows: [ObjectIdentifier: LibraryRowFrame] = [:]
+  private var removals: Set<ObjectIdentifier> = []
+  private var frames: [LibraryRowFrame] = []
+  private var rowsChanged = false
+  private var scheduled = false
+  private var attachment = 0
+  private var viewportID: UUID?
+  private weak var screen: LibraryScreenState?
+  private var inset: CGFloat = 0
+  private var scale: CGFloat = 1
+  var pendingRestore: (LibraryScrollPosition, Binding<ScrollPosition>)?
+  var headerTitleHeight: CGFloat = 0
+  var geometry: LibraryViewport?
+  var moving = false
+
+  func attach(_ state: LibraryScreenState, inset: CGFloat, scale: CGFloat) {
+    attachment &+= 1
+    scheduled = false
+    pendingRestore = nil
+    screen = state
+    viewportID = state.viewportID
+    self.inset = inset
+    self.scale = scale
+    schedule()
+  }
+
+  func detach(_ state: LibraryScreenState) {
+    guard screen === state else { return }
+    // A child's onDisappear can precede ours. Flush before committing those
+    // removals, while the departing layout still has its first visible row.
+    flush()
+    screen = nil
+    pendingRestore = nil
+    rows.removeAll()
+    removals.removeAll()
+    frames.removeAll()
+    rowsChanged = false
+  }
+
+  fileprivate func update(_ measurement: LibraryMeasurement) {
+    let id = ObjectIdentifier(measurement)
+    if measurement.mounted, let row = measurement.row {
+      removals.remove(id)
+      guard rows[id] != row else { return }
+      rows[id] = row
+      rowsChanged = true
+    } else {
+      guard rows[id] != nil else { return }
+      removals.insert(id)
+    }
+    schedule()
+  }
+
+  func schedule(_ state: LibraryScreenState, inset: CGFloat, scale: CGFloat) {
+    guard screen === state else { return }
+    self.inset = inset
+    self.scale = scale
+    schedule()
+  }
+
+  private func schedule() {
+    guard screen != nil, !scheduled else { return }
+    scheduled = true
+    DispatchQueue.main.async { [weak self, attachment] in
+      guard let self, self.attachment == attachment, scheduled else { return }
+      if !removals.isEmpty {
+        for id in removals { rows.removeValue(forKey: id) }
+        removals.removeAll(keepingCapacity: true)
+        rowsChanged = true
+      }
+      flush()
+      finishRestore()
+    }
+  }
+
+  private func flush() {
+    guard scheduled else { return }
+    scheduled = false
+    guard let state = screen, state.viewportID == viewportID else { return }
+    if rowsChanged {
+      frames = rows.values.sorted { $0.index < $1.index }
+      rowsChanged = false
+    }
+    // A reused scroll view can deliver new rows before its new geometry.
+    guard let geometry, geometry.id == viewportID else { return }
+    let top = max(0, geometry.offset - inset - AppLayout.contentTop)
+    let bottom = top + geometry.height
+    var visible: [Int] = []
+    var firstY: CGFloat = 0
+    for row in frames where row.frame.maxY > top && row.frame.minY < bottom {
+      if visible.isEmpty { firstY = row.frame.minY }
+      visible.append(row.index)
+    }
+    guard let first = visible.first else { return }
+    state.reportViewport(
+      position: .init(index: first, offset: max(0, Int(((top - firstY) * scale).rounded()))),
+      visible: visible, scrolling: moving,
+      headerTitleVisible: frames.first.flatMap { $0.index == 0 ? $0.frame.minY + headerTitleHeight > top : nil })
+  }
+
+  func finishRestore() {
+    guard let (pending, scroll) = pendingRestore, let screen, screen.viewportID == viewportID,
+          !rowsChanged, removals.isEmpty,
+          let frame = frames.first(where: { $0.index == pending.index }) else { return }
+    pendingRestore = nil
+    if pending.offset != 0 {
+      scroll.wrappedValue.scrollTo(
+        y: frame.frame.minY + CGFloat(pending.offset) / max(1, scale) + inset + AppLayout.contentTop)
+    }
+  }
+}

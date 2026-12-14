@@ -1,0 +1,2419 @@
+{
+  "functions": {
+    "JournalSnapshot.readingTimeLeftMillis": [
+      {
+        "name": "sessions-0",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": null
+      },
+      {
+        "name": "sessions-1",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": 7500000
+      },
+      {
+        "name": "sessions-2",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 299999,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": null
+      },
+      {
+        "name": "sessions-3",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.019
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": null
+      },
+      {
+        "name": "sessions-4",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.5
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": 300000
+      },
+      {
+        "name": "sessions-5",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": null,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": null
+      },
+      {
+        "name": "sessions-6",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": null
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": null
+      },
+      {
+        "name": "sessions-7",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.5,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.2
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": null
+      },
+      {
+        "name": "sessions-8",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.2,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.2
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": null
+      },
+      {
+        "name": "sessions-9",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 0,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": null
+      },
+      {
+        "name": "sessions-10",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": -1,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": null
+      },
+      {
+        "name": "sessions-11",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "other",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": null
+      },
+      {
+        "name": "sessions-12",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              },
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.02,
+                "id": "second",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.04
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": 7500000
+      },
+      {
+        "name": "sessions-13",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 150000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.01
+              },
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 150000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "second",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.01
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": 7500000
+      },
+      {
+        "name": "sessions-14",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              },
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "other",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              },
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": -1,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": 7500000
+      },
+      {
+        "name": "fraction-0",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": -1.0
+        },
+        "output": 15000000
+      },
+      {
+        "name": "fraction-1",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.0
+        },
+        "output": 15000000
+      },
+      {
+        "name": "fraction-2",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.1
+        },
+        "output": 13500000
+      },
+      {
+        "name": "fraction-3",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.333
+        },
+        "output": 10005000
+      },
+      {
+        "name": "fraction-4",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.5
+        },
+        "output": 7500000
+      },
+      {
+        "name": "fraction-5",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 0.99
+        },
+        "output": 150000
+      },
+      {
+        "name": "fraction-6",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 1.0
+        },
+        "output": null
+      },
+      {
+        "name": "fraction-7",
+        "input": {
+          "snapshot": {
+            "type": "JournalSnapshot",
+            "entries": [],
+            "events": [],
+            "itemSummaries": [],
+            "monthStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            },
+            "sessions": [
+              {
+                "type": "JournalReadingSession",
+                "coverUrl": "https://books.example/api/Image/chapter-cover?chapterId=4&apiKey=fixture-key&size=small",
+                "durationMillis": 300000,
+                "endedAtEpochMillis": 1796601600001,
+                "format": {
+                  "type": "FormatType",
+                  "name": "CBZ"
+                },
+                "fromPage": null,
+                "fromPercent": 0.0,
+                "id": "session:4",
+                "itemId": "book",
+                "itemKind": {
+                  "type": "ReadableItemKind",
+                  "name": "COMIC"
+                },
+                "itemTitle": "Dune Vol. 2",
+                "libraryId": "lib:comics",
+                "mediaType": {
+                  "type": "JournalMediaType",
+                  "name": "COMIC"
+                },
+                "pageCount": 100,
+                "remoteSessionId": "remote:4",
+                "remoteUpdatedAtEpochMillis": 1796601600000,
+                "sourceType": {
+                  "type": "SourceType",
+                  "name": "GRIMMORY"
+                },
+                "startedAtEpochMillis": 1796601000000,
+                "syncState": {
+                  "type": "SyncState",
+                  "name": "LOCAL_ONLY"
+                },
+                "toPage": 4,
+                "toPercent": 0.02
+              }
+            ],
+            "yearStats": {
+              "type": "JournalStats",
+              "activeDays": 0,
+              "bookActiveDays": 0,
+              "bookPagesRead": 0,
+              "bookReadingTimeMillis": 0,
+              "booksFinished": 0,
+              "comicActiveDays": 0,
+              "comicPagesRead": 0,
+              "comicReadingTimeMillis": 0,
+              "comicsFinished": 0,
+              "formatCounts": {
+                "entries": []
+              },
+              "pagesRead": 0,
+              "ratingCountsByMediaType": {
+                "entries": []
+              },
+              "readingTimeMillis": 0,
+              "sourceCounts": {
+                "entries": []
+              }
+            }
+          },
+          "itemId": "book",
+          "fraction": 1.2
+        },
+        "output": null
+      }
+    ]
+  }
+}

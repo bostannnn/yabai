@@ -13,7 +13,7 @@ artifact, then the code.
 - `project/shelf.md`: the next look, Shelf (chosen 2026-12-12): direction now, binding for each screen as its step in
   `docs/plans/SHELF_REDESIGN_PLAN.md` lands.
 - `project/titles.md`: no screen-name titles; what the bar shows on each screen.
-- `project/tokens.json`: colour roles for eight of the twelve themes (from `UnifiedReaderTheme.kt`), the type
+- `project/tokens.json`: colour roles for eleven of the twelve themes (from `UnifiedReaderTheme.kt`; the twelfth is Android's dynamic colour), the type
   roles, spacing and radius tokens. The spacing tokens are the target for `AppLayout` (plan section 10).
 - `project/components/<Name>/`: guidelines (`README.md`) and a static preview (`preview.html`) per kit
   component and per screen mock. `bundle.css` styles them from the tokens; `bundle.js` holds the app's icon
@@ -33,7 +33,8 @@ radii per file may only go down from `core/ui-components/src/test/design-baselin
 (alignment, hierarchy) is checked against the screen mocks with their spacing overlay.
 
 The artifact also carries `project/fonts/manrope.ttf`, a copy of `app/src/main/res/font/manrope.ttf`, left
-out here.
+out here. Its licence (SIL OFL 1.1) is `project/fonts/OFL.txt`, which is in the repo: an app that bundles the font
+bundles this file beside it and shows it under Open-source licenses.
 
 Previews need the artifact's generated `tokens.css`; to look at one locally, compile the tokens into CSS
 variables per `[data-theme]` and load `components/bundle.css` and `components/bundle.js` beside it.

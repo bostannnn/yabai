@@ -1,0 +1,6489 @@
+{
+  "functions": {
+    "LibraryFilterFacetCounts.isEmpty": [
+      {
+        "name": "counts-0",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": []
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": []
+            },
+            "libraries": {
+              "entries": []
+            },
+            "moods": {
+              "entries": []
+            },
+            "places": {
+              "entries": []
+            },
+            "publishers": {
+              "entries": []
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": true
+      },
+      {
+        "name": "counts-1",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "alexandre dumas",
+                  "value": 1
+                },
+                {
+                  "key": "frank herbert",
+                  "value": 2
+                },
+                {
+                  "key": "ursula le guin",
+                  "value": 1
+                },
+                {
+                  "key": "virginia woolf",
+                  "value": 1
+                },
+                {
+                  "key": "иван тургенев",
+                  "value": 1
+                },
+                {
+                  "key": "лев толстой",
+                  "value": 1
+                },
+                {
+                  "key": "藤本タツキ",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 4
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 6
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 2
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 2
+                }
+              ]
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "adventure",
+                  "value": 1
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "en",
+                  "value": 1
+                },
+                {
+                  "key": "ja",
+                  "value": 1
+                },
+                {
+                  "key": "ru",
+                  "value": 1
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:books",
+                  "value": 5
+                },
+                {
+                  "key": "lib:comics",
+                  "value": 5
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "reflective",
+                  "value": 1
+                },
+                {
+                  "key": "tense",
+                  "value": 1
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "france",
+                  "value": 1
+                },
+                {
+                  "key": "gotham",
+                  "value": 1
+                },
+                {
+                  "key": "japan",
+                  "value": 1
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "paris",
+                  "value": 1
+                },
+                {
+                  "key": "russia",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 1
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "vintage",
+                  "value": 1
+                },
+                {
+                  "key": "集英社",
+                  "value": 1
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 2
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "batman",
+                  "value": 2
+                },
+                {
+                  "key": "d'artagnan 1",
+                  "value": 1
+                },
+                {
+                  "key": "dune",
+                  "value": 2
+                },
+                {
+                  "key": "saga",
+                  "value": 2
+                },
+                {
+                  "key": "ёжик",
+                  "value": 1
+                },
+                {
+                  "key": "東京",
+                  "value": 1
+                },
+                {
+                  "key": "進撃の巨人",
+                  "value": 1
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "1930s",
+                  "value": 2
+                },
+                {
+                  "key": "19th century",
+                  "value": 1
+                },
+                {
+                  "key": "espionage",
+                  "value": 2
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 3
+                },
+                {
+                  "key": "war",
+                  "value": 1
+                },
+                {
+                  "key": "world war ii",
+                  "value": 1
+                }
+              ]
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-2",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "frank herbert",
+                  "value": 1
+                },
+                {
+                  "key": "virginia woolf",
+                  "value": 1
+                },
+                {
+                  "key": "лев толстой",
+                  "value": 1
+                },
+                {
+                  "key": "藤本タツキ",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 5
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 2
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 2
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": []
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:comics",
+                  "value": 5
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "reflective",
+                  "value": 1
+                },
+                {
+                  "key": "tense",
+                  "value": 1
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "gotham",
+                  "value": 1
+                },
+                {
+                  "key": "japan",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 1
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "vintage",
+                  "value": 1
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 2
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "batman",
+                  "value": 1
+                },
+                {
+                  "key": "dune",
+                  "value": 1
+                },
+                {
+                  "key": "saga",
+                  "value": 2
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "espionage",
+                  "value": 1
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "1930s",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-3",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "frank herbert",
+                  "value": 1
+                },
+                {
+                  "key": "virginia woolf",
+                  "value": 1
+                },
+                {
+                  "key": "лев толстой",
+                  "value": 1
+                },
+                {
+                  "key": "藤本タツキ",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 5
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 2
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": []
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:books",
+                  "value": 5
+                },
+                {
+                  "key": "lib:comics",
+                  "value": 5
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "reflective",
+                  "value": 1
+                },
+                {
+                  "key": "tense",
+                  "value": 1
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "gotham",
+                  "value": 1
+                },
+                {
+                  "key": "japan",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 1
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "vintage",
+                  "value": 1
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 2
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "batman",
+                  "value": 1
+                },
+                {
+                  "key": "dune",
+                  "value": 1
+                },
+                {
+                  "key": "saga",
+                  "value": 2
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "1930s",
+                  "value": 1
+                },
+                {
+                  "key": "espionage",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 1
+                }
+              ]
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-4",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "frank herbert",
+                  "value": 1
+                },
+                {
+                  "key": "virginia woolf",
+                  "value": 1
+                },
+                {
+                  "key": "иван тургенев",
+                  "value": 1
+                },
+                {
+                  "key": "лев толстой",
+                  "value": 1
+                },
+                {
+                  "key": "藤本タツキ",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 4
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 6
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 2
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "ru",
+                  "value": 1
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:books",
+                  "value": 1
+                },
+                {
+                  "key": "lib:comics",
+                  "value": 5
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "reflective",
+                  "value": 1
+                },
+                {
+                  "key": "tense",
+                  "value": 1
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "france",
+                  "value": 1
+                },
+                {
+                  "key": "gotham",
+                  "value": 1
+                },
+                {
+                  "key": "japan",
+                  "value": 2
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "paris",
+                  "value": 1
+                },
+                {
+                  "key": "russia",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 2
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "vintage",
+                  "value": 1
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 2
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "batman",
+                  "value": 2
+                },
+                {
+                  "key": "dune",
+                  "value": 1
+                },
+                {
+                  "key": "saga",
+                  "value": 2
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "espionage",
+                  "value": 1
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "war",
+                  "value": 1
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "1800s",
+                  "value": 1
+                },
+                {
+                  "key": "1930s",
+                  "value": 1
+                },
+                {
+                  "key": "world war ii",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-5",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "frank herbert",
+                  "value": 1
+                },
+                {
+                  "key": "virginia woolf",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 2
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 2
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": []
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:comics",
+                  "value": 2
+                }
+              ]
+            },
+            "moods": {
+              "entries": []
+            },
+            "places": {
+              "entries": []
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "vintage",
+                  "value": 1
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 2
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "dune",
+                  "value": 1
+                },
+                {
+                  "key": "saga",
+                  "value": 1
+                }
+              ]
+            },
+            "tags": {
+              "entries": []
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-6",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "alexandre dumas",
+                  "value": 1
+                },
+                {
+                  "key": "иван тургенев",
+                  "value": 1
+                },
+                {
+                  "key": "лев толстой",
+                  "value": 1
+                },
+                {
+                  "key": "藤本タツキ",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 3
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 2
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 2
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "adventure",
+                  "value": 1
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "ru",
+                  "value": 1
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:books",
+                  "value": 2
+                },
+                {
+                  "key": "lib:comics",
+                  "value": 2
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "reflective",
+                  "value": 1
+                },
+                {
+                  "key": "tense",
+                  "value": 1
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "france",
+                  "value": 1
+                },
+                {
+                  "key": "gotham",
+                  "value": 1
+                },
+                {
+                  "key": "japan",
+                  "value": 2
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "paris",
+                  "value": 1
+                },
+                {
+                  "key": "russia",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 2
+                }
+              ]
+            },
+            "publishers": {
+              "entries": []
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 2
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 2
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "batman",
+                  "value": 2
+                },
+                {
+                  "key": "d'artagnan 1",
+                  "value": 1
+                },
+                {
+                  "key": "saga",
+                  "value": 1
+                },
+                {
+                  "key": "ёжик",
+                  "value": 1
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "espionage",
+                  "value": 1
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "war",
+                  "value": 1
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "1800s",
+                  "value": 1
+                },
+                {
+                  "key": "1930s",
+                  "value": 1
+                },
+                {
+                  "key": "world war ii",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-7",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "alexandre dumas",
+                  "value": 1
+                },
+                {
+                  "key": "frank herbert",
+                  "value": 2
+                },
+                {
+                  "key": "ursula le guin",
+                  "value": 1
+                },
+                {
+                  "key": "virginia woolf",
+                  "value": 1
+                },
+                {
+                  "key": "иван тургенев",
+                  "value": 1
+                },
+                {
+                  "key": "лев толстой",
+                  "value": 1
+                },
+                {
+                  "key": "藤本タツキ",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 4
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 6
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 2
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 2
+                }
+              ]
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "adventure",
+                  "value": 1
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "en",
+                  "value": 1
+                },
+                {
+                  "key": "ja",
+                  "value": 1
+                },
+                {
+                  "key": "ru",
+                  "value": 1
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:books",
+                  "value": 5
+                },
+                {
+                  "key": "lib:comics",
+                  "value": 5
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "reflective",
+                  "value": 1
+                },
+                {
+                  "key": "tense",
+                  "value": 1
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "france",
+                  "value": 1
+                },
+                {
+                  "key": "gotham",
+                  "value": 1
+                },
+                {
+                  "key": "japan",
+                  "value": 1
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "paris",
+                  "value": 1
+                },
+                {
+                  "key": "russia",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 1
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "vintage",
+                  "value": 1
+                },
+                {
+                  "key": "集英社",
+                  "value": 1
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 3
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 2
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "batman",
+                  "value": 2
+                },
+                {
+                  "key": "d'artagnan 1",
+                  "value": 1
+                },
+                {
+                  "key": "dune",
+                  "value": 2
+                },
+                {
+                  "key": "saga",
+                  "value": 2
+                },
+                {
+                  "key": "ёжик",
+                  "value": 1
+                },
+                {
+                  "key": "東京",
+                  "value": 1
+                },
+                {
+                  "key": "進撃の巨人",
+                  "value": 1
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "1930s",
+                  "value": 2
+                },
+                {
+                  "key": "19th century",
+                  "value": 1
+                },
+                {
+                  "key": "espionage",
+                  "value": 2
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 3
+                },
+                {
+                  "key": "war",
+                  "value": 1
+                },
+                {
+                  "key": "world war ii",
+                  "value": 1
+                }
+              ]
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-8",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "alexandre dumas",
+                  "value": 1
+                },
+                {
+                  "key": "frank herbert",
+                  "value": 2
+                },
+                {
+                  "key": "ursula le guin",
+                  "value": 1
+                },
+                {
+                  "key": "virginia woolf",
+                  "value": 1
+                },
+                {
+                  "key": "иван тургенев",
+                  "value": 1
+                },
+                {
+                  "key": "лев толстой",
+                  "value": 1
+                },
+                {
+                  "key": "藤本タツキ",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 1
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 1
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": []
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:books",
+                  "value": 1
+                },
+                {
+                  "key": "lib:comics",
+                  "value": 1
+                }
+              ]
+            },
+            "moods": {
+              "entries": []
+            },
+            "places": {
+              "entries": []
+            },
+            "publishers": {
+              "entries": []
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 1
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "dune",
+                  "value": 1
+                },
+                {
+                  "key": "進撃の巨人",
+                  "value": 1
+                }
+              ]
+            },
+            "tags": {
+              "entries": []
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-9",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "virginia woolf",
+                  "value": 1
+                },
+                {
+                  "key": "лев толстой",
+                  "value": 1
+                },
+                {
+                  "key": "藤本タツキ",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 2
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": []
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:comics",
+                  "value": 2
+                }
+              ]
+            },
+            "moods": {
+              "entries": []
+            },
+            "places": {
+              "entries": []
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "vintage",
+                  "value": 1
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 1
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "batman",
+                  "value": 2
+                },
+                {
+                  "key": "d'artagnan 1",
+                  "value": 1
+                },
+                {
+                  "key": "dune",
+                  "value": 2
+                },
+                {
+                  "key": "saga",
+                  "value": 2
+                },
+                {
+                  "key": "ёжик",
+                  "value": 1
+                },
+                {
+                  "key": "東京",
+                  "value": 1
+                },
+                {
+                  "key": "進撃の巨人",
+                  "value": 1
+                }
+              ]
+            },
+            "tags": {
+              "entries": []
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-10",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "virginia woolf",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 1
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": []
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:comics",
+                  "value": 1
+                }
+              ]
+            },
+            "moods": {
+              "entries": []
+            },
+            "places": {
+              "entries": []
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "vintage",
+                  "value": 1
+                },
+                {
+                  "key": "集英社",
+                  "value": 1
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 1
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "saga",
+                  "value": 1
+                }
+              ]
+            },
+            "tags": {
+              "entries": []
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-11",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "alexandre dumas",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "adventure",
+                  "value": 1
+                }
+              ]
+            },
+            "languages": {
+              "entries": []
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:books",
+                  "value": 1
+                }
+              ]
+            },
+            "moods": {
+              "entries": []
+            },
+            "places": {
+              "entries": []
+            },
+            "publishers": {
+              "entries": []
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "d'artagnan 1",
+                  "value": 1
+                },
+                {
+                  "key": "ёжик",
+                  "value": 1
+                }
+              ]
+            },
+            "tags": {
+              "entries": []
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-12",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": []
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 1
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 1
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "en",
+                  "value": 1
+                },
+                {
+                  "key": "ja",
+                  "value": 1
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:books",
+                  "value": 1
+                },
+                {
+                  "key": "lib:comics",
+                  "value": 1
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "reflective",
+                  "value": 1
+                },
+                {
+                  "key": "tense",
+                  "value": 1
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "gotham",
+                  "value": 1
+                },
+                {
+                  "key": "japan",
+                  "value": 2
+                },
+                {
+                  "key": "tokyo",
+                  "value": 2
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "集英社",
+                  "value": 1
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "batman",
+                  "value": 1
+                },
+                {
+                  "key": "dune",
+                  "value": 1
+                },
+                {
+                  "key": "東京",
+                  "value": 1
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "espionage",
+                  "value": 2
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "war",
+                  "value": 1
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "1930s",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-13",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": []
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 1
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "en",
+                  "value": 1
+                },
+                {
+                  "key": "ja",
+                  "value": 1
+                },
+                {
+                  "key": "ru",
+                  "value": 1
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:books",
+                  "value": 1
+                }
+              ]
+            },
+            "moods": {
+              "entries": []
+            },
+            "places": {
+              "entries": []
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "集英社",
+                  "value": 1
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "dune",
+                  "value": 1
+                },
+                {
+                  "key": "東京",
+                  "value": 1
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "1930s",
+                  "value": 1
+                },
+                {
+                  "key": "espionage",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 1
+                }
+              ]
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-14",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "иван тургенев",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 2
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 1
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "en",
+                  "value": 1
+                },
+                {
+                  "key": "ja",
+                  "value": 1
+                },
+                {
+                  "key": "ru",
+                  "value": 1
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:books",
+                  "value": 2
+                },
+                {
+                  "key": "lib:comics",
+                  "value": 1
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "reflective",
+                  "value": 1
+                },
+                {
+                  "key": "tense",
+                  "value": 1
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "france",
+                  "value": 1
+                },
+                {
+                  "key": "gotham",
+                  "value": 1
+                },
+                {
+                  "key": "japan",
+                  "value": 3
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "paris",
+                  "value": 1
+                },
+                {
+                  "key": "russia",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 3
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "集英社",
+                  "value": 1
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "batman",
+                  "value": 2
+                },
+                {
+                  "key": "dune",
+                  "value": 1
+                },
+                {
+                  "key": "東京",
+                  "value": 1
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "espionage",
+                  "value": 2
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "war",
+                  "value": 1
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "1800s",
+                  "value": 1
+                },
+                {
+                  "key": "1930s",
+                  "value": 2
+                },
+                {
+                  "key": "world war ii",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-15",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "иван тургенев",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 1
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "ru",
+                  "value": 1
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:books",
+                  "value": 1
+                }
+              ]
+            },
+            "moods": {
+              "entries": []
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "france",
+                  "value": 1
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "paris",
+                  "value": 1
+                },
+                {
+                  "key": "russia",
+                  "value": 1
+                }
+              ]
+            },
+            "publishers": {
+              "entries": []
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "batman",
+                  "value": 1
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "19th century",
+                  "value": 1
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 1
+                },
+                {
+                  "key": "war",
+                  "value": 1
+                },
+                {
+                  "key": "world war ii",
+                  "value": 1
+                }
+              ]
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-16",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": []
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 1
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": []
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:comics",
+                  "value": 1
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "reflective",
+                  "value": 1
+                },
+                {
+                  "key": "tense",
+                  "value": 1
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "gotham",
+                  "value": 1
+                },
+                {
+                  "key": "japan",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 1
+                }
+              ]
+            },
+            "publishers": {
+              "entries": []
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "batman",
+                  "value": 1
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "espionage",
+                  "value": 1
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "1930s",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-17",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": []
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": []
+            },
+            "libraries": {
+              "entries": []
+            },
+            "moods": {
+              "entries": []
+            },
+            "places": {
+              "entries": []
+            },
+            "publishers": {
+              "entries": []
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "series": {
+              "entries": []
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "1930s",
+                  "value": 2
+                },
+                {
+                  "key": "19th century",
+                  "value": 1
+                },
+                {
+                  "key": "espionage",
+                  "value": 2
+                },
+                {
+                  "key": "moscow",
+                  "value": 1
+                },
+                {
+                  "key": "tokyo",
+                  "value": 3
+                },
+                {
+                  "key": "war",
+                  "value": 1
+                },
+                {
+                  "key": "world war ii",
+                  "value": 1
+                }
+              ]
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-18",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "frank herbert",
+                  "value": 1
+                },
+                {
+                  "key": "ursula le guin",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": []
+            },
+            "libraries": {
+              "entries": []
+            },
+            "moods": {
+              "entries": []
+            },
+            "places": {
+              "entries": []
+            },
+            "publishers": {
+              "entries": []
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "series": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-19",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "frank herbert",
+                  "value": 1
+                },
+                {
+                  "key": "ursula le guin",
+                  "value": 1
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 2
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 3
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 1
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": []
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "lib:books",
+                  "value": 2
+                }
+              ]
+            },
+            "moods": {
+              "entries": []
+            },
+            "places": {
+              "entries": []
+            },
+            "publishers": {
+              "entries": []
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 1
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "進撃の巨人",
+                  "value": 1
+                }
+              ]
+            },
+            "tags": {
+              "entries": []
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "counts-20",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": []
+            },
+            "fileLocations": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "SERVER"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryFileLocation",
+                    "name": "LOCAL"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "formats": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBZ"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "CBR"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "PDF"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "FormatType",
+                    "name": "EPUB"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "genres": {
+              "entries": []
+            },
+            "languages": {
+              "entries": []
+            },
+            "libraries": {
+              "entries": []
+            },
+            "moods": {
+              "entries": []
+            },
+            "places": {
+              "entries": []
+            },
+            "publishers": {
+              "entries": []
+            },
+            "readingStatuses": {
+              "entries": [
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "NOT_STARTED"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "IN_PROGRESS"
+                  },
+                  "value": 0
+                },
+                {
+                  "key": {
+                    "type": "LibraryReadingStatus",
+                    "name": "FINISHED"
+                  },
+                  "value": 0
+                }
+              ]
+            },
+            "series": {
+              "entries": []
+            },
+            "tags": {
+              "entries": []
+            },
+            "times": {
+              "entries": []
+            }
+          }
+        },
+        "output": false
+      }
+    ],
+    "LibraryFilterFacetCounts.countOf": [
+      {
+        "name": "Format-Tokyo",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 2
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 5
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 7
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 1
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 4
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 3
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 6
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          "value": "Tokyo"
+        },
+        "output": 0
+      },
+      {
+        "name": "Format-MISSING",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 2
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 5
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 7
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 1
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 4
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 3
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 6
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          "value": "MISSING"
+        },
+        "output": 0
+      },
+      {
+        "name": "Library-Tokyo",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 3
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 6
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 2
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 5
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 4
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 7
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          "value": "Tokyo"
+        },
+        "output": 2
+      },
+      {
+        "name": "Library-MISSING",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 3
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 6
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 2
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 5
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 4
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 7
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          "value": "MISSING"
+        },
+        "output": 0
+      },
+      {
+        "name": "Location-Tokyo",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 4
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 7
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 3
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 6
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 5
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          "value": "Tokyo"
+        },
+        "output": 0
+      },
+      {
+        "name": "Location-MISSING",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 4
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 7
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 3
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 6
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 5
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          "value": "MISSING"
+        },
+        "output": 0
+      },
+      {
+        "name": "ReadingStatus-Tokyo",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 5
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 4
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 7
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 6
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          "value": "Tokyo"
+        },
+        "output": 0
+      },
+      {
+        "name": "ReadingStatus-MISSING",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 5
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 4
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 7
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 6
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          "value": "MISSING"
+        },
+        "output": 0
+      },
+      {
+        "name": "Pages-Tokyo",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 6
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 5
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 7
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          },
+          "value": "Tokyo"
+        },
+        "output": 0
+      },
+      {
+        "name": "Pages-MISSING",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 6
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 5
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 7
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          },
+          "value": "MISSING"
+        },
+        "output": 0
+      },
+      {
+        "name": "Author-Tokyo",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 7
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 6
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          },
+          "value": "Tokyo"
+        },
+        "output": 7
+      },
+      {
+        "name": "Author-MISSING",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 7
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 6
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          },
+          "value": "MISSING"
+        },
+        "output": 0
+      },
+      {
+        "name": "Series-Tokyo",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 7
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          "value": "Tokyo"
+        },
+        "output": 9
+      },
+      {
+        "name": "Series-MISSING",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 7
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          "value": "MISSING"
+        },
+        "output": 0
+      },
+      {
+        "name": "Publisher-Tokyo",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 17
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          "value": "Tokyo"
+        },
+        "output": 11
+      },
+      {
+        "name": "Publisher-MISSING",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 8
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 17
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          "value": "MISSING"
+        },
+        "output": 0
+      },
+      {
+        "name": "Genre-Tokyo",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 18
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 17
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          "value": "Tokyo"
+        },
+        "output": 13
+      },
+      {
+        "name": "Genre-MISSING",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 9
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 18
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 17
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          "value": "MISSING"
+        },
+        "output": 0
+      },
+      {
+        "name": "Tag-Tokyo",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 19
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 17
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 18
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          "value": "Tokyo"
+        },
+        "output": 15
+      },
+      {
+        "name": "Tag-MISSING",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 10
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 19
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 17
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 18
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          "value": "MISSING"
+        },
+        "output": 0
+      },
+      {
+        "name": "Language-Tokyo",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 17
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 20
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 18
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 19
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          "value": "Tokyo"
+        },
+        "output": 17
+      },
+      {
+        "name": "Language-MISSING",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 17
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 11
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 20
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 18
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 19
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          "value": "MISSING"
+        },
+        "output": 0
+      },
+      {
+        "name": "SetIn-Tokyo",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 18
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 21
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 19
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 17
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 20
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          "value": "Tokyo"
+        },
+        "output": 19
+      },
+      {
+        "name": "SetIn-MISSING",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 18
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 12
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 21
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 19
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 17
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 20
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          "value": "MISSING"
+        },
+        "output": 0
+      },
+      {
+        "name": "When-Tokyo",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 17
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 19
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 22
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 20
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 18
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 21
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          "value": "Tokyo"
+        },
+        "output": 21
+      },
+      {
+        "name": "When-MISSING",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 17
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 19
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 13
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 22
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 20
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 18
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 21
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          "value": "MISSING"
+        },
+        "output": 0
+      },
+      {
+        "name": "Mood-Tokyo",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 18
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 20
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 23
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 21
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 17
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 19
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 22
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Mood"
+          },
+          "value": "Tokyo"
+        },
+        "output": 23
+      },
+      {
+        "name": "Mood-MISSING",
+        "input": {
+          "counts": {
+            "type": "LibraryFilterFacetCounts",
+            "authors": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 15
+                }
+              ]
+            },
+            "fileLocations": {
+              "entries": []
+            },
+            "formats": {
+              "entries": []
+            },
+            "genres": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 18
+                }
+              ]
+            },
+            "languages": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 20
+                }
+              ]
+            },
+            "libraries": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 14
+                }
+              ]
+            },
+            "moods": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 23
+                }
+              ]
+            },
+            "places": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 21
+                }
+              ]
+            },
+            "publishers": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 17
+                }
+              ]
+            },
+            "readingStatuses": {
+              "entries": []
+            },
+            "series": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 16
+                }
+              ]
+            },
+            "tags": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 19
+                }
+              ]
+            },
+            "times": {
+              "entries": [
+                {
+                  "key": "tokyo",
+                  "value": 22
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "LibraryFilterPanel",
+            "name": "Mood"
+          },
+          "value": "MISSING"
+        },
+        "output": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,137 @@
+#if os(macOS)
+import AppKit
+import CoreModel
+import SwiftUI
+import Testing
+import YabaiUI
+
+@testable import FeatureLibrary
+
+@MainActor struct LibraryHeadingRenderAddedTests {
+  @Test("Added: count stacks before Filters scrolls, sort stays whole and Filters opens",
+        arguments: [440, 393, 375])
+  func heading(width: Int) throws {
+    let labels: [(LibrarySortMode, String)] = [
+      (.LAST_READ, "Last read"), (.DATE_ADDED, "Date added"), (.ISSUE_COUNT, "Number of issues"),
+      (.TITLE, "Title"), (.PAGES, "Pages"), (.ISSUE_COUNT, "Issues"),
+    ]
+    for (mode, label) in labels {
+      try check(width: CGFloat(width), mode: mode, label: label, filtered: false)
+    }
+    for (mode, label) in labels.prefix(3) {
+      try check(width: CGFloat(width), mode: mode, label: label, filtered: true)
+    }
+  }
+
+  @Test func lastReadAtInlineBoundary() throws {
+    let controls = HStack(spacing: AppLayout.headingGap) {
+      LibraryFiltersChip(appliedCount: 0, enabled: true) {}
+      LibraryBrowseOptionsSelector(state: LibraryBrowseControlsState(sortMode: .LAST_READ))
+    }.fixedSize()
+    let heading = AppSectionHeading("All books", count: "2,190").fixedSize()
+    let boundary = NSHostingView(rootView: heading).fittingSize.width + AppLayout.controlInset
+      + NSHostingView(rootView: controls).fittingSize.width + 2 * AppLayout.gutter
+    let grid = headingRenderScale()
+    let snapped = (boundary * grid).rounded(.up) / grid
+    // `fittingSize` rounds each of the three measures up to a whole point on a 2x screen while the layout uses the
+    // half-point sizes, so the estimate can sit up to 3 points high: check 3 points either side of it.
+    for width in [snapped - 3, snapped + 3] {
+      try check(width: width, mode: .LAST_READ, label: "Last read", filtered: false)
+    }
+  }
+
+  private func check(width: CGFloat, mode: LibrarySortMode, label: String, filtered: Bool) throws {
+    var input = LibraryScreenInput(source: .GRIMMORY, browseContextKey: "home")
+    input.totalItemCount = 2190
+    input.sortMode = mode
+    input.filterPanels = [.ReadingStatus, .Tag]
+    if filtered {
+      input.catalogKind = .Comics
+      input.filters = .init(tags: ["History"])
+      input.items = Array(repeating: screenItem(), count: 1234)
+    }
+    let state = LibraryScreenState(input: input)
+    let heading = try #require(state.gridHeading(locale: Locale(identifier: "en_US")))
+    #expect(heading.count == (filtered ? "1,234 of 2,190" : "2,190"))
+    let browse = LibraryBrowseControlsState(sortMode: mode)
+    browse.label = label
+    let actions = label == "Issues" ? AnyView(LibraryFilterRow(state: state).chips(browse))
+      : LibraryScreenSlots().headingActions?(state)
+    let filters = LibraryFiltersChip(appliedCount: filtered ? 1 : 0, enabled: true) {}.fixedSize()
+    let sort = LibraryBrowseOptionsSelector(state: browse).fixedSize()
+    let inline = AppSectionHeading(heading.title, count: heading.count).fixedSize()
+    // SwiftUI snaps sizes and positions to the backing pixel grid (half points on a 2x screen); the expected values
+    // are snapped the same way, so the test holds at any scale (slice 75: a 2x run saw 97.5 for a 97.66 chip).
+    let grid = headingRenderScale()
+    func snap(_ value: CGFloat) -> CGFloat { (value * grid).rounded() / grid }
+    let rawChipWidth = NSHostingView(rootView: filters).fittingSize.width
+    let chipWidth = snap(rawChipWidth)
+    let rawRight = width - AppLayout.gutter - NSHostingView(rootView: sort).fittingSize.width - AppLayout.headingGap
+    let right = snap(rawRight)
+    // The layout decides on unrounded sizes; only the expected frames are snapped.
+    let stacked = NSHostingView(rootView: inline).fittingSize.width + AppLayout.gutter + AppLayout.controlInset + rawChipWidth > rawRight
+    let title = AppSectionHeading(heading.title, count: heading.count, countBelow: stacked).fixedSize()
+    let size = NSHostingView(rootView: title).fittingSize
+    let left = snap(AppLayout.gutter + size.width + AppLayout.controlInset)
+    let height = max(size.height, AppLayout.chipHeight)
+    let context = "\(width) \(heading.title) \(label)"
+    // The reference uses unconstrained controls. Only clip Filters when the stacked row runs out of space.
+    let pair = VStack(spacing: 0) {
+      HStack { libraryHeadingContent(heading, actions: actions) }
+      HStack(spacing: 0) {
+        title
+        Spacer(minLength: AppLayout.controlInset)
+        filters.frame(width: min(chipWidth, right - left), alignment: .leading).clipped()
+        sort.padding(.leading, AppLayout.headingGap)
+      }
+    }.padding(.horizontal, AppLayout.gutter).frame(width: width)
+      .appTheme(DesignTokens.paper).background(DesignTokens.paper.colors[.surface].color)
+    let mount = ScreenTestMount(pair)
+    defer { mount.close() }
+    mount.window.setContentSize(CGSize(width: width, height: 2 * height))
+    mount.host.layoutSubtreeIfNeeded()
+    let bitmap = try #require(mount.host.bitmapImageRepForCachingDisplay(in: mount.host.bounds))
+    mount.host.cacheDisplay(in: mount.host.bounds, to: bitmap)
+    let image = try #require(bitmap.cgImage)
+    let scale = CGFloat(image.width) / width
+    func difference(_ start: CGFloat, _ end: CGFloat) throws -> Int {
+      let rect = CGRect(x: start * scale, y: 0, width: (end - start) * scale, height: CGFloat(image.height) / 2)
+      let actual = try screenImagePixels(try #require(image.cropping(to: rect)))
+      let ideal = try #require(image.cropping(to: rect.offsetBy(dx: 0, dy: rect.height)))
+      return screenPixelDifference(actual, try screenImagePixels(ideal))
+    }
+    func findScroll(_ view: NSView) -> NSScrollView? {
+      if let scroll = view as? NSScrollView { return scroll }
+      return view.subviews.lazy.compactMap { findScroll($0) }.first
+    }
+    let scroll = try #require(findScroll(mount.host))
+    let viewport = scroll.convert(scroll.bounds, to: mount.host)
+    #expect(viewport.midY == height / 2)
+    #expect(abs(viewport.minX - left) <= 1 / grid && abs(viewport.maxX - right) <= 1 / grid, "Filters viewport \(viewport.minX)...\(viewport.maxX) vs \(left)...\(right), stacked \(stacked), \(context)")
+    // Exact pixel equality with the reference row holds only at 1x: at 2x a chip at a third of a point antialiases
+    // differently in the two rows. The frames above and the Filters click below run at every scale.
+    if grid == 1 {
+      #expect(try difference(0, left) <= 1, "Heading and count, \(context)")
+      #expect(try difference(right, width) <= 1, "Sort, \(context)")
+      #expect(try difference(left, right) <= 1, "Filters, \(context)")
+    }
+    if !stacked { #expect(viewport.width >= chipWidth) }
+    #expect(abs((scroll.documentView?.bounds.width ?? 0) - chipWidth) <= 1 / grid, "Filters width, \(context)")
+    #expect(viewport.width > 0)
+    #expect(!state.saved.isFilterSheetOpen)
+    let point = CGPoint(x: right - min(chipWidth, viewport.width) / 2, y: height / 2)
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+      let event = try #require(NSEvent.mouseEvent(with: type, location: mount.host.convert(point, to: nil),
+        modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: mount.window.windowNumber,
+        context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+      mount.window.sendEvent(event)
+    }
+    #expect(state.saved.isFilterSheetOpen, "Filters click, \(context)")
+  }
+}
+
+/// The scale the test window renders at (1 where the process has no Retina screen, as in Codex's sandbox).
+@MainActor private func headingRenderScale() -> CGFloat {
+  NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: true).backingScaleFactor
+}
+#endif

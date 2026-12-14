@@ -1,0 +1,416 @@
+{
+  "functions": {
+    "FormatType.isBookReaderFormat": [
+      {
+        "name": "CBZ",
+        "input": {
+          "format": {
+            "type": "FormatType",
+            "name": "CBZ"
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "CBR",
+        "input": {
+          "format": {
+            "type": "FormatType",
+            "name": "CBR"
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "PDF",
+        "input": {
+          "format": {
+            "type": "FormatType",
+            "name": "PDF"
+          }
+        },
+        "output": true
+      },
+      {
+        "name": "EPUB",
+        "input": {
+          "format": {
+            "type": "FormatType",
+            "name": "EPUB"
+          }
+        },
+        "output": true
+      }
+    ],
+    "FormatType.isComicReaderFormat": [
+      {
+        "name": "CBZ",
+        "input": {
+          "format": {
+            "type": "FormatType",
+            "name": "CBZ"
+          }
+        },
+        "output": true
+      },
+      {
+        "name": "CBR",
+        "input": {
+          "format": {
+            "type": "FormatType",
+            "name": "CBR"
+          }
+        },
+        "output": true
+      },
+      {
+        "name": "PDF",
+        "input": {
+          "format": {
+            "type": "FormatType",
+            "name": "PDF"
+          }
+        },
+        "output": false
+      },
+      {
+        "name": "EPUB",
+        "input": {
+          "format": {
+            "type": "FormatType",
+            "name": "EPUB"
+          }
+        },
+        "output": false
+      }
+    ],
+    "BookReaderFormats": [
+      {
+        "name": "constant",
+        "input": {},
+        "output": [
+          {
+            "type": "FormatType",
+            "name": "EPUB"
+          },
+          {
+            "type": "FormatType",
+            "name": "PDF"
+          }
+        ]
+      }
+    ],
+    "ComicReaderFormats": [
+      {
+        "name": "constant",
+        "input": {},
+        "output": [
+          {
+            "type": "FormatType",
+            "name": "CBZ"
+          },
+          {
+            "type": "FormatType",
+            "name": "CBR"
+          }
+        ]
+      }
+    ],
+    "AppReadableFormats": [
+      {
+        "name": "constant",
+        "input": {},
+        "output": [
+          {
+            "type": "FormatType",
+            "name": "EPUB"
+          },
+          {
+            "type": "FormatType",
+            "name": "PDF"
+          },
+          {
+            "type": "FormatType",
+            "name": "CBZ"
+          },
+          {
+            "type": "FormatType",
+            "name": "CBR"
+          }
+        ]
+      }
+    ],
+    "String?.toReadableFormatTypeOrNull": [
+      {
+        "name": "type-0",
+        "input": {
+          "text": null
+        },
+        "output": null
+      },
+      {
+        "name": "type-1",
+        "input": {
+          "text": ""
+        },
+        "output": null
+      },
+      {
+        "name": "type-2",
+        "input": {
+          "text": " "
+        },
+        "output": null
+      },
+      {
+        "name": "type-3",
+        "input": {
+          "text": "EPUB"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "EPUB"
+        }
+      },
+      {
+        "name": "type-4",
+        "input": {
+          "text": "pdf"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "PDF"
+        }
+      },
+      {
+        "name": "type-5",
+        "input": {
+          "text": ".CbZ"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "CBZ"
+        }
+      },
+      {
+        "name": "type-6",
+        "input": {
+          "text": " CBR "
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "CBR"
+        }
+      },
+      {
+        "name": "type-7",
+        "input": {
+          "text": "zip"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "CBZ"
+        }
+      },
+      {
+        "name": "type-8",
+        "input": {
+          "text": "RAR"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "CBR"
+        }
+      },
+      {
+        "name": "type-9",
+        "input": {
+          "text": "..pdf"
+        },
+        "output": null
+      },
+      {
+        "name": "type-10",
+        "input": {
+          "text": "mobi"
+        },
+        "output": null
+      },
+      {
+        "name": "type-11",
+        "input": {
+          "text": "application/pdf"
+        },
+        "output": null
+      },
+      {
+        "name": "type-12",
+        "input": {
+          "text": "epub "
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "EPUB"
+        }
+      }
+    ],
+    "readableFormatFromTypeOrExtension": [
+      {
+        "name": "fallback-0",
+        "input": {
+          "type": null,
+          "extension": "EPUB",
+          "fileName": null
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "EPUB"
+        }
+      },
+      {
+        "name": "fallback-1",
+        "input": {
+          "type": "",
+          "extension": "pdf",
+          "fileName": "Dune.epub"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "PDF"
+        }
+      },
+      {
+        "name": "fallback-2",
+        "input": {
+          "type": " ",
+          "extension": ".CbZ",
+          "fileName": "東京.CBZ"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "CBZ"
+        }
+      },
+      {
+        "name": "fallback-3",
+        "input": {
+          "type": "EPUB",
+          "extension": " CBR ",
+          "fileName": "book"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "EPUB"
+        }
+      },
+      {
+        "name": "fallback-4",
+        "input": {
+          "type": "pdf",
+          "extension": "zip",
+          "fileName": ".pdf"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "PDF"
+        }
+      },
+      {
+        "name": "fallback-5",
+        "input": {
+          "type": ".CbZ",
+          "extension": "RAR",
+          "fileName": "archive.tar.zip"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "CBZ"
+        }
+      },
+      {
+        "name": "fallback-6",
+        "input": {
+          "type": " CBR ",
+          "extension": "..pdf",
+          "fileName": null
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "CBR"
+        }
+      },
+      {
+        "name": "fallback-7",
+        "input": {
+          "type": "zip",
+          "extension": "mobi",
+          "fileName": "Dune.epub"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "CBZ"
+        }
+      },
+      {
+        "name": "fallback-8",
+        "input": {
+          "type": "RAR",
+          "extension": "application/pdf",
+          "fileName": "東京.CBZ"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "CBR"
+        }
+      },
+      {
+        "name": "fallback-9",
+        "input": {
+          "type": "..pdf",
+          "extension": "epub ",
+          "fileName": "book"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "EPUB"
+        }
+      },
+      {
+        "name": "fallback-10",
+        "input": {
+          "type": "mobi",
+          "extension": null,
+          "fileName": ".pdf"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "PDF"
+        }
+      },
+      {
+        "name": "fallback-11",
+        "input": {
+          "type": "application/pdf",
+          "extension": "",
+          "fileName": "archive.tar.zip"
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "CBZ"
+        }
+      },
+      {
+        "name": "fallback-12",
+        "input": {
+          "type": "epub ",
+          "extension": " ",
+          "fileName": null
+        },
+        "output": {
+          "type": "FormatType",
+          "name": "EPUB"
+        }
+      }
+    ]
+  }
+}

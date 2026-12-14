@@ -1,0 +1,205 @@
+import CoreModel
+import SwiftUI
+import YabaiUI
+
+#if os(iOS)
+  import UIKit
+#elseif os(macOS)
+  import AppKit
+#endif
+
+@MainActor @Observable
+final class ReaderTranslationOverlayState {
+  let session: TranslationSession
+  let service: TranslationService
+  let menu: TranslationLanguageMenuState
+  private let paste: @MainActor (String) -> Void
+  private(set) var current: TextSelectionTranslation?
+  private(set) var state: TranslationState
+  private(set) var expanded = false
+  private(set) var panel: TranslationPanelModel?
+  var providerOpen = false
+  var dialog: DeepLKeyDialogState?
+
+  init(
+    session: TranslationSession, service: TranslationService,
+    paste: @escaping @MainActor (String) -> Void = copyTranslation
+  ) {
+    self.session = session
+    self.service = service
+    self.paste = paste
+    state = service.state.value
+    menu = TranslationLanguageMenuState(service.state.value)
+    receive(session.current.value)
+  }
+
+  func observeSelection() async {
+    service.startPreferences()
+    do {
+      for try await value in session.current {
+        guard !Task.isCancelled else { return }
+        receive(value)
+      }
+    } catch { return }
+  }
+
+  func observeService() async {
+    do {
+      for try await value in service.state {
+        guard !Task.isCancelled else { return }
+        state = value
+        menu.update(value)
+        rebuild()
+      }
+    } catch { return }
+  }
+
+  func receive(_ value: TextSelectionTranslation?) {
+    if current?.selection != value?.selection {
+      expanded = false
+      providerOpen = false
+      menu.show(nil)
+    }
+    current = value
+    rebuild()
+  }
+
+  private func rebuild() {
+    panel = current.map { TranslationPanelModel($0, state: state, expanded: expanded) }
+  }
+  func openFull() {
+    expanded = true
+    rebuild()
+  }
+  func close() {
+    session.close()
+    receive(nil)
+  }
+  func pageTapped() { close() }
+  func pickFrom(_ tag: String?) { session.pickFrom(tag: tag) }
+  func pickTo(_ tag: String?) { if let tag { session.pickTo(tag: tag) } }
+  func copy() { if let text = panel?.result { paste(text) } }
+
+  func pickProvider(_ provider: TranslationProvider) {
+    providerOpen = false
+    if provider == .DeepL && !state.deepL.hasKey {
+      if let account = service.deepL { dialog = .init(account: account, hasKey: false) }
+    } else {
+      service.updatePreferences { preferences in preferences.copy { $0.provider = provider } }
+    }
+  }
+}
+
+@MainActor private func copyTranslation(_ text: String) {
+  #if os(iOS)
+    UIPasteboard.general.string = text
+  #elseif os(macOS)
+    let board = NSPasteboard.general
+    board.clearContents()
+    board.setString(text, forType: .string)
+  #endif
+}
+
+public struct ReaderTranslationOverlay: View {
+  private let session: TranslationSession
+  private let service: TranslationService
+  public init(session: TranslationSession, service: TranslationService) {
+    self.session = session
+    self.service = service
+  }
+
+  public var body: some View {
+    ReaderTranslationBody(session: session, service: service)
+      .id([ObjectIdentifier(service), ObjectIdentifier(session)])
+  }
+}
+
+private struct ReaderTranslationBody: View {
+  @State private var owner: ReaderTranslationOverlayState
+  init(session: TranslationSession, service: TranslationService) {
+    _owner = State(initialValue: .init(session: session, service: service))
+  }
+
+  var body: some View {
+    GeometryReader { window in
+      GeometryReader { safe in
+        if let panel = owner.panel {
+          TranslationSurface(
+            owner: owner, panel: panel, size: safe.size, origin: safe.frame(in: .global).origin)
+        }
+      }.padding(window.safeAreaInsets)
+    }
+    .deepLKeyDialog($owner.dialog)
+    .onAppear { owner.service.refreshInstalledLanguages() }
+    .task { await owner.observeSelection() }
+    .task { await owner.observeService() }
+  }
+}
+
+struct TranslationSurface: View {
+  let owner: ReaderTranslationOverlayState
+  let panel: TranslationPanelModel
+  let size: CGSize
+  let origin: CGPoint
+  @Environment(\.appTheme) private var theme
+
+  var body: some View {
+    ZStack {
+      if panel.asCard {
+        AppAnchoredCard(
+          anchor: panel.anchor(origin), onDismissRequest: owner.pageTapped,
+          dismissOnOutsideTap: !panel.follows
+        ) {
+          VStack(alignment: .leading, spacing: AppLayout.controlInset) {
+            TranslationLanguageRow(owner: owner, panel: panel)
+            TranslationBodyLayout {
+              scrollingIfNeeded { TranslationPhaseBody(owner: owner, panel: panel) }
+            }
+            if panel.showProvider { TranslationCardFooter(owner: owner, panel: panel) }
+          }
+        }
+      }
+      AppFloatingPanel(
+        visible: !panel.asCard, title: TranslationCopy.Translation,
+        onDismissRequest: owner.pageTapped
+      ) {
+        VStack(spacing: .zero) {
+          scrollingIfNeeded {
+            VStack(alignment: .leading, spacing: AppLayout.controlInset) {
+              TranslationLanguageRow(owner: owner, panel: panel)
+              TranslationPhaseBody(owner: owner, panel: panel)
+            }.padding(.horizontal, AppLayout.inset)
+          }.frame(maxHeight: .infinity, alignment: .top)
+          TranslationSheetFooter(owner: owner, panel: panel).padding(AppLayout.inset)
+        }.frame(height: TranslationPanelModel.sheetBodyHeight(size))
+      }
+    }.foregroundStyle(theme.colors[.onSurface].color)
+  }
+
+  private func scrollingIfNeeded<Body: View>(@ViewBuilder content: () -> Body) -> some View {
+    ViewThatFits(in: .vertical) {
+      content().fixedSize(horizontal: false, vertical: true)
+      ScrollView { content() }
+    }
+  }
+}
+
+/// Ask for the natural height first. A flexible ScrollView would otherwise
+/// make a one-word card as tall as the longest passage.
+private struct TranslationBodyLayout: Layout {
+  static let cardBodyMaxHeight: CGFloat = 320
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard let body = subviews.first else { return .zero }
+    let natural = body.sizeThatFits(.init(width: proposal.width, height: nil))
+    return CGSize(
+      width: proposal.width ?? natural.width,
+      height: min(natural.height, Self.cardBodyMaxHeight, proposal.height ?? .infinity))
+  }
+
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    subviews.first?.place(at: bounds.origin, proposal: .init(bounds.size))
+  }
+}

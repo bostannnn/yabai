@@ -1,0 +1,259 @@
+import CoreModel
+import SwiftUI
+import YabaiUI
+
+/// Test hooks for the mounted pass and its static text.
+@MainActor protocol LibraryTimelineObserver: AnyObject, Sendable {
+  func timelineChanged(_ running: Bool)
+  func stripBodyEvaluated()
+}
+
+extension LibraryTimelineObserver {
+  func stripBodyEvaluated() {}
+}
+
+extension EnvironmentValues {
+  @Entry package var libraryMarqueesEnabled = true
+  @Entry var libraryTimelineObserver: (any LibraryTimelineObserver)? = nil
+  @Entry package var libraryFrontScreen: ObjectIdentifier? = nil
+}
+
+struct LibraryCardMarqueeState: Equatable {
+  static let delay: TimeInterval = 1.2
+  private static let speed: CGFloat = 30
+  let distance: CGFloat
+  var duration: TimeInterval { distance / Self.speed }
+
+  init(title: String, textWidth: CGFloat, availableWidth: CGFloat) {
+    distance = title.utf16.count >= 32 && availableWidth > 0 && textWidth > availableWidth
+      ? textWidth + availableWidth / 3 : 0
+  }
+
+  func offset(elapsed: TimeInterval) -> CGFloat {
+    let travel = max(0, elapsed - Self.delay) * Self.speed
+    return elapsed >= Self.delay + duration ? 0 : -travel
+  }
+}
+
+/// One entry per mounted title. Hidden cards keep their measurement, never a running clock.
+@MainActor final class LibraryTitleWidthCache {
+  struct Key: Hashable {
+    let title: [UInt16]
+    let style: AppTextStyle
+    let width: CGFloat
+  }
+  private var last: (Key, CGFloat)?
+
+  func width(for key: Key, measure: () -> CGFloat) -> CGFloat {
+    if let last, last.0 == key { return last.1 }
+    let width = measure()
+    last = (key, width)
+    return width
+  }
+}
+
+private struct LibraryCardTitle: View {
+  let title: String
+  let style: AppTextStyle
+  @Environment(\.scenePhase) private var phase
+  @Environment(\.libraryMarqueesEnabled) private var enabled
+  @State private var visible = false
+  @State private var cache = LibraryTitleWidthCache()
+
+  var body: some View {
+    GeometryReader { geometry in
+      let width = geometry.size.width
+      if enabled && visible && phase == .active && width > 0 {
+        let key = LibraryTitleWidthCache.Key(title: textKey(title), style: style, width: width)
+        let measured = cache.width(for: key) {
+          appMeasuredTextLines(title, style: style, width: .greatestFiniteMagnitude, wrap: false)
+            .first?.width ?? 0
+        }
+        let pass = LibraryCardMarqueeState(title: title, textWidth: measured, availableWidth: width)
+        if pass.distance > 0 {
+          LibraryTitlePass(title: title, gap: width / 3, pass: pass).id(key)
+        } else {
+          resting
+        }
+      } else {
+        resting
+      }
+    }
+    .onGeometryChange(for: Bool.self) { proxy in
+      // A horizontal shelf can remain mounted outside the vertical library viewport.
+      var area = CGRect(origin: .zero, size: proxy.size)
+      if let strip = proxy.bounds(of: .scrollView(axis: .horizontal)) { area = area.intersection(strip) }
+      if let page = proxy.bounds(of: .scrollView(axis: .vertical)) { area = area.intersection(page) }
+      return !area.isEmpty
+    } action: { visible = $0 }
+    .font(style.font)
+  }
+
+  private var resting: some View {
+    Text(title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+private struct LibraryTitlePass: View {
+  let title: String
+  let gap: CGFloat
+  let pass: LibraryCardMarqueeState
+  @Environment(\.libraryTimelineObserver) private var observer
+  @State private var moving = false
+  @State private var settled = false
+
+  var body: some View {
+    ZStack(alignment: .topLeading) {
+      if settled {
+        Text(title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+      } else {
+        LibraryTitleStrip(title: title, gap: gap)
+          .drawingGroup()
+          .offset(x: moving ? -pass.distance : 0)
+      }
+    }.task {
+      moving = false
+      settled = false
+      do {
+        try await Task.sleep(for: .seconds(LibraryCardMarqueeState.delay))
+        try Task.checkCancellation()
+        observer?.timelineChanged(true)
+        defer { observer?.timelineChanged(false) }
+        withAnimation(.linear(duration: pass.duration)) { moving = true }
+        try await Task.sleep(for: .seconds(pass.duration))
+        try Task.checkCancellation()
+        settled = true
+      } catch { return }
+    }
+  }
+}
+
+private struct LibraryTitleStrip: View {
+  let title: String
+  let gap: CGFloat
+  @Environment(\.libraryTimelineObserver) private var observer
+
+  var body: some View {
+    let _ = observer?.stripBodyEvaluated()
+    HStack(spacing: gap) {
+      Text(title).fixedSize()
+      Text(title).fixedSize()
+    }.fixedSize()
+  }
+}
+
+public struct LibraryCoverActionCard: View {
+  @Environment(\.appTheme) private var theme
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
+  let item: ReadableItem
+  let title: String
+  let provider: LibraryCoverURLProvider
+  let variant: LibraryCoverImageVariant
+  let downloaded: Bool
+  let read: Bool
+  let fadeRead: Bool
+  let showReadBadge: Bool
+  let showTitle: Bool
+  let supporting: String?
+  let trailing: String?
+  let reserveTrailing: Bool
+  let pile: Bool
+  let progress: Float?
+  let rating: LibraryRatingBadgeState?
+  let selection: Bool?
+  let action: () -> Void
+  let menu: [AppContextAction]
+  public init(
+    item: ReadableItem, title: String, coverImageUrlProvider: @escaping LibraryCoverURLProvider,
+    imageVariant: LibraryCoverImageVariant = .Grid, isDownloaded: Bool = false,
+    isRead: Bool = false,
+    fadeRead: Bool = false, showReadBadge: Bool = true, showTitle: Bool = true,
+    supportingText: String? = nil, trailingText: String? = nil, reserveTrailingLine: Bool = false,
+    coverPile: Bool = false, progress: Float? = nil, rating: LibraryRatingBadgeState? = nil,
+    selection: Bool? = nil, contextActions: [AppContextAction] = [], onClick: @escaping () -> Void
+  ) {
+    self.item = item
+    self.title = title
+    provider = coverImageUrlProvider
+    variant = imageVariant
+    downloaded = isDownloaded
+    read = isRead
+    self.fadeRead = fadeRead
+    self.showReadBadge = showReadBadge
+    self.showTitle = showTitle
+    supporting = supportingText
+    trailing = trailingText
+    reserveTrailing = reserveTrailingLine
+    pile = coverPile
+    self.progress = progress
+    self.rating = rating
+    self.selection = selection
+    action = onClick
+    menu = contextActions
+  }
+  var spokenDetails: String {
+    [supporting, trailing, read ? "Read" : nil, downloaded ? "Downloaded" : nil,
+     rating?.contentDescription, selection == false ? "Not selected" : nil]
+      .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+  }
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: LibraryCardLayout.metadataGap) {
+      AppCoverButton(title, action: action) {
+        cover.aspectRatio(CGFloat(LibraryCoverAspectRatio), contentMode: .fit)
+          .scaleEffect(selection == true ? 0.94 : 1)
+          .animation(reduceMotion ? nil : AppMotion.spatial, value: selection)
+
+      }
+      if showTitle {
+        AppCoverButton(title, action: action) {
+          let style = AppBookType.title(DesignTokens.Typography.labelMedium, comic: item.isComic)
+          Group {
+            if typeSize > .large {
+              Text(title).appTextStyle(style).appDynamicType().lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else if !reduceMotion && title.utf16.count >= 32 {
+              LibraryCardTitle(title: title, style: style)
+            } else {
+              Text(title).font(style.font).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            }
+          }.foregroundStyle(theme.colors[.onSurface].color)
+            .frame(height: typeSize > .large ? nil : DesignTokens.Typography.labelMedium.lineHeight,
+                   alignment: .topLeading).clipped()
+        }
+      }
+      if let supporting {
+        Text(supporting).appTextStyle(DesignTokens.Typography.bodySmall).foregroundStyle(
+          theme.colors[.onSurfaceVariant].color
+        ).lineLimit(1)
+      }
+      if let trailing {
+        Text(trailing).appTextStyle(DesignTokens.Typography.labelSmall).foregroundStyle(
+          theme.colors[.onSurfaceVariant].color
+        ).lineLimit(1)
+      } else if reserveTrailing {
+        Text("\u{00a0}").appTextStyle(DesignTokens.Typography.labelSmall).accessibilityHidden(true)
+      }
+    }
+    // Cover and title share the same tap handler. Keep a single focus target even in cover-only mode.
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(title)
+    .accessibilityValue(spokenDetails)
+    .accessibilityAddTraits(selection == true ? [.isButton, .isSelected] : .isButton)
+    .accessibilityAction { action() }
+    .appContextMenu(menu)
+  }
+  @ViewBuilder private var cover: some View {
+    let face = LibraryCover(
+      item: item, coverURL: provider(item, variant), isDownloaded: downloaded, isRead: read,
+      fadeRead: fadeRead,
+      showReadBadge: showReadBadge, pile: pile, imageVariant: variant, progress: progress,
+      rating: rating, selection: selection)
+    if (item.issueCount ?? 0) > 1 && !item.isComic { face.librarySeriesStack() } else { face }
+  }
+}
+private enum LibraryCardLayout {
+  static let metadataGap = AppLayout.countGap
+  static let selectedRing: CGFloat = 3
+}

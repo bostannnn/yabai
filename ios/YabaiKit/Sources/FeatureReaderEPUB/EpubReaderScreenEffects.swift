@@ -1,0 +1,230 @@
+import CoreModel
+import FeatureReaderCore
+import FeatureReaderPreferences
+import FeatureTranslation
+import Foundation
+import YabaiUI
+
+extension EpubReaderScreenState {
+    func configure(window: CGSize, safeArea: ReaderFrameInsets, appBackgroundIsLight: Bool) {
+        let changed = self.window != window || self.safeArea != safeArea
+        if changed { navigator?.pagination.relayout() }
+        self.window = window; self.safeArea = safeArea; landscape = window.width > window.height
+        self.appBackgroundIsLight = appBackgroundIsLight
+        var next = preferences
+        if !next.layoutModeOverride { next.layoutMode = defaultEpubLayoutMode(landscape) }
+        if !next.themeOverride { next.theme = defaultEpubPageColor(lastPicked: display.pageColor.pickFlow.value.name, appBackgroundIsLight: appBackgroundIsLight) }
+        if next != preferences { setPreferences(next) }
+        navigator?.insets = contentInsets
+        if changed { curl.cancel(); updateCurl() }
+    }
+    func setPreferences(_ next: EpubReaderPreferences) {
+        let layoutChanged = preferences.layoutMode != next.layoutMode || preferences.pageTurnStyle != next.pageTurnStyle
+        if preferences != next { navigator?.pagination.relayout() }
+        preferences = next
+        if next.typographyMode == .Original { panels.fontPickerOpen = false }
+        if layoutChanged { curl.cancel() }
+        navigator?.submitPreferences(next); navigator?.insets = contentInsets
+        updateCurl(); persistPreferences()
+    }
+    func editPreferences(_ edit: (inout EpubReaderPreferences) -> Void) { var next = preferences; edit(&next); setPreferences(next) }
+    func pickColor(_ color: ReaderPageColor) {
+        editPreferences { $0.theme = color; $0.themeOverride = true }
+        display.pageColor.setLastPicked(name: color.rawValue)
+    }
+    func pickPages(_ choice: EpubPagesChoice) {
+        editPreferences { $0.layoutModeOverride = choice.layoutMode != nil; $0.layoutMode = choice.layoutMode ?? defaultEpubLayoutMode(landscape) }
+    }
+    func setPageNumbers(_ visible: Bool) { pageNumbersVisible = visible; display.pageNumbers.setVisible(visible: visible) }
+    func updateCurl() {
+        curl.enabled = preferences.pageTurnStyle == .Curl && preferences.layoutMode != .Scroll && publication?.model.metadata.layout != .FIXED
+        curl.twoPageSpread = preferences.layoutMode == .DoublePage
+        curl.rightToLeft = publication?.model.metadata.readingProgression == .RTL
+        curl.bounds = .init(left: 0, top: 0, right: Int(window.width), bottom: Int(window.height))
+    }
+    func persistPreferences() {
+        guard restoredSessionState, store.isHydratedFlow.value, publication != nil else { return }
+        store.updateSession(item: item, pageCount: pageCount > 0 ? pageCount : nil, preferences: buildEpubPreferencesMap(preferences))
+    }
+    func saveReadingPosition(locator: EpubLocator?, page: Int, progress: Double, finished: Bool) throws {
+        // A Readium position can span multiple screens, or the last screen can span several positions.
+        // Keep the exact locator for reopening even when reporting terminal progress to the library.
+        var position = try buildCurrentReaderLocator(locator: locator, page: page > 0 ? page : nil, percent: progress)
+        if finished {
+            if pageCount > 0 { position.page = pageCount }
+            position.percent = 1
+        }
+        store.saveProgress(item: item, locator: position, isFinished: finished,
+            syncState: .DIRTY, pageCount: pageCount > 0 ? pageCount : nil)
+    }
+    func persist() throws {
+        let saved = notes.jump
+        let locator = saved?.locator ?? currentLocator, page = saved?.page ?? currentPage, progress = saved?.progress ?? currentProgress
+        guard restoredSessionState, store.isHydratedFlow.value,
+              shouldFlushEpubReaderProgress(navigatorShowedBook: initialRestoreLocked, restoreProgressSnapshot: restoredProgress,
+                currentLocator: locator, currentPage: page, currentProgress: progress) else { return }
+        // An unresolved seek has only moved the slider. Keep the last confirmed location.
+        if positionMovedSinceOpen && ((!navigationPending && navigator?.scrollJumpPending != true) || saved != nil) {
+            try saveReadingPosition(locator: locator, page: page, progress: progress, finished: resumeIsFinished)
+        }
+        var values = buildEpubPreferencesMap(preferences)
+        for (key, value) in readerSessionChapterPreferences(position: currentChapter) { values[key] = value }
+        store.updateSession(item: item, pageCount: pageCount > 0 ? pageCount : nil, preferences: values)
+    }
+    func start() { tracker?.start(page: currentPage > 0 ? currentPage : nil, percent: currentProgress) }
+    func leave() {
+        navigator?.pagination.reconcile()
+        if initialRestoreLocked, readerTouched, !navigationPending, navigator?.scrollJumpPending != true, notes.jump == nil,
+           let event = navigator?.visibleScrollLocation, let model = publication?.model,
+           event.locator.withReadingOrderIndex(model.readingOrderIndexOf(event.locator)) != currentLocator {
+            do { try acceptLocation(event) } catch { report(error) }
+        }
+        tracker?.flushAndReset(page: currentPage > 0 ? currentPage : nil, percent: currentProgress, pageCount: pageCount > 0 ? pageCount : nil)
+        do { try persist() } catch { report(error) }
+        store.requestFlushPendingWrites()
+    }
+    func finishBook() {
+        // Kotlin's explicit end tap finishes even during a note visit. The automatic
+        // location callback retains its note guard in acceptLocation.
+        do {
+            try saveReadingPosition(locator: currentLocator, page: currentPage, progress: currentProgress, finished: true)
+            resumeIsFinished = true
+            completionRequested = true
+            notes.clear()
+            onCompletion()
+        } catch { report(error) }
+    }
+    func hideChrome() { overlay.hide(); panels.close() }
+    func toggleChrome() { overlay.toggle(); if !overlay.isVisible { panels.close() } }
+    func toggleContents() { overlay.show(); panels.toggle(.contents) }
+    func togglePreferences() { overlay.show(); panels.toggle(.preferences) }
+    func touched(_ down: Bool) { if down { readerTouched = true }; selection.pageTouched(down); curl.isSelectingText = selection.isSelecting }
+    func tap(x: Float, width: Float) async throws {
+        try Task.checkCancellation()
+        readerTouched = true
+        switch resolveEpubTapAction(readerTapSide(tapX: x, width: width), navigator?.effectiveReadingProgression ?? .LTR) {
+        case .ToggleOverlay: toggleChrome()
+        case .Next:
+            if curl.isAtBookEnd { finishBook() }
+            else { try await turn(.Next) }
+        case .Previous: try await turn(.Previous)
+        }
+    }
+    private func turn(_ target: PageCurlTarget) async throws {
+        // Only curls share the drag/tap mutex. Slides go straight to the
+        // navigator, whose moving state rejects overlapping requests.
+        if curl.enabled, try await curl.tapTurner.turn(target: target) { return }
+        guard let navigator else { return }
+        switch target {
+        case .Next: _ = try await navigator.goForward(animated: true)
+        case .Previous: _ = try await navigator.goBackward(animated: true)
+        }
+    }
+    func seek(_ progress: Float) async throws {
+        try Task.checkCancellation()
+        currentProgress = Double(progress); readerTouched = true
+        guard let publication, let navigator else { return }
+        let id = UUID(); navigationID = id; navigationPending = true
+        defer { if navigationID == id { navigationPending = false } }
+        let value = CoreModel.clamped(Double(progress), 0, 1)
+        try await publication.loadProgression(value); try Task.checkCancellation()
+        guard navigationID == id, let answer = publication.model.locateProgression(value) else { return }
+        _ = try await navigator.go(to: answer, animated: false)
+    }
+    func navigate(_ link: EpubLink) async throws {
+        try Task.checkCancellation()
+        readerTouched = true
+        guard let publication, let navigator else { return }
+        let id = UUID(); navigationID = id; navigationPending = true
+        defer { if navigationID == id { navigationPending = false } }
+        if let locator = try await publication.locate(link) {
+            try Task.checkCancellation(); guard navigationID == id else { return }
+            _ = try await navigator.go(to: locator, animated: false)
+        }
+    }
+    func selectContents(_ entry: EpubTocEntry) async throws { panels.close(); try await navigate(entry.link) }
+    func openLink(_ link: EpubLink, noteContent: String? = nil, sourceHref: String? = nil) {
+        guard let navigator else { return }
+        linkTask?.cancel(); linkTask = nil
+        let endnoteLink = (sourceHref ?? navigator.currentLocation?.href).map { !isSameEpubResource(link.href, $0) } == true ? link : nil
+        if let noteContent {
+            showFootnote(.init(body: htmlFootnoteToPlainText(noteContent), endnoteLink: endnoteLink))
+            return
+        }
+        // Ordinary anchors still use the publication's note extractor.
+        linkTask = perform { [weak self] in
+            guard let self, let publication else { return }
+            let note = epubFragment(link.href) != nil ? try await publication.footnote(link) : nil
+            try Task.checkCancellation()
+            if var note {
+                note.endnoteLink = endnoteLink
+                showFootnote(note)
+            } else { try await navigate(link) }
+        }
+    }
+    func showFootnote(_ note: EpubFootnoteContent) { hideChrome(); footnote = note }
+    func dismissFootnote() { footnote = nil }
+    func goToNote(_ link: EpubLink) async throws {
+        footnote = nil
+        if let currentLocator {
+            notes.begin(.init(locator: currentLocator, page: currentPage, progress: currentProgress, noteHref: epubRemoveFragment(link.href)),
+                toast: toast, onReturn: { [weak self] in self?.perform { try await self?.returnFromNote() } })
+        }
+        try await navigate(link)
+        if let navigator { notes.mark(link, navigator: navigator, tint: preferences.theme.colors.number) }
+    }
+    func returnFromNote() async throws {
+        try Task.checkCancellation()
+        guard let jump = notes.jump else { return }
+        notes.clear()
+        _ = try await navigator?.go(to: jump.locator, animated: false)
+    }
+    func back() {
+        if footnote != nil { dismissFootnote(); return }
+        if panels.back() { return }
+        if notes.jump != nil && notes.arrived { perform { [weak self] in try await self?.returnFromNote() }; return }
+        lifecycle.close()
+    }
+    func observeStores() async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            group.addTask { for try await _ in self.store.isHydratedFlow { try await self.restore() } }
+            group.addTask { for try await _ in self.store.progressByItemIdFlow { try await self.restore() } }
+            group.addTask { for try await _ in self.store.sessionByItemIdFlow { try await self.restore() } }
+            group.addTask { for try await value in self.display.pageNumbers.isVisibleFlow { await self.receivePageNumbers(value) } }
+            group.addTask { for try await _ in self.display.pageColor.pickFlow { try await self.receiveDefaultColor() } }
+            if let translationSession {
+                group.addTask { for try await value in translationSession.current { await self.receiveTranslation(value != nil) } }
+            }
+            try await group.waitForAll()
+        }
+        try Task.checkCancellation()
+    }
+    func receivePageNumbers(_ value: Bool) { pageNumbersVisible = value }
+    func receiveDefaultColor() throws { try restore(); navigator?.submitPreferences(preferences) }
+    func receiveTranslation(_ shown: Bool) { translationShown = shown; if shown { hideChrome() }; selection.translationShown(shown) }
+    @discardableResult func perform(_ work: @escaping @MainActor () async throws -> Void) -> Task<Void, any Error> {
+        let id = UUID()
+        let task = scope.launch { @MainActor [weak self] in
+            guard let self else { return }
+            defer { operations[id] = nil }
+            try Task.checkCancellation()
+            guard acceptsOperations else { throw CancellationError() }
+            do { try await work(); try Task.checkCancellation() }
+            catch is CancellationError { throw CancellationError() }
+            catch { try Task.checkCancellation(); report(error) }
+        }
+        operations[id] = task
+        return task
+    }
+    func disposeNavigator() {
+        navigator?.pagination.dispose()
+        acceptsOperations = false
+        navigationID = UUID(); navigationPending = false
+        let pending = Array(operations.values); operations.removeAll()
+        for task in pending { task.cancel() }
+        linkTask?.cancel(); linkTask = nil
+        curl.cancel(); selection.dispose(); notes.dispose()
+        navigator = nil; curl.navigator = nil
+    }
+    func dispose() { disposeNavigator(); translationSession?.close(); publication?.close(); publication = nil }
+}

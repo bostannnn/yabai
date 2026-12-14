@@ -1,0 +1,132 @@
+import SwiftUI
+
+public struct AppCheckbox: View {
+    @Environment(\.appTheme) private var theme
+    let checked: Bool; let label: String; let enabled: Bool; let onCheckedChange: ((Bool) -> Void)?
+    public init(checked: Bool, label: String, enabled: Bool = true, onCheckedChange: ((Bool) -> Void)?) {
+        self.checked = checked; self.label = label; self.enabled = enabled; self.onCheckedChange = onCheckedChange
+    }
+    private var mark: some View {
+        RoundedRectangle(cornerRadius: AppLayout.smallGap)
+            .fill(theme.colors[checked ? .primary : .outline].color.opacity(checked ? 1 : 0))
+            .overlay { RoundedRectangle(cornerRadius: AppLayout.smallGap).stroke(theme.colors[checked ? .primary : .outline].color, lineWidth: AppLayout.progressRingWidth) }
+            .overlay { if checked { AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(theme.colors[.onPrimary].color) } }
+            .frame(width: AppLayout.smallIcon, height: AppLayout.smallIcon)
+    }
+    public var body: some View {
+        Group {
+            if let onCheckedChange {
+                Button { onCheckedChange(!checked) } label: { mark.frame(width: AppLayout.iconButtonSize, height: AppLayout.iconButtonSize) }.buttonStyle(.plain)
+            } else { mark.accessibilityHidden(true) }
+        }.disabled(!enabled).opacity(enabled ? 1 : AppLayout.disabledAlpha)
+            .accessibilityLabel(label).accessibilityValue(checked ? "Checked" : "Unchecked")
+    }
+}
+public struct AppSwitch: View {
+    @Environment(\.appTheme) private var theme
+    let checked: Bool; let label: String; let enabled: Bool; let onCheckedChange: ((Bool) -> Void)?
+    public init(checked: Bool, label: String, enabled: Bool = true, onCheckedChange: ((Bool) -> Void)?) {
+        self.checked = checked; self.label = label; self.enabled = enabled; self.onCheckedChange = onCheckedChange
+    }
+    public var body: some View {
+        Toggle(label, isOn: Binding(get: { checked }, set: { onCheckedChange?($0) }))
+            .toggleStyle(.switch).labelsHidden().tint(theme.colors[.primary].color).disabled(!enabled)
+            .allowsHitTesting(onCheckedChange != nil).accessibilityHidden(onCheckedChange == nil)
+    }
+}
+/// Both slider types map physical keys using the caller's layout direction, before the
+/// track is drawn in left-to-right coordinates. Vertical keys always follow value order.
+func appSliderDelta(key: KeyEquivalent, steps: Int, direction: LayoutDirection) -> Double? {
+    let step = steps > 0 ? 1 / (Double(steps) + 1) : 0.01
+    switch key {
+    case .upArrow: return step
+    case .downArrow: return -step
+    case .rightArrow: return direction == .rightToLeft ? -step : step
+    case .leftArrow: return direction == .rightToLeft ? step : -step
+    default: return nil
+    }
+}
+
+struct AppSliderKeys: ViewModifier {
+    let enabled: Bool
+    let steps: Int
+    let direction: LayoutDirection
+    let adjust: (Double) -> Void
+    func body(content: Content) -> some View {
+        content.focusable(enabled)
+            .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
+                guard enabled, press.modifiers.isDisjoint(with: [.command, .option, .control]),
+                      let delta = appSliderDelta(key: press.key, steps: steps, direction: direction)
+                else { return .ignored }
+                adjust(delta)
+                return .handled
+            }
+    }
+}
+
+public struct AppSlider: View {
+    @Binding var value: Double
+    let label: String; let range: ClosedRange<Double>; let steps: Int; let enabled: Bool
+    let onValueChangeFinished: (() -> Void)?
+    @Environment(\.appTheme) private var theme
+    @Environment(\.layoutDirection) private var direction
+    @State private var editing = false
+    public init(value: Binding<Double>, label: String, enabled: Bool = true, valueRange: ClosedRange<Double> = 0...1,
+                steps: Int = 0, onValueChangeFinished: (() -> Void)? = nil) {
+        _value = value; self.label = label; self.enabled = enabled; range = valueRange; self.steps = max(0, steps)
+        self.onValueChangeFinished = onValueChangeFinished
+    }
+    private var fraction: Double { range.upperBound > range.lowerBound ? min(1, max(0, (value - range.lowerBound) / (range.upperBound - range.lowerBound))) : 0 }
+    private func update(_ fraction: Double) {
+        var f = min(1, max(0, fraction))
+        if steps > 0 { f = (f * (Double(steps) + 1)).rounded() / (Double(steps) + 1) }
+        value = range.lowerBound + f * (range.upperBound - range.lowerBound)
+    }
+    public var body: some View {
+        GeometryReader { proxy in
+            let width = max(0, proxy.size.width - AppLayout.sliderHandleWidth)
+            let x = width * (direction == .rightToLeft ? 1 - fraction : fraction)
+            ZStack(alignment: .leading) {
+                Capsule().fill(theme.colors[.surfaceContainerHighest].color).frame(height: AppLayout.sliderTrackHeight)
+                Capsule().fill(theme.colors[.primary].color).frame(width: proxy.size.width * fraction, height: AppLayout.sliderTrackHeight)
+                    .frame(maxWidth: .infinity, alignment: direction == .rightToLeft ? .trailing : .leading)
+                RoundedRectangle(cornerRadius: AppLayout.sliderHandleRadius).fill(theme.colors[.onSurface].color)
+                    .frame(width: AppLayout.sliderHandleWidth, height: AppLayout.sliderHandleHeight).offset(x: x)
+                // All drawing and pointer locations use physical left-to-right coordinates.
+                // The caller's direction is applied once, in x and the fill alignment above.
+            }.environment(\.layoutDirection, .leftToRight)
+                .frame(height: AppLayout.iconButtonSize).contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0).onChanged { event in
+                    guard enabled, width > 0 else { return }; editing = true
+                    let f = (event.location.x - AppLayout.sliderHandleWidth / 2) / width
+                    update(direction == .rightToLeft ? 1-f : f)
+                }.onEnded { _ in if editing { editing = false; onValueChangeFinished?() } })
+        }.frame(height: AppLayout.iconButtonSize).opacity(enabled ? 1 : AppLayout.disabledAlpha)
+            .accessibilityElement().accessibilityLabel(label).accessibilityValue(value.formatted())
+            .accessibilityAdjustableAction { direction in
+                guard enabled else { return }
+                let step = steps > 0 ? 1 / (Double(steps) + 1) : 0.01
+                update(fraction + (direction == .increment ? step : -step)); onValueChangeFinished?()
+            }.disabled(!enabled)
+            .modifier(AppSliderKeys(enabled: enabled, steps: steps, direction: direction) { delta in
+                update(fraction + delta); onValueChangeFinished?()
+            })
+    }
+}
+public struct AppRoundCheck: View {
+    @Environment(\.appTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let checked: Bool; let size: CGFloat; let ringColor: AppColorToken; let ringBackdrop: AppColorToken?
+    public init(checked: Bool, size: CGFloat = AppLayout.roundCheckSize, ringColor: AppColorToken = .outline, ringBackdrop: AppColorToken? = nil) {
+        self.checked = checked; self.size = size; self.ringColor = ringColor; self.ringBackdrop = ringBackdrop
+    }
+    public var body: some View {
+        Circle().fill(theme.colors[.primary].color.opacity(checked ? 1 : 0))
+            .background { if let ringBackdrop { Circle().fill(theme.colors[ringBackdrop].color) } }
+            .overlay { Circle().strokeBorder(theme.colors[ringColor].color.opacity(checked ? 0 : 1), lineWidth: AppLayout.progressRingWidth) }
+            .overlay { AppIcon(.Check, size: size * AppLayout.checkIconFraction).foregroundStyle(theme.colors[.onPrimary].color).opacity(checked ? 1 : 0) }
+            .frame(width: size, height: size).accessibilityHidden(true)
+            .animation(reduceMotion ? nil : AppMotion.effects, value: checked)
+    }
+}
+#Preview { KitPreview { HStack { AppCheckbox(checked: true, label: "Selected", onCheckedChange: { _ in }); AppSwitch(checked: false, label: "Sync", onCheckedChange: { _ in }); AppRoundCheck(checked: false); AppRoundCheck(checked: true) }; AppSlider(value: .constant(0.6), label: "Cover size") } }

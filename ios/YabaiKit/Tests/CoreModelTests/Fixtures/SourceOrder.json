@@ -1,0 +1,906 @@
+{
+  "functions": {
+    "Iterable.inRailOrder": [
+      {
+        "name": "sources-0-order-0",
+        "input": {
+          "sources": [],
+          "sourceOrder": []
+        },
+        "output": []
+      },
+      {
+        "name": "sources-0-order-1",
+        "input": {
+          "sources": [],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ]
+        },
+        "output": []
+      },
+      {
+        "name": "sources-0-order-2",
+        "input": {
+          "sources": [],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ]
+        },
+        "output": []
+      },
+      {
+        "name": "sources-0-order-3",
+        "input": {
+          "sources": [],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ]
+        },
+        "output": []
+      },
+      {
+        "name": "sources-0-order-4",
+        "input": {
+          "sources": [],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ]
+        },
+        "output": []
+      },
+      {
+        "name": "sources-1-order-0",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ],
+          "sourceOrder": []
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        ]
+      },
+      {
+        "name": "sources-1-order-1",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        ]
+      },
+      {
+        "name": "sources-1-order-2",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        ]
+      },
+      {
+        "name": "sources-1-order-3",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        ]
+      },
+      {
+        "name": "sources-1-order-4",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        ]
+      },
+      {
+        "name": "sources-2-order-0",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ],
+          "sourceOrder": []
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        ]
+      },
+      {
+        "name": "sources-2-order-1",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        ]
+      },
+      {
+        "name": "sources-2-order-2",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        ]
+      },
+      {
+        "name": "sources-2-order-3",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        ]
+      },
+      {
+        "name": "sources-2-order-4",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        ]
+      },
+      {
+        "name": "sources-3-order-0",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ],
+          "sourceOrder": []
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        ]
+      },
+      {
+        "name": "sources-3-order-1",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        ]
+      },
+      {
+        "name": "sources-3-order-2",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        ]
+      },
+      {
+        "name": "sources-3-order-3",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          },
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        ]
+      },
+      {
+        "name": "sources-3-order-4",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          },
+          {
+            "type": "SourceType",
+            "name": "KAVITA"
+          },
+          {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        ]
+      },
+      {
+        "name": "sources-4-order-0",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            }
+          ],
+          "sourceOrder": []
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        ]
+      },
+      {
+        "name": "sources-4-order-1",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        ]
+      },
+      {
+        "name": "sources-4-order-2",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        ]
+      },
+      {
+        "name": "sources-4-order-3",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "LOCAL"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        ]
+      },
+      {
+        "name": "sources-4-order-4",
+        "input": {
+          "sources": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            }
+          ],
+          "sourceOrder": [
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "GRIMMORY"
+            },
+            {
+              "type": "SourceType",
+              "name": "KAVITA"
+            }
+          ]
+        },
+        "output": [
+          {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        ]
+      }
+    ]
+  }
+}

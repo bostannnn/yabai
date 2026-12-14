@@ -1,0 +1,257 @@
+import CoreModel
+import Darwin
+import DataRepository
+import Foundation
+import Synchronization
+
+public struct CachedRemoteCoverFile: Hashable, Sendable {
+  public let file: URL
+  public let isPersistent: Bool
+  public init(file: URL, isPersistent: Bool) {
+    self.file = file
+    self.isPersistent = isPersistent
+  }
+}
+
+/// The one predicate used for originals, thumbnails, migration and indexing.
+internal func isNonemptyCoverFile(_ file: URL) -> Bool {
+  var directory: ObjCBool = false
+  guard FileManager.default.fileExists(atPath: file.path, isDirectory: &directory),
+    !directory.boolValue,
+    let attributes = try? FileManager.default.attributesOfItem(atPath: file.path),
+    let size = attributes[.size] as? NSNumber
+  else { return false }
+  return size.int64Value > 0
+}
+
+public final class PersistentRemoteCoverStore: Sendable {
+  // Identity prevents a failed validation from evicting a newer write at the same path.
+  private final class IndexedFile: Sendable {
+    let url: URL
+    init(_ url: URL) { self.url = url }
+  }
+  private struct State {
+    var mutexes: [[UInt16]: AsyncMutex] = [:]
+    var persistent: [[UInt16]: [[UInt16]: IndexedFile]] = [:]
+    var legacy: [[UInt16]: [[UInt16]: URL]] = [:]
+    var warmed = Set<[UInt16]>()
+    var warmedLegacy = Set<[UInt16]>()
+  }
+  private let state = Mutex(State())
+  private let filesDirectory: URL
+  private let cacheDirectory: URL
+  public init(filesDirectory: URL, cacheDirectory: URL) {
+    self.filesDirectory = filesDirectory
+    self.cacheDirectory = cacheDirectory
+  }
+  public func cachedCoverFile(
+    storageDirectoryName: String, fileName: String, legacyDirectoryName: String? = nil
+  ) -> CachedRemoteCoverFile? {
+    if let file = cachedThumbnailFile(
+      thumbnailDirectoryName: storageDirectoryName, fileName: fileName)
+    {
+      return CachedRemoteCoverFile(file: file, isPersistent: true)
+    }
+    guard let legacyDirectoryName else { return nil }
+    let key = textKey(legacyDirectoryName)
+    let (indexed, warmed) = state.withLock {
+      ($0.legacy[key]?[textKey(fileName)], $0.warmedLegacy.contains(key))
+    }
+    if let indexed, isNonemptyCoverFile(indexed) {
+      return CachedRemoteCoverFile(file: indexed, isPersistent: false)
+    }
+    let file = legacyStorageDirectory(legacyDirectoryName).appendingPathComponent(fileName)
+    return !warmed && isNonemptyCoverFile(file)
+      ? CachedRemoteCoverFile(file: file, isPersistent: false) : nil
+  }
+  /// A display hint only. Never probes the filesystem, including for a cold directory.
+  func indexedThumbnailFile(thumbnailDirectoryName: String, fileName: String) -> URL? {
+    let key = textKey(thumbnailDirectoryName), name = textKey(fileName)
+    return state.withLock { $0.persistent[key]?[name]?.url }
+  }
+  public func cachedThumbnailFile(thumbnailDirectoryName: String, fileName: String) -> URL? {
+    let key = textKey(thumbnailDirectoryName), name = textKey(fileName)
+    let (indexed, warmed) = state.withLock {
+      ($0.persistent[key]?[name], $0.warmed.contains(key))
+    }
+    if let indexed {
+      if isNonemptyCoverFile(indexed.url) { return indexed.url }
+      state.withLock {
+        if $0.persistent[key]?[name] === indexed { $0.persistent[key]?[name] = nil }
+      }
+    }
+    guard !warmed else { return nil }
+    let file = existingStorageDirectory(thumbnailDirectoryName).appendingPathComponent(fileName)
+    return isNonemptyCoverFile(file) ? file : nil
+  }
+  public func persistentCoverFile(storageDirectoryName: String, fileName: String) -> URL {
+    storageDirectory(storageDirectoryName).appendingPathComponent(fileName)
+  }
+  public func thumbnailCoverFile(thumbnailDirectoryName: String, fileName: String) -> URL {
+    storageDirectory(thumbnailDirectoryName).appendingPathComponent(fileName)
+  }
+  public func withStorageLock<T: Sendable>(
+    storageDirectoryName: String, block: @Sendable () async throws -> T
+  ) async throws -> T {
+    try await storageMutex(storageDirectoryName).withLock(block)
+  }
+  @concurrent public func warmStorageDirectoryIndex(
+    storageDirectoryName: String, legacyDirectoryName: String? = nil
+  ) async throws {
+    try await withStorageLock(storageDirectoryName: storageDirectoryName) {
+      let indexed = self.indexFiles(self.existingStorageDirectory(storageDirectoryName))
+        .mapValues(IndexedFile.init)
+      try Task.checkCancellation()
+      self.state.withLock {
+        $0.persistent[textKey(storageDirectoryName)] = indexed
+        $0.warmed.insert(textKey(storageDirectoryName))
+      }
+      if let legacyDirectoryName {
+        let legacy = self.indexFiles(self.legacyStorageDirectory(legacyDirectoryName))
+        self.state.withLock {
+          $0.legacy[textKey(legacyDirectoryName)] = legacy
+          $0.warmedLegacy.insert(textKey(legacyDirectoryName))
+        }
+      }
+    }
+    try Task.checkCancellation()
+  }
+  @concurrent public func deleteStorageDirectoriesWithPrefix(prefix: String, keep: [String])
+    async throws
+  {
+    try Task.checkCancellation()
+    let kept = ModelStringSet(keep)
+    for directory in listFiles(filesDirectory) {
+      var isDirectory: ObjCBool = false
+      guard FileManager.default.fileExists(atPath: directory.path, isDirectory: &isDirectory),
+        isDirectory.boolValue,
+        literalPrefix(directory.lastPathComponent, prefix),
+        !kept.contains(directory.lastPathComponent)
+      else { continue }
+      try? FileManager.default.removeItem(at: directory)
+      state.withLock {
+        $0.persistent.removeValue(forKey: textKey(directory.lastPathComponent))
+        $0.warmed.remove(textKey(directory.lastPathComponent))
+      }
+    }
+    try Task.checkCancellation()
+  }
+  @concurrent public func moveLegacyCoverIfPresent(
+    storageDirectoryName: String, fileName: String, legacyDirectoryName: String
+  ) async throws -> URL? {
+    try Task.checkCancellation()
+    let destination = persistentCoverFile(
+      storageDirectoryName: storageDirectoryName, fileName: fileName)
+    if isNonemptyCoverFile(destination) {
+      recordPersistentCoverFile(
+        storageDirectoryName: storageDirectoryName, fileName: fileName, file: destination)
+      return destination
+    }
+    let legacyFile = legacyStorageDirectory(legacyDirectoryName).appendingPathComponent(fileName)
+    guard isNonemptyCoverFile(legacyFile) else { return nil }
+    try? FileManager.default.createDirectory(
+      at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+    var moved = rename(legacyFile.path, destination.path) == 0
+    if !moved {
+      do {
+        try Task.checkCancellation()
+        // copyTo(overwrite=true) replaces an existing empty destination as well.
+        if FileManager.default.fileExists(atPath: destination.path) {
+          // Kotlin File.delete does not recursively remove a destination directory.
+          guard remove(destination.path) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+          }
+        }
+        try FileManager.default.copyItem(at: legacyFile, to: destination)
+        try? FileManager.default.removeItem(at: legacyFile)
+        moved = true
+      } catch {
+        if error is CancellationError { throw error }
+        try Task.checkCancellation()
+        moved = false
+      }
+    }
+    if moved && isNonemptyCoverFile(destination) {
+      recordPersistentCoverFile(
+        storageDirectoryName: storageDirectoryName, fileName: fileName, file: destination)
+      _ = state.withLock {
+        $0.legacy[textKey(legacyDirectoryName)]?.removeValue(forKey: textKey(fileName))
+      }
+      return destination
+    }
+    guard isNonemptyCoverFile(legacyFile) else { return nil }
+    state.withLock {
+      $0.legacy[textKey(legacyDirectoryName), default: [:]][textKey(fileName)] = legacyFile
+    }
+    return legacyFile
+  }
+  public func recordPersistentCoverFile(storageDirectoryName: String, fileName: String, file: URL) {
+    guard isNonemptyCoverFile(file) else { return }
+    state.withLock {
+      $0.persistent[textKey(storageDirectoryName), default: [:]][textKey(fileName)] = IndexedFile(file)
+    }
+  }
+  public func recordThumbnailFile(thumbnailDirectoryName: String, fileName: String, file: URL) {
+    recordPersistentCoverFile(
+      storageDirectoryName: thumbnailDirectoryName, fileName: fileName, file: file)
+  }
+  @concurrent public func clearStorageDirectory(
+    storageDirectoryName: String, legacyDirectoryName: String? = nil,
+    additionalStorageDirectories: [String] = []
+  ) async throws {
+    try await withStorageLock(storageDirectoryName: storageDirectoryName) {
+      try? FileManager.default.removeItem(at: self.storageDirectory(storageDirectoryName))
+      if let legacyDirectoryName {
+        try? FileManager.default.removeItem(at: self.legacyStorageDirectory(legacyDirectoryName))
+      }
+      for name in additionalStorageDirectories {
+        try? FileManager.default.removeItem(at: self.storageDirectory(name))
+        self.state.withLock {
+          $0.persistent[textKey(name)] = [:]
+          $0.warmed.insert(textKey(name))
+        }
+      }
+      self.state.withLock {
+        $0.persistent[textKey(storageDirectoryName)] = [:]
+        $0.warmed.insert(textKey(storageDirectoryName))
+        if let legacyDirectoryName {
+          $0.legacy[textKey(legacyDirectoryName)] = [:]
+          $0.warmedLegacy.insert(textKey(legacyDirectoryName))
+        }
+      }
+    }
+    try Task.checkCancellation()
+  }
+  internal func storageMutex(_ name: String) -> AsyncMutex {
+    state.withLock {
+      let key = textKey(name)
+      if let existing = $0.mutexes[key] { return existing }
+      let mutex = AsyncMutex()
+      $0.mutexes[key] = mutex
+      return mutex
+    }
+  }
+  private func listFiles(_ directory: URL) -> [URL] {
+    // FileManager may canonicalize /var to /private/var. File.listFiles keeps its parent path.
+    let children =
+      (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil))
+      ?? []
+    return children.map { directory.appendingPathComponent($0.lastPathComponent) }
+  }
+  private func indexFiles(_ directory: URL) -> [[UInt16]: URL] {
+    Dictionary(
+      listFiles(directory).filter(isNonemptyCoverFile).map { (textKey($0.lastPathComponent), $0) },
+      uniquingKeysWith: { _, last in last })
+  }
+  private func storageDirectory(_ name: String) -> URL {
+    let directory = existingStorageDirectory(name)
+    try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    return directory
+  }
+  private func existingStorageDirectory(_ name: String) -> URL {
+    filesDirectory.appendingPathComponent(name)
+  }
+  private func legacyStorageDirectory(_ name: String) -> URL {
+    cacheDirectory.appendingPathComponent(name)
+  }
+}

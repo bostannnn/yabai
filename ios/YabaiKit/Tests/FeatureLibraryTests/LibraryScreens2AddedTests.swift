@@ -1,0 +1,178 @@
+import CoreModel
+import Foundation
+import Testing
+import YabaiUI
+@testable import FeatureLibrary
+
+@MainActor struct LibraryScreens2AddedTests {
+  @Test func added_heading_count_labels_and_applied_row_order_tap_remove_empty() {
+    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "filters", items: [screenItem()])
+    input.filterPanels = [.ReadingStatus, .Format, .Author]
+    input.filters = .init(formats: [.EPUB], readingStatuses: [.FINISHED, .IN_PROGRESS], authors: ["Mira", "Ines"])
+    var changed = LibraryFilterState()
+    var callbacks = LibraryScreenCallbacks(); callbacks.onFilterStateChanged = { changed = $0 }
+    let state = LibraryScreenState(input: input, callbacks: callbacks)
+    #expect(state.appliedFilterCount == 5 && state.filtersEnabled)
+    #expect(state.appliedFilterValues.map(\.label) == ["In progress", "Finished", "EPUB", "Ines", "Mira"])
+    state.tapAppliedFilter(at: 3)
+    #expect(state.saved.isFilterSheetOpen && state.saved.openFilterPanel == LibraryFilterPanel.Author.rawValue)
+    state.removeAppliedFilter(at: 3)
+    #expect(changed.authors == ["Mira"] && changed.formats == [.EPUB])
+    state.removeAppliedFilter(at: -1)
+    #expect(changed.authors == ["Mira"])
+    let sort = LibraryBrowseControlsState(sortMode: .TITLE)
+    #expect(sort.label == "Title")
+    sort.updateSort(sortMode: .TITLE, showSortOptions: true, availableSortModes: [], lockedSortLabel: "Manual order")
+    #expect(sort.label == "Order" && sort.lockedOption?.label == "Manual order")
+    let empty = LibraryScreenState(input: .init(source: .LOCAL, browseContextKey: "empty", items: []))
+    #expect(empty.appliedFilterValues.isEmpty && empty.appliedFilterCount == 0)
+  }
+  @Test func added_filter_panel_request_and_section_navigation_stack() {
+    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "request", items: [])
+    input.filterPanelRequest = 2
+    let screen = LibraryScreenState(input: input)
+    #expect(screen.saved.isFilterSheetOpen)
+    let state = LibraryFilterSheetState(panels: [.Format, .Genre, .Author, .Pages], shownCount: 72, totalCount: 1474, initialPanel: .Format)
+    #expect(state.page == nil && state.saved.overviewSection == "Format")
+    #expect(state.subtitle == "Showing 72 of 1,474")
+    state.open(at: .Genre, request: 2)
+    #expect(state.page == .Genre)
+    state.push(.Author, letter: "A")
+    #expect(state.saved.pages == ["Genre", "Author"])
+    state.back(); #expect(state.page == .Genre)
+    state.back(); #expect(state.page == nil)
+    state.open(at: .Author, request: 2) // Same request is consumed once.
+    #expect(state.page == nil)
+    state.open(at: .Author, request: 3); #expect(state.page == .Author)
+  }
+  @Test func added_find_grouped_matches_and_letter_destination_reuse_models() {
+    let facets = LibraryFilterFacets(authors: ["Ruth Amari", "Lena Aster", "Tomas Ellery"], genres: ["Amusement", "Mystery"])
+    let state = LibraryFilterSheetState(panels: [.Genre, .Author], facets: facets, shownCount: 5)
+    state.setFindQuery("am")
+    #expect(state.findGroups.map(\.panel) == [.Genre, .Author])
+    #expect(state.findGroups.flatMap(\.matches).map(\.label) == ["Amusement", "Ruth Amari"])
+    state.push(.Author, letter: "E")
+    #expect(state.letterScrollIndex == libraryFacetPageLetterIndex(state.facetGroups, "E"))
+    #expect(state.letterScrollIndex != nil)
+    state.setFacetQuery("ast")
+    #expect(state.facetGroups.flatMap(\.values).map(\.label) == ["Lena Aster"])
+    state.back(); #expect(state.saved.findQuery == "am" && state.saved.facetQuery.isEmpty)
+  }
+  @Test func added_clear_show_save_and_exact_pages() {
+    var cleared = 0; var closed = 0; var saved = 0
+    let state = LibraryFilterSheetState(panels: [.Genre, .Pages], filters: .init(genres: ["Mystery"]), shownCount: 1,
+      onClearFilters: { cleared += 1 }, onDismiss: { closed += 1 }, onSaveAsList: { saved += 1 })
+    #expect(state.anyApplied && state.showLabel == "Show 1 book")
+    state.clearAll(); #expect(cleared == 1 && state.filters.isEmpty && !state.anyApplied)
+    state.showExactPages(); #expect(state.page == .Pages && state.showsExactPages)
+    state.back(); #expect(state.page == nil)
+    state.saveAsList(); #expect(saved == 1 && closed == 1 && !state.isPresented)
+    state.showBooks(); #expect(closed == 1)
+    let show = LibraryFilterSheetState(panels: [], shownCount: 72, onDismiss: { closed += 1 })
+    show.showBooks(); #expect(!show.isPresented && closed == 2)
+  }
+  @Test func added_page_clear_preserves_other_panels_and_list_mode_callbacks() {
+    var changed = LibraryFilterState(); var primary = 0; var cancelled = 0
+    let state = LibraryFilterSheetState(panels: [.Genre, .Author], filters: .init(authors: ["A"], genres: ["Drama"]), shownCount: 12,
+      initialPanel: .Genre, listMode: .init(title: "Edit list", primaryLabel: "Save", countBefore: 20,
+        onPrimary: { primary += 1 }, onCancel: { cancelled += 1 }), onFilterStateChanged: { changed = $0 })
+    state.clearPage(); #expect(changed.genres.isEmpty && changed.authors == ["A"])
+    state.back(); #expect(state.title == "Edit list" && state.subtitle == "12 match now · 20 before")
+    state.listMode?.onPrimary(); state.listMode?.onCancel()
+    #expect(primary == 1 && cancelled == 1)
+  }
+  @Test func added_pages_text_focus_slider_and_unknown_commit_only_on_release() throws {
+    var changes: [LibraryPageRange?] = []
+    let state = LibraryPagesFilterState(range: .init(min: 20, max: 100), histogram: .init(unknown: 4), onRangeChanged: { changes.append($0) })
+    state.focus(true, upper: false); state.setText("2a50", upper: false)
+    #expect(state.fromText == "250" && changes.isEmpty)
+    state.focus(false, upper: false)
+    #expect(changes.last! == libraryPageRange(min: 250, max: 100, includeUnknown: false))
+    state.update(range: .init(min: 20, max: 100), histogram: .init(unknown: 4))
+    state.setIncludeUnknown(true); #expect(changes.last??.includeUnknown == true)
+    let before = changes.count
+    try state.drag(0...Float(LibraryPagePositionEnd))
+    #expect(changes.count == before)
+    try state.finishDrag(); #expect(changes.count == before + 1)
+    #expect(changes.last! == nil)
+    let unbounded = LibraryPagesFilterState(histogram: .init(unknown: 2), onRangeChanged: { changes.append($0) })
+    let count = changes.count; unbounded.setIncludeUnknown(true); #expect(changes.count == count && unbounded.showUnknown)
+  }
+  @Test func added_pages_bound_change_preserves_other_draft_and_unknown_change_preserves_both() throws {
+    let state = LibraryPagesFilterState(range: .init(min: 20, max: 100))
+    state.focus(true, upper: false)
+    state.setText("35", upper: false)
+    state.update(range: .init(min: 20, max: 200), histogram: .init())
+    #expect(state.fromText == "35" && state.toText == "200" && state.fromFocused)
+    state.setText("350", upper: true)
+    state.update(range: .init(min: 50, max: 200), histogram: .init())
+    #expect(state.fromText == "50" && state.toText == "350")
+    state.setText("75", upper: false)
+    state.update(range: .init(min: 50, max: 200, includeUnknown: true), histogram: .init(unknown: 4))
+    #expect(state.fromText == "75" && state.toText == "350")
+    // Dragging just the upper handle also leaves the lower field's uncommitted draft alone.
+    let moved = libraryPageSliderPositions(range: .init(min: 50, max: 300))
+    try state.drag(moved)
+    #expect(state.fromText == "75" && state.toText == "300")
+  }
+  @Test func added_exact_pages_back_and_reopen_stay_inside_sheet_stack() {
+    let state = LibraryFilterSheetState(panels: [.Pages], filters: .init(pages: .init(min: 35, max: 275)), shownCount: 3)
+    #expect(state.page == .Pages && state.showsExactPages)
+    state.back()
+    #expect(state.page == nil && !state.showsExactPages && !state.saved.exactPages)
+    // A count refresh with the same custom range must not reopen it after Back.
+    state.update(panels: [.Pages], filters: state.filters, facets: .init(), libraryTitlesById: [:], shownCount: 2, totalCount: 10)
+    #expect(state.page == nil && !state.showsExactPages)
+    state.showExactPages()
+    #expect(state.saved.pages == ["Pages"] && state.pagesState.fromText == "35" && state.pagesState.toText == "275")
+    state.back(); state.open(at: .Pages)
+    #expect(state.page == .Pages && state.showsExactPages)
+    state.open(at: nil)
+    #expect(!state.showsExactPages && !state.saved.exactPages)
+  }
+  @Test func added_sort_closes_view_controls_keep_open_five_stops_and_callback_values() {
+    var sort: LibrarySortMode?; var sizes: [Int] = []; var fades: [Bool] = []; var shapes: [Bool] = []; var modes: [LibraryViewMode] = []
+    let state = LibraryBrowseControlsState(sortMode: .LAST_READ, onSortModeChanged: { sort = $0 },
+      onGridCellSizeDpChanged: { sizes.append($0) }, onFadeReadItemsChanged: { fades.append($0) }, onCoverAsPrintedChanged: { shapes.append($0) })
+    state.onViewModeChanged = { modes.append($0) }; state.open()
+    for i in 0...4 { state.setCoverSize(position: Double(i)); #expect(state.saved.expanded) }
+    #expect(sizes == [70, 96, 140, 176, 240])
+    state.setFadeReadItems(true); state.setCoverAsPrinted(true); state.setViewMode(.Grid)
+    #expect(fades == [true] && shapes == [true] && modes == [.Grid] && state.saved.expanded)
+    state.select(sectionID: "sort", optionID: LibrarySortMode.TITLE.rawValue)
+    #expect(sort == .TITLE && !state.saved.expanded)
+    state.open(); state.setCoverSize(position: .nan); #expect(state.coverSize == .Huge)
+  }
+  @Test func added_issue_and_pages_sort_availability_keeps_selected_sort() {
+    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "sort", items: [screenItem()])
+    var state = LibraryScreenState(input: input)
+    #expect(!state.availableSortModes.contains(.ISSUE_COUNT) && !state.availableSortModes.contains(.PAGES))
+    input.items = [screenItem(issues: 3)]; state = LibraryScreenState(input: input)
+    #expect(state.availableSortModes.contains(.ISSUE_COUNT))
+    input.items = []; input.sortMode = .ISSUE_COUNT; state = LibraryScreenState(input: input)
+    #expect(state.availableSortModes.contains(.ISSUE_COUNT))
+  }
+  @Test func added_dock_loading_user_action_race_and_repeated_requests() {
+    var state = LibraryFilterDockState()
+    #expect(state.apply(.loaded(true)) == nil && state.open && state.loaded)
+    #expect(state.apply(.show) == nil && state.openRequest == 1)
+    #expect(state.apply(.hide) == false && !state.open)
+    #expect(state.apply(.hide) == nil)
+    var early = LibraryFilterDockState()
+    #expect(early.apply(.hide) == nil)
+    early.apply(.loaded(true)); #expect(!early.open && early.loaded)
+    #expect(early.apply(.show) == true); #expect(early.apply(.show) == nil && early.openRequest == 2)
+    early.apply(.loaded(false)); #expect(early.open)
+  }
+  @Test func added_saveable_sheet_sort_and_tags_roundtrip() throws {
+    let sheet = LibraryFilterSheetState(panels: [.Genre, .Author], shownCount: 1)
+    sheet.setFindQuery("Mystery"); sheet.push(.Author, letter: "A"); sheet.setFacetQuery("Amari")
+    let restored = try JSONDecoder().decode(LibraryFilterSheetSavedState.self, from: JSONEncoder().encode(sheet.saved))
+    let owner = LibraryFilterSheetState(panels: [.Genre, .Author], shownCount: 1, saved: restored)
+    #expect(owner.saved == sheet.saved && owner.page == .Author)
+    let browse = LibraryBrowseControlsSavedState(expanded: true)
+    #expect(try JSONDecoder().decode(LibraryBrowseControlsSavedState.self, from: JSONEncoder().encode(browse)) == browse)
+    var tags = LibraryTagsSettingsSavedState(); tags.query = "Japan"; tags.unfoldedGroups["Asia"] = 31
+    #expect(try JSONDecoder().decode(LibraryTagsSettingsSavedState.self, from: JSONEncoder().encode(tags)) == tags)
+  }
+}

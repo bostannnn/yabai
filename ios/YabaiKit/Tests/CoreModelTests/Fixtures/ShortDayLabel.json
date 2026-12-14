@@ -1,0 +1,268 @@
+{
+  "functions": {
+    "shortDayLabel(LocalDate,LocalDate)": [
+      {
+        "name": "2026-01-01",
+        "input": {
+          "day": "2026-01-01",
+          "today": "2026-12-07"
+        },
+        "output": "1 Jan"
+      },
+      {
+        "name": "2026-12-31",
+        "input": {
+          "day": "2026-12-31",
+          "today": "2026-12-07"
+        },
+        "output": "31 Dec"
+      },
+      {
+        "name": "2025-12-31",
+        "input": {
+          "day": "2025-12-31",
+          "today": "2026-12-07"
+        },
+        "output": "31 Dec 2025"
+      },
+      {
+        "name": "2027-01-01",
+        "input": {
+          "day": "2027-01-01",
+          "today": "2026-12-07"
+        },
+        "output": "1 Jan 2027"
+      },
+      {
+        "name": "2024-02-29",
+        "input": {
+          "day": "2024-02-29",
+          "today": "2026-12-07"
+        },
+        "output": "29 Feb 2024"
+      },
+      {
+        "name": "2000-02-29",
+        "input": {
+          "day": "2000-02-29",
+          "today": "2026-12-07"
+        },
+        "output": "29 Feb 2000"
+      },
+      {
+        "name": "2026-03-01",
+        "input": {
+          "day": "2026-03-01",
+          "today": "2026-12-07"
+        },
+        "output": "1 Mar"
+      },
+      {
+        "name": "2026-11-03",
+        "input": {
+          "day": "2026-11-03",
+          "today": "2026-12-07"
+        },
+        "output": "3 Nov"
+      },
+      {
+        "name": "2026-12-07",
+        "input": {
+          "day": "2026-12-07",
+          "today": "2026-12-07"
+        },
+        "output": "7 Dec"
+      },
+      {
+        "name": "1970-01-01",
+        "input": {
+          "day": "1970-01-01",
+          "today": "2026-12-07"
+        },
+        "output": "1 Jan 1970"
+      }
+    ],
+    "shortDayLabel(Long,Long,ZoneId)": [
+      {
+        "name": "2026-01-01-UTC",
+        "input": {
+          "epochMillis": 1767306600000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "UTC"
+        },
+        "output": "1 Jan"
+      },
+      {
+        "name": "2026-01-01-Europe/Moscow",
+        "input": {
+          "epochMillis": 1767306600000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "Europe/Moscow"
+        },
+        "output": "2 Jan"
+      },
+      {
+        "name": "2026-12-31-UTC",
+        "input": {
+          "epochMillis": 1798756200000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "UTC"
+        },
+        "output": "31 Dec"
+      },
+      {
+        "name": "2026-12-31-Europe/Moscow",
+        "input": {
+          "epochMillis": 1798756200000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "Europe/Moscow"
+        },
+        "output": "1 Jan 2027"
+      },
+      {
+        "name": "2025-12-31-UTC",
+        "input": {
+          "epochMillis": 1767220200000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "UTC"
+        },
+        "output": "31 Dec 2025"
+      },
+      {
+        "name": "2025-12-31-Europe/Moscow",
+        "input": {
+          "epochMillis": 1767220200000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "Europe/Moscow"
+        },
+        "output": "1 Jan"
+      },
+      {
+        "name": "2027-01-01-UTC",
+        "input": {
+          "epochMillis": 1798842600000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "UTC"
+        },
+        "output": "1 Jan 2027"
+      },
+      {
+        "name": "2027-01-01-Europe/Moscow",
+        "input": {
+          "epochMillis": 1798842600000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "Europe/Moscow"
+        },
+        "output": "2 Jan 2027"
+      },
+      {
+        "name": "2024-02-29-UTC",
+        "input": {
+          "epochMillis": 1709245800000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "UTC"
+        },
+        "output": "29 Feb 2024"
+      },
+      {
+        "name": "2024-02-29-Europe/Moscow",
+        "input": {
+          "epochMillis": 1709245800000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "Europe/Moscow"
+        },
+        "output": "1 Mar 2024"
+      },
+      {
+        "name": "2000-02-29-UTC",
+        "input": {
+          "epochMillis": 951863400000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "UTC"
+        },
+        "output": "29 Feb 2000"
+      },
+      {
+        "name": "2000-02-29-Europe/Moscow",
+        "input": {
+          "epochMillis": 951863400000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "Europe/Moscow"
+        },
+        "output": "1 Mar 2000"
+      },
+      {
+        "name": "2026-03-01-UTC",
+        "input": {
+          "epochMillis": 1772404200000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "UTC"
+        },
+        "output": "1 Mar"
+      },
+      {
+        "name": "2026-03-01-Europe/Moscow",
+        "input": {
+          "epochMillis": 1772404200000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "Europe/Moscow"
+        },
+        "output": "2 Mar"
+      },
+      {
+        "name": "2026-11-03-UTC",
+        "input": {
+          "epochMillis": 1793745000000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "UTC"
+        },
+        "output": "3 Nov"
+      },
+      {
+        "name": "2026-11-03-Europe/Moscow",
+        "input": {
+          "epochMillis": 1793745000000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "Europe/Moscow"
+        },
+        "output": "4 Nov"
+      },
+      {
+        "name": "2026-12-07-UTC",
+        "input": {
+          "epochMillis": 1796682600000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "UTC"
+        },
+        "output": "7 Dec"
+      },
+      {
+        "name": "2026-12-07-Europe/Moscow",
+        "input": {
+          "epochMillis": 1796682600000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "Europe/Moscow"
+        },
+        "output": "8 Dec"
+      },
+      {
+        "name": "1970-01-01-UTC",
+        "input": {
+          "epochMillis": 81000000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "UTC"
+        },
+        "output": "1 Jan 1970"
+      },
+      {
+        "name": "1970-01-01-Europe/Moscow",
+        "input": {
+          "epochMillis": 81000000,
+          "nowEpochMillis": 1796601600000,
+          "zone": "Europe/Moscow"
+        },
+        "output": "2 Jan 1970"
+      }
+    ]
+  }
+}

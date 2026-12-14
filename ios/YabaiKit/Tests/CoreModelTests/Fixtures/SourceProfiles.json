@@ -1,0 +1,469 @@
+{
+  "functions": {
+    "SourceType.profile": [
+      {
+        "name": "KAVITA",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "KAVITA"
+          }
+        },
+        "output": {
+          "displayName": "Kavita",
+          "startChoiceLine": "Manga, comics and books from a Kavita server",
+          "defaultServerUrl": "http://192.168.50.60:5000/",
+          "defaultBackupServerUrl": "http://100.84.32.88:5000/",
+          "capabilities": [
+            {
+              "type": "SourceCapability",
+              "name": "LIBRARY_LIST"
+            },
+            {
+              "type": "SourceCapability",
+              "name": "FAST_SYNC"
+            },
+            {
+              "type": "SourceCapability",
+              "name": "COMIC_PAGE_STREAMING"
+            },
+            {
+              "type": "SourceCapability",
+              "name": "SERVER_COLLECTIONS"
+            },
+            {
+              "type": "SourceCapability",
+              "name": "READING_LISTS"
+            },
+            {
+              "type": "SourceCapability",
+              "name": "WANT_TO_READ"
+            },
+            {
+              "type": "SourceCapability",
+              "name": "JOURNAL_SESSION_PUSH"
+            },
+            {
+              "type": "SourceCapability",
+              "name": "BOOK_DESCRIPTIONS"
+            },
+            {
+              "type": "SourceCapability",
+              "name": "PROGRESS_SYNC"
+            }
+          ],
+          "remoteStreamFormats": [
+            {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            {
+              "type": "FormatType",
+              "name": "CBR"
+            }
+          ],
+          "downloadFormats": [
+            {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            {
+              "type": "FormatType",
+              "name": "CBR"
+            },
+            {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            {
+              "type": "FormatType",
+              "name": "EPUB"
+            }
+          ],
+          "supportsManualReadStatus": true,
+          "epubHasPrintedPageCount": false,
+          "filterPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Library"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "ReadingStatus"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Language"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Format"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Location"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Genre"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Tag"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Series"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "SetIn"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "When"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Publisher"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            }
+          ],
+          "localJournalWriteSyncState": {
+            "type": "SyncState",
+            "name": "DIRTY"
+          },
+          "remoteReadingSessionSyncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "libraryGridPagesFromDatabase": true,
+          "libraryRecomputeOffMain": true,
+          "libraryShelvesFromDatabase": true,
+          "newListKind": {
+            "type": "SourceListKind",
+            "name": "ReadingList"
+          },
+          "sharedListsTitle": "Lists other people share",
+          "sharedListsUsePromotedCount": true,
+          "emptyListsTitle": "Empty lists",
+          "seriesGrouping": {
+            "containerIdPrefix": "kavita:series:",
+            "usesRemoteFileId": false,
+            "includesLocations": true
+          },
+          "showsSettingsFastSyncAction": true,
+          "serverAssetPathFragments": [
+            "/api/Image/series-cover",
+            "/api/Image/chapter-cover"
+          ],
+          "serverAssetPathPattern": null
+        }
+      },
+      {
+        "name": "GRIMMORY",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "GRIMMORY"
+          }
+        },
+        "output": {
+          "displayName": "Grimmory",
+          "startChoiceLine": "Books from a Grimmory server",
+          "defaultServerUrl": "http://192.168.50.60:6060/",
+          "defaultBackupServerUrl": "http://100.84.32.88:6060/",
+          "capabilities": [
+            {
+              "type": "SourceCapability",
+              "name": "FAST_SYNC"
+            },
+            {
+              "type": "SourceCapability",
+              "name": "SERVER_SHELVES"
+            },
+            {
+              "type": "SourceCapability",
+              "name": "SMART_SHELVES"
+            },
+            {
+              "type": "SourceCapability",
+              "name": "JOURNAL_SESSION_PUSH"
+            },
+            {
+              "type": "SourceCapability",
+              "name": "BOOK_DESCRIPTIONS"
+            },
+            {
+              "type": "SourceCapability",
+              "name": "PROGRESS_SYNC"
+            }
+          ],
+          "remoteStreamFormats": [
+            {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            {
+              "type": "FormatType",
+              "name": "EPUB"
+            }
+          ],
+          "downloadFormats": [
+            {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            {
+              "type": "FormatType",
+              "name": "CBR"
+            },
+            {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            {
+              "type": "FormatType",
+              "name": "EPUB"
+            }
+          ],
+          "supportsManualReadStatus": true,
+          "epubHasPrintedPageCount": true,
+          "filterPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Library"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "ReadingStatus"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Language"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Format"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Location"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Genre"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Tag"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Mood"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Author"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Series"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "SetIn"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "When"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Publisher"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            }
+          ],
+          "localJournalWriteSyncState": {
+            "type": "SyncState",
+            "name": "DIRTY"
+          },
+          "remoteReadingSessionSyncState": {
+            "type": "SyncState",
+            "name": "DIRTY"
+          },
+          "libraryGridPagesFromDatabase": false,
+          "libraryRecomputeOffMain": false,
+          "libraryShelvesFromDatabase": false,
+          "newListKind": {
+            "type": "SourceListKind",
+            "name": "Shelf"
+          },
+          "sharedListsTitle": "Public shelves of other people",
+          "sharedListsUsePromotedCount": false,
+          "emptyListsTitle": "Empty shelves",
+          "seriesGrouping": null,
+          "showsSettingsFastSyncAction": false,
+          "serverAssetPathFragments": [],
+          "serverAssetPathPattern": ".*/api/v1/media/book/[^/]+/thumbnail$"
+        }
+      },
+      {
+        "name": "LOCAL",
+        "input": {
+          "sourceType": {
+            "type": "SourceType",
+            "name": "LOCAL"
+          }
+        },
+        "output": {
+          "displayName": "Local",
+          "startChoiceLine": "Import EPUB, PDF, CBZ or CBR files",
+          "defaultServerUrl": "",
+          "defaultBackupServerUrl": "",
+          "capabilities": [],
+          "remoteStreamFormats": [
+            {
+              "type": "FormatType",
+              "name": "CBZ"
+            },
+            {
+              "type": "FormatType",
+              "name": "CBR"
+            },
+            {
+              "type": "FormatType",
+              "name": "PDF"
+            },
+            {
+              "type": "FormatType",
+              "name": "EPUB"
+            }
+          ],
+          "downloadFormats": [],
+          "supportsManualReadStatus": true,
+          "epubHasPrintedPageCount": false,
+          "filterPanels": [
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Library"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "ReadingStatus"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Format"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Location"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Author"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Series"
+            },
+            {
+              "type": "LibraryFilterPanel",
+              "name": "Pages"
+            }
+          ],
+          "localJournalWriteSyncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "remoteReadingSessionSyncState": {
+            "type": "SyncState",
+            "name": "CLEAN"
+          },
+          "libraryGridPagesFromDatabase": false,
+          "libraryRecomputeOffMain": false,
+          "libraryShelvesFromDatabase": false,
+          "newListKind": null,
+          "sharedListsTitle": "Public shelves of other people",
+          "sharedListsUsePromotedCount": false,
+          "emptyListsTitle": "Empty lists",
+          "seriesGrouping": null,
+          "showsSettingsFastSyncAction": false,
+          "serverAssetPathFragments": [],
+          "serverAssetPathPattern": null
+        }
+      }
+    ],
+    "AllLibraryFilterPanels": [
+      {
+        "name": "all",
+        "input": {},
+        "output": [
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Library"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "ReadingStatus"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Language"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Format"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Location"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Genre"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Tag"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Mood"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Author"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Series"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "SetIn"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "When"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Publisher"
+          },
+          {
+            "type": "LibraryFilterPanel",
+            "name": "Pages"
+          }
+        ]
+      }
+    ]
+  }
+}
