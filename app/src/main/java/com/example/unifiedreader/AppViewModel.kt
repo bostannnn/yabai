@@ -586,11 +586,10 @@ class AppViewModel @Inject constructor(
         }
     }
 
+    val bookImport = LocalBookImport()
+
     fun onDocumentImported(uri: Uri) {
-        viewModelScope.launch {
-            val imported = importDocument(uri)
-            toasts.show(if (imported != null) AppToasts.imported(imported) else AppToasts.unreadableFile())
-        }
+        viewModelScope.launch { bookImport.read(uri, toasts, ::importDocument) }
     }
 
     fun onDownloadRemoteItem(item: ReadableItem) = remoteDownloadController.onDownloadRemoteItem(
@@ -772,6 +771,8 @@ class AppViewModel @Inject constructor(
             updateState = ::updateUiState,
         )
     }
+
+    fun cancelConnect(source: SourceType) = remoteSourcesCoordinator.cancelConnect(source, ::updateUiState)
 
     fun connectServer(source: SourceType) {
         remoteSourcesCoordinator.connectServer(

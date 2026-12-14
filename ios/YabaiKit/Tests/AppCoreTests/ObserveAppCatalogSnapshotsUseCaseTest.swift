@@ -91,6 +91,31 @@ import Testing
     #expect(driver.state.items.map(\.id) == [book.id])
   }
 
+
+  @Test("A catalog published before reader hydration picks up restored progress")
+  func readerHydratesAfterCatalog() async throws {
+    let book = libraryBook("pdf-1", "Field Notes", .PDF)
+    let h = try LibraryCatalogHarness([book], source: .GRIMMORY)
+    defer { h.scope.cancel() }
+    h.reader.store.isHydratedFlow.set(false)
+    var iterator = h.snapshots.observe(scope: h.scope).makeAsyncIterator()
+    let initial = try await iterator.next()
+    #expect(initial?.progressByItemId[book.id] == nil)
+    h.reader.store.progressByItemIdFlow.set([
+      book.id: .init(itemId: book.id, locatorType: .PAGE, page: 1, percent: 0.5, syncState: .CLEAN)
+    ])
+    h.reader.store.sessionByItemIdFlow.set([book.id: .init(itemId: book.id, pageCount: 4)])
+    h.reader.store.isHydratedFlow.set(true)
+    // End the producer so a missing refresh will fail without hanging the run.
+    let timeout = Task {
+      try await Task.sleep(for: .seconds(5))
+      h.scope.cancel()
+    }
+    defer { timeout.cancel() }
+    let restored = try await iterator.next()
+    #expect(restored?.progressByItemId[book.id]?.fraction == 0.5)
+  }
+
   @Test("progress changes do not rebuild catalog snapshots")
   func progressChangesDoNotRebuildCatalogSnapshotsEvenAfterThemeEmission() async throws {
     let h = try LibraryCatalogHarness([book], source: .GRIMMORY)

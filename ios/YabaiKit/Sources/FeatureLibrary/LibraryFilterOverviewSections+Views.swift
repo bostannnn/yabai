@@ -30,11 +30,17 @@ struct LibraryFilterTilesSection: View {
     let state: LibraryFilterSheetState
     var body: some View {
         let content = state.tiles(panel)
-        AppSheetLabel(panel.label)
-        AppTileGrid(tiles: content.tiles.map { .init(key: $0.key, label: $0.label, supporting: $0.count.map { appCount(Int32(clamping: $0)) }, selected: $0.selected) }, onTileClick: { tile in
-            if let option = content.tiles.first(where: { textEquals($0.key, tile.key) }) { state.apply(option.toggled) }
-        }, more: content.moreCount > 0 ? .init(key: "more", label: "\(content.moreCount) more", supporting: content.moreNames.joined(separator: ", ") + "…") : nil,
-                    onMoreClick: { state.push(panel) }).padding(.horizontal, AppLayout.inset)
+        if panel == .ReadingStatus {
+            LoopCountBands(options: content.tiles.map {
+                LoopCountOption(label: $0.label, count: $0.count, selected: $0.selected)
+            }) { state.apply(content.tiles[$0].toggled) }.padding(.horizontal, AppLayout.inset)
+        } else {
+            AppSheetLabel(panel.label)
+            AppTileGrid(tiles: content.tiles.map { .init(key: $0.key, label: $0.label, supporting: $0.count.map { appCount(Int32(clamping: $0)) }, selected: $0.selected) }, onTileClick: { tile in
+                if let option = content.tiles.first(where: { textEquals($0.key, tile.key) }) { state.apply(option.toggled) }
+            }, more: content.moreCount > 0 ? .init(key: "more", label: "\(content.moreCount) more", supporting: content.moreNames.joined(separator: ", ") + "…") : nil,
+                        onMoreClick: { state.push(panel) }).padding(.horizontal, AppLayout.inset)
+        }
     }
 }
 struct LibraryFilterChecksSection: View {

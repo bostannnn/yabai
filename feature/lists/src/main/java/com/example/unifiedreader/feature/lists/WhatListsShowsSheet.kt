@@ -23,7 +23,7 @@ import com.example.unifiedreader.ui.components.AppSegmentedRow
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSheetDivider
 import com.example.unifiedreader.ui.components.AppSheetLabel
-import com.example.unifiedreader.ui.components.AppSideSheet
+import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppSwitch
 import com.example.unifiedreader.ui.components.AppTextButton
 
@@ -44,7 +44,7 @@ fun WhatListsShowsSheet(
 ) {
     val showing = catalog.showing
     var seeAllHidden by remember { mutableStateOf(false) }
-    AppSideSheet(onDismissRequest = onDismiss) {
+    LoopDetailSheet(onDismissRequest = onDismiss) {
         AppPanelHeader(
             title = "What Lists shows",
             subtitle = "On this device only. Nothing changes on the servers.",
@@ -89,6 +89,7 @@ fun WhatListsShowsSheet(
             AppSegmentedRow(modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.inset)) {
                 ListsFinished.entries.forEach { mode ->
                     AppSegment(
+                        loop = true,
                         selected = showing.finished == mode,
                         onClick = { onShowingChange(showing.copy(finished = mode)) },
                         label = { Text(mode.label, maxLines = 1) },

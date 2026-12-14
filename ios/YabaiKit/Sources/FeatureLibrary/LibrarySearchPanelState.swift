@@ -48,12 +48,22 @@ public let LibrarySearchPanelMaxRows = 50
         self.progress = progress; self.localIDs = localIDs; self.coverURL = coverURL
         self.onQueryChanged = onQueryChanged; self.onFiltersChanged = onFiltersChanged; self.onOpenItem = onOpenItem; self.onClosed = onClosed
         model = librarySearchPanelHostModel(sourceItems: sourceItems, visibleItems: results, isSeriesBrowseActive: isSeriesBrowseActive, query: query, contextTitle: contextTitle, source: source)
+        refreshRecent(results)
         if !controller.isOpen { controller.open(currentQuery: query) }
     }
+    private var recent: [ReadableItem] = []
+    private func refreshRecent(_ visible: [ReadableItem]) {
+        guard !searching else { recent = []; return }
+        let dated = visible.compactMap { item -> (ReadableItem, Int64)? in
+            guard item.sourceType == source, let stamp = progress[item.id]?.lastReadAtEpochMillis, stamp > 0 else { return nil }
+            return (item, stamp)
+        }
+        recent = dated.sorted { $0.1 > $1.1 }.prefix(6).map { $0.0 }
+    }
     public var searching: Bool { !trimmed(query).isEmpty }
-    public var shown: [ReadableItem] { searching ? Array(model.results.prefix(LibrarySearchPanelMaxRows)) : [] }
+    public var shown: [ReadableItem] { searching ? Array(model.results.prefix(LibrarySearchPanelMaxRows)) : recent }
     public var sections: [LibrarySearchPanelSection] {
-        if !searching { return [.hint] }
+        if !searching { return recent.isEmpty ? [.hint] : [.books] }
         return (suggestions.isEmpty ? [] : [.tags]) + (model.results.isEmpty ? [.noMatches] : [.books, .showAll])
     }
     public var note: String { searching ? "No books match “\(trimmed(query))”" : "Titles, authors, series, tags and the words of a description" }
@@ -71,6 +81,7 @@ public let LibrarySearchPanelMaxRows = 50
                        progress: ModelStringMap<ItemProgressSummary>, localIDs: ModelStringSet) {
         self.filters = filters; self.panels = panels; self.sorting = sorting; self.progress = progress; self.localIDs = localIDs
         model = librarySearchPanelHostModel(sourceItems: sourceItems, visibleItems: results, isSeriesBrowseActive: isSeriesBrowseActive, query: query, contextTitle: contextTitle, source: source)
+        refreshRecent(results)
         revision += 1; suggestionRevision += 1
     }
     public func resolveSuggestions() async throws {
@@ -94,7 +105,7 @@ public let LibrarySearchPanelMaxRows = 50
         self.outcome = outcome; isClosing = true; focusRequested = false; suggestionRevision += 1
         presentation.dismiss()
     }
-    public func submit() { if let first = shown.first { leave(.Open(first)) } }
+    public func submit() { if searching, let first = shown.first { leave(.Open(first)) } }
     /// Called by the kit after dismissal; one outcome and one set of host actions.
     public func finishClosing() {
         guard !finished else { return }; finished = true

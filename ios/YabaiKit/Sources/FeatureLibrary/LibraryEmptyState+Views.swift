@@ -3,7 +3,7 @@ import SwiftUI
 import YabaiUI
 
 public struct LibraryEmptyState: View {
-  @Environment(\.appTheme) private var theme
+  @Environment(\.loopColors) private var colors
   let source: SourceType
   let reason: LibraryEmptyReason
   let callbacks: LibraryScreenCallbacks
@@ -41,30 +41,36 @@ public struct LibraryEmptyState: View {
         : "Books added to \(source.displayName()) show up here after the next sync."
     }
   }
+  private func primary(_ title: String, action: @escaping () -> Void) -> some View {
+    AppButton(containerColor: colors.action, contentColor: colors.onAction, action: action) {
+      Text(title).loopText(LoopType.action)
+    }
+  }
   public var body: some View {
     AppEmptyState(
       title, body: message,
       actions: {
         switch reason {
-        case .NoFilterMatches: AppButton("Clear filters", action: callbacks.onClearFilters)
+        case .NoFilterMatches: primary("Clear filters", action: callbacks.onClearFilters)
         case .SourceUnreachable:
-          if let action = callbacks.onRetrySource { AppButton("Try again", action: action) }
+          if let action = callbacks.onRetrySource { primary("Try again", action: action) }
         case .SourceNotConnected:
           if let action = callbacks.onConnectServer {
-            AppButton("Connect \(source.displayName())", action: action)
+            primary("Connect \(source.displayName())", action: action)
           }
         case .Empty:
           if source == .LOCAL {
-            if let action = callbacks.onImportFile { AppButton("Import a file", action: action) }
+            if let action = callbacks.onImportFile { primary("Import a file", action: action) }
             if let action = callbacks.onConnectServer {
               AppButton(
                 "Connect a server", kind: callbacks.onImportFile == nil ? .filled : .tonal,
                 action: action)
             }
           }
-        case .NoSearchMatches: EmptyView()
+        case .NoSearchMatches:
+          if let action = callbacks.onClearSearch { primary("Clear search", action: action) }
         }
       }
-    ).foregroundStyle(theme.colors[.onSurface].color)
+    ).foregroundStyle(colors.onBackground)
   }
 }

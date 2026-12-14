@@ -32,23 +32,27 @@ public struct LibraryExpandableText: View {
   @Environment(\.appTheme) private var theme
   let state: LibraryExpandableTextState
   let horizontalPadding: CGFloat
-  static let style = DesignTokens.Typography.bodyMedium
-  public init(state: LibraryExpandableTextState, horizontalPadding: CGFloat = .zero) {
+  let style: AppTextStyle
+  @ScaledMetric private var scale: CGFloat = 1
+  public init(state: LibraryExpandableTextState, horizontalPadding: CGFloat = .zero, style: AppTextStyle = DesignTokens.Typography.bodyMedium) {
+    self.style = style
     self.state = state; self.horizontalPadding = horizontalPadding
   }
   public var body: some View {
+    let factor = style == LoopType.synopsis ? scale : 1
+    let measured = LoopType.scaled(style, by: factor)
     VStack(alignment: .leading, spacing: .zero) {
-      Text(state.text).appTextStyle(Self.style).foregroundStyle(theme.colors[.onSurface].color)
+      Text(state.text).appTextStyle(measured).foregroundStyle(theme.colors[.onSurface].color)
         .lineLimit(state.saved.expanded ? nil : LibraryExpandableTextState.collapsedLines)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-          state.measured(lineCount: appMeasuredTextLines(state.text, style: Self.style, width: width).count)
+          state.measured(lineCount: appMeasuredTextLines(state.text, style: measured, width: width).count)
         }
         .padding(.horizontal, horizontalPadding)
       if state.showsToggle {
         AppTextButton(state.toggleLabel, action: state.toggle)
           .offset(x: horizontalPadding - AppLayout.controlInset)
       } else { Spacer().frame(height: AppLayout.headingGap) }
-    }.id(textKey(state.text))
+    }.id(textKey(state.text)).id(factor)
   }
 }

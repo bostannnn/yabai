@@ -44,6 +44,19 @@ struct JournalStateComputerTest {
     #expect(overview(snapshot, sep).stats.ratingCountsByMediaType[.BOOK] == [6: 1, 4: 1])
     #expect(snapshot.monthStats.ratingCountsByMediaType[.BOOK] == [8: 1, 6: 1])
   }
+  @Test func hourlyTotalsReconcileWithYearAndClipAtMidnight() {
+    let midnight = jDate(10, 20)
+    let sessions = [midnight, jDate(1, 1)].map { jSession(start: $0 - 60_000, end: $0 + 60_000) }
+    let year = computePeriodOverview(snapshot: .init(sessions: sessions), period: .YEAR,
+                                     referenceEpochMillis: midnight, timeZone: journalTestZone)
+    let hours = year.hourlyReading(sessions, timeZone: journalTestZone)
+    #expect(hours.count == 24)
+    #expect(hours[23].totalMillis == 60_000)
+    #expect(hours[0].totalMillis == 120_000)
+    let total = year.averageReadingTimeBuckets.reduce(Int64.zero) { $0 + $1.totalMillis }
+    #expect(hours.reduce(Int64.zero) { $0 + $1.totalMillis } == total)
+    #expect(exactJournalTime(90_062_000) == "25:01:02")
+  }
   @Test("a day carries its reading time, a session past midnight split between its days")
   func test3() throws {
     let oct = jDate(10, 20)

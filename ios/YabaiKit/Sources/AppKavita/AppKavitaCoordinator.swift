@@ -124,6 +124,7 @@ public final class AppKavitaCoordinator: Sendable {
       let result = try await syncer.connect(
         request: preparation.request,
         onSessionRenewed: store.renewedTokensSaver(preparation: preparation))
+      try Task.checkCancellation()
       try await store.saveAfterRun(
         preparation: preparation, session: result.session, activeBaseUrl: result.activeBaseUrl)
       policy.markReachable(.KAVITA)

@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
@@ -46,7 +47,8 @@ import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
-import com.example.unifiedreader.ui.components.AppSideSheet
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTextField
 import com.example.unifiedreader.ui.components.AppTonalButton
@@ -87,7 +89,7 @@ internal fun JournalSheet(
     onDismiss: () -> Unit,
 ) {
     if (pages.isEmpty()) return
-    AppSideSheet(onDismissRequest = onDismiss) {
+    LoopDetailSheet(onDismissRequest = onDismiss) {
         // Plays the sheet's exit before it closes.
         val dismiss = { dismiss() }
         // Back and Close where every sheet has them; each page's title is its first content.
@@ -373,15 +375,9 @@ private fun JournalItemPage(
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ItemPageLabel("Your rating")
-            JournalRatingEditor(
-                selectedRating = reviewState.selectedRating,
-                onRatingSelected = { rating ->
-                    reviewState.selectedRating = rating
-                    onSaveJournalEntry(item, rating, reviewState.reviewText.trim())
-                },
-            )
+        JournalItemRating(reviewState.selectedRating) { rating ->
+            reviewState.selectedRating = rating
+            onSaveJournalEntry(item, rating, reviewState.reviewText.trim())
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ItemPageLabel("Review")
@@ -398,10 +394,10 @@ private fun JournalItemPage(
         val sessions = summary.sessions.sortedByDescending(JournalReadingSession::startedAtEpochMillis)
         if (sessions.isNotEmpty()) {
             Column {
-                ItemPageLabel("Sessions")
+                ItemPageLabel("Sessions · ${sessions.size}")
                 Spacer(modifier = Modifier.height(4.dp))
                 sessions.take(MaxSessionsShown).forEach { session ->
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = AppLayout.headingGap)) {
                         Text(
                             text = "${formatSessionDay(session.startedAtEpochMillis)} · ${formatJournalTime(session.startedAtEpochMillis)}",
                             modifier = Modifier.weight(1f),
@@ -410,7 +406,7 @@ private fun JournalItemPage(
                         Text(
                             text = listOfNotNull(
                                 session.positivePageDelta().takeIf { it > 0 }?.counted("page"),
-                                session.durationMillis.takeIf { it > 0L }?.let(::formatJournalMinutes),
+                                session.durationMillis.takeIf { it > 0L }?.let(::exactJournalTime),
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -434,6 +430,19 @@ private fun JournalItemPage(
                 Text(text = "Remove from journal", fontWeight = FontWeight.SemiBold)
             }
         }
+    }
+}
+
+@Composable
+private fun JournalItemRating(rating: Int?, onChange: (Int?) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { ItemPageLabel("Your rating") }
+            AppTextButton(onClick = { onChange(null) }, enabled = rating != null) {
+                Text("Clear rating", color = if (rating != null) LocalLoopColors.current.action else LocalLoopColors.current.muted)
+            }
+        }
+        JournalRatingEditor(selectedRating = rating, onRatingSelected = onChange)
     }
 }
 

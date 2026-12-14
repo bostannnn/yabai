@@ -14,6 +14,27 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class RemoteSourceConnectionLifecycleTest {
     @Test
+    fun cancelSignInPreservesStoredAccountsAndNeverCancelsSync() = runTest {
+        val fixture = RemoteSourceTestFixture(this)
+        for (source in fixture.sources.keys) {
+            val coordinator = fixture.coordinator
+            coordinator.connectServer(source, fixture.stateProvider, fixture.updateState, this)
+            coordinator.cancelConnect(source, fixture.updateState)
+            val state = fixture.state.connection(source)
+            assertTrue(state.hasStoredSession)
+            assertTrue(!state.isConnecting && state.activeAction == null && state.message == null)
+            coordinator.refreshServerLibrary(source, fixture.stateProvider, fixture.updateState, this)
+            coordinator.cancelConnect(source, fixture.updateState)
+            assertTrue(fixture.state.connection(source).isConnecting)
+            advanceUntilIdle()
+        }
+        assertEquals(null, fixture.kavitaSyncer.lastConnectRequest)
+        assertEquals(null, fixture.grimmorySyncer.lastConnectRequest)
+        assertNotNull(fixture.kavitaSyncer.lastSyncRequest)
+        assertEquals(1, fixture.grimmorySyncer.syncCount)
+    }
+
+    @Test
     fun `initialize and observe visit every collected source and restore cached libraries`() = runTest {
         val fixture = RemoteSourceTestFixture(this)
         fixture.sources.values.forEach { source ->

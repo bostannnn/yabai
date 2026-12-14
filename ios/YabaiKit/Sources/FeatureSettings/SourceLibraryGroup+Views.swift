@@ -97,7 +97,7 @@ struct SourceLibraryGroup: View {
   private var syncRow: some View {
     @Bindable var owner = owner
     return AppSettingsRow(
-      "Sync", supporting: model.syncLabel,
+      "Refresh library", supporting: model.syncLabel,
       supportingContent: {
         if model.syncRunning {
           SyncBar(fraction: model.fraction).frame(maxWidth: Self.barWidth).padding(

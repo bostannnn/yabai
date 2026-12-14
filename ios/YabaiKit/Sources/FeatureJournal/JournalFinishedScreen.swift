@@ -118,7 +118,7 @@ public struct JournalFinishedScreen: View {
           .animation(reduceMotion ? nil : AppMotion.spatial, value: state.coverShown)
         VStack(spacing: AppLayout.smallGap) {
           Text("Finished").appTextStyle(AppJournalTypography.caption).foregroundStyle(colors.accent.color)
-          Text(title).appTextStyle(AppJournalTypography.finishedTitle).lineLimit(3)
+          Text(title).loopText(LoopType.compactTitle).lineLimit(3)
           if let subtitle { Text(subtitle).appTextStyle(AppJournalTypography.author).lineLimit(2).foregroundStyle(colors.content.color.opacity(0.74)) }
         }.frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.top, JournalFinishedDefaults.coverGap)
         JournalRatingEditor(state: rating, layout: .Stacked, animateIn: true, sleep: sleep).padding(.top, JournalFinishedDefaults.coverGap)

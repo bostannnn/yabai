@@ -8,16 +8,16 @@ public struct LibraryPagesFilterSection: View {
         VStack(alignment: .leading, spacing: .zero) {
             AppSheetLabel("Pages", value: state.label)
             VStack(spacing: AppLayout.headingGap) {
+                HStack(spacing: AppLayout.gridGap) {
+                    boundField(upper: false)
+                    boundField(upper: true)
+                }
                 let highlighted = state.highlighted
                 AppHistogram(counts: state.histogram.bars, highlighted: highlighted.first <= highlighted.last ? highlighted.first...highlighted.last : nil)
                 AppRangeSlider(values: Binding(get: { Double(state.positions.lowerBound)...Double(state.positions.upperBound) },
                                                set: { try? state.drag(Float($0.lowerBound)...Float($0.upperBound)) }),
                                label: "Pages", valueRange: 0...Double(LibraryPagePositionEnd), onValueChangeFinished: { try? state.finishDrag() })
                 AppSliderScale(marks: LibraryPageScaleMarks.map { (Double($0.0), $0.1) })
-                HStack(spacing: AppLayout.gridGap) {
-                    boundField(upper: false)
-                    boundField(upper: true)
-                }.padding(.top, AppLayout.headingGap)
             }.padding(.horizontal, AppLayout.inset)
             if state.showUnknown {
                 AppSettingsRow("Include unknown length", supporting: libraryUnknownLengthText(count: state.histogram.unknown),

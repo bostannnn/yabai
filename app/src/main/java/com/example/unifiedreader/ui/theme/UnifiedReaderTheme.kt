@@ -520,6 +520,7 @@ fun UnifiedReaderTheme(
     // Themes are palettes: typography, shapes, and presentation sizes are the same for every
     // theme. A character theme adds a ground pattern and a few accents (unifiedReaderThemeCharacter).
     CompositionLocalProvider(
+        LocalLoopColors provides loopColors(themeMode.storageValue, resolvedTheme.colorScheme),
         LocalUnifiedReaderSemanticColors provides resolvedTheme.semanticColors,
         LocalUnifiedReaderPresentationTokens provides UnifiedReaderDefaultPresentationTokens,
         LocalUnifiedReaderThemeCharacter provides unifiedReaderThemeCharacter(themeMode),

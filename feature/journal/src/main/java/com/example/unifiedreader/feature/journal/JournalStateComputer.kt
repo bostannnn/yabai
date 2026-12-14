@@ -334,6 +334,13 @@ private fun splitSessionPages(
     return base + if (dayIndex < remainder) 1 else 0
 }
 
+/** Reuse the monthly wall-clock split over the selected year. Only totals are shown here. */
+internal fun JournalPeriodOverview.hourlyReading(sessions: List<JournalReadingSession>): List<JournalTimeBucket> =
+    if (period == JournalPeriod.MONTH) averageReadingTimeBuckets else computeAverageReadingTimeBuckets(
+        sessions.overlappingPeriod(periodStartEpochMillis, periodEndEpochMillis),
+        JournalPeriod.MONTH, periodStartEpochMillis, periodEndEpochMillis,
+    )
+
 private fun computeAverageReadingTimeBuckets(
     sessions: List<JournalReadingSession>,
     period: JournalPeriod,

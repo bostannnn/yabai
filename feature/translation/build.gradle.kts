@@ -11,6 +11,7 @@ android {
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:ui-components"))
+    implementation(project(":core:ui-theme"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation("androidx.compose.foundation:foundation")

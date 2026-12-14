@@ -8,7 +8,12 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -60,8 +65,9 @@ internal fun GridCoverCard(
         label = "libraryGridCoverSelection",
     )
     // The ring fades with the scale instead of snapping on and off.
+    val accent = LocalLoopColors.current.action
     val pickedRingColor by animateColorAsState(
-        targetValue = if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0f),
+        targetValue = if (picked) accent else accent.copy(alpha = 0f),
         animationSpec = AppMotion.effects(),
         label = "libraryGridCoverRing",
     )
@@ -86,6 +92,12 @@ internal fun GridCoverCard(
         onLongClick = onSelectionStart.takeUnless { isSelectionMode },
         modifier = modifier
             .fillMaxWidth()
+            .onPreviewKeyEvent { event ->
+                val select = if (isSelectionMode) onSelectionToggle else onSelectionStart
+                if (event.key != Key.Spacebar || select == null) return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyUp) select()
+                true
+            }
             .testTag("library-grid-card-${item.id}")
             .then(if (isSelectionMode) Modifier.semantics { selected = isSelected } else Modifier),
         coverModifier = Modifier

@@ -50,7 +50,7 @@ struct EpubTableOfContentsRow: View {
         AppReaderChoiceRow(selected: selected, finished: finished && !selected, value: entry.position.map(String.init),
                            indent: CGFloat(tocRowIndent(entry.depth)), action: action) {
             HStack(spacing: AppLayout.headingGap) {
-                Text(entry.title).appTextStyle(ReaderChromeDefaults.titleStyle).lineLimit(2)
+                Text(entry.title).loopText(LoopType.chapterTitle).lineLimit(2)
                 if let throughLabel { Text(throughLabel).appTextStyle(DesignTokens.Typography.labelMedium).lineLimit(1) }
             }
         }

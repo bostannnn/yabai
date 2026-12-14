@@ -9,7 +9,7 @@ struct AddedCopyTests {
     #expect(TranslationCopy.plan(isFree: false) == "Pro plan")
     #expect(
       TranslationCopy.downloadTitle(names: ["English", "Russian"])
-        == "Translate English and Russian on this iPhone?")
+        == "Translate English and Russian on this device?")
     #expect(
       TranslationCopy.downloadBody(count: 1)
         == "A one-time download. After that it works with no internet.")
@@ -22,19 +22,19 @@ struct AddedCopyTests {
     #expect(TranslationCopy.downloadLanguage(name: "Russian") == "Download Russian")
     #expect(
       try TranslationCopy.fellBack(failure: .Unreachable, from: "en", to: "ru")
-        == "DeepL couldn't be reached, so this iPhone translated.")
+        == "DeepL couldn't be reached, so this device translated.")
     #expect(
       try TranslationCopy.fellBack(failure: .LimitReached, from: "en", to: "ru")
-        == "DeepL's characters for this month are used up, so this iPhone translated.")
+        == "DeepL's characters for this month are used up, so this device translated.")
     #expect(
       try TranslationCopy.fellBack(failure: .KeyRefused, from: "en", to: "ru")
-        == "DeepL refused the key, so this iPhone translated. Check it in Settings › Translation.")
+        == "DeepL refused the key, so this device translated. Check it in Settings › Translation.")
     #expect(
       try TranslationCopy.fellBack(failure: .LanguageMissing, from: "he", to: "ru")
-        == "DeepL doesn't translate \(TranslationLanguages.displayName("he")), so this iPhone did.")
+        == "DeepL doesn't translate \(TranslationLanguages.displayName("he")), so this device did.")
     #expect(
       try TranslationCopy.fellBack(failure: .Other, from: "en", to: "ru")
-        == "DeepL couldn't translate this, so this iPhone did.")
+        == "DeepL couldn't translate this, so this device did.")
     #expect(throws: TranslationCopyError.noMissingLanguage) {
       try TranslationCopy.fellBack(failure: .LanguageMissing, from: "en", to: "ru")
     }
@@ -56,10 +56,10 @@ struct AddedCopyTests {
     #expect(translationHubSummary(state: TranslationState()) == "Into \(name)")
     #expect(
       translationHubSummary(state: TranslationState(loaded: true, downloaded: ["en"]))
-        == "Into \(name) · 1 language on this iPhone")
+        == "Into \(name) · 1 language on this device")
     #expect(
       translationHubSummary(state: TranslationState(loaded: true, downloaded: ["en", "ru"]))
-        == "Into \(name) · 2 languages on this iPhone")
+        == "Into \(name) · 2 languages on this device")
     #expect(TranslationCopy.usage(used: 10, limit: 50) == "10 of 50 characters")
   }
 }

@@ -80,6 +80,7 @@ extension PhoneFrame {
       onRetryFailedCovers: { run { $0.retryFailedCovers(source) } },
       onCancelCoverPreload: { run { $0.cancelCoverPreload(source) } },
       onClearCoverCache: { run { $0.clearCachedCovers(source) } })
+    actions.onCancelConnect = { run { try $0.cancelConnect(source) } }
     if source.profile.showsSettingsFastSyncAction {
       actions.onFastSync = { run { try $0.fastSyncServerLibrary(source) } }
     }

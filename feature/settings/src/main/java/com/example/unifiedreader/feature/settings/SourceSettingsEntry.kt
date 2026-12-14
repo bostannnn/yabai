@@ -58,6 +58,7 @@ data class RemoteSourceSettingsActions(
     val onRetryFailedCovers: () -> Unit,
     val onCancelCoverPreload: () -> Unit,
     val onClearCoverCache: () -> Unit,
+    val onCancelConnect: () -> Unit = {},
 )
 
 /** One remote source as the settings hub and its page see it. */

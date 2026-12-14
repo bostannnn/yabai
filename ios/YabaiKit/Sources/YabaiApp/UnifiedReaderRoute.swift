@@ -59,12 +59,9 @@ struct UnifiedReaderRoute: View {
     .onChange(of: frame?.start.request) { savedStart = frame?.start.request?.saved }
   }
 
-  private func root(_ frame: PhoneFrame) -> some View {
+  private func content(_ frame: PhoneFrame) -> some View {
     let owner = graph.owner
     let ui = owner.routeState
-    let known = knownConnectedServers(sessions: ui.serverSessions)
-    let refresh = ui.refreshSource(
-      active: phase == .active, downloads: owner.isDownloadsSheetVisible)
     @Bindable var files = frame.files
     return Group {
       if let request = frame.start.request, !ui.isReading {
@@ -93,10 +90,35 @@ struct UnifiedReaderRoute: View {
           .environment(\.libraryCoverAsPrinted, ui.libraryCoverAsPrinted)
       }
     }
+    .overlay {
+      if owner.importingBook && !frame.start.importing {
+        AppPanel {
+          VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+            Text("Importing book…").loopText(LoopType.synopsis)
+            AppProgressBar(fraction: nil)
+          }.padding(AppLayout.inset)
+        }.frame(maxWidth: AppLayout.menuWidth).padding(AppLayout.inset)
+      }
+    }
     .filesImportPicker(
       isPresented: $files.isPresented,
       onFailure: { owner.toasts.show(AppToasts.importFailed($0)) },
-      onPick: { frame.start.picked($0, owner: owner) })
+      onPick: { url in
+        if frame.start.request != nil {
+          frame.start.picked(url, owner: owner)
+        } else {
+          owner.importPickedBook(url) { [weak picker = frame.files] in picker?.present() }
+        }
+      })
+  }
+
+  private func root(_ frame: PhoneFrame) -> some View {
+    let owner = graph.owner
+    let ui = owner.routeState
+    let known = knownConnectedServers(sessions: ui.serverSessions)
+    let refresh = ui.refreshSource(
+      active: phase == .active, downloads: owner.isDownloadsSheetVisible)
+    return content(frame)
     .onChange(of: ui, initial: true) { _, value in frame.update(value, savedReview: $savedReview) }
     .onChange(of: known, initial: true) { _, sources in
       if let sources { owner.recordConnectedSources(sources) }

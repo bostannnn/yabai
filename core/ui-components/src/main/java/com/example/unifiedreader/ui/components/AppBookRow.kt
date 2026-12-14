@@ -38,8 +38,9 @@ fun AppBookRow(
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = AppBookRowDefaults.contentPadding,
     supporting: @Composable ColumnScope.() -> Unit = {},
-    trailing: @Composable RowScope.() -> Unit = {},
     leading: (@Composable RowScope.() -> Unit)? = null,
+    // Keep trailing last so a call-site lambda follows the title and cover.
+    trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
         modifier = modifier

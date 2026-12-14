@@ -45,6 +45,14 @@ import com.example.unifiedreader.data.repository.RemoteSyncArtifact
 import com.example.unifiedreader.feature.lists.ListLibraryMode
 import com.example.unifiedreader.feature.downloads.DownloadsSheet
 import com.example.unifiedreader.feature.journal.JournalScreen
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import com.example.unifiedreader.feature.library.LibrarySelectionBottomBar
+import com.example.unifiedreader.feature.library.LocalLibraryAmbientActive
 import com.example.unifiedreader.feature.library.LocalLibraryCoverAsPrinted
 import com.example.unifiedreader.feature.library.LibraryViewMode
 import com.example.unifiedreader.feature.library.libraryDownloadSelectableItems
@@ -351,6 +359,8 @@ fun UnifiedReaderScaffold(
     val glassState = rememberAppGlassState()
     CompositionLocalProvider(
         LocalAppGlassState provides glassState,
+        LocalLibraryAmbientActive provides (uiState.topLevel == TopLevelDestination.Library &&
+            !librarySearchPanel.isOpen && drawerState.isClosed && activeLibraryShelfBrowser == null),
         LocalLibraryTagSorting provides tagSorting,
         LocalLibraryListSelection provides adding?.selection,
         LocalLibraryCoverAsPrinted provides uiState.libraryCoverAsPrinted,
@@ -395,6 +405,39 @@ fun UnifiedReaderScaffold(
             // See-through: the root AppBackground under it is the ground, with the theme's pattern.
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.appSystemBars,
+            bottomBar = {
+                val browsing = !isLibraryDownloadSelectionMode && !librarySearchPanel.isOpen && activeLibraryShelfBrowser == null
+                val editingLists = listsState.isEditing || listsState.selection != null || listsState.bookSelection != null
+                if (isLibraryDownloadSelectionMode && uiState.topLevel == TopLevelDestination.Library && listMode == null) {
+                    LibrarySelectionBottomBar(
+                        selectedCount = selectedDownloadItemIdSet.size,
+                        onDownload = ::downloadSelectedLibraryItems,
+                        onMarkRead = ::markSelectedLibraryItemsRead,
+                        onAddToList = listsViewModel?.let {
+                            {
+                                val selectedItems = effectiveSelectableDownloadItems
+                                    .filter { item -> item.id in selectedDownloadItemIdSet }
+                                if (selectedItems.isNotEmpty()) {
+                                    addToListFromBookPage = false
+                                    addToListItems = selectedItems
+                                    updateLibraryDownloadSelectionMode(false)
+                                }
+                            }
+                        },
+                    )
+                } else if (browsing && !editingLists && listMode == null) {
+                    LibraryDock(
+                        destination = uiState.topLevel,
+                        onSelect = { destination ->
+                            if (destination == TopLevelDestination.Settings) settingsPage = null
+                            viewModel.onTopLevelSelected(destination)
+                        },
+                        onSearch = { librarySearchPanel.open(uiState.selectedLibrarySearchQuery) },
+                        hasLists = listsViewModel != null,
+                        settingsBadge = waitingUpdateVersion,
+                    )
+                }
+            },
         ) { innerPadding ->
             // Content fills the screen and scrolls under the floating glass top bar; each
             // screen keeps AppTopBarDefaults.contentInset of top padding so its first row
@@ -402,7 +445,19 @@ fun UnifiedReaderScaffold(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
+                    .padding(innerPadding)
+                    .onPreviewKeyEvent { event ->
+                        if (!isLibraryDownloadSelectionMode || uiState.topLevel != TopLevelDestination.Library) {
+                            return@onPreviewKeyEvent false
+                        }
+                        val key = event.key
+                        if (key == Key.Escape || (event.isCtrlPressed && key == Key.A)) {
+                            if (event.type == KeyEventType.KeyDown) {
+                                if (key == Key.Escape) updateLibraryDownloadSelectionMode(false) else selectAllLibraryDownloadItems()
+                            }
+                            true
+                        } else false
+                    },
             ) {
                 // Toasts float over the content (beside the rail), blurring it like the bars.
                 AppToastHost(modifier = Modifier.zIndex(1f), aboveNavigationBar = false)
@@ -651,21 +706,8 @@ fun UnifiedReaderScaffold(
                                             onDownloadsClick = viewModel::showDownloadsSheet,
                                             onDownloadSelectionModeChanged = ::updateLibraryDownloadSelectionMode,
                                             onSelectAllDownloadItems = ::selectAllLibraryDownloadItems,
-                                            onDownloadSelectedItems = ::downloadSelectedLibraryItems,
-                                            onMarkSelectedRead = ::markSelectedLibraryItemsRead,
                                             addingToList = adding?.listName,
                                             onDoneAdding = ::doneAddingBooks,
-                                            onAddSelectedToList = listsViewModel?.let {
-                                                {
-                                                    val selectedItems = effectiveSelectableDownloadItems
-                                                        .filter { item -> item.id in selectedDownloadItemIdSet }
-                                                    if (selectedItems.isNotEmpty()) {
-                                                        addToListFromBookPage = false
-                                                        addToListItems = selectedItems
-                                                        updateLibraryDownloadSelectionMode(false)
-                                                    }
-                                                }
-                                            },
                                             onImportLocalFileClick = onImportLocalFileClick,
                                             onLeaveSeries = viewModel::onBackPressed,
                                             showSelectionTip = librarySelectionTip.shouldShow,

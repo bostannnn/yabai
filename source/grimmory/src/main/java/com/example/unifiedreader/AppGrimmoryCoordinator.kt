@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import kotlinx.coroutines.ensureActive
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.SourceType
@@ -211,6 +212,7 @@ class AppGrimmoryCoordinator @Inject constructor(
         preparation: GrimmorySyncReady,
     ): SourceConnectExecutionResult = runSuspendCatching {
         val result = grimmoryCatalogSyncer.connect(preparation.request)
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
         persistRemoteSession(
             sessionStore = grimmoryCredentialStore,
             session = result.session,

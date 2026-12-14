@@ -1,0 +1,208 @@
+package com.example.unifiedreader.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import kotlin.math.roundToInt
+
+@Composable
+fun LoopChoice(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLoopColors.current
+    val ink = when {
+        !enabled -> colors.muted
+        selected -> colors.action
+        else -> colors.onBackground
+    }
+    Row(
+        modifier.clip(RoundedCornerShape(AppLayout.gridGap))
+            .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 50.dp).padding(vertical = AppLayout.headingGap),
+        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = if (selected) ink else colors.muted, modifier = Modifier.size(18.dp))
+        Text(label, Modifier.weight(1f, fill = false), color = ink, fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.bodyMedium)
+        if (selected) Icon(AppIcons.Check, null, tint = ink, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** Real discrete stops. Keep SetProgress available to adjustable accessibility services. */
+@Composable
+fun LoopCoverScale(
+    labels: List<String>,
+    index: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalLoopColors.current
+    Column(modifier.adjustableCoverSize(labels, index, onSelect), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Cover size", Modifier.weight(1f), fontWeight = FontWeight.Bold, color = colors.onBackground)
+            Text(labels[index], Modifier.clearAndSetSemantics {}, color = colors.muted, style = MaterialTheme.typography.labelLarge)
+        }
+        val scale = Modifier.selectableGroup()
+        if (LocalDensity.current.fontScale > 1.3f) {
+            Column(scale) {
+                labels.forEachIndexed { i, label ->
+                    LoopChoice(label, AppIcons.MenuBook, i == index, true, { onSelect(i) }, Modifier.fillMaxWidth())
+                }
+            }
+        } else {
+            Row(scale.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                labels.forEachIndexed { i, label ->
+                    CoverStop(i, label, i == index, { onSelect(i) }, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoverStop(index: Int, label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalLoopColors.current
+    val shape = RoundedCornerShape(14.dp)
+    val width = 14.dp + 5.dp * index
+    Column(
+        modifier.clip(shape).background(if (selected) colors.wash else Color.Transparent)
+            .border(1.dp, if (selected) colors.edge else Color.Transparent, shape)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = AppLayout.headingGap),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+    ) {
+        Box(Modifier.size(52.dp), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.size(width, width * 1.5f).clip(RoundedCornerShape(3.dp)).background(colors.action)) {
+                Box(Modifier.width(3.dp).fillMaxHeight().background(colors.onAction.copy(alpha = 0.26f)))
+                Box(Modifier.align(Alignment.Center).size(width * 0.42f).border(1.dp, colors.onAction, CircleShape))
+            }
+        }
+        Text(label, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = if (selected) colors.action else colors.muted)
+    }
+}
+
+private fun Modifier.adjustableCoverSize(labels: List<String>, index: Int, onSelect: (Int) -> Unit) = semantics {
+    contentDescription = "Cover size"
+    stateDescription = labels[index]
+    progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..labels.lastIndex.toFloat(), labels.size - 2)
+    setProgress { value ->
+        if (!value.isFinite()) return@setProgress false
+        val next = value.roundToInt().coerceIn(labels.indices)
+        if (next != index) onSelect(next)
+        next != index
+    }
+}
+
+data class LoopCountOption(val label: String, val count: Int?, val selected: Boolean)
+
+@Composable
+fun LoopCountBands(options: List<LoopCountOption>, onToggle: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val total = options.sumOf { it.count ?: 0 }.coerceAtLeast(1)
+    if (LocalDensity.current.fontScale > 1.3f) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+            options.forEachIndexed { index, option ->
+                CountBand(index, option, total, Modifier.fillMaxWidth()) { onToggle(index) }
+            }
+        }
+    } else {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+            options.forEachIndexed { index, option ->
+                CountBand(index, option, total, Modifier.weight(1f)) { onToggle(index) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CountBand(index: Int, option: LoopCountOption, total: Int, modifier: Modifier = Modifier, toggle: () -> Unit) {
+    val colors = LocalLoopColors.current
+    val accent = when (index) {
+        0 -> colors.action
+        1 -> colors.positive
+        else -> colors.highlight
+    }
+    Column(
+        modifier.clip(RoundedCornerShape(10.dp)).background(if (option.selected) colors.wash else Color.Transparent)
+            .toggleable(value = option.selected, role = Role.Checkbox, onValueChange = { toggle() })
+            .padding(AppLayout.headingGap),
+    ) {
+        Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(colors.edge)) {
+            Box(Modifier.fillMaxWidth((option.count ?: 0).toFloat() / total).fillMaxHeight().background(accent))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                option.count?.let(::appCount) ?: "–", modifier = Modifier.weight(1f), color = colors.onBackground,
+                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+            )
+            if (option.selected) Icon(AppIcons.Check, null, Modifier.size(16.dp), tint = colors.action)
+        }
+        Text(option.label, style = MaterialTheme.typography.labelMedium, color = colors.muted)
+    }
+}
+
+@Composable
+fun LoopAppliedFilter(label: String, onEdit: () -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalLoopColors.current
+    Row(modifier.clip(CircleShape).background(colors.wash), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.clickable(role = Role.Button, onClick = onEdit).heightIn(min = 48.dp)
+                .padding(start = AppLayout.gridGap).widthIn(max = 200.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                label, maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.action,
+                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+            )
+        }
+        AppIconButton(onClick = onRemove) {
+            Icon(AppIcons.Close, "Remove $label", Modifier.size(AppChipDefaults.iconSize), tint = colors.action)
+        }
+    }
+}

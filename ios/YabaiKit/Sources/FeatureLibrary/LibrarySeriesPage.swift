@@ -19,7 +19,8 @@ import YabaiUI
     configure(screen.input)
   }
   public var header: LibraryHeader {
-    .init(title: series.title, summary: librarySeriesSummary(issues: screen.input.items, progressByItemId: screen.input.actionContext.progressByItemId))
+    .init(title: series.title, summary: librarySeriesSummary(issues: screen.input.items, progressByItemId: screen.input.actionContext.progressByItemId,
+      onDevice: screen.input.actionContext.locallyAvailableItemIds))
   }
   public var navigationTitle: String? { screen.input.header != nil && screen.headerTitleVisible ? nil : series.title }
   public var next: LibrarySeriesNext? {
@@ -38,7 +39,8 @@ import YabaiUI
   private func configure(_ input: LibraryScreenInput) {
     var input = input
     input.header = trimmed(input.searchQuery).isEmpty
-      ? .init(title: series.title, summary: librarySeriesSummary(issues: input.items, progressByItemId: input.actionContext.progressByItemId))
+      ? .init(title: series.title, summary: librarySeriesSummary(issues: input.items, progressByItemId: input.actionContext.progressByItemId,
+      onDevice: input.actionContext.locallyAvailableItemIds))
       : nil
     input.showSortControl = false; input.preferIssueLabels = true
     input.catalogKind = nil; input.searchPool = []
@@ -109,7 +111,7 @@ public struct LibrarySeriesPageTopContent: View {
   public init(state: LibrarySeriesPageState) { self.state = state }
   public var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
-      if !state.description.text.isEmpty { LibraryExpandableText(state: state.description) }
+      if !state.description.text.isEmpty { LibraryExpandableText(state: state.description, style: LoopType.synopsis) }
       if let next = state.next {
         LibrarySeriesReadingCard(next: next, progress: state.screen.effectiveContext.progressByItemId[next.item.id],
           gridMetrics: .init(cellSizeDp: LibraryCoverSize.Small.cellSizeDp),

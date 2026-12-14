@@ -124,7 +124,7 @@ public struct LibraryCoverPlaceholder: View {
             measure.paragraph($0, style: label, size: bylineSize, maxLines: reserved)
           }
           return measure.fit(
-            spec.heading, style: AppBookType.title(label), from: max(width * 0.15, minimum),
+            spec.heading, style: LoopType.title, from: max(width * 0.15, minimum),
             to: minimum,
             maxLines: PlaceholderLayout.titleLines,
             height: height - tag.height - gap - (byline.map { $0.height + gap } ?? 0),

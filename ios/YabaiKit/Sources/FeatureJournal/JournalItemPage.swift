@@ -20,7 +20,7 @@ struct JournalItemPage: View {
         JournalCoverArt(item: summary.item, catalogItem: summary.catalogItem, imageVariant: .Grid)
           .frame(width: JournalSheetDefaults.cover, height: JournalSheetDefaults.cover * 1.5)
         VStack(alignment: .leading, spacing: AppLayout.smallGap) {
-          Text(summary.item.displayTitle).appTextStyle(AppJournalTypography.pageTitle).lineLimit(3)
+          Text(summary.item.displayTitle).loopText(LoopType.journalTitle).lineLimit(3)
           if let subtitle = summary.item.displaySubtitle { Text(subtitle).appTextStyle(DesignTokens.Typography.bodyMedium).lineLimit(2) }
           if nonblank(journalItemActivityLine(summary)) != nil { AppBookRowLine(journalItemActivityLine(summary), maxLines: 3) }
           if let item = summary.catalogItem, let onOpen {
@@ -31,18 +31,22 @@ struct JournalItemPage: View {
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, AppLayout.smallGap)
       }
       VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-        AppSheetLabel("Your rating")
+        HStack {
+          AppSheetLabel("Your rating")
+          Spacer(minLength: .zero)
+          AppTextButton("Clear rating", enabled: owner.rating.selectedRating != nil) { owner.rating.select(nil) }
+        }
         JournalRatingEditor(state: owner.rating)
       }
       AppTextField("Review", value: $review.reviewText, placeholder: "Only you can see this", onFocusChanged: { focused in if !focused { owner.saveNote() } }, minLines: 3)
       if !summary.sessions.isEmpty {
         VStack(alignment: .leading, spacing: AppLayout.smallGap) {
-          AppSheetLabel("Sessions")
+          AppSheetLabel("Sessions", value: formatJournalCount(summary.sessions.count))
           ForEach(Array(summary.sessions.sorted { $0.startedAtEpochMillis > $1.startedAtEpochMillis }.prefix(20)).map { (key: textKey($0.id), value: $0) }, id: \.key) { _, session in
           HStack {
             Text(journalDateText(session.startedAtEpochMillis, "EEE d MMM", .current) + " · " + formatJournalTime(session.startedAtEpochMillis))
             Spacer()
-            Text([session.positivePageDelta() > 0 ? counted(session.positivePageDelta(), "page") : nil, session.durationMillis > 0 ? formatJournalMinutes(session.durationMillis) : nil].compactMap { $0 }.joined(separator: " · "))
+            Text([session.positivePageDelta() > 0 ? counted(session.positivePageDelta(), "page") : nil, session.durationMillis > 0 ? exactJournalTime(session.durationMillis) : nil].compactMap { $0 }.joined(separator: " · "))
           }.appTextStyle(DesignTokens.Typography.bodyMedium).monospacedDigit().padding(.vertical, AppLayout.headingGap)
           }
           if summary.sessions.count > 20 { AppBookRowLine("and \(summary.sessions.count - 20) earlier") }

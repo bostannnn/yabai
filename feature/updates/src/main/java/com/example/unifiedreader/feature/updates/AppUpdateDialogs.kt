@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.updates
 
+import com.example.unifiedreader.ui.components.LoopProgress
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -112,7 +113,7 @@ private fun UpdateDialog(
         }
         is AppUpdateStatus.Downloading -> UpdateDialogCard(
             title = "Downloading ${status.release.version}",
-            subtitle = "From GitHub · ${formatUpdateSize(status.totalBytes)}",
+            subtitle = if (status.totalBytes > 0) "From GitHub · ${formatUpdateSize(status.totalBytes)}" else "From GitHub",
             onDismissRequest = actions.onCloseDialog,
             dismiss = AppUpdateButton("Cancel", AppUpdateAction.CancelDownload),
             secondDismiss = AppUpdateButton("Hide", AppUpdateAction.Close),
@@ -276,7 +277,11 @@ private fun ReleaseNotes(
 @Composable
 private fun DownloadProgress(status: AppUpdateStatus.Downloading) {
     Column(modifier = Modifier.padding(top = 4.dp)) {
-        AppProgressBar(fraction = status.fraction, modifier = Modifier.fillMaxWidth())
+        if (status.totalBytes > 0) {
+            LoopProgress(status.fraction, Modifier.fillMaxWidth())
+        } else {
+            AppProgressBar(fraction = null, modifier = Modifier.fillMaxWidth())
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -285,12 +290,12 @@ private fun DownloadProgress(status: AppUpdateStatus.Downloading) {
         ) {
             val metaStyle = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                text = "${formatUpdateSize(status.downloadedBytes)} of ${formatUpdateSize(status.totalBytes)}",
+                text = status.transferLabel(),
                 style = metaStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = "${(status.fraction * 100).roundToInt()}%",
+                text = if (status.totalBytes > 0) "${(status.fraction * 100).roundToInt()}%" else "Downloading",
                 style = metaStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -40,7 +40,7 @@ import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
 import com.example.unifiedreader.ui.components.AppChip
-import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
  * The tags a search names, above its results: "Set in Japan 96". Picking one filters the library by
@@ -111,12 +111,12 @@ internal fun LibrarySearchResultRow(
     val snippetText = remember(snippet, marked) {
         snippet?.marked(SpanStyle(background = marked.primaryContainer, color = marked.onPrimaryContainer, fontWeight = FontWeight.SemiBold))
     }
-    val colors = UnifiedReaderThemeTokens.colors
+    val colors = LocalLoopColors.current
     AppBookRow(
         title = title,
         modifier = modifier.then(
             if (highlighted) {
-                Modifier.background(colors.surfaceSelected, RoundedCornerShape(AppBookRowDefaults.cornerRadius))
+                Modifier.background(colors.wash, RoundedCornerShape(AppBookRowDefaults.cornerRadius))
             } else {
                 Modifier
             },

@@ -24,7 +24,7 @@ struct ListCoverOf: View {
   }
 }
 struct ListTile: View {
-  @Environment(\.appTheme) private var theme
+  @Environment(\.loopColors) private var colors
   let presentation: ListPresentation
   let caption: String
   let selected: Bool?
@@ -46,13 +46,14 @@ struct ListTile: View {
             if let selected { AppRoundCheck(checked: selected).padding(ListBadgeInset) }
           }
         Text(presentation.list.name).appTextStyle(AppListCoverDefaults.titleStyle).lineLimit(1)
+          .foregroundStyle(selected == true ? colors.action : colors.onBackground)
         Text(caption).appTextStyle(DesignTokens.Typography.bodySmall).foregroundStyle(
-          theme.colors.onSurfaceVariant.color
+          colors.muted
         ).lineLimit(1)
         if let fraction = presentation.fraction { AppProgressBar(fraction: Double(fraction)) }
       }.background(
         selected == true
-          ? theme.colors.primaryContainer.color : theme.colors.primaryContainer.color.opacity(.zero)
+          ? colors.wash : .clear
       )
       .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover))
     }

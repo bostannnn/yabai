@@ -1,5 +1,7 @@
 package com.example.unifiedreader.feature.reader.core
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopType
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.unit.IntOffset
 import com.example.unifiedreader.ui.theme.AppMotion
@@ -60,8 +62,10 @@ import com.example.unifiedreader.ui.components.AppFloatingPanelScrim
 import com.example.unifiedreader.ui.components.AppGlassDefaults
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppWindowHeight
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.appGlass
+import com.example.unifiedreader.ui.components.currentAppWindowHeight
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 
 /*
@@ -104,7 +108,7 @@ fun ReaderTopBar(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                style = LoopType.synopsis.copy(fontSize = 18.sp, lineHeight = 21.sp),
                 fontWeight = FontWeight.SemiBold,
                 color = tokens.colors.primaryText,
                 textAlign = TextAlign.Center,
@@ -146,8 +150,9 @@ fun ReaderDock(
             .fillMaxWidth()
             .readerChromeSurface(),
     ) {
-        strip?.let { content ->
-            Box(modifier = Modifier.padding(top = 10.dp)) { content() }
+        // Preserve the page and the scrubber when a landscape phone has little vertical space.
+        if (strip != null && currentAppWindowHeight() != AppWindowHeight.Compact) {
+            Box(modifier = Modifier.padding(top = 10.dp)) { strip() }
         }
         Row(
             modifier = Modifier
@@ -180,12 +185,12 @@ fun ReaderBarButton(
         enabled = enabled,
         modifier = modifier
             .size(ReaderChromeDefaults.buttonSize)
-            .background(if (active) tokens.colors.selectedContainer else Color.Transparent, CircleShape),
+            .background(if (active) LocalLoopColors.current.action else Color.Transparent, CircleShape),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (active) MaterialTheme.colorScheme.onPrimaryContainer else tokens.colors.primaryText,
+            tint = if (active) LocalLoopColors.current.onAction else tokens.colors.primaryText,
         )
     }
 }

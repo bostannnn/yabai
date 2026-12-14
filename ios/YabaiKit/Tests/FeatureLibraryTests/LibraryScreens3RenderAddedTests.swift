@@ -19,6 +19,30 @@ import YabaiUI
       } primaryAction: { LibraryBookPagePrimaryAction(state: state) }
     try render56(view, "book-top-pinned", height: 700)
   }
+  @Test func loopDetailPalettesAndProgress() throws {
+    let book = slice56Book().copy {
+      $0.format = .PDF
+      $0.description = "A harvest that never ends. A letter, found in the hills above the coast, brings the family home."
+    }
+    for theme in DesignTokens.themes {
+      let state = LibraryBookPageState(actionContext: .init(
+        progressByItemId: [book.id: .init(label: "33%", fraction: 0.33, currentPage: 66, pageCount: 200)],
+        downloadableItemIds: [book.id], onAddToList: { _ in }))
+      state.open(book)
+      state.expandable.update(book.description ?? "")
+      let view = AppSheetLayout(title: nil, height: .full, scrollsContent: false,
+        headerContent: AnyView(LibraryBookPageHeader(state: state))) {
+          VStack(spacing: 0) {
+            LibraryBookPageTop(state: state)
+            LibraryBookPageAbout(state: state)
+            Spacer(minLength: 0)
+          }.fixedSize(horizontal: false, vertical: true)
+            .frame(maxHeight: .infinity, alignment: .top).clipped()
+        } primaryAction: { LibraryBookPagePrimaryAction(state: state) }
+      try render56(view, "loop-" + theme.id.rawValue, height: 844, theme: theme)
+    }
+  }
+
   @Test func added_series_header_description_and_up_next_render() throws {
     let issue = ReadableItem(id: "issue", sourceType: .KAVITA, libraryId: "lib", title: "The first night", format: .CBZ,
       comicMetadata: .init(series: "Neon Ronin", issueNumber: "1"))
@@ -33,9 +57,9 @@ import YabaiUI
     try render56(view, "series-header", height: 500)
   }
 }
-@MainActor private func render56<V: View>(_ view: V, _ name: String, height: CGFloat) throws {
-  let content = view.frame(width: 393, height: height).appTheme(DesignTokens.graphite)
-    .background(DesignTokens.graphite.colors[.surface].color)
+@MainActor private func render56<V: View>(_ view: V, _ name: String, height: CGFloat, theme: AppTheme = DesignTokens.graphite) throws {
+  let content = view.frame(width: 393, height: height).appTheme(theme)
+    .background(theme.colors[.background].color)
   let image = try #require(ImageRenderer(content: content).cgImage)
   #expect(image.width == 393 && image.height == Int(height))
   #expect(try screenPixelDifference(screenPixels(content), screenPixels(content)) <= 1)

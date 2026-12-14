@@ -79,6 +79,7 @@ public struct LibraryScreenCallbacks {
   public var onToast: (String) -> Void = { _ in }
   public var onDeleteImported: ((ReadableItem) -> Void)?
   public var onClearFilters: () -> Void = {}
+  public var onClearSearch: (() -> Void)?
   public var onFilterStateChanged: (LibraryFilterState) -> Void = { _ in }
   public var onSaveFiltersAsList: ((LibraryFilterState) -> Void)?
   public var onSortModeChanged: (LibrarySortMode) -> Void = { _ in }

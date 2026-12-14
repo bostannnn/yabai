@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.settings
 
+import com.example.unifiedreader.ui.theme.LoopType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -88,7 +89,7 @@ internal fun LicenseNoticePage(
                     when (block) {
                         is NoticeBlock.Heading -> Text(
                             text = block.text,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = LoopType.synopsis,
                         )
                         is NoticeBlock.Paragraph -> Text(
                             text = block.text,

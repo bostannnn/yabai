@@ -159,27 +159,19 @@ public struct LibraryShelvesZone: View {
     timeLeft = readingTimeLeftMillis
     variant = gridMetrics.coverImageVariant
   }
-  private var readingTimeLeft: Int64? {
-    if let order = state.actionContext.readingOrderCard, let progress = order.progress,
-      let value = timeLeft(order.item, progress)
-    {
-      return value
-    }
-    return state.shelves.continueReading.first.flatMap { timeLeft($0.item, $0.progress) }
-  }
   public var body: some View {
     if state.shelves.hasContent {
       VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
         if let item = state.cardItem {
           let order = state.actionContext.readingOrderCard
-          LibraryReadingCard(
+          LoopReadingCard(LibraryReadingCard(
             item: item, progress: state.cardProgress,
             overline: order?.overline ?? "Continue reading",
             coverImageUrlProvider: provider, onCoverVisible: visible, imageVariant: variant,
             onContinue: state.continueReading,
             continueLabel: order?.readLabel ?? "Continue", actionContext: state.actionContext,
-            timeLeftMillis: readingTimeLeft,
-            footnote: order?.thenLine)
+            timeLeftMillis: state.cardProgress.flatMap { timeLeft(item, $0) },
+            footnote: order?.thenLine)).id(textKey(item.id))
         }
         if state.selectedTab != nil {
           LibraryShelfTabsBand(state: state, provider: provider, variant: variant)

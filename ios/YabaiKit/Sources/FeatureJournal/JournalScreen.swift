@@ -68,15 +68,15 @@ public struct JournalStatsContent: View {
           }.offset(x: AppLayout.headingGap)
         }
         AppSegmentedRow {
-          AppSegment("Month", selected: !state.saved.yearSelected) { state.selectYear(false) }
-          AppSegment("Year", selected: state.saved.yearSelected) { state.selectYear(true) }
+          AppSegment("Month", selected: !state.saved.yearSelected, loop: true) { state.selectYear(false) }
+          AppSegment("Year", selected: state.saved.yearSelected, loop: true) { state.selectYear(true) }
         }
       }
       if state.overview.isEmpty { emptyPeriod }
       else {
         ForEach(state.groups(hasLists: listCover != nil && !periodLists.isEmpty), id: \.label) { group in
           VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-            AppGroupLabel(group.label)
+            if group.label != "Time" { AppGroupLabel(group.label) }
             VStack(spacing: AppLayout.gridGap) {
               ForEach(group.rows.flatMap { $0.flatMap(\.slots) }, id: \.self) { slot in panel(slot) }
             }
@@ -98,10 +98,21 @@ public struct JournalStatsContent: View {
     switch slot {
     case .Summary: JournalSummaryPanel(overview: state.overview, now: state.time.now, loading: state.snapshot.booksLoading, timeZone: state.time.timeZone)
     case .ReadingDays: JournalReadingDaysPanel(state: state)
-    case .WhenYouRead, .TimeByMonth:
-      if let chart = JournalChartData.time(state.overview) { chartPanel(chart) }
+    case .WhenYouRead:
+      let summary = state.overview.summary(state.time.now, loading: state.snapshot.booksLoading, timeZone: state.time.timeZone)
+      JournalAurora(hours: state.hours, pace: summary.paceLine())
+    case .TimeByMonth:
+      if let chart = JournalChartData.time(state.overview) {
+        JournalChartPanel(chart: chart) {
+          state.overview.averageReadingTimeBuckets.map { (longMonthName($0.key), exactJournalTime($0.totalMillis)) }
+        }
+      }
     case .Pages:
-      if let chart = JournalChartData.pages(state.overview, timeZone: state.time.timeZone) { chartPanel(chart) }
+      if let chart = JournalChartData.pages(state.overview, timeZone: state.time.timeZone) {
+        JournalChartPanel(chart: chart) {
+          state.overview.pagesBars(timeZone: state.time.timeZone).map { ($0.name, formatJournalCount($0.pages)) }
+        }
+      }
     case .WhatYouRead: JournalWhatYouReadPanel(state: state, open: state.openItem)
     case .Finished: JournalCoverShelfPanel(title: "Finished", summary: "\(state.overview.finishedItems.count) in \(state.periodName), newest first", items: state.overview.finishedItems, onOpen: state.openItem, onSeeAll: { state.pages = [.finished(waitingOnly: false)] })
     case .NeedsRating:
@@ -111,11 +122,6 @@ public struct JournalStatsContent: View {
       if let listCover { JournalFinishedListsPanel(lists: periodLists, periodName: state.periodName, now: state.time.now, cover: listCover) }
     case .Ratings: JournalRatingsPanel(overview: state.overview)
     case .MostRead: JournalMostReadPanel(onOpen: { state.pages = [$0] }, overview: state.overview)
-    }
-  }
-  private func chartPanel(_ chart: JournalChartData) -> some View {
-    JournalPanel(chart.title, summary: chart.summary) {
-      AppJournalBarChart(values: chart.values, labels: chart.labels, highlighted: chart.highlighted, highlightColor: chart.highlightColor, gap: chart.gap, description: chart.description)
     }
   }
 }

@@ -1,0 +1,81 @@
+package com.example.unifiedreader.feature.library
+
+import android.graphics.Bitmap
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isDialog
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.unifiedreader.core.model.BookMetadata
+import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.loopColors
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class LoopBookRenderTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test
+    fun openWithProgress() {
+        val args = InstrumentationRegistry.getArguments()
+        val key = args.getString("palette") ?: "graphite"
+        val book = ReadableItem(
+            id = "test", sourceType = SourceType.GRIMMORY, libraryId = "test", remoteId = "test",
+            title = args.getString("title") ?: "The Salt Orchard", format = FormatType.PDF,
+            description = "A harvest that never ends. A letter, found in the hills above the coast, brings the family home.",
+            bookMetadata = BookMetadata(author = "Mira Kalden"),
+        )
+        val progress = when (args.getString("reading")) {
+            "unread" -> emptyMap()
+            "finished" -> mapOf(book.id to ItemProgressSummary("100%", 1f, 200, 200, isFinished = true))
+            else -> mapOf(book.id to ItemProgressSummary("33%", 0.33f, 66, 200))
+        }
+        var opened: ReadableItem? = null
+        rule.setContent {
+            val colors = loopColors(key, MaterialTheme.colorScheme)
+            val base = if (colors.background.luminance() > 0.5f) lightColorScheme() else darkColorScheme()
+            MaterialTheme(colorScheme = base.copy(onSurface = colors.onBackground, surface = colors.background)) {
+                CompositionLocalProvider(LocalLoopColors provides colors) {
+                    LibraryBookPage(
+                        item = book, relatedPool = listOf(book),
+                        actionContext = LibraryItemActionContext(
+                            progressByItemId = progress,
+                            downloadableItemIds = setOf(book.id), onAddToList = {},
+                        ),
+                        coverImageUrlProvider = { _, _ -> null },
+                        onOpen = { opened = it }, onShowBook = {}, onDeleteImported = {}, onDismiss = {},
+                    )
+                }
+            }
+        }
+        val expected = when (args.getString("reading")) {
+            "unread" -> "Start reading"
+            "finished" -> "Read again"
+            else -> "Continue"
+        }
+        val action = rule.onNodeWithText(expected, substring = true)
+        action.assertIsDisplayed()
+        if (args.getString("capture") == "true") {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val image = rule.onNode(isDialog()).captureToImage().asAndroidBitmap()
+            File(instrumentation.targetContext.cacheDir, "book.png").outputStream().use {
+                image.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
+        action.performClick()
+        rule.runOnIdle { assertEquals(book, opened) }
+    }
+}

@@ -59,7 +59,7 @@ internal fun LibrarySearchPanelHost(
         query = uiState.selectedLibrarySearchQuery,
         onQueryChange = onSearchQueryChanged,
         placeholder = "Search ${uiState.selectedLibraryContextTitle ?: uiState.selectedSource.displayName()}",
-        results = if (uiState.selectedLibrarySearchQuery.isBlank()) emptyList() else uiState.visibleItems,
+        results = uiState.visibleItems,
         selectedSource = uiState.selectedSource,
         tagPool = tagPool,
         progressByItemId = uiState.displayProgressByItemId,

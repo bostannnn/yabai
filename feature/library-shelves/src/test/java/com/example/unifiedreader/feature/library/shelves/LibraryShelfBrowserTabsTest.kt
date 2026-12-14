@@ -70,12 +70,18 @@ class LibraryShelfBrowserTabsTest {
     @Test
     fun `each shelf keeps its own sort and layout across a save`() {
         val state = LibraryShelfBrowserViewState()
+        state.homeShelf = LibraryShelfBrowserKind.RecentlyFinished
         state.setSortMode(LibraryShelfBrowserKind.ContinueReading, ShelfBrowserSortMode.Title)
         state.setShowsList(LibraryShelfBrowserKind.RecentlyFinished, true)
 
         val saved = with(LibraryShelfBrowserViewState.Saver) { androidx.compose.runtime.saveable.SaverScope { true }.save(state) }
         val restored = LibraryShelfBrowserViewState.Saver.restore(saved!!)!!
 
+        assertEquals(LibraryShelfBrowserKind.RecentlyFinished, restored.homeShelf)
+        require(saved is List<*>)
+        val legacy = LibraryShelfBrowserViewState.Saver.restore(saved.dropLast(1))!!
+        assertEquals(LibraryShelfBrowserKind.ContinueReading, legacy.homeShelf)
+        assertEquals(ShelfBrowserSortMode.Title, legacy.sortMode(LibraryShelfBrowserKind.ContinueReading))
         assertEquals(ShelfBrowserSortMode.Title, restored.sortMode(LibraryShelfBrowserKind.ContinueReading))
         assertEquals(ShelfBrowserSortMode.ShelfOrder, restored.sortMode(LibraryShelfBrowserKind.RecentlyFinished))
         assertTrue(restored.showsList(LibraryShelfBrowserKind.RecentlyFinished))

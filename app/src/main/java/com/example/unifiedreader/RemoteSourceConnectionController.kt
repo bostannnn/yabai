@@ -1,8 +1,10 @@
 package com.example.unifiedreader
 
-import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 import com.example.unifiedreader.feature.settings.ServerConnectionAction
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -19,7 +21,24 @@ class RemoteSourceConnectionController(
     private val libraryLists = libraryLists.takeIf { SourceCapability.LIBRARY_LIST in remoteSource.capabilities }
 
     fun initialize(updateState: AppUiStateUpdater) {
-        updateConnection(updateState) { connection -> connection.withStoredSession(sessionFlow.value) }
+        form.update(updateState) { connection -> connection.withStoredSession(sessionFlow.value) }
+    }
+
+    private var signIn: Job? = null
+
+    /** A committed session survives cancellation. Refresh and background sync have their own lifetime. */
+    fun cancelConnect(updateState: AppUiStateUpdater) {
+        signIn?.cancel()
+        signIn = null
+        form.update(updateState) { current ->
+            if (current.activeAction != ServerConnectionAction.Connect) {
+                current
+            } else {
+                val stored = sessionFlow.value
+                val restored = if (stored != null && !current.hasStoredSession) current.withStoredSession(stored) else current
+                restored.copy(isConnecting = false, activeAction = null, message = null, isError = false, password = "")
+            }
+        }
     }
 
     fun connect(
@@ -31,12 +50,12 @@ class RemoteSourceConnectionController(
         val connection = form.connection(stateProvider())
         if (connection.isConnecting) return
         when (val preparation = remoteSource.prepareConnect(connection)) {
-            is RemoteSourcePreparation.Invalid -> updateConnection(updateState) {
+            is RemoteSourcePreparation.Invalid -> form.update(updateState) {
                 preparation.connection.copy(activeAction = null)
             }
             RemoteSourcePreparation.MissingSession -> Unit
             is RemoteSourcePreparation.Ready -> {
-                updateConnection(updateState) {
+                form.update(updateState) {
                     preparation.activeConnection.copy(
                         isConnecting = true,
                         activeAction = ServerConnectionAction.Connect,
@@ -46,7 +65,7 @@ class RemoteSourceConnectionController(
                         isError = false,
                     )
                 }
-                scope.launch { finishConnect(preparation, updateState) }
+                signIn = scope.launch { finishConnect(preparation, updateState) }
             }
         }
     }
@@ -55,14 +74,17 @@ class RemoteSourceConnectionController(
         preparation: RemoteSourcePreparation.Ready,
         updateState: AppUiStateUpdater,
     ) {
-        when (val result = remoteSource.executeConnect(preparation)) {
+        val result = remoteSource.executeConnect(preparation)
+        currentCoroutineContext().ensureActive()
+        when (result) {
             is SourceConnectExecutionResult.Success -> {
                 rememberLibraries(preparation.request, result.availableLibraries, clearPages = true)
-                updateConnection(updateState) {
+                currentCoroutineContext().ensureActive()
+                form.update(updateState) {
                     result.connection.copy(activeAction = null, availableLibraries = result.availableLibraries)
                 }
             }
-            is SourceConnectExecutionResult.Failure -> updateConnection(updateState) {
+            is SourceConnectExecutionResult.Failure -> form.update(updateState) {
                 result.connection.copy(activeAction = null)
             }
         }
@@ -80,7 +102,7 @@ class RemoteSourceConnectionController(
         scope.launch {
             sessionFlow.collectLatest { session ->
                 if (!form.connection(stateProvider()).isConnecting) {
-                    updateConnection(updateState) { connection ->
+                    form.update(updateState) { connection ->
                         remoteSource.refreshedConnectionState(connection.withStoredSession(session))
                     }
                 }
@@ -91,7 +113,7 @@ class RemoteSourceConnectionController(
                     username = session.username,
                 )
                 if (cachedLibraries.isEmpty()) return@collectLatest
-                updateConnection(updateState) { connection ->
+                form.update(updateState) { connection ->
                     val isSameAccount = connection.hasStoredSession &&
                         connection.baseUrl == session.baseUrl &&
                         connection.username == session.username
@@ -131,14 +153,14 @@ class RemoteSourceConnectionController(
         val connection = form.connection(stateProvider())
         if (connection.isConnecting) return
         when (val preparation = remoteSource.prepareRefresh(connection)) {
-            RemoteSourcePreparation.MissingSession -> updateConnection(updateState) { current ->
+            RemoteSourcePreparation.MissingSession -> form.update(updateState) { current ->
                 current.copy(message = remoteSource.missingSessionMessage(action), activeAction = null, isError = true)
             }
-            is RemoteSourcePreparation.Invalid -> updateConnection(updateState) {
+            is RemoteSourcePreparation.Invalid -> form.update(updateState) {
                 preparation.connection.copy(activeAction = null)
             }
             is RemoteSourcePreparation.Ready -> {
-                updateConnection(updateState) {
+                form.update(updateState) {
                     preparation.activeConnection.copy(
                         isConnecting = true,
                         activeAction = action,
@@ -164,7 +186,7 @@ class RemoteSourceConnectionController(
             action = action,
             clearCoverState = { remoteCoverController.refreshSourceAfterCatalogSync(source) },
             onProgress = { progress ->
-                updateConnection(updateState) { connection ->
+                form.update(updateState) { connection ->
                     connection.copy(
                         isConnecting = true,
                         activeAction = action,
@@ -183,7 +205,7 @@ class RemoteSourceConnectionController(
                 val synced = result.connection.copy(activeAction = null, availableLibraries = result.availableLibraries)
                 updateState { state -> form.afterSync(state, synced, stayInPlace) }
             }
-            is SourceSyncExecutionResult.Failure -> updateConnection(updateState) {
+            is SourceSyncExecutionResult.Failure -> form.update(updateState) {
                 result.connection.copy(activeAction = null)
             }
         }
@@ -204,9 +226,4 @@ class RemoteSourceConnectionController(
         )
         if (clearPages) lists.pageCacheController.clearSourcePageCache(source)
     }
-
-    private fun updateConnection(
-        updateState: AppUiStateUpdater,
-        transform: (RemoteSourceConnectionUiState) -> RemoteSourceConnectionUiState,
-    ) = form.update(updateState, transform)
 }

@@ -3,7 +3,7 @@ package com.example.unifiedreader.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -73,10 +73,10 @@ fun AppEmptyState(
                 .widthIn(max = AppEmptyStateDefaults.bodyMaxWidth),
         )
         if (actions != null) {
-            Row(
+            FlowRow(
                 modifier = Modifier.padding(top = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 content = actions,
             )
         }

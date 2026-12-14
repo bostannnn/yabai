@@ -28,10 +28,11 @@ public func journalLayout(month: Bool, wide: Bool, present: Set<JournalSlot>)
     .init(
       label: "Time",
       rows: [
-        [C(12, [.Summary])],
+        [C(12, [.WhenYouRead])],
         month
-          ? [C(7, [.ReadingDays]), C(5, [.WhenYouRead, .Pages])]
+          ? [C(7, [.ReadingDays]), C(5, [.Pages])]
           : [C(8, [.ReadingDays]), C(4, [.TimeByMonth, .Pages])],
+        [C(12, [.Summary])],
       ]),
     .init(
       label: "Books",

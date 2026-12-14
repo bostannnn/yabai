@@ -18,9 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibraryTagKind
@@ -39,7 +37,8 @@ import com.example.unifiedreader.core.model.namesOf
 import com.example.unifiedreader.core.model.operators
 import com.example.unifiedreader.core.model.summary
 import com.example.unifiedreader.core.model.valueLabel
-import com.example.unifiedreader.ui.components.AppButton
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
+import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppCheckbox
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
@@ -49,7 +48,7 @@ import com.example.unifiedreader.ui.components.AppSegmentedRow
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSheetDivider
 import com.example.unifiedreader.ui.components.AppSheetLabel
-import com.example.unifiedreader.ui.components.AppSideSheet
+import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppTextField
 
 /**
@@ -63,7 +62,7 @@ internal fun ListRulePickerSheet(
     onPick: (ListRuleField) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AppSideSheet(onDismissRequest = onDismiss) {
+    LoopDetailSheet(onDismissRequest = onDismiss) {
         AppPanelHeader(title = "Add a rule", onClose = { dismiss() })
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             ListRuleSection.entries.forEachIndexed { index, section ->
@@ -108,7 +107,7 @@ internal fun ListRuleValueSheet(
 ) {
     var rule by remember(field) { mutableStateOf(initial ?: newRule(field)) }
     val matching = remember(rule, pool, context) { if (rule.isComplete) pool.count { rule.matches(it, context) } else null }
-    AppSideSheet(onDismissRequest = onDismiss) {
+    LoopDetailSheet(onDismissRequest = onDismiss) {
         AppPanelHeader(title = field.label, onBack = onBack, onClose = { dismiss() })
         val operators = field.operators()
         Column(
@@ -142,10 +141,9 @@ internal fun ListRuleValueSheet(
             }
         }
         AppSheetDivider()
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth().padding(AppLayout.inset),
-            horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
         ) {
             Text(
                 text = if (matching != null) {
@@ -155,11 +153,8 @@ internal fun ListRuleValueSheet(
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
             )
-            AppButton(onClick = { onSave(rule.cleaned()) }, enabled = rule.isComplete) {
-                Text(text = "Save rule", fontWeight = FontWeight.SemiBold)
-            }
+            LoopPrimaryAction("Save rule", AppIcons.Check, { onSave(rule.cleaned()) }, enabled = rule.isComplete)
         }
     }
 }

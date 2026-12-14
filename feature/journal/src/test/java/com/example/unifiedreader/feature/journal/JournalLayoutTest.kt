@@ -13,11 +13,12 @@ class JournalLayoutTest {
         assertEquals(listOf("Time", "Books", "Taste"), groups.map(JournalGroupLayout::label))
         assertEquals(
             listOf(
-                listOf(JournalCellLayout(12, listOf(JournalSlot.Summary))),
+                listOf(JournalCellLayout(12, listOf(JournalSlot.WhenYouRead))),
                 listOf(
                     JournalCellLayout(7, listOf(JournalSlot.ReadingDays)),
-                    JournalCellLayout(5, listOf(JournalSlot.WhenYouRead, JournalSlot.Pages)),
+                    JournalCellLayout(5, listOf(JournalSlot.Pages)),
                 ),
+                listOf(JournalCellLayout(12, listOf(JournalSlot.Summary))),
             ),
             groups[0].rows,
         )
@@ -32,7 +33,7 @@ class JournalLayoutTest {
 
         assertEquals(listOf("Time", "Books"), groups.map(JournalGroupLayout::label))
         assertEquals(
-            listOf(JournalCellLayout(7, listOf(JournalSlot.ReadingDays)), JournalCellLayout(5, listOf(JournalSlot.WhenYouRead))),
+            listOf(JournalCellLayout(12, listOf(JournalSlot.ReadingDays))),
             groups[0].rows[1],
         )
         assertEquals(listOf(listOf(JournalCellLayout(12, listOf(JournalSlot.WhatYouRead)))), groups[1].rows)
@@ -44,7 +45,7 @@ class JournalLayoutTest {
 
         assertEquals(
             listOf(
-                JournalSlot.Summary, JournalSlot.ReadingDays, JournalSlot.WhenYouRead, JournalSlot.Pages,
+                JournalSlot.WhenYouRead, JournalSlot.ReadingDays, JournalSlot.Pages, JournalSlot.Summary,
                 JournalSlot.WhatYouRead, JournalSlot.Finished, JournalSlot.NeedsRating, JournalSlot.Lists,
                 JournalSlot.Ratings, JournalSlot.MostRead,
             ),

@@ -13,15 +13,18 @@ public struct LibraryHeader: Hashable, Sendable, ModelCopying {
 }
 internal let LibraryHeaderItemKey = "header"
 public func librarySeriesSummary(
-  issues: [ReadableItem], progressByItemId: ModelStringMap<ItemProgressSummary>
+  issues: [ReadableItem], progressByItemId: ModelStringMap<ItemProgressSummary>,
+  onDevice: ModelStringSet = []
 ) -> String? {
   if issues.isEmpty { return nil }
   let progress = issues.compactMap { progressByItemId[$0.id] }
   let read = progress.filter(\.isComplete).count
   let inProgress = progress.filter { !$0.isComplete && !$0.isJustStarted }.count
+  let available = issues.count { onDevice.contains($0.id) }
   return [
     issues.count == 1 ? "1 issue" : "\(issues.count) issues", read > 0 ? "\(read) read" : nil,
     inProgress > 0 ? "\(inProgress) in progress" : nil,
+    available > 0 ? "\(available) of \(issues.count) on device" : nil,
   ].compactMap { $0 }.joined(separator: " · ")
 }
 

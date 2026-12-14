@@ -1439,7 +1439,7 @@ class FakeReaderSessionStore(
         MutableStateFlow<Map<String, com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot>>(initialProgress)
     private val sessionByItemId =
         MutableStateFlow<Map<String, com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot>>(initialSessions)
-    override val isHydratedFlow: StateFlow<Boolean> = MutableStateFlow(true)
+    override val isHydratedFlow = MutableStateFlow(true)
     override val progressByItemIdFlow: StateFlow<Map<String, com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot>> =
         progressByItemId
     override val sessionByItemIdFlow: StateFlow<Map<String, com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot>> =

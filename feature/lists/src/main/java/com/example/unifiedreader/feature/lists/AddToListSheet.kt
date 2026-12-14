@@ -1,6 +1,8 @@
 package com.example.unifiedreader.feature.lists
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -8,13 +10,17 @@ import androidx.compose.ui.Modifier
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.libraryBookTitle
-import com.example.unifiedreader.ui.components.AppCheckbox
 import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSheetDivider
-import com.example.unifiedreader.ui.components.AppSheetLabel
-import com.example.unifiedreader.ui.components.AppSideSheet
+import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.LoopMembershipRow
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
+import com.example.unifiedreader.ui.components.LoopSectionTitle
+import com.example.unifiedreader.ui.components.currentAppWindowWidth
 
 /**
  * Adds [items] to the user's lists: Want to read, then their own lists, then a server's lists
@@ -43,23 +49,24 @@ fun AddToListSheet(
     val own = lists
         .filter { list -> list.isEditable && (list.kind == UserListKind.WantToRead || list.kind == UserListKind.User) }
         .sortedBy { list -> if (list.kind == UserListKind.WantToRead) 0 else 1 }
-    AppSideSheet(onDismissRequest = onDismiss) {
+    val sidePanel = currentAppWindowWidth() != AppWindowWidth.Compact
+    LoopDetailSheet(onDismissRequest = onDismiss) {
         AppPanelHeader(
             title = "Add to list",
             subtitle = items.singleOrNull()?.libraryBookTitle() ?: bookCountLabel(items.size),
             onBack = onBack?.let { back -> { back() } },
             onClose = { dismiss() },
         )
-        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Column(modifier = Modifier.weight(1f, fill = sidePanel).verticalScroll(rememberScrollState())) {
             if (own.isNotEmpty()) {
-                AppSheetLabel(text = "Your lists")
+                LoopSectionTitle("Your lists")
                 own.forEach { list ->
                     ListCheckRow(list, items, onSetInList, note = wantToReadNote.takeIf { list.kind == UserListKind.WantToRead })
                 }
             }
             serverSections.forEach { (title, lists) ->
                 AppSheetDivider()
-                AppSheetLabel(text = title)
+                LoopSectionTitle(title)
                 lists.forEach { list -> ListCheckRow(list, items, onSetInList) }
             }
             AppSheetDivider()
@@ -69,6 +76,9 @@ fun AddToListSheet(
                 onClick = onNewList,
                 showChevron = false,
             )
+        }
+        Box(Modifier.padding(AppLayout.inset)) {
+            LoopPrimaryAction("Done", AppIcons.Check, onClick = { this@LoopDetailSheet.dismiss() })
         }
     }
 }
@@ -81,15 +91,9 @@ private fun ListCheckRow(
     note: String? = null,
 ) {
     val inList = items.isNotEmpty() && items.all { item -> list.contains(item.id) }
-    AppSettingsRow(
-        title = list.name,
-        supporting = note ?: list.checkRowLine(items),
-        onClick = { onSetInList(list, !inList) },
-        showChevron = false,
-        trailing = {
-            AppCheckbox(checked = inList, onCheckedChange = { checked -> onSetInList(list, checked) })
-        },
-    )
+    LoopMembershipRow(list.name, note ?: list.checkRowLine(items), inList, onChange = { checked ->
+        onSetInList(list, checked)
+    })
 }
 
 /** "Number 7 of 14" for the one book in a list in Your order, else the list's size. */

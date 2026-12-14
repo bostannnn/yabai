@@ -282,6 +282,15 @@ extension JournalReadingSession {
     return Int64(floor(Double(active) * Double(clipped) / Double(wall) + 0.5))
   }
 }
+extension JournalPeriodOverview {
+  func hourlyReading(_ sessions: [JournalReadingSession], timeZone: TimeZone) -> [JournalTimeBucket] {
+    guard period == .YEAR else { return averageReadingTimeBuckets }
+    return computeAverageReadingTimeBuckets(
+      sessions.overlappingPeriod(periodStartEpochMillis, periodEndEpochMillis), .MONTH,
+      periodStartEpochMillis, periodEndEpochMillis, timeZone)
+  }
+}
+
 private func computeAverageReadingTimeBuckets(
   _ sessions: [JournalReadingSession], _ period: JournalPeriod, _ start: Int64, _ end: Int64,
   _ zone: TimeZone

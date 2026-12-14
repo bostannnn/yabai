@@ -30,6 +30,11 @@ public struct AppSheetLayout<Content: View, PrimaryAction: View>: View {
     let title: String?; let subtitle: String?; let height: AppSheetHeight
     let scrollsContent: Bool
     let onBack: (() -> Void)?; let headerActions: AnyView?; let headerContent: AnyView?
+    @Environment(\.loopSheet) private var loopSheet
+    @Environment(\.loopColors) private var loopColors
+    private var canvas: Color {
+        loopSheet ? loopColors.background : (coverColors?.tintStart ?? theme.colors[.surface]).color
+    }
     let content: Content; let primaryAction: PrimaryAction
     @State private var selectedDetent: PresentationDetent = .medium
     @State private var contentHeight: CGFloat = AppLayout.rowHeight
@@ -67,10 +72,10 @@ public struct AppSheetLayout<Content: View, PrimaryAction: View>: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
                     .layoutPriority(height == .content ? 1 : 0)
             }
-        }.background { if height == .content { (coverColors?.tintStart ?? theme.colors[.surface]).color } }
+        }.background { if height == .content || loopSheet { canvas } }
         .presentationDetents(detents, selection: $selectedDetent)
         .presentationDragIndicator(.visible)
-        .presentationBackground((coverColors?.tintStart ?? theme.colors[.surface]).color)
+        .presentationBackground(canvas)
         .presentationCornerRadius(DesignTokens.Radius.radiusSheet)
         .onChange(of: height) { _, value in selectedDetent = value == .full ? .large : value == .content ? .height(measuredHeight) : .medium }
         .onChange(of: measuredHeight) { _, value in if height == .content { selectedDetent = .height(value) } }

@@ -114,7 +114,7 @@ private struct ReaderOpeningContent: View {
           .clipShape(RoundedRectangle(cornerRadius: ReaderOpeningDefaults.coverRadius))
           .shadow(color: AppBookType.coverShadow, radius: ReaderOpeningDefaults.coverShadow)
         }
-        Text(item.libraryPrimaryText()).appTextStyle(ReaderOpeningDefaults.titleStyle)
+        Text(item.libraryPrimaryText()).loopText(LoopType.openingTitle)
           .foregroundStyle(colors.text.color)
           .multilineTextAlignment(.center).lineLimit(3).padding(.top, AppLayout.sectionGap)
         if let second = item.librarySecondaryText() {

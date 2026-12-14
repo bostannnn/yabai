@@ -100,6 +100,7 @@ internal fun rememberSourceSettingsEntries(
                 onBackupBaseUrlChanged = { viewModel.onServerBackupBaseUrlChanged(source, it) },
                 onUsernameChanged = { viewModel.onServerUsernameChanged(source, it) },
                 onPasswordChanged = { viewModel.onServerPasswordChanged(source, it) },
+                onCancelConnect = { viewModel.cancelConnect(source) },
                 onConnect = { viewModel.connectServer(source) },
                 onSync = { viewModel.refreshServerLibrary(source) },
                 onFastSync = if (source.profile.showsSettingsFastSyncAction) {

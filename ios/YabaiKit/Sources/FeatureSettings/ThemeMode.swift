@@ -54,7 +54,7 @@ public enum ThemeMode: String, CaseIterable, Hashable, Sendable {
   }
   public var description: String {
     switch self {
-    case .system: "Follow the phone's appearance: Paper in light, Graphite in dark."
+    case .system: "Use Paper in light mode and Graphite in dark mode."
     case .paper:
       "Use warm paper surfaces with clearer separation between cards, sheets, and navigation."
     case .graphite: "Use neutral dark surfaces with stronger layer contrast for repeated browsing."

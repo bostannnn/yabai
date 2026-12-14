@@ -35,7 +35,7 @@ extension AppUiState {
     return .init(
       title: title,
       summary: librarySeriesSummary(
-        issues: visibleItems, progressByItemId: displayProgressByItemId))
+        issues: visibleItems, progressByItemId: displayProgressByItemId, onDevice: locallyAvailableRemoteItemIds))
   }
 
   func libraryCatalogKind() -> LibraryCatalogKind? {
@@ -255,6 +255,7 @@ struct LibraryHost: View {
     if route.ui.shouldShowLibraryShelves {
       let owner = route.graph.owner
       let snapshot = route.ui.journalSnapshot
+      slots.homeShelves = true
       slots.topContent = { metrics in
         AnyView(
           LibraryShelvesTopSlot(

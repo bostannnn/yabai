@@ -102,7 +102,7 @@ private final class SleepingPrompt: TranslationPreparationSession, Sendable {
       #expect(!account.state.value.hasKey && !dialog.checking && dialog.canSave)
       if status == 200 {
         #expect(dialog.problem == .storage)
-        #expect(dialog.supporting == "Couldn't keep the key on this iPhone. Try again.")
+        #expect(dialog.supporting == "Couldn't keep the key on this device. Try again.")
       } else {
         #expect(
           dialog.supporting
@@ -130,7 +130,7 @@ private final class SleepingPrompt: TranslationPreparationSession, Sendable {
     #expect(settings.languages.map { $0.language.tag } == ["en"])
     #expect(settings.menu.available.contains { $0.tag == "de" })
     #expect(
-      translationHubSummary(state: setup.service.state.value).hasSuffix("1 language on this iPhone")
+      translationHubSummary(state: setup.service.state.value).hasSuffix("1 language on this device")
     )
     settings.add("de")
     try await waitForScreen { setup.engine.hasDownload("de") }

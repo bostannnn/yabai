@@ -1,5 +1,11 @@
 package com.example.unifiedreader.feature.settings
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Icon
+import com.example.unifiedreader.ui.components.AppIconButton
+import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppMenu
+import com.example.unifiedreader.ui.components.AppMenuItem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -86,7 +92,7 @@ internal fun FilterChipsSettingsPage(
             ) {
                 Text(
                     text = "The order of the ${selectedSource.displayName()} filter sheet, top to bottom. " +
-                        "Drag to reorder; switch one off to hide it.",
+                        "Drag or use the menu to reorder. Switch a filter off to hide it.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -103,11 +109,12 @@ internal fun FilterChipsSettingsPage(
                     // Rows render from this local copy so consecutive moves in one drag build on
                     // each other even before the app state round-trips.
                     var order by remember(visiblePanels) { mutableStateOf(visiblePanels) }
-                    val reorderState = rememberAppReorderState { fromIndex, toIndex ->
+                    fun move(fromIndex: Int, toIndex: Int) {
                         val next = order.movedItem(fromIndex, toIndex)
                         order = next
                         onFilterPanelsChanged(selectedSource, next)
                     }
+                    val reorderState = rememberAppReorderState(::move)
                     order.forEachIndexed { index, panel ->
                         key(panel) {
                             if (index > 0) AppSettingsRowDivider(inset = FilterRowDividerInset)
@@ -117,6 +124,9 @@ internal fun FilterChipsSettingsPage(
                                 canHide = order.size > 1,
                                 onVisibilityChanged = { onFilterPanelsChanged(selectedSource, order - panel) },
                                 modifier = Modifier.appReorderableItem(reorderState, index),
+                                menu = {
+                                    if (order.size > 1) FilterMoveMenu(panel, index, order.lastIndex, ::move)
+                                },
                                 handle = { AppReorderHandleIcon(reorderState, index, panel.label) },
                             )
                         }
@@ -145,6 +155,7 @@ private fun FilterPanelRow(
     canHide: Boolean,
     onVisibilityChanged: () -> Unit,
     modifier: Modifier = Modifier,
+    menu: (@Composable () -> Unit)? = null,
     handle: (@Composable () -> Unit)? = null,
 ) {
     // The handle first and the switch at the end; a hidden filter stays in place, dimmed.
@@ -170,6 +181,7 @@ private fun FilterPanelRow(
                 .weight(1f)
                 .alpha(if (visible) 1f else HiddenFilterAlpha),
         )
+        menu?.invoke()
         AppSwitch(
             checked = visible,
             enabled = !visible || canHide,
@@ -182,3 +194,21 @@ private fun FilterPanelRow(
 private val FilterRowDividerInset: Dp = 56.dp
 
 private const val HiddenFilterAlpha = 0.55f
+
+@Composable
+private fun FilterMoveMenu(panel: LibraryFilterPanel, index: Int, lastIndex: Int, move: (Int, Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        AppIconButton(onClick = { open = true }) {
+            Icon(AppIcons.MoreVert, contentDescription = "Move ${panel.label}")
+        }
+        AppMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (index > 0) {
+                AppMenuItem(text = { Text("Move up") }, onClick = { open = false; move(index, index - 1) })
+            }
+            if (index < lastIndex) {
+                AppMenuItem(text = { Text("Move down") }, onClick = { open = false; move(index, index + 1) })
+            }
+        }
+    }
+}

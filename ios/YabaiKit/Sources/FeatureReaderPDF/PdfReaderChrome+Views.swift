@@ -58,12 +58,13 @@ private struct PdfPagePreviewItem: View {
   let screen: PdfReaderScreenState
   let index: Int
   @State private var preview = PdfPreviewItemState()
+  @Environment(\.loopColors) private var colors
   @Environment(\.appTheme) private var theme
   var body: some View {
     let tokens = readerOverlayTokens(theme: theme)
     let selected = screen.safePageIndex == index
     VStack(spacing: AppLayout.countGap) {
-      AppReaderThumbnail(selected: selected, ring: PdfPreviewLayout.ring, accent: tokens.colors.accent.color,
+      AppReaderThumbnail(selected: selected, ring: PdfPreviewLayout.ring, accent: colors.action,
         action: { screen.navigateToPage(index) }) {
         ZStack {
           tokens.colors.fallbackPage.color
@@ -76,7 +77,7 @@ private struct PdfPagePreviewItem: View {
       .accessibilityLabel("PDF page \(index + 1)")
       .accessibilityIdentifier("reader-page-preview-\(index + 1)")
       Text("\(index + 1)").appTextStyle(PdfPreviewLayout.labelStyle.adjusted(weight: selected ? 600 : 500))
-        .foregroundStyle((selected ? tokens.colors.primaryText : tokens.colors.secondaryText).color).monospacedDigit()
+        .foregroundStyle(selected ? colors.action : tokens.colors.secondaryText.color).monospacedDigit()
     }.frame(width: PdfPreviewLayout.width)
       .task(id: PreviewKey(revision: screen.documentRevision, index: index)) { try? await preview.load(screen: screen, index: index) }
       .onDisappear { preview.clear() }

@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.reader.epub
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -434,7 +435,7 @@ private fun EpubPageColorSwatch(
                     // The chosen one is ringed in the accent, 2 dp clear of the tile.
                     if (selected) {
                         Modifier
-                            .border(2.dp, tokens.colors.accent, RoundedCornerShape(16.dp))
+                            .border(2.dp, LocalLoopColors.current.action, RoundedCornerShape(16.dp))
                             .padding(4.dp)
                     } else {
                         Modifier

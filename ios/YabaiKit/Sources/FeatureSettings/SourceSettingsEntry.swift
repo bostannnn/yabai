@@ -133,6 +133,7 @@ public struct RemoteSourceSettingsActions: Sendable {
   public var onBackupBaseUrlChanged: @Sendable (String) -> Void
   public var onUsernameChanged: @Sendable (String) -> Void
   public var onPasswordChanged: @Sendable (String) -> Void
+  public var onCancelConnect: @Sendable () -> Void = {}
   public var onConnect: @Sendable () -> Void
   public var onSync: @Sendable () -> Void
   public var onFastSync: (@Sendable () -> Void)?

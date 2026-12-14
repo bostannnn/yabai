@@ -6,6 +6,16 @@ import YabaiUI
 
 @MainActor
 struct AppToastsTest {
+  @Test func unreadableImportReopensPickerOnlyOnRequest() {
+    var attempts = 0
+    let message = AppToasts.unreadableFile { attempts += 1 }
+    #expect(message.actionLabel == "Choose file")
+    #expect(attempts == 0)
+    message.onAction?()
+    #expect(attempts == 1)
+    #expect(AppToasts.unreadableFile().actionLabel == nil)
+  }
+
   @Test func aQueuedOrRunningDownloadOffersViewTheRestDoNot() {
     var viewed = 0
     let queued = AppToasts.download(.init(message: "Downloading 3 files")) { viewed += 1 }

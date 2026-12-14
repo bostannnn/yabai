@@ -10,6 +10,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import com.example.unifiedreader.feature.library.LocalLibraryReadingPane
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -64,11 +67,7 @@ internal fun libraryShelfTabCounts(
     LibraryShelfTab.Finished to state.recentlyFinished.size,
 ).filter { (_, count) -> count > 0 }
 
-/**
- * The shelves band: a row of pill tabs ("In progress 6") with See all at the end, over one strip
- * of shelf cards at the grid's cover size. Every strip has the same height, so switching tabs
- * never moves the grid under it.
- */
+/** The shelf uses its own cover size, independent of the catalog density below or beside it. */
 @Composable
 internal fun LibraryShelfTabsBand(
     state: LibraryShelvesState,
@@ -109,7 +108,7 @@ internal fun LibraryShelfTabsBand(
             AppTextButton(onClick = { onSeeAll(selectedTab.browserKind) }) {
                 Text(
                     text = "See all",
-                    color = MaterialTheme.colorScheme.primary,
+                    color = LocalLoopColors.current.action,
                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                 )
             }
@@ -125,9 +124,12 @@ internal fun LibraryShelfTabsBand(
             label = "libraryShelfStrip",
             modifier = Modifier.padding(top = 14.dp),
         ) { tab ->
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            val pane = LocalLibraryReadingPane.current
+            FlowRow(
+                modifier = if (pane) Modifier.fillMaxWidth() else Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(spacing),
+                verticalArrangement = Arrangement.spacedBy(spacing),
+                maxItemsInEachRow = if (pane) PaneColumns else Int.MAX_VALUE,
             ) {
                 when (tab) {
                     LibraryShelfTab.InProgress -> state.continueReading

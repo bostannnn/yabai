@@ -45,6 +45,13 @@ struct CblImportTest {
     #expect(imported.items.map(\.id) == ["k1", "s7", "cbl:harborlights#3"])
     #expect(imported.summary == "Imported 2 of 3 issues; 1 isn't in your library")
     #expect(imported.items.last?.title == "Harbor Lights #3")
+    let books = imported.items.enumerated().map { index, item in
+      UserListBook(
+        entry: item.toUserListEntry(position: index, addedAtEpochMillis: 0),
+        item: item.id.hasPrefix("cbl:") ? nil : item, progress: nil)
+    }
+    #expect(books.summaryLine() == "3 books · 1 missing")
+    #expect([books[2], books[1]].nextToRead()?.entry.itemId == "s7")
   }
   @Test("issue numbers match whatever their padding") func numbers() {
     #expect(numberKey("007") == "7")

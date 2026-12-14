@@ -256,6 +256,10 @@ fun UnifiedReaderAppContent(
                             )
                         }
                     }
+                    LocalImportNotice(
+                        viewModel.bookImport, onImportLocalFileClick,
+                        modifier = Modifier.align(androidx.compose.ui.Alignment.Center),
+                    )
                     ProgressSyncNoticeToast(
                         notice = uiState.progressSyncNotice,
                         viewModel = viewModel,

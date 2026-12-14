@@ -58,53 +58,57 @@ public struct LibrarySelectionTopBar: View {
         AppIconButton(.Close, label: "Stop adding") { state.callbacks.onCancelAdding?() }
         Text("Adding to “\(name)”").appTextStyle(DesignTokens.Typography.sectionHeading).lineLimit(1)
       } else {
-        AppIconButton(.Close, label: "Cancel selection", action: state.closeSelection)
+        AppIconButton(.ArrowBack, label: "Cancel selection", action: state.closeSelection)
+          .keyboardShortcut(.cancelAction)
         Text("\(state.selectedIds.count) selected").appTextStyle(
           DesignTokens.Typography.sectionHeading)
         Spacer(minLength: AppLayout.smallGap)
         AppTextButton(
           "Select all", enabled: state.selectedIds.count < state.allSelectableItems.count,
-          action: state.selectAll)
+          action: state.selectAll).keyboardShortcut("a", modifiers: .command)
       }
     }
   }
 }
 public struct LibrarySelectionBottomBar: View {
-  @Environment(\.appTheme) private var theme
+  @Environment(\.loopColors) private var colors
   let state: LibraryScreenState
   @State private var expanded = false
   public init(state: LibraryScreenState) { self.state = state }
   public var body: some View {
-    HStack(spacing: AppLayout.smallGap) {
-      if state.callbacks.onAddSelectionToList != nil {
-        AppTextButton("Add to list", enabled: !state.selectedIds.isEmpty) {
-          state.performSelection(.addToList)
+    let count = state.selectedIds.count
+    let canAdd = state.callbacks.onAddSelectionToList != nil
+    HStack(spacing: AppLayout.headingGap) {
+      LoopPrimaryAction(canAdd ? "Add to list" : "Download \(count)", icon: canAdd ? .Checklist : .Download,
+                        enabled: count > 0) {
+        state.performSelection(canAdd ? .addToList : .download)
+      }
+      if canAdd {
+        AppIconButton(.Download, label: "Download \(count)", enabled: count > 0, contentColor: colors.onBackground) {
+          state.performSelection(.download)
         }
       }
-      AppButton(
-        state.selectedIds.isEmpty ? "Download" : "Download \(state.selectedIds.count)",
-        enabled: !state.selectedIds.isEmpty,
-        containerColor: theme.colors[.onSurfaceSelected].color,
-        contentColor: theme.colors[.surfaceSelected].color
-      ) { state.performSelection(.download) }
       if state.callbacks.onMarkSelectionRead != nil {
-        AppMenu(expanded: $expanded) {
-          AppIconButton(
-            .MoreHoriz, label: "More for the selected books", enabled: !state.selectedIds.isEmpty
-          ) { expanded = true }
-        } content: {
+        AppIconButton(.MoreHoriz, label: "More for the selected books", enabled: count > 0,
+                      contentColor: colors.onBackground) { expanded = true }
+      }
+    }.padding(.horizontal, AppLayout.gutter).padding(.vertical, AppLayout.headingGap)
+      .background(colors.background)
+      .modifier(AppSideSheet(isPresented: $expanded, title: "Selected titles", subtitle: "\(count) selected",
+                             height: .content, loop: true) {
+        VStack(spacing: .zero) {
           AppMenuItem("Mark finished", leadingIcon: .Check) {
             expanded = false
             state.performSelection(.markRead(true))
           }
+          AppDivider()
           AppMenuItem("Mark unread", leadingIcon: .History) {
             expanded = false
             state.performSelection(.markRead(false))
           }
         }
-      }
-    }.padding(AppLayout.gutter).frame(maxWidth: .infinity).background(
-      theme.colors[.surfaceSelected].color)
+      })
+      .onChange(of: count) { _, value in if value == 0 { expanded = false } }
   }
 }
 /// The original tip is retained as state but is not shown: its long-press-to-select wording is false on iPhone.

@@ -50,7 +50,7 @@ import com.example.unifiedreader.ui.components.AppListCover
 import com.example.unifiedreader.ui.components.AppListRow
 import com.example.unifiedreader.ui.components.AppListRowDefaults
 import com.example.unifiedreader.ui.components.AppMenu
-import com.example.unifiedreader.ui.components.AppMenuChoiceItem
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.components.AppMenuItem
 import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppProgressBar
@@ -120,7 +120,7 @@ internal fun ListTile(
             if (selected != null) {
                 AppRoundCheck(
                     checked = selected,
-                    ringColor = MaterialTheme.colorScheme.onSurface,
+                    ringColor = if (selected) LocalLoopColors.current.action else LocalLoopColors.current.onBackground,
                     ringBackdrop = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
                     modifier = Modifier.align(Alignment.TopStart).offset(x = ListBadgeInset, y = ListBadgeInset),
                 )
@@ -129,6 +129,7 @@ internal fun ListTile(
         Column {
             Text(
                 text = list.name,
+                color = if (selected == true) LocalLoopColors.current.action else LocalLoopColors.current.onBackground,
                 style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 20.sp),
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -288,17 +289,8 @@ internal fun ListsToolRow(
                     leadingIcon = { Icon(imageVector = AppIcons.SwapVert, contentDescription = null, modifier = Modifier.size(AppListRowDefaults.markSize)) },
                 )
             }
-            AppMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
-                page.sorts.forEach { sort ->
-                    AppMenuChoiceItem(
-                        text = sort.label,
-                        selected = sort == choice.sort,
-                        onClick = {
-                            sortOpen = false
-                            onChoiceChange(choice.copy(sort = sort))
-                        },
-                    )
-                }
+            if (sortOpen) {
+                ListsPlaceOrderSheet(page, onChoiceChange) { sortOpen = false }
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.journal
 
+import com.example.unifiedreader.ui.theme.LoopType
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.example.unifiedreader.ui.components.AppSheetLayout
@@ -398,7 +399,7 @@ private fun JournalFinishedHeading(
         )
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmall.copy(
+            style = LoopType.title.copy(
                 fontSize = if (centred) 24.sp else 26.sp,
                 lineHeight = 30.sp,
                 fontWeight = FontWeight.SemiBold,

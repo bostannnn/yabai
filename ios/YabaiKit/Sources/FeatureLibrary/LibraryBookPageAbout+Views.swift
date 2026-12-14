@@ -8,11 +8,10 @@ struct LibraryBookPageAbout: View {
   var body: some View {
     if let item = state.item, let text = try? state.pageText() {
       VStack(alignment: .leading, spacing: .zero) {
-        AppSheetDivider()
-        AppSheetLabel("About")
+        LoopSectionTitle("About")
         if state.description?.loading == true { LibraryBookDescriptionPlaceholder() }
         else if let description = text.description {
-          LibraryExpandableText(state: state.expandable, horizontalPadding: AppLayout.inset)
+          LibraryExpandableText(state: state.expandable, horizontalPadding: AppLayout.inset, style: LoopType.synopsis)
             .onAppear { state.expandable.update(description) }
             .onChange(of: description) { _, value in state.expandable.update(value) }
         }

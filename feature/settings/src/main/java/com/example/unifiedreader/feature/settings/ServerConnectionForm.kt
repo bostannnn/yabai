@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -24,6 +23,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppButton
+import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.components.AppButtonSpinner
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTextField
@@ -84,16 +85,15 @@ internal fun ServerConnectionForm(
     // The first launch's connect page asks for the address and account only, under one wide Connect.
     showDisplayName: Boolean = true,
     fullWidthConnect: Boolean = false,
+    onCancelConnect: () -> Unit = {},
 ) {
-    var isPasswordVisible by rememberSaveable { mutableStateOf(false) }
-    val actionState = buildServerConnectionActionState(state)
     val fieldsEnabled = !state.isConnecting
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         run {
             val layout = resolveSettingsAdaptiveLayout(maxWidth.value.toInt())
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = if (fullWidthConnect) Modifier else Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (showDisplayName) {
@@ -106,91 +106,89 @@ internal fun ServerConnectionForm(
                         label = { Text("Name") },
                     )
                 }
-                ServerFormFields(
-                    twoColumns = layout.useTwoColumnServerForm && !fullWidthConnect,
-                    first = {
-                        AppTextField(
-                            value = state.baseUrl,
-                            onValueChange = onBaseUrlChanged,
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = fieldsEnabled,
-                            singleLine = true,
-                            label = { Text("Server URL") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        )
-                    },
-                    second = {
-                        AppTextField(
-                            value = state.backupBaseUrl,
-                            onValueChange = onBackupBaseUrlChanged,
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = fieldsEnabled,
-                            singleLine = true,
-                            label = { Text("Backup URL") },
-                            placeholder = { Text("Optional") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        )
-                    },
+                ServerAddresses(
+                    state, onBaseUrlChanged, onBackupBaseUrlChanged,
+                    layout.useTwoColumnServerForm, fullWidthConnect,
                 )
-                ServerFormFields(
-                    twoColumns = layout.useTwoColumnServerForm,
-                    first = {
-                        AppTextField(
-                            value = state.username,
-                            onValueChange = onUsernameChanged,
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = fieldsEnabled,
-                            singleLine = true,
-                            label = { Text("Username") },
-                        )
-                    },
-                    second = {
-                        ServerPasswordField(
-                            password = state.password,
-                            hasStoredSession = state.hasStoredSession,
-                            isConnecting = state.isConnecting,
-                            isPasswordVisible = isPasswordVisible,
-                            onPasswordVisibilityChanged = { isPasswordVisible = it },
-                            onPasswordChanged = onPasswordChanged,
-                        )
-                    },
-                )
-                if (fullWidthConnect) {
-                    ServerConnectionStatus(state = state)
-                    AppButton(
-                        onClick = onConnect,
-                        enabled = state.canConnect,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp)
-                            .height(46.dp),
-                    ) {
-                        ServerConnectButtonLabel(state = state, actionState = actionState)
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ServerConnectionStatus(
-                            state = state,
-                            modifier = Modifier.weight(1f),
-                        )
-                        AppButton(
-                            onClick = onConnect,
-                            enabled = state.canConnect,
-                            modifier = Modifier.heightIn(min = SettingsActionButtonMinHeight),
-                        ) {
-                            ServerConnectButtonLabel(state = state, actionState = actionState)
-                        }
-                    }
-                }
+                ServerCredentials(state, onUsernameChanged, onPasswordChanged, layout.useTwoColumnServerForm)
+                ServerActions(state, fullWidthConnect, onConnect, onCancelConnect)
             }
         }
     }
+}
+
+@Composable
+private fun ServerAddresses(
+    state: ServerConnectionFormState,
+    onBaseUrlChanged: (String) -> Unit,
+    onBackupBaseUrlChanged: (String) -> Unit,
+    wide: Boolean,
+    fullWidthConnect: Boolean,
+) {
+    var backup by rememberSaveable { mutableStateOf(false) }
+    val fieldsEnabled = !state.isConnecting
+    ServerFormFields(
+        twoColumns = wide && !fullWidthConnect,
+        first = {
+            AppTextField(
+                value = state.baseUrl,
+                onValueChange = onBaseUrlChanged,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = fieldsEnabled,
+                singleLine = true,
+                label = { Text("Server URL") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            )
+        },
+        second = {
+            if (fullWidthConnect && !backup && state.backupBaseUrl.isEmpty()) {
+                AppTextButton(onClick = { backup = true }, enabled = fieldsEnabled) { Text("Add backup URL") }
+            } else AppTextField(
+                value = state.backupBaseUrl,
+                onValueChange = onBackupBaseUrlChanged,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = fieldsEnabled,
+                singleLine = true,
+                label = { Text("Backup URL") },
+                placeholder = { Text("Optional") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            )
+        },
+    )
+}
+
+@Composable
+private fun ServerCredentials(
+    state: ServerConnectionFormState,
+    onUsernameChanged: (String) -> Unit,
+    onPasswordChanged: (String) -> Unit,
+    wide: Boolean,
+) {
+    var isPasswordVisible by rememberSaveable { mutableStateOf(false) }
+    val fieldsEnabled = !state.isConnecting
+    ServerFormFields(
+        twoColumns = wide,
+        first = {
+            AppTextField(
+                value = state.username,
+                onValueChange = onUsernameChanged,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = fieldsEnabled,
+                singleLine = true,
+                label = { Text("Username") },
+            )
+        },
+        second = {
+            ServerPasswordField(
+                password = state.password,
+                hasStoredSession = state.hasStoredSession,
+                isConnecting = state.isConnecting,
+                isPasswordVisible = isPasswordVisible,
+                onPasswordVisibilityChanged = { isPasswordVisible = it },
+                onPasswordChanged = onPasswordChanged,
+            )
+        },
+    )
 }
 
 /**
@@ -288,5 +286,46 @@ private fun ServerFormFields(
     } else {
         first()
         second()
+    }
+}
+
+@Composable
+private fun ServerActions(
+    state: ServerConnectionFormState,
+    fullWidthConnect: Boolean,
+    onConnect: () -> Unit,
+    onCancelConnect: () -> Unit,
+) {
+    val actionState = buildServerConnectionActionState(state)
+    if (fullWidthConnect || actionState.activeAction == ServerConnectionAction.Connect) {
+        if (state.message != null) ServerConnectionStatus(state = state)
+        if (actionState.activeAction == ServerConnectionAction.Connect) {
+            AppTextButton(onClick = onCancelConnect) { Text("Cancel") }
+        } else {
+            LoopPrimaryAction(
+                if (state.isError) "Try again" else "Connect",
+                AppIcons.Cloud, onConnect, enabled = state.canConnect,
+            )
+        }
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ServerConnectionStatus(
+                state = state,
+                modifier = Modifier.weight(1f),
+            )
+            AppButton(
+                onClick = onConnect,
+                enabled = state.canConnect,
+                modifier = Modifier.heightIn(min = SettingsActionButtonMinHeight),
+            ) {
+                ServerConnectButtonLabel(state = state, actionState = actionState)
+            }
+        }
     }
 }

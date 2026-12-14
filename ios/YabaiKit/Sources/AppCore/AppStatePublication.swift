@@ -20,6 +20,7 @@ import OSLog
   }
   private(set) var downloadsSnapshot = DownloadEntriesSnapshot(entries: [])
   var isDownloadsSheetVisible = false
+  var importCount = 0
   let states: CurrentValueFlow<AppUiState>
   let items: CurrentValueFlow<[ReadableItem]>
   let scope: TaskScope

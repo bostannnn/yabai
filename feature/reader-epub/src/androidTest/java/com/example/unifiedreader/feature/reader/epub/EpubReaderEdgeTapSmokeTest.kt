@@ -164,7 +164,9 @@ class EpubReaderEdgeTapSmokeTest {
 
         waitForReaderReady()
         composeRule.onNodeWithContentDescription("Reader preferences").performClick()
-        composeRule.onNodeWithText(ReaderPageColor.Sepia.label).performClick()
+        val pageTab = composeRule.onAllNodes(hasText("Page") and hasClickAction())
+        if (pageTab.fetchSemanticsNodes().isNotEmpty()) pageTab.onFirst().performClick()
+        composeRule.onNodeWithText(ReaderPageColor.Sepia.label).performScrollTo().performClick()
 
         composeRule.waitUntil(timeoutMillis = 10_000) {
             val preferences = sessionStore.sessionByItemIdFlow.value[item.id]?.preferences.orEmpty()

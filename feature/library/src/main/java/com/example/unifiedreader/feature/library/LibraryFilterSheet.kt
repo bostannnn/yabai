@@ -64,7 +64,9 @@ import com.example.unifiedreader.ui.components.AppSearchField
 import com.example.unifiedreader.ui.components.AppSheetDivider
 import com.example.unifiedreader.ui.components.AppSheetSectionEnd
 import com.example.unifiedreader.ui.components.AppSheetLabel
-import com.example.unifiedreader.ui.components.AppSideSheet
+import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.AppButtonDefaults
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTonalButton
 
@@ -110,7 +112,7 @@ fun LibraryFilterSheet(
     // Covers for Series' stacks; without them Series is a row naming its top values.
     seriesCovers: LibraryFilterSeriesCovers? = null,
 ) {
-    AppSideSheet(onDismissRequest = onDismiss) {
+    LoopDetailSheet(onDismissRequest = onDismiss) {
         val close = { dismiss() }
         LibraryFilterContent(
             docked = false,
@@ -320,6 +322,9 @@ private fun LibraryFilterContent(
                 }
                 AppButton(
                     onClick = onClose,
+                    colors = AppButtonDefaults.filledColors(
+                        containerColor = LocalLoopColors.current.action, contentColor = LocalLoopColors.current.onAction,
+                    ),
                     modifier = Modifier.weight(1f).height(LibraryFilterSheetButtonHeight),
                 ) {
                     Text(text = libraryFilterShowButtonLabel(shownCount), fontWeight = FontWeight.SemiBold)

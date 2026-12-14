@@ -55,6 +55,11 @@ import YabaiUI
   func back(close: () -> Void) {
     if initialServer == nil && page != nil { connectAnother() } else { close() }
   }
+  func cancelSignIn(_ entry: SourceSettingsEntry) {
+    guard signingIn, page == entry.sourceType else { return }
+    signingIn = false
+    entry.actions.onCancelConnect()
+  }
   func signIn(_ entry: SourceSettingsEntry) {
     guard entry.connection.canSubmit else { return }
     signingIn = true
@@ -150,14 +155,11 @@ struct ConnectPresentation {
         entry.connection, lastSyncedAtEpochMillis: entry.lastSyncedAtEpochMillis,
         startingSync: starting)
       sync = value
-      syncNote =
-        (value.running
-          ? "Your books appear when it's done, and you can leave this page meanwhile. " : "")
-        + "\(name) opens first when you start the app."
+      syncNote = value.running ? "You can leave this page while your library syncs." : nil
       retry = value.failed ? "Try again" : value.notStarted ? "Sync now" : nil
     } else {
       title = "Connect \(name)"
-      lead = "Use the address you open \(name) at in a browser, and your \(name) account."
+      lead = "Sign in with the account you use on your server."
       sync = nil
       syncNote = nil
       retry = nil
@@ -198,7 +200,10 @@ public struct SourceStartFlow: View {
   private var entry: SourceSettingsEntry? { pages.servers.first { $0.sourceType == owner.page } }
   private var direct: Bool { owner.initialServer != nil }
   private var showsBack: Bool { owner.showsBack(mode) }
-  private func back() { owner.back(close: onClose) }
+  private func back() {
+    if let entry { owner.cancelSignIn(entry) }
+    owner.back(close: onClose)
+  }
   private func select(_ source: SourceType) {
     owner.select(source, servers: pages.servers, importFile: onImportFile, presentPicker: onPick != nil)
   }
@@ -238,7 +243,7 @@ public struct SourceStartFlow: View {
     SourceConnectPage(
       model: model, entry: entry,
       signIn: { owner.signIn(entry) }, open: { owner.openLibrary(onOpenLibrary) },
-      another: owner.connectAnother
+      another: owner.connectAnother, cancel: { owner.cancelSignIn(entry) }
     )
     .id(entry.sourceType)
     .task(id: [owner.signingIn, entry.connection.hasStoredSession, entry.connection.isConnecting]) {
@@ -252,46 +257,62 @@ struct SourceStartChoices: View {
   let choices: [SourceStartOwner.Choice]
   let select: (SourceType) -> Void
   let close: () -> Void
-  @Environment(\.appTheme) private var theme
-  private static let gap: CGFloat = 30
+  @Environment(\.loopColors) private var colors
+  @ScaledMetric private var scale: CGFloat = 1
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Self.gap) {
-      ThemeCovers(theme: theme, size: .launch).padding(.leading, AppLayout.smallGap)
-      SourceStartHeading(
-        title: "Where are your books?",
-        lead:
-          "yabai reads EPUB, PDF and comics (CBZ and CBR) from your own server or from this device."
-      )
-      VStack(spacing: AppLayout.inset) {
-        AppSettingsGroup {
-          ForEach(Array(choices.enumerated()), id: \.element.source) { index, choice in
-            if index > 0 {
-              AppSettingsRowDivider(
-                inset: AppLayout.controlInset + AppLayout.menuItemHeight + AppLayout.gridGap)
-            }
-            AppSettingsRow(
-              choice.title, supporting: choice.supporting, onClick: { select(choice.source) },
-              buttonLabel: choice.buttonLabel, leading: {
-                AppIcon(choice.source.navigationIcon()).foregroundStyle(
-                  theme.colors.onSurfaceVariant.color
-                )
-                .frame(width: AppLayout.menuItemHeight, height: AppLayout.menuItemHeight)
-                .background(theme.colors.surfaceContainerHighest.color, in: Circle())
-              })
-          }
-        }
-        if let notNow = SourceStartOwner.notNow(mode, close: close) {
-          VStack(spacing: AppLayout.tinyGap) {
-            AppTextButton("Not now", action: notNow)
-            SettingsPageLine(
-              "You can connect more servers later in Settings.",
-              style: DesignTokens.Typography.bodySmall
-            )
-            .multilineTextAlignment(.center)
-          }
-        }
+    VStack(alignment: .leading, spacing: AppLayout.gridGap) {
+      HStack(spacing: AppLayout.headingGap) {
+        AppIcon(.CollectionsBookmark).foregroundStyle(colors.action)
+        Text(mode == .firstLaunch ? "Yabai" : "Add a source").loopText(LoopType.action)
       }
+      let books = Text("books?").font(LoopType.scaled(LoopType.wideTitle, by: scale).font)
+        .italic().foregroundColor(colors.action)
+      Text("Where are\nyour \(books)")
+        .loopText(LoopType.sourceTitle, naturalHeight: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityAddTraits(.isHeader)
+      Text("Connect a library or open a file. You can add more sources later.")
+        .loopText(LoopType.synopsis).foregroundStyle(colors.muted)
+      VStack(spacing: .zero) {
+        ForEach(choices, id: \.source) { choice in
+          divider
+          sourceRow(choice)
+        }
+        divider
+      }
+      if let notNow = SourceStartOwner.notNow(mode, close: close) {
+        AppTextButton("Not now", action: notNow).frame(maxWidth: .infinity)
+      }
+    }
+    .foregroundStyle(colors.onBackground)
+    .frame(maxWidth: 560, alignment: .leading)
+    .frame(maxWidth: .infinity)
+    .padding(.top, AppLayout.sectionGap)
+  }
+
+  private var divider: some View {
+    Rectangle().fill(colors.hair).frame(height: AppLayout.hairline).accessibilityHidden(true)
+  }
+
+  private func sourceRow(_ choice: SourceStartOwner.Choice) -> some View {
+    let icon = choice.source.navigationIcon()
+    let mark = icon == .Folder ? colors.positive : icon == .CollectionsBookmark ? colors.highlight : colors.action
+    return AppCoverButton(choice.buttonLabel, action: { select(choice.source) }) {
+      HStack(spacing: AppLayout.gridGap) {
+        AppIcon(icon).foregroundStyle(mark)
+          .frame(width: AppLayout.iconTouchSize, height: AppLayout.iconTouchSize)
+          .background(mark.opacity(colors.highContrast ? 0 : 0.13),
+                      in: RoundedRectangle(cornerRadius: AppLayout.gridGap))
+        VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
+          Text(choice.title).loopText(LoopType.action).foregroundStyle(colors.onBackground)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          Text(choice.supporting).loopText(LoopType.sourceDescription)
+            .foregroundStyle(colors.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+        AppIcon(.ArrowForward).foregroundStyle(colors.muted)
+      }.padding(.vertical, AppLayout.gridGap).frame(minHeight: 88)
     }
   }
 }
@@ -302,61 +323,60 @@ struct SourceConnectPage: View {
   let signIn: () -> Void
   let open: () -> Void
   let another: () -> Void
-  @Environment(\.dynamicTypeSize) private var textSize
-  private static let actionHeight: CGFloat = 46
+  var cancel: () -> Void = {}
+  @Environment(\.loopColors) private var colors
+  @ScaledMetric private var scale: CGFloat = 1
+
+  private var heading: some View {
+    let source = entry.sourceType
+    let icon = source.navigationIcon()
+    let mark = icon == .CollectionsBookmark ? colors.highlight : colors.action
+    return VStack(alignment: .leading, spacing: AppLayout.gridGap) {
+      HStack(spacing: AppLayout.headingGap) {
+        AppIcon(icon).foregroundStyle(mark)
+        Text(source.displayName()).loopText(LoopType.action)
+      }
+      let name = Text(source.displayName()).font(LoopType.scaled(LoopType.title, by: scale).font)
+        .italic().foregroundColor(mark)
+      Group {
+        if let sync = model.sync {
+          Text(sync.title)
+        } else {
+          Text("Connect to\n\(name)")
+        }
+      }.loopText(LoopType.connectionTitle, naturalHeight: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityAddTraits(.isHeader)
+      if let detail = model.sync?.detail ?? model.lead {
+        Text(detail).loopText(LoopType.synopsis).foregroundStyle(colors.muted)
+      }
+    }.foregroundStyle(colors.onBackground)
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
-      VStack(alignment: .leading, spacing: AppLayout.controlInset) {
-        SourceStartHeading(title: model.title, lead: model.lead)
-        if model.sync != nil { ServerStatus(model: model.server) }
-      }
+      heading
       if let sync = model.sync {
-        AppPanel {
-          VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-            Text(sync.title).appTextStyle(AppMaterialTypography.titleMedium).accessibilityAddTraits(.isHeader)
-            if sync.running {
-              SyncBar(fraction: entry.connection.syncProgressFraction).padding(
-                .top, AppLayout.countGap)
-            }
-            if let detail = sync.detail {
-              SettingsPageLine(
-                detail, error: sync.failed || sync.warning, style: DesignTokens.Typography.bodySmall
-              )
-            }
-            if let note = model.syncNote {
-              SettingsPageLine(note).padding(.top, AppLayout.headingGap)
-            }
-            if let retry = model.retry {
-              AppTonalButton(retry, action: entry.actions.onSync).padding(.top, AppLayout.smallGap)
-            }
-          }.frame(maxWidth: .infinity, alignment: .leading).padding(AppLayout.inset)
+        if sync.running {
+          SyncBar(fraction: entry.connection.syncProgressFraction)
+          if let note = model.syncNote { SettingsPageLine(note) }
         }
-        let layout = textSize > .large
-          ? AnyLayout(VStackLayout(spacing: AppLayout.actionGap))
-          : AnyLayout(HStackLayout(spacing: AppLayout.actionGap))
-        layout {
-          AppButton(
-            "Open library", height: Self.actionHeight, horizontalPadding: AppLayout.controlInset,
-            action: open
-          ).environment(\.appButtonFullWidth, true)
-          if model.canConnectAnother {
-            AppButton(
-              "Connect another", kind: .tonal, height: Self.actionHeight,
-              horizontalPadding: AppLayout.controlInset, action: another)
-          }
+        if let retry = model.retry {
+          LoopPrimaryAction(retry, icon: .Refresh, action: entry.actions.onSync)
+          AppTextButton("Open library", action: open)
+        } else {
+          LoopPrimaryAction("Open library", icon: entry.sourceType.navigationIcon(), action: open)
         }
+        if model.canConnectAnother { AppTextButton("Connect another", action: another) }
       } else {
         VStack(spacing: AppLayout.sheetLabelTop) {
-          AppPanel {
-            ServerConnectionForm(model: model.form, actions: entry.actions, connect: signIn)
-          }
+          ServerConnectionForm(model: model.form, actions: entry.actions, connect: signIn, cancel: cancel)
           SettingsPageLine(
-            "The backup address is tried when the first one doesn't answer, such as a VPN address for when you are away from home.",
+            "If the first address doesn’t respond, Yabai tries the backup URL.",
             style: DesignTokens.Typography.bodySmall
           ).padding(.horizontal, AppLayout.smallGap)
         }
       }
-    }
+    }.frame(maxWidth: .infinity, alignment: .leading)
   }
 }

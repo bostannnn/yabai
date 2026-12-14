@@ -110,7 +110,7 @@ import YabaiUI
     #expect(
       model(.NeedsDownload(["fr"])).phase
         == .prompt(
-          "Translate \(french) on this iPhone?",
+          "Translate \(french) on this device?",
           "A one-time download. After that it works with no internet."))
     #expect(model(.Downloading(["fr"])).phase == .downloading("Getting \(french) ready"))
     let translating = model(.Translating)
@@ -124,7 +124,7 @@ import YabaiUI
     #expect(long.passage && long.sentence == nil && !long.headword)
     let fallback = model(.Done(translation: "réticent", sentence: nil, fallback: .Unreachable))
     #expect(fallback.sentence == nil && fallback.provider == .Device)
-    #expect(fallback.caption == "DeepL couldn't be reached, so this iPhone translated.")
+    #expect(fallback.caption == "DeepL couldn't be reached, so this device translated.")
     for (reason, line) in [
       (TranslationFailure.Download, TranslationCopy.DownloadFailed),
       (.Translate, TranslationCopy.TranslateFailed), (.DeepL, TranslationCopy.DeepLFailedTranslate),
@@ -237,16 +237,16 @@ import YabaiUI
   @Test func addedPhoneCopy() {
     #expect(TranslationCopy.DownloadHeading == "Download")
     #expect(
-      TranslationCopy.ThisTablet == "This iPhone"
-        && TranslationCopy.OnThisTablet == "On this iPhone")
+      TranslationCopy.ThisTablet == "This device"
+        && TranslationCopy.OnThisTablet == "On this device")
     #expect(TranslationCopy.OnThisDevice == "Translated on this device")
     #expect(
-      TranslationCopy.DeepLKeyWhere == "deepl.com › Account › API Keys. Kept on this iPhone only")
-    #expect(TranslationCopy.DeepLDialogBody.contains("better than the iPhone does"))
-    #expect(TranslationCopy.DeepLFailedTranslate.contains("switch to This iPhone below."))
+      TranslationCopy.DeepLKeyWhere == "deepl.com › Account › API Keys. Kept on this device only")
+    #expect(TranslationCopy.DeepLDialogBody.contains("better than the device does"))
+    #expect(TranslationCopy.DeepLFailedTranslate.contains("switch to This device below."))
     #expect(
       TranslationCopy.TranslateFailed
-        == "Something went wrong on this iPhone. Try again, or open it in another app.")
+        == "Something went wrong on this device. Try again, or open it in another app.")
   }
 
   @Test func addedSettingsAndDialogRenders393() async throws {

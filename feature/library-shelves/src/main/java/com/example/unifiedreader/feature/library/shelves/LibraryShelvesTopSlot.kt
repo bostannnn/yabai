@@ -23,6 +23,7 @@ fun LibraryShelvesTopSlot(
     // How long the reading card's book has left at the reader's pace; null when unknown.
     readingTimeLeftMillis: (ReadableItem, ItemProgressSummary) -> Long? = { _, _ -> null },
     modifier: Modifier = Modifier,
+    selection: LibraryShelfBrowserViewState = rememberLibraryShelfBrowserViewState(browseContextKey),
 ) {
     if (!shouldReserveSlot) return
 
@@ -38,6 +39,7 @@ fun LibraryShelvesTopSlot(
             LibraryShelvesZone(
                 browseContextKey = browseContextKey,
                 state = state.ready(),
+                selection = selection,
                 gridMetrics = gridMetrics,
                 itemActionContext = itemActionContext,
                 coverImageUrlProvider = coverImageUrlProvider,

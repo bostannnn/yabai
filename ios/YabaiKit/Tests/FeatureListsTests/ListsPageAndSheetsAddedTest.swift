@@ -175,6 +175,9 @@ import YabaiUI
     #expect(NewListDialogState(servers: state.servers, saved: saved).server?.sourceType == .KAVITA)
     state.update(servers: [])
     #expect(state.server == nil)
+    #expect(!state.canCreate)
+    state.chosen = nil
+    #expect(state.canCreate)
   }
   @Test func addedWhatShowsSwitchesFinishedAndFirstFive() throws {
     let fixture = ListsBrowseTest()

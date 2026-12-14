@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanel
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 
@@ -96,7 +97,7 @@ internal fun JournalSectionHeader(
 }
 
 /**
- * The period at a glance, one panel: reading time, the days you read, pages, what was finished,
+ * The period at a glance, one panel: the days you read, pages, what was finished,
  * and books against comics by time. In a row with hairlines between them, two by two on phones.
  */
 @Composable
@@ -105,11 +106,6 @@ internal fun JournalSummaryPanel(
     summary: JournalSummary,
 ) {
     val cells = buildList<@Composable (Modifier) -> Unit> {
-        if (summary.readingMillis > 0L) {
-            add { modifier ->
-                SummaryFigure(formatJournalReadingTime(summary.readingMillis), "Reading time", summary.paceLine(), modifier)
-            }
-        }
         add { modifier -> SummaryFigure(summary.readingDays.counted("day"), "You read", summary.daysLine(overview.period), modifier) }
         if (summary.pages > 0) {
             add { modifier -> SummaryFigure(formatJournalCount(summary.pages), "Pages", summary.pagesLine(), modifier) }
@@ -246,37 +242,6 @@ private fun MixLegend(
 }
 
 /**
- * When you read (Month): the time per hour of the day as 24 small bars, the hours most of it
- * falls in named in the heading's line and drawn in the warm accent.
- */
-@Composable
-internal fun JournalWhenYouReadPanel(
-    buckets: List<JournalTimeBucket>,
-    modifier: Modifier = Modifier,
-    // In a row taller than the chart needs, the bars grow into the room.
-    stretch: Boolean = false,
-) {
-    val maxMillis = buckets.maxOfOrNull(JournalTimeBucket::totalMillis)?.takeIf { it > 0L } ?: return
-    val window = journalReadingHours(buckets)
-    val inWindow = { hour: Int -> window != null && (hour - window.first + 24) % 24 < window.second }
-    JournalPanel(modifier = modifier) {
-        JournalSectionHeader(title = "When you read", summary = journalReadingHoursLabel(buckets))
-        BarChart(
-            values = buckets.map(JournalTimeBucket::totalMillis),
-            maxValue = maxMillis,
-            labels = buckets.map { bucket -> bucket.label.takeIf { bucket.key % 6 == 0 } },
-            highlighted = buckets.map { bucket -> inWindow(bucket.key) },
-            highlightColor = MaterialTheme.colorScheme.tertiary,
-            height = 72.dp,
-            gap = 4.dp,
-            description = "Reading by hour of the day. ${journalReadingHoursLabel(buckets)}",
-            stretch = stretch,
-            modifier = Modifier.padding(top = 16.dp).then(if (stretch) Modifier.weight(1f) else Modifier),
-        )
-    }
-}
-
-/**
  * Pages per day (Month) or per month (Year): bars from a shared baseline, the busiest one in the
  * accent and named in the heading's line. Pages count from where the reading started, so a jump
  * doesn't make a day.
@@ -292,13 +257,15 @@ internal fun JournalPagesPanel(
     val month = overview.period == JournalPeriod.MONTH
     val line = "Most ${if (month) "on" else "in"} ${busiest.name}: ${busiest.pages.counted("page")}"
     JournalPanel(modifier = modifier) {
-        JournalSectionHeader(title = if (month) "Pages per day" else "Pages per month", summary = line)
+        JournalChartHeader(if (month) "Pages per day" else "Pages per month", line) {
+            bars.map { it.name to formatJournalCount(it.pages) }
+        }
         BarChart(
             values = bars.map { bar -> bar.pages.toLong() },
             maxValue = busiest.pages.toLong(),
             labels = bars.mapIndexed { index, bar -> bar.label.takeIf { !month || index % 7 == 0 } },
             highlighted = bars.map { bar -> bar === busiest },
-            highlightColor = MaterialTheme.colorScheme.primary,
+            highlightColor = LocalLoopColors.current.action,
             height = 72.dp,
             gap = if (month) 3.dp else 8.dp,
             description = "${if (month) "Pages per day" else "Pages per month"}. $line",
@@ -321,13 +288,15 @@ internal fun JournalTimeByMonthPanel(
     val busiest = journalBusiestMonth(buckets) ?: return
     val maxMillis = buckets.maxOf(JournalTimeBucket::totalMillis)
     JournalPanel(modifier = modifier) {
-        JournalSectionHeader(title = "Reading time by month", summary = "Most in ${longMonthName(busiest)}")
+        JournalChartHeader("Reading time by month", "Most in ${longMonthName(busiest)}") {
+            buckets.map { longMonthName(it.key) to exactJournalTime(it.totalMillis) }
+        }
         BarChart(
             values = buckets.map(JournalTimeBucket::totalMillis),
             maxValue = maxMillis,
             labels = buckets.map(JournalTimeBucket::label),
             highlighted = buckets.map { bucket -> bucket.key == busiest },
-            highlightColor = MaterialTheme.colorScheme.primary,
+            highlightColor = LocalLoopColors.current.action,
             height = 72.dp,
             gap = 8.dp,
             description = "Reading time by month, most in ${longMonthName(busiest)}",
@@ -342,7 +311,7 @@ internal fun JournalTimeByMonthPanel(
  * or at least that and as tall as its panel lets it when [stretch].
  */
 @Composable
-private fun BarChart(
+internal fun BarChart(
     values: List<Long>,
     maxValue: Long,
     labels: List<String?>,
@@ -354,7 +323,7 @@ private fun BarChart(
     modifier: Modifier = Modifier,
     stretch: Boolean = false,
 ) {
-    val barColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+    val barColor = LocalLoopColors.current.positive
     val stubColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     Column(modifier = modifier.clearAndSetSemantics { contentDescription = description }) {
         Row(

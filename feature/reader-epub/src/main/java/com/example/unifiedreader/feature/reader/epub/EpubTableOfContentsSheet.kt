@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.reader.epub
 
+import com.example.unifiedreader.ui.theme.LoopType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -169,7 +170,7 @@ private fun EpubTableOfContentsRow(
         ) {
             Text(
                 text = entry.title,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                style = LoopType.synopsis.copy(fontSize = 18.sp, lineHeight = 22.sp),
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = titleColor,
                 maxLines = 2,

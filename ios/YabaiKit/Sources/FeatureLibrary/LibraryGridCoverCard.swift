@@ -148,6 +148,13 @@ public struct LibraryGridCoverCard: View, Equatable {
         if let item = currentItem() { state.tap(item) }
       }
       .disabled(model.selectionUnavailable)
+      .onKeyPress(.space) {
+        guard let item = currentItem() else { return .ignored }
+        if state.selectionMode { state.toggle(item) }
+        else if state.canSelect(item) { state.startSelection(item: item) }
+        else { return .ignored }
+        return .handled
+      }
       .accessibilityIdentifier("library-grid-card-\(model.id)")
     }
   }

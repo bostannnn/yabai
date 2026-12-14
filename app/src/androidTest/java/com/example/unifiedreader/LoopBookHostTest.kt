@@ -1,0 +1,124 @@
+package com.example.unifiedreader
+
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performTouchInput
+import com.example.unifiedreader.core.model.BookMetadata
+import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.library.ItemProgressSummary
+import com.example.unifiedreader.feature.library.LibraryItemActionContext
+import com.example.unifiedreader.feature.settings.ThemeMode
+import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class LoopBookHostTest {
+    @get:Rule val rule = createComposeRule()
+
+    private val book = ReadableItem(
+        id = "book", sourceType = SourceType.GRIMMORY, libraryId = "test", remoteId = "book",
+        title = "The Salt Orchard", format = FormatType.PDF,
+        description = "A harvest that never ends. A letter, found in the hills above the coast, brings the family home.",
+        bookMetadata = BookMetadata(author = "Mira Kalden"),
+    )
+    private val removed = mutableListOf<String>()
+    private val opened = mutableListOf<String>()
+    private val stack = mutableStateOf(emptyList<String>())
+
+    private fun show(items: List<ReadableItem>, context: LibraryItemActionContext) {
+        val ui = AppUiState(selectedSource = items.first().sourceType, items = items, sourceItems = items)
+        stack.value = listOf(items.first().id)
+        rule.setContent {
+            UnifiedReaderTheme(ThemeMode.Graphite) {
+                stack.value.lastOrNull()?.let { id ->
+                    LibraryBookPageHost(
+                        uiState = ui, itemId = id, actionContext = context,
+                        coverImageUrlProvider = { _, _ -> null },
+                        onItemSelected = { opened.add(it.id) },
+                        onShowItem = { stack.value += it.id },
+                        onBack = { stack.value = stack.value.dropLast(1) }.takeIf { stack.value.size > 1 },
+                        onDeleteImportedItem = { removed.add(it.id) },
+                        onFilterStateChanged = {}, onFilterByTag = {}, onDismiss = { stack.value = emptyList() },
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun relatedBookReturnsToFirstAndCloseDismisses() {
+        val second = book.copy(id = "next", remoteId = "next", title = "Another Story")
+        show(
+            listOf(book, second),
+            LibraryItemActionContext(
+                progressByItemId = mapOf(book.id to ItemProgressSummary("33%", 0.33f, 66, 200)),
+                downloadableItemIds = setOf(book.id), downloadingItemIds = setOf(second.id), onAddToList = {},
+            ),
+        )
+        rule.onNodeWithText("Continue", substring = true).assertIsDisplayed()
+        rule.onNode(isDialog()).captureLoop("detail")
+        rule.waitUntil(10_000) {
+            rule.onAllNodes(hasContentDescription(second.title, substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        // Scroll the outer list. The immediate scroll parent of a jacket is horizontal.
+        rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText("About"))).performScrollToKey("author")
+        rule.onNode(isDialog()).captureLoop("related")
+        rule.onNodeWithContentDescription(second.title, substring = true).assertIsDisplayed().performTouchInput { click() }
+        rule.runOnIdle { assertEquals(listOf(book.id, second.id), stack.value) }
+        rule.onNode(isDialog()).captureLoop("second")
+        rule.waitUntil(5_000) { rule.onAllNodes(hasText("Downloading")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Downloading").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Previous book").performClick()
+        rule.onNodeWithText("Continue", substring = true).assertIsDisplayed()
+        rule.runOnIdle { assertEquals(listOf(book.id), stack.value) }
+        rule.onNodeWithContentDescription("Close book page").performClick()
+        rule.waitUntil(5_000) { stack.value.isEmpty() }
+    }
+
+    @Test
+    fun localPdfOnlyRemovesAfterConfirmation() {
+        val local = book.copy(sourceType = SourceType.LOCAL, isLocalImport = true, remoteId = null)
+        show(listOf(local), LibraryItemActionContext())
+        rule.onNodeWithText("Remove from library").performScrollTo().performClick()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.runOnIdle { assertEquals(emptyList<String>(), removed) }
+        rule.onNodeWithText("Remove from library").performClick()
+        rule.onNodeWithText("Remove").performClick()
+        rule.runOnIdle { assertEquals(listOf(local.id), removed) }
+    }
+
+    @Test
+    fun partialSeriesCanOpenIssuesAndOffersBothFileActions() {
+        val series = book.copy(
+            id = "kavita:series:42", remoteId = "42", sourceType = SourceType.KAVITA,
+            title = "Neon Ronin", format = FormatType.CBZ, issueCount = 3, bookMetadata = null, description = null,
+        )
+        show(
+            listOf(series),
+            LibraryItemActionContext(
+                downloadableItemIds = setOf(series.id), deletableDownloadedItemIds = setOf(series.id), onAddToList = {},
+            ),
+        )
+        rule.onNodeWithText("Download").assertIsDisplayed()
+        rule.onNodeWithText("Remove download").assertExists()
+        rule.onNode(isDialog()).captureLoop("series")
+        rule.onNodeWithText("Show issues").performClick()
+        rule.runOnIdle { assertEquals(listOf(series.id), opened) }
+    }
+}

@@ -14,10 +14,12 @@ internal object AppToasts {
     fun imported(item: ReadableItem): AppToastMessage =
         AppToastMessage(text = "Added to ${item.sourceType.displayName()}", icon = AppToastIcon.Added)
 
-    fun unreadableFile(): AppToastMessage = AppToastMessage(
+    fun unreadableFile(chooseAgain: (() -> Unit)? = null): AppToastMessage = AppToastMessage(
         text = "That file isn't a book yabai can open",
         supportingText = "EPUB, PDF, CBZ or CBR",
         icon = AppToastIcon.Error,
+        actionLabel = chooseAgain?.let { "Choose file" },
+        onAction = chooseAgain,
     )
 
     fun readStatus(markedAsRead: Boolean, count: Int = 1): AppToastMessage {

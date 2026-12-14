@@ -5,13 +5,15 @@ public struct AppAutoSizedText: View {
   let text: String
   let styles: [AppTextStyle]
   let maxLines: Int
-  public init(_ text: String, styles: [AppTextStyle], maxLines: Int) {
+  let centered: Bool
+  public init(_ text: String, styles: [AppTextStyle], maxLines: Int, centered: Bool = false) {
     self.text = text
     self.styles = styles
     self.maxLines = max(1, maxLines)
+    self.centered = centered
   }
   public var body: some View {
-    AppTextFitLayout(lineHeights: styles.map(\.lineHeight), maxLines: maxLines) {
+    AppTextFitLayout(lineHeights: styles.map(\.lineHeight), maxLines: maxLines, centered: centered) {
       ForEach(styles.indices, id: \.self) { index in
         Text(text).appTextStyle(styles[index])
           .fixedSize(horizontal: false, vertical: true)
@@ -27,6 +29,7 @@ public struct AppAutoSizedText: View {
 private struct AppTextFitLayout: Layout {
   let lineHeights: [CGFloat]
   let maxLines: Int
+  let centered: Bool
   private func fittingIndex(width: CGFloat?, subviews: Subviews) -> Int? {
     for (index, lineHeight) in lineHeights.enumerated() where subviews.indices.contains(index) {
       let size = subviews[index].sizeThatFits(.init(width: width, height: nil))
@@ -49,7 +52,8 @@ private struct AppTextFitLayout: Layout {
       subviews[other].place(at: CGPoint(x: bounds.maxX + bounds.width, y: bounds.minY),
                             anchor: .topLeading, proposal: .init(width: bounds.width, height: nil))
     }
-    subviews[index].place(at: bounds.origin, anchor: .topLeading,
+    let origin = centered ? CGPoint(x: bounds.midX, y: bounds.minY) : bounds.origin
+    subviews[index].place(at: origin, anchor: centered ? .top : .topLeading,
                           proposal: .init(width: bounds.width, height: nil))
   }
 }

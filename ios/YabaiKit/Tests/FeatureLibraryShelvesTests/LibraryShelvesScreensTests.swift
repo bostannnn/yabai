@@ -56,20 +56,17 @@ private final class ShelfManualClock: Sendable {
     #expect(state.presentation == .placeholder)
     #expect(before.count == (try slotPixels(state)).count)  // Pulse may change alpha; its footprint stays fixed.
   }
-  @Test(
-    .disabled(
-      "Stale Kotlin assertion: current Kotlin uses series as primary and joins issue title with page (LibraryReadingCard.kt:83,123; LibraryReadingCardModel.kt)."
-    )) func reading_card_shows_issue_title_and_page() throws
+  @Test func reading_card_shows_issue_title_and_page() throws
   {
     let zone = LibraryShelvesZoneState(state: shelfState())
     let item = try #require(zone.cardItem)
-    #expect(item.libraryPrimaryText() == "Chapter 7")
+    #expect(item.libraryPrimaryText() == "Akira")
     let card = LibraryReadingCard(
       item: item, progress: zone.cardProgress, overline: "Continue reading",
       coverImageUrlProvider: { _, _ in nil }, onCoverVisible: { _, _ in }, onContinue: {})
-    #expect(card.lines.contains("Page 3 of 10"))
+    #expect(card.lines == ["Chapter 7 · Page 3 of 10"])
     #expect(card.barLabel == "30%")
-    #expect(try #require(ImageRenderer(content: card.frame(width: 361)).cgImage).height == 160)
+    #expect(try #require(ImageRenderer(content: LoopReadingCard(card).frame(width: 361)).cgImage).height > 160)
   }
   @Test func loading_state_with_content_shows_placeholder_instead_of_ready_shelves() {
     let slot = LibraryShelvesTopSlotState(
@@ -85,16 +82,14 @@ private final class ShelfManualClock: Sendable {
     #expect(state.presentation == .absent)
     #expect(shelfPixelDifference(before, try slotPixels(state)) <= 1)
   }
-  @Test(
-    .disabled(
-      "Stale Kotlin exact-text assertion expects standalone Chapter/Page nodes; current Kotlin joins them. See added_current_kotlin_loading_transition."
-    )) func loading_transition_does_not_show_stale_shelves_for_new_browse_context() throws
+  @Test func loading_transition_does_not_show_stale_shelves_for_new_browse_context() throws
   {
     let zone = LibraryShelvesZoneState(
       browseContextKey: "kavita:root", state: shelfState(chapter: 9, page: 5))
     let slot = LibraryShelvesTopSlotState(shouldReserveSlot: true, zone: zone)
     #expect(slot.presentation == .content)
-    #expect(zone.cardItem?.libraryPrimaryText() == "Chapter 9")
+    #expect(zone.cardItem?.librarySecondaryText() == "Chapter 9")
+    #expect(zone.cardProgress?.currentPage == 5)
     zone.update(
       browseContextKey: "kavita:collection:42", state: shelfState(chapter: 9, page: 5).asLoading())
     #expect(slot.presentation == .placeholder)
@@ -102,10 +97,7 @@ private final class ShelfManualClock: Sendable {
   }
 }
 @MainActor struct LibraryShelvesZoneActionsTest {
-  @Test(
-    .disabled(
-      "Stale Kotlin assertion expects CONTINUE READING; current LibraryReadingCardText.kt renders the sentence-case headline verbatim."
-    )) func readingCardDetailsOpensTheBookPage()
+  @Test func readingCardDetailsOpensTheBookPage()
   {
     let item = shelfComic("continue-1")
     let opened = Mutex<ReadableItem?>(nil)
@@ -117,7 +109,7 @@ private final class ShelfManualClock: Sendable {
     let card = LibraryReadingCard(
       item: item, progress: state.cardProgress, overline: "Continue reading",
       coverImageUrlProvider: { _, _ in nil }, onCoverVisible: { _, _ in }, onContinue: {})
-    #expect(card.headline == "CONTINUE READING")
+    #expect(card.headline.hasPrefix("Continue reading"))
     #expect(state.cardItem == item)
     #expect(state.tabs.map(\.0) == [.InProgress])
     state.openReadingCardDetails()

@@ -1,12 +1,27 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppButton
+import com.example.unifiedreader.ui.components.AppButtonDefaults
+import com.example.unifiedreader.ui.components.AppSwitch
+import com.example.unifiedreader.ui.components.LoopChoice
+import com.example.unifiedreader.ui.components.LoopCoverScale
+import com.example.unifiedreader.ui.components.LoopDetailSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,13 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.components.AppSegmentedRow
 import com.example.unifiedreader.ui.components.AppSegment
 import com.example.unifiedreader.ui.components.AppChip
@@ -33,13 +44,6 @@ import com.example.unifiedreader.ui.components.AppChipDefaults
 import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.components.AppMenu
-import com.example.unifiedreader.ui.components.AppMenuChoiceItem
-import com.example.unifiedreader.ui.components.AppMenuDefaults
-import com.example.unifiedreader.ui.components.AppMenuHeading
-import com.example.unifiedreader.ui.components.AppMenuSwitchItem
-import com.example.unifiedreader.ui.components.AppSlider
-import kotlin.math.roundToInt
 
 data class LibraryBrowseOption(
     val id: String,
@@ -86,124 +90,111 @@ fun LibraryBrowseOptionsMenu(
     var expanded by rememberSaveable { mutableStateOf(false) }
     val coverSize = LibraryCoverSize.of(gridCellSizeDp)
     Box(modifier = modifier) {
-        if (iconOnly) {
-            AppIconButton(onClick = { expanded = true }) {
-                Icon(
-                    imageVector = leadingIcon,
-                    contentDescription = "Sort and view: $label",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            AppChip(
-                selected = selected,
-                onClick = { expanded = true },
-                leadingIcon = {
-                    Icon(
-                        imageVector = leadingIcon,
-                        contentDescription = leadingIconContentDescription,
-                        modifier = Modifier.size(AppChipDefaults.iconSize),
-                    )
-                },
-                label = {
-                    Text(
-                        text = label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-            )
-        }
-        AppMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.width(LibraryBrowseOptionsMenuWidth),
-        ) {
-            if (lockedOption != null) {
-                AppMenuHeading(text = lockedOption.sectionTitle)
-                AppMenuChoiceItem(
-                    text = lockedOption.label,
-                    selected = true,
-                    enabled = false,
-                    onClick = {},
-                )
-            } else {
-                optionSections.forEach { section ->
-                    AppMenuHeading(text = section.title)
-                    section.options.forEach { option ->
-                        AppMenuChoiceItem(
-                            text = option.label,
-                            selected = option.selected,
-                            enabled = option.enabled,
-                            onClick = {
-                                expanded = false
-                                onOptionSelected(section.id, option.id)
-                            },
-                        )
+        BrowseTrigger(label, selected, iconOnly, leadingIcon, leadingIconContentDescription) { expanded = true }
+        if (expanded) {
+            LoopDetailSheet(onDismissRequest = { expanded = false }) {
+                val colors = LocalLoopColors.current
+                AppPanelHeader("Sort and display", onClose = { dismiss() })
+                Column(
+                    Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
+                        .padding(horizontal = AppLayout.inset),
+                    verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+                ) {
+                    OrderingOptions(optionSections, lockedOption) { section, option ->
+                        expanded = false
+                        onOptionSelected(section, option)
+                    }
+                    if (showGridSizeOptions || showFadeReadItems) {
+                        if (lockedOption != null || optionSections.isNotEmpty()) AppDivider()
+                        if (viewSectionTitle != "View") Text(viewSectionTitle, fontWeight = FontWeight.Bold)
+                    }
+                    if (showGridSizeOptions) {
+                        LoopCoverScale(LibraryCoverSize.entries.map { it.label }, coverSize.ordinal, { i ->
+                            val picked = LibraryCoverSize.entries[i]
+                            if (picked != coverSize) onGridCellSizeDpChanged(picked.cellSizeDp)
+                        }, Modifier.testTag(LibraryGridSizeSliderTag))
+                    }
+                    if (showFadeReadItems) {
+                        FadeSetting(fadeReadItemsLabel, fadeReadItems, onFadeReadItemsChanged)
+                    }
+                    if (showGridSizeOptions && onCoverAsPrintedChanged != null) {
+                        CoverShapeSetting(coverAsPrinted, onCoverAsPrintedChanged)
                     }
                 }
-            }
-            val hasOrderSection = lockedOption != null || optionSections.isNotEmpty()
-            if (showFadeReadItems || showGridSizeOptions) {
-                if (hasOrderSection) {
-                    AppDivider(modifier = Modifier.padding(vertical = 6.dp))
-                }
-                AppMenuHeading(text = viewSectionTitle)
-            }
-            if (showFadeReadItems) {
-                AppMenuSwitchItem(
-                    text = fadeReadItemsLabel,
-                    checked = fadeReadItems,
-                    onCheckedChange = onFadeReadItemsChanged,
-                )
-            }
-            if (showGridSizeOptions) {
-                // A setting like the switch above: the menu stays open, and the grid follows the slider as it moves.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = AppMenuDefaults.horizontalPadding, end = AppMenuDefaults.horizontalPadding, top = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                AppButton(
+                    onClick = { dismiss() },
+                    colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
+                    modifier = Modifier.fillMaxWidth().padding(AppLayout.inset).heightIn(min = 52.dp),
                 ) {
-                    Text(text = "Cover size", style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp))
-                    Text(
-                        text = coverSize.label,
-                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    Text("Done", fontWeight = FontWeight.Bold)
+                    Icon(AppIcons.Check, null, modifier = Modifier.padding(start = AppLayout.headingGap))
                 }
-                AppSlider(
-                    value = coverSize.ordinal.toFloat(),
-                    onValueChange = { position ->
-                        val picked = LibraryCoverSize.entries[position.roundToInt().coerceIn(0, LibraryCoverSize.entries.lastIndex)]
-                        if (picked != coverSize) onGridCellSizeDpChanged(picked.cellSizeDp)
-                    },
-                    valueRange = 0f..LibraryCoverSize.entries.lastIndex.toFloat(),
-                    // The stops between the two ends.
-                    steps = LibraryCoverSize.entries.size - 2,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = AppMenuDefaults.horizontalPadding, end = AppMenuDefaults.horizontalPadding, bottom = 8.dp)
-                        .testTag(LibraryGridSizeSliderTag)
-                        .semantics {
-                            contentDescription = "Cover size"
-                            stateDescription = coverSize.label
-                        },
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrowseTrigger(
+    label: String,
+    selected: Boolean,
+    iconOnly: Boolean,
+    leadingIcon: ImageVector,
+    leadingIconContentDescription: String?,
+    open: () -> Unit,
+) {
+    if (iconOnly) {
+        AppIconButton(onClick = open) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = "Sort and view: $label",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    } else {
+        AppChip(
+            selected = selected,
+            onClick = open,
+            leadingIcon = {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = leadingIconContentDescription,
+                    modifier = Modifier.size(AppChipDefaults.iconSize),
                 )
-                if (onCoverAsPrintedChanged != null) {
-                    Text(
-                        text = "Cover shape",
-                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp),
-                        modifier = Modifier.padding(start = AppMenuDefaults.horizontalPadding, end = AppMenuDefaults.horizontalPadding, top = CoverShapeLabelTop),
-                    )
-                    AppSegmentedRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = AppMenuDefaults.horizontalPadding, end = AppMenuDefaults.horizontalPadding, top = CoverShapeRowTop, bottom = CoverShapeRowBottom),
-                    ) {
-                        AppSegment(selected = !coverAsPrinted, onClick = { onCoverAsPrintedChanged(false) }, label = { Text(text = "All the same") })
-                        AppSegment(selected = coverAsPrinted, onClick = { onCoverAsPrintedChanged(true) }, label = { Text(text = "As printed") })
+            },
+            label = {
+                Text(
+                    text = label,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun OrderingOptions(
+    sections: List<LibraryBrowseOptionSection>,
+    locked: LibraryBrowseLockedOption?,
+    select: (String, String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        if (locked != null) {
+            Text(locked.sectionTitle, fontWeight = FontWeight.Bold)
+            LoopChoice(locked.label, AppIcons.Keep, true, false, {}, Modifier.fillMaxWidth())
+            return@Column
+        }
+        val columns = if (LocalDensity.current.fontScale > 1.15f) 1 else 2
+        sections.forEach { section ->
+            if (sections.size > 1) Text(section.title, fontWeight = FontWeight.Bold)
+            section.options.chunked(columns).forEach { options ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+                    options.forEach { option ->
+                        LoopChoice(
+                            option.label, orderIcon(option.id), option.selected, option.enabled,
+                            { select(section.id, option.id) }, Modifier.weight(1f),
+                        )
                     }
                 }
             }
@@ -211,7 +202,38 @@ fun LibraryBrowseOptionsMenu(
     }
 }
 
-private val LibraryBrowseOptionsMenuWidth = 300.dp
-private val CoverShapeLabelTop = 4.dp
-private val CoverShapeRowTop = 8.dp
-private val CoverShapeRowBottom = 12.dp
+@Composable
+private fun orderIcon(id: String) = when (id) {
+    "LAST_READ" -> AppIcons.History
+    "TITLE", "Title" -> AppIcons.FormatSize
+    "AUTHOR", "Author" -> AppIcons.Edit
+    "SERIES" -> AppIcons.CollectionsBookmark
+    "PAGES" -> AppIcons.Description
+    "ISSUE_COUNT" -> AppIcons.Toc
+    "DATE_ADDED" -> AppIcons.Add
+    "grid" -> AppIcons.GridView
+    else -> AppIcons.ViewList
+}
+
+@Composable
+private fun FadeSetting(label: String, checked: Boolean, change: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = change).heightIn(min = 52.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1f), color = LocalLoopColors.current.onBackground, fontWeight = FontWeight.Bold)
+        AppSwitch(checked = checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun CoverShapeSetting(asPrinted: Boolean, change: (Boolean) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        AppDivider()
+        Text("Cover shape", color = LocalLoopColors.current.muted, style = MaterialTheme.typography.labelLarge)
+        AppSegmentedRow(Modifier.fillMaxWidth()) {
+            AppSegment(loop = true, selected = !asPrinted, onClick = { change(false) }, label = { Text("All the same") })
+            AppSegment(loop = true, selected = asPrinted, onClick = { change(true) }, label = { Text("As printed") })
+        }
+    }
+}

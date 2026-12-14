@@ -36,8 +36,9 @@ internal fun journalLayout(
     val plan = if (month) {
         listOf(
             "Time" to listOf(
+                listOf(cell(12, JournalSlot.WhenYouRead)),
+                listOf(cell(7, JournalSlot.ReadingDays), cell(5, JournalSlot.Pages)),
                 listOf(cell(12, JournalSlot.Summary)),
-                listOf(cell(7, JournalSlot.ReadingDays), cell(5, JournalSlot.WhenYouRead, JournalSlot.Pages)),
             ),
             "Books" to listOf(
                 listOf(cell(7, JournalSlot.WhatYouRead), cell(5, JournalSlot.Finished, JournalSlot.NeedsRating)),
@@ -48,8 +49,9 @@ internal fun journalLayout(
     } else {
         listOf(
             "Time" to listOf(
-                listOf(cell(12, JournalSlot.Summary)),
+                listOf(cell(12, JournalSlot.WhenYouRead)),
                 listOf(cell(8, JournalSlot.ReadingDays), cell(4, JournalSlot.TimeByMonth, JournalSlot.Pages)),
+                listOf(cell(12, JournalSlot.Summary)),
             ),
             "Books" to listOf(
                 listOf(cell(8, JournalSlot.Finished), cell(4, JournalSlot.NeedsRating)),

@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.reader.core
 
+import com.example.unifiedreader.ui.theme.LoopType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
@@ -192,6 +193,7 @@ private fun ReaderOpeningContent(
         )
         Text(
             text = item.libraryPrimaryText(),
+            style = LoopType.title,
             fontSize = 22.sp,
             lineHeight = 28.sp,
             fontWeight = FontWeight.SemiBold,
@@ -238,6 +240,11 @@ private fun ReaderOpeningLine(
     colors: ReaderPageColors,
     modifier: Modifier = Modifier,
 ) {
+    val line = modifier.width(120.dp).height(3.dp).clip(RoundedCornerShape(2.dp))
+    if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
+        Box(line.background(colors.text.copy(alpha = 0.4f)))
+        return
+    }
     val transition = rememberInfiniteTransition(label = "readerOpeningLine")
     val position by transition.animateFloat(
         initialValue = -ReaderOpeningLineSegment,
@@ -246,10 +253,7 @@ private fun ReaderOpeningLine(
         label = "readerOpeningLinePosition",
     )
     Box(
-        modifier = modifier
-            .width(120.dp)
-            .height(3.dp)
-            .clip(RoundedCornerShape(2.dp))
+        modifier = line
             .background(colors.text.copy(alpha = 0.12f))
             .drawBehind {
                 val start = (position * size.width).coerceAtLeast(0f)

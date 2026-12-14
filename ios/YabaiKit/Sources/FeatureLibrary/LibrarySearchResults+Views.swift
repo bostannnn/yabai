@@ -22,7 +22,7 @@ public struct LibrarySearchTagStrip: View {
     }
 }
 public struct LibrarySearchResultRow: View {
-    @Environment(\.appTheme) private var theme
+    @Environment(\.loopColors) private var colors
     let item: ReadableItem; let query: String; let progress: ItemProgressSummary?; let downloaded: Bool; let highlighted: Bool
     let sorting: LibraryTagSorting; let coverURL: LibraryCoverURLProvider; let onClick: () -> Void
     public init(item: ReadableItem, query: String, progress: ItemProgressSummary? = nil, isDownloaded: Bool = false,
@@ -49,6 +49,6 @@ public struct LibrarySearchResultRow: View {
             }
         } trailing: {
             if let label = try? librarySearchReadState(progress: progress) { AppBookRowLine(label) }
-        }.background(theme.colors[.surfaceSelected].color.opacity(highlighted ? 1 : 0), in: RoundedRectangle(cornerRadius: AppBookRowDefaults.cornerRadius))
+        }.background(colors.wash.opacity(highlighted ? 1 : 0), in: RoundedRectangle(cornerRadius: AppBookRowDefaults.cornerRadius))
     }
 }

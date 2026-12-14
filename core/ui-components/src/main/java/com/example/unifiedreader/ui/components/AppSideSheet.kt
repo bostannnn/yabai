@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 import kotlin.coroutines.cancellation.CancellationException
@@ -66,10 +67,15 @@ fun AppSideSheet(
     modifier: Modifier = Modifier,
     content: @Composable AppSideSheetScope.() -> Unit,
 ) {
+    val surface = if (LocalLoopDetail.current) LocalLoopColors.current.background else UnifiedReaderThemeTokens.colors.surfaceBase
     val compact = currentAppWindowWidth() == AppWindowWidth.Compact
     if (compact) {
         // Opened all the way: a side sheet's task (its footer included) needs the whole height.
-        AppSheetLayout(onDismissRequest = onDismissRequest, skipPartiallyExpanded = true) { hide ->
+        AppSheetLayout(
+            onDismissRequest = onDismissRequest,
+            skipPartiallyExpanded = true,
+            containerColor = surface,
+        ) { hide ->
             AppSideSheetScopeImpl(column = this, onDismiss = hide).content()
         }
         return
@@ -151,7 +157,7 @@ fun AppSideSheet(
                             onClick = {},
                         ),
                     shape = RoundedCornerShape(AppSideSheetDefaults.cornerRadius),
-                    color = UnifiedReaderThemeTokens.colors.surfaceBase,
+                    color = surface,
                     shadowElevation = 16.dp,
                 ) {
                     // The sheet is its own window, so toasts raised from it show inside it.
@@ -175,7 +181,7 @@ private class AppSideSheetScopeImpl(
 }
 
 object AppSideSheetDefaults {
-    /** One width for every side sheet (the book page, filters, downloads, a journal day). */
+    /** Default for utility panels. Loop details allow more room for the cover and title. */
     val width: Dp = AppLayout.sheetWidth
     val margin: Dp = 12.dp
     /** The sheet radius dialogs and bottom sheets use too. */

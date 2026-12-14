@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,7 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
@@ -52,8 +51,7 @@ internal fun AlphabetNavigationRail(
     if (sections.isEmpty()) return
 
     val presentation = UnifiedReaderThemeTokens.presentation
-    val semanticColors = UnifiedReaderThemeTokens.colors
-    val railShape = RoundedCornerShape(presentation.controlCornerRadius)
+    val railShape = CircleShape
     val currentOnSectionSelected by rememberUpdatedState(onSectionSelected)
     val railHeightPx = remember { mutableIntStateOf(0) }
 
@@ -67,7 +65,7 @@ internal fun AlphabetNavigationRail(
                 .fillMaxSize()
                 .onSizeChanged { size -> railHeightPx.intValue = size.height }
                 .clip(railShape)
-                .background(semanticColors.surfaceRaised)
+                .background(LocalLoopColors.current.raised)
                 .pointerInput(sections, railHeightPx.intValue) {
                     var lastSelectedSection: String? = null
                     fun selectSectionAt(position: Offset) {
@@ -116,10 +114,8 @@ private fun AlphabetNavigationItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val semanticColors = UnifiedReaderThemeTokens.colors
-    val backgroundColor = if (selected) semanticColors.surfaceSelected else Color.Transparent
-    val textColor = if (selected) semanticColors.onSurfaceSelected else semanticColors.sourceAccent
-
+    val colors = LocalLoopColors.current
+    val textColor = if (selected) colors.onAction else colors.muted
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -135,9 +131,9 @@ private fun AlphabetNavigationItem(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        val selectedMarker = if (selected && backgroundColor != Color.Transparent) {
+        val selectedMarker = if (selected) {
             Modifier
-                .background(backgroundColor, MaterialTheme.shapes.extraSmall)
+                .background(colors.action, CircleShape)
                 .padding(horizontal = 4.dp, vertical = 1.dp)
         } else {
             Modifier.padding(horizontal = 2.dp, vertical = 1.dp)
@@ -166,7 +162,7 @@ internal fun LibraryBackToTopButton(
             .appToastAvoiding()
             .size(48.dp)
             .clip(shape)
-            .background(semanticColors.surfaceRaised)
+            .background(LocalLoopColors.current.raised)
             .testTag(LibraryBackToTopTag)
 
             .semantics {

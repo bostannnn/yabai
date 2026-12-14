@@ -59,8 +59,7 @@ struct LicenseNoticePage: View {
           LazyVStack(alignment: .leading, spacing: AppLayout.controlInset) {
             ForEach(Array(owner.blocks.enumerated()), id: \.offset) { _, block in
               switch block {
-              case .heading(let text):
-                Text(text).appTextStyle(AppMaterialTypography.titleMedium).accessibilityAddTraits(.isHeader)
+              case .heading(let text): Text(text).loopText(LoopType.synopsis).accessibilityAddTraits(.isHeader)
               case .paragraph(let text): SettingsPageLine(text)
               case .rule: AppDivider().padding(.vertical, AppLayout.smallGap)
               }

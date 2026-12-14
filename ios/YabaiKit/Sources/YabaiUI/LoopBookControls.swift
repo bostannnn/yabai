@@ -1,0 +1,226 @@
+import SwiftUI
+
+public enum LoopType {
+    public static let title = book(size: 40, height: 40, weight: 550)
+    public static let wideTitle = book(size: 50, height: 50, weight: 550)
+    public static let synopsis = book(size: 20, height: 27, weight: 450)
+    public static let section = DesignTokens.Typography.panelTitle.adjusted(size: 20, lineHeight: 26, weight: 790)
+    public static let caption = DesignTokens.Typography.labelMedium.adjusted(size: 13, lineHeight: 18, weight: 700)
+    public static let body = DesignTokens.Typography.bodyMedium.adjusted(size: 16, lineHeight: 22, weight: 520)
+    public static let action = body.adjusted(weight: 800)
+    public static let sourceTitle = section.adjusted(size: 46, lineHeight: 50, weight: 800)
+    public static let sourceDescription = body.adjusted(size: 14, lineHeight: 20)
+    public static let connectionTitle = section.adjusted(size: 40, lineHeight: 42, weight: 800)
+    public static let readerTitle = synopsis.adjusted(size: 18, lineHeight: 21)
+    public static let chapterTitle = synopsis.adjusted(size: 18, lineHeight: 22)
+    public static let openingTitle = title.adjusted(size: 22, lineHeight: 28)
+    public static let compactTitle = title.adjusted(size: 26, lineHeight: 30)
+    public static let journalTitle = title.adjusted(size: 26, lineHeight: 28)
+    public static func scaled(_ style: AppTextStyle, by scale: CGFloat) -> AppTextStyle {
+        style.adjusted(size: style.size * scale, lineHeight: style.lineHeight * scale)
+    }
+    private static func book(size: CGFloat, height: CGFloat, weight: Int) -> AppTextStyle {
+        AppTextStyle(size: size, lineHeight: height, weight: weight, letterSpacingEm: size > 20 ? -0.025 : 0,
+                     family: .book, group: "Loop")
+    }
+}
+
+private struct LoopText: ViewModifier {
+    let style: AppTextStyle
+    let naturalHeight: Bool
+    @ScaledMetric private var scale: CGFloat = 1
+    func body(content: Content) -> some View {
+        let scaled = LoopType.scaled(style, by: scale)
+        Group {
+            if naturalHeight {
+                content.font(scaled.font).tracking(scaled.letterSpacing)
+            } else {
+                content.appTextStyle(scaled)
+            }
+        }.fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+public extension View {
+    func loopText(_ style: AppTextStyle, naturalHeight: Bool = false) -> some View {
+        modifier(LoopText(style: style, naturalHeight: naturalHeight))
+    }
+}
+
+/// Measure the full byline and title with the space left by the jacket. No second-frame resize.
+private struct JacketLayout: Layout {
+    let largeText: Bool
+    private func metrics(_ proposal: ProposedViewSize, _ views: Subviews) -> (CGFloat, CGSize, CGSize, Bool) {
+        let width = proposal.width ?? 350
+        let stack = largeText || width < 310
+        let jacket = CGSize(width: width * 0.4, height: width * 0.6)
+        let text = views[1].sizeThatFits(.init(width: stack ? width : width - jacket.width - 21, height: nil))
+        return (width, jacket, text, stack)
+    }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let (width, jacket, text, stack) = metrics(proposal, subviews)
+        return CGSize(width: width, height: stack ? jacket.height + 16 + text.height : max(jacket.height, text.height))
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (_, jacket, text, stack) = metrics(.init(bounds.size), subviews)
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: stack ? bounds.minY : bounds.midY - jacket.height / 2),
+                          proposal: .init(jacket))
+        subviews[1].place(at: CGPoint(x: stack ? bounds.minX : bounds.minX + jacket.width + 21,
+                                      y: stack ? bounds.minY + jacket.height + 16 : bounds.midY - text.height / 2),
+                          proposal: .init(text))
+    }
+}
+
+public struct LoopBookHeading<Cover: View>: View {
+    @Environment(\.loopColors) private var colors
+    @Environment(\.dynamicTypeSize) private var type
+    let title, metadata: String
+    let titleStyle: AppTextStyle
+    let byline, series: String?
+    let onSeries: (() -> Void)?
+    let onTitleVisibilityChange: ((Bool) -> Void)?
+    let cover: Cover
+    public init(title: String, titleStyle: AppTextStyle, metadata: String, byline: String?, series: String?,
+                onSeries: (() -> Void)?, onTitleVisibilityChange: ((Bool) -> Void)? = nil,
+                @ViewBuilder cover: () -> Cover) {
+        self.title = title
+        self.titleStyle = titleStyle
+        self.metadata = metadata
+        self.byline = byline
+        self.series = series
+        self.onSeries = onSeries
+        self.onTitleVisibilityChange = onTitleVisibilityChange
+        self.cover = cover()
+    }
+    public var body: some View {
+        JacketLayout(largeText: type >= .xxxLarge) {
+            ZStack { cover }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+                Text(metadata).loopText(LoopType.caption).foregroundStyle(colors.action)
+                ViewThatFits(in: .horizontal) {
+                    Text(title).loopText(LoopType.wideTitle).frame(minWidth: 250)
+                    Text(title).loopText(titleStyle)
+                }.accessibilityAddTraits(.isHeader)
+                .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).maxY <= 0 } action: { above in
+                    onTitleVisibilityChange?(above)
+                }
+                if let byline { Text(byline).loopText(LoopType.body) }
+                if let series {
+                    if let onSeries {
+                        Button(action: onSeries) {
+                            HStack(spacing: AppLayout.smallGap) {
+                                Text(series).loopText(LoopType.caption)
+                                AppIcon(.ArrowForward, size: AppLayout.smallIcon)
+                            }.frame(minHeight: 44)
+                        }.buttonStyle(AppPress(contentColor: colors.action))
+                    } else { Text(series).loopText(LoopType.caption).foregroundStyle(colors.action) }
+                }
+            }.foregroundStyle(colors.onBackground).frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+public struct LoopPrimaryAction: View {
+    @Environment(\.loopColors) private var colors
+    let label: String
+    let icon: AppIcons
+    let enabled: Bool
+    let action: () -> Void
+    public init(_ label: String, icon: AppIcons, enabled: Bool = true, action: @escaping () -> Void) {
+        self.label = label
+        self.icon = icon
+        self.enabled = enabled
+        self.action = action
+    }
+    public var body: some View {
+        Button(action: action) {
+            HStack(spacing: AppLayout.actionGap) {
+                AppIcon(icon, size: 21)
+                Text(label).loopText(LoopType.action).multilineTextAlignment(.leading)
+                Spacer(minLength: .zero)
+                AppIcon(.ArrowForward, size: AppLayout.fieldIcon)
+            }.padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.headingGap).frame(minHeight: 52)
+        }.buttonStyle(AppPress(morphPill: true, containerColor: colors.action, contentColor: colors.onAction))
+            .disabled(!enabled)
+    }
+}
+
+public struct LoopActionKey: View {
+    @Environment(\.loopColors) private var colors
+    let label: String
+    let icon: AppIcons
+    let enabled: Bool
+    let action: () -> Void
+    public init(_ label: String, icon: AppIcons, enabled: Bool, action: @escaping () -> Void) {
+        self.label = label
+        self.icon = icon
+        self.enabled = enabled
+        self.action = action
+    }
+    public var body: some View {
+        Button(action: action) {
+            VStack(spacing: AppLayout.countGap) {
+                AppIcon(icon, size: 22).foregroundStyle(colors.action).frame(width: 48, height: 48)
+                    .background(colors.raised, in: Circle()).overlay { Circle().stroke(colors.hair) }
+                Text(label).loopText(LoopType.caption).multilineTextAlignment(.center)
+            }.frame(maxWidth: .infinity)
+        }.buttonStyle(AppPress(contentColor: colors.onBackground)).disabled(!enabled)
+    }
+}
+
+public struct LoopSectionTitle: View {
+    @Environment(\.loopColors) private var colors
+    let label: String
+    public init(_ label: String) { self.label = label }
+    public var body: some View {
+        Text(label).loopText(LoopType.section).foregroundStyle(colors.onBackground).accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, AppLayout.inset).padding(.vertical, 12)
+    }
+}
+
+public struct LoopProgress: View {
+    @Environment(\.loopColors) private var colors
+    let fraction: Double
+    public init(fraction: Double) { self.fraction = min(1, max(0, fraction)) }
+    public var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(colors.hair).frame(height: 5)
+                Capsule().fill(colors.action).frame(width: proxy.size.width * fraction, height: 5)
+                Capsule().fill(colors.action).frame(width: 4, height: 11)
+                    .overlay { Capsule().stroke(colors.background, lineWidth: 2) }
+                    .offset(x: max(0, proxy.size.width - 4) * fraction)
+            }.frame(maxHeight: .infinity)
+        }.frame(height: 12).accessibilityHidden(true)
+    }
+}
+
+public struct LoopMembershipRow: View {
+    @Environment(\.loopColors) private var colors
+    let label, supporting: String
+    let checked: Bool
+    let action: () -> Void
+    public init(_ label: String, supporting: String, checked: Bool, action: @escaping () -> Void) {
+        self.label = label
+        self.supporting = supporting
+        self.checked = checked
+        self.action = action
+    }
+    public var body: some View {
+        Button(action: action) {
+            HStack(spacing: AppLayout.actionGap) {
+                VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
+                    Text(label).loopText(LoopType.body.adjusted(weight: 700))
+                    Text(supporting).loopText(LoopType.caption).foregroundStyle(colors.muted)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                Circle().fill(checked ? colors.action : colors.raised).frame(width: 24, height: 24)
+                    .overlay { Circle().stroke(colors.edge) }
+                    .overlay { if checked { AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(colors.onAction) } }
+                    .accessibilityHidden(true)
+            }.padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.headingGap)
+                .frame(minHeight: 57).contentShape(Rectangle())
+        }.buttonStyle(AppPress(contentColor: colors.onBackground))
+            .accessibilityValue(checked ? "Checked" : "Unchecked")
+            .accessibilityAddTraits(checked ? .isSelected : [])
+    }
+}

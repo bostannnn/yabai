@@ -5,10 +5,42 @@ import Observation
   public var openListId: String?
   public var searchQuery: String
   public var filter: ListsFilter
-  public var editDraft: UserListDraft?
-  public var smartDraft: SmartListDraft?
+  public var editDraft: UserListDraft? {
+    didSet { if oldValue != editDraft { pendingSave = nil } }
+  }
+  public var smartDraft: SmartListDraft? {
+    didSet { if oldValue != smartDraft { pendingSave = nil } }
+  }
+
+  /// Dismissing or replacing a draft invalidates its outstanding reply.
+  public final class SaveRequest: Sendable {}
+  private var pendingSave: SaveRequest?
+  public var saving: Bool { pendingSave != nil }
+
+  public func beginSave() -> SaveRequest? {
+    guard isEditing || isNewListOpen, !saving else { return nil }
+    let request = SaveRequest()
+    pendingSave = request
+    return request
+  }
+
+  public func finishSave(_ request: SaveRequest, succeeded: Bool, createdId: String? = nil) {
+    guard pendingSave === request else { return }
+    pendingSave = nil
+    guard succeeded else { return }
+    if let createdId {
+      isNewListOpen = false
+      openList(createdId)
+    } else {
+      editDraft = nil
+      smartDraft = nil
+    }
+  }
+
   public var scrolled = false
-  public var isNewListOpen = false
+  public var isNewListOpen = false {
+    didSet { if oldValue && !isNewListOpen { pendingSave = nil } }
+  }
   public var isImportRequested = false
   public var selection: ModelStringSet?
   public private(set) var selectableIds: [String] = []

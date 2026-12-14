@@ -193,7 +193,7 @@ private struct TranslationSettingsBody: View {
           AppSettingsRow(
             TranslationCopy.ThisMonth, supporting: usage.line,
             supportingContent: {
-              AppProgressBar(fraction: usage.fraction).padding(.top, AppLayout.actionGap)
+              LoopProgress(fraction: usage.fraction).padding(.top, AppLayout.actionGap)
             })
         }
       }

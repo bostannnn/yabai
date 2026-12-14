@@ -21,7 +21,7 @@ import YabaiUI
     if state.selection != nil && state.openListId == nil { return .selectingLists }
     if let draft = state.smartDraft {
       let title = draft.isNew ? "New smart list" : draft.onServer != nil ? "Edit magic shelf" : "Edit smart list"
-      return .editor(title: title, primary: draft.isNew ? "Create" : "Done", enabled: draft.canSave)
+      return .editor(title: title, primary: draft.isNew ? "Create" : "Done", enabled: draft.canSave && !state.saving)
     }
     if let draft = state.editDraft {
       let title = switch draft.kind {
@@ -30,7 +30,7 @@ import YabaiUI
       case .ServerReadingList: "Edit reading list"
       default: "Edit list"
       }
-      return .editor(title: title, primary: "Done", enabled: !trimmed(draft.name).isEmpty)
+      return .editor(title: title, primary: "Done", enabled: !trimmed(draft.name).isEmpty && !state.saving)
     }
     if state.openListId != nil { return state.bookSelection == nil ? .page : .selectingBooks }
     return .lists
@@ -51,14 +51,21 @@ import YabaiUI
     if state.smartDraft != nil { state.smartDraft = nil } else { state.editDraft = nil }
   }
   public func save() {
-    let failure = shelfFailureToast(toast)
+    guard case .editor(_, _, true) = mode, let request = state.beginSave() else { return }
+    let report = shelfFailureToast(toast)
+    let failure: ListCallback = { [state] message in
+      state.finishSave(request, succeeded: false)
+      report(message)
+    }
+    let saved: ListCallback = { [state] _ in state.finishSave(request, succeeded: true) }
     if let draft = state.smartDraft {
-      guard draft.canSave else { return }
-      state.smartDraft = nil
-      model.saveSmartDraft(draft, onCreated: { [state] in state.openList($0) }, onFailure: failure)
-    } else if let draft = state.editDraft, !trimmed(draft.name).isEmpty {
-      model.applyDraft(draft, onFailure: failure)
-      state.editDraft = nil
+      model.saveSmartDraft(
+        draft, onCreated: { [state] in state.finishSave(request, succeeded: true, createdId: $0) },
+        onServerSaved: saved, onFailure: failure)
+      if draft.onServer == nil && !draft.isNew { state.finishSave(request, succeeded: true) }
+    } else if let draft = state.editDraft {
+      model.applyDraft(draft, onServerSaved: saved, onFailure: failure)
+      if !draft.isOnServer { state.finishSave(request, succeeded: true) }
     }
   }
 

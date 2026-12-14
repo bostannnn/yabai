@@ -57,6 +57,10 @@ public enum RemoteSourceLookupError: Error { case missingController(SourceType) 
     try controller(source).form.onPasswordChanged(password: password, updateState: updateState)
   }
 
+  public func cancelConnect(source: SourceType, updateState: AppUiStateUpdater) throws {
+    try controller(source).cancelConnect(updateState: updateState)
+  }
+
   public func connectServer(
     source: SourceType, stateProvider: AppUiStateProvider, updateState: @escaping AppUiStateUpdater,
     scope: TaskScope

@@ -225,22 +225,31 @@ private struct ListsToolRow: View {
             onChoiceChange(page.choice.copy { $0.kind = kind.first })
           }
         }
-        AppMenu(expanded: $sortOpen) {
-          AppChip(page.choice.sort.label, selected: false, leadingIcon: .SwapVert) {
-            sortOpen = true
-          }
-        } content: {
-          ForEach(page.sorts, id: \.self) { sort in
-            AppMenuChoiceItem(sort.label, selected: sort == page.choice.sort) {
-              sortOpen = false
-              onChoiceChange(page.choice.copy { $0.sort = sort })
+        AppChip(page.choice.sort.label, selected: false, leadingIcon: .SwapVert) {
+          sortOpen = true
+        }.modifier(AppSideSheet(isPresented: $sortOpen, title: "Sort lists", height: .content, loop: true) {
+          VStack(spacing: .zero) {
+            ForEach(page.sorts, id: \.self) { sort in
+              LoopChoice(sort.label, icon: listOrderIcon(sort), selected: sort == page.choice.sort) {
+                sortOpen = false
+                onChoiceChange(page.choice.copy { $0.sort = sort })
+              }
             }
-          }
-        }
+          }.padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.contentBottom)
+        })
       }
     }.scrollIndicators(.hidden)
   }
 }
+private func listOrderIcon(_ sort: ListsSort) -> AppIcons {
+  switch sort {
+  case .Name: .FormatSize
+  case .Recent: .History
+  case .Size: .MenuBook
+  case .Year: .SwapVert
+  }
+}
+
 public struct ListsSelectionActions: View {
   let state: ListsScreenState
   private let title: String?

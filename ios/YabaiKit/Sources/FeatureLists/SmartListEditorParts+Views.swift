@@ -3,10 +3,7 @@ import SwiftUI
 import YabaiUI
 
 public enum SmartListEditorDefaults {
-  public static let joinWidth: CGFloat = 232
-  public static let groupJoinWidth: CGFloat = 120
   public static let matchCoverMinWidth: CGFloat = 104
-  public static let matchStripCoverWidth: CGFloat = 88
   /// Retains the Expanded Compose layout calculation; the iPhone draws the strip.
   public static func matchGridColumns(width: CGFloat, gap: CGFloat = AppLayout.gridGap) -> Int {
     max(2, Int((width + gap) / (matchCoverMinWidth + gap)))
@@ -24,7 +21,7 @@ struct SmartListRulesPanel: View {
   var body: some View {
     AppPanel {
       if state.draft.rules.rules.count + state.draft.rules.groups.count > 1 {
-        join("Books that match", all: state.draft.rules.matchAll, group: nil)
+        join("Match rules", all: state.draft.rules.matchAll, group: nil)
         AppSettingsRowDivider()
       }
       ForEach(Array(state.draft.rules.rules.enumerated()), id: \.offset) { index, rule in
@@ -71,10 +68,10 @@ struct SmartListRulesPanel: View {
         }
       }
       AppSegmentedRow {
-        AppSegment(group == nil ? "All of these" : "All", selected: all) {
+        AppSegment("All", selected: all) {
           setJoin(true, group: group)
         }
-        AppSegment(group == nil ? "Any of these" : "Any", selected: !all) {
+        AppSegment("Any", selected: !all) {
           setJoin(false, group: group)
         }
       }
@@ -138,20 +135,17 @@ struct SmartListMatches: View {
       } else if state.matches.isEmpty {
         AppPanel {
           AppSettingsRow(
-            "No book fits every rule",
+            "No matching books",
             supporting: state.emptiedBy.map {
               "Without “\($0.first.field.label): \($0.first.phrase())”, \(appCount(Int32(clamping: $0.second))) \($0.second == 1 ? "book" : "books") would match."
-            } ?? "Take a rule out, or match any of them instead of all.")
+            } ?? "Try changing a rule or removing a group.")
         }
       } else {
-        Text("Worked out from what this device knows").appTextStyle(
-          DesignTokens.Typography.bodyMedium)
         ScrollView(.horizontal) {
-          HStack(spacing: AppLayout.headingGap) {
+          HStack(spacing: AppLayout.gridGap) {
             ForEach(state.matchItems, id: \.self) { item in
-              cover(item).frame(
-                width: SmartListEditorDefaults.matchStripCoverWidth,
-                height: SmartListEditorDefaults.matchStripCoverWidth * 1.5)
+              cover(item).aspectRatio(2 / 3, contentMode: .fit)
+                .containerRelativeFrame(.horizontal, count: 2, spacing: AppLayout.gridGap)
             }
           }
         }

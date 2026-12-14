@@ -95,7 +95,8 @@ struct SourceSettingsPage: View {
 
   @ViewBuilder private func content(_ model: ServerPresentation) -> some View {
     let form = ServerConnectionForm(
-      model: model.form, actions: entry.actions, connect: entry.actions.onConnect)
+      model: model.form, actions: entry.actions, connect: entry.actions.onConnect,
+      cancel: entry.actions.onCancelConnect)
     if let library = model.library {
       if let error = model.error { SettingsPageLine(error, error: true) }
       AppSettingsGroup(label: "Server") {

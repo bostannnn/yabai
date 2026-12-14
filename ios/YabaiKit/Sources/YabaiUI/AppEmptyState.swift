@@ -20,7 +20,14 @@ public struct AppEmptyState<Drawing: View, Actions: View>: View {
             Text(message).appTextStyle(DesignTokens.Typography.bodyMedium.adjusted(size: 14, lineHeight: 20))
                 .foregroundStyle(theme.colors[.onSurfaceVariant].color).multilineTextAlignment(.center)
                 .frame(maxWidth: AppEmptyStateDefaults.bodyMaxWidth).padding(.top, AppLayout.headingGap)
-            if Actions.self != EmptyView.self { HStack(spacing: AppLayout.controlInset) { actions }.padding(.top, AppLayout.inset) }
+            if Actions.self != EmptyView.self {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppLayout.controlInset) { actions }.fixedSize(horizontal: true, vertical: false)
+                    VStack(spacing: AppLayout.controlInset) { actions }
+                        .environment(\.appButtonFullWidth, true)
+                        .frame(maxWidth: AppEmptyStateDefaults.bodyMaxWidth)
+                }.padding(.top, AppLayout.inset)
+            }
         }.frame(maxWidth: .infinity).padding(.horizontal, AppLayout.dialogInset).padding(.vertical, 40)
     }
 }

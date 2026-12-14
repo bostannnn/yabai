@@ -45,6 +45,11 @@ class CblImportTest {
         assertEquals(listOf("k1", "s7", "cbl:harborlights#3"), imported.items.map(ReadableItem::id))
         assertEquals("Imported 2 of 3 issues; 1 isn't in your library", imported.summary)
         assertEquals("Harbor Lights #3", imported.items.last().title)
+        val books = imported.items.mapIndexed { index, item ->
+            UserListBook(item.toUserListEntry(index, 0), library.find { it.id == item.id }, null)
+        }
+        assertEquals("3 books · 1 missing", books.summaryLine())
+        assertEquals("s7", listOf(books.last(), books[1]).nextToRead()?.entry?.itemId)
     }
 
     @Test

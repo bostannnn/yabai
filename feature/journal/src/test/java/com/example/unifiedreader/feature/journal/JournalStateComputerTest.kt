@@ -97,6 +97,22 @@ class JournalStateComputerTest {
     }
 
     @Test
+    fun `hourly totals reconcile with the selected year across midnight and its boundary`() {
+        val midnight = epochMillis(2026, Calendar.OCTOBER, 20)
+        val start = epochMillis(2026, Calendar.JANUARY, 1)
+        val sessions = listOf(midnight, start).map {
+            journalSession(startedAtEpochMillis = it - 60_000L, endedAtEpochMillis = it + 60_000L)
+        }
+        val year = computePeriodOverview(JournalSnapshot(sessions = sessions), JournalPeriod.YEAR, midnight)
+        val hours = year.hourlyReading(sessions)
+        assertEquals(24, hours.size)
+        assertEquals(60_000L, hours[23].totalMillis)
+        assertEquals(120_000L, hours[0].totalMillis)
+        assertEquals(year.averageReadingTimeBuckets.sumOf { it.totalMillis }, hours.sumOf { it.totalMillis })
+        assertEquals("25:01:02", exactJournalTime(90_062_000L))
+    }
+
+    @Test
     fun `a day carries its reading time, a session past midnight split between its days`() {
         val oct20 = epochMillis(2026, Calendar.OCTOBER, 20)
         val days = computeActivityDays(

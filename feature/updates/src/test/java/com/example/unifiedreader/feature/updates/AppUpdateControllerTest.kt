@@ -257,6 +257,29 @@ class AppUpdateControllerTest {
     }
 
     @Test
+    fun `denied permission returns to the explanation and later resumes do not start an install`() = runTest {
+        installer.canInstall = false
+        val controller = availableController()
+        controller.startDownload()
+        advanceUntilIdle()
+        controller.onInstallPermissionSettingsOpened()
+        assertEquals(AppUpdateDialog.None, controller.state.value.dialog)
+
+        controller.onResumed()
+        advanceUntilIdle()
+        assertEquals(AppUpdateDialog.InstallPermission, controller.state.value.dialog)
+        assertTrue(installer.installed.isEmpty())
+
+        controller.closeDialog()
+        installer.canInstall = true
+        controller.onResumed()
+        advanceUntilIdle()
+        assertEquals(AppUpdateDialog.None, controller.state.value.dialog)
+        assertTrue(installer.installed.isEmpty())
+        assertEquals(1, downloader.calls)
+    }
+
+    @Test
     fun `closing Android's installer keeps the download for another try`() = runTest {
         val controller = availableController()
         controller.startDownload()

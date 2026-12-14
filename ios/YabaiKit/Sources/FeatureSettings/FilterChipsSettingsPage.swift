@@ -22,7 +22,7 @@ import YabaiUI
   private(set) var hidden: [LibraryFilterPanel] = []
   var canReset: Bool { received != defaults }
   var intro: String {
-    "The order of the \(source.displayName()) filter sheet, top to bottom. Drag to reorder; switch one off to hide it."
+    "The order of the \(source.displayName()) filter sheet, top to bottom. Drag or use the menu to reorder. Switch a filter off to hide it."
   }
   func select(_ next: SourceType, panels: Panels) {
     guard source != next || order.isEmpty else { return }
@@ -45,7 +45,19 @@ import YabaiUI
     received = visible
     order = visible
   }
+  func moves(for panel: LibraryFilterPanel) -> [AppContextAction] {
+    guard let index = order.firstIndex(of: panel) else { return [] }
+    let origin = source
+    return [-1, 1].compactMap { delta in
+      guard order.indices.contains(index + delta) else { return nil }
+      return AppContextAction(id: String(delta), title: delta < 0 ? "Move up" : "Move down") {
+        guard self.source == origin, let current = self.order.firstIndex(of: panel) else { return }
+        self.move(current, current + delta)
+      }
+    }
+  }
   func move(_ from: Int, _ to: Int) {
+    guard from != to, order.indices.contains(from), order.indices.contains(to) else { return }
     order = order.movedItem(fromIndex: from, toIndex: to)
     changed(source, order)
   }
@@ -128,6 +140,11 @@ struct FilterChipsSettingsPage: View {
     AppSettingsRow(
       panel.label,
       trailing: {
+        if index != nil && owner.order.count > 1 {
+          AppNativeMenu("Move \(panel.label)", sections: [
+            .init(id: "order", title: "", actions: owner.moves(for: panel))
+          ])
+        }
         AppSwitch(
           checked: index != nil, label: "Show \(panel.label)",
           enabled: index == nil || owner.order.count > 1

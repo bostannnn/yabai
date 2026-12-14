@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** The scope of an [AppSegmentedRow]'s content: every [AppSegment] in it takes an equal share of the row. */
 interface AppSegmentedRowScope : RowScope
@@ -70,16 +71,19 @@ fun AppSegmentedRowScope.AppSegment(
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    loop: Boolean = false,
     icon: (@Composable () -> Unit)? = null,
 ) {
     val semanticColors = UnifiedReaderThemeTokens.colors
+    val selectedFill = if (loop) LocalLoopColors.current.action else semanticColors.surfaceSelected
+    val selectedInk = if (loop) LocalLoopColors.current.onAction else semanticColors.onSurfaceSelected
     val containerColor by animateColorAsState(
-        targetValue = if (selected) semanticColors.surfaceSelected else Color.Transparent,
+        targetValue = if (selected) selectedFill else Color.Transparent,
         animationSpec = AppMotion.effects(),
         label = "appSegmentContainer",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) semanticColors.onSurfaceSelected else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (selected) selectedInk else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = AppMotion.effects(),
         label = "appSegmentContent",
     )

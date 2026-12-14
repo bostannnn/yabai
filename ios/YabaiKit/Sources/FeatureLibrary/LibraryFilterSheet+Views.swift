@@ -4,6 +4,7 @@ import YabaiUI
 
 /// Can also be hosted directly with a host-retained owner and its Codable saved form.
 public struct LibraryFilterSheet: View {
+    @Environment(\.loopColors) private var colors
     @Environment(\.libraryTagSorting) private var tagContext
     let state: LibraryFilterSheetState
     let covers: LibraryFilterSeriesCovers?
@@ -18,7 +19,7 @@ public struct LibraryFilterSheet: View {
         Rectangle().opacity(0).frame(width: .zero, height: .zero)
             .modifier(AppSideSheet(isPresented: Binding(get: { state.isPresented }, set: { if !$0 { state.dismiss() } }),
                                    title: state.title, subtitle: state.subtitle, height: .full, scrollsContent: false,
-                                   onBack: state.page == nil ? nil : { state.back() }, headerActions: AnyView(headerActions), onDismiss: state.dismiss) {
+                                   onBack: state.page == nil ? nil : { state.back() }, headerActions: AnyView(headerActions), onDismiss: state.dismiss, loop: true) {
                 LibraryFilterContent(state: state, seriesCovers: covers)
                     .background { dialog }
                     .overlay {
@@ -47,7 +48,9 @@ public struct LibraryFilterSheet: View {
                 }
                 HStack(spacing: AppLayout.headingGap) {
                     if state.onSaveAsList != nil && !state.filters.isEmpty { AppTonalButton("Save as list", action: state.saveAsList) }
-                    AppButton(state.showLabel, action: state.showBooks)
+                    AppButton(containerColor: colors.action, contentColor: colors.onAction, action: state.showBooks) {
+                        Text(state.showLabel).loopText(LoopType.action)
+                    }
                 }
             }
         }

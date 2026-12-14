@@ -8,11 +8,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.ui.components.AppScreenTitle
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopType
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 
@@ -41,15 +43,19 @@ internal fun LibraryHeaderBlock(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        AppScreenTitle(text = header.title, compact = compact)
+        val colors = LocalLoopColors.current
+        Text(
+            text = header.title,
+            style = if (compact) LoopType.title else LoopType.wideTitle,
+            color = colors.onBackground,
+            modifier = Modifier.semantics { heading() },
+        )
         if (header.hasSummaryLine) {
             // The line is kept while the summary is still unknown, so the grid does not move when it arrives.
             Text(
                 text = header.summary ?: "\u00A0",
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                color = colors.muted,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -60,15 +66,18 @@ internal fun LibraryHeaderBlock(
 fun librarySeriesSummary(
     issues: List<ReadableItem>,
     progressByItemId: Map<String, ItemProgressSummary>,
+    onDevice: Set<String> = emptySet(),
 ): String? {
     if (issues.isEmpty()) return null
     val progress = issues.mapNotNull { issue -> progressByItemId[issue.id] }
     val read = progress.count { it.isComplete }
     val inProgress = progress.count { !it.isComplete && !it.isJustStarted }
+    val available = issues.count { it.id in onDevice }
     return listOfNotNull(
         countLabel(issues.size, "issue", "issues"),
         "$read read".takeIf { read > 0 },
         "$inProgress in progress".takeIf { inProgress > 0 },
+        "$available of ${issues.size} on device".takeIf { available > 0 },
     ).joinToString(" · ")
 }
 

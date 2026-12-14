@@ -85,7 +85,7 @@ public struct DeepLKeyDialog: View {
   public var body: some View {
     AppDialogCard(TranslationCopy.DeepLDialogTitle) {
       VStack(alignment: .leading, spacing: AppLayout.gridGap) {
-        Text(TranslationCopy.DeepLDialogBody).appTextStyle(DesignTokens.Typography.bodyMedium)
+        Text(TranslationCopy.DeepLDialogBody).loopText(LoopType.body)
         AppTextField(
           TranslationCopy.ApiKey, value: Binding(get: { state.key }, set: state.edit),
           supportingText: state.supporting, enabled: !state.checking, isError: state.problem != nil,

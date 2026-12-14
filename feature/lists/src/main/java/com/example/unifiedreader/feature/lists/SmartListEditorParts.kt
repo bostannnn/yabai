@@ -17,8 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.example.unifiedreader.core.model.ListRule
 import com.example.unifiedreader.core.model.ListRuleField
@@ -35,7 +33,6 @@ import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanel
-import com.example.unifiedreader.ui.components.AppRoundCheck
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSegment
 import com.example.unifiedreader.ui.components.AppSegmentedRow
@@ -54,7 +51,7 @@ internal fun SmartListKeepItPanel(
     onChange: (SourceType?) -> Unit,
 ) {
     AppPanel(modifier = Modifier.fillMaxWidth()) {
-        KeepItPlaceRow(
+        ListDestinationRow(
             title = "On this device",
             line = "Books from every source, by what this device knows about them.",
             selected = onServer == null,
@@ -62,7 +59,7 @@ internal fun SmartListKeepItPanel(
         )
         servers.forEach { server ->
             AppSettingsRowDivider()
-            KeepItPlaceRow(
+            ListDestinationRow(
                 title = "On ${server.displayName()}",
                 line = "A magic shelf, also in ${server.displayName()}'s web app. ${server.displayName()} books only.",
                 selected = onServer == server,
@@ -72,20 +69,8 @@ internal fun SmartListKeepItPanel(
     }
 }
 
-@Composable
-private fun KeepItPlaceRow(title: String, line: String, selected: Boolean, onClick: () -> Unit) {
-    AppSettingsRow(
-        title = title,
-        supporting = line,
-        onClick = onClick,
-        showChevron = false,
-        leading = { AppRoundCheck(checked = selected) },
-        modifier = Modifier.semantics { this.selected = selected },
-    )
-}
-
 /**
- * The rules as one panel: "Books that match" all or any (once there are two rules or a group),
+ * The rules as one panel: "Match rules" all or any (once there are two rules or a group),
  * a row per rule with how many books it picks on its own ([counts]), the groups indented under
  * their own all or any, then Add rule and Add a group.
  */
@@ -103,11 +88,11 @@ internal fun SmartListRulesPanel(
         var hasRow = false
         if (rules.rules.size + rules.groups.size > 1) {
             JoinRow(
-                title = "Books that match",
-                labels = "All of these" to "Any of these",
+                title = "Match rules",
+                labels = "All" to "Any",
                 matchAll = rules.matchAll,
                 onChange = { all -> onRulesChange(rules.copy(matchAll = all)) },
-                width = SmartListEditorDefaults.joinWidth,
+                width = SmartListEditorDefaults.groupJoinWidth,
             )
             hasRow = true
         }
@@ -295,17 +280,12 @@ internal fun SmartListMatches(
         when {
             !hasRules -> MatchesNote(title = "No rules yet", line = "Add a rule and the books it picks show here.")
             matches.isEmpty() -> MatchesNote(
-                title = "No book fits every rule",
+                title = "No matching books",
                 line = emptiedBy?.let { (rule, count) ->
                     "Without “${rule.field.label}: ${rule.phrase()}”, ${appCount(count)} ${if (count == 1) "book" else "books"} would match."
-                } ?: "Take a rule out, or match any of them instead of all.",
+                } ?: "Try changing a rule or removing a group.",
             )
             else -> {
-                Text(
-                    text = "Worked out from what this device knows",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 if (asGrid) MatchesGrid(matches, itemsById, cover) else MatchesStrip(matches, itemsById, cover)
             }
         }
@@ -345,15 +325,15 @@ private fun MatchesGrid(matches: List<UserListEntry>, itemsById: Map<String, Rea
 @Composable
 private fun MatchesStrip(matches: List<UserListEntry>, itemsById: Map<String, ReadableItem>, cover: ListCover) {
     val shown = matches.take(MatchStripCount)
-    Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-    ) {
-        shown.forEach { entry ->
-            cover(
-                itemsById[entry.itemId] ?: entry.asReadableItem(),
-                Modifier.width(SmartListEditorDefaults.matchStripCoverWidth).aspectRatio(2f / 3f),
-            )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val width = (maxWidth - AppLayout.gridGap) / 2
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
+        ) {
+            shown.forEach { entry ->
+                cover(itemsById[entry.itemId] ?: entry.asReadableItem(), Modifier.width(width).aspectRatio(2f / 3f))
+            }
         }
     }
     MoreMatches(matches.size - shown.size)

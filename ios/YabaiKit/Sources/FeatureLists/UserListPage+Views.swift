@@ -189,7 +189,7 @@ public struct UserListPage: View {
       Text(state.summary).appTextStyle(DesignTokens.Typography.bodyMedium)
       AppFlowRow {
         ForEach(Array(state.pills.enumerated()), id: \.offset) { _, pill in
-          AppChip(pill, selected: false) { if state.list.isEditable { state.onEdit() } }
+          AppChip(pill, selected: false, enabled: state.list.isEditable, onClick: state.onEdit)
         }
       }
       if state.list.kind == .ServerMagicShelf && state.list.smart == nil {
@@ -197,23 +197,19 @@ public struct UserListPage: View {
           "Its rules ask something the app can't show yet; change them in \(state.list.server?.sourceType.displayName() ?? "null")'s web app."
         ).appTextStyle(DesignTokens.Typography.bodyMedium)
       }
-      AppFlowRow {
-        if let next = state.next, state.list.kind != .ServerCollection {
-          AppButton(
-            (next.progress?.fraction ?? 0) > 0
-              ? "Continue · \(next.item?.libraryBookTitle() ?? next.entry.title)"
-              : "Read · \(next.item?.libraryBookTitle() ?? next.entry.title)"
-          ) { state.onOpenBook(next) }
+      if state.list.isEditable {
+        if state.list.smart != nil {
+          AppTonalButton("Change filters", action: state.onEdit)
+        } else if let add = state.onAddBooks {
+          AppTonalButton("Add books", action: add)
+        } else if state.list.kind != .ServerMagicShelf {
+          AppTonalButton("Edit", action: state.onEdit)
         }
-        if state.list.isEditable {
-          if state.list.smart != nil {
-            AppTonalButton("Change filters", action: state.onEdit)
-          } else if let add = state.onAddBooks {
-            AppTonalButton("Add books", action: add)
-          } else if state.list.kind != .ServerMagicShelf {
-            AppTonalButton("Edit", action: state.onEdit)
-          }
-        }
+      }
+      if let next = state.next, state.list.kind != .ServerCollection {
+        let action = (next.progress?.fraction ?? 0) > 0 ? "Continue" : "Read"
+        let title = next.item?.libraryBookTitle() ?? next.entry.title
+        LoopPrimaryAction("\(action) · \(title)", icon: .MenuBook) { state.onOpenBook(next) }
       }
     }
   }

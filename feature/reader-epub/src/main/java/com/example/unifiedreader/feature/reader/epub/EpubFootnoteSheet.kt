@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.reader.epub
 
+import androidx.compose.ui.semantics.heading
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
@@ -208,6 +209,7 @@ private fun EpubFootnoteCardBody(
         Text(
             text = heading.title,
             style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.semantics { heading() },
             fontWeight = FontWeight.SemiBold,
             color = colors.number,
         )

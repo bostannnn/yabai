@@ -18,7 +18,9 @@ public func appMeasuredTextLines(
 ) -> [AppMeasuredTextLine] {
   guard width > 0, !text.isEmpty else { return [] }
   let font: CTFont
-  if style.family != .book, let face = AppFonts.face(size: style.size, weight: style.weight) {
+  if let face = style.loopBookFace {
+    font = face
+  } else if style.family != .book, let face = AppFonts.face(size: style.size, weight: style.weight) {
     font = face
   } else {
     #if os(iOS)

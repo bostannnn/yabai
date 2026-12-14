@@ -47,8 +47,10 @@ private struct AppStyledText: ViewModifier {
 
 public enum AppFonts {
     /// A static initializer is thread safe and executes exactly once for the process.
-    private static let registration: (success: Bool, name: String?) = {
-        guard let url = Bundle.module.url(forResource: "Manrope", withExtension: "ttf"),
+    private static let registration = registerFace("Manrope")
+    private static let crimson = registerFace("CrimsonPro-Variable")
+    private static func registerFace(_ resource: String) -> (success: Bool, name: String?) {
+        guard let url = Bundle.module.url(forResource: resource, withExtension: "ttf"),
               let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor],
               let descriptor = descriptors.first,
               let name = CTFontDescriptorCopyAttribute(descriptor, kCTFontNameAttribute) as? String else { return (false, nil) }
@@ -57,11 +59,12 @@ public enum AppFonts {
         // Another module may already have registered this exact face.
         let available = (CTFontManagerCopyAvailablePostScriptNames() as? [String])?.contains(name) == true
         return (registered || available, name)
-    }()
+    }
     @discardableResult public static func register() -> Bool { registration.success }
     static var postScriptName: String? { registration.name }
-    static func face(size: CGFloat, weight: Int) -> CTFont? {
-        guard register(), let name = registration.name else { return nil }
+    static func face(size: CGFloat, weight: Int, book: Bool = false) -> CTFont? {
+        let registered = book ? crimson : registration
+        guard registered.success, let name = registered.name else { return nil }
         // The bundled variable face is named Manrope-ExtraLight, not Manrope-Regular.
         // Set its wght axis explicitly rather than asking SwiftUI to synthesize a weight.
         let attributes: [String: Any] = [
@@ -75,6 +78,9 @@ public enum AppFonts {
 
 public extension AppTextStyle {
     var letterSpacing: CGFloat { (letterSpacingEm ?? 0) * size }
+    internal var loopBookFace: CTFont? {
+        group == "Loop" && family == .book ? AppFonts.face(size: size, weight: weight, book: true) : nil
+    }
     var font: Font {
         let weight: Font.Weight = switch self.weight {
         case ...300: .light
@@ -84,6 +90,7 @@ public extension AppTextStyle {
         case ...700: .bold
         default: .heavy
         }
+        if let face = loopBookFace { return Font(face) }
         if family == .book { return .system(size: size, weight: weight, design: .serif) }
         if let face = AppFonts.face(size: size, weight: self.weight) { return Font(face) }
         return .system(size: size, weight: weight)

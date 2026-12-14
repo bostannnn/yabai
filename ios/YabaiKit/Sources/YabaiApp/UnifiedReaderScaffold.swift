@@ -182,6 +182,9 @@ struct UnifiedReaderScaffold: View {
         .environment(\.libraryMarqueesEnabled, frame.libraryMarqueesEnabled)
         .environment(\.libraryFrontScreen,
           library.browser.map(ObjectIdentifier.init) ?? frame.libraryPage.map(ObjectIdentifier.init))
+        .environment(\.loopAmbientActive, frame.libraryMarqueesEnabled && frame.tab == .library && !library.book.isPresented
+          && !library.ui.isSeriesBrowseActive && library.browser == nil && !library.ui.isReading
+          && library.home?.saved.isFilterSheetOpen != true)
         .modifier(ReaderDestination(frame: frame, tab: .library))
     } lists: {
       ListsTab(library: library).modifier(ReaderDestination(frame: frame, tab: .lists))

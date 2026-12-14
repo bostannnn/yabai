@@ -37,6 +37,7 @@ public struct SourceNavigationMenu: View {
   let showAddSource: Bool
   let onDestinationSelected: (SourceNavigationDestination) -> Void
   @State private var expanded = false
+  @Environment(\.loopColors) private var colors
   public init(
     sourceOrder: [SourceType], currentSource: SourceType, showAddSource: Bool = false,
     onDestinationSelected: @escaping (SourceNavigationDestination) -> Void
@@ -50,9 +51,9 @@ public struct SourceNavigationMenu: View {
     AppMenu(expanded: $expanded) {
       AppButton(kind: .text, horizontalPadding: .zero, action: { expanded.toggle() }) {
         HStack(spacing: AppLayout.headingGap) {
-          AppIcon(currentSource.navigationIcon())
-          Text(currentSource.displayName()).lineLimit(1).fixedSize(horizontal: true, vertical: false)
-          AppIcon(.KeyboardArrowDown)
+          Text(currentSource.displayName()).appTextStyle(LoopType.section)
+            .foregroundStyle(colors.onBackground).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+          AppIcon(.KeyboardArrowDown, size: AppLayout.smallIcon).foregroundStyle(colors.action)
         }
       }.accessibilityLabel(currentSource.displayName())
         .accessibilityHint("Choose a library source")

@@ -1,6 +1,8 @@
 import SwiftUI
 
 extension AppTheme {
+    // A native tab sits on the bar surface. Use the same ink as the active source.
+    var loopTabTint: Color { LoopColors.palettes[id]?.action ?? tabBarTint.color }
     var tabBarTint: AppRGBA { colors[navigationSelectedContentToken] }
 }
 
@@ -19,6 +21,9 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
     @State private var searchFrom = AppTab.library
     @Environment(\.appTheme) private var theme
     let onLibraryReselected: (() -> Void)?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.loopColors) private var colors
     let library: Library; let lists: Lists; let journal: Journal; let settings: Settings
     let search: (AppTab) -> Search; let searchPrompt: String; let usesNativeSearchField: Bool
     public init(selection: Binding<AppTab>, query: Binding<String>, searchPrompt: String = "Search library", usesNativeSearchField: Bool = true,
@@ -41,10 +46,21 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
             if next == .library && previous == .library { onLibraryReselected?() }
         })
     }
+    private func destination<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        NavigationStack {
+            #if os(iOS)
+            content()
+                .toolbarBackground(colors.raised, for: .tabBar)
+                .toolbarBackground(reduceTransparency || colors.highContrast ? .visible : .automatic, for: .tabBar)
+            #else
+            content()
+            #endif
+        }
+    }
     private var tabs: some View {
         TabView(selection: tabSelection) {
             Tab(value: AppTab.library) {
-                NavigationStack { library }
+                destination { library }
                     #if os(iOS)
                     .background {
                         if onLibraryReselected != nil {
@@ -53,20 +69,20 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
                     }
                     #endif
             } label: { Label { Text("Library") } icon: { AppIcons.CollectionsBookmark.templateImage() } }
-            Tab(value: AppTab.lists) { NavigationStack { lists } } label: { Label { Text("Lists") } icon: { AppIcons.Checklist.templateImage() } }
-            Tab(value: AppTab.journal) { NavigationStack { journal } } label: { Label { Text("Journal") } icon: { AppIcons.History.templateImage() } }
-            Tab(value: AppTab.settings) { NavigationStack { settings } } label: { Label { Text("Settings") } icon: { AppIcons.Settings.templateImage() } }
+            Tab(value: AppTab.lists) { destination { lists } } label: { Label { Text("Lists") } icon: { AppIcons.Checklist.templateImage() } }
+            Tab(value: AppTab.journal) { destination { journal } } label: { Label { Text("Journal") } icon: { AppIcons.History.templateImage() } }
+            Tab(value: AppTab.settings) { destination { settings } } label: { Label { Text("Settings") } icon: { AppIcons.Settings.templateImage() } }
             Tab(value: AppTab.search, role: .search) {
-                NavigationStack {
+                destination {
                     if usesNativeSearchField { search(searchFrom).searchable(text: $query, prompt: searchPrompt) }
                     else { search(searchFrom) }
                 }
             } label: { Label { Text("Search") } icon: { AppIcons.Search.templateImage() } }
-        }.tint(theme.tabBarTint.color)
+        }.tint(theme.loopTabTint)
     }
     public var body: some View {
         #if os(iOS)
-        tabs.tabBarMinimizeBehavior(.onScrollDown)
+        tabs.tabBarMinimizeBehavior(reduceMotion ? .never : .onScrollDown)
         #else
         tabs
         #endif

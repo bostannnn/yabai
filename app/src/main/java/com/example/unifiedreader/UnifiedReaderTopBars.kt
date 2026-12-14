@@ -139,6 +139,7 @@ internal fun DrawerMenuButton(onClick: () -> Unit) {
     AppIconButton(onClick = onClick) {
         Icon(
             imageVector = AppIcons.Menu,
+            tint = MaterialTheme.colorScheme.onBackground,
             contentDescription = if (hasDot) "Open navigation drawer, update available" else "Open navigation drawer",
             modifier = Modifier.appBadgeDot(visible = hasDot, color = MaterialTheme.colorScheme.primary),
         )

@@ -234,7 +234,7 @@ class AppListsViewModel @Inject constructor(
             viewModelScope.launch { onCreated(store.createSmartList(name, spec, order)) }
             return
         }
-        val serverStore = serverLists.forKind(onServer, UserListKind.ServerMagicShelf) ?: return
+        val serverStore = serverLists.forKind(onServer, UserListKind.ServerMagicShelf) ?: return onFailure("Server unavailable")
         onServer(serverStore, onFailure) {
             val id = serverStore.createRuled(name, spec.rules)
             serverStore.setOrder(id, order)
@@ -246,21 +246,29 @@ class AppListsViewModel @Inject constructor(
      * The smart list editor's Create or Done: a new list goes to [createSmartList]; a magic shelf
      * saves its name and rules on its server first (its order here), a smart list here.
      */
-    fun saveSmartDraft(draft: SmartListDraft, onCreated: (String) -> Unit = {}, onFailure: (String) -> Unit = {}) {
+    fun saveSmartDraft(
+        draft: SmartListDraft,
+        onCreated: (String) -> Unit = {},
+        onServerSaved: () -> Unit = {},
+        onFailure: (String) -> Unit = {},
+    ) {
         val listId = draft.listId
         if (listId == null) {
             createSmartList(draft.name, draft.spec, draft.order, onServer = draft.onServer, onCreated = onCreated, onFailure = onFailure)
             return
         }
         val shelf = shelves.value?.firstOrNull { it.id == listId }
-        if (shelf == null) {
-            viewModelScope.launch { store.updateSmartList(listId, draft.name, draft.spec, draft.order) }
-            return
-        }
-        val serverStore = serverLists.forKind(shelf.sourceType, shelf.kind) ?: return
-        onServer(serverStore, onFailure) {
-            serverStore.setOrder(listId, draft.order)
-            serverStore.updateRuled(listId, draft.name, draft.savedRules)
+        val serverStore = shelf?.let { serverLists.forKind(it.sourceType, it.kind) }
+        when {
+            shelf == null && draft.onServer == null -> viewModelScope.launch {
+                store.updateSmartList(listId, draft.name, draft.spec, draft.order)
+            }
+            serverStore == null -> onFailure("This magic shelf is unavailable")
+            else -> onServer(serverStore, onFailure) {
+                serverStore.setOrder(listId, draft.order)
+                serverStore.updateRuled(listId, draft.name, draft.savedRules)
+                onServerSaved()
+            }
         }
     }
 
@@ -275,7 +283,7 @@ class AppListsViewModel @Inject constructor(
         onCreated: (String) -> Unit = {},
         onFailure: (String) -> Unit = {},
     ) {
-        val store = serverLists.forNewList(sourceType) ?: return
+        val store = serverLists.forNewList(sourceType) ?: return onFailure("Server unavailable")
         onServer(store, onFailure) { onCreated(store.createShelf(name, items)) }
     }
 
@@ -304,14 +312,15 @@ class AppListsViewModel @Inject constructor(
      * The editor's Done: details, order, removals and the new order, in that order. A shelf saves
      * its name and removals on the server, and its order here.
      */
-    fun applyDraft(draft: UserListDraft, onFailure: (String) -> Unit = {}) {
+    fun applyDraft(draft: UserListDraft, onServerSaved: () -> Unit = {}, onFailure: (String) -> Unit = {}) {
         if (draft.isOnServer) {
-            val shelf = shelves.value?.firstOrNull { it.id == draft.listId } ?: return
-            val serverStore = serverLists.forKind(shelf.sourceType, shelf.kind) ?: return
+            val serverStore = shelves.value?.firstOrNull { it.id == draft.listId }
+                ?.let { serverLists.forKind(it.sourceType, it.kind) } ?: return onFailure("This list is unavailable")
             onServer(serverStore, onFailure) {
                 serverStore.rename(draft.listId, draft.name)
                 serverStore.removeFromShelf(draft.listId, draft.removedItemIds)
                 if (draft.isServerShelf) serverStore.setOrder(draft.listId, draft.order) else serverStore.reorder(draft.listId, draft.itemIds)
+                onServerSaved()
             }
             return
         }

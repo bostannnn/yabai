@@ -1,5 +1,8 @@
 package com.example.unifiedreader.feature.reader.comics
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -155,10 +158,11 @@ private fun ComicPagesGridItem(
                 .background(tokens.colors.fallbackPage)
                 .border(
                     width = if (selected) PagesSelectedRing else 0.dp,
-                    color = if (selected) tokens.colors.accent else Color.Transparent,
+                    color = if (selected) LocalLoopColors.current.action else Color.Transparent,
                     shape = shape,
                 )
-                .clickable(onClick = onClick)
+                .semantics { this.selected = selected }
+                .clickable(onClickLabel = "Go to page ${page.pageIndex + 1}", onClick = onClick)
                 .padding(if (selected) PagesSelectedRing else 0.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -180,7 +184,7 @@ private fun ComicPagesGridItem(
             text = (page.pageIndex + 1).toString(),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontFeatureSettings = "tnum"),
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) tokens.colors.primaryText else tokens.colors.secondaryText,
+            color = if (selected) LocalLoopColors.current.action else tokens.colors.secondaryText,
             modifier = if (selected) Modifier.testTag(ComicPagesCurrentTag) else Modifier,
         )
     }

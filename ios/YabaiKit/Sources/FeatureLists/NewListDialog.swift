@@ -5,7 +5,6 @@ import YabaiUI
 
 public let OnThisDeviceLine = "Books from every source, in your order."
 private let KeepItTileGap: CGFloat = 4
-private let KeepItTileInset: CGFloat = 24
 
 public struct NewListServer: Hashable, Sendable, ModelCopying {
   public var sourceType: SourceType
@@ -51,7 +50,7 @@ public struct NewListServer: Hashable, Sendable, ModelCopying {
     chosen = saved?.chosen
   }
   public var server: NewListServer? { servers.first { textEquals($0.name, chosen ?? "") } }
-  public var canCreate: Bool { !trimmed(name).isEmpty }
+  public var canCreate: Bool { !trimmed(name).isEmpty && (chosen == nil || server != nil) }
   public func update(servers: [NewListServer]) { self.servers = servers }
   public func appear() { focusName = true }
   public func save() -> Snapshot { Snapshot(name: name, chosen: chosen) }
@@ -81,11 +80,14 @@ public struct NewListDialog: View {
   public var body: some View {
     AppDialogCard(title, subtitle: subtitle ?? (state.servers.isEmpty ? onDeviceLine : nil)) {
       VStack(spacing: AppLayout.gridGap) {
-        AppTextField("Name", value: $state.name, focusRequest: state.focusName, singleLine: true)
-        if !state.servers.isEmpty {
+        LoopNameField("Name", value: $state.name, focusRequest: state.focusName)
+        if !state.servers.isEmpty || state.chosen != nil {
           VStack(spacing: KeepItTileGap) {
-            AppSheetLabel("Keep it", horizontalInset: .zero)
-            KeepItRow(title: "On this device", line: onDeviceLine, selected: state.server == nil) {
+            AppSheetLabel("Save to", horizontalInset: .zero)
+            if let chosen = state.chosen, state.server == nil {
+              Text("\(chosen) is unavailable. Choose another location.").loopText(LoopType.caption)
+            }
+            KeepItRow(title: "On this device", line: onDeviceLine, selected: state.chosen == nil) {
               state.chosen = nil
             }
             ForEach(state.servers, id: \.sourceType) { option in
@@ -109,11 +111,6 @@ struct KeepItRow: View {
   let selected: Bool
   let onClick: () -> Void
   var body: some View {
-    AppSettingsRow(
-      title, supporting: line, onClick: onClick, selected: selected,
-      showChevron: false, horizontalInset: KeepItTileInset,
-      leading: { AppRoundCheck(checked: selected) }
-    )
-    .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusControl))
+    LoopMembershipRow(title, supporting: line, checked: selected, action: onClick)
   }
 }

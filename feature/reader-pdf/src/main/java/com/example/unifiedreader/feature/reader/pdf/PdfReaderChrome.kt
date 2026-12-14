@@ -1,5 +1,8 @@
 package com.example.unifiedreader.feature.reader.pdf
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -115,6 +118,7 @@ internal fun PdfReaderChrome(
                 },
             ) {
                 ReaderDockProgress(
+                    pageCount = pageCount,
                     progress = progress,
                     percentLabel = "${(progress.coerceIn(0f, 1f) * 100f).roundToInt()}%",
                     positionLabel = if (pageCount > 0) "${currentPageIndex + 1} / $pageCount" else "",
@@ -226,12 +230,13 @@ private fun PdfPagePreviewItem(
                 .clip(tokens.shapes.previewItem)
                 .border(
                     width = if (selected) 2.dp else 0.dp,
-                    color = if (selected) tokens.colors.accent else Color.Transparent,
+                    color = if (selected) LocalLoopColors.current.action else Color.Transparent,
                     shape = tokens.shapes.previewItem,
                 )
                 .padding(if (selected) 2.dp else 0.dp)
                 .background(tokens.colors.fallbackPage, tokens.shapes.previewItem)
-                .clickable(onClick = onClick),
+                .semantics { this.selected = selected }
+                .clickable(onClickLabel = "Go to page ${pageIndex + 1}", onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             when (val state = previewState) {
@@ -254,7 +259,7 @@ private fun PdfPagePreviewItem(
             text = "${pageIndex + 1}",
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontFeatureSettings = "tnum"),
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) tokens.colors.primaryText else tokens.colors.secondaryText,
+            color = if (selected) LocalLoopColors.current.action else tokens.colors.secondaryText,
             maxLines = 1,
         )
     }

@@ -1,16 +1,10 @@
 package com.example.unifiedreader.feature.library
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,11 +14,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.LibraryBrowseChip
 import com.example.unifiedreader.core.model.LibrarySearchTagSuggestion
 import com.example.unifiedreader.core.model.LibraryTagSorting
@@ -33,6 +24,8 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.librarySearchTagSuggestions
 import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSearchPanel
 import com.example.unifiedreader.ui.components.AppSearchPanelDefaults
@@ -85,15 +78,10 @@ fun LibrarySearchPanel(
         panelState.dismiss()
     }
     val searching = query.isNotBlank()
-    val tagSorting = LocalLibraryTagSorting.current.sortingFor(selectedSource) ?: LibraryTagSorting()
-    val tagSuggestions by produceState(emptyList<LibrarySearchTagSuggestion>(), query, tagPool, tagSorting) {
-        value = if (query.isBlank() || tagPool.isEmpty()) {
-            emptyList()
-        } else {
-            withContext(Dispatchers.Default) { librarySearchTagSuggestions(tagPool, query, tagSorting) }
-        }
+    val tagSuggestions = searchSuggestions(query, tagPool, selectedSource)
+    val shown = if (searching) results.take(LibrarySearchPanelMaxRows) else {
+        remember(results, selectedSource, progressByItemId) { recentLibraryTitles(results, selectedSource, progressByItemId) }
     }
-    val shown = if (searching) results.take(LibrarySearchPanelMaxRows) else emptyList()
     val listState = rememberLazyListState()
     // New words start the list from the top, where the best match is.
     LaunchedEffect(query) { listState.scrollToItem(0) }
@@ -105,7 +93,7 @@ fun LibrarySearchPanel(
         anchor = anchor,
         state = panelState,
         listState = listState,
-        onSearch = { shown.firstOrNull()?.let { item -> leave(LibrarySearchPanelOutcome.Open(item)) } },
+        onSearch = { if (searching) shown.firstOrNull()?.let { item -> leave(LibrarySearchPanelOutcome.Open(item)) } },
         footer = if (searching && results.isNotEmpty()) {
             {
                 LibrarySearchShowAll(
@@ -117,7 +105,7 @@ fun LibrarySearchPanel(
             null
         },
     ) {
-        if (!searching) {
+        if (!searching && shown.isEmpty()) {
             item(key = "hint") { LibrarySearchPanelNote("Titles, authors, series, tags and the words of a description") }
             return@AppSearchPanel
         }
@@ -130,12 +118,18 @@ fun LibrarySearchPanel(
                 )
             }
         }
-        if (results.isEmpty()) {
-            item(key = "none") { LibrarySearchPanelNote("No books match “${query.trim()}”") }
+        if (searching && results.isEmpty()) {
+            item(key = "none") {
+                LibrarySearchPanelNote("No books match “${query.trim()}”")
+                AppTextButton(onClick = { onQueryChange("") }, modifier = Modifier.padding(horizontal = AppLayout.inset)) {
+                    Text("Clear search")
+                }
+            }
             return@AppSearchPanel
         }
         item(key = "books") {
-            AppSheetLabel(text = "Books", value = NumberFormat.getIntegerInstance().format(results.size))
+            if (searching) AppSheetLabel(text = "Books", value = NumberFormat.getIntegerInstance().format(results.size))
+            else AppSheetLabel(text = "Recently read")
         }
         items(items = shown, key = { item -> item.id }) { item ->
             LibrarySearchResultRow(
@@ -144,7 +138,7 @@ fun LibrarySearchPanel(
                 query = query,
                 progress = progressByItemId[item.id],
                 isDownloaded = item.id in locallyAvailableItemIds,
-                highlighted = item.id == shown.first().id,
+                highlighted = searching && item.id == shown.first().id,
                 coverImageUrlProvider = coverImageUrlProvider,
                 onClick = { leave(LibrarySearchPanelOutcome.Open(item)) },
                 modifier = Modifier.padding(horizontal = AppSearchPanelDefaults.rowMargin),
@@ -153,6 +147,23 @@ fun LibrarySearchPanel(
         }
         item(key = "end") { Spacer(Modifier.height(AppSearchPanelDefaults.listBottom)) }
     }
+}
+
+@Composable
+private fun searchSuggestions(
+    query: String,
+    tagPool: List<ReadableItem>,
+    selectedSource: SourceType,
+): List<LibrarySearchTagSuggestion> {
+    val tagSorting = LocalLibraryTagSorting.current.sortingFor(selectedSource) ?: LibraryTagSorting()
+    val tagSuggestions by produceState(emptyList<LibrarySearchTagSuggestion>(), query, tagPool, tagSorting) {
+        value = if (query.isBlank() || tagPool.isEmpty()) {
+            emptyList()
+        } else {
+            withContext(Dispatchers.Default) { librarySearchTagSuggestions(tagPool, query, tagSorting) }
+        }
+    }
+    return if (query.isBlank()) emptyList() else tagSuggestions
 }
 
 @Composable
@@ -168,30 +179,22 @@ private fun LibrarySearchPanelNote(text: String) {
 /** The panel's foot: every match on All books, as covers. */
 @Composable
 private fun LibrarySearchShowAll(count: Int, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = LibrarySearchShowAllHeight)
-            .clickable(onClick = onClick)
-            .padding(horizontal = AppLayout.inset),
-        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = "Show all ${NumberFormat.getIntegerInstance().format(count)} in All books",
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f),
-        )
-        Icon(
-            imageVector = AppIcons.NavigateNext,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-        )
-    }
+    LoopPrimaryAction(
+        "Show all ${NumberFormat.getIntegerInstance().format(count)} in All books", AppIcons.GridView, onClick,
+        modifier = Modifier.padding(horizontal = AppLayout.inset, vertical = AppLayout.headingGap),
+    )
 }
+
+internal fun recentLibraryTitles(
+    items: List<ReadableItem>,
+    source: SourceType,
+    progress: Map<String, ItemProgressSummary>,
+): List<ReadableItem> = items.asSequence()
+    .filter { it.sourceType == source && (progress[it.id]?.lastReadAtEpochMillis ?: 0L) > 0L }
+    .sortedByDescending { progress[it.id]?.lastReadAtEpochMillis }
+    .take(RecentTitleLimit)
+    .toList()
 
 /** The panel lists this many; Show all has the rest. */
 internal const val LibrarySearchPanelMaxRows = 50
-
-private val LibrarySearchShowAllHeight = 52.dp
+private const val RecentTitleLimit = 6

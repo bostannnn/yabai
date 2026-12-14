@@ -26,7 +26,8 @@ struct SettingsPageContainer<Content: View>: View {
   var body: some View {
     AppScreenHost {
       VStack(alignment: .leading, spacing: AppLayout.sectionGap) { content() }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: AppLayout.centreMaxWidth, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .padding(.top, contentTopInset)
     }
     .appDynamicType()

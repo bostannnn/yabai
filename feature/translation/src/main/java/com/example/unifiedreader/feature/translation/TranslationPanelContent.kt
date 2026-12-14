@@ -1,5 +1,7 @@
 package com.example.unifiedreader.feature.translation
 
+import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.theme.LoopType
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
@@ -361,7 +363,7 @@ private fun DoneBody(translation: TextSelectionTranslation, phase: TranslationPh
             SelectedText(selection.text)
             AppDivider()
             Caption(TranslationLanguages.displayName(checkNotNull(translation.to)))
-            Text(phase.translation, style = MaterialTheme.typography.bodyLarge)
+            Text(phase.translation, style = LoopType.synopsis)
             FellBack(phase, translation)
         } else {
             Caption(selection.text.trim(), maxLines = CardSourceLines)
@@ -369,9 +371,9 @@ private fun DoneBody(translation: TextSelectionTranslation, phase: TranslationPh
                 phase.translation,
                 // A passage in the card, picked by dragging the handles, reads as text, not a headword.
                 style = if (selection.isShort) {
-                    MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold)
+                    LoopType.title.copy(fontSize = 26.sp, lineHeight = 30.sp)
                 } else {
-                    MaterialTheme.typography.bodyLarge
+                    LoopType.synopsis
                 },
             )
             FellBack(phase, translation)

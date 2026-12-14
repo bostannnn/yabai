@@ -162,12 +162,18 @@ public func smartListSources(_ uiState: AppUiState) -> [SourceType] {
   public func showAgain(_ list: UserList) { model.setHidden([list.id], hidden: false) }
 
   public func create(_ name: String, _ server: NewListServer?) {
-    state.isNewListOpen = false
-    let created: ListCallback = { [state] in state.openList($0) }
     if let server {
-      model.createServerList(server.sourceType, name: name, items: [], onCreated: created, onFailure: modes.onFailure)
+      guard let request = state.beginSave() else { return }
+      model.createServerList(
+        server.sourceType, name: name, items: [],
+        onCreated: { [state] in state.finishSave(request, succeeded: true, createdId: $0) },
+        onFailure: { [state, report = modes.onFailure] in
+          state.finishSave(request, succeeded: false)
+          report($0)
+        })
     } else {
-      model.createList(name, items: [], onCreated: created)
+      state.isNewListOpen = false
+      model.createList(name, items: []) { [state] in state.openList($0) }
     }
   }
 

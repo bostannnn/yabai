@@ -125,7 +125,7 @@ public struct ListRuleValueSheetFooter: View {
   public var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.headingGap) {
       Text(state.footnote).appTextStyle(DesignTokens.Typography.bodyMedium)
-      AppButton("Save rule", enabled: state.rule.isComplete, action: onSave)
+      LoopPrimaryAction("Save rule", icon: .Check, enabled: state.rule.isComplete, action: onSave)
     }
   }
 }

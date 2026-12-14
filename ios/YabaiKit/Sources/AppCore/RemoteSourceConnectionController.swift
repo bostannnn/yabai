@@ -32,6 +32,24 @@ import Synchronization
     form.update(updateState) { $0 = $0.withStoredSession(session: self.sessionFlow.value) }
   }
 
+  private var signIn: Task<Void, Error>?
+
+  public func cancelConnect(updateState: AppUiStateUpdater) {
+    signIn?.cancel()
+    signIn = nil
+    form.update(updateState) { connection in
+      guard connection.activeAction == .connect else { return }
+      if let saved = self.sessionFlow.value, !connection.hasStoredSession {
+        connection = connection.withStoredSession(session: saved)
+      }
+      connection.isConnecting = false
+      connection.activeAction = nil
+      connection.message = nil
+      connection.isError = false
+      connection.password = ""
+    }
+  }
+
   @discardableResult public func connect(
     stateProvider: AppUiStateProvider, updateState: @escaping AppUiStateUpdater, scope: TaskScope
   ) -> Task<Void, Error>? {
@@ -52,9 +70,10 @@ import Synchronization
         $0.message = "Connecting to \(self.remoteSource.name)."
         $0.isError = false
       }
-      return launch(scope) { [self] in
+      signIn = launch(scope) { [self] in
         try await finishConnect(ready, updateState)
       }
+      return signIn
     }
     return nil
   }
@@ -82,6 +101,7 @@ import Synchronization
     switch result {
     case .success(_, let libraries, var connection):
       try await rememberLibraries(ready.request, libraries, clearPages: true)
+      try Task.checkCancellation()
       connection.availableLibraries = libraries
       finishConnection(connection, updateState)
     case .failure(_, let connection):

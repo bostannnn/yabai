@@ -1,7 +1,7 @@
 import SwiftUI
 import YabaiUI
 
-/// The Kotlin menu's public generic selector, presented as the phone's half-height sheet.
+/// Sorting commits immediately. Cover display changes keep the sheet open.
 public struct LibraryBrowseOptionsMenu: View {
     let state: LibraryBrowseControlsState
     let iconOnly: Bool
@@ -11,43 +11,58 @@ public struct LibraryBrowseOptionsMenu: View {
         Group {
             if iconOnly { AppIconButton(icon, label: "Sort and view: \(state.label)", action: state.open) }
             else { AppChip(state.label, selected: state.selected, leadingIcon: .Tune, onClick: state.open) }
-        }.appSheet(isPresented: Binding(get: { state.saved.expanded }, set: { state.saved.expanded = $0 }),
-                   title: "Sort and view", height: .half) {
+        }.modifier(AppSideSheet(isPresented: Binding(get: { state.saved.expanded }, set: { state.saved.expanded = $0 }),
+                   title: "Sort and display", height: .content, loop: true) {
             LibraryBrowseOptionsContent(state: state)
-        }
+        } primaryAction: { LoopDoneButton(action: state.dismiss) })
     }
 }
 public struct LibraryBrowseOptionsContent: View {
     let state: LibraryBrowseControlsState
     public init(state: LibraryBrowseControlsState) { self.state = state }
+    @Environment(\.dynamicTypeSize) private var type
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: AppLayout.headingGap), count: type >= .xxLarge ? 1 : 2)
+    }
+    private func icon(_ id: String) -> AppIcons {
+        switch id {
+        case "LAST_READ": .History
+        case "TITLE", "Title": .FormatSize
+        case "AUTHOR", "Author": .Edit
+        case "SERIES": .CollectionsBookmark
+        case "PAGES": .Description
+        case "ISSUE_COUNT": .Toc
+        case "DATE_ADDED": .Add
+        case "grid": .GridView
+        default: .ViewList
+        }
+    }
     public var body: some View {
-        VStack(alignment: .leading, spacing: .zero) {
+        VStack(alignment: .leading, spacing: AppLayout.headingGap) {
             if let locked = state.lockedOption {
                 AppSheetLabel(locked.sectionTitle)
-                AppSettingsRow(locked.label, enabled: false, selected: true, showChevron: false, sheetValue: true, trailing: {
-                    AppRoundCheck(checked: true)
-                })
+                LoopChoice(locked.label, icon: .Keep, selected: true, enabled: false) {}
+                    .padding(.horizontal, AppLayout.inset)
             } else {
                 ForEach(Array(state.optionSections.enumerated()), id: \.offset) { _, section in
-                    AppSheetLabel(section.title)
-                    ForEach(Array(section.options.enumerated()), id: \.offset) { _, option in
-                        AppSettingsRow(option.label, onClick: { state.select(sectionID: section.id, optionID: option.id) },
-                                       enabled: option.enabled, showChevron: false, buttonLabel: option.label, sheetValue: true, trailing: {
-                            AppRoundCheck(checked: option.selected)
-                        }).accessibilityAddTraits(option.selected ? .isSelected : [])
-                    }
+                    if state.optionSections.count > 1 { AppSheetLabel(section.title) }
+                    LazyVGrid(columns: columns, spacing: AppLayout.smallGap) {
+                        ForEach(Array(section.options.enumerated()), id: \.offset) { _, option in
+                            LoopChoice(option.label, icon: icon(option.id), selected: option.selected, enabled: option.enabled) {
+                                state.select(sectionID: section.id, optionID: option.id)
+                            }
+                        }
+                    }.padding(.horizontal, AppLayout.inset)
                 }
             }
             if state.showGridSizeOptions || state.showFadeReadItems {
                 if state.lockedOption != nil || !state.optionSections.isEmpty { AppSheetDivider() }
-                AppSheetLabel(state.viewSectionTitle)
+                if state.viewSectionTitle != "View" { AppSheetLabel(state.viewSectionTitle) }
             }
             if state.showGridSizeOptions {
-                AppSheetLabel("Cover size", value: state.coverSize.label)
-                AppSlider(value: Binding(get: { state.sliderPosition }, set: state.setCoverSize), label: "Cover size",
-                          valueRange: 0...4, steps: 3)
-                    .accessibilityValue(state.coverSize.label).accessibilityIdentifier(LibraryGridSizeSliderTag)
-                    .padding(.horizontal, AppLayout.inset)
+                LoopCoverScale(labels: LibraryCoverSize.allCases.map(\.label), index: Int(state.sliderPosition)) {
+                    state.setCoverSize(position: Double($0))
+                }.accessibilityIdentifier(LibraryGridSizeSliderTag).padding(.horizontal, AppLayout.inset)
             }
             if state.showFadeReadItems {
                 AppSettingsRow(state.fadeReadItemsLabel, onClick: { state.setFadeReadItems(!state.fadeReadItems) },
@@ -58,8 +73,8 @@ public struct LibraryBrowseOptionsContent: View {
             if state.showGridSizeOptions && state.onCoverAsPrintedChanged != nil {
                 AppSheetLabel("Cover shape")
                 AppSegmentedRow {
-                    AppSegment("All the same", selected: !state.coverAsPrinted) { state.setCoverAsPrinted(false) }
-                    AppSegment("As printed", selected: state.coverAsPrinted) { state.setCoverAsPrinted(true) }
+                    AppSegment("All the same", selected: !state.coverAsPrinted, loop: true) { state.setCoverAsPrinted(false) }
+                    AppSegment("As printed", selected: state.coverAsPrinted, loop: true) { state.setCoverAsPrinted(true) }
                 }.padding(.horizontal, AppLayout.inset)
             }
             AppSheetSectionEnd()

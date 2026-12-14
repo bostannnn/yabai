@@ -160,8 +160,8 @@ struct TranslationPhaseBody: View {
           caption(panel.toName)
         }
         if let result = panel.result {
-          Text(result).appTextStyle(
-            panel.headword ? AppTypography.dialogTitle : DesignTokens.Typography.bodyLarge)
+          Text(result).loopText(
+            panel.headword ? LoopType.compactTitle : LoopType.synopsis)
         }
         if let reason = panel.caption { caption(reason) }
         if let sentence = panel.sentence {

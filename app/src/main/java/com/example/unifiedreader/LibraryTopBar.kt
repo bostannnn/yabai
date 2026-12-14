@@ -68,9 +68,6 @@ fun LibraryTopBar(
     onDownloadsClick: () -> Unit,
     onDownloadSelectionModeChanged: (Boolean) -> Unit = {},
     onSelectAllDownloadItems: () -> Unit = {},
-    onDownloadSelectedItems: () -> Unit = {},
-    onAddSelectedToList: (() -> Unit)? = null,
-    onMarkSelectedRead: ((Boolean) -> Unit)? = null,
     // Picking books for a list: its name, and Done.
     addingToList: String? = null,
     onDoneAdding: () -> Unit = {},
@@ -105,9 +102,6 @@ fun LibraryTopBar(
                     selectableCount = downloadSelectionState.selectableCount,
                     onClose = { onDownloadSelectionModeChanged(false) },
                     onSelectAll = onSelectAllDownloadItems,
-                    onDownload = onDownloadSelectedItems,
-                    onAddToList = onAddSelectedToList,
-                    onMarkRead = onMarkSelectedRead,
                     addingTo = addingToList,
                     onDoneAdding = onDoneAdding,
                     modifier = Modifier.fillMaxWidth(),
@@ -117,31 +111,13 @@ fun LibraryTopBar(
             // The field is centred on the bar, so it shares one centre with the page under it.
             AppTopBarCentredRow(
                 modifier = Modifier.fillMaxWidth(),
-                leading = {
-                    when {
-                        contextTitle != null -> AppIconButton(onClick = onLeaveSeries) {
-                            Icon(imageVector = AppIcons.ArrowBack, contentDescription = "Back to source library")
-                        }
-                        onDrawerClick != null -> DrawerMenuButton(onClick = onDrawerClick)
-                    }
-                },
+                leading = { LibraryLeadingAction(contextTitle, onLeaveSeries, onDrawerClick) },
                 trailing = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        DownloadsButton(state = downloadsButtonState, onClick = onDownloadsClick)
-                        LibraryTopBarMoreMenu(
-                            onImportFile = onImportLocalFileClick,
-                            refresh = if (refreshState.isVisible) {
-                                LibraryRefreshAction(
-                                    enabled = refreshState.isEnabled,
-                                    refreshing = refreshState.isRefreshing,
-                                    onRefresh = onRefreshClick,
-                                )
-                            } else {
-                                null
-                            },
-                            showSelectionTip = showSelectionTip && selectedSource != SourceType.LOCAL,
-                        )
-                    }
+                    BrowseBarActions(
+                        downloadsButtonState, onDownloadsClick, onImportLocalFileClick, refreshState.action(onRefreshClick),
+                        showSelectionTip && selectedSource != SourceType.LOCAL, downloadSelectionState.selectableCount,
+                        onDownloadSelectionModeChanged,
+                    )
                 },
             ) {
                 LibraryBrowseTopBarSearchField(
@@ -149,16 +125,8 @@ fun LibraryTopBar(
                     onQueryChanged = onSearchQueryChanged,
                     placeholder = "Search ${contextTitle ?: selectedSource.displayName()}",
                     trailingContent = if (searchQuery.isEmpty()) {
-                        {
-                            SourceConnectivityBadge(
-                                sourceType = selectedSource,
-                                state = sourceConnectivity,
-                                onClick = onSourceConnectivityClick,
-                            )
-                        }
-                    } else {
-                        null
-                    },
+                        { SourceConnectivityBadge(selectedSource, sourceConnectivity, onSourceConnectivityClick) }
+                    } else null,
                     onClick = onSearchFieldClick,
                     modifier = Modifier.onGloballyPositioned { coordinates ->
                         onSearchFieldBounds(coordinates.boundsInWindow())
@@ -168,6 +136,38 @@ fun LibraryTopBar(
         }
     }
 }
+
+@Composable
+private fun LibraryLeadingAction(contextTitle: String?, onLeaveSeries: () -> Unit, onDrawerClick: (() -> Unit)?) {
+    when {
+        contextTitle != null -> AppIconButton(onClick = onLeaveSeries) {
+            Icon(imageVector = AppIcons.ArrowBack, contentDescription = "Back to source library")
+        }
+        onDrawerClick != null -> DrawerMenuButton(onClick = onDrawerClick)
+    }
+}
+
+@Composable
+private fun BrowseBarActions(
+    downloads: DownloadsButtonState,
+    onDownloads: () -> Unit,
+    onImport: () -> Unit,
+    refresh: LibraryRefreshAction?,
+    showTip: Boolean,
+    selectable: Int,
+    select: (Boolean) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        DownloadsButton(state = downloads, onClick = onDownloads)
+        LibraryTopBarMoreMenu(
+            onImportFile = onImport, refresh = refresh, showSelectionTip = showTip,
+            onSelect = if (selectable > 0) ({ select(true) }) else null,
+        )
+    }
+}
+
+private fun LibraryRefreshTopBarState.action(refresh: () -> Unit) =
+    if (isVisible) LibraryRefreshAction(enabled = isEnabled, refreshing = isRefreshing, onRefresh = refresh) else null
 
 data class LibraryDownloadSelectionTopBarState(
     val isSelectionMode: Boolean = false,

@@ -34,6 +34,7 @@ fun AppPanelHeader(
     onClose: (() -> Unit)? = null,
     backContentDescription: String = "Back",
     closeContentDescription: String = "Close",
+    compactTop: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -42,7 +43,7 @@ fun AppPanelHeader(
             .padding(
                 start = if (onBack != null) 8.dp else AppPanelHeaderDefaults.horizontalPadding,
                 end = if (onClose != null) 8.dp else AppPanelHeaderDefaults.horizontalPadding,
-                top = AppPanelHeaderDefaults.topPadding,
+                top = if (compactTop) 0.dp else AppPanelHeaderDefaults.topPadding,
                 bottom = AppPanelHeaderDefaults.bottomPadding,
             ),
         verticalAlignment = Alignment.CenterVertically,

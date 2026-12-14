@@ -25,6 +25,12 @@ class LibraryShelfBrowserViewState internal constructor(
     sortModes: Map<LibraryShelfBrowserKind, ShelfBrowserSortMode> = emptyMap(),
     listKinds: Set<LibraryShelfBrowserKind> = emptySet(),
 ) {
+    // Home keeps its place while See all changes its own active tab.
+    internal var homeShelf by mutableStateOf(LibraryShelfBrowserKind.ContinueReading)
+
+    internal fun homeTab(tabs: List<Pair<LibraryShelfTab, Int>>): LibraryShelfTab? =
+        tabs.firstOrNull { (tab, _) -> tab.browserKind == homeShelf }?.first ?: tabs.firstOrNull()?.first
+
     private val sortModes = mutableStateMapOf<LibraryShelfBrowserKind, ShelfBrowserSortMode>().apply { putAll(sortModes) }
     private val layouts = mutableStateMapOf<LibraryShelfBrowserKind, Boolean>().apply {
         listKinds.forEach { kind -> put(kind, true) }
@@ -48,21 +54,26 @@ class LibraryShelfBrowserViewState internal constructor(
     }
 
     internal companion object {
+        private const val OptionFields = 3
         val Saver = listSaver<LibraryShelfBrowserViewState, String>(
             save = { state ->
                 LibraryShelfBrowserKind.entries.flatMap { kind ->
                     listOf(kind.name, state.sortMode(kind).name, state.showsList(kind).toString())
-                }
+                } + state.homeShelf.name
             },
             restore = { saved ->
-                val rows = saved.chunked(3)
+                // Previously only triples of kind, sort and layout were stored.
+                val rows = saved.chunked(OptionFields).filter { it.size == OptionFields }
                 LibraryShelfBrowserViewState(
                     sortModes = rows.associate { (kind, sort) ->
                         LibraryShelfBrowserKind.valueOf(kind) to ShelfBrowserSortMode.valueOf(sort)
                     },
                     listKinds = rows.filter { row -> row[2].toBoolean() }
                         .mapTo(mutableSetOf()) { row -> LibraryShelfBrowserKind.valueOf(row[0]) },
-                )
+                ).apply {
+                    LibraryShelfBrowserKind.entries.firstOrNull { it.name == saved.lastOrNull() }
+                        ?.let { homeShelf = it }
+                }
             },
         )
     }

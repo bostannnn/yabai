@@ -108,7 +108,9 @@ extension Array where Element == UserListBook {
   public func nextToRead() -> UserListBook? { first { !$0.isMissing && !$0.isFinished } }
   public func summaryLine() -> String {
     let read = filter(\.isFinished).count
-    return read == 0 ? bookCountLabel(count) : "\(bookCountLabel(count)) · \(read) read"
+    let missing = filter { $0.isMissing && $0.entry.itemId.hasPrefix("cbl:") }.count
+    let summary = read == 0 ? bookCountLabel(count) : "\(bookCountLabel(count)) · \(read) read"
+    return missing == 0 ? summary : "\(summary) · \(missing) missing"
   }
 }
 public func stalledList(

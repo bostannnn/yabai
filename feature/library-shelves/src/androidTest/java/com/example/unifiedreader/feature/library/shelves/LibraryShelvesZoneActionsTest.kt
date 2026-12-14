@@ -54,7 +54,7 @@ class LibraryShelvesZoneActionsTest {
             }
         }
 
-        composeRule.onNodeWithText("CONTINUE READING").assertExists()
+        composeRule.onNodeWithText("Continue reading", substring = true).assertExists()
         composeRule.onNodeWithText("Akira").assertExists()
         // The card's book is not repeated in a tab, so with nothing else there are no tabs.
         assertTrue(composeRule.onAllNodesWithText("In progress").fetchSemanticsNodes().isEmpty())

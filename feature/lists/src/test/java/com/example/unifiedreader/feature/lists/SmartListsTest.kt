@@ -141,6 +141,30 @@ class SmartListsTest {
         assertEquals(spec.rules, com.example.unifiedreader.core.model.decodeListRules(spec.encode()))
     }
 
+    @Test
+    fun nestedRulesExcludeBeforeOrderingAndLimiting() {
+        val pool = listOf(
+            tagged("recent", SourceType.LOCAL, 2020, listOf("travel")),
+            tagged("excluded", SourceType.LOCAL, 1900, listOf("travel", "archive")),
+            tagged("older", SourceType.LOCAL, 1950, listOf("nature")),
+            tagged("both", SourceType.LOCAL, 1990, listOf("travel", "nature")),
+        )
+        val context = listRuleContext(emptyMap(), emptySet(), 0)
+        val include = listOf("travel", "nature").map { ListRule(ListRuleField.Tag, ListRuleOperator.AnyOf, listOf(it)) }
+        fun results(all: Boolean, exclude: String, limit: Int?) = smartListEntries(
+            ListRules(
+                matchAll = true,
+                rules = listOf(ListRule(ListRuleField.Tag, ListRuleOperator.NoneOf, listOf(exclude))),
+                groups = listOf(ListRuleGroup(matchAll = all, rules = include)),
+            ),
+            pool, context, UserListOrder.Published, limit,
+        ).map { it.itemId }
+
+        assertEquals(listOf("older", "both"), results(false, "archive", 2))
+        assertEquals(listOf("both"), results(true, "archive", null))
+        assertEquals(emptyList<String>(), results(true, "nature", null))
+    }
+
     private fun tagged(id: String, source: SourceType, year: Int, tags: List<String>) = ReadableItem(
         id = id,
         sourceType = source,

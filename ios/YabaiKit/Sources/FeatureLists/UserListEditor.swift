@@ -19,9 +19,9 @@ import YabaiUI
   public var canSave: Bool { !trimmed(draft.name).isEmpty }
   public var deleteLine: String {
     if let serverName {
-      "The \(noun) goes from \(serverName) too; its books stay in your library."
+      "This also deletes the \(noun) from \(serverName). The books will stay in your library."
     } else {
-      "The list goes; its books stay in your library."
+      "The books will stay in your library."
     }
   }
   public struct Row: Identifiable {
@@ -97,13 +97,14 @@ import YabaiUI
   public func describe(_ description: String) { change { $0.description = description } }
   public func setOrder(_ order: UserListOrder) { change { $0.order = order } }
   public func move(from: Int, to: Int) {
-    guard canReorder else { return }
+    guard canReorder, showsBooks, draft.itemIds.indices.contains(from), draft.itemIds.indices.contains(to), from != to else { return }
     change {
       $0.itemIds = $0.itemIds.movedItem(fromIndex: from, toIndex: to)
       $0.order = .Custom
     }
   }
   public func remove(_ id: String) {
+    guard showsBooks, draft.itemIds.contains(where: { textEquals($0, id) }) else { return }
     change {
       $0.itemIds.removeAll { textEquals($0, id) }
       $0.removedItemIds.insert(id)
@@ -111,7 +112,7 @@ import YabaiUI
   }
   public func requestDelete() { if canDelete { confirmDelete = true } }
   public func delete(_ onDelete: () -> Void) {
-    guard confirmDelete else { return }
+    guard canDelete, confirmDelete else { return }
     confirmDelete = false
     onDelete()
   }

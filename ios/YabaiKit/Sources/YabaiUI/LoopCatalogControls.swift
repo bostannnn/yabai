@@ -1,0 +1,144 @@
+import SwiftUI
+
+public struct LoopChoice: View {
+    @Environment(\.loopColors) private var colors
+    let label: String
+    let icon: AppIcons
+    let selected, enabled: Bool
+    let action: () -> Void
+    public init(_ label: String, icon: AppIcons, selected: Bool, enabled: Bool = true, action: @escaping () -> Void) {
+        self.label = label
+        self.icon = icon
+        self.selected = selected
+        self.enabled = enabled
+        self.action = action
+    }
+    public var body: some View {
+        let ink = selected ? colors.action : colors.onBackground
+        AppCoverButton(label, action: action) {
+            HStack(spacing: AppLayout.headingGap) {
+                AppIcon(icon, size: AppLayout.smallIcon).foregroundStyle(selected ? ink : colors.muted)
+                Text(label).loopText(LoopType.caption).foregroundStyle(ink)
+                if selected { AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(ink) }
+            }.frame(maxWidth: .infinity, minHeight: AppLayout.iconTouchSize, alignment: .leading)
+        }.disabled(!enabled).accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+public struct LoopCoverScale: View {
+    @Environment(\.loopColors) private var colors
+    @Environment(\.dynamicTypeSize) private var type
+    let labels: [String]
+    let index: Int
+    let select: (Int) -> Void
+    public init(labels: [String], index: Int, select: @escaping (Int) -> Void) {
+        self.labels = labels
+        self.index = index
+        self.select = select
+    }
+    public var body: some View {
+        if labels.indices.contains(index) {
+            VStack(spacing: AppLayout.headingGap) {
+                HStack {
+                    Text("Cover size").loopText(LoopType.action).foregroundStyle(colors.onBackground)
+                    Spacer()
+                    Text(labels[index]).loopText(LoopType.caption).foregroundStyle(colors.muted)
+                }
+                if type >= .xxLarge {
+                    VStack(spacing: .zero) {
+                        ForEach(labels.indices, id: \.self) { i in
+                            LoopChoice(labels[i], icon: .MenuBook, selected: i == index) { select(i) }
+                        }
+                    }
+                } else {
+                    HStack(spacing: AppLayout.smallGap) {
+                        ForEach(labels.indices, id: \.self) { i in stop(i) }
+                    }
+                }
+            }.accessibilityElement(children: .contain)
+                .accessibilityLabel("Cover size").accessibilityValue(labels[index])
+                .accessibilityAdjustableAction { direction in
+                    let next = index + (direction == .increment ? 1 : -1)
+                    if labels.indices.contains(next) { select(next) }
+                }
+        }
+    }
+    private func stop(_ i: Int) -> some View {
+        let width = CGFloat(14 + i * 5)
+        let shape = RoundedRectangle(cornerRadius: 14)
+        return AppCoverButton(labels[i], action: { select(i) }) {
+            VStack(spacing: AppLayout.headingGap) {
+                RoundedRectangle(cornerRadius: 3).fill(colors.action)
+                    .overlay(alignment: .leading) { Rectangle().fill(colors.onAction.opacity(0.26)).frame(width: 3) }
+                    .overlay { Circle().stroke(colors.onAction).frame(width: width * 0.42) }
+                    .frame(width: width, height: width * 1.5)
+                    .frame(height: 52, alignment: .bottom)
+                Text(labels[i]).loopText(LoopType.caption.adjusted(size: 11, lineHeight: 15))
+                    .foregroundStyle(index == i ? colors.action : colors.muted)
+            }.frame(maxWidth: .infinity).padding(.vertical, AppLayout.headingGap)
+                .background(index == i ? colors.wash : .clear, in: shape)
+                .overlay { if index == i { shape.stroke(colors.edge) } }
+        }.accessibilityAddTraits(index == i ? .isSelected : [])
+    }
+}
+
+public struct LoopDoneButton: View {
+    @Environment(\.loopColors) private var colors
+    let action: () -> Void
+    public init(action: @escaping () -> Void) { self.action = action }
+    public var body: some View {
+        AppButton(height: 52, containerColor: colors.action, contentColor: colors.onAction, action: action) {
+            HStack {
+                Text("Done").loopText(LoopType.action)
+                AppIcon(.Check, size: AppLayout.fieldIcon)
+            }
+        }
+    }
+}
+
+public struct LoopCountOption {
+    let label: String
+    let count: Int?
+    let selected: Bool
+    public init(label: String, count: Int?, selected: Bool) {
+        self.label = label
+        self.count = count
+        self.selected = selected
+    }
+}
+
+public struct LoopCountBands: View {
+    @Environment(\.loopColors) private var colors
+    @Environment(\.dynamicTypeSize) private var type
+    let options: [LoopCountOption]
+    let toggle: (Int) -> Void
+    public init(options: [LoopCountOption], toggle: @escaping (Int) -> Void) {
+        self.options = options
+        self.toggle = toggle
+    }
+    public var body: some View {
+        let total = max(1, options.compactMap(\.count).reduce(0, +))
+        let layout = type >= .xxLarge ? AnyLayout(VStackLayout(spacing: AppLayout.headingGap)) : AnyLayout(HStackLayout(alignment: .top, spacing: AppLayout.headingGap))
+        layout {
+            ForEach(options.indices, id: \.self) { i in
+                let option = options[i]
+                let accent = i == 0 ? colors.action : i == 1 ? colors.positive : colors.highlight
+                let count = option.count.map { appCount(Int32(clamping: $0)) } ?? "–"
+                AppCoverButton("\(option.label), \(count)", action: { toggle(i) }) {
+                    VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+                        GeometryReader { bounds in
+                            Capsule().fill(colors.edge).overlay(alignment: .leading) {
+                                Capsule().fill(accent).frame(width: bounds.size.width * CGFloat(option.count ?? 0) / CGFloat(total))
+                            }
+                        }.frame(height: 5)
+                        HStack {
+                            Text(count).loopText(LoopReadingLayout.title).foregroundStyle(colors.onBackground)
+                            if option.selected { AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(colors.action) }
+                        }
+                        Text(option.label).loopText(LoopType.caption).foregroundStyle(colors.muted)
+                    }.padding(AppLayout.headingGap).background(option.selected ? colors.wash : .clear, in: RoundedRectangle(cornerRadius: 10))
+                }.accessibilityAddTraits(option.selected ? .isSelected : [])
+            }
+        }
+    }
+}

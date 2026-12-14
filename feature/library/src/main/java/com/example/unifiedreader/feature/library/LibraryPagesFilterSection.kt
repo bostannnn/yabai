@@ -3,9 +3,7 @@ package com.example.unifiedreader.feature.library
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -60,23 +58,6 @@ internal fun LibraryPagesFilterSection(
                 .padding(horizontal = AppLayout.inset),
             verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
         ) {
-            AppHistogram(
-                counts = histogram.bars,
-                highlighted = libraryPageHighlightedBars(positions),
-            )
-            AppRangeSlider(
-                values = positions,
-                onValuesChange = { moved -> dragPositions = snapLibraryPagePositions(positions, moved) },
-                valueRange = 0f..LibraryPagePositionEnd.toFloat(),
-                onValueChangeFinished = {
-                    dragPositions?.let { finished ->
-                        val picked = libraryPageRangeAt(finished, range)
-                        if (picked != range) onRangeChanged(picked)
-                    }
-                },
-            )
-            AppSliderScale(marks = LibraryPageScaleMarks)
-            Spacer(modifier = Modifier.height(AppLayout.headingGap))
             Row(horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
                 LibraryPageBoundField(
                     label = "From",
@@ -93,6 +74,22 @@ internal fun LibraryPagesFilterSection(
                     modifier = Modifier.weight(1f),
                 )
             }
+            AppHistogram(
+                counts = histogram.bars,
+                highlighted = libraryPageHighlightedBars(positions),
+            )
+            AppRangeSlider(
+                values = positions,
+                onValuesChange = { moved -> dragPositions = snapLibraryPagePositions(positions, moved) },
+                valueRange = 0f..LibraryPagePositionEnd.toFloat(),
+                onValueChangeFinished = {
+                    dragPositions?.let { finished ->
+                        val picked = libraryPageRangeAt(finished, range)
+                        if (picked != range) onRangeChanged(picked)
+                    }
+                },
+            )
+            AppSliderScale(marks = LibraryPageScaleMarks)
         }
         if (histogram.unknown > 0 || range?.includeUnknown == true) {
             val includeUnknown = range?.includeUnknown == true

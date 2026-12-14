@@ -29,10 +29,15 @@ import com.example.unifiedreader.feature.updates.AppUpdateAutoCheckRow
 import com.example.unifiedreader.feature.updates.AppUpdateState
 import com.example.unifiedreader.feature.updates.AppUpdateVersionRow
 import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.components.AppSettingsDefaults
-import com.example.unifiedreader.ui.components.AppSettingsGroup
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppSettingsRow
-import com.example.unifiedreader.ui.components.AppSettingsRowDivider
 import com.example.unifiedreader.ui.components.appGutter
 
 /** The settings front page: grouped rows that each say their current value and open a page. */
@@ -58,24 +63,25 @@ internal fun SettingsHub(
         modifier = modifier,
         horizontalPadding = horizontalPadding,
     ) {
-        AppSettingsGroup(label = "Appearance") {
+        HubSection(label = "Appearance", first = true) {
             AppSettingsRow(
                 title = "Theme",
                 icon = AppIcons.Palette,
+                iconTint = LocalLoopColors.current.action,
                 supporting = themeMode.label,
                 selected = selectedPage == SettingsPage.Theme,
                 onClick = { onOpenPage(SettingsPage.Theme) },
                 trailing = { ThemeCoverPreview() },
             )
         }
-        AppSettingsGroup(label = "Sources") {
-            sources.forEachIndexed { index, entry ->
-                if (index > 0) AppSettingsRowDivider()
+        HubSection(label = "Sources") {
+            sources.forEach { entry ->
                 val page = SettingsPage.Source(entry.sourceType)
                 val status = remoteSourceHubStatus(entry.connection, entry.connectivity, entry.lastSyncedAtEpochMillis)
                 AppSettingsRow(
                     title = entry.sourceType.displayName(),
                     icon = entry.sourceType.navigationIcon(),
+                    iconTint = LocalLoopColors.current.action,
                     supporting = status.label,
                     supportingTone = status.tone,
                     selected = selectedPage == page,
@@ -83,10 +89,10 @@ internal fun SettingsHub(
                 )
             }
             // What waits to upload belongs with the servers it goes to.
-            if (sources.isNotEmpty()) AppSettingsRowDivider()
             AppSettingsRow(
                 title = SettingsPage.SyncStatus.title,
                 icon = AppIcons.Refresh,
+                iconTint = LocalLoopColors.current.action,
                 supporting = syncSettings.summaryLabel(),
                 supportingColor = if (syncSettings.failedCount > 0) {
                     MaterialTheme.colorScheme.error
@@ -97,28 +103,29 @@ internal fun SettingsHub(
                 onClick = { onOpenPage(SettingsPage.SyncStatus) },
             )
         }
-        AppSettingsGroup(label = "Library") {
+        HubSection(label = "Library") {
             AppSettingsRow(
                 title = SettingsPage.FilterChips.title,
                 icon = AppIcons.FilterList,
+                iconTint = LocalLoopColors.current.action,
                 supporting = filterChipsSummary(sourceOrder, filterPanelsBySource),
                 selected = selectedPage == SettingsPage.FilterChips,
                 onClick = { onOpenPage(SettingsPage.FilterChips) },
             )
             if (tagsSummary != null) {
-                AppSettingsRowDivider()
                 AppSettingsRow(
                     title = SettingsPage.Tags.title,
                     icon = AppIcons.Sell,
+                    iconTint = LocalLoopColors.current.action,
                     supporting = tagsSummary,
                     selected = selectedPage == SettingsPage.Tags,
                     onClick = { onOpenPage(SettingsPage.Tags) },
                 )
             }
-            AppSettingsRowDivider()
             AppSettingsRow(
                 title = SettingsPage.DrawerOrder.title,
                 icon = AppIcons.SwapVert,
+                iconTint = LocalLoopColors.current.action,
                 supporting = drawerOrderSummary(sourceOrder),
                 selected = selectedPage == SettingsPage.DrawerOrder,
                 onClick = { onOpenPage(SettingsPage.DrawerOrder) },
@@ -127,35 +134,50 @@ internal fun SettingsHub(
         LocalTranslationService.current?.let { translation ->
             LaunchedEffect(translation) { translation.start() }
             val translationState by translation.state.collectAsStateWithLifecycle()
-            AppSettingsGroup(label = "Reading") {
+            HubSection(label = "Reading") {
                 AppSettingsRow(
                     title = SettingsPage.Translation.title,
                     icon = AppIcons.Translate,
+                    iconTint = LocalLoopColors.current.action,
                     supporting = translationHubSummary(translationState),
                     selected = selectedPage == SettingsPage.Translation,
                     onClick = { onOpenPage(SettingsPage.Translation) },
                 )
             }
         }
-        AppSettingsGroup(label = "About") {
+        HubSection(label = "About") {
             AppUpdateVersionRow(
                 versionName = versionName,
                 state = updateState,
                 actions = updateActions,
             )
-            AppSettingsRowDivider()
             AppUpdateAutoCheckRow(
                 state = updateState,
                 onCheckedChange = updateActions.onAutoCheckChanged,
             )
-            AppSettingsRowDivider(inset = AppSettingsDefaults.dividerInset)
             AppSettingsRow(
                 title = SettingsPage.Licenses.title,
                 icon = AppIcons.Description,
+                iconTint = LocalLoopColors.current.action,
                 selected = selectedPage == SettingsPage.Licenses || selectedPage?.parent == SettingsPage.Licenses,
                 onClick = { onOpenPage(SettingsPage.Licenses) },
             )
         }
+    }
+}
+
+@Composable
+private fun HubSection(label: String, first: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val colors = LocalLoopColors.current
+    Column {
+        if (!first) AppDivider(color = colors.hair)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.muted,
+            modifier = Modifier.padding(vertical = AppLayout.headingGap).semantics { heading() },
+        )
+        content()
     }
 }
 

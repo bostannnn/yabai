@@ -38,7 +38,7 @@ struct SyncPagePresentation {
 }
 
 struct SyncStatusSettingsPage: View {
-  @Environment(\.dynamicTypeSize) private var textSize
+  @Environment(\.loopColors) private var colors
   private let model: SyncPagePresentation
   @Environment(\.appTheme) private var theme
 
@@ -58,14 +58,13 @@ struct SyncStatusSettingsPage: View {
     }
     if let pill = model.pill, let retry = model.retry {
       VStack(alignment: .leading, spacing: AppLayout.sheetLabelTop) {
-        let layout = textSize > .large
-          ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.actionGap))
-          : AnyLayout(HStackLayout(spacing: AppLayout.actionGap))
-        layout {
-          AppStatusPill(pill, tone: model.tone).fixedSize(horizontal: textSize <= .large, vertical: true)
-          if let attempted = model.attempted { SettingsPageLine(attempted) }
+        Text(pill).loopText(LoopType.title)
+          .foregroundStyle(model.tone == .problem ? theme.colors[.error].color : colors.onBackground)
+          .accessibilityAddTraits(.isHeader)
+        if let attempted = model.attempted {
+          Text(attempted).loopText(LoopType.synopsis).foregroundStyle(colors.muted)
         }
-        AppButton("Retry now", action: retry)
+        LoopPrimaryAction("Retry now", icon: .Refresh, action: retry)
       }
       ForEach(Array(model.groups.enumerated()), id: \.offset) { _, group in
         VStack(alignment: .leading, spacing: AppLayout.headingGap) {

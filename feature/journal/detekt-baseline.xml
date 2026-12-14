@@ -109,7 +109,6 @@
     <ID>MaxLineLength:JournalStatsContent.kt$JournalFinishedListsPanel(lists = periodLists, periodName = overview.periodName(), cover = cover, modifier = slotModifier)</ID>
     <ID>MaxLineLength:JournalStatsContent.kt$JournalMonthReadingDaysPanel(overview = overview, nowEpochMillis = now, onDaySelected = openDay, modifier = slotModifier)</ID>
     <ID>MaxLineLength:JournalStatsContent.kt$JournalSlot.TimeByMonth -&gt; JournalTimeByMonthPanel(buckets = overview.averageReadingTimeBuckets, modifier = slotModifier, stretch = stretch)</ID>
-    <ID>MaxLineLength:JournalStatsContent.kt$JournalSlot.WhenYouRead -&gt; JournalWhenYouReadPanel(buckets = overview.averageReadingTimeBuckets, modifier = slotModifier, stretch = stretch)</ID>
     <ID>ModifierMissing:JournalFinishedLists.kt$JournalListFinishedDialog</ID>
     <ID>ModifierMissing:JournalFinishedScreen.kt$JournalFinishedScreen</ID>
     <ID>ModifierWithoutDefault:JournalFinishedScreen.kt$modifier</ID>

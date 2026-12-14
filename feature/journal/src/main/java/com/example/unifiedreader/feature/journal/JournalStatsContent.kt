@@ -47,6 +47,7 @@ import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppEmptyState
 import com.example.unifiedreader.ui.components.AppGroupLabel
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
@@ -139,7 +140,7 @@ fun JournalStatsContent(
                 add(JournalSlot.Summary)
                 add(JournalSlot.ReadingDays)
                 if (loading || reading.read.isNotEmpty() || reading.opened.isNotEmpty()) add(JournalSlot.WhatYouRead)
-                if (month && overview.averageReadingTimeBuckets.any { bucket -> bucket.totalMillis > 0L }) add(JournalSlot.WhenYouRead)
+                if (overview.averageReadingTimeBuckets.any { bucket -> bucket.totalMillis > 0L }) add(JournalSlot.WhenYouRead)
                 if (!month && journalBusiestMonth(overview.averageReadingTimeBuckets) != null) add(JournalSlot.TimeByMonth)
                 if (overview.pagesBars().any { bar -> bar.pages > 0 }) add(JournalSlot.Pages)
                 if (overview.finishedItems.isNotEmpty()) add(JournalSlot.Finished)
@@ -158,7 +159,10 @@ fun JournalStatsContent(
                 } else {
                     JournalYearReadingDaysPanel(overview = overview, nowEpochMillis = now, onDaySelected = openDay, modifier = slotModifier)
                 }
-                JournalSlot.WhenYouRead -> JournalWhenYouReadPanel(buckets = overview.averageReadingTimeBuckets, modifier = slotModifier, stretch = stretch)
+                JournalSlot.WhenYouRead -> JournalWhenYouReadPanel(
+                    buckets = remember(overview, snapshot.sessions) { overview.hourlyReading(snapshot.sessions) },
+                    pace = summary.paceLine(), modifier = slotModifier,
+                )
                 JournalSlot.Pages -> JournalPagesPanel(overview = overview, modifier = slotModifier, stretch = stretch)
                 JournalSlot.TimeByMonth -> JournalTimeByMonthPanel(buckets = overview.averageReadingTimeBuckets, modifier = slotModifier, stretch = stretch)
                 JournalSlot.WhatYouRead -> JournalWhatYouReadPanel(
@@ -242,12 +246,12 @@ fun JournalStatsContent(
                 group.rows.forEachIndexed { rowIndex, row ->
                     section("${group.label}-$rowIndex") {
                         Column {
-                            if (rowIndex == 0) {
+                            if (rowIndex == 0 && groupIndex > 0) {
                                 AppGroupLabel(
                                     text = group.label,
                                     // Groups are a section gap apart; the label sits a heading gap over its first row.
                                     modifier = Modifier
-                                        .then(if (groupIndex > 0) Modifier.padding(top = AppLayout.sectionGap - AppLayout.gridGap) else Modifier)
+                                        .padding(top = AppLayout.sectionGap - AppLayout.gridGap)
                                         .padding(bottom = AppLayout.headingGap),
                                 )
                             }
@@ -336,6 +340,7 @@ private fun JournalHeader(
             JournalStatsScope.entries.forEach { entry ->
                 AppSegment(
                     selected = scope == entry,
+                    loop = true,
                     onClick = { onScopeSelected(entry) },
                     label = { Text(text = entry.label) },
                 )
@@ -344,17 +349,18 @@ private fun JournalHeader(
     }
     val previous = @Composable {
         AppIconButton(onClick = onPrevious, enabled = canNavigatePrevious) {
-            Icon(imageVector = AppIcons.KeyboardArrowLeft, contentDescription = "Previous period")
+            Icon(imageVector = AppIcons.KeyboardArrowLeft, contentDescription = "Previous period", tint = LocalLoopColors.current.muted)
         }
     }
     val next = @Composable {
         AppIconButton(onClick = onNext, enabled = canNavigateNext) {
-            Icon(imageVector = AppIcons.KeyboardArrowRight, contentDescription = "Next period")
+            Icon(imageVector = AppIcons.KeyboardArrowRight, contentDescription = "Next period", tint = LocalLoopColors.current.muted)
         }
     }
     val periodTitle = @Composable { titleModifier: Modifier ->
         Text(
             text = title,
+            color = LocalLoopColors.current.onBackground,
             modifier = titleModifier.semantics { heading() },
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontSize = if (compact) 26.sp else 30.sp,

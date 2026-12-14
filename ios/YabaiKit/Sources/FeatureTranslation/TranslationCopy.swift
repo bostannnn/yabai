@@ -14,7 +14,7 @@ public enum TranslationCopy {
   public static let Swap = "Swap languages"
   public static let Close = "Close"
   public static let FindLanguage = "Find a language"
-  public static let OnThisTablet = "On this iPhone"
+  public static let OnThisTablet = "On this device"
   public static let DownloadHeading = "Download"
   public static let Downloading = "Downloading"
   public static let OnThisDevice = "Translated on this device"
@@ -34,7 +34,7 @@ public enum TranslationCopy {
   public static let DownloadFailed =
     "The download didn't finish. Check the connection and try again."
   public static let TranslateFailed =
-    "Something went wrong on this iPhone. Try again, or open it in another app."
+    "Something went wrong on this device. Try again, or open it in another app."
   public static let BuiltIn = "Built in"
   public static let Remove = "Remove"
   public static let AddLanguage = "Add a language"
@@ -43,7 +43,7 @@ public enum TranslationCopy {
   public static let Copied = "Copied"
   public static let TranslateWith = "Translate with"
   public static let DeepL = "DeepL"
-  public static let ThisTablet = "This iPhone"
+  public static let ThisTablet = "This device"
   public static let AddDeepL = "Add DeepL…"
   public static let DeepLSupporting =
     "Better wording. Sends the selected text and its sentence to DeepL"
@@ -54,18 +54,18 @@ public enum TranslationCopy {
   public static let ThisMonth = "This month"
   public static let DeepLDialogTitle = "Translate with DeepL"
   public static let DeepLDialogBody =
-    "DeepL words translations better than the iPhone does, especially whole sentences. "
+    "DeepL words translations better than the device does, especially whole sentences. "
     + "It needs your own key: DeepL's free API plan allows 500,000 characters a month."
-  public static let DeepLKeyWhere = "deepl.com › Account › API Keys. Kept on this iPhone only"
-  public static let DeepLKeySaveFailed = "Couldn't keep the key on this iPhone. Try again."
+  public static let DeepLKeyWhere = "deepl.com › Account › API Keys. Kept on this device only"
+  public static let DeepLKeySaveFailed = "Couldn't keep the key on this device. Try again."
   public static let DeepLPrivacy =
     "What you select, and the sentence around it, goes to DeepL. Nothing else from your books does."
   public static let CheckAndSave = "Check and save"
   public static let Cancel = "Cancel"
   public static let RemoveKey = "Remove key"
   public static let DeepLFailedTranslate =
-    "DeepL couldn't translate this, and the languages aren't on this iPhone yet. "
-    + "Try again, or switch to This iPhone below."
+    "DeepL couldn't translate this, and the languages aren't on this device yet. "
+    + "Try again, or switch to This device below."
   public static func plan(isFree: Bool) -> String { isFree ? "Free plan" : "Pro plan" }
   public static func usage(used: Int64, limit: Int64) -> String {
     let formatter = NumberFormatter()
@@ -77,18 +77,18 @@ public enum TranslationCopy {
   }
   public static func fellBack(failure: DeepLFailure, from: String, to: String) throws -> String {
     switch failure {
-    case .Unreachable: return "DeepL couldn't be reached, so this iPhone translated."
+    case .Unreachable: return "DeepL couldn't be reached, so this device translated."
     case .LimitReached:
-      return "DeepL's characters for this month are used up, so this iPhone translated."
+      return "DeepL's characters for this month are used up, so this device translated."
     case .KeyRefused:
-      return "DeepL refused the key, so this iPhone translated. Check it in Settings › Translation."
+      return "DeepL refused the key, so this device translated. Check it in Settings › Translation."
     case .LanguageMissing:
       guard let missing = [from, to].first(where: { !DeepLLanguages.supports($0) }) else {
         throw TranslationCopyError.noMissingLanguage
       }
       return
-        "DeepL doesn't translate \(TranslationLanguages.displayName(missing)), so this iPhone did."
-    case .Other: return "DeepL couldn't translate this, so this iPhone did."
+        "DeepL doesn't translate \(TranslationLanguages.displayName(missing)), so this device did."
+    case .Other: return "DeepL couldn't translate this, so this device did."
     }
   }
   public static func keyProblem(failure: DeepLFailure) -> String {
@@ -100,7 +100,7 @@ public enum TranslationCopy {
     }
   }
   public static func downloadTitle(names: [String]) -> String {
-    "Translate \(names.joined(separator: " and ")) on this iPhone?"
+    "Translate \(names.joined(separator: " and ")) on this device?"
   }
   public static func downloadBody(count: Int) -> String {
     "A one-time download. After that it works with no internet."
@@ -113,7 +113,7 @@ public enum TranslationCopy {
     let into = "Into \(TranslationLanguages.displayName(state.yourLanguage))"
     if !state.loaded { return into }
     let count = state.downloaded.count
-    return "\(into) · \(count) \(count == 1 ? "language" : "languages") on this iPhone"
+    return "\(into) · \(count) \(count == 1 ? "language" : "languages") on this device"
   }
 }
 public enum TranslationCopyError: Error { case noMissingLanguage }

@@ -3,15 +3,19 @@ package com.example.unifiedreader
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.downloads.DownloadsButtonState
+import com.example.unifiedreader.feature.library.LibrarySearchPanel
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -33,24 +37,15 @@ class LibraryTopBarSearchTest {
             )
         }
 
-        composeRule.onNodeWithTag("library-search-field").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Search library").assertExists().performClick()
+        composeRule.onNodeWithContentDescription("Close search").assertDoesNotExist()
+        composeRule.onNodeWithTag("library-search-field").performTouchInput { click() }
         composeRule.onNodeWithContentDescription("Close search").assertExists()
-
-        composeRule.onNodeWithTag("library-search-field").assertExists().performTextInput("akira")
-        composeRule.runOnIdle {
-            assertEquals("akira", queryState.value)
-        }
-
-        composeRule.onNodeWithContentDescription("Clear search").performClick()
-        composeRule.runOnIdle {
-            assertEquals("", queryState.value)
-        }
-        composeRule.onNodeWithTag("library-search-field").assertExists()
-
+        composeRule.onNodeWithContentDescription("Search Local").performTextInput("akira")
+        composeRule.runOnIdle { assertEquals("akira", queryState.value) }
         composeRule.onNodeWithContentDescription("Close search").performClick()
-        composeRule.onNodeWithTag("library-search-field").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Search library").assertExists()
+        composeRule.waitUntil(5_000) { queryState.value.isEmpty() }
+        composeRule.onNodeWithContentDescription("Close search").assertDoesNotExist()
+        composeRule.onNodeWithTag("library-search-field").assertExists()
     }
 
     @Test
@@ -67,16 +62,11 @@ class LibraryTopBarSearchTest {
         }
 
         composeRule.onNodeWithTag("library-search-field").assertExists()
-        composeRule.onNodeWithContentDescription("Search library").assertDoesNotExist()
-        composeRule.onNodeWithText(longSeriesTitle).assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Clear search").assertExists()
-
-        composeRule.onNodeWithContentDescription("Close search").performClick()
-        composeRule.runOnIdle {
-            assertEquals("", queryState.value)
-        }
-        composeRule.onNodeWithTag("library-search-field").assertDoesNotExist()
-        composeRule.onNodeWithText(longSeriesTitle).assertExists()
+        composeRule.onNodeWithText("Search $longSeriesTitle").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Clear search").performClick()
+        composeRule.runOnIdle { assertEquals("", queryState.value) }
+        composeRule.onNodeWithText("Search $longSeriesTitle").assertExists()
+        composeRule.onNodeWithContentDescription("Back to source library").assertExists()
     }
 }
 
@@ -87,18 +77,32 @@ private fun LibraryTopBarUnderTest(
     onSearchQueryChanged: (String) -> Unit,
 ) {
     MaterialTheme {
+        val panel = rememberLibrarySearchPanelController()
         LibraryTopBar(
             selectedSource = SourceType.LOCAL,
             sourceConnectivity = SourceConnectivityState.Unknown,
             searchQuery = searchQuery,
-            seriesTitle = seriesTitle,
+            contextTitle = seriesTitle,
             onSourceConnectivityClick = {},
             onDrawerClick = {},
             onSearchQueryChanged = onSearchQueryChanged,
-            downloadBadgeCount = 0,
+            downloadsButtonState = DownloadsButtonState(),
+            onSearchFieldClick = { panel.open(searchQuery) },
             onDownloadsClick = {},
             onImportLocalFileClick = {},
             onLeaveSeries = {},
         )
+        if (panel.isOpen) {
+            LibrarySearchPanel(
+                query = searchQuery, onQueryChange = onSearchQueryChanged, placeholder = "Search Local",
+                results = emptyList(), selectedSource = SourceType.LOCAL, tagPool = emptyList(),
+                progressByItemId = emptyMap(), locallyAvailableItemIds = emptySet(),
+                coverImageUrlProvider = { _, _ -> null },
+                onClosed = {
+                    onSearchQueryChanged(panel.queryAtOpen)
+                    panel.close()
+                },
+            )
+        }
     }
 }

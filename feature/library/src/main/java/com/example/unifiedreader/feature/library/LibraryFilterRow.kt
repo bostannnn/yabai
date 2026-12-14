@@ -3,7 +3,6 @@ package com.example.unifiedreader.feature.library
 import androidx.compose.animation.animateContentSize
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.components.AppLayout
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -29,7 +27,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.LibraryFilterFacets
@@ -37,6 +34,7 @@ import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.ui.components.AppBadge
+import com.example.unifiedreader.ui.components.LoopAppliedFilter
 import com.example.unifiedreader.ui.components.AppChip
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppChipDefaults
@@ -192,27 +190,5 @@ private fun LibraryAppliedFilterChip(
     onClick: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    AppChip(
-        selected = true,
-        onClick = onClick,
-        label = {
-            Text(
-                text = filter.label,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = LibraryAppliedFilterLabelMaxWidth),
-            )
-        },
-        trailingIcon = {
-            Icon(
-                imageVector = AppIcons.Close,
-                contentDescription = "Remove ${filter.label}",
-                modifier = Modifier
-                    .size(AppChipDefaults.iconSize)
-                    .clickable(onClick = onRemove),
-            )
-        },
-    )
+    LoopAppliedFilter(filter.label, onClick, onRemove)
 }
-
-private val LibraryAppliedFilterLabelMaxWidth = 200.dp

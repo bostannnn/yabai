@@ -8,8 +8,6 @@ public struct SmartListEditor: View {
   private let contentTopInset: CGFloat
   private let cover: ListCover
   private let onDelete: () -> Void
-  @State private var sortOpen = false
-  @State private var limitOpen = false
   public init(
     state: SmartListEditorState, contentTopInset: CGFloat,
     cover: @escaping ListCover = libraryListCover, onDelete: @escaping () -> Void
@@ -22,17 +20,14 @@ public struct SmartListEditor: View {
   public var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
-        AppTextField(
+        LoopNameField(
           "Name",
           value: Binding(
             get: { state.draft.name }, set: { name in try? state.change { $0.name = name } }),
-          focusRequest: state.nameFocus, onFocusChanged: state.setNameFocus, singleLine: true)
+          focusRequest: state.nameFocus, onFocusChanged: state.setNameFocus)
         keepIt
         VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-          AppGroupLabel(
-            "Rules",
-            count: state.draft.rules.isEmpty
-              ? nil : "\(appCount(Int32(clamping: state.matches.count))) match")
+          AppGroupLabel("Rules")
           SmartListRulesPanel(state: state)
           if let server = state.draft.onServer, !state.draft.rules.fitsMagicShelf {
             Text(
@@ -42,8 +37,8 @@ public struct SmartListEditor: View {
               theme.colors.error.color)
           }
         }
-        SmartListMatches(state: state, cover: cover)
         orderSection
+        SmartListMatches(state: state, cover: cover)
         if state.canDelete {
           AppTextButton("Delete \(state.noun)", destructive: true) { state.confirmDelete = true }
         }
@@ -58,7 +53,7 @@ public struct SmartListEditor: View {
           height: state.ruleSheet == nil ? .halfToFull : .content,
           onBack: state.ruleSheet != nil && state.slot?.index == nil
             ? { state.backFromValues() } : nil,
-          onDismiss: { try? state.closeRule() },
+          onDismiss: { try? state.closeRule() }, loop: true,
           content: {
             if let sheet = state.ruleSheet {
               ListRuleValueSheetContent(state: sheet)
@@ -94,33 +89,16 @@ public struct SmartListEditor: View {
     VStack(alignment: .leading, spacing: AppLayout.headingGap) {
       AppGroupLabel("Order")
       AppPanel {
-        AppMenu(expanded: $sortOpen) {
-          AppSettingsRow(
-            "Sort by", value: state.draft.order.sortLabel(), onClick: { sortOpen = true })
-        } content: {
-          ForEach([UserListOrder.DateAdded, .Title, .Published], id: \.self) { order in
-            AppMenuChoiceItem(order.sortLabel(), selected: state.draft.order == order) {
-              sortOpen = false
-              try? state.change { $0.order = order }
-            }
-          }
-        }
+        ListEditorChoice(
+          title: "Sort by", options: [.DateAdded, .Title, .Published], selected: state.draft.order,
+          label: { $0.sortLabel() }
+        ) { order in try? state.change { $0.order = order } }
         if state.draft.onServer == nil {
           AppSettingsRowDivider()
-          AppMenu(expanded: $limitOpen) {
-            AppSettingsRow(
-              "How many", value: state.draft.limit.map(String.init) ?? "Every match",
-              onClick: { limitOpen = true })
-          } content: {
-            ForEach(SmartListLimits, id: \.self) { limit in
-              AppMenuChoiceItem(
-                limit.map(String.init) ?? "Every match", selected: state.draft.limit == limit
-              ) {
-                limitOpen = false
-                try? state.change { $0.limit = limit }
-              }
-            }
-          }
+          ListEditorChoice(
+            title: "Limit", options: SmartListLimits, selected: state.draft.limit,
+            label: { $0.map(String.init) ?? "Every match" }, icon: .FilterList
+          ) { limit in try? state.change { $0.limit = limit } }
         }
       }
     }
@@ -128,7 +106,7 @@ public struct SmartListEditor: View {
   @ViewBuilder private var keepIt: some View {
     if state.canChoosePlace {
       VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-        AppGroupLabel("Keep it")
+        AppGroupLabel("Save to")
         AppPanel {
           KeepItRow(
             title: "On this device",

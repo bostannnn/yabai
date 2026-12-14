@@ -35,8 +35,8 @@ import com.example.unifiedreader.feature.library.tags.LibraryTagSortTarget
 import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.ui.components.AppChip
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppSheetDivider
-import com.example.unifiedreader.ui.components.AppSheetLabel
+import com.example.unifiedreader.ui.components.LoopSectionTitle
+import com.example.unifiedreader.ui.theme.LoopType
 import com.example.unifiedreader.ui.components.AppTextButton
 
 /**
@@ -54,13 +54,12 @@ internal fun LibraryBookPageAbout(
     val sorting = LocalLibraryTagSorting.current.sortingFor(source) ?: LibraryTagSorting()
     var sortTarget by remember(source) { mutableStateOf<LibraryTagSortTarget?>(null) }
     Column(modifier = Modifier.fillMaxWidth()) {
-        AppSheetDivider()
-        AppSheetLabel(text = "About")
+        LoopSectionTitle("About")
         if (descriptionLoading) {
             LibraryBookDescriptionPlaceholder()
         } else {
             text.description?.let { description ->
-                LibraryExpandableText(text = description, horizontalPadding = AppLayout.inset)
+                LibraryExpandableText(text = description, horizontalPadding = AppLayout.inset, style = LoopType.synopsis)
             }
         }
         val tagRows = remember(text.genres, text.tags, text.locations, sorting) {

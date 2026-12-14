@@ -13,6 +13,8 @@ import com.example.unifiedreader.ui.components.AppMenu
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import com.example.unifiedreader.ui.components.AppSettingsRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -211,6 +213,11 @@ internal fun ListsRoute(
     val draft = state.editDraft
     val smartDraft = state.smartDraft
     when {
+        state.saving -> AppSettingsRow(
+            title = "Saving changes…",
+            supporting = smartDraft?.name ?: draft?.name,
+            modifier = modifier.padding(top = contentTopInset + AppLayout.contentTop),
+        )
         smartDraft != null -> SmartListEditor(
             draft = smartDraft,
             onDraftChange = { state.smartDraft = it },
@@ -380,15 +387,11 @@ internal fun ListsRoute(
     if (state.isNewListOpen) {
         NewListDialog(
             onCreate = { name, server ->
-                state.isNewListOpen = false
-                if (server != null) {
-                    listsViewModel.createServerList(server.sourceType, name, items = emptyList(), onCreated = state::openList, onFailure = onShelfFailure)
-                } else {
-                    listsViewModel.createList(name, items = emptyList()) { id -> state.openList(id) }
-                }
+                listsViewModel.createNamedList(state, name, server, onShelfFailure)
             },
             onDismiss = { state.isNewListOpen = false },
             servers = newListServers(connected, uiState.sourceOrder),
+            creating = state.saving,
         )
     }
 }
@@ -437,10 +440,9 @@ internal fun ListsTopBar(
                     )
                     AppButton(
                         onClick = {
-                            state.smartDraft = null
-                            listsViewModel.saveSmartDraft(smartDraft, onCreated = state::openList, onFailure = onShelfFailure)
+                            listsViewModel.saveListEditor(state, onShelfFailure)
                         },
-                        enabled = smartDraft.canSave,
+                        enabled = smartDraft.canSave && !state.saving,
                     ) {
                         Text(text = if (smartDraft.isNew) "Create" else "Done", fontWeight = FontWeight.SemiBold)
                     }
@@ -463,10 +465,9 @@ internal fun ListsTopBar(
                     )
                     AppButton(
                         onClick = {
-                            listsViewModel.applyDraft(draft, onFailure = onShelfFailure)
-                            state.editDraft = null
+                            listsViewModel.saveListEditor(state, onShelfFailure)
                         },
-                        enabled = draft.name.isNotBlank(),
+                        enabled = draft.name.isNotBlank() && !state.saving,
                     ) {
                         Text(text = "Done", fontWeight = FontWeight.SemiBold)
                     }

@@ -165,11 +165,16 @@ import YabaiUI
     services.notices.dismissNotice(noticeId: id, stateProvider: state.provider, updateState: state.update)
   }
   public func onDeleteImportedItem(_ item: ReadableItem) { books.delete(item) }
+  public var importingBook: Bool { state.importCount > 0 }
   public func onDocumentImported(_ uri: URL) { books.imported(uri) }
   package func importFromSetup(
     _ uri: URL, finished: @escaping @MainActor @Sendable (Bool) -> Void
   ) -> Task<Void, Error> {
     books.imported(uri, finished: finished)
+  }
+
+  public func importPickedBook(_ uri: URL, chooseAgain: @escaping @MainActor @Sendable () -> Void) {
+    books.imported(uri, chooseAgain: chooseAgain)
   }
   func importDocument(_ uri: URL) async throws -> ReadableItem? { try await books.importDocument(uri) }
   func deleteImportedItem(_ item: ReadableItem) async throws -> Bool { try await books.deleteImportedItem(item) }
@@ -212,6 +217,9 @@ import YabaiUI
   }
   public func onServerPasswordChanged(_ source: SourceType, password: String) throws {
     try services.sources.onServerPasswordChanged(source: source, password: password, updateState: state.update)
+  }
+  public func cancelConnect(_ source: SourceType) throws {
+    try services.sources.cancelConnect(source: source, updateState: state.update)
   }
   public func connectServer(_ source: SourceType) throws {
     try services.sources.connectServer(source: source, stateProvider: state.provider, updateState: state.update, scope: scope)

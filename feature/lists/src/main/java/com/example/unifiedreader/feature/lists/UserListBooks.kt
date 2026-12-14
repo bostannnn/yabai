@@ -187,7 +187,9 @@ fun bookListMemberships(itemId: String, lists: List<UserList>): List<LibraryItem
 /** A list page's facts: "14 books · 6 read". */
 fun List<UserListBook>.summaryLine(): String {
     val read = count(UserListBook::isFinished)
-    return if (read == 0) bookCountLabel(size) else "${bookCountLabel(size)} · $read read"
+    val missing = count { it.isMissing && it.entry.itemId.startsWith("cbl:") }
+    val summary = if (read == 0) bookCountLabel(size) else "${bookCountLabel(size)} · $read read"
+    return if (missing == 0) summary else "$summary · $missing missing"
 }
 
 private fun UserListEntry.sortTitle(): String = primaryText ?: title

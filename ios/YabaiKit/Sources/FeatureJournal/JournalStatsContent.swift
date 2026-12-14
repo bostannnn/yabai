@@ -57,6 +57,7 @@ public enum JournalSheetPage: Hashable, Sendable {
   public var selected: Int64 { saved.yearSelected ? saved.selectedYear : saved.selectedMonth }
   public var overview: JournalPeriodOverview { derivedState.overview }
   public var reading: JournalWhatYouRead { derivedState.reading }
+  var hours: [JournalTimeBucket] { derivedState.hours }
   var calendarData: JournalCalendarData { derivedState.calendar }
   private var derivedState: JournalStatsDerivedState {
     // Observe the snapshot even on a cache hit. Compare it only at update(), not for every cell.
@@ -68,7 +69,8 @@ public enum JournalSheetPage: Hashable, Sendable {
     onReadingComputed?()
     let reading = overview.whatYouRead(timeZone: key.timeZone)
     onCalendarComputed?()
-    let result = JournalStatsDerivedState(overview: overview, reading: reading, calendar: JournalCalendarData(overview))
+    let hours = overview.hourlyReading(snapshot.sessions, timeZone: key.timeZone)
+    let result = JournalStatsDerivedState(hours: hours, overview: overview, reading: reading, calendar: JournalCalendarData(overview))
     derived = result; derivedKey = key
     return result
   }
@@ -98,7 +100,10 @@ public enum JournalSheetPage: Hashable, Sendable {
     let overview = overview, reading = reading
     var present: Set<JournalSlot> = [.Summary, .ReadingDays]
     if snapshot.booksLoading || !reading.read.isEmpty || !reading.opened.isEmpty { present.insert(.WhatYouRead) }
-    if JournalChartData.time(overview) != nil { present.insert(period == .MONTH ? .WhenYouRead : .TimeByMonth) }
+    if JournalChartData.time(overview) != nil {
+      present.insert(.WhenYouRead)
+      if period == .YEAR { present.insert(.TimeByMonth) }
+    }
     if JournalChartData.pages(overview, timeZone: time.timeZone) != nil { present.insert(.Pages) }
     if !overview.finishedItems.isEmpty { present.insert(.Finished) }
     if !finishedItemsNeedingRating(overview).isEmpty { present.insert(.NeedsRating) }
@@ -147,6 +152,7 @@ private struct JournalStatsDerivedKey: Equatable {
   let timeZone: TimeZone
 }
 private struct JournalStatsDerivedState {
+  let hours: [JournalTimeBucket]
   let overview: JournalPeriodOverview
   let reading: JournalWhatYouRead
   let calendar: JournalCalendarData

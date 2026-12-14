@@ -113,6 +113,7 @@ internal fun ComicsReaderChrome(
                     onClick = { toggle(ComicsReaderPanel.Pages) },
                 )
                 ReaderDockProgress(
+                    pageCount = pages.size,
                     progress = progress,
                     percentLabel = comicPercentLabel(progress),
                     positionLabel = comicDockPositionLabel(currentPageIndexes, pages.size),

@@ -52,6 +52,10 @@ class AppRemoteSourcesCoordinator @Inject constructor(
         controllers.getValue(source).form.onPasswordChanged(password, updateState)
     }
 
+    fun cancelConnect(source: SourceType, updateState: AppUiStateUpdater) {
+        controllers.getValue(source).cancelConnect(updateState)
+    }
+
     fun connectServer(
         source: SourceType,
         stateProvider: AppUiStateProvider,

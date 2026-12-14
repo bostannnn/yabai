@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -420,7 +421,7 @@ private fun JournalRatingStar(
                         scaleX = scale
                         scaleY = scale
                     },
-                tint = MaterialTheme.colorScheme.primary,
+                tint = if (style == null) LocalLoopColors.current.action else MaterialTheme.colorScheme.primary,
             )
         }
     }

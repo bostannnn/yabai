@@ -46,6 +46,7 @@ import com.example.unifiedreader.feature.library.shelves.LibraryShelfBrowserKind
 import com.example.unifiedreader.feature.library.shelves.LibraryShelfBrowserViewState
 import com.example.unifiedreader.feature.library.shelves.LibraryShelfItemsBrowser
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesTopSlot
+import com.example.unifiedreader.feature.library.shelves.rememberLibraryShelfBrowserViewState
 import com.example.unifiedreader.feature.library.withWindowBadges
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
@@ -159,6 +160,7 @@ internal fun LibraryRoute(
         readingOrderCard = readingOrderCard,
     )
     // One screen for See all whichever shelf it shows: its tabs switch in place.
+    val homeShelves = shelfBrowserViewState ?: rememberLibraryShelfBrowserViewState(browseContextKey)
     val screen = libraryScreenKey(uiState, shelvesOpen = activeShelfBrowserKind != null)
     val currentFrame = LibraryRouteFrame(
         uiState = uiState,
@@ -224,6 +226,7 @@ internal fun LibraryRoute(
                     frame.uiState.selectedLibrarySearchQuery.isBlank(),
                     frame.uiState.isSeriesBrowseActive,
                     frame.uiState.selectedLibraryContextTitle,
+                    frame.uiState.locallyAvailableRemoteItemIds,
                     frame.uiState.visibleItems,
                     frame.uiState.displayProgressByItemId,
                 ) { frame.uiState.libraryHeader() }
@@ -295,6 +298,7 @@ internal fun LibraryRoute(
                                 browseContextKey = frame.browseContextKey,
                                 shouldReserveSlot = frame.uiState.shouldReserveLibraryShelvesSlot,
                                 state = frame.uiState.libraryShelvesState,
+                                selection = homeShelves,
                                 gridMetrics = gridMetrics,
                                 itemActionContext = itemActionContext,
                                 coverImageUrlProvider = coverImageUrlProvider,
@@ -327,6 +331,7 @@ internal fun LibraryRoute(
                     },
                     onFilterStateChanged = onFilterStateChanged,
                     onClearFilters = onClearFilters,
+                    onClearSearch = { onLibrarySearchQueryChanged("") },
                     onSaveFiltersAsList = onSaveFiltersAsList,
                     filterListMode = filterListMode,
                     filterPanelRequest = filterPanelRequest,
@@ -461,7 +466,7 @@ internal fun AppUiState.libraryHeader(): LibraryHeader? {
     return when {
         isSeriesBrowseActive -> LibraryHeader(
             title = title,
-            summary = librarySeriesSummary(visibleItems, displayProgressByItemId),
+            summary = librarySeriesSummary(visibleItems, displayProgressByItemId, locallyAvailableRemoteItemIds),
         )
         else -> null
     }

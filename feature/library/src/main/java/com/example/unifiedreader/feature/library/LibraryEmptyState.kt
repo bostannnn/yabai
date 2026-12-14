@@ -12,6 +12,8 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppEmptyState
+import com.example.unifiedreader.ui.components.AppButtonDefaults
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppTonalButton
 
@@ -56,6 +58,7 @@ internal fun LibraryEmptyState(
     selectedSource: SourceType,
     onClearFilters: () -> Unit,
     modifier: Modifier = Modifier,
+    onClearSearch: (() -> Unit)? = null,
     onImportFile: (() -> Unit)? = null,
     onConnectServer: (() -> Unit)? = null,
     onRetry: (() -> Unit)? = null,
@@ -66,6 +69,7 @@ internal fun LibraryEmptyState(
         LibraryEmptyReason.NoSearchMatches -> AppEmptyState(
             title = "No books match this search",
             body = "Try fewer words, or search for an author or a series.",
+            actions = clearSearchAction(onClearSearch),
             modifier = modifier,
         )
         LibraryEmptyReason.NoFilterMatches -> AppEmptyState(
@@ -106,6 +110,9 @@ internal fun LibraryEmptyState(
     }
 }
 
+private fun clearSearchAction(onClear: (() -> Unit)?): (@Composable RowScope.() -> Unit)? =
+    onClear?.let { { LibraryEmptyAction("Clear search", it, filled = true) } }
+
 @Composable
 private fun RowScope.LibraryEmptyAction(
     label: String,
@@ -126,7 +133,11 @@ private fun RowScope.LibraryEmptyAction(
         Text(text = label)
     }
     if (filled) {
-        AppButton(onClick = onClick, content = content)
+        val colors = LocalLoopColors.current
+        AppButton(
+            onClick = onClick, content = content,
+            colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
+        )
     } else {
         AppTonalButton(onClick = onClick, content = content)
     }

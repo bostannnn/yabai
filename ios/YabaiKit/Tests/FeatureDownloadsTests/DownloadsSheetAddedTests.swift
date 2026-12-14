@@ -43,6 +43,7 @@ import YabaiUI
   @Test func addedSectionsSummaryButtonsAndEmptySnapshot() {
     let sheet = DownloadsSheetState()
     sheet.update(snapshot, now: now, zone: .gmt)
+    #expect(sheet.counts == [.Downloading: 1, .Waiting: 2, .Failed: 1, .Finished: 3])
     #expect(sheet.summary == "1 downloading · 2 waiting · 1 couldn't download")
     let labels = sheet.elements.map { element in
       switch element {

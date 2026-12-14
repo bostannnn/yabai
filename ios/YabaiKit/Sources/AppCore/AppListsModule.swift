@@ -150,13 +150,18 @@ public typealias ListCallback = @MainActor @Sendable (String) -> Void
   }
 
   public func saveSmartDraft(
-    _ draft: SmartListDraft, onCreated: @escaping ListCallback = { _ in }, onFailure: @escaping ListCallback = { _ in }
+    _ draft: SmartListDraft, onCreated: @escaping ListCallback = { _ in },
+    onServerSaved: @escaping ListCallback = { _ in }, onFailure: @escaping ListCallback = { _ in }
   ) {
-    AppListDrafts(self).saveSmartDraft(draft, onCreated: onCreated, onFailure: onFailure)
+    AppListDrafts(self).saveSmartDraft(
+      draft, onCreated: onCreated, onServerSaved: onServerSaved, onFailure: onFailure)
   }
 
-  public func applyDraft(_ draft: UserListDraft, onFailure: @escaping ListCallback = { _ in }) {
-    AppListDrafts(self).applyDraft(draft, onFailure: onFailure)
+  public func applyDraft(
+    _ draft: UserListDraft, onServerSaved: @escaping ListCallback = { _ in },
+    onFailure: @escaping ListCallback = { _ in }
+  ) {
+    AppListDrafts(self).applyDraft(draft, onServerSaved: onServerSaved, onFailure: onFailure)
   }
 
   public func restoreDraft(

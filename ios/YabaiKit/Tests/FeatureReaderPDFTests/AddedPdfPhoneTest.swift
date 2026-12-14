@@ -13,6 +13,25 @@ import Testing
     value.configureViewport(size: .init(width: 393, height: 852), landscape: false, displayScale: 3)
     return value
   }
+  @Test("PDF geometry survives a delayed first render and a resize during a page turn")
+  func layoutBeforeBitmap() throws {
+    let scope = ReaderTaskScope()
+    defer { scope.cancel() }
+    let state = PdfReaderScreenState(item: pdfItem(), scope: scope)
+    state.configureViewport(size: .init(width: 390, height: 844), landscape: false, displayScale: 3)
+    state.installInfo(.Ready(pageCount: 4))
+    #expect(!state.zoomLayout.isReady)
+    let bitmap = try pdfImage()
+    state.acceptRender(.Ready(.init(bitmap: bitmap, pageIndex: 0)), targetPage: 0)
+    #expect(state.zoomLayout.isReady)
+    #expect(state.zoomLayout.contentSize.width == 366)
+    state.navigateNext()
+    state.configureViewport(size: .init(width: 820, height: 1180), landscape: false, displayScale: 2)
+    state.acceptRender(.Ready(.init(bitmap: bitmap, pageIndex: 1)), targetPage: 1)
+    #expect(state.zoomLayout.isReady)
+    #expect(state.zoomLayout.contentSize.width == 796)
+  }
+
   @Test("Added: iPhone 16 portrait strip is 70, landscape has none; scale-three render bucket")
   func addedPhoneLayout() {
     #expect(PdfReaderPhoneLayout.stripHeight(width: 393, height: 852) == 70)

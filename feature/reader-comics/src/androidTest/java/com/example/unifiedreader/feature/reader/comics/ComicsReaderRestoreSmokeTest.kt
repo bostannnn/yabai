@@ -254,7 +254,9 @@ class ComicsReaderRestoreSmokeTest {
             preferencesStore = preferencesStore,
         )
 
-        composeRule.waitForText("3 / 4")
+        // The dock names both visible pages. Its percentage follows the restored third page.
+        composeRule.waitForText("2–3 / 4")
+        composeRule.waitForText("75%")
         assertEquals(0, progressStore.saveCalls)
         assertTrue(preferencesStore.savedResumeAnchors.isEmpty())
 

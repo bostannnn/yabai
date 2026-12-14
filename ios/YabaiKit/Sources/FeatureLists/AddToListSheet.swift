@@ -90,18 +90,11 @@ public struct AddToListSheetContent: View {
     VStack(spacing: .zero) {
       ForEach(Array(state.sections.enumerated()), id: \.element.id) { index, section in
         if index > 0 { AppSheetDivider() }
-        AppSheetLabel(section.title)
+        LoopSectionTitle(section.title)
         ForEach(section.rows) { row in
-          AppSettingsRow(
-            row.list.name, supporting: row.line,
-            onClick: { state.toggle(row, onSetInList: onSetInList) }, showChevron: false,
-            buttonLabel: row.list.name,
-            trailing: {
-              AppCheckbox(checked: row.checked, label: row.list.name, onCheckedChange: nil)
-                .frame(width: AppLayout.iconButtonSize, height: AppLayout.iconButtonSize)
-            })
-            .accessibilityValue(row.line)
-            .accessibilityAddTraits(row.checked ? .isSelected : [])
+          LoopMembershipRow(row.list.name, supporting: row.line, checked: row.checked) {
+            state.toggle(row, onSetInList: onSetInList)
+          }
         }
       }
       AppSheetDivider()
@@ -133,10 +126,12 @@ public struct AddToListSheet: ViewModifier {
     content.modifier(
       AppSideSheet(
         isPresented: $isPresented, title: "Add to list", subtitle: state.subtitle,
-        height: .content, onBack: onBack, onDismiss: onDismiss
+        height: .content, onBack: onBack, onDismiss: onDismiss, loop: true
       ) {
         AddToListSheetContent(state: state, onSetInList: onSetInList, onNewList: onNewList)
           .background { dialog }
+      } primaryAction: {
+        LoopPrimaryAction("Done", icon: .Check) { isPresented = false }
       })
   }
 }

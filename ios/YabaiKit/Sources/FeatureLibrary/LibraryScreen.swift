@@ -5,6 +5,7 @@ import YabaiUI
 
 /// Library controls fill the phone slots by default; hosts may replace any slot.
 @MainActor public struct LibraryScreenSlots {
+  public var homeShelves = false
   public var topContent: ((LibraryGridMetrics) -> AnyView)?
   public var headingActions: ((LibraryScreenState) -> AnyView)?
   public var appliedFilters: ((LibraryScreenState) -> AnyView)?
@@ -32,6 +33,9 @@ public struct LibraryScreen: View {
   let slots: LibraryScreenSlots
   let contentTopInset: CGFloat
   @State private var viewport = LibraryViewportTracker()
+  @Environment(\.loopColors) private var colors
+  @Environment(\.dynamicTypeSize) private var type
+  @State private var shelvesHidden = false
   public init(
     state: LibraryScreenState, slots: LibraryScreenSlots = .init(), contentTopInset: CGFloat = 0
   ) {
@@ -41,20 +45,33 @@ public struct LibraryScreen: View {
   }
   public var body: some View {
     GeometryReader { proxy in
+      let pane = slots.homeShelves && state.input.hasTopContent && !shelvesHidden && !state.selectionMode
+        ? LoopReadingLayout.paneWidth(proxy.size, largeType: type >= .xxxLarge) : nil
       let columns =
         (try? libraryGridColumns(
-          availableWidth: Float(proxy.size.width - AppLayout.gutter * 2),
+          availableWidth: Float(proxy.size.width - (pane ?? .zero) - AppLayout.gutter * 2),
           metrics: .init(cellSizeDp: state.input.gridCellSizeDp), pixelsPerPoint: Float(scale)))
         ?? .init(count: 1, cellWidth: 0)
-      let railVisible = state.railVisible
-      scrollContent(columns: columns.count)
-        .onChange(of: columns.count, initial: true) { state.setGridColumns(columns.count) }
-        .overlay(alignment: .trailing) {
-          if railVisible { LibraryRail(state: state, letters: state.letters) }
+      HStack(alignment: .top, spacing: .zero) {
+        if let pane, let top = slots.topContent {
+          ScrollView {
+            top(.init(cellSizeDp: LibraryCoverSize.Small.cellSizeDp))
+              .padding(.horizontal, AppLayout.gutter)
+              .padding(.top, contentTopInset + AppLayout.contentTop)
+              .padding(.bottom, AppLayout.contentBottom)
+          }.frame(width: pane).environment(\.loopReadingPane, true)
+            .overlay(alignment: .trailing) {
+              Rectangle().fill(colors.hair).frame(width: AppLayout.hairline).accessibilityHidden(true)
+            }
         }
-        .overlay(alignment: .bottomTrailing) {
-          LibraryBackToTop(state: state, railVisible: railVisible)
-        }
+        let railVisible = state.railVisible
+        scrollContent(columns: columns.count, beside: pane != nil)
+          .onChange(of: columns.count, initial: true) { state.setGridColumns(columns.count) }
+          .overlay(alignment: .trailing) {
+            if railVisible { LibraryRail(state: state, letters: state.letters) }
+          }
+          .overlay(alignment: .bottomTrailing) { LibraryBackToTop(state: state, railVisible: railVisible) }
+      }
     }
     .safeAreaInset(edge: .bottom, spacing: .zero) {
       LibraryPagingNotice(state: state)
@@ -99,14 +116,14 @@ public struct LibraryScreen: View {
       state.dispose()
     }
   }
-  @ViewBuilder private func scrollContent(columns: Int) -> some View {
+  @ViewBuilder private func scrollContent(columns: Int, beside: Bool) -> some View {
     if state.refresh.canPullToRefresh {
-      grid(columns: columns).refreshable { await state.refresh.pull() }
+      grid(columns: columns, beside: beside).refreshable { await state.refresh.pull() }
     } else {
-      grid(columns: columns)
+      grid(columns: columns, beside: beside)
     }
   }
-  private func grid(columns: Int) -> some View {
+  private func grid(columns: Int, beside: Bool) -> some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: AppLayout.gridGap) {
         if let header = state.input.header {
@@ -115,9 +132,13 @@ public struct LibraryScreen: View {
             viewport.schedule(state, inset: contentTopInset, scale: scale)
           }.id(LibraryRowID.header).modifier(measure(0))
         }
-        if state.input.hasTopContent, let top = slots.topContent {
-          top(.init(cellSizeDp: LibraryCoverSize.Small.cellSizeDp)).id(LibraryRowID.top).modifier(
-            measure(state.input.header == nil ? 0 : 1))
+        if state.input.hasTopContent, !state.selectionMode, let top = slots.topContent {
+          VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+            if !slots.homeShelves || (!shelvesHidden && !beside) {
+              top(.init(cellSizeDp: LibraryCoverSize.Small.cellSizeDp))
+            }
+            if slots.homeShelves { LoopShelfToggle(hidden: $shelvesHidden) }
+          }.id(LibraryRowID.top).modifier(measure(state.input.header == nil ? 0 : 1))
         }
         VStack(alignment: .leading, spacing: AppLayout.headingGap) {
           HStack {

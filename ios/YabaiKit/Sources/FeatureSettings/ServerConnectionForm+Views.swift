@@ -79,6 +79,8 @@ struct ServerConnectionForm: View {
   let model: ServerFormOwner.Presentation
   let actions: RemoteSourceSettingsActions
   let connect: () -> Void
+  var cancel: () -> Void = {}
+  @State private var backup = false
   @State private var owner = ServerFormOwner()
   @Environment(\.appTheme) private var theme
   @Environment(\.dynamicTypeSize) private var textSize
@@ -103,25 +105,42 @@ struct ServerConnectionForm: View {
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.controlInset) {
       ForEach(model.fields, id: \.self) { field in
-        AppTextField(
-          field.rawValue, value: field.binding(model.state, actions),
-          placeholder: field.placeholder(model.state), enabled: !model.state.isConnecting,
-          secure: field == .password && !owner.passwordVisible,
-          labelBackground: theme.colors.surfaceRaised.color, contentType: field.contentType,
-          singleLine: true,
-          onSubmit: { if field == .password { model.submitPassword(connect) } },
-          trailing: {
-            if field == .password {
-              AppTextButton(
-                owner.passwordVisible ? "Hide" : "Show",
-                enabled: ServerFormOwner.canReveal(model.state)
-              ) {
-                owner.togglePassword(model.state)
-              }.accessibilityLabel(owner.revealLabel).fixedSize()
-            }
-          })
+        if model.fullWidth && field == .backup && !backup && model.state.backupBaseUrl.isEmpty {
+          AppTextButton("Add backup URL", enabled: !model.state.isConnecting) { backup = true }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+          AppTextField(
+            field.rawValue, value: field.binding(model.state, actions),
+            placeholder: field.placeholder(model.state), enabled: !model.state.isConnecting,
+            secure: field == .password && !owner.passwordVisible,
+            labelBackground: theme.colors.surfaceRaised.color, contentType: field.contentType,
+            singleLine: true,
+            onSubmit: { if field == .password { model.submitPassword(connect) } },
+            trailing: {
+              if field == .password {
+                AppTextButton(
+                  owner.passwordVisible ? "Hide" : "Show",
+                  enabled: ServerFormOwner.canReveal(model.state)
+                ) {
+                  owner.togglePassword(model.state)
+                }.accessibilityLabel(owner.revealLabel).fixedSize()
+              }
+            })
+        }
       }
-      if model.fullWidth || textSize > .large {
+      if model.fullWidth {
+        if model.state.message != nil { status }
+        if model.connecting {
+          AppTextButton("Cancel", action: cancel)
+        } else {
+          LoopPrimaryAction(
+            model.state.isError ? "Try again" : model.button, icon: .Cloud,
+            enabled: model.state.canConnect, action: connect)
+        }
+      } else if model.connecting {
+        status
+        AppTextButton("Cancel", action: cancel)
+      } else if textSize > .large {
         status
         button.padding(.top, AppLayout.smallGap)
       } else {
@@ -130,6 +149,6 @@ struct ServerConnectionForm: View {
           button
         }.padding(.top, AppLayout.smallGap)
       }
-    }.padding(AppLayout.inset)
+    }.padding(model.fullWidth ? .zero : AppLayout.inset)
   }
 }

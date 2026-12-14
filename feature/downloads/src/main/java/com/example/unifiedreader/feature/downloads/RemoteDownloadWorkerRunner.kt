@@ -3,6 +3,8 @@ package com.example.unifiedreader.feature.downloads
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 enum class RemoteDownloadWorkerOutcome {
@@ -57,9 +59,7 @@ class RemoteDownloadWorkerRunner(
             var completedItemIds = entry.completedItemIds.toMutableSet()
             entry.actionItems.forEach { actionItem ->
                 val currentStatus = store.getEntry(entryId)?.status
-                if (currentStatus == DownloadEntryStatus.Canceled || currentStatus == DownloadEntryStatus.Canceling) {
-                    return finalizeCanceled(entryId)
-                }
+                if (currentStatus != DownloadEntryStatus.Running) return resolveStoppedOutcome(entryId)
                 if (actionItem.id in completedItemIds) return@forEach
                 val readableItem = actionItem.toReadableItem()
                 store.updateProgress(
@@ -111,12 +111,18 @@ class RemoteDownloadWorkerRunner(
                 finalizeStopped(entryId)
             }
         } catch (throwable: Throwable) {
-            store.updateStatus(
+            // Some providers report a canceled request as an I/O failure.
+            if (!currentCoroutineContext().isActive) {
+                return withContext(NonCancellable) { finalizeStopped(entryId) }
+            }
+            // A cancellation or offline pause may have won the race with this response.
+            val failed = store.updateStatusIfCurrentStatusIn(
                 entryId = entryId,
+                expectedStatuses = setOf(DownloadEntryStatus.Running),
                 status = DownloadEntryStatus.Failed,
                 errorMessage = throwable.message?.takeIf(String::isNotBlank) ?: "Unknown error",
             )
-            RemoteDownloadWorkerOutcome.Failure
+            if (failed) RemoteDownloadWorkerOutcome.Failure else resolveStoppedOutcome(entryId)
         }
     }
 

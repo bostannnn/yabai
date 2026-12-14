@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,15 +17,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.feature.library.LibraryCoverAspectRatio
 import com.example.unifiedreader.feature.library.LibraryGridMetrics
 import com.example.unifiedreader.feature.library.LibraryReadingCardDefaults
-import com.example.unifiedreader.feature.library.libraryGridColumns
-import com.example.unifiedreader.feature.library.readingCardBesideWidth
+import com.example.unifiedreader.feature.library.LocalLibraryReadingPane
 import com.example.unifiedreader.ui.components.appSkeletonPulse
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
@@ -90,7 +87,7 @@ internal fun ShelfPreviewPlaceholderRow(
 
 /**
  * The shelves zone while it loads, in the shape it will take: the reading card's footprint and
- * the tabs over a strip of cover tiles, side by side or stacked as [LibraryShelvesZone] lays them.
+ * the tabs over a strip of cover tiles, stacked as [LibraryShelvesZone] lays them.
  */
 @Composable
 internal fun LibraryShelvesSlotPlaceholder(
@@ -103,29 +100,14 @@ internal fun LibraryShelvesSlotPlaceholder(
             .fillMaxWidth()
             .testTag(LibraryShelvesSlotPlaceholderTag),
     ) {
-        val columns = with(LocalDensity.current) { libraryGridColumns(availableWidth = maxWidth, metrics = gridMetrics) }
-        val cardWidth = columns.readingCardBesideWidth(gridMetrics.spacing)
-        // Beside the card the strip is Small, as many tiles as fill the shelves' share of the row.
-        val stripCoverWidth = if (cardWidth != null) ShelfBesideCardCoverWidth else columns.cellWidth
-        val stripCount = if (cardWidth != null) {
-            ((maxWidth - cardWidth) / (stripCoverWidth + gridMetrics.spacing)).toInt().coerceAtLeast(1)
-        } else {
-            ShelfPreviewPlaceholderCount
-        }
-        // The reading card has no box: its skeleton is the cover and the start of two lines beside it.
+        val pane = LocalLibraryReadingPane.current
+        val stripCoverWidth = shelfCoverWidth(maxWidth, gridMetrics.spacing, pane)
         val card = @Composable { cardModifier: Modifier ->
             Row(
                 modifier = cardModifier.appSkeletonPulse(),
                 horizontalArrangement = Arrangement.spacedBy(LibraryReadingCardDefaults.coverGap),
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(LibraryCoverAspectRatio, matchHeightConstraintsFirst = true)
-                        .clip(AppCoverShape.shape)
-                        .background(semanticColors.surfaceRaised),
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(CardSkeletonLineGap)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CardSkeletonLineGap)) {
                     listOf(CardSkeletonTitleWidth, CardSkeletonLineWidth).forEach { width ->
                         Box(
                             modifier = Modifier
@@ -136,6 +118,13 @@ internal fun LibraryShelvesSlotPlaceholder(
                         )
                     }
                 }
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .aspectRatio(LibraryCoverAspectRatio, matchHeightConstraintsFirst = true)
+                        .clip(AppCoverShape.shape)
+                        .background(semanticColors.surfaceRaised),
+                )
             }
         }
         val band = @Composable { bandModifier: Modifier ->
@@ -156,24 +145,15 @@ internal fun LibraryShelvesSlotPlaceholder(
                 }
                 ShelfPreviewPlaceholderRow(
                     coverWidth = stripCoverWidth,
-                    count = stripCount,
-                    showSupportingLine = cardWidth == null,
+                    count = ShelfPreviewPlaceholderCount,
+                    showSupportingLine = !pane,
                     modifier = Modifier.padding(top = 14.dp),
                 )
             }
         }
-        if (cardWidth != null) {
-            CardBesideBand(
-                cardWidth = cardWidth,
-                spacing = gridMetrics.spacing,
-                card = { card(Modifier.fillMaxSize()) },
-                band = { band(Modifier) },
-            )
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(StackedSpacing)) {
-                card(Modifier.fillMaxWidth().height(LibraryReadingCardDefaults.height))
-                band(Modifier.fillMaxWidth())
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(StackedSpacing)) {
+            card(Modifier.fillMaxWidth().height(LoopCardHeight).padding(LibraryReadingCardDefaults.padding))
+            band(Modifier.fillMaxWidth())
         }
     }
 }
@@ -184,3 +164,5 @@ private val CardSkeletonLineGap = 10.dp
 private val CardSkeletonLineHeight = 18.dp
 private val CardSkeletonTitleWidth = 180.dp
 private val CardSkeletonLineWidth = 120.dp
+
+private val LoopCardHeight = 228.dp

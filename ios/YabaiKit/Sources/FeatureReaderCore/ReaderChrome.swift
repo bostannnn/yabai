@@ -33,6 +33,7 @@ public struct ReaderTopBar<Actions: View>: View {
   let titleIdentifier: String
   let onBack: () -> Void
   let actions: Actions
+  @ScaledMetric private var textScale: CGFloat = 1
   @Environment(\.appTheme) private var theme
   public init(
     title: String, subtitle: String? = nil, titleIdentifier: String = "reader-title", onBack: @escaping () -> Void,
@@ -52,16 +53,22 @@ public struct ReaderTopBar<Actions: View>: View {
         Spacer()
         actions
       }
+      let detail = subtitle.flatMap { nonblank($0) }
       VStack(spacing: ReaderChromeDefaults.titleGap) {
-        Text(title).appTextStyle(ReaderChromeDefaults.titleStyle).foregroundStyle(
-          tokens.colors.primaryText.color)
-        if let subtitle, nonblank(subtitle) != nil {
-          Text(subtitle).appTextStyle(ReaderChromeDefaults.subtitleStyle).foregroundStyle(
-            tokens.colors.secondaryText.color)
+        let style = LoopType.scaled(LoopType.readerTitle, by: textScale)
+        let lines = detail == nil && style.lineHeight * 2 <= ReaderChromeDefaults.barHeight ? 2 : 1
+        AppAutoSizedText(title, styles: [style, LoopType.scaled(style, by: 0.9)],
+          maxLines: lines, centered: true)
+          .foregroundStyle(tokens.colors.primaryText.color)
+        if let detail {
+          Text(detail).appTextStyle(ReaderChromeDefaults.subtitleStyle).lineLimit(1)
+            .foregroundStyle(tokens.colors.secondaryText.color)
         }
-      }.lineLimit(1).multilineTextAlignment(.center)
-        .padding(.horizontal, ReaderChromeDefaults.titleClearance).allowsHitTesting(false)
+      }.multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .padding(.horizontal, ReaderChromeDefaults.titleClearance).allowsHitTesting(false)
         .accessibilityIdentifier(titleIdentifier)
     }.padding(.horizontal, ReaderChromeDefaults.barHorizontalInset).frame(
       height: ReaderChromeDefaults.barHeight
@@ -101,6 +108,7 @@ public struct ReaderBarControl: Sendable {
   public static let next = Self(icon: .NavigateNext, label: "Next page", identifier: "reader-next-page")
 }
 public struct ReaderBarButton: View {
+  @Environment(\.loopColors) private var colors
   let control: ReaderBarControl
   let onClick: () -> Void
   let active: Bool
@@ -119,9 +127,9 @@ public struct ReaderBarButton: View {
     let tokens = readerOverlayTokens(theme: theme)
     AppIconButton(
       control.icon, label: control.label, enabled: enabled, size: ReaderChromeDefaults.buttonSize,
-      containerColor: active ? tokens.colors.selectedContainer.color : nil,
+      containerColor: active ? colors.action : nil,
       contentColor: active
-        ? theme.colors[.onPrimaryContainer].color : tokens.colors.primaryText.color, action: onClick
+        ? colors.onAction : tokens.colors.primaryText.color, action: onClick
     )
     .accessibilityIdentifier(control.identifier)
     .accessibilityAddTraits(active ? .isSelected : [])
@@ -274,7 +282,8 @@ public struct ReaderPanel<Content: View>: View {
         maxHeight: proxy.size.width > proxy.size.height ? nil : slot.sheetMaxHeight,
         glass: glass,
         containerColor: readerOverlayTokens(theme: theme).containerToken,
-        windowHeight: slot.windowHeight, showsScrim: false, testTag: testTag
+        windowHeight: slot.windowHeight, showsScrim: false,
+        testTag: testTag
       ) { content }
     }
   }

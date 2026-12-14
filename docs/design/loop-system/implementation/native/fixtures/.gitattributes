@@ -1,0 +1,5 @@
+# Preserve PDF cross-reference offsets and archive bytes on all platforms.
+*.pdf binary
+*.cbz binary
+*.cbr binary
+*.epub binary

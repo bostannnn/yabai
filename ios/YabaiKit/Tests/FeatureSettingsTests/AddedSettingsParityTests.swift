@@ -40,7 +40,7 @@ struct AddedSettingsParityTests {
     #expect(ThemeMode.system.label == "System")
     #expect(
       ThemeMode.system.description
-        == "Follow the phone's appearance: Paper in light, Graphite in dark.")
+        == "Use Paper in light mode and Graphite in dark mode.")
     #expect(ThemeMode.light.previewSwatches == ThemeMode.paper.previewSwatches)
     #expect(ThemeMode.dark.previewSwatches == ThemeMode.graphite.previewSwatches)
   }

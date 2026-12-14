@@ -26,19 +26,24 @@ public struct LibrarySearchPanelResults: View {
                 switch section {
                 case .hint, .noMatches:
                     Text(state.note).appTextStyle(DesignTokens.Typography.bodyMedium).padding(AppLayout.inset)
+                    if state.searching {
+                        AppTextButton("Clear search") { state.setQuery("") }.padding(.horizontal, AppLayout.inset)
+                    }
                 case .tags:
                     LibrarySearchTagStrip(suggestions: state.suggestions) { state.choose(.FilterByTag($0), forQuery: displayed) }
                         .padding(.horizontal, AppLayout.inset).padding(.top, AppLayout.headingGap)
                 case .books:
-                    AppSheetLabel("Books", value: appCount(Int32(clamping: state.model.results.count)))
+                    if state.searching { AppSheetLabel("Books", value: appCount(Int32(clamping: state.model.results.count))) }
+                    else { AppSheetLabel("Recently read") }
                     ForEach(Array(state.shown.enumerated()), id: \.offset) { index, item in
                         LibrarySearchResultRow(item: item, query: state.query, progress: state.progress[item.id],
-                                               isDownloaded: state.localIDs.contains(item.id), highlighted: index == 0, sorting: state.sorting,
+                                               isDownloaded: state.localIDs.contains(item.id), highlighted: state.searching && index == 0, sorting: state.sorting,
                                                coverImageUrlProvider: state.coverURL) { state.choose(.Open(item), forQuery: displayed) }.padding(.horizontal, AppSearchPanelDefaults.rowMargin)
                     }
                 case .showAll:
                     AppSheetDivider()
-                    AppSettingsRow(state.showAllLabel, onClick: { state.choose(.ShowAll, forQuery: displayed) }, sheetValue: true)
+                    LoopPrimaryAction(state.showAllLabel, icon: .GridView) { state.choose(.ShowAll, forQuery: displayed) }
+                        .padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.headingGap)
                 }
             }
         }

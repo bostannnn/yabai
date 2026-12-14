@@ -29,7 +29,7 @@ public enum AppLetterStripDefaults {
     }
 }
 public struct AppLetterStrip: View {
-    @Environment(\.appTheme) private var theme
+    @Environment(\.loopColors) private var colors
     @GestureState private var touched: String?
     @State private var last: String?
     let letters: [String]; let present: ModelStringSet; let current: String?; let onLetter: (String) -> Void; let letterHeight: CGFloat
@@ -53,19 +53,19 @@ public struct AppLetterStrip: View {
     }
 }
 struct AppLetterStripFace: View {
-    @Environment(\.appTheme) private var theme
+    @Environment(\.loopColors) private var colors
     let letters: [String]; let present: ModelStringSet; let current: String?; let touched: String?; let letterHeight: CGFloat
     var body: some View {
         VStack(spacing: 0) {
             ForEach(Array(letters.enumerated()), id: \.offset) { _, letter in
                 let active = current.map { textEquals($0, letter) } ?? false
                 Text(letter).appTextStyle(DesignTokens.Typography.labelSmall.adjusted(size: 11, lineHeight: 12, weight: 600))
-                    .foregroundStyle(theme.colors[active ? .onPrimaryContainer : .onSurfaceVariant].color)
+                    .foregroundStyle(active ? colors.onAction : colors.muted)
                     .frame(width: AppLetterStripDefaults.width, height: letterHeight)
-                    .background { if active { Circle().fill(theme.colors[.primaryContainer].color) } }
+                    .background { if active { Circle().fill(colors.action) } }
                     .opacity(present.contains(letter) ? 1 : AppLetterStripDefaults.missingAlpha)
             }
-        }.overlay(alignment: .topLeading) {
+        }.background(colors.raised, in: Capsule()).overlay(alignment: .topLeading) {
             if let touched, let index = letters.firstIndex(where: { textEquals($0, touched) }) {
                 AppLetterBubble(letter: touched).offset(AppLetterStripDefaults.bubbleOffset(index: index, letterHeight: letterHeight))
             }
@@ -74,12 +74,12 @@ struct AppLetterStripFace: View {
 }
 
 struct AppLetterBubble: View {
-    @Environment(\.appTheme) private var theme
+    @Environment(\.loopColors) private var colors
     let letter: String
     var body: some View {
         Text(letter).appTextStyle(DesignTokens.Typography.panelTitle.adjusted(size: 28, lineHeight: 34, weight: 600))
-            .foregroundStyle(theme.colors[.onPrimary].color).frame(width: AppLetterStripDefaults.bubbleSize, height: AppLetterStripDefaults.bubbleSize)
-            .background(theme.colors[.primary].color, in: UnevenRoundedRectangle(topLeadingRadius: 30, bottomLeadingRadius: 30, bottomTrailingRadius: 6, topTrailingRadius: 30))
+            .foregroundStyle(colors.onAction).frame(width: AppLetterStripDefaults.bubbleSize, height: AppLetterStripDefaults.bubbleSize)
+            .background(colors.action, in: UnevenRoundedRectangle(topLeadingRadius: 30, bottomLeadingRadius: 30, bottomTrailingRadius: 6, topTrailingRadius: 30))
             .allowsHitTesting(false).accessibilityHidden(true)
     }
 }

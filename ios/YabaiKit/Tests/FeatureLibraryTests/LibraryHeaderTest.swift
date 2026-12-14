@@ -16,6 +16,9 @@ struct LibraryHeaderTest {
     libraryAssertEqual(
       "3 issues · 1 read · 1 in progress",
       librarySeriesSummary(issues: issues, progressByItemId: progress))
+    libraryAssertEqual(
+      "3 issues · 1 read · 1 in progress · 1 of 3 on device",
+      librarySeriesSummary(issues: issues, progressByItemId: progress, onDevice: ["2", "other"]))
   }
 
   @Test("next issue is the one being read, the most recent if several") func test1() throws {

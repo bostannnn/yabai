@@ -8,6 +8,41 @@ import YabaiUI
 @testable import FeatureSettings
 
 @MainActor struct SettingsFlowAddedTests {
+  @Test func staleFilterMenusRespectSourceAndOrder() throws {
+    var changes = 0
+    let owner = FilterChipsOwner(panels: [:]) { _, _ in changes += 1 }
+    let first = try #require(owner.order.first)
+    let down = try #require(owner.moves(for: first).first)
+    #expect(down.title == "Move down")
+    down.action()
+    #expect(owner.order[1] == first)
+    let up = try #require(owner.moves(for: first).first)
+    up.action()
+    up.action()
+    #expect(changes == 2)
+    let other = try #require(SourceType.allCases.first { $0 != owner.source })
+    owner.select(other, panels: [:])
+    down.action()
+    #expect(changes == 2)
+  }
+
+  @Test func cancelledAttemptDoesNotStartFirstSync() {
+    var entry = screenServer()
+    entry.connection.password = "fixture"
+    let calls = Mutex<[String]>([])
+    entry.actions.onConnect = { calls.withLock { $0.append("connect") } }
+    entry.actions.onCancelConnect = { calls.withLock { $0.append("cancel") } }
+    entry.actions.onSync = { calls.withLock { $0.append("sync") } }
+    let owner = SourceStartOwner(initialServer: .KAVITA)
+    owner.signIn(entry)
+    owner.cancelSignIn(entry)
+    owner.cancelSignIn(entry)
+    entry.connection.hasStoredSession = true
+    owner.startSync(entry) { _ in Issue.record("Unexpected first sync after Cancel") }
+    #expect(calls.withLock { $0 } == ["connect", "cancel"])
+    #expect(owner.connectPage(entry, servers: [entry]).retry == "Sync now")
+  }
+
   @Test("added: empty, waiting, failed and gone upload sections")
   func uploads() {
     #expect(SyncPagePresentation(.init()).uploaded)

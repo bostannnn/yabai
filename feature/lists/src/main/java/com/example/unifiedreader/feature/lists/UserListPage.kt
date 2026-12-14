@@ -78,7 +78,7 @@ import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.AllLibraryFilterPanels
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.libraryBookTitle
-import com.example.unifiedreader.ui.components.AppButton
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.components.AppChip
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
@@ -363,86 +363,75 @@ private fun UserListHeader(
     modifier: Modifier = Modifier,
 ) {
     val compact = currentAppWindowWidth() == AppWindowWidth.Compact
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(AppLayout.sectionGap), verticalAlignment = Alignment.Bottom) {
-        val coverItems = books.take(4).map { book -> book.item ?: book.entry.asReadableItem() }
-        Box(modifier = Modifier.width(if (compact) UserListPageDefaults.mosaicWidthCompact else UserListPageDefaults.mosaicWidth)) {
-            AppListCover(count = coverItems.size) { index, cellModifier -> cover(coverItems[index], cellModifier) }
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppLayout.sectionGap), verticalAlignment = Alignment.Bottom) {
+            val coverItems = books.take(4).map { book -> book.item ?: book.entry.asReadableItem() }
+            Box(modifier = Modifier.width(if (compact) UserListPageDefaults.mosaicWidthCompact else UserListPageDefaults.mosaicWidth)) {
+                AppListCover(count = coverItems.size) { index, cellModifier -> cover(coverItems[index], cellModifier) }
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = list.headerCaption(books),
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                AppScreenTitle(text = list.name)
+                list.description?.let { description ->
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                val rules = list.smart?.rules
+                if (rules != null) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        rules.pills().forEach { pill ->
+                            AppChip(selected = false, enabled = list.isEditable, onClick = onEdit, label = { Text(pill) })
+                        }
+                    }
+                } else if (list.kind == UserListKind.ServerMagicShelf) {
+                    Text(
+                        text = "Its rules ask something the app can't show yet; change them in ${list.server?.sourceType?.displayName()}'s web app.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = if (list.kind == UserListKind.ServerCollection) books.seriesSummaryLine() else books.summaryLine(),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (list.isEditable) {
+                    // A smart list changes its filters; a list you pick takes books from the library; a
+                    // collection (series) keeps its editor. A magic shelf whose rules the app can't read
+                    // is changed in its server's web app.
+                    when {
+                        list.smart != null -> AppTonalButton(onClick = onEdit) {
+                            Icon(imageVector = AppIcons.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(text = "Change filters")
+                        }
+                        onAddBooks != null -> AppTonalButton(onClick = onAddBooks) {
+                            Icon(imageVector = AppIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(text = "Add books")
+                        }
+                        list.kind != UserListKind.ServerMagicShelf -> AppTonalButton(onClick = onEdit) {
+                            Icon(imageVector = AppIcons.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(text = "Edit")
+                        }
+                    }
+                }
+            }
         }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = list.headerCaption(books),
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            AppScreenTitle(text = list.name)
-            list.description?.let { description ->
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            val rules = list.smart?.rules
-            if (rules != null) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    rules.pills().forEach { pill ->
-                        AppChip(selected = false, onClick = { if (list.isEditable) onEdit() }, label = { Text(pill) })
-                    }
-                }
-            } else if (list.kind == UserListKind.ServerMagicShelf) {
-                Text(
-                    text = "Its rules ask something the app can't show yet; change them in ${list.server?.sourceType?.displayName()}'s web app.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Text(
-                text = if (list.kind == UserListKind.ServerCollection) books.seriesSummaryLine() else books.summaryLine(),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            // Continue with a long title and Edit wrap onto two lines on a phone.
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                // A collection holds series: its rows open them, there is no next book to read.
-                if (next != null && list.kind != UserListKind.ServerCollection) {
-                    AppButton(onClick = { onOpenBook(next) }) {
-                        Text(
-                            text = if (next.progress?.fraction?.let { it > 0f } == true) "Continue" else "Read",
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = " · ${next.item?.libraryBookTitle() ?: next.entry.title}",
-                            maxLines = 1,
-                        )
-                    }
-                }
-                // A smart list changes its filters; a list you pick takes books from the library; a
-                // collection (series) keeps its editor. A magic shelf whose rules the app can't read
-                // is changed in its server's web app.
-                when {
-                    !list.isEditable -> Unit
-                    list.smart != null -> AppTonalButton(onClick = onEdit) {
-                        Icon(imageVector = AppIcons.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Change filters")
-                    }
-                    onAddBooks != null -> AppTonalButton(onClick = onAddBooks) {
-                        Icon(imageVector = AppIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Add books")
-                    }
-                    list.kind != UserListKind.ServerMagicShelf -> AppTonalButton(onClick = onEdit) {
-                        Icon(imageVector = AppIcons.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Edit")
-                    }
-                }
-            }
+        if (next != null && list.kind != UserListKind.ServerCollection) {
+            val action = if ((next.progress?.fraction ?: 0f) > 0f) "Continue" else "Read"
+            val title = next.item?.libraryBookTitle() ?: next.entry.title
+            LoopPrimaryAction("$action · $title", AppIcons.MenuBook, onClick = { onOpenBook(next) })
         }
     }
 }

@@ -57,9 +57,8 @@ internal fun versionRowCopy(
         button = AppUpdateButton("Update", AppUpdateAction.OpenUpdate, filled = true),
     )
     is AppUpdateStatus.Downloading -> VersionRowCopy(
-        supporting = "Downloading ${status.release.version} · " +
-            "${formatUpdateSize(status.downloadedBytes)} of ${formatUpdateSize(status.totalBytes)}",
-        progress = status.fraction,
+        supporting = "Downloading ${status.release.version} · " + status.transferLabel(),
+        progress = status.fraction.takeIf { status.totalBytes > 0 },
         button = AppUpdateButton("Cancel", AppUpdateAction.CancelDownload),
     )
     is AppUpdateStatus.Downloaded -> VersionRowCopy(
@@ -111,8 +110,8 @@ internal fun failureCopy(failure: AppUpdateFailure, installedVersion: String): D
         is AppUpdateFailure.DownloadFailed -> DialogCopy(
             title = "Couldn't download the update",
             body = if (failure.downloadedBytes > 0) {
-                "The connection to GitHub dropped at ${formatUpdateSize(failure.downloadedBytes)} of " +
-                    "${formatUpdateSize(failure.totalBytes)}. Check the connection and try again."
+                val progress = transferLabel(failure.downloadedBytes, failure.totalBytes)
+                "The connection to GitHub dropped at $progress. Check the connection and try again."
             } else {
                 "The download from GitHub didn't start. Check the connection and try again."
             },
@@ -185,3 +184,10 @@ internal fun formatUpdateSize(bytes: Long): String {
 
 /** The release notes the offer shows before "N more on GitHub". */
 internal const val OFFER_NOTE_LINES = 4
+
+internal fun AppUpdateStatus.Downloading.transferLabel(): String = transferLabel(downloadedBytes, totalBytes)
+
+private fun transferLabel(downloadedBytes: Long, totalBytes: Long): String {
+    val received = formatUpdateSize(downloadedBytes)
+    return if (totalBytes > 0) "$received of " + formatUpdateSize(totalBytes) else received
+}

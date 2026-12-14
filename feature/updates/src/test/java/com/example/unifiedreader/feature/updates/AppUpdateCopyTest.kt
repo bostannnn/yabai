@@ -14,6 +14,15 @@ class AppUpdateCopyTest {
     )
 
     @Test
+    fun unknownDownloadLengthShowsOnlyReceivedBytes() {
+        val download = AppUpdateStatus.Downloading(release, 512_000, 0)
+        assertEquals("512 KB", download.transferLabel())
+        val interrupted = failureCopy(AppUpdateFailure.DownloadFailed(512_000, 0), "0.12.0")
+        assertTrue(interrupted.body.contains("dropped at 512 KB."))
+        assertEquals("512 KB of 24 MB", download.copy(totalBytes = 24_000_000).transferLabel())
+    }
+
+    @Test
     fun `sizes read like Android's settings`() {
         assertEquals("61 MB", formatUpdateSize(61_179_881))
         assertEquals("9.4 MB", formatUpdateSize(9_400_000))

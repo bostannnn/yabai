@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -47,7 +47,7 @@ class JournalRatingEditorComposeTest {
         }
         composeRule.onNodeWithText("Rated 4.5").assertExists()
         composeRule.onNodeWithTag(JournalRatingStarsTag)
-            .assertContentDescriptionContains("Rated 4.5")
+            .assertContentDescriptionEquals("Rating, Rated 4.5. Tap again to clear")
     }
 
     @Test
@@ -165,7 +165,7 @@ class JournalRatingEditorComposeTest {
         )
 
         composeRule.onNodeWithTag(JournalRatingStarsTag)
-            .assertContentDescriptionContains("Tap again to clear")
+            .assertContentDescriptionEquals("Rating, Rated 4.5. Tap again to clear")
             .performSemanticsAction(SemanticsActions.OnClick)
 
         composeRule.runOnIdle {

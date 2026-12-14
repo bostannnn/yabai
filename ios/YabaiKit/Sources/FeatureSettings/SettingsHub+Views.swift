@@ -177,6 +177,7 @@ struct SettingsHubRow {
 }
 
 struct SettingsHub: View {
+  @Environment(\.loopColors) private var colors
   private var input: SettingsHubInput
   private var state: SettingsHubState { input.state }
   private var service: TranslationService? { input.service }
@@ -197,16 +198,18 @@ struct SettingsHub: View {
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
       ForEach(state.groups, id: \.label) { group in
-        AppSettingsGroup(label: group.label) {
-          ForEach(Array(group.rows.enumerated()), id: \.element.page) { index, row in
-            if index > 0 { AppSettingsRowDivider() }
+        VStack(alignment: .leading, spacing: .zero) {
+          if group.label != state.groups.first?.label { AppDivider().padding(.bottom, AppLayout.gridGap) }
+          Text(group.label).loopText(LoopType.caption).foregroundStyle(colors.muted)
+            .accessibilityAddTraits(.isHeader)
+          ForEach(group.rows, id: \.page) { row in
             let supporting = state.supporting(row, service: service)
             AppSettingsRow(
               row.title, supporting: supporting, icon: row.icon,
               onClick: row.page.map { page in { open(page) } },
               buttonLabel: row.title + (supporting.map { ", " + $0 } ?? ""),
               supportingColor: row.error ? theme.colors.error.color : nil,
-              supportingTone: row.tone,
+              supportingTone: row.tone, iconTint: colors.action,
               trailing: {
                 if row.page == .theme { ThemeCoverPreview(theme: theme) }
               })

@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import kotlinx.coroutines.ensureActive
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.Library
@@ -265,6 +266,7 @@ class AppKavitaCoordinator @Inject constructor(
             request = preparation.request,
             onSessionRenewed = kavitaCredentialStore.renewedTokensSaver(preparation),
         )
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
         kavitaCredentialStore.saveAfterRun(
             preparation = preparation,
             session = result.session,

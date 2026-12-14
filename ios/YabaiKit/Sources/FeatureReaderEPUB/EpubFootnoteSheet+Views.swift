@@ -38,7 +38,7 @@ struct EpubFootnoteCardBody: View {
         let heading = epubFootnoteHeading(note.body)
         let size = EpubBaseTextSize * type.fontSize
         VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-            Text(heading.title).appTextStyle(DesignTokens.Typography.labelMedium).foregroundStyle(pageColor.colors.number.color)
+            Text(heading.title).loopText(LoopType.caption).accessibilityAddTraits(.isHeader).foregroundStyle(pageColor.colors.number.color)
             Text(trimmed(heading.text).isEmpty ? "This note has no text." : heading.text)
                 .font(EpubFontPreview.font(type.fontFamily, directory: fontsDirectory, size: size) ?? AppReaderFont.serif(size: size))
                 .lineSpacing(size * max(0, type.lineHeight - 1)).foregroundStyle(pageColor.colors.text.color)

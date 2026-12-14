@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -18,21 +17,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
-import com.example.unifiedreader.ui.components.AppBookRowNumber
 import com.example.unifiedreader.ui.components.AppDialogCard
 import com.example.unifiedreader.ui.components.AppDialogConfirmButton
 import com.example.unifiedreader.ui.components.AppDialogDismissButton
@@ -43,15 +40,14 @@ import com.example.unifiedreader.ui.components.AppMenu
 import com.example.unifiedreader.ui.components.AppMenuItem
 import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppSectionHeading
-import com.example.unifiedreader.ui.components.AppSegment
-import com.example.unifiedreader.ui.components.AppSegmentedRow
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
 import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.LoopNameField
 import com.example.unifiedreader.ui.components.AppTextField
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.AppSettingsRow
-import com.example.unifiedreader.ui.components.AppGroupLabel
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.appReorderableItem
 import com.example.unifiedreader.ui.components.movedItem
@@ -102,16 +98,15 @@ fun UserListEditor(
     }
     fun move(from: Int, to: Int) = update { it.copy(itemIds = it.itemIds.movedItem(from, to), order = UserListOrder.Custom) }
     val reorderState = rememberAppReorderState(onMove = ::move)
-    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDelete by remember(draft.listId) { mutableStateOf(false) }
     val gutter = appGutter()
     val expanded = currentAppWindowWidth() == AppWindowWidth.Expanded
     val form: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
-            AppTextField(
+            LoopNameField(
+                label = "Name",
                 value = draft.name,
                 onValueChange = { name -> update { it.copy(name = name) } },
-                label = { Text("Name") },
-                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (!onServer) {
@@ -126,15 +121,10 @@ fun UserListEditor(
     }
     val order: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-            AppGroupLabel(text = "Order")
             if (orders.size > 1) {
-                AppSegmentedRow(modifier = Modifier.fillMaxWidth()) {
-                    orders.forEach { option ->
-                        AppSegment(
-                            selected = option == draft.order,
-                            onClick = { update { it.copy(order = option) } },
-                            label = { Text(option.label) },
-                        )
+                AppPanel(modifier = Modifier.fillMaxWidth()) {
+                    ListEditorChoice("Order", orders, draft.order, UserListOrder::label) { order ->
+                        update { it.copy(order = order) }
                     }
                 }
             }
@@ -152,7 +142,14 @@ fun UserListEditor(
     }
     val books: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-            AppSectionHeading(text = "Books", count = draft.itemIds.size.toString())
+            AppSectionHeading(text = if (canReorder) "Reading order" else "Books", count = draft.itemIds.size.toString())
+            if (canReorder && draft.itemIds.size > 1) {
+                Text(
+                    "Drag a handle to move a book, or tap a title for options.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalLoopColors.current.muted,
+                )
+            }
             // Removing a book eases the panel to its new height instead of jumping.
             AppPanel(modifier = Modifier.fillMaxWidth().animateContentSize(AppMotion.spatial())) {
                 if (draft.itemIds.isEmpty()) {
@@ -221,18 +218,18 @@ fun UserListEditor(
         } else {
             form()
             order()
-            if (showsBooks) books()
             delete()
+            if (showsBooks) books()
         }
     }
-    if (confirmDelete) {
+    if (canDelete && confirmDelete) {
         AppDialogCard(
             onDismissRequest = { confirmDelete = false },
             title = "Delete “${draft.name}”?",
             subtitle = if (onServer) {
-                "The $noun goes from $serverName too; its books stay in your library."
+                "This also deletes the $noun from $serverName. The books will stay in your library."
             } else {
-                "The list goes; its books stay in your library."
+                "The books will stay in your library."
             },
             actions = {
                 AppDialogDismissButton(text = "Cancel", onClick = { confirmDelete = false })
@@ -268,6 +265,7 @@ private fun EditorBookRow(
     var menuOpen by remember { mutableStateOf(false) }
     AppBookRow(
         title = title,
+        onClick = { menuOpen = true },
         cover = {
             Box(modifier = Modifier.width(AppBookRowDefaults.coverWidth)) {
                 if (item != null) cover(item, Modifier.fillMaxWidth().aspectRatio(2f / 3f))
@@ -275,29 +273,37 @@ private fun EditorBookRow(
         },
         modifier = Modifier.padding(end = AppLayout.menuInset),
         leading = {
-            AppIconButton(onClick = onRemove) {
-                Icon(imageVector = AppIcons.Remove, contentDescription = "Remove $title", tint = MaterialTheme.colorScheme.error)
+            number?.let {
+                Text(
+                    text = it.toString().padStart(2, '0'),
+                    color = LocalLoopColors.current.action,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = AppLayout.headingGap),
+                )
             }
-            number?.let { AppBookRowNumber(it) }
         },
         supporting = { if (line.isNotEmpty()) AppBookRowLine(text = line) },
         trailing = {
-            if (!canMove) return@AppBookRow
             Box {
                 AppIconButton(onClick = { menuOpen = true }) {
-                    Icon(imageVector = AppIcons.MoreVert, contentDescription = "Move $title")
+                    Icon(imageVector = AppIcons.MoreVert, contentDescription = "Options for $title")
                 }
                 AppMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    if (!isFirst) {
+                    if (canMove && !isFirst) {
                         AppMenuItem(text = { Text("Move up") }, onClick = { menuOpen = false; onMoveUp() })
                         AppMenuItem(text = { Text("Move to the top") }, onClick = { menuOpen = false; onMoveToTop() })
                     }
-                    if (!isLast) {
+                    if (canMove && !isLast) {
                         AppMenuItem(text = { Text("Move down") }, onClick = { menuOpen = false; onMoveDown() })
                     }
+                    AppMenuItem(
+                        text = { Text("Remove from list", color = MaterialTheme.colorScheme.error) },
+                        onClick = { menuOpen = false; onRemove() },
+                    )
                 }
             }
-            handle(title)
+            if (canMove && !(isFirst && isLast)) handle(title)
         },
     )
 }

@@ -148,6 +148,7 @@ extension LibraryRoute {
     callbacks.onDeleteImported = owner.onDeleteImportedItem
     callbacks.onFilterStateChanged = { [weak self] in self?.applyFilters($0) }
     callbacks.onClearFilters = owner.clearLibraryFilters
+    callbacks.onClearSearch = { owner.onLibrarySearchQueryChanged("") }
     callbacks.onSortModeChanged = owner.onLibrarySortModeChanged
     callbacks.onViewModeChanged = { [weak self] in self?.viewMode = $0 }
     callbacks.onGridCellSizeDpChanged = owner.onLibraryGridCellSizeChanged

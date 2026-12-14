@@ -27,12 +27,54 @@ class ListsRouteState(
     var openListId: String? by mutableStateOf(openListId)
     var searchQuery: String by mutableStateOf(searchQuery)
     var filter: ListsFilter by mutableStateOf(filter)
-    var editDraft: UserListDraft? by mutableStateOf(null)
+    private var manual by mutableStateOf<UserListDraft?>(null)
+    var editDraft: UserListDraft?
+        get() = manual
+        set(value) {
+            if (value != manual) pendingSave = null
+            manual = value
+        }
 
     /** The smart list editor's draft, for a new smart list or one being changed. */
-    var smartDraft: SmartListDraft? by mutableStateOf(null)
+    private var smart by mutableStateOf<SmartListDraft?>(null)
+    var smartDraft: SmartListDraft?
+        get() = smart
+        set(value) {
+            if (value != smart) pendingSave = null
+            smart = value
+        }
+
+    // A reply only belongs to the editor that started the write, even if the same list is reopened.
+    class SaveRequest internal constructor()
+    private var pendingSave by mutableStateOf<SaveRequest?>(null)
+    val saving: Boolean get() = pendingSave != null
+
+    fun beginSave(): SaveRequest? {
+        if (saving || !(isEditing || isNewListOpen)) return null
+        return SaveRequest().also { pendingSave = it }
+    }
+
+    fun finishSave(request: SaveRequest, succeeded: Boolean, createdId: String? = null) {
+        if (pendingSave !== request) return
+        pendingSave = null
+        if (!succeeded) return
+        if (createdId != null) {
+            isNewListOpen = false
+            openList(createdId)
+        } else {
+            editDraft = null
+            smartDraft = null
+        }
+    }
+
     var scrolled: Boolean by mutableStateOf(false)
-    var isNewListOpen: Boolean by mutableStateOf(false)
+    private var naming by mutableStateOf(false)
+    var isNewListOpen: Boolean
+        get() = naming
+        set(value) {
+            if (naming && !value) pendingSave = null
+            naming = value
+        }
 
     /** New › Import a reading order was picked; the route opens the file picker and clears it. */
     var isImportRequested: Boolean by mutableStateOf(false)

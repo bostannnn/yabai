@@ -51,7 +51,7 @@ internal fun SourceLibraryGroup(
     val syncRunning = actionState.activeAction != null && actionState.activeAction != ServerConnectionAction.Connect
     AppSettingsGroup(label = "Library", modifier = modifier) {
         AppSettingsRow(
-            title = "Sync",
+            title = "Refresh library",
             supporting = when {
                 // The step the sync is on, the bar under it (design system, AppProgressBar: a sync's bar).
                 syncRunning -> formState.syncProgressLabel ?: "Syncing"

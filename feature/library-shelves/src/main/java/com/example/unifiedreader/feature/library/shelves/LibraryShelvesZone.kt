@@ -5,32 +5,22 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
-import com.example.unifiedreader.feature.library.LibraryCoverSize
 import com.example.unifiedreader.feature.library.LibraryGridMetrics
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
 import com.example.unifiedreader.feature.library.LocalLibraryCoverGeneration
-import com.example.unifiedreader.feature.library.LibraryReadingCard
-import com.example.unifiedreader.feature.library.libraryGridColumns
-import com.example.unifiedreader.feature.library.readingCardBesideWidth
+import com.example.unifiedreader.feature.library.LoopReadingCard
+import com.example.unifiedreader.feature.library.LocalLibraryReadingPane
 
 /**
  * The library home's top: the reading card for the book read last, and the shelves as tabs over
- * one strip of covers. With six grid columns or more the two sit side by side, the card over two
- * columns and the strip's covers Small; otherwise the small card spans the width above the tabs.
+ * a strip of covers. The separate landscape pane wraps the same strip into rows.
  */
 @Composable
 fun LibraryShelvesZone(
@@ -46,20 +36,79 @@ fun LibraryShelvesZone(
     // How long the reading card's book has left at the reader's pace; null when unknown.
     readingTimeLeftMillis: (ReadableItem, ItemProgressSummary) -> Long? = { _, _ -> null },
     modifier: Modifier = Modifier,
+    selection: LibraryShelfBrowserViewState = rememberLibraryShelfBrowserViewState(browseContextKey),
 ) {
     if (!state.hasContent) return
 
     val reading = state.continueReading.firstOrNull()
     // A reading order under way can take the card: its next book instead of the one read last.
     val orderCard = itemActionContext.readingOrderCard
-    val cardItemId = orderCard?.item?.id ?: reading?.item?.id
-    val timeLeftMillis = remember(reading, orderCard, readingTimeLeftMillis) {
-        orderCard?.let { card -> card.progress?.let { progress -> readingTimeLeftMillis(card.item, progress) } }
-            ?: reading?.let { shelfItem -> readingTimeLeftMillis(shelfItem.item, shelfItem.progress) }
+    val item = orderCard?.item ?: reading?.item
+    val progress = if (orderCard != null) orderCard.progress else reading?.progress
+    val cardItemId = item?.id
+    val timeLeftMillis = remember(item, progress, readingTimeLeftMillis) {
+        if (item != null && progress != null) readingTimeLeftMillis(item, progress) else null
     }
     val tabs = remember(state, cardItemId) { libraryShelfTabCounts(state, readingCardItemId = cardItemId) }
-    var selectedTabName by rememberSaveable(browseContextKey) { mutableStateOf(LibraryShelfTab.InProgress.name) }
-    val selectedTab = tabs.firstOrNull { (tab, _) -> tab.name == selectedTabName }?.first ?: tabs.firstOrNull()?.first
+    val selectedTab = selection.homeTab(tabs)
+    ShelfPrefetch(browseContextKey, state, gridMetrics, coverPrefetchKeyProvider, onCoverVisible)
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val pane = LocalLibraryReadingPane.current
+        val width = shelfCoverWidth(maxWidth, gridMetrics.spacing, pane)
+        val covers = ShelfCoverLayout(width, gridMetrics.coverImageVariant, showSupportingText = !pane)
+        Column(verticalArrangement = Arrangement.spacedBy(StackedSpacing)) {
+            if (item != null) {
+                LoopReadingCard(
+                    item = item,
+                    progress = progress,
+                    overline = orderCard?.overline ?: "Continue reading",
+                    coverImageUrlProvider = coverImageUrlProvider,
+                    onCoverVisible = onCoverVisible,
+                    imageVariant = gridMetrics.coverImageVariant,
+                    onContinue = orderCard?.onRead ?: { onItemSelected(item) },
+                    continueLabel = orderCard?.readLabel ?: "Continue",
+                    actionContext = itemActionContext,
+                    timeLeftMillis = timeLeftMillis,
+                    footnote = orderCard?.thenLine,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (selectedTab != null) {
+                LibraryShelfTabsBand(
+                    state = state,
+                    tabs = tabs,
+                    selectedTab = selectedTab,
+                    onTabSelected = { tab -> selection.homeShelf = tab.browserKind },
+                    readingCardItemId = cardItemId,
+                    itemActionContext = itemActionContext,
+                    coverImageUrlProvider = coverImageUrlProvider,
+                    covers = covers,
+                    spacing = gridMetrics.spacing,
+                    onItemSelected = onItemSelected,
+                    onSeeAll = onBrowseShelf,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+internal val StackedSpacing = 14.dp
+
+internal fun shelfCoverWidth(available: Dp, spacing: Dp, pane: Boolean): Dp =
+    if (pane) (available - spacing * (PaneColumns - 1)) / PaneColumns else (available * StripCoverShare).coerceIn(104.dp, 150.dp)
+
+internal const val PaneColumns = 3
+private const val StripCoverShare = 0.35f
+
+@Composable
+private fun ShelfPrefetch(
+    browseContextKey: String,
+    state: LibraryShelvesState,
+    gridMetrics: LibraryGridMetrics,
+    coverPrefetchKeyProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
+    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
+) {
     // Keys carry the cover version, so they are rebuilt when covers are reset or refreshed.
     val coverGeneration = LocalLibraryCoverGeneration.current
     val previewCoverTargets = remember(state, gridMetrics, coverPrefetchKeyProvider, coverGeneration) {
@@ -82,111 +131,4 @@ fun LibraryShelvesZone(
         variant = gridMetrics.coverImageVariant,
         onCoverVisible = onCoverVisible,
     )
-
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        // The zone spans the grid's full width, so its columns give the grid's cover width.
-        val columns = with(LocalDensity.current) { libraryGridColumns(availableWidth = maxWidth, metrics = gridMetrics) }
-        val cardWidth = columns.readingCardBesideWidth(gridMetrics.spacing)
-        val beside = cardItemId != null && selectedTab != null && cardWidth != null
-        // Beside the card the strip is Small, whatever the cover size, so the card stays small too.
-        val covers = if (beside) {
-            ShelfCoverLayout(width = ShelfBesideCardCoverWidth, imageVariant = gridMetrics.coverImageVariant, showSupportingText = false)
-        } else {
-            ShelfCoverLayout(width = columns.cellWidth, imageVariant = gridMetrics.coverImageVariant)
-        }
-        val card = @Composable { cardModifier: Modifier ->
-            if (orderCard != null) {
-                LibraryReadingCard(
-                    item = orderCard.item,
-                    progress = orderCard.progress,
-                    overline = orderCard.overline,
-                    coverImageUrlProvider = coverImageUrlProvider,
-                    onCoverVisible = onCoverVisible,
-                    imageVariant = gridMetrics.coverImageVariant,
-                    onContinue = orderCard.onRead,
-                    continueLabel = orderCard.readLabel,
-                    actionContext = itemActionContext,
-                    timeLeftMillis = timeLeftMillis,
-                    footnote = orderCard.thenLine,
-                    tall = beside,
-                    modifier = cardModifier,
-                )
-            } else reading?.let { shelfItem ->
-                LibraryReadingCard(
-                    item = shelfItem.item,
-                    progress = shelfItem.progress,
-                    overline = "Continue reading",
-                    coverImageUrlProvider = coverImageUrlProvider,
-                    onCoverVisible = onCoverVisible,
-                    imageVariant = gridMetrics.coverImageVariant,
-                    onContinue = { onItemSelected(shelfItem.item) },
-                    actionContext = itemActionContext,
-                    timeLeftMillis = timeLeftMillis,
-                    tall = beside,
-                    modifier = cardModifier,
-                )
-            }
-        }
-        val band = @Composable { bandModifier: Modifier ->
-            if (selectedTab != null) {
-                LibraryShelfTabsBand(
-                    state = state,
-                    tabs = tabs,
-                    selectedTab = selectedTab,
-                    onTabSelected = { tab -> selectedTabName = tab.name },
-                    readingCardItemId = cardItemId,
-                    itemActionContext = itemActionContext,
-                    coverImageUrlProvider = coverImageUrlProvider,
-                    covers = covers,
-                    spacing = gridMetrics.spacing,
-                    onItemSelected = onItemSelected,
-                    onSeeAll = onBrowseShelf,
-                    modifier = bandModifier,
-                )
-            }
-        }
-        if (beside && cardWidth != null) {
-            CardBesideBand(
-                cardWidth = cardWidth,
-                spacing = gridMetrics.spacing,
-                card = { card(Modifier) },
-                band = { band(Modifier) },
-            )
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(StackedSpacing)) {
-                card(Modifier.fillMaxWidth())
-                band(Modifier.fillMaxWidth())
-            }
-        }
-    }
 }
-
-/**
- * The card at [cardWidth] and the band in the rest of the width, [spacing] apart, the card as tall
- * as the band so their bottoms line up. The band is measured first and the card given its height.
- */
-@Composable
-internal fun CardBesideBand(
-    cardWidth: Dp,
-    spacing: Dp,
-    card: @Composable () -> Unit,
-    band: @Composable () -> Unit,
-) {
-    Layout(contents = listOf(card, band)) { (cardMeasurables, bandMeasurables), constraints ->
-        val cardPx = cardWidth.roundToPx()
-        val gapPx = spacing.roundToPx()
-        val bandPx = (constraints.maxWidth - cardPx - gapPx).coerceAtLeast(0)
-        val bandPlaceables = bandMeasurables.map { it.measure(Constraints(minWidth = bandPx, maxWidth = bandPx)) }
-        val height = bandPlaceables.maxOfOrNull { it.height } ?: 0
-        val cardPlaceables = cardMeasurables.map { it.measure(Constraints.fixed(cardPx, height)) }
-        layout(constraints.maxWidth, height) {
-            cardPlaceables.forEach { it.place(0, 0) }
-            bandPlaceables.forEach { it.place(cardPx + gapPx, 0) }
-        }
-    }
-}
-
-internal val StackedSpacing = 24.dp
-
-/** The strip beside the reading card: Small covers, so the card beside it is about 236 dp tall. */
-internal val ShelfBesideCardCoverWidth: Dp = LibraryCoverSize.Small.cellSizeDp.dp

@@ -117,6 +117,7 @@ public final class AppGrimmoryCoordinator: Sendable {
     let outcome = try await runSuspendCatching {
       let result = try await syncer.connect(
         request: preparation.request)
+      try Task.checkCancellation()
       try await store.saveAfterRun(
         preparation: preparation, session: result.session, activeBaseUrl: result.activeBaseUrl)
       policy.markReachable(.GRIMMORY)

@@ -125,7 +125,7 @@ internal fun LibraryReadingCardText(
 
 /** The 4 dp bar; with [segments] one piece per chapter (or page), 2 dp apart, each filled as far as the reader got into it. */
 @Composable
-private fun LibraryReadingCardBar(
+internal fun LibraryReadingCardBar(
     fraction: Float,
     segments: List<Float>?,
     colors: LibraryReadingCardColors,

@@ -215,8 +215,10 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
     let enteringLandscape = landscape && !self.landscape && !(viewport?.isZoomed ?? false)
     self.landscape = landscape; self.displayScale = displayScale; pager.width = Float(size.width)
     let image = page.ready?.pageIndex == safePageIndex ? page.ready?.bitmap : nil
-    let layout = pdfPhonePageZoomLayout(viewportSize: size,
+    var layout = pdfPhonePageZoomLayout(viewportSize: size,
       imageSize: .init(width: image?.width ?? 0, height: image?.height ?? 0), landscape: landscape)
+    // Geometry can arrive before the first bitmap. Keep it for acceptRender even when the layout is empty.
+    layout.viewportSize = size
     zoomLayout = layout
     let panLayout = pdfPhonePanLayout(pageLayout: layout, landscape: landscape)
     viewport?.updateLayout(newLayout: panLayout)

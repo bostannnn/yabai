@@ -48,6 +48,8 @@ import com.example.unifiedreader.ui.components.AppTileGrid
 import com.example.unifiedreader.ui.components.AppTileGridDefaults
 import com.example.unifiedreader.ui.components.AppTimeline
 import com.example.unifiedreader.ui.components.AppTimelineEntry
+import com.example.unifiedreader.ui.components.LoopCountBands
+import com.example.unifiedreader.ui.components.LoopCountOption
 import com.example.unifiedreader.ui.components.appCount
 
 /**
@@ -101,6 +103,14 @@ internal fun LibraryFilterTilesSection(
 ) {
     val content = remember(panel, state, facets, libraryTitlesById) {
         libraryFilterTiles(panel, state, facets, libraryTitlesById, AppTileGridDefaults.maxTiles)
+    }
+    if (panel == LibraryFilterPanel.ReadingStatus) {
+        LoopCountBands(
+            options = content.tiles.map { LoopCountOption(it.label, it.count, it.selected) },
+            onToggle = { onFilterStateChanged(content.tiles[it].toggled) },
+            modifier = Modifier.padding(horizontal = AppLayout.inset),
+        )
+        return
     }
     val byKey = remember(content) { content.tiles.associateBy(LibraryFilterChipOption::key) }
     Column(modifier = Modifier.fillMaxWidth()) {

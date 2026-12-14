@@ -37,27 +37,29 @@ public struct ShelfPreviewPlaceholderRow: View {
   }
 }
 public struct LibraryShelvesSlotPlaceholder: View {
+  @Environment(\.loopReadingPane) private var pane
   public init() {}
   public var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
       HStack(spacing: AppLayout.sheetLabelTop) {
-        ShelfSkeletonBlock().frame(width: LibraryReadingCardDefaults.coverWidth)
         VStack(alignment: .leading, spacing: AppLayout.actionGap) {
           ShelfSkeletonBlock().frame(maxWidth: ShelfSkeleton.titleWidth).frame(
             height: ShelfSkeleton.lineHeight)
           ShelfSkeletonBlock().frame(maxWidth: ShelfSkeleton.lineWidth).frame(
             height: ShelfSkeleton.lineHeight)
         }.frame(maxWidth: .infinity, alignment: .leading)
-      }.padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.inset).frame(
-        height: LibraryReadingCardDefaults.height
-      ).appSkeletonPulse()
+        let jacket = pane ? LoopReadingLayout.smallWidth : LoopReadingLayout.jacketWidth
+        ShelfSkeletonBlock().frame(width: jacket, height: jacket / CGFloat(LibraryCoverAspectRatio))
+      }.padding(AppLayout.inset).appSkeletonPulse()
       VStack(alignment: .leading, spacing: AppLayout.sheetLabelTop) {
         HStack(spacing: AppLayout.headingGap) {
           ForEach(ShelfSkeleton.tabWidths, id: \.self) { width in
             ShelfSkeletonBlock().frame(width: width, height: AppTabPillDefaults.height)
           }
         }
-        ScrollView(.horizontal) { ShelfPreviewPlaceholderRow() }.scrollDisabled(true)
+        ScrollView(.horizontal) {
+          ShelfPreviewPlaceholderRow(coverWidth: pane ? LoopReadingLayout.smallWidth : LoopReadingLayout.stripWidth)
+        }.scrollDisabled(true)
           .scrollIndicators(.hidden)
       }
     }.accessibilityIdentifier(LibraryShelvesSlotPlaceholderTag)

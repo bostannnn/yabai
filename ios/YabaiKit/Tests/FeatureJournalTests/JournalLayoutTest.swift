@@ -9,8 +9,9 @@ struct JournalLayoutTest {
     #expect(groups.map(\.label) == ["Time", "Books", "Taste"])
     #expect(
       groups[0].rows == [
+        [JournalCellLayout(12, [.WhenYouRead])],
+        [JournalCellLayout(7, [.ReadingDays]), JournalCellLayout(5, [.Pages])],
         [JournalCellLayout(12, [.Summary])],
-        [JournalCellLayout(7, [.ReadingDays]), JournalCellLayout(5, [.WhenYouRead, .Pages])],
       ])
     for row in groups.flatMap(\.rows) { #expect(row.reduce(0) { $0 + $1.span } == 12) }
   }
@@ -20,7 +21,7 @@ struct JournalLayoutTest {
     #expect(groups.map(\.label) == ["Time", "Books"])
     #expect(
       groups[0].rows[1] == [
-        JournalCellLayout(7, [.ReadingDays]), JournalCellLayout(5, [.WhenYouRead]),
+        JournalCellLayout(12, [.ReadingDays]),
       ])
     #expect(groups[1].rows == [[JournalCellLayout(12, [.WhatYouRead])]])
   }
@@ -28,7 +29,7 @@ struct JournalLayoutTest {
     let groups = journalLayout(month: true, wide: false, present: Set(JournalSlot.allCases))
     #expect(
       groups.flatMap(\.rows).flatMap { $0 }.flatMap(\.slots) == [
-        .Summary, .ReadingDays, .WhenYouRead, .Pages, .WhatYouRead, .Finished, .NeedsRating, .Lists,
+        .WhenYouRead, .ReadingDays, .Pages, .Summary, .WhatYouRead, .Finished, .NeedsRating, .Lists,
         .Ratings, .MostRead,
       ])
     #expect(groups.flatMap(\.rows).allSatisfy { $0.count == 1 && $0[0].slots.count == 1 })

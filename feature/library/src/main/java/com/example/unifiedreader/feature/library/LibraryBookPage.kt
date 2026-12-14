@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,29 +17,25 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,8 +44,6 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
-import com.example.unifiedreader.ui.components.AppBookType
-import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppChoiceRow
 import com.example.unifiedreader.ui.components.AppIcons
@@ -61,13 +52,16 @@ import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppScreenBackHandler
 import com.example.unifiedreader.ui.components.AppSheetDivider
 import com.example.unifiedreader.ui.components.AppSheetLabel
-import com.example.unifiedreader.ui.components.AppSideSheet
+import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppTextButton
-import com.example.unifiedreader.ui.components.AppTonalButton
 import com.example.unifiedreader.ui.components.LocalAppScreenBackGesture
-import com.example.unifiedreader.ui.components.appProgressFill
-import com.example.unifiedreader.ui.theme.AppCoverColors
-import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
+import com.example.unifiedreader.ui.components.LoopProgress
+import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.ui.components.LoopActionKey
+import com.example.unifiedreader.ui.components.LoopBookHeading
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
+import com.example.unifiedreader.ui.components.LoopSectionTitle
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -104,29 +98,23 @@ fun LibraryBookPage(
     val text = remember(item, progress, related.seriesPosition, description.text) {
         libraryBookPageText(item, progress, related.seriesPosition, description = description.text)
     }
-    // The top takes the cover's colours; a quiet tint until they arrive or for a cover without any.
-    val scheme = MaterialTheme.colorScheme
-    val tint = animateCoverColors(
-        rememberLibraryCoverColors(item, coverImageUrlProvider) ?: AppCoverColors(
-            tintStart = scheme.surfaceContainerHigh,
-            tintEnd = scheme.surfaceContainerHigh,
-            content = scheme.onSurface,
-            track = scheme.onSurface.copy(alpha = 0.12f),
-            accent = scheme.primary,
-            onAccent = scheme.onPrimary,
-            accentContainer = scheme.primaryContainer,
-            onAccentContainer = scheme.onPrimaryContainer,
-        ),
-    )
     var confirmRemove by remember(item.id) { mutableStateOf(false) }
     // A cover in the rows swaps the page's book; the new one starts at its top.
     val listState = remember(item.id) { LazyListState() }
-    AppSideSheet(onDismissRequest = onDismiss) {
+    LoopDetailSheet(onDismissRequest = onDismiss) {
         // Back steps to the previous book before it closes the sheet. Not the screen host's
         // gesture: the library under the sheet stays put.
         CompositionLocalProvider(LocalAppScreenBackGesture provides null) {
             AppScreenBackHandler(enabled = onBack != null) { onBack?.invoke() }
         }
+        AppPanelHeader(
+            title = item.sourceType.displayName(),
+            compactTop = isLibraryCompactWindow(),
+            onBack = onBack,
+            onClose = { dismiss() },
+            backContentDescription = "Previous book",
+            closeContentDescription = "Close book page",
+        )
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f),
@@ -136,16 +124,12 @@ fun LibraryBookPage(
                 LibraryBookPageTop(
                     item = item,
                     text = text,
-                    tint = tint,
                     progress = progress,
                     actionContext = actionContext,
                     coverImageUrlProvider = coverImageUrlProvider,
-                    onOpen = {
-                        onOpen(item)
-                        dismiss()
+                    onSeries = onSeeAllInSeries?.takeUnless { item.isSeriesContainer }?.let { seeAll ->
+                        { seeAll(item); dismiss() }
                     },
-                    onClose = { dismiss() },
-                    onBack = onBack,
                 )
             }
             val direction = actionContext.seriesReadingDirectionFor(item)
@@ -176,6 +160,14 @@ fun LibraryBookPage(
                     }
                 }
             }
+            item(key = "about") {
+                LibraryBookPageAbout(
+                    text = text,
+                    source = item.sourceType,
+                    descriptionLoading = description.loading,
+                    onFilterByTag = onFilterByTag?.let { filter -> { chip: LibraryBrowseChip -> filter(chip); dismiss() } },
+                )
+            }
             val lists = actionContext.listsContaining(item)
             if (lists.isNotEmpty()) {
                 item(key = "lists") {
@@ -184,14 +176,6 @@ fun LibraryBookPage(
                         dismiss()
                     }
                 }
-            }
-            item(key = "about") {
-                LibraryBookPageAbout(
-                    text = text,
-                    source = item.sourceType,
-                    descriptionLoading = description.loading,
-                    onFilterByTag = onFilterByTag?.let { filter -> { chip: LibraryBrowseChip -> filter(chip); dismiss() } },
-                )
             }
             related.seriesName?.takeIf { related.moreInSeries.isNotEmpty() }?.let { series ->
                 item(key = "series") {
@@ -243,6 +227,12 @@ fun LibraryBookPage(
                 }
             }
         }
+        Box(Modifier.padding(AppLayout.inset)) {
+            LoopPrimaryAction(text.primaryAction, if (item.isSeriesContainer) AppIcons.GridView else AppIcons.MenuBook, onClick = {
+                onOpen(item)
+                this@LoopDetailSheet.dismiss()
+            })
+        }
     }
     if (confirmRemove) {
         LibraryDeleteImportedItemDialog(
@@ -262,153 +252,56 @@ fun LibraryBookPage(
 private fun LibraryBookPageTop(
     item: ReadableItem,
     text: LibraryBookPageText,
-    tint: AppCoverColors,
     progress: ItemProgressSummary?,
     actionContext: LibraryItemActionContext,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onOpen: () -> Unit,
-    onClose: () -> Unit,
-    onBack: (() -> Unit)?,
+    onSeries: (() -> Unit)?,
 ) {
-    val secondaryText = tint.content.copy(alpha = SecondaryTextAlpha)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .coverTint(tint),
-    ) {
-        Column(modifier = Modifier.padding(bottom = AppLayout.inset)) {
-            // Back and Close where every sheet has them; the book's title is the content under them.
-            CompositionLocalProvider(LocalContentColor provides tint.content) {
-                AppPanelHeader(
-                    title = null,
-                    onBack = onBack,
-                    onClose = onClose,
-                    backContentDescription = "Previous book",
-                    closeContentDescription = "Close book page",
-                )
-            }
-            Column(modifier = Modifier.padding(horizontal = AppLayout.inset)) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    val coverShape = RoundedCornerShape(UnifiedReaderThemeTokens.presentation.coverCornerRadius)
-                    LibraryCover(
-                        item = item,
-                        coverUrl = coverImageUrlProvider(item, LibraryCoverImageVariant.GridLarge),
-                        imageVariant = LibraryCoverImageVariant.GridLarge,
-                        modifier = Modifier
-                            .width(LibraryBookPageCoverWidth)
-                            .aspectRatio(LibraryCoverAspectRatio)
-                            .shadow(elevation = 10.dp, shape = coverShape, clip = false),
-                    )
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
+    val colors = LocalLoopColors.current
+    val metadata = buildList {
+        add(if (item.isSeriesContainer) "Series" else item.format.name)
+        if (!item.isSeriesContainer) libraryItemPageCount(item, progress)?.let { count ->
+            add(if (count == 1) "1 page" else "$count pages")
+        }
+        if (!item.isLocalImport && actionContext.isDownloaded(item)) add("On device")
+    }.joinToString(" · ")
+    Column(Modifier.padding(AppLayout.inset), verticalArrangement = Arrangement.spacedBy(AppLayout.inset)) {
+        LoopBookHeading(text.title, metadata, text.creators, text.seriesLine, onSeries) { jacket ->
+            LibraryCover(
+                item = item,
+                coverUrl = coverImageUrlProvider(item, LibraryCoverImageVariant.GridLarge),
+                imageVariant = LibraryCoverImageVariant.GridLarge,
+                pile = item.isSeriesContainer,
+                modifier = jacket,
+            )
+        }
+        if (progress != null && text.progressLine != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
                         Text(
-                            text = text.title,
-                            // The book's own title, in the book face; a comic's in the app's.
-                            style = AppBookType.title(
-                                MaterialTheme.typography.headlineSmall.copy(
-                                    fontSize = 30.sp,
-                                    lineHeight = 34.sp,
-                                    fontWeight = FontWeight.Medium,
-                                ),
-                                comic = item.isComic,
-                            ),
-                            color = tint.content,
-                            maxLines = 4,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        text.seriesLine?.let { line ->
-                            Text(
-                                text = line,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                                color = secondaryText,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        text.creators?.let { creators ->
-                            Text(
-                                text = creators,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                                color = secondaryText,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(18.dp))
-                AppButton(
-                    onClick = onOpen,
-                    colors = AppButtonDefaults.filledColors(containerColor = tint.accent, contentColor = tint.onAccent),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(46.dp),
-                ) {
-                    Icon(imageVector = AppIcons.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(
-                        text = text.primaryAction,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                }
-                val actions = bookPageActions(item, progress, actionContext)
-                if (actions.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    // Equal tiles, the icon over the label, so Mark finished, Download and Add to list always fit.
-                    // Each tile is a third of the row even when a book has fewer actions.
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        actions.forEach { action -> LibraryBookPageTonalAction(action, tint) }
-                        repeat((BookPageActionColumns - actions.size).coerceAtLeast(0)) { Spacer(modifier = Modifier.weight(1f)) }
-                    }
-                }
-                if (progress != null && text.progressLine != null) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = text.progressLine,
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
-                            color = secondaryText,
-                            modifier = Modifier.weight(1f),
+                            text.progressLine, style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold, color = colors.onBackground,
                         )
                         text.progressPages?.let { pages ->
-                            Text(
-                                text = pages,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    fontFeatureSettings = "tnum",
-                                ),
-                                color = secondaryText,
-                            )
+                            Text(pages, style = MaterialTheme.typography.labelMedium, color = colors.muted)
                         }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(CircleShape)
-                            .appProgressFill(
-                                fraction = progress.fraction,
-                                progressColor = tint.accent,
-                                trackColor = tint.track,
-                            ),
-                    )
-                    // Back to unread in one tap, where Mark finished is the tile above.
                     if (libraryBookCanMarkUnread(item, progress)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            AppTextButton(
-                                onClick = { actionContext.onSetReadStatus(item, false) },
-                                colors = AppButtonDefaults.textColors(contentColor = tint.content),
-                            ) {
-                                Text(text = "Mark unread", fontWeight = FontWeight.SemiBold)
-                            }
-                        }
+                        AppTextButton(
+                            onClick = { actionContext.onSetReadStatus(item, false) },
+                            colors = AppButtonDefaults.textColors(contentColor = colors.muted),
+                        ) { Text("Mark unread", fontWeight = FontWeight.SemiBold) }
                     }
+                }
+                LoopProgress(progress.fraction)
+            }
+        }
+        val actions = bookPageActions(item, progress, actionContext)
+        if (actions.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+                actions.forEach { action ->
+                    LoopActionKey(action.label, action.icon, action.enabled, action.onClick, Modifier.weight(1f))
                 }
             }
         }
@@ -462,7 +355,7 @@ private fun LibraryBookPageRemoveRow(
     onClick: () -> Unit,
 ) {
     val removesBook = action == LibraryBookFileAction.RemoveImported
-    val color = if (removesBook) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    val color = if (removesBook) LocalLoopColors.current.danger else LocalLoopColors.current.onBackground
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -483,36 +376,6 @@ private fun LibraryBookPageRemoveRow(
     }
 }
 
-/** The book page's action tiles: Mark finished, Download, Add to list. */
-private const val BookPageActionColumns = 3
-
-@Composable
-private fun RowScope.LibraryBookPageTonalAction(action: BookPageAction, tint: AppCoverColors) {
-    AppTonalButton(
-        onClick = action.onClick,
-        enabled = action.enabled,
-        colors = AppButtonDefaults.tonalColors(containerColor = tint.track, contentColor = tint.content),
-        contentPadding = PaddingValues(horizontal = 8.dp),
-        modifier = Modifier
-            .weight(1f)
-            .height(64.dp),
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Icon(imageVector = action.icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(
-                text = action.label,
-                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 18.sp),
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
 /** A row of covers, four across with 12 dp between them; a cover shows that book's page. */
 @Composable
 private fun LibraryBookPageRow(
@@ -530,7 +393,7 @@ private fun LibraryBookPageRow(
                 .padding(end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppSheetLabel(text = title, modifier = Modifier.weight(1f))
+            LoopSectionTitle(title, Modifier.weight(1f))
             onSeeAll?.let { seeAll ->
                 AppTextButton(onClick = seeAll, modifier = Modifier.padding(top = 6.dp)) {
                     Text(text = "See all", fontWeight = FontWeight.SemiBold)
@@ -559,9 +422,5 @@ private fun LibraryBookPageRow(
         }
     }
 }
-
-
-private const val SecondaryTextAlpha = 0.74f
-private val LibraryBookPageCoverWidth = 118.dp
 
 private val RelatedCoverGap = 12.dp

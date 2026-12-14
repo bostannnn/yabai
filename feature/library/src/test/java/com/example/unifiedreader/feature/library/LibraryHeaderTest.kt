@@ -18,6 +18,10 @@ class LibraryHeaderTest {
         )
 
         assertEquals("3 issues · 1 read · 1 in progress", librarySeriesSummary(issues, progress))
+        assertEquals(
+            "3 issues · 1 read · 1 in progress · 1 of 3 on device",
+            librarySeriesSummary(issues, progress, setOf("2", "other")),
+        )
     }
 
     @Test

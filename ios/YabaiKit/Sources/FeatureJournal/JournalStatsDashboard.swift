@@ -55,7 +55,6 @@ struct JournalSummaryPanel: View {
   }
   private func figures(_ summary: JournalSummary) -> [Figure] {
     var result: [Figure] = []
-    if summary.readingMillis > 0 { result.append(.init(value: formatJournalReadingTime(summary.readingMillis), label: "Reading time", line: summary.paceLine())) }
     result.append(.init(value: counted(summary.readingDays, "day"), label: "You read", line: summary.daysLine(overview.period, timeZone: timeZone)))
     if summary.pages > 0 { result.append(.init(value: formatJournalCount(summary.pages), label: "Pages", line: summary.pagesLine())) }
     result.append(.init(value: String(summary.finished), label: "Finished", line: summary.finishedLine()))

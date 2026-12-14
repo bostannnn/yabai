@@ -63,6 +63,7 @@ internal fun SourceSettingsPage(
             onUsernameChanged = entry.actions.onUsernameChanged,
             onPasswordChanged = entry.actions.onPasswordChanged,
             onConnect = entry.actions.onConnect,
+            onCancelConnect = entry.actions.onCancelConnect,
         )
     }
     SettingsPageContainer(

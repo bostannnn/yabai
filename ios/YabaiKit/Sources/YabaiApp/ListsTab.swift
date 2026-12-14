@@ -57,7 +57,7 @@ struct ListsTab: View {
     .appDialog(isPresented: $state.isNewListOpen) {
       ListNameDialog(
         servers: host.presentation?.newServers ?? [], create: host.route.create,
-        dismiss: { state.isNewListOpen = false })
+        dismiss: { state.isNewListOpen = false }).disabled(state.saving)
     }
     .appDialog(isPresented: $state.isSmartSourcePickOpen) {
       SmartSourceDialog(
@@ -140,24 +140,26 @@ private struct ListPageHost: View {
             state: smart, contentTopInset: .zero, cover: host.cover,
             onDelete: host.route.deleteFromEditor
           )
+          .disabled(host.state.saving)
           .appTopBar(
-            title: host.editorTitle,
+            title: host.state.saving ? "Saving changes…" : host.editorTitle,
             actions: {
               SmartListEditorToolbarItems(
                 state: smart, onCancel: bar.cancelEditing,
-                onSave: { _ in bar.save() })
+                onSave: { _ in bar.save() }).disabled(host.state.saving)
             })
         } else if let manual = host.manual {
           UserListEditor(
             state: manual, contentTopInset: .zero, cover: host.cover,
             onDelete: host.route.deleteFromEditor
           )
+          .disabled(host.state.saving)
           .appTopBar(
-            title: host.editorTitle,
+            title: host.state.saving ? "Saving changes…" : host.editorTitle,
             actions: {
               UserListEditorToolbarItems(
                 state: manual, onCancel: bar.cancelEditing,
-                onDone: { _ in bar.save() })
+                onDone: { _ in bar.save() }).disabled(host.state.saving)
             })
         }
       }

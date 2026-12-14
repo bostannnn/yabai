@@ -35,16 +35,21 @@ import Foundation
   }
 
   @discardableResult func imported(
-    _ uri: URL, finished: @escaping @MainActor @Sendable (Bool) -> Void = { _ in }
+    _ uri: URL, chooseAgain: (@MainActor @Sendable () -> Void)? = nil,
+    finished: @escaping @MainActor @Sendable (Bool) -> Void = { _ in }
   ) -> Task<Void, Error> {
     scope.launch { @MainActor in
       var opened = false
-      defer { finished(opened) }
+      state.importCount += 1
+      defer {
+        state.importCount -= 1
+        finished(opened)
+      }
       do {
         let item = try await importDocument(uri)
         try Task.checkCancellation()
         opened = item != nil
-        services.toasts.show(item.map(AppToasts.imported) ?? AppToasts.unreadableFile())
+        services.toasts.show(item.map(AppToasts.imported) ?? AppToasts.unreadableFile(chooseAgain))
       } catch {
         try Task.checkCancellation()
         if isCancellation(error) || (error as? CocoaError)?.code == .userCancelled {

@@ -7,9 +7,10 @@ public enum AppToasts {
     AppToastMessage(text: "Added to \(item.sourceType.displayName())", icon: .added)
   }
 
-  public static func unreadableFile() -> AppToastMessage {
+  public static func unreadableFile(_ chooseAgain: (@MainActor @Sendable () -> Void)? = nil) -> AppToastMessage {
     AppToastMessage(
-      text: "That file isn't a book yabai can open", icon: .error, supportingText: "EPUB, PDF, CBZ or CBR")
+      text: "That file isn't a book yabai can open", icon: .error, supportingText: "EPUB, PDF, CBZ or CBR",
+      actionLabel: chooseAgain == nil ? nil : "Choose file", onAction: chooseAgain)
   }
 
   package static func importFailed(_ error: any Error) -> AppToastMessage {

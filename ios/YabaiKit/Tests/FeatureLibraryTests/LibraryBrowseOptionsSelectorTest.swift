@@ -16,6 +16,12 @@ import Testing
     state.setCoverSize(position: 0)
     #expect(selected == 70)
     #expect(state.coverSize.label == "Tiny")
+    state.setCoverSize(position: 4)
+    state.setFadeReadItems(true)
+    #expect(state.saved.expanded)
+    #expect(state.coverSize.label == "Huge")
+    state.dismiss()
+    #expect(!state.saved.expanded)
   }
   @Test func addedSortChipIsClearAtSmallAndSelectedAtLarge() {
     let controls = LibraryBrowseControlsState(sortMode: defaultLibrarySortMode)

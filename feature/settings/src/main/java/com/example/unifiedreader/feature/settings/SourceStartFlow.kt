@@ -19,13 +19,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,28 +36,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.withStyle
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopType
+import com.example.unifiedreader.ui.components.AppLayout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.navigation.navigationIcon
-import com.example.unifiedreader.ui.components.AppButton
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.components.AppDivider
-import com.example.unifiedreader.ui.components.AppDividerDefaults
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppProgressBar
 import com.example.unifiedreader.ui.components.AppScreenBack
 import com.example.unifiedreader.ui.components.AppScreenBackHandler
 import com.example.unifiedreader.ui.components.AppScreenHost
-import com.example.unifiedreader.ui.components.AppScreenTitle
 import com.example.unifiedreader.ui.components.AppScreenTransition
 import com.example.unifiedreader.ui.components.AppTextButton
-import com.example.unifiedreader.ui.components.AppTonalButton
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 
@@ -84,13 +88,24 @@ fun SourceStartFlow(
     initialServer: SourceType? = null,
 ) {
     var page by rememberSaveable { mutableStateOf(initialServer) }
+    var signingIn by rememberSaveable { mutableStateOf<SourceType?>(null) }
+    val cancel = {
+        val active = signingIn
+        signingIn = null
+        servers.firstOrNull { it.sourceType == active }?.actions?.onCancelConnect?.invoke()
+        Unit
+    }
+    val back = {
+        cancel()
+        if (initialServer == null && page != null) page = null else onClose()
+    }
     // A server's page opened from the choices goes back to them; one opened directly closes the flow.
-    val pageBack = page?.takeIf { initialServer == null }?.let { AppScreenBack<SourceType?>(target = null) { page = null } }
-    AppScreenBackHandler(enabled = pageBack == null && (mode == SourceStartMode.AddSource || page != null)) { onClose() }
+    val pageBack = page?.takeIf { initialServer == null }?.let { AppScreenBack<SourceType?>(target = null) { back() } }
+    AppScreenBackHandler(enabled = pageBack == null && (mode == SourceStartMode.AddSource || page != null)) { back() }
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(LocalLoopColors.current.background),
     ) {
         AppScreenHost(
             screen = page,
@@ -114,7 +129,10 @@ fun SourceStartFlow(
                     onServerConnected = onServerConnected,
                     onOpenLibrary = { onOpenLibrary(entry.sourceType) },
                     onConnectAnother = { page = null },
-                    onBack = if (initialServer == null) ({ page = null }) else onClose,
+                    onBack = back,
+                    signingIn = signingIn == entry.sourceType,
+                    onSigningIn = { signingIn = if (it) entry.sourceType else null },
+                    cancel = cancel,
                 )
             }
         }
@@ -130,53 +148,56 @@ private fun SourceStartChoices(
     onClose: () -> Unit,
 ) {
     SourceStartPage(onBack = onClose.takeIf { mode == SourceStartMode.AddSource }) {
-        val scheme = MaterialTheme.colorScheme
-        ThemeCovers(
-            card = scheme.surfaceContainerHighest,
-            accent = scheme.primary,
-            third = scheme.tertiary,
-            frame = scheme.onTertiary.copy(alpha = 0.6f),
-            coverSize = DpSize(56.dp, 84.dp),
-            gap = 12.dp,
-            modifier = Modifier.padding(start = 4.dp, bottom = 30.dp),
-        )
-        AppScreenTitle(text = "Where are your books?")
-        SourceStartLead(text = "yabai reads EPUB, PDF and comics (CBZ and CBR) from your own server or from this device.")
-        Spacer(modifier = Modifier.height(30.dp))
-        AppPanel(modifier = Modifier.fillMaxWidth()) {
-            servers.forEachIndexed { index, entry ->
-                if (index > 0) AppDivider(modifier = Modifier.padding(start = 76.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = AppDividerDefaults.alpha))
-                SourceStartChoice(
-                    icon = entry.sourceType.navigationIcon(),
-                    title = entry.sourceType.displayName(),
-                    supporting = entry.sourceType.startChoiceLine(),
-                    onClick = { onServerSelected(entry.sourceType) },
-                )
-            }
-            if (servers.isNotEmpty()) AppDivider(modifier = Modifier.padding(start = 76.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = AppDividerDefaults.alpha))
-            SourceStartChoice(
-                icon = SourceType.LOCAL.navigationIcon(),
-                title = "Files on this device",
-                supporting = "Import EPUB, PDF, CBZ or CBR files",
-                onClick = onImportFile,
+        val colors = LocalLoopColors.current
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+        ) {
+            Icon(AppIcons.CollectionsBookmark, contentDescription = null, tint = colors.action)
+            Text(
+                if (mode == SourceStartMode.FirstLaunch) "Yabai" else "Add a source",
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onBackground,
+                fontWeight = FontWeight.Bold,
             )
         }
-        if (mode == SourceStartMode.FirstLaunch) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                AppTextButton(onClick = onClose) {
-                    Text(text = "Not now", fontWeight = FontWeight.SemiBold)
+        Text(
+            text = buildAnnotatedString {
+                append("Where are\nyour ")
+                withStyle(LoopType.wideTitle.copy(color = colors.action, fontStyle = FontStyle.Italic).toSpanStyle()) {
+                    append("books?")
                 }
-                Text(
-                    text = "You can connect more servers later in Settings.",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+            },
+            modifier = Modifier.padding(vertical = AppLayout.gridGap).semantics { heading() },
+            style = MaterialTheme.typography.displaySmall.copy(
+                fontWeight = FontWeight.ExtraBold, fontSize = 46.sp, lineHeight = 50.sp, letterSpacing = (-2).sp,
+            ),
+            color = colors.onBackground,
+        )
+        Text(
+            text = "Connect a library or open a file. You can add more sources later.",
+            style = LoopType.synopsis,
+            color = colors.muted,
+        )
+        Spacer(Modifier.height(AppLayout.sectionGap))
+        servers.forEach { entry ->
+            SourceStartChoice(
+                icon = entry.sourceType.navigationIcon(),
+                title = entry.sourceType.displayName(),
+                supporting = entry.sourceType.startChoiceLine(),
+                onClick = { onServerSelected(entry.sourceType) },
+            )
+        }
+        SourceStartChoice(
+            icon = SourceType.LOCAL.navigationIcon(),
+            title = "Files on this device",
+            supporting = "Import EPUB, PDF, CBZ or CBR files",
+            onClick = onImportFile,
+        )
+        AppDivider(color = colors.hair)
+        if (mode == SourceStartMode.FirstLaunch) {
+            AppTextButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(text = "Not now", fontWeight = FontWeight.SemiBold, color = colors.action)
             }
         }
     }
@@ -189,36 +210,46 @@ private fun SourceStartChoice(
     supporting: String,
     onClick: () -> Unit,
 ) {
+    val colors = LocalLoopColors.current
+    val mark = when (icon) {
+        AppIcons.Folder -> colors.positive
+        AppIcons.CollectionsBookmark -> colors.highlight
+        else -> colors.action
+    }
+    AppDivider(color = colors.hair)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .heightIn(min = 76.dp)
-            .padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 88.dp)
+            .padding(vertical = AppLayout.gridGap),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
     ) {
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                .clip(RoundedCornerShape(AppLayout.gridGap))
+                .background(mark.copy(alpha = if (colors.highContrast) 0f else 0.13f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(imageVector = icon, contentDescription = null, tint = mark)
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = title, style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold, color = colors.onBackground,
+            )
             Text(
                 text = supporting,
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.muted,
             )
         }
         Icon(
-            imageVector = AppIcons.NavigateNext,
+            imageVector = AppIcons.ArrowForward,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = colors.muted,
         )
     }
 }
@@ -236,102 +267,78 @@ private fun SourceConnectPage(
     onOpenLibrary: () -> Unit,
     onConnectAnother: () -> Unit,
     onBack: () -> Unit,
+    signingIn: Boolean,
+    onSigningIn: (Boolean) -> Unit,
+    cancel: () -> Unit,
 ) {
     val connection = entry.connection
-    val name = entry.sourceType.displayName()
-    var signingIn by rememberSaveable(entry.sourceType) { mutableStateOf(false) }
+    val setSigningIn by rememberUpdatedState(onSigningIn)
+    val connected by rememberUpdatedState(onServerConnected)
     LaunchedEffect(signingIn, connection.hasStoredSession, connection.isConnecting) {
         if (signingIn && connection.hasStoredSession && !connection.isConnecting) {
-            signingIn = false
-            onServerConnected(entry.sourceType)
+            setSigningIn(false)
+            connected(entry.sourceType)
             entry.actions.onSync()
         }
     }
     SourceStartPage(onBack = onBack) {
         if (!connection.hasStoredSession) {
-            AppScreenTitle(text = "Connect $name")
-            SourceStartLead(text = "Use the address you open $name at in a browser, and your $name account.")
+            SourceHeading(entry.sourceType)
+            SourceStartLead(text = "Sign in with the account you use on your server.")
             Spacer(modifier = Modifier.height(24.dp))
-            AppPanel(modifier = Modifier.fillMaxWidth()) {
-                ServerConnectionForm(
-                    state = connection.toFormState(),
-                    onDisplayNameChanged = entry.actions.onDisplayNameChanged,
-                    onBaseUrlChanged = entry.actions.onBaseUrlChanged,
-                    onBackupBaseUrlChanged = entry.actions.onBackupBaseUrlChanged,
-                    onUsernameChanged = entry.actions.onUsernameChanged,
-                    onPasswordChanged = entry.actions.onPasswordChanged,
-                    onConnect = {
-                        signingIn = true
-                        entry.actions.onConnect()
-                    },
-                    showDisplayName = false,
-                    fullWidthConnect = true,
-                )
-            }
+            ServerConnectionForm(
+                state = connection.toFormState(),
+                onDisplayNameChanged = entry.actions.onDisplayNameChanged,
+                onBaseUrlChanged = entry.actions.onBaseUrlChanged,
+                onBackupBaseUrlChanged = entry.actions.onBackupBaseUrlChanged,
+                onUsernameChanged = entry.actions.onUsernameChanged,
+                onPasswordChanged = entry.actions.onPasswordChanged,
+                onConnect = {
+                    onSigningIn(true)
+                    entry.actions.onConnect()
+                },
+                onCancelConnect = cancel,
+                showDisplayName = false,
+                fullWidthConnect = true,
+            )
             Text(
-                text = "The backup address is tried when the first one doesn't answer, such as a VPN address for when you are away from home.",
+                text = "If the first address doesn’t respond, Yabai tries the backup URL.",
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 14.dp),
             )
             return@SourceStartPage
         }
-        AppScreenTitle(text = name)
-        Spacer(modifier = Modifier.height(12.dp))
-        ServerStatus(entry = entry)
-        Spacer(modifier = Modifier.height(28.dp))
-        AppPanel(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                val sync = firstSyncState(connection, entry.lastSyncedAtEpochMillis, startingSync = signingIn)
-                Text(text = sync.title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), fontWeight = FontWeight.SemiBold)
-                if (sync.running) {
-                    AppProgressBar(
-                        fraction = connection.syncProgressFraction,
-                        modifier = Modifier
-                            .padding(top = 14.dp)
-                            .fillMaxWidth(),
-                    )
-                }
-                sync.detail?.let { detail ->
-                    Text(
-                        text = detail,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                        color = if (sync.failed || sync.warning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-                Text(
-                    text = if (sync.running) {
-                        "Your books appear when it's done, and you can leave this page meanwhile. $name opens first when you start the app."
-                    } else {
-                        "$name opens first when you start the app."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 16.dp),
-                )
-                if (sync.failed || sync.notStarted) {
-                    AppTonalButton(onClick = entry.actions.onSync, modifier = Modifier.padding(top = 12.dp)) {
-                        Text(text = if (sync.failed) "Try again" else "Sync now", fontWeight = FontWeight.SemiBold)
+        FirstSyncContent(entry, signingIn, canConnectAnother, onOpenLibrary, onConnectAnother)
+    }
+}
+
+@Composable
+private fun SourceHeading(source: SourceType, status: String? = null) {
+    val colors = LocalLoopColors.current
+    val accent = if (source.navigationIcon() == AppIcons.CollectionsBookmark) colors.highlight else colors.action
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+            Icon(source.navigationIcon(), contentDescription = null, tint = accent)
+            Text(source.displayName(), color = colors.onBackground, fontWeight = FontWeight.Bold)
+        }
+        Text(
+            buildAnnotatedString {
+                if (status != null) {
+                    append(status)
+                } else {
+                    append("Connect to\n")
+                    withStyle(LoopType.title.copy(color = accent, fontStyle = FontStyle.Italic).toSpanStyle()) {
+                        append(source.displayName())
                     }
                 }
-            }
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            AppButton(onClick = onOpenLibrary, modifier = Modifier.weight(1f).height(46.dp)) {
-                Text(text = "Open library", fontWeight = FontWeight.SemiBold)
-            }
-            if (canConnectAnother) {
-                AppTonalButton(onClick = onConnectAnother, modifier = Modifier.height(46.dp)) {
-                    Text(text = "Connect another", fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
+            },
+            style = MaterialTheme.typography.headlineLarge.copy(
+                fontSize = 40.sp, lineHeight = 42.sp, fontWeight = FontWeight.ExtraBold,
+            ),
+            color = colors.onBackground,
+            modifier = Modifier.padding(top = AppLayout.gridGap).semantics { heading() },
+        )
     }
 }
 
@@ -353,7 +360,7 @@ private fun SourceStartPage(
         Box(modifier = Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.CenterStart) {
             if (onBack != null) {
                 AppIconButton(onClick = onBack) {
-                    Icon(imageVector = AppIcons.ArrowBack, contentDescription = "Back")
+                    Icon(AppIcons.ArrowBack, contentDescription = "Back", tint = LocalLoopColors.current.onBackground)
                 }
             }
         }
@@ -371,8 +378,8 @@ private fun SourceStartPage(
 private fun SourceStartLead(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 23.sp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = LoopType.synopsis,
+        color = LocalLoopColors.current.muted,
         modifier = Modifier.padding(top = 10.dp),
     )
 }
@@ -380,3 +387,32 @@ private fun SourceStartLead(text: String) {
 private fun SourceType.startChoiceLine(): String = profile.startChoiceLine
 
 private val SourceStartColumnMaxWidth = 560.dp
+
+@Composable
+private fun FirstSyncContent(
+    entry: SourceSettingsEntry,
+    signingIn: Boolean,
+    canConnectAnother: Boolean,
+    onOpenLibrary: () -> Unit,
+    onConnectAnother: () -> Unit,
+) {
+    Column {
+        val sync = firstSyncState(entry.connection, entry.lastSyncedAtEpochMillis, startingSync = signingIn)
+        SourceHeading(entry.sourceType, sync.title)
+        sync.detail?.let { SourceStartLead(it) }
+        Spacer(Modifier.height(AppLayout.sectionGap))
+        if (sync.running) {
+            AppProgressBar(fraction = entry.connection.syncProgressFraction, modifier = Modifier.fillMaxWidth())
+            SourceStartLead("You can leave this page while your library syncs.")
+        }
+        if (sync.failed || sync.notStarted) {
+            LoopPrimaryAction(if (sync.failed) "Try again" else "Sync now", AppIcons.Refresh, entry.actions.onSync)
+            AppTextButton(onClick = onOpenLibrary) { Text("Open library") }
+        } else {
+            LoopPrimaryAction("Open library", entry.sourceType.navigationIcon(), onOpenLibrary)
+        }
+        if (canConnectAnother) {
+            AppTextButton(onClick = onConnectAnother) { Text("Connect another") }
+        }
+    }
+}

@@ -42,7 +42,10 @@ class ObserveAppCatalogSnapshotsUseCase @Inject constructor(
                 importedItems = importedItems,
             )
         },
-    ) { preferences, remoteObservation, localObservation ->
+        // The catalog can arrive before persisted sessions. Resample once on hydration,
+        // without rebuilding the catalog on every page turn.
+        readerSessionStore.isHydratedFlow,
+    ) { preferences, remoteObservation, localObservation, _ ->
         withContext(appDispatchers.default) {
             libraryStateAssembler.buildSnapshot(
                 libraries = remoteObservation.libraries,

@@ -30,13 +30,14 @@ internal fun LibraryExpandableText(
     text: String,
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = 0.dp,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
 ) {
     var expanded by rememberSaveable(text) { mutableStateOf(false) }
     var overflows by remember(text) { mutableStateOf(false) }
     Column(modifier = modifier) {
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+            style = style,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = if (expanded) Int.MAX_VALUE else ExpandableTextCollapsedLines,
             overflow = TextOverflow.Ellipsis,

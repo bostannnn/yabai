@@ -4,6 +4,26 @@ import FeatureSettings
 import Testing
 
 @MainActor struct RemoteSourceConnectionControllerTest {
+  @Test func cancelSignInPreservesStoredAccountsAndNeverCancelsSync() async throws {
+    let f = RemoteSourceTestFixture(backup: true)
+    for remote in [f.kavita, f.grimmory] {
+      let source = remote.sourceType
+      try f.coordinator.connectServer(
+        source: source, stateProvider: f.stateProvider, updateState: f.updateState, scope: f.scope)
+      try f.coordinator.cancelConnect(source: source, updateState: f.updateState)
+      let state = f.state.connection(source)
+      #expect(state.hasStoredSession && !state.isConnecting)
+      #expect(state.activeAction == nil && state.message == nil)
+      try f.coordinator.refreshServerLibrary(
+        source: source, stateProvider: f.stateProvider, updateState: f.updateState, scope: f.scope)
+      try f.coordinator.cancelConnect(source: source, updateState: f.updateState)
+      #expect(f.state.connection(source).isConnecting)
+      try await f.drain()
+      #expect(remote.requests(.connect).isEmpty)
+      #expect(remote.requests(.sync).count == 1)
+    }
+  }
+
   @Test("Kavita full sync opens library and closes only its series")
   func kavitaFullSyncOpensLibraryAndClosesOnlyItsSeries() async throws {
     let f = RemoteSourceTestFixture()

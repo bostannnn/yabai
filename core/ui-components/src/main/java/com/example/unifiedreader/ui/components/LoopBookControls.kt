@@ -1,0 +1,197 @@
+package com.example.unifiedreader.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopType
+
+internal val LocalLoopDetail = staticCompositionLocalOf { false }
+
+/** The outer width sets the panel constraint before the utility sheet's default.
+ * Compact windows keep the system bottom sheet and its insets. */
+@Composable
+fun LoopDetailSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable AppSideSheetScope.() -> Unit,
+) {
+    CompositionLocalProvider(LocalLoopDetail provides true) {
+        AppSideSheet(onDismissRequest, modifier.width(540.dp)) {
+            CompositionLocalProvider(LocalLoopDetail provides false) { content() }
+        }
+    }
+}
+
+@Composable
+fun LoopBookHeading(
+    title: String,
+    metadata: String,
+    byline: String?,
+    series: String?,
+    onSeries: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    cover: @Composable (Modifier) -> Unit,
+) {
+    val colors = LocalLoopColors.current
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val wide = maxWidth >= 450.dp
+        val stack = maxWidth < 310.dp || LocalDensity.current.fontScale > 1.3f
+        val jacket = Modifier.width(maxWidth * 0.4f).aspectRatio(2f / 3)
+        val art = @Composable { cover(jacket) }
+        val details = @Composable {
+            Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+                Text(metadata, color = colors.action, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    title, color = colors.onBackground, style = if (wide) LoopType.wideTitle else LoopType.title,
+                    modifier = Modifier.semantics { heading() },
+                )
+                byline?.let { Text(it, color = colors.onBackground, style = MaterialTheme.typography.bodyLarge) }
+                if (series != null) {
+                    val link = if (onSeries == null) Modifier else Modifier
+                        .clickable(role = Role.Button, onClick = onSeries).heightIn(min = 48.dp)
+                    Row(link, verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            series, color = colors.action, style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (onSeries != null) Icon(AppIcons.ArrowForward, null, Modifier.size(16.dp), colors.action)
+                    }
+                }
+            }
+        }
+        if (stack) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                art()
+                details()
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(21.dp), verticalAlignment = Alignment.CenterVertically) {
+                art()
+                details()
+            }
+        }
+    }
+}
+
+@Composable
+fun LoopPrimaryAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val colors = LocalLoopColors.current
+    AppButton(
+        onClick = onClick, enabled = enabled,
+        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+        colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(21.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Bold, fontSize = 16.sp,
+        )
+        Icon(AppIcons.ArrowForward, contentDescription = null, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+fun LoopActionKey(label: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalLoopColors.current
+    Column(
+        modifier = modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            Modifier.size(48.dp).background(colors.raised, CircleShape).border(1.dp, colors.hair, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, Modifier.size(22.dp), if (enabled) colors.action else colors.muted)
+        }
+        Text(
+            label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center, color = if (enabled) colors.onBackground else colors.muted,
+        )
+    }
+}
+
+@Composable
+fun LoopSectionTitle(label: String, modifier: Modifier = Modifier) {
+    Text(
+        label, modifier.padding(horizontal = AppLayout.inset, vertical = 12.dp).semantics { heading() },
+        style = MaterialTheme.typography.titleLarge, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+        color = LocalLoopColors.current.onBackground,
+    )
+}
+
+/** One checkbox target, including the list name and position. The host owns the checked state. */
+@Composable
+fun LoopMembershipRow(label: String, supporting: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalLoopColors.current
+    Row(
+        modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChange)
+            .heightIn(min = 57.dp).padding(horizontal = AppLayout.inset, vertical = AppLayout.headingGap),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, color = colors.onBackground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            Text(supporting, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+        }
+        Box(
+            Modifier.size(24.dp).background(if (checked) colors.action else colors.raised, CircleShape)
+                .border(1.dp, colors.edge, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (checked) Icon(AppIcons.Check, null, Modifier.size(18.dp), colors.onAction)
+        }
+    }
+}
+
+@Composable
+fun LoopProgress(fraction: Float, modifier: Modifier = Modifier) {
+    val colors = LocalLoopColors.current
+    val progress = fraction.coerceIn(0f, 1f)
+    BoxWithConstraints(modifier.fillMaxWidth().height(12.dp), contentAlignment = Alignment.CenterStart) {
+        Box(
+            Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
+                .appProgressFill(progress, progressColor = colors.action, trackColor = colors.hair),
+        )
+        Box(
+            Modifier.offset(x = (maxWidth - 6.dp) * progress).size(6.dp, 12.dp)
+                .background(colors.action, CircleShape).border(1.dp, colors.background, CircleShape),
+        )
+    }
+}

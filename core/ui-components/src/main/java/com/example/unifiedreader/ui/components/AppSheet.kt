@@ -107,7 +107,7 @@ fun AppSheetLayout(
                 ) {
                     Box(
                         modifier = Modifier
-                            .padding(vertical = AppSheetDefaults.handleVerticalPadding)
+                            .padding(vertical = if (LocalLoopDetail.current) 6.dp else AppSheetDefaults.handleVerticalPadding)
                             .size(width = AppSheetDefaults.handleWidth, height = AppSheetDefaults.handleHeight)
                             .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(AppSheetDefaults.handleCornerRadius)),
                     )

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Journal charts share a 72-point baseline, two-point empty stubs and sparse labels.
 public struct AppJournalBarChart: View {
-  @Environment(\.appTheme) private var theme
+  @Environment(\.loopColors) private var colors
   let values: [Double]; let labels: [String?]; let highlighted: [Bool]
   let highlightColor: AppColorToken; let gap: CGFloat; let description: String
   public init(values: [Double], labels: [String?], highlighted: [Bool], highlightColor: AppColorToken = .primary,
@@ -16,8 +16,8 @@ public struct AppJournalBarChart: View {
       HStack(alignment: .bottom, spacing: gap) {
         ForEach(Array(values.enumerated()), id: \.offset) { index, value in
           UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 1, bottomTrailingRadius: 1, topTrailingRadius: 3)
-            .fill(value <= 0 ? theme.colors.onSurface.color.opacity(0.08) :
-              highlighted.indices.contains(index) && highlighted[index] ? theme.colors[highlightColor].color : theme.colors.onSurfaceVariant.color.opacity(0.45))
+            .fill(value <= 0 ? colors.hair :
+              highlighted.indices.contains(index) && highlighted[index] ? (highlightColor == .tertiary ? colors.highlight : colors.action) : colors.positive)
             .frame(maxWidth: .infinity).frame(height: value > 0 ? max(3, 72 * min(1, value / maximum)) : 2)
         }
       }.frame(height: 72, alignment: .bottom)
@@ -25,7 +25,7 @@ public struct AppJournalBarChart: View {
         ForEach(values.indices, id: \.self) { index in
           Text(labels.indices.contains(index) ? labels[index] ?? "" : "")
             .appTextStyle(DesignTokens.Typography.labelSmall.adjusted(size: 11))
-            .monospacedDigit().foregroundStyle(theme.colors.onSurfaceVariant.color)
+            .monospacedDigit().foregroundStyle(colors.muted)
             .fixedSize().frame(maxWidth: .infinity)
         }
       }

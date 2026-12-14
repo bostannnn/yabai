@@ -93,4 +93,25 @@ struct SmartListsTest {
     #expect(try decodeSmartListSpec(spec.encode()) == spec)
     #expect(try decodeListRules(spec.encode()) == spec.rules)
   }
+  @Test func nestedRulesExcludeBeforeOrderingAndLimiting() throws {
+    func tagged(_ id: String, _ year: Int, _ tags: [String]) -> ReadableItem {
+      ReadableItem(id: id, sourceType: .LOCAL, libraryId: "lib", title: id, format: .EPUB,
+                   publishedYear: year, bookMetadata: BookMetadata(tags: tags))
+    }
+    let pool = [
+      tagged("recent", 2020, ["travel"]), tagged("excluded", 1900, ["travel", "archive"]),
+      tagged("older", 1950, ["nature"]), tagged("both", 1990, ["travel", "nature"]),
+    ]
+    let context = listRuleContext([:], [], nowEpochMillis: 0)
+    let include = ["travel", "nature"].map { ListRule(field: .Tag, operator: .AnyOf, values: [$0]) }
+    func results(_ all: Bool, _ exclude: String, _ limit: Int?) throws -> [String] {
+      let rules = ListRules(
+        matchAll: true, rules: [.init(field: .Tag, operator: .NoneOf, values: [exclude])],
+        groups: [.init(matchAll: all, rules: include)])
+      return try smartListEntries(rules, pool, context, .Published, limit).map(\.itemId)
+    }
+    #expect(try results(false, "archive", 2) == ["older", "both"])
+    #expect(try results(true, "archive", nil) == ["both"])
+    #expect(try results(true, "nature", nil).isEmpty)
+  }
 }

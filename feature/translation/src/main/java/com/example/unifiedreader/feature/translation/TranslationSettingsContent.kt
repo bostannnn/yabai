@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.ui.Modifier
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppProgressBar
+import com.example.unifiedreader.ui.components.LoopProgress
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -162,7 +162,7 @@ private fun ColumnScope.TranslateWithGroups(service: TranslationService, state: 
                     title = TranslationCopy.ThisMonth,
                     value = TranslationCopy.usage(usage.used, usage.limit),
                     supportingContent = {
-                        AppProgressBar(
+                        LoopProgress(
                             fraction = (usage.used.toFloat() / usage.limit).coerceIn(0f, 1f),
                             modifier = Modifier.fillMaxWidth().padding(top = AppLayout.inset / 2),
                         )

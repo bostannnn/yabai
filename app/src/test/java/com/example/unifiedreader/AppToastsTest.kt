@@ -16,6 +16,17 @@ import org.junit.Test
 
 class AppToastsTest {
     @Test
+    fun unreadableImportReopensPickerOnlyOnRequest() {
+        var attempts = 0
+        val message = AppToasts.unreadableFile { attempts++ }
+        assertEquals("Choose file", message.actionLabel)
+        assertEquals(0, attempts)
+        message.onAction?.invoke()
+        assertEquals(1, attempts)
+        assertNull(AppToasts.unreadableFile().actionLabel)
+    }
+
+    @Test
     fun `a queued or running download offers View, the rest do not`() {
         var viewed = 0
         val queued = AppToasts.download(DownloadQueueActionResult("Downloading 3 files"), onView = { viewed++ })

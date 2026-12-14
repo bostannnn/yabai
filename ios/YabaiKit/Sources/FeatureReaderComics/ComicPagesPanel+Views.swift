@@ -39,6 +39,7 @@ private struct ComicPagesGridItem: View {
   let selected: Bool
   let onClick: () -> Void
   @State private var state: ComicPreviewState
+  @Environment(\.loopColors) private var colors
   @Environment(\.appTheme) private var theme
   init(screen: ComicsReaderScreenState, page: ComicPageSpec, selected: Bool, onClick: @escaping () -> Void) {
     self.screen = screen; self.page = page; self.selected = selected; self.onClick = onClick
@@ -50,12 +51,13 @@ private struct ComicPagesGridItem: View {
   var body: some View {
     let tokens = readerOverlayTokens(theme: theme)
     VStack(spacing: AppLayout.countGap) {
-      AppReaderThumbnail(selected: selected, ring: Self.selectedRing, accent: tokens.colors.accent.color, action: onClick) {
+      AppReaderThumbnail(selected: selected, ring: Self.selectedRing, accent: colors.action, action: onClick) {
         ComicPagePreviewImage(page: page, result: state.results[page.id] ?? .unavailable)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }.aspectRatio(2/3, contentMode: .fit)
+        .accessibilityLabel("Go to page \(page.pageIndex + 1)")
       Text("\(page.pageIndex + 1)").appTextStyle(ComicPreviewLayout.labelStyle.adjusted(weight: selected ? 600 : 500))
-        .monospacedDigit().foregroundStyle((selected ? tokens.colors.primaryText : tokens.colors.secondaryText).color)
+        .monospacedDigit().foregroundStyle(selected ? colors.action : tokens.colors.secondaryText.color)
         .accessibilityIdentifier(selected ? ComicPagesCurrentTag : "")
     }
     .task { try? await state.observe(item: screen.item, spread: spread, source: screen.source) }

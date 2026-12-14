@@ -22,7 +22,7 @@ import FeatureLists
     catalog = owner.catalog
   }
 
-  static func created(_ id: String, _ callback: ListCallback) throws {
+  static func acknowledge(_ id: String, _ callback: ListCallback) throws {
     try Task.checkCancellation()
     callback(id)
   }
@@ -30,7 +30,7 @@ import FeatureLists
   func createList(_ name: String, items: [ReadableItem], onCreated: @escaping ListCallback) {
     writer.enqueue(on: scope) { [store] in
       let id = try await store.createList(name: name, items: items)
-      try await Self.created(id, onCreated)
+      try await Self.acknowledge(id, onCreated)
     }
   }
 
@@ -41,22 +41,23 @@ import FeatureLists
     guard let source = onServer else {
       writer.enqueue(on: scope) { [store] in
         let id = try await store.createSmartList(name: name, spec: spec, order: order)
-        try await Self.created(id, onCreated)
+        try await Self.acknowledge(id, onCreated)
       }
       return
     }
-    guard let server = servers.serverLists.forKind(source, .ServerMagicShelf) else { return }
+    guard let server = servers.serverLists.forKind(source, .ServerMagicShelf) else { return onFailure("Server unavailable") }
     servers.changeServer(server, onFailure) {
       let id = try await server.createRuled(name: name, rules: spec.rules)
       try await server.setOrder(listId: id, order: order)
-      try await Self.created(id, onCreated)
+      try await Self.acknowledge(id, onCreated)
     }
   }
 
   private func shelf(_ id: String) -> ServerShelf? { shelves?.first { textEquals($0.id, id) } }
 
   func saveSmartDraft(
-    _ draft: SmartListDraft, onCreated: @escaping ListCallback, onFailure: @escaping ListCallback
+    _ draft: SmartListDraft, onCreated: @escaping ListCallback, onServerSaved: @escaping ListCallback,
+    onFailure: @escaping ListCallback
   ) {
     guard let id = draft.listId else {
       createSmartList(draft.name, spec: draft.spec, order: draft.order, onServer: draft.onServer,
@@ -64,26 +65,30 @@ import FeatureLists
       return
     }
     guard let shelf = shelf(id) else {
+      guard draft.onServer == nil else { return onFailure("This magic shelf is unavailable") }
       writer.enqueue(on: scope) { [store] in
         try await store.updateSmartList(listId: id, name: draft.name, spec: draft.spec, order: draft.order)
       }
       return
     }
-    guard let server = servers.serverLists.forKind(shelf.sourceType, shelf.kind) else { return }
+    guard let server = servers.serverLists.forKind(shelf.sourceType, shelf.kind) else { return onFailure("Server unavailable") }
     servers.changeServer(server, onFailure) {
       try await server.setOrder(listId: id, order: draft.order)
       try await server.updateRuled(listId: id, name: draft.name, rules: draft.savedRules)
+      try await Self.acknowledge(id, onServerSaved)
     }
   }
 
-  func applyDraft(_ draft: UserListDraft, onFailure: @escaping ListCallback) {
+  func applyDraft(_ draft: UserListDraft, onServerSaved: @escaping ListCallback, onFailure: @escaping ListCallback) {
     let id = draft.listId
     if draft.isOnServer {
-      guard let shelf = shelf(id), let server = servers.serverLists.forKind(shelf.sourceType, shelf.kind) else { return }
+      guard let shelf = shelf(id) else { return onFailure("This list is unavailable") }
+      guard let server = servers.serverLists.forKind(shelf.sourceType, shelf.kind) else { return onFailure("Server unavailable") }
       servers.changeServer(server, onFailure) {
         try await server.rename(listId: id, name: draft.name)
         try await server.removeFromShelf(listId: id, itemIds: Array(draft.removedItemIds))
         try await Self.saveOrder(draft, server)
+        try await Self.acknowledge(id, onServerSaved)
       }
       return
     }

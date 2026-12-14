@@ -36,16 +36,13 @@ import com.example.unifiedreader.ui.components.AppDialogConfirmButton
 import com.example.unifiedreader.ui.components.AppDialogDismissButton
 import com.example.unifiedreader.ui.components.AppGroupLabel
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppMenu
-import com.example.unifiedreader.ui.components.AppMenuChoiceItem
+import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppPanel
-import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
 import com.example.unifiedreader.ui.components.AppTextButton
-import com.example.unifiedreader.ui.components.AppTextField
+import com.example.unifiedreader.ui.components.LoopNameField
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.appGutter
-import com.example.unifiedreader.ui.components.appCount
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -156,17 +153,15 @@ fun SmartListEditor(
     }
     val form: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(AppLayout.sectionGap)) {
-            AppTextField(
+            LoopNameField(
+                label = "Name",
                 value = draft.name,
                 onValueChange = { name -> onDraftChange(draft.copy(name = name)) },
-                label = { Text("Name") },
-                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             KeepItSection(draft = draft, servers = servers, onDraftChange = onDraftChange)
             Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-                // Beside the matches the count is there; under the form it is far below, so the label carries it.
-                AppGroupLabel(text = "Rules", count = if (!expanded && hasRules) "${appCount(matches.size)} match" else null)
+                AppGroupLabel(text = "Rules")
                 SmartListRulesPanel(
                     rules = draft.rules,
                     counts = ruleCounts,
@@ -186,11 +181,10 @@ fun SmartListEditor(
                     )
                 }
             }
-            if (!expanded) matchesSection(false)
             Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
                 AppGroupLabel(text = "Order")
                 AppPanel(modifier = Modifier.fillMaxWidth()) {
-                    ChoiceRow(
+                    ListEditorChoice(
                         title = "Sort by",
                         options = listOf(UserListOrder.DateAdded, UserListOrder.Title, UserListOrder.Published),
                         selected = draft.order,
@@ -200,8 +194,9 @@ fun SmartListEditor(
                     // A magic shelf's books are Grimmory's to pick, every match.
                     if (draft.onServer == null) {
                         AppSettingsRowDivider()
-                        ChoiceRow(
-                            title = "How many",
+                        ListEditorChoice(
+                            title = "Limit",
+                            icon = AppIcons.FilterList,
                             options = SmartListLimits,
                             selected = draft.limit,
                             label = { limit -> limit?.toString() ?: "Every match" },
@@ -210,6 +205,7 @@ fun SmartListEditor(
                     }
                 }
             }
+            if (!expanded) matchesSection(false)
             if (canDelete) {
                 AppTextButton(onClick = { confirmDelete = true }) {
                     Text(text = "Delete $noun", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
@@ -291,17 +287,11 @@ fun SmartListEditor(
 }
 
 object SmartListEditorDefaults {
-    /** The All of these / Any of these switch in "Books that match". */
-    val joinWidth: Dp = 232.dp
-
     /** A group's All / Any switch. */
     val groupJoinWidth: Dp = 120.dp
 
     /** The narrowest a cover gets in the matches grid beside the form. */
     val matchCoverMinWidth: Dp = 104.dp
-
-    /** A cover in the matches row under the rules (below Expanded). */
-    val matchStripCoverWidth: Dp = 88.dp
 }
 
 /** "Published, oldest first", "Date added, newest first", "Title". */
@@ -340,29 +330,7 @@ private fun KeepItSection(
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        AppGroupLabel(text = "Keep it")
+        AppGroupLabel(text = "Save to")
         SmartListKeepItPanel(onServer = server, servers = servers, onChange = { picked -> onDraftChange(draft.copy(onServer = picked)) })
-    }
-}
-
-@Composable
-private fun <T> ChoiceRow(
-    title: String,
-    options: List<T>,
-    selected: T,
-    label: (T) -> String,
-    onSelected: (T) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        AppSettingsRow(title = title, value = label(selected), onClick = { open = true })
-        AppMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { option ->
-                AppMenuChoiceItem(text = label(option), selected = option == selected, onClick = {
-                    open = false
-                    onSelected(option)
-                })
-            }
-        }
     }
 }

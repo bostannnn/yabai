@@ -2,25 +2,23 @@ package com.example.unifiedreader.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.components.AppButton
+import com.example.unifiedreader.ui.theme.LoopType
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppSettingsDefaults
 import com.example.unifiedreader.ui.components.AppSettingsGroup
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
-import com.example.unifiedreader.ui.components.AppStatusPill
-import com.example.unifiedreader.ui.components.AppStatusTone
 import com.example.unifiedreader.ui.components.AppTonalButton
 
 data class SyncSettingsUiState(
@@ -145,27 +143,16 @@ private fun SyncQueueHeader(
     state: SyncSettingsUiState,
     onRetrySync: () -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val failed = state.failedCount > 0
-    Column(
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            AppStatusPill(
-                label = state.pillLabel(),
-                tone = if (failed) AppStatusTone.Problem else AppStatusTone.Neutral,
-            )
-            state.lastAttemptLabel?.let { attempted ->
-                Text(
-                    text = "Last tried $attempted",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant,
-                )
-            }
+    val colors = LocalLoopColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(
+            text = state.pillLabel(), style = LoopType.title,
+            color = if (state.failedCount > 0) MaterialTheme.colorScheme.error else colors.onBackground,
+        )
+        state.lastAttemptLabel?.let { attempted ->
+            Text(text = "Last tried $attempted", style = LoopType.synopsis, color = colors.muted)
         }
-        AppButton(onClick = onRetrySync, modifier = Modifier.heightIn(min = SettingsActionButtonMinHeight)) {
-            Text(text = "Retry now")
-        }
+        LoopPrimaryAction("Retry now", AppIcons.Refresh, onRetrySync)
     }
 }
 

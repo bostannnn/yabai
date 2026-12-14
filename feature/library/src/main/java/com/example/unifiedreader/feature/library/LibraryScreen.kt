@@ -16,7 +16,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -145,6 +144,7 @@ fun LibraryScreen(
     contentTopInset: Dp = 0.dp,
     onFilterStateChanged: (LibraryFilterState) -> Unit = {},
     onClearFilters: () -> Unit = {},
+    onClearSearch: (() -> Unit)? = null,
     // Save as list in Filters: keeps the filters as a smart list. Null where lists aren't offered.
     onSaveFiltersAsList: ((LibraryFilterState) -> Unit)? = null,
     // Filters opened on a list's behalf (a new smart list, a smart list's filters), with its own buttons.
@@ -226,7 +226,7 @@ fun LibraryScreen(
     val filterDockTransition = remember(filterDock.loaded) { MutableTransitionState(dockFilters && filterDock.open) }
     filterDockTransition.targetState = dockFilters && filterDock.open
     val filtersDocked = filterDockTransition.targetState || !filterDockTransition.isIdle
-    val shownTopContent = topContent.takeUnless { filtersDocked }
+    val shownTopContent = topContent.takeUnless { filtersDocked || isDownloadSelectionMode }
     val shownFilterFacets = rememberLibraryFilterFacetsWithTags(
         facets = filterFacets,
         pool = filterPool,
@@ -592,7 +592,7 @@ fun LibraryScreen(
     }
 
     val gutter = appGutter()
-    Row(modifier = Modifier.fillMaxSize()) {
+    ParallelLibraryBody(catalogKind != null, contentTopInset, shownTopContent) { gridTop ->
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight()) {
             val gridEndPadding = if (alphabetRailVisible) {
                 libraryGridNavigationEndPaddingDp
@@ -703,7 +703,7 @@ fun LibraryScreen(
                         LibraryHeaderBlock(header = header, compact = isLibraryCompactWindow())
                     }
                 }
-                if (shownTopContent != null) {
+                if (gridTop != null) {
                     item(
                         key = "top-content",
                         contentType = LibraryScreenContentTypes.TopContent,
@@ -711,7 +711,7 @@ fun LibraryScreen(
                     ) {
                         // The default size whatever the cover size: the slider sizes All books only, so its row, which the
                         // sort menu hangs from, stays put (Huge stacked the reading card and pushed the row off screen).
-                        shownTopContent(LibraryGridMetrics())
+                        gridTop(LibraryGridMetrics())
                     }
                 }
 
@@ -810,6 +810,7 @@ fun LibraryScreen(
                                     ),
                                     selectedSource = selectedSource,
                                     onClearFilters = onClearFilters,
+                                    onClearSearch = onClearSearch,
                                     onImportFile = onImportLocalFile,
                                     onConnectServer = onConnectServer,
                                     onRetry = onRetrySource,

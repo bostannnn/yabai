@@ -20,6 +20,7 @@ final class DownloadsSheetState {
   }
 
   private(set) var motionIDs: [Element.ID] = []
+  private(set) var counts: [DownloadsSheetSection: Int] = [:]
   private(set) var summary: String?
   private(set) var elements: [Element] = []
   @ObservationIgnored private var clock: (now: Int64, zone: TimeZone)?
@@ -36,6 +37,7 @@ final class DownloadsSheetState {
     summary = downloadsSheetSummary(snapshot: snapshot)
     var list: [Element] = []
     let sections = Dictionary(grouping: snapshot.entries) { $0.sheetSection() }
+    counts = sections.mapValues(\.count)
     for section in [DownloadsSheetSection.Downloading, .Waiting, .Failed, .Finished] {
       guard let entries = sections[section] else { continue }
       list.append(.section(section))
@@ -204,7 +206,7 @@ public struct DownloadsSheet<Presentation: View>: ViewModifier {
     content.modifier(
       AppSideSheet(
         isPresented: $isPresented, title: "Downloads", subtitle: state.summary,
-        height: .halfToFull, onDismiss: { state.dismissed(actions) }
+        height: .halfToFull, onDismiss: { state.dismissed(actions) }, loop: true
       ) {
         DownloadsList(state: state, context: context, actions: actions)
           .background { bookPagePresentation() }
@@ -242,13 +244,17 @@ struct DownloadsList: View {
           switch element {
           case .section(let section):
             HStack(spacing: AppLayout.headingGap) {
-              AppGroupLabel(section.title)
+              Text("\(section.title)  \(state.counts[section, default: 0])").loopText(LoopType.action)
               Spacer(minLength: .zero)
               if section == .Finished {
-                AppTextButton("Clear list", action: actions.onClearCompleted)
+                AppTextButton("Clear history", action: actions.onClearCompleted)
               }
             }.padding(.leading, AppLayout.inset).padding(.trailing, AppLayout.headingGap)
               .padding(.top, AppLayout.actionGap).frame(minHeight: AppLayout.menuItemHeight)
+            if section == .Finished {
+              Text("Clearing history keeps the files on this device.").loopText(LoopType.caption)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, AppLayout.inset)
+            }
           case .day(let label): AppSheetLabel(label)
           case .entry(let model):
             DownloadRow(
@@ -272,6 +278,7 @@ private struct DownloadRow: View {
   @Environment(\.appTheme) private var theme
   @Environment(\.dynamicTypeSize) private var typeSize
   private var wraps: Bool { typeSize > .large }
+  @Environment(\.loopColors) private var colors
   private static let margin = AppLayout.controlInset
   private static let rowInsets = EdgeInsets(
     top: AppLayout.countGap, leading: AppLayout.inset - AppLayout.headingGap,
@@ -341,20 +348,20 @@ private struct DownloadRow: View {
             : AnyLayout(HStackLayout(alignment: .top, spacing: .zero))
           layout {
             VStack(alignment: .leading, spacing: .zero) {
-              Text(model.title).appTextStyle(DesignTokens.Typography.rowTitle).lineLimit(wraps ? nil : 1)
+              Text(model.title).loopText(LoopType.synopsis).lineLimit(wraps ? nil : 2)
               if let detail = model.detail { AppBookRowLine(detail, maxLines: wraps ? .max : 1) }
             }.frame(maxWidth: .infinity, alignment: .leading)
               .accessibilityElement(children: .ignore)
               .accessibilityLabel(model.title).accessibilityValue(model.spokenStatus)
             buttons
           }
-          AppBookRowLine(model.line, color: theme.colors[.onSurface].color, maxLines: wraps ? .max : 1)
+          AppBookRowLine(model.line, color: colors.action, maxLines: wraps ? .max : 1)
             .padding(.top, AppBookRowDefaults.coverGap).accessibilityHidden(true)
           let progressLayout = wraps
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.actionGap))
             : AnyLayout(HStackLayout(spacing: AppLayout.actionGap))
           progressLayout {
-            AppProgressBar(fraction: model.progress)
+            if let progress = model.progress { LoopProgress(fraction: progress) } else { AppProgressBar(fraction: nil) }
             if let label = model.progressLabel {
               Text(label).appTextStyle(DesignTokens.Typography.labelMedium).monospacedDigit()
                 .fontWeight(.semibold)

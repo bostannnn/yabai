@@ -36,6 +36,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -46,8 +50,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.AppMotion
-import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 /**
  * The navigation of expanded windows: an 88 dp column at the start edge, on the screen's own
@@ -60,11 +64,11 @@ fun AppNavigationRail(
     footer: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val lineColor = MaterialTheme.colorScheme.outlineVariant
+    val lineColor = LocalLoopColors.current.hair
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .background(MaterialTheme.colorScheme.background)
+            .background(LocalLoopColors.current.background)
             .appGroundPattern()
             .drawBehind {
                 val stroke = AppNavigationRailDefaults.lineWidth.toPx()
@@ -109,30 +113,31 @@ fun AppNavigationRailItem(
     modifier: Modifier = Modifier,
     badged: Boolean = false,
     badgeDescription: String? = null,
+    docked: Boolean = false,
+    showLabel: Boolean = true,
+    role: Role = Role.Tab,
 ) {
-    val (selectedFill, onSelectedFill) = appNavigationSelectedColors()
+    val colors = LocalLoopColors.current
     val indicatorColor by animateColorAsState(
-        targetValue = if (selected) selectedFill else Color.Transparent,
+        targetValue = if (selected && docked) colors.wash else Color.Transparent,
         animationSpec = AppMotion.effects(),
         label = "appRailIndicator",
     )
     val iconColor by animateColorAsState(
-        targetValue = if (selected) onSelectedFill else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (selected) colors.action else colors.muted,
         animationSpec = AppMotion.effects(),
         label = "appRailIcon",
-    )
-    val labelColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = AppMotion.effects(),
-        label = "appRailLabel",
     )
     val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .width(AppNavigationRailDefaults.itemWidth)
+            .heightIn(min = 48.dp)
+            .railMarker(selected && !docked, colors.action)
+            .semantics { if (!showLabel) contentDescription = label }
             .selectable(
                 selected = selected,
-                role = Role.Tab,
+                role = role,
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick,
@@ -155,13 +160,14 @@ fun AppNavigationRailItem(
                 tint = iconColor,
                 modifier = Modifier
                     .size(AppNavigationRailDefaults.iconSize)
-                    .appBadgeDot(visible = badged, color = MaterialTheme.colorScheme.primary),
+                    .appBadgeDot(visible = badged, color = colors.alert),
             )
         }
+        if (!showLabel) return@Column
         Spacer(modifier = Modifier.height(AppNavigationRailDefaults.labelSpacing))
         Text(
             text = label,
-            color = labelColor,
+            color = iconColor,
             style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
             maxLines = 1,
@@ -183,4 +189,13 @@ object AppNavigationRailDefaults {
     /** The first item lines up with the top bar, which floats this far below the status bar. */
     val verticalPadding: Dp = AppTopBarDefaults.topMargin
     val lineWidth: Dp = 1.dp
+}
+
+private fun Modifier.railMarker(selected: Boolean, color: Color) = drawBehind {
+    if (selected) {
+        val stroke = 4.dp.toPx()
+        val x = if (layoutDirection == LayoutDirection.Ltr) stroke / 2 else size.width - stroke / 2
+        val inset = 10.dp.toPx()
+        drawLine(color, Offset(x, inset), Offset(x, size.height - inset), stroke, StrokeCap.Round)
+    }
 }

@@ -24,6 +24,7 @@ public struct AppReaderChoiceRow<Label: View>: View {
     }
 }
 public struct AppReaderColorSwatch: View {
+    @Environment(\.loopColors) private var colors
     let title: String; let selected: Bool; let page: Color; let text: Color; let font: Font; let action: () -> Void
     @Environment(\.appTheme) private var theme
     public init(title: String, selected: Bool, page: Color, text: Color, font: Font, action: @escaping () -> Void) {
@@ -36,8 +37,8 @@ public struct AppReaderColorSwatch: View {
                     .background(page, in: RoundedRectangle(cornerRadius: 12))
                     .overlay { RoundedRectangle(cornerRadius: 12).stroke(theme.colors.outlineVariant.color.opacity(0.6), lineWidth: 1) }
                     .padding(selected ? 4 : 0)
-                    .overlay { RoundedRectangle(cornerRadius: 16).stroke(theme.colors.primary.color.opacity(selected ? 1 : 0), lineWidth: 2) }
-                Text(title).appTextStyle(DesignTokens.Typography.labelMedium).lineLimit(1)
+                    .overlay { RoundedRectangle(cornerRadius: 16).stroke(colors.action.opacity(selected ? 1 : 0), lineWidth: 2) }
+                Text(title).loopText(LoopType.caption).lineLimit(2).minimumScaleFactor(0.85)
             }.frame(maxWidth: .infinity)
         }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
     }

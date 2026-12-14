@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.translation
 
+import com.example.unifiedreader.ui.theme.LoopType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,7 +58,7 @@ fun DeepLKeyDialog(
         title = { Text(TranslationCopy.DeepLDialogTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(TranslationCopy.DeepLDialogBody, style = MaterialTheme.typography.bodyMedium)
+                Text(TranslationCopy.DeepLDialogBody, style = LoopType.synopsis)
                 DeepLKeyField(
                     key = key,
                     onKeyChange = { value ->

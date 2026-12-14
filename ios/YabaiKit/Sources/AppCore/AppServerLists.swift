@@ -93,10 +93,10 @@ import Foundation
     _ source: SourceType, name: String, items: [ReadableItem],
     onCreated: @escaping ListCallback = { _ in }, onFailure: @escaping ListCallback = { _ in }
   ) {
-    guard let server = serverLists.forNewList(source) else { return }
+    guard let server = serverLists.forNewList(source) else { return onFailure("Server unavailable") }
     changeServer(server, onFailure) {
       let id = try await server.createShelf(name: name, items: items)
-      try await AppListDrafts.created(id, onCreated)
+      try await AppListDrafts.acknowledge(id, onCreated)
     }
   }
 }
