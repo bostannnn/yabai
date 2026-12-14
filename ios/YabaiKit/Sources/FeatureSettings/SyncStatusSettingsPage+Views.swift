@@ -38,6 +38,7 @@ struct SyncPagePresentation {
 }
 
 struct SyncStatusSettingsPage: View {
+  @Environment(\.dynamicTypeSize) private var textSize
   private let model: SyncPagePresentation
   @Environment(\.appTheme) private var theme
 
@@ -57,8 +58,11 @@ struct SyncStatusSettingsPage: View {
     }
     if let pill = model.pill, let retry = model.retry {
       VStack(alignment: .leading, spacing: AppLayout.sheetLabelTop) {
-        HStack(spacing: AppLayout.actionGap) {
-          AppStatusPill(pill, tone: model.tone).fixedSize()
+        let layout = textSize > .large
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.actionGap))
+          : AnyLayout(HStackLayout(spacing: AppLayout.actionGap))
+        layout {
+          AppStatusPill(pill, tone: model.tone).fixedSize(horizontal: textSize <= .large, vertical: true)
           if let attempted = model.attempted { SettingsPageLine(attempted) }
         }
         AppButton("Retry now", action: retry)

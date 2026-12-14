@@ -135,7 +135,7 @@ struct FilterChipsSettingsPage: View {
       },
       leading: {
         if let index {
-          AppReorderHandleIcon(state: owner.reorder, index: index, label: panel.label)
+          AppReorderHandleIcon(state: owner.reorder, index: index, label: panel.label, count: owner.order.count)
         } else {
           Spacer().frame(
             width: AppSettingsDefaults.iconSize + AppSettingsDefaults.handleOverhang * 2)

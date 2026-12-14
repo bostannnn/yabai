@@ -35,6 +35,13 @@ public struct ShelfListRow: View {
     } supporting: {
       AppBookRowLine(supporting)
       AppBookRowLine(trailing)
-    }.padding(.horizontal, AppLayout.inset).appContextMenu(menu)
+    }.padding(.horizontal, AppLayout.inset)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(title)
+      .accessibilityValue([supporting, trailing, read ? "Read" : "", downloaded ? "Downloaded" : ""]
+        .filter { !$0.isEmpty }.joined(separator: ", "))
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction { action() }
+      .appContextMenu(menu)
   }
 }

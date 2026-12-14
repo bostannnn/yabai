@@ -276,6 +276,7 @@ struct FakeKavitaCoverRepository: KavitaCoverDataSource {
   private let state: CoverState
   init(coverUri: URL? = nil, isPersistent: Bool = true) { state = CoverState(coverUri, isPersistent) }
   var clearCachedCoversCalls: Int { state.clearCount }
+  func indexedCoverURL(item: ReadableItem, variant: LibraryCoverImageVariant) -> URL? { state.cached?.uri }
   func cachedCover(item: ReadableItem, variant: LibraryCoverImageVariant) -> CachedRemoteCover? { state.cached }
   func getCoverUri(item: ReadableItem, variant: LibraryCoverImageVariant) async throws -> URL? { state.load() }
   func clearCachedCovers() async throws { state.clear() }
@@ -286,6 +287,7 @@ struct FakeGrimmoryCoverRepository: GrimmoryCoverDataSource {
   private let state: CoverState
   init(coverUri: URL? = nil, isPersistent: Bool = true) { state = CoverState(coverUri, isPersistent) }
   var clearCachedCoversCalls: Int { state.clearCount }
+  func indexedCoverURL(item: ReadableItem, variant: LibraryCoverImageVariant) -> URL? { state.cached?.uri }
   func cachedCover(item: ReadableItem, variant: LibraryCoverImageVariant) -> CachedRemoteCover? { state.cached }
   func getCoverUri(item: ReadableItem, variant: LibraryCoverImageVariant) async throws -> URL? { state.load() }
   func clearCachedCovers() async throws { state.clear() }

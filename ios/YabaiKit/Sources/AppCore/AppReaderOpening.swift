@@ -90,9 +90,7 @@ public typealias ReaderProgressRefresh = @MainActor @Sendable () -> Void
         return nil
       }
       return scope.launch { @MainActor [self] in
-        try await pullDownloaded(item, request, refresh, report)
-        try Task.checkCancellation()
-        if pullFirst && selection == request { open() }
+        try await pullDownloaded(item, request, refresh, report, openAfterPull: pullFirst ? open : nil)
       }
     case .PrepareRemoteFile, .RemoteStream:
       let prepare = decision == .PrepareRemoteFile
@@ -178,24 +176,29 @@ public typealias ReaderProgressRefresh = @MainActor @Sendable () -> Void
 
   private func pullDownloaded(
     _ item: ReadableItem, _ request: Int32, _ refresh: ReaderProgressRefresh,
-    _ report: PendingSyncFailureReporter
+    _ report: PendingSyncFailureReporter, openAfterPull: (@MainActor @Sendable () -> Void)?
   ) async throws {
-    // Only the timer returns nil. A cancelled sync still cancels the open.
-    let result = try await withThrowingTaskGroup(of: [SourceProgressSyncFailure]?.self) { group in
+    // Exiting the task group waits for the cancelled child. Open inside the group so
+    // a slow transport cleanup cannot extend the two-second wait for a local copy.
+    try await withThrowingTaskGroup(of: [SourceProgressSyncFailure]?.self) { group in
       group.addTask { [self] in try await syncBeforeOpen(item) }
       group.addTask { [sleep] in
         try await sleep(2_000)
         return nil
       }
-      defer { group.cancelAll() }
-      return try await group.next() ?? nil
-    }
-    try Task.checkCancellation()
-    guard let result, selection == request else { return }
-    if let failure = result.first {
-      if !isRemoteServerAddressRetryableFailure(failure.throwable) { report([failure]) }
-    } else {
-      refresh()
+      guard let result = try await group.next() else { return }
+      group.cancelAll()
+      try Task.checkCancellation()
+      guard selection == request else { return }
+      if let result {
+        if let failure = result.first {
+          if !isRemoteServerAddressRetryableFailure(failure.throwable) { report([failure]) }
+        } else {
+          refresh()
+        }
+      }
+      try Task.checkCancellation()
+      if selection == request { openAfterPull?() }
     }
   }
 

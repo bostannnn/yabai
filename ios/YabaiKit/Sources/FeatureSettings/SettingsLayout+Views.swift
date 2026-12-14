@@ -29,6 +29,7 @@ struct SettingsPageContainer<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, contentTopInset)
     }
+    .appDynamicType()
     .onScrollGeometryChange(for: Bool.self) {
       $0.contentOffset.y + $0.contentInsets.top > 0
     } action: { _, value in

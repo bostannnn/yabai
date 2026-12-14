@@ -5,7 +5,7 @@ import Synchronization
 import Testing
 @testable import DataLocal
 
-private final class DeletionSessionStore: ReaderSessionStore {
+final class DeletionSessionStore: ReaderSessionStore {
   let isHydratedFlow = CurrentValueFlow(true)
   let progressByItemIdFlow = CurrentValueFlow(ModelStringMap<ReaderProgressSnapshot>())
   let sessionByItemIdFlow = CurrentValueFlow(ModelStringMap<ReaderSessionSnapshot>())

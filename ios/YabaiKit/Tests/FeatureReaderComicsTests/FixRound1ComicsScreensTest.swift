@@ -57,9 +57,11 @@ private final class FixRound1Recorder: JournalReadingSessionRecorder, Sendable {
     let scope = TaskScope(), clock = ComicManualClock(), gate = ReaderWorkSignal()
     defer { scope.cancel() }
     let source = try ScreensPageSource(gate: gate)
+    // Advance only animation frames. Image composition runs on a real executor,
+    // so driving its timeout with fake frames can expire it before the image is ready.
     let screen = ComicsReaderScreenState(item: screenItem(), pageSource: source,
       progressStore: ScreensProgress(), preferencesStore: ScreensPreferences(turn: .Curl),
-      scope: scope, clock: clock, sleep: { try await clock.sleep($0) }, onBack: {})
+      scope: scope, clock: clock, onBack: {})
     try screen.installPages()
     let surface = ComicsPagedSurfaceState(screen: screen, shaderSupported: true)
     defer { surface.dispose() }

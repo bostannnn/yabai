@@ -15,7 +15,6 @@ public final class LocalDocumentRepository: LocalDocumentDataSource, LocalDocume
   private let previewStore: PersistentComicPagePreviewStore?
   private let coverWarmupSemaphore = ComicAsyncSemaphore(permits: 3)
   private let coverMutationMutex = AsyncMutex()
-  private let hydrationMutex = AsyncMutex()
   private let activeCoverWarmups = CurrentValueFlow(0)
   private let importMutex = AsyncMutex()
   private let importProbe: LocalDocumentImportProbe
@@ -60,7 +59,8 @@ public final class LocalDocumentRepository: LocalDocumentDataSource, LocalDocume
   public func getImportedItems() -> [ReadableItem] { store.getImportedItems() }
   public func hydrate() async throws {
     if isHydratedFlow.value { return }
-    try await hydrationMutex.withLock { [self] in
+    // A snapshot read before deletion must never resurrect the row after deletion.
+    try await coverMutationMutex.withLock { [self] in
       if isHydratedFlow.value { return }
       let persisted = try await store.hydrate()
       warmImportedCovers(persisted.map(\.id))
@@ -70,34 +70,44 @@ public final class LocalDocumentRepository: LocalDocumentDataSource, LocalDocume
     // Serialize filename selection/copy through persistence with removal. Both paths take
     // the import lock before the cover lock; warm-up takes only its semaphore and cover lock.
     try await importMutex.withLock { [self] in
-      guard let record = try await probeLocalDocumentCopy(url: url, importsDirectory: importsDirectory,
+      guard let copy = try await probeLocalDocumentCopy(url: url, importsDirectory: importsDirectory,
         cacheDirectory: cacheDirectory, probe: importProbe) else { return nil }
-      let existingRecord = store.findRecord(itemId: record.id)
-      var recordWithAddedAt = record
-      recordWithAddedAt.addedAtEpochMillis = existingRecord?.addedAtEpochMillis ?? record.addedAtEpochMillis
-      let input = recordWithAddedAt
+      defer { copy.discardStaging() }
+      let (input, replacing) = try await store.resolveImport(copy.record)
       let recordWithCover = try await coverMutationMutex.withLock { [self] in
-        if existingRecord != nil {
-          comicPages.clearItem(itemId: record.id)
+        if replacing {
+          comicPages.clearItem(itemId: input.id)
           try await previewStore?.clear()
         }
-        let refreshed = try await coverSupport.attach(record: input, forceRefresh: true)
-        try await store.upsert(record: refreshed)
-        return refreshed
+        try Task.checkCancellation()
+        let rollback = try copy.install()
+        var committed = false
+        defer { if !committed { rollback() } }
+        let cover = try await coverSupport.prepare(record: input, forceRefresh: true)
+        defer { cover.finish(committed) }
+        try await store.upsert(record: cover.record) {
+          committed = true
+          onItemImported(input.id)
+        }
+        return cover.record
       }
-      onItemImported(recordWithCover.id)
       if recordWithCover.coverUri == nil { warmImportedCovers([recordWithCover.id]) }
       return recordToReadableItem(recordWithCover)
     }
   }
-  @concurrent public func removeById(itemId: String) async throws -> Bool {
+  public func removeById(itemId: String) async throws -> Bool {
+    try await removeById(itemId: itemId, onCommitted: {})
+  }
+  @concurrent public func removeById(itemId: String, onCommitted: @Sendable () -> Void) async throws -> Bool {
     try await importMutex.withLock { [self] in
       try await coverMutationMutex.withLock { [self] in
-        guard let record = try await store.remove(itemId: itemId) else { return false }
-        try await removeLocalDocumentCopy(uri: record.uri, importsDirectory: importsDirectory)
-        comicPages.clearItem(itemId: itemId)
-        coverSupport.clear(itemId: itemId)
-        return true
+        let removed = try await store.remove(itemId: itemId) { record in
+          removeLocalDocumentCopy(uri: record.uri, importsDirectory: importsDirectory)
+          comicPages.clearItem(itemId: itemId)
+          coverSupport.clear(itemId: itemId)
+          onCommitted()
+        }
+        return removed != nil
       }
     }
   }
@@ -111,10 +121,12 @@ public final class LocalDocumentRepository: LocalDocumentDataSource, LocalDocume
         try await coverWarmupSemaphore.withPermit { [self] in
           try await coverMutationMutex.withLock { [self] in
             guard let current = store.findRecord(itemId: id), current.coverUri == nil else { return }
-            let updated = try await coverSupport.attach(record: current)
-            if updated.coverUri.map(textKey) == current.coverUri.map(textKey) { return }
+            let cover = try await coverSupport.prepare(record: current, forceRefresh: false)
+            var committed = false
+            defer { cover.finish(committed) }
+            if cover.record.coverUri.map(textKey) == current.coverUri.map(textKey) { return }
             if store.findRecord(itemId: id) != current { return }
-            try await store.upsert(record: updated)
+            try await store.upsert(record: cover.record) { committed = true }
           }
         }
       }

@@ -9,8 +9,16 @@ public protocol LocalDocumentDataSource: Sendable {
   func getImportedItems() -> [ReadableItem]
   func `import`(url: URL) async throws -> ReadableItem?
   func removeById(itemId: String) async throws -> Bool
+  func removeById(itemId: String, onCommitted: @Sendable () -> Void) async throws -> Bool
   func getPageCount(item: ReadableItem) -> Int
   func getDocumentUri(item: ReadableItem) -> URL?
+}
+extension LocalDocumentDataSource {
+  public func removeById(itemId: String, onCommitted: @Sendable () -> Void) async throws -> Bool {
+    guard try await removeById(itemId: itemId) else { return false }
+    onCommitted()
+    return true
+  }
 }
 public protocol LocalDocumentHydrator: Sendable {
   func hydrate() async throws

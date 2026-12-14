@@ -43,6 +43,8 @@ extension TopLevelDestination {
   var generation: Int64
   var snackbar: AppSnackbarMessage?
   @ObservationIgnored var sourceSearch: SourceSearch?
+  @ObservationIgnored var searchOrigin: TopLevelDestination?
+  @ObservationIgnored private(set) var searchSession = 0
   var search: LibrarySearchPanelState?
   var searchingShelves = false
   var searchingLists: Bool { library.lists.searching }
@@ -97,6 +99,7 @@ extension TopLevelDestination {
   func select(_ tab: AppTab) {
     if tab == .search {
       guard self.tab != .search else { return }
+      searchSession &+= 1
       switch self.tab {
       case .lists:
         guard !library.lists.state.isEditing else { return }
@@ -170,9 +173,7 @@ struct UnifiedReaderScaffold: View {
     let shelfItems = library.ui.libraryShelvesState.allItems()
     AppTabBar(
       selection: Binding(get: { frame.tab }, set: frame.select),
-      query: Binding(
-        get: { lists.searching ? lists.state.searchQuery : library.browser?.search.query ?? "" },
-        set: { if lists.searching { lists.query($0) } else { library.browser?.setSearchQuery($0) } }),
+      query: frame.nativeSearchQuery,
       searchPrompt: lists.searching ? "Search lists" : library.browser?.search.placeholder ?? "Search library",
       usesNativeSearchField: frame.searchingShelves || lists.searching,
       onLibraryReselected: frame.reselectLibrary

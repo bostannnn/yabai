@@ -49,10 +49,18 @@ final class W12ReaderFixesTests: XCTestCase {
     }
     XCTAssertTrue(cover.waitForExistence(timeout: 15), "Erase the simulator app to seed all three local files")
     XCTAssertTrue(cover.wait(for: \.isHittable, toEqual: true, timeout: 45))
+    let started = ProcessInfo.processInfo.systemUptime
+    func checkpoint(_ name: String) {
+      print("MEASURE \(format) \(name) +\(ProcessInfo.processInfo.systemUptime - started)s")
+    }
+    checkpoint("cover ready")
     cover.tap()
+    checkpoint("tap returned")
     let viewport = readerElement(format + "-reader-viewport")
     XCTAssertTrue(viewport.waitForExistence(timeout: 60))
+    checkpoint("viewport")
     XCTAssertTrue(readerElement("reader-opening").waitForNonExistence(timeout: 60))
+    checkpoint("opening dismissed")
     XCTAssertTrue(tabs.waitForNonExistence(timeout: 45))
     setReaderBars(visible: true)
     print("MEASURE \(format) viewport=\(viewport.frame)")
@@ -279,6 +287,43 @@ final class W12ReaderFixesTests: XCTestCase {
   }
 
   #if os(iOS)
+  @MainActor private func checkBarBounds(_ overlay: XCUIElement, action: String) {
+    XCTAssertTrue(overlay.waitForExistence(timeout: 10))
+    for id in ["reader-back", action] {
+      let button = readerElement(id)
+      XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 45), id)
+      let center = CGPoint(x: button.frame.midX, y: button.frame.midY)
+      XCTAssertTrue(overlay.frame.contains(center), "\(id) at \(center) outside bars \(overlay.frame)")
+    }
+  }
+
+  @MainActor func testPDFLandscapeControls() {
+    defer { XCUIDevice.shared.orientation = .portrait }
+    open("pdf")
+    checkPDF(1)
+    for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+      XCUIDevice.shared.orientation = orientation
+      let window = app.windows.firstMatch
+      let landscape = orientation == .landscapeLeft
+      let deadline = Date().addingTimeInterval(10)
+      while (window.frame.width > window.frame.height) != landscape && Date() < deadline {
+        Thread.sleep(forTimeInterval: 0.1)
+      }
+      XCTAssertEqual(window.frame.width > window.frame.height, landscape)
+      setReaderBars(visible: true)
+      let overlay = readerElement("pdf-reader-viewport").descendants(matching: .other)
+        .containing(.any, identifier: "reader-back")
+        .containing(.any, identifier: "reader-page-slider").firstMatch
+      checkBarBounds(overlay, action: "reader-next-page")
+      tapReaderControl("reader-next-page")
+      checkPDF(2)
+      checkBarBounds(overlay, action: "reader-previous-page")
+      tapReaderControl("reader-previous-page")
+      checkPDF(1)
+    }
+    leave()
+  }
+
   @MainActor func testLandscapeSettings() {
     defer { XCUIDevice.shared.orientation = .portrait }
     var failures: [String] = []
@@ -311,6 +356,7 @@ final class W12ReaderFixesTests: XCTestCase {
         failures.append("\(book.rawValue) Back covered")
       }
       if settings.wait(for: \.isHittable, toEqual: true, timeout: 45) {
+        if hasOverlay { checkBarBounds(overlay, action: "reader-settings") }
         tapReaderControl("reader-settings")
         let close = readerElement(book.settingsClose)
         XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 45))
@@ -323,6 +369,7 @@ final class W12ReaderFixesTests: XCTestCase {
       sleep(2)
       XCTAssertLessThan(window.frame.width, window.frame.height)
       setReaderBars(visible: true)
+      checkBarBounds(overlay, action: "reader-settings")
       leave()
     }
     XCTAssertTrue(failures.isEmpty, failures.joined(separator: ", "))

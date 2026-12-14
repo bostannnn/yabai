@@ -10,6 +10,12 @@ private struct RemoteCoverRequestKey: Hashable, Sendable {
   let itemId: [UInt16]
   let variant: LibraryCoverImageVariant
   let coverIdentity: [UInt16]?
+
+  init(_ item: ReadableItem, _ variant: LibraryCoverImageVariant, _ identity: String?) {
+    itemId = textKey(item.id)
+    self.variant = variant
+    coverIdentity = identity.map(textKey)
+  }
 }
 
 private let remoteCoverCacheConcurrency = 4
@@ -34,6 +40,7 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
   private struct Request: Hashable, Sendable {
     let nonce: Int64
     let task: Task<Void, any Error>
+    var cacheOnly = false
   }
   private let coverDataSources: [SourceType: any RemoteCoverDataSource]
   private let coverAccess: [SourceType: any SourceCoverAccess]
@@ -43,6 +50,8 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
   private let semaphore = ComicAsyncSemaphore(permits: remoteCoverCacheConcurrency)
   private var sourceTypeByItemId: ModelStringMap<SourceType> = [:]
   private var requests: ModelOrderedMap<RemoteCoverRequestKey, Request> = [:]
+  private var retries: [RemoteCoverRequestKey: RemoteCoverRetry] = [:]
+  var retryPolicy = RemoteCoverRetryPolicy()
   private var sourceResetVersions: [SourceType: Int64] = [:]
   private var sourcesBeingReset = Set<SourceType>()
   private var warmedSources = Set<SourceType>()
@@ -77,11 +86,17 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
       ? registry.presentedUriFor(itemId: item.id, variant: asset, coverIdentity: identity)
       : registry.resolvedUriFor(itemId: item.id, variant: asset, coverIdentity: identity)
     if let visible { return visible }
-    if !sourcesBeingReset.contains(source),
-      let cached = nonblank(coverDataSources[source]?.cachedCover(item: item, variant: variant)?.uri.absoluteString)
+    if !sourcesBeingReset.contains(source), let dataSource = coverDataSources[source],
+      !registry.hasPendingUri(itemId: item.id, variant: asset, coverIdentity: identity)
     {
-      registry.promoteResolvedUriImmediately(itemId: item.id, variant: asset, uri: cached, coverIdentity: identity)
-      return registry.presentedUriFor(itemId: item.id, variant: asset, coverIdentity: identity)
+      // Display alone can discover a cold file (including offline), never start a download.
+      if registry.beginDisplayLookup(itemId: item.id, variant: asset, coverIdentity: identity) {
+        requestCover(item, variant, identity, dataSource, scope: applicationScope, onError: nil)
+      }
+      if let cached = nonblank(dataSource.indexedCoverURL(item: item, variant: variant)?.absoluteString) {
+        registry.promoteResolvedUriImmediately(itemId: item.id, variant: asset, uri: cached, coverIdentity: identity)
+        return cached
+      }
     }
     guard coverDataSources[source]?.usesRemoteDisplayFallback != false, online,
       let url = coverAccess[source]?.remoteCoverUrl(item: item) else { return nil }
@@ -92,9 +107,13 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
 
   public func coverPrefetchKeyFor(item: ReadableItem, variant: LibraryCoverImageVariant) -> String? {
     guard item.sourceType != .LOCAL else { return nil }
-    let identity = item.coverIdentityFileSegment() ?? noCoverIdentityPrefetchSegment
-    return "remote-cover:\(rootLower(item.sourceType.rawValue)):\(item.id):\(rootLower(String(describing: variant)))"
-      + ":cover=\(identity):coverv=\(sourceResetVersion(item.sourceType))"
+    let identity = item.coverIdentityFileSegment()
+    let base = "remote-cover:\(rootLower(item.sourceType.rawValue)):\(item.id):\(rootLower(String(describing: variant)))"
+      + ":cover=\(identity ?? noCoverIdentityPrefetchSegment):coverv=\(sourceResetVersion(item.sourceType))"
+    // A local-only pass must not consume the next online signal.
+    guard policy.canFetchCover(item.sourceType) else { return base + ":offline" }
+    guard !retries.isEmpty, let retry = retries[RemoteCoverRequestKey(item, variant, identity)] else { return base }
+    return retryPolicy.now() < retry.eligibleAt ? nil : base + ":retry=\(retry.nonce)"
   }
 
   public func ensureCoverCached(
@@ -107,56 +126,89 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
     let online = policy.canFetchCover(source)
     if online { scheduleCacheWarmup(source) }
     guard let dataSource = coverDataSources[source], !sourcesBeingReset.contains(source) else { return }
-    if let cached = dataSource.cachedCover(item: item, variant: variant),
-      let uri = nonblank(cached.uri.absoluteString)
-    {
-      registry.promoteResolvedUriWhenViewportIdle(
-        itemId: item.id, variant: variant.toCoverAssetVariant(), uri: uri, coverIdentity: identity)
-      lastErrorMessageBySource[source] = nil
-      if cached.isPersistent && cached.matchesRequestedVariant { return }
+    if !online {
+      // Connectivity can drop during the stagger after the grid saved an online key.
+      // Keep any existing cooldown while invalidating that key for the next online pass.
+      let key = RemoteCoverRequestKey(item, variant, identity)
+      retries[key] = RemoteCoverRetry(nonce: nextRequestNonce, eligibleAt: retries[key]?.eligibleAt ?? retryPolicy.now())
+      nextRequestNonce &+= 1
     }
-    let key = RemoteCoverRequestKey(itemId: textKey(item.id), variant: variant, coverIdentity: identity.map(textKey))
-    guard online, requests[key] == nil else { return }
+    requestCover(item, variant, identity, dataSource, scope: scope, onError: online ? onError : nil)
+  }
+
+  private func requestCover(
+    _ item: ReadableItem, _ variant: LibraryCoverImageVariant, _ identity: String?,
+    _ dataSource: any RemoteCoverDataSource, scope: TaskScope,
+    onError: (@MainActor @Sendable (String) -> Void)?
+  ) {
+    let key = RemoteCoverRequestKey(item, variant, identity)
+    if onError != nil, let retry = retries[key], retryPolicy.now() < retry.eligibleAt { return }
+    let source = item.sourceType
+    if let previous = requests[key] {
+      // Only a visible online prefetch can upgrade a pending local lookup.
+      guard previous.cacheOnly, onError != nil else { return }
+      previous.task.cancel()
+    }
     let nonce = nextRequestNonce
     nextRequestNonce &+= 1
     let version = sourceResetVersion(source)
     let task = scope.launch { [self] in
       try await fetch(item, key, identity, dataSource, nonce, version, onError)
     }
-    requests[key] = Request(nonce: nonce, task: task)
+    requests[key] = Request(nonce: nonce, task: task, cacheOnly: onError == nil)
   }
 
   private func fetch(
     _ item: ReadableItem, _ key: RemoteCoverRequestKey, _ identity: String?,
     _ dataSource: any RemoteCoverDataSource, _ nonce: Int64, _ version: Int64,
-    _ onError: @MainActor @Sendable (String) -> Void
+    _ onError: (@MainActor @Sendable (String) -> Void)?
   ) async throws {
     let source = item.sourceType
     func isActiveRequest() -> Bool {
       requests[key]?.nonce == nonce && sourceResetVersion(source) == version
         && sourceTypeByItemId[item.id] == source
     }
+    func rearm(after delay: Duration = .seconds(30)) {
+      retries[key] = RemoteCoverRetry(nonce: nonce, eligibleAt: retryPolicy.now() + delay)
+    }
     defer { if requests[key]?.nonce == nonce { requests[key] = nil } }
     do {
-      let uri = try await semaphore.withPermit {
-        if let hit = dataSource.cachedCover(item: item, variant: key.variant),
-          hit.isPersistent && hit.matchesRequestedVariant { return nonblank(hit.uri.absoluteString) }
-        return try await dataSource.getCoverUri(item: item, variant: key.variant)?.absoluteString
+      let cached = try await semaphore.withPermit {
+        await dataSource.validatedCover(item: item, variant: key.variant)
       }
-      try Task.checkCancellation()
-      guard let uri = nonblank(uri), isActiveRequest() else { return }
-      let asset = key.variant.toCoverAssetVariant()
-      let current = registry.presentedUriFor(itemId: item.id, variant: asset, coverIdentity: identity)
-      if current.map(textKey) != textKey(uri) {
-        registry.promoteResolvedUriWhenViewportIdle(
-          itemId: item.id, variant: asset, uri: uri, coverIdentity: identity)
-      }
-      lastErrorMessageBySource[source] = nil
-    } catch is CancellationError {
-      throw CancellationError()
-    } catch {
       try Task.checkCancellation()
       guard isActiveRequest() else { return }
+      let asset = key.variant.toCoverAssetVariant()
+      if let cached, let url = nonblank(cached.uri.absoluteString) {
+        registry.promoteResolvedUriWhenViewportIdle(
+          itemId: item.id, variant: asset, uri: url, coverIdentity: identity)
+        lastErrorMessageBySource[source] = nil
+        if cached.isPersistent && cached.matchesRequestedVariant { return }
+      } else {
+        registry.discardMissingFile(itemId: item.id, variant: asset, coverIdentity: identity)
+      }
+      guard onError != nil else { return }
+      let uri = try await retryPolicy.load {
+        guard isActiveRequest() else { throw CancellationError() }
+        return try await semaphore.withPermit { [policy] in
+          guard policy.canFetchCover(source) else { throw CancellationError() }
+          return try await dataSource.getCoverUri(item: item, variant: key.variant)?.absoluteString
+        }
+      }
+      try Task.checkCancellation()
+      guard isActiveRequest() else { return }
+      guard let uri = nonblank(uri) else { rearm(); return }
+      registry.promoteResolvedUriWhenViewportIdle(
+        itemId: item.id, variant: asset, uri: uri, coverIdentity: identity)
+      lastErrorMessageBySource[source] = nil
+    } catch {
+      try Task.checkCancellation()
+      guard isActiveRequest(), let onError else { throw error }
+      if isCancellation(error) {
+        rearm(after: .zero)
+        throw CancellationError()
+      }
+      rearm()
       let message = "Unable to load \(source.coverSourceName) covers: \(error.userFacingMessage())"
       if lastErrorMessageBySource[source].map(textKey) != textKey(message) {
         lastErrorMessageBySource[source] = message
@@ -233,6 +285,7 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
       }
     }
     requests = keptRequests
+    if !retries.isEmpty { retries = retries.filter { !removed.contains($0.key.itemId) } }
     registry.removeAll(where: removed.contains)
     // Cancellation handlers can run inline. Detach the old requests before invoking them.
     for request in cancelled { request.task.cancel() }

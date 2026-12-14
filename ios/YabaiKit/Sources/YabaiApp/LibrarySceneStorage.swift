@@ -29,14 +29,16 @@ struct LibraryScene: Codable, Equatable {
     homeShelf = route.shelves.zone.saved
     shelf = route.browser?.saved
     book = route.book.isPresented ? route.book.saved : nil
-    pending = route.pendingBook.flatMap { $0.downloads ? nil : textKey($0.id) }
+    pending = route.pendingBook.flatMap {
+      !$0.downloads && $0.matches(route.ui) ? textKey($0.id) : nil
+    }
   }
 
   @MainActor func restore(_ route: LibraryRoute) {
     let ui = route.ui
     guard context == textKey(ui.libraryBrowseContextKey) else { return }
     if let homeShelf { route.shelves.zone.saved = homeShelf }
-    guard ui.topLevel == .Library else { return }
+    guard ui.topLevel == .Library, ui.activeReader == nil else { return }
     let screen = route.series?.screen ?? route.home
     if let filters { screen?.saved = filters }
     if let selection {
@@ -46,7 +48,10 @@ struct LibraryScene: Codable, Equatable {
       route.savedBrowser = shelf
       route.showShelf(kind)
     }
-    if let book, !route.book.isPresented {
+    guard route.pendingBook == nil, !route.book.isPresented, !route.downloadBook.isPresented,
+      !route.graph.owner.isDownloadsSheetVisible
+    else { return }
+    if let book {
       route.book.restore(book, items: ui.sourceItems + ui.items + ui.libraryShelvesState.allItems())
       route.configure(route.book)
     }
@@ -58,8 +63,9 @@ struct LibraryScene: Codable, Equatable {
         route.lists.add?.host.isNewListOpen = newInAdd == true
       }
     }
-    if let pending, route.pendingBook == nil {
-      route.pendingBook = (String(decoding: pending, as: UTF16.self), false)
+    if let pending, !route.book.isPresented {
+      route.pendingBook = .init(
+        id: String(decoding: pending, as: UTF16.self), source: ui.selectedSource, downloads: false)
       route.updateBooks()
     }
   }

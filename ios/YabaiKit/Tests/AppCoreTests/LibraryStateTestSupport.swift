@@ -72,7 +72,8 @@ struct LibraryTestCatalog: LibraryRepository, ReadableItemRepository, RemoteCata
   }
 }
 
-final class LibraryTestDocuments: LocalDocumentDataSource {
+final class LibraryTestDocuments: LocalDocumentDataSource, LocalDocumentHydrator {
+  func hydrate() async throws { isHydratedFlow.set(true) }
   let isHydratedFlow = CurrentValueFlow(true)
   let importedItemsFlow = CurrentValueFlow<[ReadableItem]>([])
   let importedURL = Mutex<URL?>(nil)
@@ -96,6 +97,7 @@ final class LibraryTestDownloads: RemoteItemDownloadDataSource {
   let stored: Mutex<ModelStringSet>
   let calls = Mutex(0)
   let deleted = Mutex<[String]>([])
+  let refuseRemoval = Mutex(false)
   let fail = Mutex(false)
   let gate = ReaderTestGate()
   let started = ReaderTestGate()
@@ -118,6 +120,7 @@ final class LibraryTestDownloads: RemoteItemDownloadDataSource {
   }
   func deleteStoredDocument(item: ReadableItem) async throws -> Bool {
     deleted.withLock { $0.append(item.id) }
+    guard !refuseRemoval.withLock({ $0 }) else { return false }
     stored.withLock { $0.remove(item.id) }
     return true
   }

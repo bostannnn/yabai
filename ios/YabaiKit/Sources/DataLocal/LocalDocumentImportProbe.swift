@@ -61,7 +61,7 @@ struct LocalDocumentImportProbe: Sendable {
       } catch {
         try Task.checkCancellation()
         if error is CancellationError { throw error }
-        localImportLogger.warning("Failed to probe \(codec.format.rawValue, privacy: .public) archive for \(displayName, privacy: .public): \(String(describing: error), privacy: .public)")
+        localImportLogger.warning("Failed to probe \(codec.format.rawValue, privacy: .public) archive.")
       }
     }
     try Task.checkCancellation()
@@ -79,7 +79,7 @@ struct LocalDocumentImportProbe: Sendable {
     } catch {
       try Task.checkCancellation()
       if error is CancellationError { throw error }
-      localImportLogger.warning("Failed to validate EPUB import for \(url.absoluteString, privacy: .public): \(String(describing: error), privacy: .public)")
+      localImportLogger.warning("Failed to validate EPUB import.")
       return false
     }
   }
@@ -92,7 +92,7 @@ struct LocalDocumentImportProbe: Sendable {
     } catch {
       try Task.checkCancellation()
       if error is CancellationError { throw error }
-      localImportLogger.warning("Failed to validate PDF import for \(url.absoluteString, privacy: .public): \(String(describing: error), privacy: .public)")
+      localImportLogger.warning("Failed to validate PDF import.")
       return false
     }
   }

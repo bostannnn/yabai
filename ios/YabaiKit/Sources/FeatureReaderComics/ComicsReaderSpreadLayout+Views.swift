@@ -9,7 +9,13 @@ import YabaiUI
 @MainActor @Observable final class ComicSpreadSurfaceState {
   private(set) var results: ModelStringMap<ComicPageLoadResult> = [:]
   private(set) var stitchedOverlap = 0
-  var imageSize: ReaderIntSize = .zero
+  private(set) var imageSize: ReaderIntSize = .zero
+  // A neighbour can start loading during a drag and become active before it finishes.
+  // Read activity and results together in the current body, outside the loading task.
+  func visibleSize(spread: ComicPageSpread, active: Bool) -> ReaderIntSize? {
+    guard active, spread.pages.allSatisfy({ results[$0.spec.id] != nil }) else { return nil }
+    return imageSize
+  }
   func load(item: ReadableItem, spread: ComicPageSpread, source: any ComicPageSource) async throws {
     let loaded = try await Self.loadPages(item: item, spread: spread, source: source)
     try Task.checkCancellation()
@@ -21,7 +27,7 @@ import YabaiUI
     let pages = distinctBy(spread.pages.map(\.spec)) { textKey($0.id) }
     let results = try await withThrowingTaskGroup(of: (Int, ComicPageLoadResult).self) { group in
       for (index, page) in pages.enumerated() {
-        group.addTask { (index, try await source.loadPageImage(item: item, page: page, priority: .Visible)) }
+        group.addTask { (index, try await source.loadVisiblePage(item: item, page: page)) }
       }
       var values: [(Int, ComicPageLoadResult)] = []
       for try await value in group { values.append(value) }
@@ -30,6 +36,17 @@ import YabaiUI
     try Task.checkCancellation()
     let images = ModelStringMap(results.compactMap { key, value in value.image.map { (key, ComicImage($0)) } })
     return (results, spread.isLikelyStitchedSpread(loadedImagesByPageId: images) ? Int(ComicStitchedSpreadOverlap) : 0)
+  }
+}
+extension ComicPageSource {
+  // A failed half of a spread must not discard the successful half or leave a spinner running.
+  func loadVisiblePage(item: ReadableItem, page: ComicPageSpec) async throws -> ComicPageLoadResult {
+    do { return try await loadPageImage(item: item, page: page, priority: .Visible) }
+    catch is CancellationError { throw CancellationError() }
+    catch {
+      try Task.checkCancellation()
+      return .failure("Unable to load this page.")
+    }
   }
 }
 extension ModelStringMap where Value == ComicPageLoadResult {
@@ -85,7 +102,7 @@ private struct ComicPageBitmap: View {
       context.clip(to: Path(placement.clipBounds.cgRect))
       // Draw the original texture with its source window aligned to destination, clipping the rest.
       context.clip(to: Path(destination))
-      context.draw(Image(decorative: image, scale: 1), in: CGRect(
+      context.draw(Image(decorative: image, scale: 1).interpolation(.high), in: CGRect(
         x: destination.minX - CGFloat(source.offsetX) * scale, y: destination.minY,
         width: CGFloat(image.width) * scale, height: destination.height))
     }.accessibilityLabel(placement.page.contentDescription)
@@ -118,17 +135,13 @@ struct ComicSpreadSurface: View {
       .scaleEffect(CGFloat(viewport?.scale ?? 1))
       .offset(x: CGFloat(viewport?.offset.x ?? 0), y: CGFloat(viewport?.offset.y ?? 0))
       .clipped().accessibilityIdentifier(comicGestureSurfaceTag(spreadId: spread.id))
-      .task(id: spread.id) {
-        do { try await state.load(item: screen.item, spread: spread, source: screen.source) }
-        catch { return }
-        report()
+      .task {
+        try? await state.load(item: screen.item, spread: spread, source: screen.source)
       }
-      .onChange(of: active) { _, _ in report() }
-      .onChange(of: spread) { _, _ in report() }
-  }
-  private func report() {
-    guard active else { return }
-    onImageSize(state.imageSize)
-    if spread.pages.allSatisfy({ state.results[$0.spec.id] != nil }) { screen.visiblePagesLoaded(spread.pageIndexes) }
+      .onChange(of: state.visibleSize(spread: spread, active: active), initial: true) { _, size in
+        guard let size else { return }
+        onImageSize(size)
+        screen.visiblePagesLoaded(spread.pageIndexes)
+      }
   }
 }

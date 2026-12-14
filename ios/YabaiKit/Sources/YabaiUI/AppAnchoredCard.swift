@@ -43,7 +43,7 @@ public struct AppAnchoredCard<Content: View>: View {
     }
     public var body: some View {
         ZStack {
-            if dismissOnOutsideTap { Color.clear.contentShape(Rectangle()).onTapGesture(perform: onDismissRequest) }
+            if dismissOnOutsideTap { Color.clear.contentShape(Rectangle()).onTapGesture(perform: onDismissRequest).accessibilityHidden(true) }
             AnchoredCardLayout(anchor: anchor, maxWidth: maxWidth) {
                 ClampedCardLayout {
                     AppPanel(color: .surfaceContainerHigh) { content.padding(AppLayout.inset) }.environment(\.layoutDirection, direction)
@@ -56,8 +56,10 @@ public struct AppAnchoredCard<Content: View>: View {
                     .animation(reduceMotion ? nil : AppMotion.effects, value: entered)
                     .onAppear { entered = true }
             }.environment(\.layoutDirection, .leftToRight)
-        }.accessibilityAction(.escape, onDismissRequest)
-
+        }.accessibilityElement(children: .contain)
+            .accessibilityAddTraits(dismissOnOutsideTap ? .isModal : [])
+            .accessibilityAction(.escape, onDismissRequest)
+            .onKeyPress(.escape) { onDismissRequest(); return .handled }
             #if os(macOS)
             .onExitCommand(perform: onDismissRequest)
             #endif

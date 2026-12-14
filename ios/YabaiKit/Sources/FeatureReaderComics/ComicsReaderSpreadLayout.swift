@@ -98,6 +98,18 @@ public struct ComicPageSpread: Hashable, Sendable, ModelCopying {
     pageIndexes.contains(pageIndex) && (segment == nil || resumeSegment == segment)
   }
 }
+// Metadata can change without changing the displayed pages. Conversely, a pair
+// and a single wide page can share the same position-based spread ID.
+struct ComicSpreadContentKey: Hashable {
+  let spreadID: [UInt16]
+  let pages: [ComicPageSpec]
+  let segments: [ComicPageSegment]
+}
+extension ComicPageSpread {
+  var contentKey: ComicSpreadContentKey {
+    .init(spreadID: textKey(id), pages: pages.map(\.spec), segments: pages.map(\.segment))
+  }
+}
 public func shouldUseDoublePageSpreads(
   spreadMode: ComicSpreadMode, maxWidthDp: Float, maxHeightDp: Float, pageCount: Int
 ) -> Bool {

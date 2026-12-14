@@ -29,6 +29,8 @@ func pushDirtyGrimmoryProgress(
         if let newer = progress.newerServerCopy(remote: remote) {
           return .serverNewer(serverCopy: newer)
         }
+        try Task.checkCancellation()
+        guard readerSessionStore.getProgress(item: item) == progress else { return .skipped }
         if let update {
           try await api.updateProgress(accessToken: token, progress: update)
         } else {

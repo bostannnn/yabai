@@ -7,6 +7,7 @@ import Foundation
   private weak var screen: PdfReaderScreenState?
   private let reservesSystemEdge: Bool
   private var down: ReaderPointerSample?
+  private var interruptedPointer: Int?
   private var previous: ReaderPointerSample?
   private var axis: ReaderPanAxis?
   private var multiple = false
@@ -33,9 +34,17 @@ import Foundation
   }
   @discardableResult public func receive(_ samples: [ReaderPointerSample]) -> Bool {
     guard let screen, let first = samples.first else { return false }
+    if let interruptedPointer {
+      // UIKit can deliver moves in the new coordinates before it sends release.
+      if samples.contains(where: { $0.id == interruptedPointer && $0.pressed }) { return false }
+      self.interruptedPointer = nil
+    }
     if down == nil {
       guard first.pressed else { return false }
       settleTask?.cancel()
+      // The release task may not yet have entered pager.release(). Its cancellation
+      // alone would leave the previous drag active through a subsequent tap.
+      if screen.pager.isDragging || screen.pager.isSettling { screen.pager.cancelDrag() }
       down = first; previous = first; axis = nil; multiple = false; edgeYielded = false
       terminalDistance = 0; startedOnLast = screen.safePageIndex == screen.pageCount - 1
       velocity.reset(); velocity.add(first)
@@ -68,11 +77,12 @@ import Foundation
         let speed = velocity.velocity().x
         let finish = startedOnLast && !multiple && !zoomed && pdfTerminalSwipeCommits(distance: terminalDistance, physicalVelocity: speed)
         let origin = screen.pager.settledPage
-        settleTask = screen.scope.launch { @MainActor [weak screen] in
+        settleTask = screen.scope.launch { @MainActor [weak screen, weak self] in
           guard let screen else { return }
           try Task.checkCancellation()
           try await screen.pager.release(velocity: speed)
           try Task.checkCancellation()
+          self?.settleTask = nil
           if finish { screen.navigateNext() }
           else if screen.pager.settledPage != origin { screen.navigateToPage(screen.pager.settledPage) }
         }
@@ -92,13 +102,24 @@ import Foundation
       tapTask = screen.scope.launch { @MainActor [weak self] in
         try await screen.sleep(300); try Task.checkCancellation()
         guard let self, let tap = self.pendingTap else { return }
-        self.pendingTap = nil; self.screen?.tap(tap.position)
+        self.pendingTap = nil; self.tapTask = nil; self.screen?.tap(tap.position)
       }
+    }
+  }
+  func viewportChanged() {
+    // An already released turn is in page units and can settle at the new width.
+    // A live drag or deferred tap still carries the old view's coordinates.
+    if let down {
+      cancel()
+      interruptedPointer = down.id
+    } else {
+      tapTask?.cancel(); tapTask = nil; pendingTap = nil
     }
   }
   public func cancel() {
     zoom.cancel(); screen?.pager.cancelDrag(); settleTask?.cancel(); tapTask?.cancel()
-    down = nil; previous = nil; pendingTap = nil
+    settleTask = nil; tapTask = nil
+    down = nil; previous = nil; pendingTap = nil; interruptedPointer = nil
   }
 }
 public func pdfTerminalSwipeCommits(distance: Float, physicalVelocity: Float) -> Bool {

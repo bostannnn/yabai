@@ -81,10 +81,10 @@ public func readerErrorActions(failure: ReaderOpenFailure, canRetry: Bool, canDo
 }
 public final class ReaderDownloadAgain: Sendable {
   public let isDownloaded: @MainActor @Sendable (ReadableItem) -> Bool
-  public let start: @MainActor @Sendable (ReadableItem) -> Void
+  public let start: @MainActor @Sendable (ReadableItem) async -> Bool
   public init(
     isDownloaded: @escaping @MainActor @Sendable (ReadableItem) -> Bool,
-    start: @escaping @MainActor @Sendable (ReadableItem) -> Void
+    start: @escaping @MainActor @Sendable (ReadableItem) async -> Bool
   ) {
     self.isDownloaded = isDownloaded
     self.start = start

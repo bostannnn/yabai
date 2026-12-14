@@ -14,6 +14,7 @@ struct AppValueAction<Label: View>: View {
                 .gesture(LongPressGesture().exclusively(before: TapGesture()).onEnded { event in
                     switch event { case .first: onLongClick(); case .second: onClick() }
                 })
+                .modifier(AppGestureKeys(activate: onClick, alternate: onLongClick))
                 .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
                 .accessibilityAction { onClick() }
                 .accessibilityAction(named: Text("Sort tag"), onLongClick)

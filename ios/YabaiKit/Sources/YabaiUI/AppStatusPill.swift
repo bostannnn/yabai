@@ -3,6 +3,7 @@ import SwiftUI
 public enum AppStatusTone: Sendable { case good, neutral, problem }
 public struct AppStatusPill: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.appTypeScale) private var scale
     let label: String; let tone: AppStatusTone
     public init(_ label: String, tone: AppStatusTone) { self.label = label; self.tone = tone }
     public var body: some View {
@@ -10,7 +11,7 @@ public struct AppStatusPill: View {
             AppStatusDot(tone: tone)
             Text(label).appTextStyle(DesignTokens.Typography.button)
                 .foregroundStyle(theme.colors[tone == .problem ? .error : tone == .good ? .onSurface : .onSurfaceVariant].color)
-        }.lineLimit(1).frame(minHeight: AppLayout.statusHeight).accessibilityElement(children: .combine)
+        }.lineLimit(scale > 1 ? nil : 1).frame(minHeight: AppLayout.statusHeight).accessibilityElement(children: .combine)
     }
 }
 public struct AppStatusDot: View {

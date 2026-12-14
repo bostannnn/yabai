@@ -26,6 +26,7 @@ public struct AppMenuPanel<Content: View>: View {
 }
 public struct AppMenuItem: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.appTypeScale) private var scale
     let text: String; let supporting: String?; let leadingIcon: AppIcons?; let trailingIcon: AppIcons?
     let enabled: Bool; let destructive: Bool; let onClick: () -> Void
     public init(_ text: String, supporting: String? = nil, leadingIcon: AppIcons? = nil, trailingIcon: AppIcons? = nil,
@@ -42,8 +43,8 @@ public struct AppMenuItem: View {
                     if let supporting { Text(supporting).appTextStyle(DesignTokens.Typography.bodySmall).foregroundStyle(theme.colors[.onSurfaceVariant].color) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 if let trailingIcon { AppIcon(trailingIcon) }
-            }.lineLimit(1).padding(.horizontal, AppLayout.menuInset)
-                .frame(height: supporting == nil ? AppLayout.menuItemHeight : AppLayout.menuSupportingHeight)
+            }.lineLimit(scale > 1 ? nil : 1).padding(.horizontal, AppLayout.menuInset)
+                .frame(minHeight: supporting == nil ? AppLayout.menuItemHeight : AppLayout.menuSupportingHeight)
                 .contentShape(Rectangle()).foregroundStyle(theme.colors[destructive ? .error : .onSurface].color)
         }.buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : AppLayout.disabledAlpha)
     }
@@ -71,7 +72,7 @@ public struct AppMenuChoiceItem: View {
                     .opacity(selected ? 1 : 0).frame(width: AppLayout.fieldIcon)
                 Text(text).appTextStyle(DesignTokens.Typography.bodyMedium.adjusted(weight: selected ? 600 : 400))
                     .frame(maxWidth: .infinity, alignment: .leading)
-            }.padding(.horizontal, AppLayout.menuInset).frame(height: AppLayout.menuItemHeight).contentShape(Rectangle())
+            }.padding(.horizontal, AppLayout.menuInset).frame(minHeight: AppLayout.menuItemHeight).contentShape(Rectangle())
                 .foregroundStyle(theme.colors[.onSurface].color)
         }.buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : AppLayout.disabledAlpha).accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -85,7 +86,7 @@ public struct AppMenuSwitchItem: View {
             HStack(spacing: AppLayout.gridGap) {
                 Text(text).appTextStyle(DesignTokens.Typography.bodyMedium).frame(maxWidth: .infinity, alignment: .leading)
                 AppSwitch(checked: checked, label: text, enabled: enabled, onCheckedChange: nil)
-            }.padding(.horizontal, AppLayout.menuInset).frame(height: AppLayout.menuItemHeight).contentShape(Rectangle())
+            }.padding(.horizontal, AppLayout.menuInset).frame(minHeight: AppLayout.menuItemHeight).contentShape(Rectangle())
         }.buttonStyle(.plain).disabled(!enabled).accessibilityLabel(text).accessibilityValue(checked ? "On" : "Off")
     }
 }

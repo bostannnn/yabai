@@ -107,23 +107,24 @@ public struct DownloadQueueDao: Sendable {
 
   @discardableResult public func updateProgress(
     entryId: String, completedItemIdsEncoded: String, currentItemId: String?,
-    currentItemTitle: String?, updatedAtEpochMillis: Int64
+    currentItemTitle: String?, updatedAtEpochMillis: Int64, expectedStatus: String? = nil
   ) async throws -> Int {
     try await database.write { db in
       try Self.updateProgress(
         db, entryId: entryId, completedItemIdsEncoded: completedItemIdsEncoded,
         currentItemId: currentItemId, currentItemTitle: currentItemTitle,
-        updatedAtEpochMillis: updatedAtEpochMillis)
+        updatedAtEpochMillis: updatedAtEpochMillis, expectedStatus: expectedStatus)
     }
   }
   @discardableResult static func updateProgress(
     _ db: Database, entryId: String, completedItemIdsEncoded: String, currentItemId: String?,
-    currentItemTitle: String?, updatedAtEpochMillis: Int64
+    currentItemTitle: String?, updatedAtEpochMillis: Int64, expectedStatus: String? = nil
   ) throws -> Int {
     let query = DatabaseQuery(
       sql:
-        "\n        UPDATE download_queue_entries\n        SET completedItemIdsEncoded = :completedItemIdsEncoded,\n            currentItemId = :currentItemId,\n            currentItemTitle = :currentItemTitle,\n            updatedAtEpochMillis = :updatedAtEpochMillis\n        WHERE id = :entryId\n        ",
+        "\n        UPDATE download_queue_entries\n        SET completedItemIdsEncoded = :completedItemIdsEncoded,\n            currentItemId = :currentItemId,\n            currentItemTitle = :currentItemTitle,\n            updatedAtEpochMillis = :updatedAtEpochMillis\n        WHERE id = :entryId AND (:expectedStatus IS NULL OR status = :expectedStatus)\n        ",
       bindings: [
+        "expectedStatus": .value(expectedStatus.databaseValue),
         "entryId": .value(entryId.databaseValue),
         "completedItemIdsEncoded": .value(completedItemIdsEncoded.databaseValue),
         "currentItemId": .value(currentItemId.databaseValue),

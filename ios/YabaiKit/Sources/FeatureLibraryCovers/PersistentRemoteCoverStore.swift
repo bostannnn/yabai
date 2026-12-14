@@ -25,9 +25,14 @@ internal func isNonemptyCoverFile(_ file: URL) -> Bool {
 }
 
 public final class PersistentRemoteCoverStore: Sendable {
+  // Identity prevents a failed validation from evicting a newer write at the same path.
+  private final class IndexedFile: Sendable {
+    let url: URL
+    init(_ url: URL) { self.url = url }
+  }
   private struct State {
     var mutexes: [[UInt16]: AsyncMutex] = [:]
-    var persistent: [[UInt16]: [[UInt16]: URL]] = [:]
+    var persistent: [[UInt16]: [[UInt16]: IndexedFile]] = [:]
     var legacy: [[UInt16]: [[UInt16]: URL]] = [:]
     var warmed = Set<[UInt16]>()
     var warmedLegacy = Set<[UInt16]>()
@@ -59,14 +64,25 @@ public final class PersistentRemoteCoverStore: Sendable {
     return !warmed && isNonemptyCoverFile(file)
       ? CachedRemoteCoverFile(file: file, isPersistent: false) : nil
   }
+  /// A display hint only. Never probes the filesystem, including for a cold directory.
+  func indexedThumbnailFile(thumbnailDirectoryName: String, fileName: String) -> URL? {
+    let key = textKey(thumbnailDirectoryName), name = textKey(fileName)
+    return state.withLock { $0.persistent[key]?[name]?.url }
+  }
   public func cachedThumbnailFile(thumbnailDirectoryName: String, fileName: String) -> URL? {
-    let key = textKey(thumbnailDirectoryName)
+    let key = textKey(thumbnailDirectoryName), name = textKey(fileName)
     let (indexed, warmed) = state.withLock {
-      ($0.persistent[key]?[textKey(fileName)], $0.warmed.contains(key))
+      ($0.persistent[key]?[name], $0.warmed.contains(key))
     }
-    if let indexed, isNonemptyCoverFile(indexed) { return indexed }
+    if let indexed {
+      if isNonemptyCoverFile(indexed.url) { return indexed.url }
+      state.withLock {
+        if $0.persistent[key]?[name] === indexed { $0.persistent[key]?[name] = nil }
+      }
+    }
+    guard !warmed else { return nil }
     let file = existingStorageDirectory(thumbnailDirectoryName).appendingPathComponent(fileName)
-    return !warmed && isNonemptyCoverFile(file) ? file : nil
+    return isNonemptyCoverFile(file) ? file : nil
   }
   public func persistentCoverFile(storageDirectoryName: String, fileName: String) -> URL {
     storageDirectory(storageDirectoryName).appendingPathComponent(fileName)
@@ -84,6 +100,8 @@ public final class PersistentRemoteCoverStore: Sendable {
   ) async throws {
     try await withStorageLock(storageDirectoryName: storageDirectoryName) {
       let indexed = self.indexFiles(self.existingStorageDirectory(storageDirectoryName))
+        .mapValues(IndexedFile.init)
+      try Task.checkCancellation()
       self.state.withLock {
         $0.persistent[textKey(storageDirectoryName)] = indexed
         $0.warmed.insert(textKey(storageDirectoryName))
@@ -170,7 +188,7 @@ public final class PersistentRemoteCoverStore: Sendable {
   public func recordPersistentCoverFile(storageDirectoryName: String, fileName: String, file: URL) {
     guard isNonemptyCoverFile(file) else { return }
     state.withLock {
-      $0.persistent[textKey(storageDirectoryName), default: [:]][textKey(fileName)] = file
+      $0.persistent[textKey(storageDirectoryName), default: [:]][textKey(fileName)] = IndexedFile(file)
     }
   }
   public func recordThumbnailFile(thumbnailDirectoryName: String, fileName: String, file: URL) {

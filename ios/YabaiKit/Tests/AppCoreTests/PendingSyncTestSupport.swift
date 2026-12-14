@@ -168,11 +168,25 @@ final class PendingClock: Sendable {
   let epoch = CurrentValueFlow<Int64>(1_000)
   let elapsed = CurrentValueFlow<Int64>(0)
   let registrations = CurrentValueFlow(0)
+  let retryDelays = CurrentValueFlow<[Int64]>([])
   func now() -> Int64 { epoch.value }
   func advance(_ millis: Int64) { epoch.update { $0 += millis } }
   func sleep(_ millis: Int64) async throws {
     let deadline = elapsed.value + millis
     registrations.update { $0 += 1 }
+    try await wait(until: deadline)
+  }
+
+  // Keep the sync harness's debounce signal distinct from scheduled retries.
+  // Reader deadlines use the ordinary clock, independent of their duration.
+  func sleepForSync(_ millis: Int64) async throws {
+    if millis == 1_500 { return try await sleep(millis) }
+    let deadline = elapsed.value + millis
+    retryDelays.update { $0.append(millis) }
+    try await wait(until: deadline)
+  }
+
+  private func wait(until deadline: Int64) async throws {
     for try await instant in elapsed {
       try Task.checkCancellation()
       if instant >= deadline { return }

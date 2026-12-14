@@ -81,6 +81,8 @@ public struct AppFloatingPanel<Content: View>: View {
                             .transition(reduceMotion ? .opacity : appFloatingPanelTransition(bottom: bottom))
                             .accessibilityElement(children: .contain)
                             .accessibilityIdentifier(testTag ?? "AppFloatingPanel")
+                            .accessibilityAddTraits(showsScrim ? .isModal : [])
+                            .onKeyPress(.escape) { onDismissRequest(); return .handled }
                     }
                 }
             }.environment(\.layoutDirection, .leftToRight) // Right edge is physical on the iPhone.
@@ -103,11 +105,17 @@ public struct AppFloatingPanel<Content: View>: View {
                 if expandable {
                     handle.frame(maxWidth: .infinity).contentShape(Rectangle())
                         .gesture(DragGesture().onEnded { value in
-                            withAnimation(AppMotion.spatial) { expanded = appFloatingPanelExpanded(current: expanded, translation: value.translation.height) }
+                            withAnimation(reduceMotion ? nil : AppMotion.spatial) {
+                                expanded = appFloatingPanelExpanded(current: expanded, translation: value.translation.height)
+                            }
                         })
-                        .accessibilityLabel("Resize panel")
+                        .focusable()
+                        .onKeyPress(keys: [.return, .space], phases: .down) { _ in expanded.toggle(); return .handled }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(expanded ? "Collapse panel" : "Expand panel")
+                        .accessibilityAddTraits(.isButton)
                         .accessibilityAction { expanded.toggle() }
-                } else { handle }
+                } else { handle.accessibilityHidden(true) }
             }
             if let title {
                 AppPanelHeader(title, subtitle: subtitle, onBack: onBack, onClose: onDismissRequest, closeIdentifier: testTag.map { $0 + "-close" })

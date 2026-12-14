@@ -28,7 +28,7 @@ public struct AppChip: View {
             }
             if let count { Text(appCount(count)).appTextStyle(DesignTokens.Typography.count).monospacedDigit().opacity(AppLayout.countAlpha) }
             if let trailingIcon { AppIcon(trailingIcon, size: AppLayout.smallIcon) }
-        }.lineLimit(1).padding(.horizontal, AppLayout.gridGap).frame(height: AppLayout.chipHeight)
+        }.lineLimit(1).padding(.horizontal, AppLayout.gridGap).frame(minHeight: AppLayout.chipHeight)
             .background(theme.colors[.primaryContainer].color.opacity(selected ? 1 : 0), in: Capsule())
             .overlay { Capsule().strokeBorder(theme.colors[.outlineVariant].color.opacity(selected ? 0 : 1), lineWidth: AppLayout.hairline) }
             .foregroundStyle(theme.colors[selected ? .onPrimaryContainer : .onSurfaceVariant].color)
@@ -37,14 +37,15 @@ public struct AppChip: View {
         Group {
             if let onLongClick {
                 // ExclusiveGesture prevents a completed hold from also invoking the tap action.
-                face.contentShape(Capsule()).opacity(enabled ? 1 : AppLayout.disabledAlpha)
-                    .scaleEffect(pressed ? AppMotion.pressedScale : 1)
+                face.contentShape(Capsule()).opacity(enabled ? (reduceMotion && pressed ? 0.72 : 1) : AppLayout.disabledAlpha)
+                    .scaleEffect(pressed && !reduceMotion ? AppMotion.pressedScale : 1)
                     .animation(reduceMotion ? nil : AppMotion.spatialFast, value: pressed)
                     .simultaneousGesture(DragGesture(minimumDistance: 0).updating($pressed) { _, value, _ in value = enabled })
                     .gesture(LongPressGesture().exclusively(before: TapGesture()).onEnded { event in
                     guard enabled else { return }
                     switch event { case .first: onLongClick(); case .second: onClick() }
-                }).accessibilityAddTraits(.isButton).accessibilityAction { if enabled { onClick() } }
+                }).modifier(AppGestureKeys(activate: onClick, alternate: onLongClick))
+                    .accessibilityAddTraits(.isButton).accessibilityAction { if enabled { onClick() } }
                     .accessibilityAction(named: Text(onLongClickLabel)) { if enabled { onLongClick() } }
             } else {
                 Button(action: onClick) { face }.buttonStyle(AppPress(foreground: selected ? .onPrimaryContainer : .onSurfaceVariant))

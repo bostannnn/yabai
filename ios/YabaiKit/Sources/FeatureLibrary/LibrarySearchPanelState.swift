@@ -62,6 +62,8 @@ public let LibrarySearchPanelMaxRows = 50
     public func setQuery(_ value: String) {
         guard !isClosing, !textEquals(query, value) else { return }
         query = value; revision += 1; scrollReset += 1; suggestionRevision += 1
+        // The asynchronous suggestion task may not start until the next render.
+        suggestions = []
         onQueryChanged(value)
     }
     public func update(sourceItems: [ReadableItem], results: [ReadableItem], contextTitle: String? = nil, isSeriesBrowseActive: Bool = false,
@@ -81,6 +83,11 @@ public let LibrarySearchPanelMaxRows = 50
     }
     @concurrent private static func computeSuggestions(_ items: [ReadableItem], _ query: String, _ sorting: LibraryTagSorting) async throws -> [LibrarySearchTagSuggestion] {
         try Task.checkCancellation(); return try librarySearchTagSuggestions(items, query, sorting)
+    }
+    // A row can still receive a tap while SwiftUI replaces the preceding query's results.
+    func choose(_ outcome: LibrarySearchPanelOutcome, forQuery displayed: String) {
+        guard textEquals(query, displayed) else { return }
+        leave(outcome)
     }
     public func leave(_ outcome: LibrarySearchPanelOutcome) {
         guard !isClosing else { return }

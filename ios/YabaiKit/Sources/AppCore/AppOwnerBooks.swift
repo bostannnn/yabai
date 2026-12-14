@@ -34,19 +34,38 @@ import Foundation
     return removed
   }
 
-  func imported(_ uri: URL) {
+  @discardableResult func imported(
+    _ uri: URL, finished: @escaping @MainActor @Sendable (Bool) -> Void = { _ in }
+  ) -> Task<Void, Error> {
     scope.launch { @MainActor in
-      let item = try await importDocument(uri)
-      try Task.checkCancellation()
-      services.toasts.show(item.map(AppToasts.imported) ?? AppToasts.unreadableFile())
+      var opened = false
+      defer { finished(opened) }
+      do {
+        let item = try await importDocument(uri)
+        try Task.checkCancellation()
+        opened = item != nil
+        services.toasts.show(item.map(AppToasts.imported) ?? AppToasts.unreadableFile())
+      } catch {
+        try Task.checkCancellation()
+        if isCancellation(error) || (error as? CocoaError)?.code == .userCancelled {
+          throw CancellationError()
+        }
+        services.toasts.show(AppToasts.importFailed(error))
+      }
     }
   }
 
   func delete(_ item: ReadableItem) {
     scope.launch { @MainActor in
-      if try await deleteImportedItem(item) {
+      do {
+        if try await deleteImportedItem(item) {
+          try Task.checkCancellation()
+          services.toasts.show(AppToasts.removedFromLibrary(item))
+        }
+      } catch {
         try Task.checkCancellation()
-        services.toasts.show(AppToasts.removedFromLibrary(item))
+        if isCancellation(error) { throw CancellationError() }
+        services.toasts.show(AppToasts.removalFailed())
       }
     }
   }
@@ -86,16 +105,34 @@ import Foundation
       state: state.provider, update: state.update, scope: scope, canSchedule: canSchedule)
   }
 
+  private func removalFailed() {
+    sync.refreshAvailability(state.uiState.items)
+    services.toasts.show(AppToasts.downloadRemovalFailed())
+  }
+
+  func replaceReaderCopy(_ item: ReadableItem) async -> Bool {
+    do {
+      return try await services.downloads.replaceReaderCopy(
+        stateProvider: state.provider, updateState: state.update, scope: scope,
+        item: item, canScheduleSource: canSchedule, onRemovalFailure: removalFailed, onResult: showDownloadResult)
+    } catch {
+      if !isCancellation(error) && !Task.isCancelled {
+        services.toasts.show(.init(text: "Couldn’t download the book", icon: .error))
+      }
+      return false
+    }
+  }
+
   func downloadAgain(_ item: ReadableItem) {
     services.downloads.onDownloadAgain(
       stateProvider: state.provider, updateState: state.update, scope: scope,
-      item: item, canScheduleSource: canSchedule, onResult: showDownloadResult)
+      item: item, canScheduleSource: canSchedule, onRemovalFailure: removalFailed, onResult: showDownloadResult)
   }
 
   func deleteLocalFile(_ item: ReadableItem) {
     services.downloads.onDeleteRemoteLocalFile(
       stateProvider: state.provider, updateState: state.update, scope: scope,
-      item: item, showToast: services.toasts.show)
+      item: item, onRemovalFailure: removalFailed, showToast: services.toasts.show)
   }
 
   func openDownloadedEntry(_ id: String) {

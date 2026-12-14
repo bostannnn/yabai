@@ -32,7 +32,7 @@ public struct AppButton<Label: View>: View {
     }
     public var body: some View {
         Button(action: action) {
-            label.appTextStyle(textStyle).padding(.horizontal, horizontalPadding ?? (kind == .text || kind == .destructiveText ? AppLayout.controlInset : AppLayout.dialogInset)).frame(height: height).frame(maxWidth: fullWidth ? .infinity : nil)
+            label.appTextStyle(textStyle).padding(.horizontal, horizontalPadding ?? (kind == .text || kind == .destructiveText ? AppLayout.controlInset : AppLayout.dialogInset)).frame(minHeight: height).frame(maxWidth: fullWidth ? .infinity : nil)
                 .overlay { if kind == .outlined { Capsule().stroke(theme.colors[.outline].color, lineWidth: AppLayout.hairline) } }
         }.buttonStyle(AppPress(container: container, foreground: foreground, morphPill: true, containerColor: containerColor, contentColor: contentColor)).disabled(!enabled)
     }

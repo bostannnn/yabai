@@ -76,6 +76,23 @@ struct DownloadLogicAddedTest {
     #expect(store.entries.first { $0.id == "b" }?.status == .Canceled)
     #expect(store.entries.first { $0.id == "b" }?.completedAtEpochMillis != nil)
   }
+  @Test func actionableFailuresReachTheQueueWithoutProviderPaths() async throws {
+    let cases: [(any Error, String)] = [
+      (POSIXError(.ENOSPC), "Not enough storage. Free up space and retry."),
+      (CocoaError(.fileWriteOutOfSpace, userInfo: [NSFilePathErrorKey: "/private/book.pdf"]),
+       "Not enough storage. Free up space and retry."),
+      (URLError(.badServerResponse),
+       "The server didn’t return a complete book. Check the connection and retry."),
+      (URLError(.networkConnectionLost), "Download interrupted. Check your connection and retry."),
+    ]
+    for (error, message) in cases {
+      let store = InMemoryDownloadQueueStore(initialEntries: [testEntry()])
+      let source = TestRemoteItemDownloadDataSource { _ in throw error }
+      #expect(try await runner(store, source).runEntry(entryId: "entry-1") == .Failure)
+      #expect(store.entries.first?.errorMessage == message)
+    }
+  }
+
   @Test func added_workerFailureMessages() async throws {
     let errors: [any Error] = [
       DownloadError("Exact failure."),

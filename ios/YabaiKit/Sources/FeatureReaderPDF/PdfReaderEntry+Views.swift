@@ -37,7 +37,7 @@ public struct PdfReaderScreen: View {
       }
     }
     .task(id: state.openAttempt) { try? await state.loadDocument() }
-    .task(id: state.document) { try? await state.inspect() }
+    .task(id: state.documentRevision) { try? await state.inspect() }
     .task(id: state.renderKey) { try? await state.render() }
     .task { try? await state.observeStores() }
     .onDisappear { state.dispose() }
@@ -108,10 +108,11 @@ struct PdfNeighbourPage: View {
           .offset(y: CGFloat(pdfPhonePanLayout(pageLayout: layout, landscape: screen.landscape).maxOffsets(scale: 1).y)).accessibilityLabel(page.contentDescription)
       } else { PdfPreviewFallback(pageIndex: index) }
     }.frame(width: CGFloat(window.width), height: CGFloat(window.height)).clipped()
-      .task(id: PreviewKey(document: screen.document, index: index)) { try? await preview.load(screen: screen, index: index) }
+      .task(id: PreviewKey(revision: screen.documentRevision, index: index)) { try? await preview.load(screen: screen, index: index) }
+      .onDisappear { preview.clear() }
   }
 }
-struct PreviewKey: Hashable { let document: ReaderDocumentState; let index: Int }
+struct PreviewKey: Hashable { let revision: Int; let index: Int }
 private struct PdfStatus: View {
   let message: String
   @Environment(\.appTheme) private var theme

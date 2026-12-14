@@ -1,4 +1,4 @@
-import AppCore
+@testable import AppCore
 import CoreCommon
 import CoreDatabase
 import CoreModel
@@ -124,6 +124,26 @@ private final class DownloadHealth: RemoteSourceHealthCheck {
     #expect(try await d.store.getEntries().isEmpty)
   }
 
+  @Test(arguments: [true, false])
+  func retryAfterRelaunchProbesOnlyAnAcceptedWaitingJob(_ offline: Bool) async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel() }
+    try await d.store.putEntry(entry: DownloadEntry(
+      id: "retry", selectedItemId: "issue", selectedItemTitle: "Issue", sourceType: .KAVITA,
+      actionItems: [], trackedItemIds: ["issue"], completedItemIds: [], status: .Failed,
+      createdAtEpochMillis: 1, updatedAtEpochMillis: 1))
+    if offline { d.policy.markUnavailable(.KAVITA) }
+    for _ in 0..<2 {
+      try await d.controller.retryDownload(
+        scope: d.scope, entryId: "retry", canScheduleSource: d.ready).value
+    }
+    #expect(d.health.calls.value == 1)
+    #expect(d.policy.isReachable(.KAVITA))
+    #expect(d.scheduler.scheduled.value.isEmpty)
+    try await d.schedule()
+    #expect(d.scheduler.scheduled.value == ["retry"])
+  }
+
   @Test func emptyBatchReportsNothingSelectedBeforeReturn() async throws {
     let d = try DownloadActions()
     defer { d.scope.cancel() }
@@ -179,6 +199,60 @@ private final class DownloadHealth: RemoteSourceHealthCheck {
     #expect(d.state.downloadedRemoteItemIds == [grimmoryBook.id])
     #expect(d.state.locallyAvailableRemoteItemIds == [grimmoryBook.id])
     d.toast = nil
+  }
+
+  @Test func refusedRemovalDoesNotQueueOrReportAFreshCopy() async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel() }
+    let issue = akiraIssue(1)
+    _ = d.comics.stored.withLock { $0.insert(issue.id) }
+    d.comics.refuseRemoval.withLock { $0 = true }
+    try await d.controller.onDownloadAgain(
+      stateProvider: d.provider, updateState: d.update,
+      scope: d.scope, item: issue, canScheduleSource: d.ready,
+      onRemovalFailure: { d.toast = AppToasts.downloadRemovalFailed() }, onResult: d.report
+    ).value
+    #expect(d.toast?.isError == true)
+    #expect(d.state.downloadedRemoteItemIds.contains(issue.id))
+    #expect(d.state.downloadedRemoteItemIds.contains(grimmoryBook.id))
+    #expect(d.scheduler.scheduled.value.isEmpty && d.results.isEmpty)
+    #expect(try await d.store.getEntries().isEmpty)
+  }
+
+  @Test func readerReplacementReturnsToErrorIfRemovalWasRefused() async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel() }
+    let issue = akiraIssue(1)
+    _ = d.comics.stored.withLock { $0.insert(issue.id) }
+    d.comics.refuseRemoval.withLock { $0 = true }
+    let ready = try await d.controller.replaceReaderCopy(
+      stateProvider: d.provider, updateState: d.update, scope: d.scope,
+      item: issue, canScheduleSource: d.ready,
+      onRemovalFailure: { d.toast = AppToasts.downloadRemovalFailed() }, onResult: d.report)
+    #expect(!ready && d.toast?.isError == true && d.results.isEmpty)
+    #expect(d.scheduler.scheduled.value.isEmpty)
+  }
+
+  @Test(arguments: [DownloadEntryStatus.Completed, .Failed, .Canceled])
+  func readerReplacementOnlyReopensAfterARealCopyArrives(_ status: DownloadEntryStatus) async throws {
+    let d = try DownloadActions()
+    defer { d.scope.cancel() }
+    d.policy.markReachable(.KAVITA)
+    let issue = akiraIssue(2)
+    _ = d.comics.stored.withLock { $0.insert(issue.id) }
+    let job = Task {
+      try await d.controller.replaceReaderCopy(
+        stateProvider: d.provider, updateState: d.update, scope: d.scope,
+        item: issue, canScheduleSource: d.ready,
+        onRemovalFailure: { Issue.record("Unexpected removal failure") }, onResult: d.report)
+    }
+    defer { job.cancel() }
+    try await pendingUntil { !d.results.isEmpty }
+    let entry = try #require(try await d.store.getEntries().first)
+    if status == .Completed { _ = d.comics.stored.withLock { $0.insert(issue.id) } }
+    try await d.store.updateStatus(entryId: entry.id, status: status, completedAtEpochMillis: 10)
+    let ready = try await job.value
+    #expect(ready == (status == .Completed))
   }
 
   @Test func addedDownloadAgainDeletesBeforeSchedulingFreshEntry() async throws {

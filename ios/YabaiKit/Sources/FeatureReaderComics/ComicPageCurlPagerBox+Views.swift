@@ -14,6 +14,7 @@ import SwiftUI
   public var size = ReaderIntSize.zero
   public var fit = ComicPageFitMode.FitPage
   public var direction = ComicReadingDirection.ltr
+  private var layoutGeneration = 0
   private let item: ReadableItem
   private let source: any ComicPageSource
   private let pager: ComicPagerState
@@ -39,14 +40,17 @@ import SwiftUI
   }
   public func configure(spreads: [ComicPageSpread], size: ReaderIntSize, reader: ComicsReaderState,
                         shaderSupported: Bool? = nil) {
-    // Kotlin keys the drag on IDs; full metadata remains a prewarm effect key in the view.
-    let changed = self.spreads.map { textKey($0.id) } != spreads.map { textKey($0.id) }
+    let changed = !self.spreads.elementsEqual(spreads, by: { $0.contentKey == $1.contentKey })
       || self.size != size || fit != reader.pageFitMode || direction != reader.readingDirection
     self.spreads = spreads; self.size = size; fit = reader.pageFitMode; direction = reader.readingDirection
     let available = resolveComicPageCurlAvailability(pageTurnStyle: reader.pageTurnStyle,
       readerMode: reader.readerMode, shaderSupported: shaderSupported, isCurrentPageZoomed: reader.isCurrentPageZoomed,
       hasCurrentComposite: true, hasAdjacentComposite: true, containerSize: size).isAvailable
-    if changed || enabled != available { gestures.cancel(); driver.dispose() }
+    if changed || enabled != available {
+      layoutGeneration &+= 1
+      gestures.cancel(); driver.dispose()
+      interaction = nil; state.reset()
+    }
     enabled = available
     gestures.enabled = available; gestures.rightToLeft = direction == .rtl
     if !available { cache.clear(); interaction = nil; state.reset() }
@@ -56,6 +60,7 @@ import SwiftUI
   }
   public func start(_ target: PageCurlTarget, down: ReaderOffset?) async throws -> ComicPageCurlInteraction? {
     guard enabled, let next = targetIndex(target), spreads.indices.contains(pager.currentPage) else { return nil }
+    let generation = layoutGeneration
     let current = pager.currentPage
     let currentSpread = spreads[current], nextSpread = spreads[next]
     let prepared = try await withThrowingTaskGroup(of: Prepared?.self) { group in
@@ -72,7 +77,7 @@ import SwiftUI
       return first
     }
     try Task.checkCancellation()
-    guard enabled, let prepared else { return nil }
+    guard enabled, layoutGeneration == generation, pager.currentPage == current, let prepared else { return nil }
     interaction = try startComicPageCurlInteraction(target: target, currentSpreadIndex: current,
       spreadCount: spreads.count, readingDirection: direction, currentComposite: prepared.current,
       adjacentComposite: prepared.adjacent, downPosition: down)
@@ -81,6 +86,7 @@ import SwiftUI
   private struct Prepared: Sendable { let current: ComicPageCurlComposite?; let adjacent: ComicPageCurlComposite? }
   private func tap(_ target: PageCurlTarget) async throws -> Bool {
     guard enabled else { return false }
+    let generation = layoutGeneration, origin = pager.currentPage
     guard let interaction = try await start(target, down: nil) else { return true }
     defer { self.interaction = nil; state.reset() }
     let turn = interaction.turn
@@ -88,6 +94,9 @@ import SwiftUI
     try await state.animateAlong(durationMillis: PageCurlTapTurnDurationMillis) {
       turn.automaticTurnEdge(grab: interaction.grab, fraction: $0)
     }
+    // A tap animation runs outside the drag driver. Its target index may now
+    // represent another page after rotation, a jump or late spread planning.
+    guard enabled, layoutGeneration == generation, pager.currentPage == origin else { return true }
     pager.scrollToPage(interaction.targetSpreadIndex)
     return true
   }
@@ -101,6 +110,7 @@ import SwiftUI
       canvasSize: size, pageFitMode: fit, stitchedSpreadOverlapPx: Int(ComicStitchedSpreadOverlap))
   }
   public func dispose() {
+    layoutGeneration &+= 1
     enabled = false; gestures.enabled = false; gestures.cancel(); driver.dispose()
     turner.turnHandler = nil; cache.clear(); interaction = nil; state.reset()
   }

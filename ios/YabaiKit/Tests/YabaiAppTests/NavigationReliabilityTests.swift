@@ -1,0 +1,177 @@
+import AppCore
+import CoreDatabase
+import CoreModel
+import FeatureLibrary
+import FeatureLibraryShelves
+import SwiftUI
+import Testing
+import YabaiUI
+
+@testable import YabaiApp
+
+@MainActor @Suite(.serialized) struct NavigationReliabilityTests {
+  private func book(_ name: String, format: FormatType = .EPUB) -> ReadableItem {
+    .init(id: name, sourceType: .KAVITA, libraryId: "lib", title: name, format: format)
+  }
+
+  private func install(_ books: [ReadableItem], in frame: PhoneFrame) async throws {
+    let graph = frame.graph
+    graph.owner.openLibrarySource(.KAVITA)
+    try await graph.stores.remoteCatalog.replaceSourceCatalog(
+      sourceType: .KAVITA,
+      libraries: [
+        .init(id: "lib", sourceType: "KAVITA", title: "Test", remoteId: "1", contentType: "BOOKS")
+      ], items: books.map { $0.toEntity(updatedAtEpochMillis: 1) }, syncGroups: [])
+    try await eventually {
+      graph.owner.uiState.selectedSource == .KAVITA && graph.owner.uiState.items.count == books.count
+    }
+    frame.update(graph.owner.uiState)
+  }
+
+  @Test func librarySubmitCannotOpenThePreviousQuery() async throws {
+    try await withFrame { frame, _ in
+      try await install([book("Salt"), book("Mountain")], in: frame)
+      let owner = frame.graph.owner
+      frame.select(.search)
+      let panel = try #require(frame.search)
+      panel.setQuery("salt")
+      try await eventually {
+        frame.updateSearch(owner.uiState)
+        return panel.shown.map(\.id) == ["Salt"]
+      }
+      panel.setQuery("no match here")
+      panel.submit()
+      #expect(!panel.isClosing && panel.shown.isEmpty)
+      frame.cancelSearch()
+      #expect(owner.uiState.selectedLibrarySearchQuery.isEmpty)
+    }
+  }
+
+  @Test func displacedSearchCannotReplayShowAllOrHideTheNewPanel() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      frame.select(.journal)
+      frame.select(.search)
+      let old = try #require(frame.search)
+      old.setQuery("mountain")
+      old.leave(.ShowAll)
+      frame.select(.settings)
+      #expect(frame.tab == .settings && owner.uiState.selectedLibrarySearchQuery.isEmpty)
+      frame.select(.search)
+      let replacement = try #require(frame.search)
+      old.finishClosing()
+      #expect(frame.search === replacement && owner.uiState.topLevel == .Settings)
+      owner.onTopLevelSelected(.Journal)
+      frame.update(owner.uiState)
+      #expect(frame.tab == .journal && !replacement.controller.isOpen)
+    }
+  }
+
+  @Test func delayedDismissalDoesNotJumpBackFromAnotherTab() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      frame.select(.journal)
+      frame.select(.search)
+      let panel = try #require(frame.search)
+      panel.setQuery("uncommitted")
+      panel.leave(.ShowAll)
+      owner.onTopLevelSelected(.Settings)
+      panel.finishClosing()
+      #expect(frame.search == nil && owner.uiState.topLevel == .Settings)
+      #expect(owner.uiState.selectedLibrarySearchQuery.isEmpty)
+    }
+  }
+
+  @Test func shelfSearchClearsAndIgnoresLateNativeFieldEvents() async throws {
+    try await withFrame { frame, _ in
+      frame.library.showShelf(.ContinueReading)
+      let browser = try #require(frame.library.browser)
+      frame.select(.search)
+      let field = frame.nativeSearchQuery
+      field.wrappedValue = "mountain"
+      #expect(browser.search.query == "mountain")
+      frame.select(.library)
+      #expect(frame.library.browser === browser && browser.search.query.isEmpty)
+      field.wrappedValue = "stale"
+      #expect(browser.search.query.isEmpty)
+      frame.select(.search)
+      field.wrappedValue = "stale"
+      #expect(browser.search.query.isEmpty)
+      frame.select(.library)
+      frame.library.closeShelf()
+      frame.library.showShelf(.ContinueReading)
+      frame.select(.search)
+      field.wrappedValue = "stale"
+      #expect(frame.library.browser?.search.query == "")
+    }
+  }
+
+  @Test func pendingPageOnlyResolvesInTheRequestedLibrary() async throws {
+    try await withFrame { frame, _ in
+      let route = frame.library
+      var ui = route.ui
+      ui.selectedSource = .KAVITA
+      route.pendingBook = .init(id: "Salt", source: .KAVITA, downloads: false)
+      route.update(ui)
+      #expect(route.pendingBook != nil)
+      ui.selectedSource = .LOCAL
+      ui.items = [book("Salt")]
+      route.update(ui)
+      #expect(!route.book.isPresented && route.pendingBook == nil)
+      ui.selectedSource = .KAVITA
+      route.update(ui)
+      #expect(!route.book.isPresented)
+      route.pendingBook = .init(id: "Salt", source: .KAVITA, downloads: false)
+      route.update(ui)
+      #expect(route.book.item?.id == "Salt" && route.pendingBook == nil)
+    }
+  }
+
+  @Test func savedPageCannotCoverAnActiveReaderOrReplaceANewerRequest() async throws {
+    try await withFrame { frame, _ in
+      let route = frame.library
+      var ui = route.ui
+      ui.selectedSource = .KAVITA
+      ui.items = [book("Salt"), book("Mountain")]
+      route.update(ui)
+      route.book.open(book("Salt"))
+      let scene = LibraryScene(route)
+      route.book.close()
+      ui.activeReader = .EPUB
+      ui.selectedItemId = "Mountain"
+      route.update(ui)
+      scene.restore(route)
+      #expect(!route.book.isPresented)
+      ui.activeReader = nil
+      ui.selectedItemId = nil
+      route.update(ui)
+      route.pendingBook = .init(id: "Mountain", source: .KAVITA, downloads: false)
+      scene.restore(route)
+      #expect(!route.book.isPresented)
+      route.update(ui)
+      #expect(route.book.item?.id == "Mountain")
+    }
+  }
+
+  @Test func queuedBackOnlyPopsTheSeriesThatRequestedIt() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      let first = book("Salt", format: .CBZ)
+      let second = book("Mountain", format: .CBZ)
+      try await install([first, second], in: frame)
+      owner.onItemSelected(
+        try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Salt", issues: [first]))
+      try await eventually { owner.uiState.isSeriesBrowseActive }
+      frame.update(owner.uiState)
+      let back = try #require(frame.library.leaveSeries())
+      owner.onItemSelected(
+        try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Mountain", issues: [second]))
+      try await back.value
+      #expect(owner.uiState.selectedSeriesKeys[.KAVITA] == "lib::Mountain")
+      frame.update(owner.uiState)
+      let current = try #require(frame.library.leaveSeries())
+      try await current.value
+      try await eventually { !owner.uiState.isSeriesBrowseActive }
+    }
+  }
+}

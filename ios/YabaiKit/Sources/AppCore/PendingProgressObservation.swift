@@ -38,7 +38,7 @@ struct PendingProgressObserver: Sendable {
 
   func run(
     scope: TaskScope,
-    collect: @escaping @Sendable (PendingProgressObservation) async throws -> Void
+    collect: @escaping @Sendable (PendingProgressObservation) async throws -> Int64?
   ) async throws {
     let inputs = PendingProgressInputs()
     try await withThrowingDiscardingTaskGroup { group in
@@ -65,23 +65,28 @@ struct PendingProgressObserver: Sendable {
         defer { timer?.cancel() }
         for try await event in inputs.events.stream {
           try Task.checkCancellation()
+          let generation: UInt64
+          let delay: Int64
           switch event {
           case .changed:
-            timer?.cancel()
-            let generation = await inputs.takeGeneration()
-            timer = scope.launch {
-              do {
-                try Task.checkCancellation()
-                try await sleep(pendingProgressDebounceMillis)
-                try Task.checkCancellation()
-                await inputs.fire(generation)
-              } catch {
-                if !Task.isCancelled { inputs.events.continuation.finish(throwing: error) }
-                throw error
-              }
+            generation = await inputs.takeGeneration()
+            delay = pendingProgressDebounceMillis
+          case .settled(let observation, let expected):
+            guard let remaining = try await collect(observation) else { continue }
+            generation = expected
+            delay = remaining
+          }
+          timer?.cancel()
+          timer = scope.launch {
+            do {
+              try Task.checkCancellation()
+              try await sleep(delay)
+              try Task.checkCancellation()
+              await inputs.fire(generation)
+            } catch {
+              if !Task.isCancelled { inputs.events.continuation.finish(throwing: error) }
+              throw error
             }
-          case .settled(let observation):
-            try await collect(observation)
           }
         }
         try Task.checkCancellation()
@@ -102,7 +107,7 @@ private actor PendingProgressInputs {
   }
   enum Event: Sendable {
     case changed
-    case settled(PendingProgressObservation)
+    case settled(PendingProgressObservation, UInt64)
   }
   let events = AsyncThrowingStream<Event, Error>.makeStream()
   private var progress: ModelStringMap<ReaderProgressSnapshot>?
@@ -149,6 +154,6 @@ private actor PendingProgressInputs {
 
   func fire(_ expected: UInt64) {
     guard !Task.isCancelled, generation == expected, let last else { return }
-    events.continuation.yield(.settled(last))
+    events.continuation.yield(.settled(last, expected))
   }
 }

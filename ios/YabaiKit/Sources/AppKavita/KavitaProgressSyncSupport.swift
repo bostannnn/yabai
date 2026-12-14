@@ -38,6 +38,8 @@ func pushDirtyKavitaProgress(
               updatedAtEpochMillis: progress.updatedAtEpochMillis)
         }
         guard let update else { return .skipped }
+        try Task.checkCancellation()
+        guard readerSessionStore.getProgress(item: item) == progress else { return .skipped }
         try await api.updateProgress(accessToken: token, progress: update)
         return .pushed
       }

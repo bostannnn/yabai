@@ -4,20 +4,42 @@ import FeatureLibrary
 import FeatureLibraryShelves
 import SwiftUI
 
+struct PendingBookPage {
+  let id: String
+  let source: SourceType
+  let downloads: Bool
+
+  func matches(_ ui: AppUiState) -> Bool {
+    ui.topLevel == .Library && ui.selectedSource == source && ui.activeReader == nil
+      && !ui.isSeriesBrowseActive
+  }
+}
+
 extension LibraryRoute {
   func requestBook(_ id: String, source: SourceType, downloads: Bool = false) {
-    pendingBook = (id, downloads)
+    pendingBook = nil
     graph.owner.openLibrarySource(source)
+    // The source switch may be waiting for shelves. Never resolve a new
+    // request against the previous screen's copy of the combined catalog.
     update(graph.owner.uiState)
+    pendingBook = PendingBookPage(id: id, source: source, downloads: downloads)
+    if pendingBook?.matches(ui) == true { updateBooks() }
   }
 
   func updateBooks() {
-    if let pendingBook,
-      let item = ui.sourceItems.first(where: { textEquals($0.id, pendingBook.id) })
-        ?? ui.items.first(where: { textEquals($0.id, pendingBook.id) })
-    {
-      (pendingBook.downloads ? downloadBook : book).open(item)
-      self.pendingBook = nil
+    if let pendingBook {
+      let page = pendingBook.downloads ? downloadBook : book
+      if !pendingBook.matches(ui) || page.isPresented {
+        self.pendingBook = nil
+      } else {
+        let matches = { (item: ReadableItem) in
+          item.sourceType == pendingBook.source && textEquals(item.id, pendingBook.id)
+        }
+        if let item = ui.sourceItems.first(where: matches) ?? ui.items.first(where: matches) {
+          page.open(item)
+          self.pendingBook = nil
+        }
+      }
     }
     if book.isPresented { configure(book) }
     if downloadBook.isPresented { configure(downloadBook) }

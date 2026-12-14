@@ -55,6 +55,11 @@ extension View {
           }
         }.disabled(!item.enabled)
       }
+    }.accessibilityActions {
+      // Keep removal on the native menu, with its destructive role and existing confirmation path.
+      ForEach(actions.filter { $0.enabled && !$0.destructive }) { item in
+        Button(item.title, action: item.action)
+      }
     }
   }
 }

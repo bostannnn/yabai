@@ -35,7 +35,76 @@ private final class ConcurrentCoverRequests: Sendable {
   }
 }
 
+private final class ScrollingCoverSource: RemoteCoverDataSource {
+  let sourceType = SourceType.KAVITA
+  let usesRemoteDisplayFallback = false
+  let validationThreads = Mutex<[Bool]>([])
+  let downloads = Mutex(0)
+  let indexed = Mutex<URL?>(nil)
+  func indexedCoverURL(item: ReadableItem, variant: LibraryCoverImageVariant) -> URL? {
+    indexed.withLock { $0 }
+  }
+  func cachedCover(item: ReadableItem, variant: LibraryCoverImageVariant) -> CachedRemoteCover? {
+    validationThreads.withLock { $0.append(Thread.isMainThread) }
+    return indexed.withLock { $0.map { CachedRemoteCover(uri: $0, isPersistent: true) } }
+  }
+  func getCoverUri(item: ReadableItem, variant: LibraryCoverImageVariant) async throws -> URL? {
+    downloads.withLock { $0 += 1 }
+    indexed.withLock { $0 = coverFile }
+    return coverFile
+  }
+  func clearCachedCovers() async throws { indexed.withLock { $0 = nil } }
+}
+
 struct AddedCoverCoordinationTest {
+  @Test @MainActor func coverScrollingDisplayAndPrefetchStayOffMainAndRespectIdle() async throws {
+    let source = ScrollingCoverSource(), scope = TaskScope()
+    defer { scope.cancel() }
+    let item = coverItem()
+    let controller = RemoteCoverController(
+      coverDataSources: [.KAVITA: source], coverAccess: [:],
+      visibleLibraryCoverRegistry: VisibleLibraryCoverRegistry(), applicationScope: scope)
+    for _ in 0..<20 {
+      #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == nil)
+    }
+    try await drainCoverTasks(scope)
+    #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == nil)
+    try await drainCoverTasks(scope)
+    #expect(source.validationThreads.withLock { $0 } == [false])
+    #expect(source.downloads.withLock { $0 } == 0)
+    controller.onLibraryViewportScrollingChanged(isScrolling: true)
+    for _ in 0..<5 {
+      controller.ensureCoverCached(item: item, variant: .Grid, scope: scope) { _ in Issue.record("Unexpected failure") }
+    }
+    try await drainCoverTasks(scope)
+    #expect(source.validationThreads.withLock { $0 } == [false, false])
+    #expect(source.downloads.withLock { $0 } == 1)
+    // The disk write already populated the index. Re-reading the tile must not
+    // bypass its queued publication by picking up this new hint mid-scroll.
+    #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == nil)
+    controller.onLibraryViewportScrollingChanged(isScrolling: false)
+    #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == coverFile.absoluteString)
+  }
+
+  @Test @MainActor func coverScrollingPrefetchUpgradesDisplayAndResetDropsPendingFile() async throws {
+    let source = ScrollingCoverSource(), scope = TaskScope()
+    defer { scope.cancel() }
+    let item = coverItem()
+    let controller = RemoteCoverController(
+      coverDataSources: [.KAVITA: source], coverAccess: [:],
+      visibleLibraryCoverRegistry: VisibleLibraryCoverRegistry(), applicationScope: scope)
+    controller.onLibraryViewportScrollingChanged(isScrolling: true)
+    #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == nil)
+    controller.ensureCoverCached(item: item, variant: .Grid, scope: scope) { _ in Issue.record("Unexpected failure") }
+    try await drainCoverTasks(scope)
+    #expect(source.downloads.withLock { $0 } == 1)
+    try await controller.resetSource(sourceType: .KAVITA)
+    controller.onLibraryViewportScrollingChanged(isScrolling: false)
+    #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == nil)
+    try await drainCoverTasks(scope)
+    #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == nil)
+  }
+
   @Test @MainActor func finding2BatchRefreshRemovesOnlyOneSourceAndPreservesPendingVariants() {
     let registry = VisibleLibraryCoverRegistry()
     let controller = RemoteCoverController(coverDataSources: [:], coverAccess: [:],

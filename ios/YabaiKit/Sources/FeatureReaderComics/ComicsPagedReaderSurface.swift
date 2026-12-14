@@ -10,9 +10,9 @@ import YabaiUI
   private(set) var viewport: ComicPageViewportState?
   private(set) var touch: ComicReaderTouchController?
   private(set) var curl: ComicPageCurlController?
-  private var viewportID: String?
+  private var viewportID: ComicSpreadContentKey?
   private struct TapKey: Equatable {
-    let spreadID: [UInt16]
+    let spreadID: ComicSpreadContentKey
     let container: ReaderIntSize
     let image: ReaderIntSize
     let direction: ComicReadingDirection
@@ -36,13 +36,22 @@ import YabaiUI
   }
   func configure(spreads: [ComicPageSpread], size: ReaderIntSize, canvas: ReaderColor) throws {
     guard let r = screen.reader else { return }
-    let anchor = r.resumeAnchorPage, segment = r.resumeSegment
+    let anchor = r.pagedResumePage, segment = r.resumeSegment
     let current = pager.currentPage
     let matches = spreads.indices.contains(current) && spreads[current].matchesPosition(pageIndex: anchor, segment: segment)
     let target = matches ? current : spreads.indexOfPage(pageIndex: anchor, segment: segment)
+    // A spring targets an index in the old layout. Even if the origin index
+    // remains valid, its neighbour can change from a single page to a pair.
+    let turning = pager.isDragging || pager.isSettling
+    let reuseTurn = turning && target == pager.settledPage && self.size == size
+      && pager.rightToLeft == (r.readingDirection == .rtl)
+      && self.spreads.elementsEqual(spreads, by: { $0.contentKey == $1.contentKey })
     self.spreads = spreads; self.size = size
     pager.width = Float(size.width); pager.rightToLeft = r.readingDirection == .rtl
-    pager.syncPageCount(spreads.count, remappingTo: target)
+    if !reuseTurn {
+      pager.syncPageCount(spreads.count, remappingTo: target)
+      if pager.isDragging || pager.isSettling { pager.scrollToPage(target) }
+    }
     let useCurl = shouldUseComicPageCurlPagerLayer(pageTurnStyle: r.pageTurnStyle, readerMode: r.readerMode, shaderSupported: shaderSupported)
     if !useCurl || self.canvas != canvas {
       curl?.dispose(); curl = nil
@@ -59,15 +68,16 @@ import YabaiUI
   private func bindTouch() throws {
     guard let r = screen.reader, spreads.indices.contains(pager.settledPage) else { return }
     let spread = spreads[pager.settledPage]
-    if viewportID.map({ !textEquals($0, spread.id) }) ?? true {
+    let key = spread.contentKey
+    if viewportID != key {
       if let viewportID, let viewport { viewports.save(pageID: viewportID, viewport: viewport) }
-      viewport = try viewports.make(pageID: spread.id, clock: screen.clock)
-      viewportID = spread.id
+      viewport = try viewports.make(pageID: key, clock: screen.clock)
+      viewportID = key
       imageSize = try comicSpreadCompositeImageSize(spread: spread)
     }
     guard let viewport else { return }
     viewport.reconcileLayout(containerSize: size, imageSize: imageSize, fitMode: r.pageFitMode)
-    let key = TapKey(spreadID: textKey(spread.id), container: size, image: imageSize,
+    let nextTapKey = TapKey(spreadID: key, container: size, image: imageSize,
       direction: r.readingDirection, fit: r.pageFitMode)
     let gestures = ComicReaderGestureController(containerSize: size, imageSize: imageSize,
       viewportState: viewport, readingDirection: r.readingDirection, pageFitMode: r.pageFitMode,
@@ -75,13 +85,13 @@ import YabaiUI
       onNavigatePrevious: { [weak self] in self?.navigate(.Previous) },
       onNavigateNext: { [weak self] in self?.navigate(.Next) })
     if let touch {
-      touch.rebind(gestures: gestures, isZoomed: { viewport.isZoomed }, cancelPendingTap: tapKey != key)
+      touch.rebind(gestures: gestures, isZoomed: { viewport.isZoomed }, cancelPendingTap: tapKey != nextTapKey)
     } else {
       touch = ComicReaderTouchController(gestures: gestures, pager: pager, scope: screen.scope, sleep: screen.sleep,
         reservesSystemEdge: false, // ReaderTouchSource reserves the window edge, including landscape safe insets.
         isZoomed: { viewport.isZoomed }, onNavigatePastEnd: { [screen] in screen.navigatePastEnd() })
     }
-    tapKey = key
+    tapKey = nextTapKey
     if touch?.curl !== curl?.gestures {
       touch?.curl?.cancel()
       touch?.curl = curl?.gestures
@@ -101,10 +111,11 @@ import YabaiUI
   }
   private func settled() {
     guard let r = screen.reader, spreads.indices.contains(pager.settledPage) else { return }
+    guard r.readerMode == .paged else { return }
     let position = spreads[pager.settledPage].settledReadingPosition(currentPage: r.currentPage, pageCount: screen.pages.count)
     do {
       try r.onPageSettled(pageIndex: position.pageIndex, resumeAnchorPage: position.resumeAnchorPage, segment: position.segment)
-      if viewportID.map({ !textEquals($0, spreads[pager.settledPage].id) }) ?? true { try bindTouch() }
+      if viewportID != spreads[pager.settledPage].contentKey { try bindTouch() }
     } catch { return }
   }
   private func navigate(_ target: PageCurlTarget) {
@@ -127,6 +138,7 @@ import YabaiUI
     screen.source.prefetchAround(item: screen.item, settledPageIndex: r.currentPage, pageCount: screen.pages.count)
   }
   func dispose() {
+    spreads = []
     touch?.cancel(); touch = nil; viewport?.stopAnimation(); curl?.dispose(); curl = nil
     let jobs = turnJobs.values; turnJobs = [:]
     jobs.forEach { $0.cancel() }
@@ -145,7 +157,7 @@ struct ComicsPagedReaderSurface: View {
   var body: some View {
     GeometryReader { proxy in
       let size = ReaderIntSize(width: Int(proxy.size.width), height: Int(proxy.size.height))
-      let key = Configuration(spreads: spreads, size: size, anchor: screen.reader?.resumeAnchorPage ?? 0,
+      let key = Configuration(spreads: spreads, size: size, anchor: screen.reader?.pagedResumePage ?? 0,
         fit: screen.reader?.pageFitMode ?? .FitPage, direction: screen.reader?.readingDirection ?? .ltr,
         style: screen.reader?.pageTurnStyle ?? .Slide, canvas: ReaderColor(theme.comicReaderPageColors.page))
       ZStack {
@@ -169,7 +181,7 @@ struct ComicsPagedReaderSurface: View {
           ComicSpreadSurface(screen: screen, spread: spreads[index], fit: screen.reader?.pageFitMode ?? .FitPage,
             viewport: index == state.pager.settledPage ? state.viewport : nil,
             active: index == state.pager.settledPage, onImageSize: state.imageLoaded)
-            .id(textKey(spreads[index].id))
+            .id(spreads[index].contentKey)
             .offset(x: CGFloat(state.pager.translation(for: index)))
         }
       }

@@ -16,15 +16,23 @@ func epubTypographyModeLabel(_ mode: EpubTypographyMode) -> String { mode == .Or
 func epubTextAlignLabel(_ align: EpubReaderTextAlign) -> String {
     switch align { case .Default: "Auto"; case .Start: "Left"; case .Justify: "Justify" }
 }
-let EpubFontSizeMin = 0.8
-let EpubFontSizeMax = 2.4
-let EpubFontSizeStep = 0.1
+private let EpubFontSizePercentRange = 80...240
+private let EpubFontSizeStepPercent = 5
+let EpubFontSizeMin = Double(EpubFontSizePercentRange.lowerBound) / 100
+let EpubFontSizeMax = Double(EpubFontSizePercentRange.upperBound) / 100
+
+// Keep the stored Readium scale until the first tap, then step from the displayed percentage.
+private func epubFontSizePercent(_ value: Double) throws -> Int {
+    try epubRoundToInt(clamped(value, EpubFontSizeMin, EpubFontSizeMax) * 100)
+}
 func stepEpubFontSize(_ value: Double, direction: Int) throws -> Double {
-    let tenths = Int32(try epubRoundToInt(value * 10)) &+ Int32(clamped(direction, -1, 1))
-    return clamped(Double(tenths) / 10, EpubFontSizeMin, EpubFontSizeMax)
+    let percent = try epubFontSizePercent(value) + clamped(direction, -1, 1) * EpubFontSizeStepPercent
+    return Double(clamped(percent, EpubFontSizePercentRange.lowerBound, EpubFontSizePercentRange.upperBound)) / 100
 }
 func canStepEpubFontSize(_ value: Double, direction: Int) throws -> Bool {
-    try stepEpubFontSize(value, direction: direction) != Double(epubRoundToInt(value * 10)) / 10
+    let percent = try epubFontSizePercent(value)
+    return (direction < 0 && percent > EpubFontSizePercentRange.lowerBound)
+        || (direction > 0 && percent < EpubFontSizePercentRange.upperBound)
 }
 struct EpubStep: Hashable, Sendable {
     var label: String

@@ -4,14 +4,22 @@ import CoreModel
 import FeatureReaderComics
 import Foundation
 import Synchronization
+import os
 
 /// The exact persistence operations used by the local store; the app passes its existing GRDB DAO.
 public protocol LocalDocumentDao: Sendable {
   func getAll() async throws -> [ImportedComicArchiveEntity]
+  func getByItemId(itemId: String) async throws -> ImportedComicArchiveEntity?
   func insertOrReplace(entity: ImportedComicArchiveEntity) async throws
   func deleteByItemId(itemId: String) async throws
 }
 extension ImportedComicArchiveDao: LocalDocumentDao {}
+extension LocalDocumentDao {
+  // The GRDB DAO supplies its indexed lookup. Other stores can use their existing snapshot.
+  public func getByItemId(itemId: String) async throws -> ImportedComicArchiveEntity? {
+    try await getAll().first { textEquals($0.itemId, itemId) }
+  }
+}
 
 struct NoLocalStartupTasks: AppStartupTasks { func initialize() async {} }
 final class LocalDocumentStore: Sendable {
@@ -35,9 +43,18 @@ final class LocalDocumentStore: Sendable {
   }
   @concurrent func hydrate() async throws -> [LocalDocumentRecord] {
     try await appStartupTasks.initialize()
-    let persisted = try await importedComicArchiveDao.getAll().map { entity in
-      try entityToRecord(entity, coverUri: persistedCoverUriResolver(entity.itemId, entity.coverFileName),
-        documentUriResolver: documentUriResolver)
+    let persisted = try await importedComicArchiveDao.getAll().compactMap { entity -> LocalDocumentRecord? in
+      try Task.checkCancellation()
+      do {
+        return try entityToRecord(entity, coverUri: persistedCoverUriResolver(entity.itemId, entity.coverFileName),
+          documentUriResolver: documentUriResolver)
+      } catch {
+        try Task.checkCancellation()
+        if error is CancellationError { throw error }
+        // Keep the row and its ID intact so reimport can repair the metadata.
+        localImportLogger.warning("Skipping an imported book with unreadable page metadata.")
+        return nil
+      }
     }.filter { $0.isSupportedLocalFormat() }
     try Task.checkCancellation()
     publishRecords { existing in
@@ -50,18 +67,54 @@ final class LocalDocumentStore: Sendable {
   }
   func getImportedItems() -> [ReadableItem] { recordsById.withLock { $0.values.map(recordToReadableItem) } }
   func findRecord(itemId: String) -> LocalDocumentRecord? { recordsById.withLock { $0[itemId] } }
-  func upsert(record: LocalDocumentRecord) async throws {
+
+  // The caller holds the import lock. Check persisted identities even before hydration
+  // and for rows whose page metadata could not be decoded.
+  func resolveImport(_ record: LocalDocumentRecord) async throws -> (record: LocalDocumentRecord, replacing: Bool) {
     try await appStartupTasks.initialize()
-    try await importedComicArchiveDao.insertOrReplace(entity: record.toEntity(documentUri: documentUriStorageResolver(record.uri)))
+    let primary = try await importedComicArchiveDao.getByItemId(itemId: record.id)
     try Task.checkCancellation()
-    publishRecords { $0.values.filter { !textEquals($0.id, record.id) } + [record] }
+    let name = documentUriStorageResolver(record.uri) ?? record.uri
+    func matches(_ row: ImportedComicArchiveEntity) -> Bool {
+      textEquals(row.documentUri, name) || textEquals(row.documentUri, record.uri)
+    }
+    var result = record
+    if let primary, matches(primary) {
+      result.addedAtEpochMillis = primary.updatedAtEpochMillis
+      return (result, true)
+    }
+
+    // A previous collision keeps its own ID even after the original book is removed.
+    let alternate = record.id + "-" + name.sha256Hex()
+    let secondary = try await importedComicArchiveDao.getByItemId(itemId: alternate)
+    try Task.checkCancellation()
+    if let secondary {
+      guard matches(secondary) else { throw LocalImportIdentityError.occupied }
+      result.id = secondary.itemId
+      result.addedAtEpochMillis = secondary.updatedAtEpochMillis
+      return (result, true)
+    }
+    if primary != nil { result.id = alternate }
+    return (result, false)
   }
-  func remove(itemId: String) async throws -> LocalDocumentRecord? {
+  // The DAO returns normally only after commit. Always reconcile the observable
+  // snapshot and owned files before reporting cancellation to the caller.
+  func upsert(record: LocalDocumentRecord, onCommitted: () -> Void = {}) async throws {
+    try await appStartupTasks.initialize()
+    try Task.checkCancellation()
+    try await importedComicArchiveDao.insertOrReplace(entity: record.toEntity(documentUri: documentUriStorageResolver(record.uri)))
+    publishRecords { $0.values.filter { !textEquals($0.id, record.id) } + [record] }
+    onCommitted()
+    try Task.checkCancellation()
+  }
+  func remove(itemId: String, onCommitted: (LocalDocumentRecord) -> Void = { _ in }) async throws -> LocalDocumentRecord? {
     guard let record = findRecord(itemId: itemId) else { return nil }
     try await appStartupTasks.initialize()
-    try await importedComicArchiveDao.deleteByItemId(itemId: itemId)
     try Task.checkCancellation()
+    try await importedComicArchiveDao.deleteByItemId(itemId: itemId)
     publishRecords { $0.values.filter { !textEquals($0.id, itemId) } }
+    onCommitted(record)
+    try Task.checkCancellation()
     return record
   }
   private func publishRecords(_ update: (ModelStringMap<LocalDocumentRecord>) -> [LocalDocumentRecord]) {
@@ -76,6 +129,8 @@ final class LocalDocumentStore: Sendable {
     }
   }
 }
+
+private enum LocalImportIdentityError: Error { case occupied }
 
 func resolvedLocalDocumentUri(_ stored: String, importsDirectory: URL) -> String {
   guard isBareLocalDocumentName(stored) else { return stored }

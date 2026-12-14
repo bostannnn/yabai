@@ -85,6 +85,53 @@ import Testing
     #expect(changed.withLock { $0 } == 1)
     #expect(registry.presentedUriFor(itemId: "observed", variant: .Grid) == "resolved")
   }
+  @Test func coverScrollingIdleCost() {
+    var previous = 0
+    for size in [180, 2190, 10000] {
+      for n in previous..<size {
+        _ = registry.presentedUriFor(itemId: "test-remote-book-\(n)", variant: .Grid)
+      }
+      previous = size
+      let elapsed = ContinuousClock().measure {
+        for _ in 0..<1000 {
+          registry.onViewportScrollingChanged(isScrolling: true)
+          registry.onViewportScrollingChanged(isScrolling: false)
+        }
+      }
+      #expect(registry.pendingCount == 0)
+      print("Cover registry idle pair", size, elapsed / 1000)
+    }
+  }
+
+  @Test func coverScrollingOnlyDrainsPendingEntriesInRegistryOrder() {
+    for number in 0..<2190 {
+      _ = registry.presentedUriFor(itemId: String(number), variant: .Grid)
+    }
+    registry.onViewportScrollingChanged(isScrolling: true)
+    #expect(registry.pendingCount == 0)
+    registry.onViewportScrollingChanged(isScrolling: false)
+    let changed = Mutex<[String]>([])
+    for id in ["2", "7", "40", "2000"] {
+      withObservationTracking {
+        _ = registry.resolvedUriFor(itemId: id, variant: .Grid)
+      } onChange: {
+        changed.withLock { $0.append(id) }
+      }
+    }
+    registry.onViewportScrollingChanged(isScrolling: true)
+    for id in ["2000", "7", "2", "40", "2"] {
+      registry.promoteResolvedUriWhenViewportIdle(itemId: id, variant: .Grid, uri: "pending")
+    }
+    #expect(registry.pendingCount == 4)
+    registry.remove(itemId: "7")
+    registry.promoteResolvedUriImmediately(itemId: "40", variant: .Grid, uri: "immediate")
+    #expect(registry.pendingCount == 2)
+    registry.onViewportScrollingChanged(isScrolling: false)
+    #expect(changed.withLock { $0 } == ["40", "2", "2000"])
+    #expect(registry.pendingCount == 0)
+    #expect(!registry.containsEntry(itemId: "7", variant: .Grid))
+    #expect(registry.presentedUriFor(itemId: "40", variant: .Grid) == "immediate")
+  }
   @Test("Added: variant and identity isolation and removal") func addedKeys() {
     registry.promoteResolvedUriImmediately(
       itemId: "a", variant: .Grid, uri: "one", coverIdentity: "v1")

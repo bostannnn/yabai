@@ -30,6 +30,9 @@ public final class GrimmoryCoverRepository: GrimmoryCoverDataSource {
       usesRemoteDisplayFallback: false)
   }
 
+  public func indexedCoverURL(item: ReadableItem, variant: LibraryCoverImageVariant) -> URL? {
+    repository.indexedCoverURL(item: item, variant: variant)
+  }
   public func cachedCover(item: ReadableItem, variant: LibraryCoverImageVariant)
     -> CachedRemoteCover?
   {

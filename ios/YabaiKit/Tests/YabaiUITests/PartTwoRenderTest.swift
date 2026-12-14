@@ -28,6 +28,15 @@ struct PartTwoRenderTest {
         }
         return Raster(width: image.width, height: image.height, bytes: bytes)
     }
+    @Test func reducedMotionKeepsIndeterminateProgressVisible() throws {
+        let pending = try render(AppProgressBar(fraction: nil), width: 200)
+        let empty = try render(AppProgressBar(fraction: 0), width: 200)
+        let full = try render(AppProgressBar(fraction: 1), width: 200)
+        #expect(pending.pixel(100, 2) == full.pixel(100, 2))
+        #expect(pending.pixel(100, 2) != empty.pixel(100, 2))
+        #expect(pending.pixel(160, 2) == empty.pixel(160, 2))
+    }
+
     @Test func settingsAndSheetValueMinimumHeights() throws {
         for theme in [DesignTokens.paper, DesignTokens.graphite] {
             #expect(try render(AppSettingsRow("Font", value: "Manrope"), theme: theme, width: 393).height == 64)

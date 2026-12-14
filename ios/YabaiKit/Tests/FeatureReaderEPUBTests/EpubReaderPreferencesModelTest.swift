@@ -15,10 +15,29 @@ struct EpubReaderPreferencesModelTest {
     func test2() throws {
         for mode in EpubReaderLayoutMode.allCases { #expect(epubPagesChoice(useOrientationLayoutDefault: false, layoutMode: mode).layoutMode == mode) }
     }
-    @Test("text size steps by a tenth on clean values and stops at the ends")
+    @Test("iOS text size steps by five percentage points and stops at the ends")
     func test3() throws {
-        for (value, direction, expected) in [(1.0, 1, 1.1), (1.0, -1, 0.9), (1.14, 1, 1.2), (EpubFontSizeMax, 1, EpubFontSizeMax), (EpubFontSizeMin, -1, EpubFontSizeMin), (2.35, 1, EpubFontSizeMax)] {
-            #expect(abs(try stepEpubFontSize(value, direction: direction) - expected) < 1e-9)
+        for (value, direction, expected) in [
+            (1.0, 1, 1.05), (1.0, -1, 0.95), (1.14, 1, 1.19),
+            (2.4, 1, 2.4), (0.8, -1, 0.8), (2.35, 1, 2.4),
+            (2.39, 1, 2.4), (0.81, -1, 0.8)
+        ] {
+            #expect(try stepEpubFontSize(value, direction: direction) == expected)
+        }
+    }
+    @Test("all 33 iOS sizes are reachable in both directions without drift")
+    func fullSizeRange() throws {
+        var value = 0.8
+        let locale = Locale(identifier: "en_US")
+        for direction in [1, -1] {
+            let start = direction == 1 ? 80 : 240
+            for index in 0...32 {
+                let percent = start + direction * index * 5
+                #expect(value == Double(percent) / 100)
+                #expect(formatEpubFontSizeValue(value, locale: locale) == "\(percent)%")
+                #expect(try canStepEpubFontSize(value, direction: direction) == (index < 32))
+                value = try stepEpubFontSize(value, direction: direction)
+            }
         }
     }
     @Test("stepper buttons disable at the range ends only")

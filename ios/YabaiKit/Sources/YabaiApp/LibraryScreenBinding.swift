@@ -85,10 +85,25 @@ extension LibraryRoute {
     input.viewSelectableItems = ui.visibleItems.filter {
       actions.downloadableItemIds.contains($0.id) && !actions.downloadingItemIds.contains($0.id)
     }
+    if let server = ui.remoteConnection(source) {
+      input.catalogRefreshFailed = server.catalogRefreshFailed && server.isError
+    }
     let refresh = ui.libraryRefreshTopBarState()
     if refresh.isVisible {
       input.refreshAction = .init(enabled: refresh.isEnabled, refreshing: refresh.isRefreshing) {
-        DispatchQueue.main.async { owner.refreshSelectedRemoteLibrary() }
+        [weak self] in
+        DispatchQueue.main.async { [weak self] in
+          let current = owner.uiState
+          guard current.selectedSource == source, textEquals(current.libraryBrowseContextKey, context)
+          else { return }
+          // An unchanged server sync need not invalidate the failed database page.
+          if !current.isSeriesBrowseActive, let home = self?.home, home.input.source == source,
+            textEquals(home.input.browseContextKey, context)
+          {
+            home.pagingRetry?()
+          }
+          owner.refreshSelectedRemoteLibrary()
+        }
       }
     }
     listInput(&input)
@@ -117,7 +132,10 @@ extension LibraryRoute {
     callbacks.onCancelAdding = { [weak self, weak screen] in
       if let screen { self?.cancelAdding(screen) }
     }
-    callbacks.onSelectableItemsChanged = { [weak self, weak screen] _ in
+    callbacks.onSelectionEdited = { [weak self] item, picked in
+      self?.lists.adding.edit(item, picked: picked)
+    }
+    callbacks.onSelectionWindowChanged = { [weak self, weak screen] in
       if let self, let screen, screen.input.selectAnyItem {
         self.lists.adding.seed(screen, tip: self.tip)
       }
@@ -136,7 +154,12 @@ extension LibraryRoute {
     callbacks.onFadeReadItemsChanged = owner.onLibraryFadeReadItemsChanged
     callbacks.onCoverAsPrintedChanged = owner.onLibraryCoverAsPrintedChanged
     callbacks.onImportFile = files.present
-    callbacks.onRetrySource = owner.retrySelectedSourceConnection
+    callbacks.onRetrySource = { [weak screen] in
+      guard let screen, owner.uiState.selectedSource == screen.input.source,
+        textEquals(owner.uiState.libraryBrowseContextKey, screen.input.browseContextKey)
+      else { return }
+      owner.retrySelectedSourceConnection()
+    }
     callbacks.onDownloads = owner.showDownloadsSheet
     callbacks.onConnectServer = { [start, source = input.source] in
       start.request = .init(mode: .addSource, server: source == .LOCAL ? nil : source)

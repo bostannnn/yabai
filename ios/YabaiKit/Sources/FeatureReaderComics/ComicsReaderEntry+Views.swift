@@ -51,7 +51,7 @@ public struct ComicsReaderScreen: View {
       let size = ReaderIntSize(width: Int(proxy.size.width), height: Int(proxy.size.height))
       let layout = ComicReaderSpreadLayout(screen: state, reader: reader, window: proxy.size)
       let spreads = layout.spreads
-      let spreadIndex = spreads.indexOfPage(pageIndex: reader.resumeAnchorPage, segment: reader.resumeSegment)
+      let spreadIndex = spreads.indexOfPage(pageIndex: reader.pagedResumePage, segment: reader.resumeSegment)
       let current = reader.readerMode == .paged && spreads.indices.contains(spreadIndex) ? spreads[spreadIndex] : nil
       ImmersiveReaderOverlay(overlayState: state.overlay, autoHideDelayMillis: 0, pageIndicator: {
         if state.pageNumbersVisible {

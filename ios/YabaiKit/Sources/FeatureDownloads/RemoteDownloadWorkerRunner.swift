@@ -40,6 +40,8 @@ public final class RemoteDownloadWorkerRunner: Sendable {
   private func runLoadedEntry(entryId: String) async throws -> RemoteDownloadWorkerOutcome {
     guard let entry = try await store.getEntry(entryId: entryId) else { return .Success }
     if entry.status == .Completed || entry.status == .Canceled { return .Success }
+    // A schedule request can outlive the attempt that generated it. Only Retry reopens failure.
+    if entry.status == .Failed { return .Failure }
     if entry.status == .Canceling { return try await finalizeCanceled(entryId: entryId) }
     if !canRunSource(entry.sourceType) {
       try await store.updateStatusIfCurrentStatusIn(
@@ -59,26 +61,39 @@ public final class RemoteDownloadWorkerRunner: Sendable {
       var completed = entry.completedItemIds
       for actionItem in entry.actionItems {
         try Task.checkCancellation()
-        let status = try await store.getEntry(entryId: entryId)?.status
-        if status == .Canceled || status == .Canceling {
-          return try await finalizeCanceled(entryId: entryId)
-        }
-        if completed.contains(actionItem.id) { continue }
         let item = try actionItem.toReadableItem()
-        try await store.updateProgress(
-          entryId: entryId, completedItemIds: completed, currentItemId: item.id,
-          currentItemTitle: item.title)
-        guard let source = remoteDownloadDataSources.downloadDataSourceFor(item: item) else {
+        let source = remoteDownloadDataSources.downloadDataSourceFor(item: item)
+        // The app may have exited during cleanup, or a saved file may have since been removed.
+        if completed.contains(item.id) {
+          if source?.storedDocumentUri(item: item) != nil { continue }
+          completed.remove(item.id)
+        }
+        guard try await store.updateProgressIfCurrentStatus(
+          entryId: entryId, expectedStatus: .Running, completedItemIds: completed,
+          currentItemId: item.id, currentItemTitle: item.title)
+        else { return try await resolveStoppedOutcome(entryId: entryId) }
+        try Task.checkCancellation()
+        guard let source else {
           throw DownloadError("Offline download is not supported for \(item.title).")
         }
         guard try await source.downloadToLocalStorage(item: item) != nil else {
           throw DownloadError("Unable to download \(item.title).")
         }
+        try Task.checkCancellation()
         completed.insert(item.id)
-        try await store.updateProgress(
-          entryId: entryId, completedItemIds: completed, currentItemId: item.id,
-          currentItemTitle: item.title)
+        guard try await store.updateProgressIfCurrentStatus(
+          entryId: entryId, expectedStatus: .Running, completedItemIds: completed,
+          currentItemId: item.id, currentItemTitle: item.title)
+        else {
+          // A successful file can race a persisted cancel. Keep it for Remove, without restoring
+          // the current item, starting another file or running effects for the stopped job.
+          _ = try await store.updateProgressIfCurrentStatus(
+            entryId: entryId, expectedStatus: .Canceled, completedItemIds: completed,
+            currentItemId: nil, currentItemTitle: nil)
+          return try await resolveStoppedOutcome(entryId: entryId)
+        }
         for effect in completionSideEffects where effect.supports(item: item) {
+          try Task.checkCancellation()
           do { try await effect.onDownloadCompleted(item: item) } catch {
             try Task.checkCancellation()
             if error is CancellationError { throw error }
@@ -98,11 +113,10 @@ public final class RemoteDownloadWorkerRunner: Sendable {
     } catch {
       try Task.checkCancellation()
       if error is CancellationError { throw error }
-      let description =
-        (error as? any LocalizedError)?.errorDescription
-        ?? ((error as NSError).userInfo[NSLocalizedDescriptionKey] as? String)
-      try await store.updateStatus(
-        entryId: entryId, status: .Failed, errorMessage: nonblank(description) ?? "Unknown error")
+      guard try await store.updateStatusIfCurrentStatusIn(
+        entryId: entryId, expectedStatuses: [.Running], status: .Failed,
+        errorMessage: downloadFailureMessage(error))
+      else { return try await resolveStoppedOutcome(entryId: entryId) }
       return .Failure
     }
   }
@@ -123,12 +137,14 @@ public final class RemoteDownloadWorkerRunner: Sendable {
       return .Stopped
     }
   }
-  internal func finalizeCanceled(entryId: String) async throws -> RemoteDownloadWorkerOutcome {
-    if try await store.getEntry(entryId: entryId)?.status != .Canceled {
-      try await store.updateStatusIfCurrentStatusIn(
-        entryId: entryId, expectedStatuses: [.Queued, .PausedConnectivity, .Running, .Canceling],
-        status: .Canceled, completedAtEpochMillis: timeProvider())
-    }
+  internal func finalizeCanceled(entryId: String, directCancel: Bool = false) async throws
+    -> RemoteDownloadWorkerOutcome
+  {
+    // A previous worker may still be unwinding after the controller accepted a new Retry.
+    try await store.updateStatusIfCurrentStatusIn(
+      entryId: entryId,
+      expectedStatuses: directCancel ? [.Queued, .PausedConnectivity, .Running, .Canceling] : [.Canceling],
+      status: .Canceled, completedAtEpochMillis: timeProvider())
     return .Canceled
   }
 }

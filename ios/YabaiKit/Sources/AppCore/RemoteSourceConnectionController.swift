@@ -44,6 +44,7 @@ import Synchronization
     case .ready(let ready):
       form.update(updateState) {
         $0 = ready.activeConnection
+        $0.catalogRefreshFailed = false
         $0.isConnecting = true
         $0.activeAction = .connect
         $0.syncProgressFraction = nil
@@ -113,15 +114,17 @@ import Synchronization
     switch remoteSource.prepareRefresh(connection: connection) {
     case .missingSession:
       form.update(updateState) {
+        $0.catalogRefreshFailed = false
         $0.message = self.remoteSource.missingSessionMessage(action: action)
         $0.activeAction = nil
         $0.isError = true
       }
     case .invalid(let invalid):
-      finishConnection(invalid, updateState)
+      finishConnection(invalid, updateState, catalogRefreshFailed: invalid.hasStoredSession)
     case .ready(let ready):
       form.update(updateState) {
         $0 = ready.activeConnection
+        $0.catalogRefreshFailed = false
         $0.isConnecting = true
         $0.activeAction = action
         $0.syncProgressFraction = self.remoteSource.syncStartProgress.fraction
@@ -182,11 +185,12 @@ import Synchronization
     case .success(_, _, _, let libraries, let changed, var connection):
       syncTimes.markSynced(source)
       try await rememberLibraries(ready.request, libraries, clearPages: changed)
+      connection.catalogRefreshFailed = false
       connection.activeAction = nil
       connection.availableLibraries = libraries
       updateState { form.afterSync(state: $0, connection: connection, stayInPlace: stayInPlace) }
     case .failure(_, let connection):
-      finishConnection(connection, updateState)
+      finishConnection(connection, updateState, catalogRefreshFailed: true)
     }
   }
 
@@ -216,10 +220,12 @@ import Synchronization
   }
 
   private func finishConnection(
-    _ connection: RemoteSourceConnectionUiState, _ updateState: AppUiStateUpdater
+    _ connection: RemoteSourceConnectionUiState, _ updateState: AppUiStateUpdater,
+    catalogRefreshFailed: Bool = false
   ) {
     form.update(updateState) {
       $0 = connection
+      $0.catalogRefreshFailed = catalogRefreshFailed
       $0.activeAction = nil
     }
   }

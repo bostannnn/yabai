@@ -2,7 +2,7 @@
 import XCTest
 
 /// Slice 75 (walkthrough 2, findings 3 and 4) on a clean simulator with the synthetic seed: every reader sheet shows
-/// one Close (portrait), and the All books heading row keeps the sort chip's whole label.
+/// one Close (portrait and landscape), and the All books heading row keeps the sort chip's whole label.
 final class W12ReaderSheetsTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
   override func tearDown() { XCUIDevice.shared.orientation = .portrait }
@@ -29,10 +29,7 @@ final class W12ReaderSheetsTests: XCTestCase {
     cover.tap()
     XCTAssertTrue(readerElement(book.viewport).waitForExistence(timeout: 60))
     XCTAssertTrue(readerElement("reader-opening").waitForNonExistence(timeout: 60))
-    // Landscape is left out: after a rotation on the simulator the reader overlay keeps its portrait width
-    // (`epub-reader-overlay` 424 wide on a 956 wide screen), so the bar's buttons outside it cannot be tapped
-    // (slice 75, Status). Add `.landscapeLeft` back once that is fixed.
-    for orientation in [UIDeviceOrientation.portrait] {
+    for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
       XCUIDevice.shared.orientation = orientation
       sleep(2)
       let name = orientation == .portrait ? "portrait" : "landscape"

@@ -30,7 +30,7 @@ public struct AppTabPill: View {
             HStack(spacing: AppTabPillDefaults.countGap) {
                 Text(label).appTextStyle(DesignTokens.Typography.button.adjusted(size: 14, weight: 600)).lineLimit(1)
                 if let count { Text(appCount(count)).appTextStyle(DesignTokens.Typography.labelMedium.adjusted(size: 12, weight: 400)).monospacedDigit().opacity(AppTabPillDefaults.countAlpha) }
-            }.padding(.horizontal, AppTabPillDefaults.horizontalPadding).frame(height: AppTabPillDefaults.height)
+            }.padding(.horizontal, AppTabPillDefaults.horizontalPadding).frame(minHeight: AppTabPillDefaults.height)
                 .foregroundStyle(theme.colors[selected ? .onSurface : .onSurfaceVariant].color)
                 .background(theme.colors[.surfaceContainerHigh].color.opacity(selected ? 1 : 0), in: Capsule())
         }.buttonStyle(AppPress()).accessibilityAddTraits(selected ? .isSelected : [])

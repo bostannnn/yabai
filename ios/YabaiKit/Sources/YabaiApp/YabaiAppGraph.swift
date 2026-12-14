@@ -92,6 +92,9 @@ import YabaiUI
     guard !started, !applicationScope.isCancelled else { return }
     started = true
     let scope = applicationScope
+    scope.launch { [sessions = stores.sessions, toasts] in
+      try await AppToasts.observeReaderWrites(sessions, toasts: toasts)
+    }
     scope.launch { [catalog = stores.remoteCatalog] in await catalog.observeCatalog() }
     scope.launch { [lists] in await lists.observeLists() }
     scope.launch { [tags] in try await tags.observeSortings() }

@@ -4,6 +4,8 @@ import YabaiUI
 @MainActor @Observable final class ServerFormOwner {
   private(set) var passwordVisible = false
 
+  var revealLabel: String { passwordVisible ? "Hide password" : "Show password" }
+
   func togglePassword(_ state: ServerConnectionFormState) {
     if Self.canReveal(state) { passwordVisible.toggle() }
   }
@@ -52,6 +54,12 @@ import YabaiUI
     let status: String
     let button: String
     let connecting: Bool
+    var actionLabel: String {
+      connecting ? (state.hasStoredSession ? "Reconnecting" : "Connecting") : button
+    }
+    func submitPassword(_ connect: () -> Void) {
+      if state.canConnect { connect() }
+    }
     init(_ connection: RemoteSourceConnectionUiState, firstLaunch: Bool = false) {
       state = connection.toFormState()
       fields = Field.allCases.filter { !firstLaunch || $0 != .name }
@@ -73,6 +81,7 @@ struct ServerConnectionForm: View {
   let connect: () -> Void
   @State private var owner = ServerFormOwner()
   @Environment(\.appTheme) private var theme
+  @Environment(\.dynamicTypeSize) private var textSize
   private static let launchHeight: CGFloat = 46
 
   private var status: some View {
@@ -86,8 +95,9 @@ struct ServerConnectionForm: View {
       height: model.fullWidth ? Self.launchHeight : AppLayout.buttonHeight, action: connect
     ) {
       if model.connecting { AppButtonSpinner() } else { Text(model.button) }
-    }.environment(\.appButtonFullWidth, model.fullWidth).fixedSize(
-      horizontal: !model.fullWidth, vertical: false)
+    }.accessibilityLabel(model.actionLabel)
+      .environment(\.appButtonFullWidth, model.fullWidth || textSize > .large)
+      .fixedSize(horizontal: !model.fullWidth && textSize <= .large, vertical: false)
   }
 
   var body: some View {
@@ -99,6 +109,7 @@ struct ServerConnectionForm: View {
           secure: field == .password && !owner.passwordVisible,
           labelBackground: theme.colors.surfaceRaised.color, contentType: field.contentType,
           singleLine: true,
+          onSubmit: { if field == .password { model.submitPassword(connect) } },
           trailing: {
             if field == .password {
               AppTextButton(
@@ -106,11 +117,11 @@ struct ServerConnectionForm: View {
                 enabled: ServerFormOwner.canReveal(model.state)
               ) {
                 owner.togglePassword(model.state)
-              }.fixedSize()
+              }.accessibilityLabel(owner.revealLabel).fixedSize()
             }
           })
       }
-      if model.fullWidth {
+      if model.fullWidth || textSize > .large {
         status
         button.padding(.top, AppLayout.smallGap)
       } else {

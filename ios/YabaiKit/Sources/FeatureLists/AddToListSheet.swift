@@ -95,16 +95,19 @@ public struct AddToListSheetContent: View {
           AppSettingsRow(
             row.list.name, supporting: row.line,
             onClick: { state.toggle(row, onSetInList: onSetInList) }, showChevron: false,
+            buttonLabel: row.list.name,
             trailing: {
-              AppCheckbox(
-                checked: row.checked, label: row.list.name,
-                onCheckedChange: { onSetInList(row.list, $0) })
+              AppCheckbox(checked: row.checked, label: row.list.name, onCheckedChange: nil)
+                .frame(width: AppLayout.iconButtonSize, height: AppLayout.iconButtonSize)
             })
+            .accessibilityValue(row.line)
+            .accessibilityAddTraits(row.checked ? .isSelected : [])
         }
       }
       AppSheetDivider()
-      AppSettingsRow("New list", icon: .Add, onClick: onNewList, showChevron: false)
-    }
+      AppSettingsRow("New list", icon: .Add, onClick: onNewList, showChevron: false,
+                     buttonLabel: "New list")
+    }.appDynamicType()
   }
 }
 

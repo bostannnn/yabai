@@ -84,6 +84,19 @@ struct RemoteDocumentReadCacheTest {
     #expect(policy.reachabilityFor(.GRIMMORY) == .Checking)
   }
 
+  @Test func fullDiskDoesNotMakeAnOnlineServerUnavailable() async throws {
+    defer { try? FileManager.default.removeItem(at: root) }
+    policy.markReachable(.GRIMMORY)
+    api.failWrite.withLock { $0 = true }
+    let subject = cache()
+    await #expect(throws: CocoaError.self) { try await subject.documentUriForReading(item) }
+    #expect(!subject.hasCachedDocument(item))
+    #expect(policy.reachabilityFor(.GRIMMORY) == .Online)
+    api.failWrite.withLock { $0 = false }
+    #expect(try await subject.documentUriForReading(item) != nil)
+    #expect(api.downloadedBookIds == ["book-1", "book-1"])
+  }
+
   @Test func addedDocumentCacheDelegatesBothMethodsAndSharesOneDownload() async throws {
     defer { try? FileManager.default.removeItem(at: root) }
     let subject: any SourceDocumentReadCache = GrimmoryDocumentReadCache(cache: cache())
@@ -100,11 +113,13 @@ struct RemoteDocumentReadCacheTest {
 
 private final class RecordingGrimmoryReadApi: StubGrimmoryApi {
   private let ids = Mutex<[String]>([])
+  let failWrite = Mutex(false)
   var downloadedBookIds: [String] { ids.withLock { $0 } }
   func downloadBookContent(accessToken: String, bookId: String, destination: URL, bookType: String?)
     async throws
   {
     ids.withLock { $0.append(bookId) }
     try Data("reader-cache".utf8).write(to: destination)
+    if failWrite.withLock({ $0 }) { throw CocoaError(.fileWriteOutOfSpace) }
   }
 }

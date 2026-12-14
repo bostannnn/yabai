@@ -75,24 +75,37 @@ public final class LibraryGridPagingWindow {
     self.config = config
     self.makeSource = makeSource
   }
-  public var loadedItems: [ReadableItem] { pages.flatMap(\.data) }
+  // SwiftUI asks for count and individual tiles much more often than pages change.
+  // Materialize the contiguous snapshot only for readers that actually need it.
+  @ObservationIgnored private var snapshot: [ReadableItem]?
+  public var loadedItems: [ReadableItem] {
+    if pages.count == 1 { return pages[0].data }
+    if let snapshot { return snapshot }
+    var items: [ReadableItem] = []
+    items.reserveCapacity(pages.reduce(0) { $0 + $1.data.count })
+    for page in pages { items.append(contentsOf: page.data) }
+    snapshot = items
+    return items
+  }
   public var loadedStart: Int { pages.first?.itemsBefore ?? 0 }
   public var loadedEnd: Int { (pages.last.map { $0.itemsBefore + $0.data.count }) ?? 0 }
-  public var itemCount: Int {
-    guard let last = pages.last else { return 0 }
-    return config.enablePlaceholders
-      ? last.itemsBefore + last.data.count + last.itemsAfter
-      : pages.reduce(0) { $0 + $1.data.count }
-  }
+  public private(set) var itemCount = 0
   public var canLoadMore: Bool { pages.last?.nextKey != nil }
   public func item(at index: Int) -> ReadableItem? {
     guard index >= 0, index < itemCount else { return nil }
     let absolute = config.enablePlaceholders ? index : loadedStart + index
-    for page in pages
-    where absolute >= page.itemsBefore && absolute < page.itemsBefore + page.data.count {
-      return page.data[absolute - page.itemsBefore]
+    // Find the last page starting at or before the requested slot. A gap is a placeholder.
+    let pages = self.pages
+    var low = 0
+    var high = pages.count
+    while low < high {
+      let mid = low + (high - low) / 2
+      if pages[mid].itemsBefore <= absolute { low = mid + 1 } else { high = mid }
     }
-    return nil
+    guard low > 0 else { return nil }
+    let page = pages[low - 1]
+    let offset = absolute - page.itemsBefore
+    return page.data.indices.contains(offset) ? page.data[offset] : nil
   }
   public func setFirstVisibleIndex(_ index: Int) {
     let next = max(0, config.enablePlaceholders ? index : loadedStart + index)
@@ -119,37 +132,13 @@ public final class LibraryGridPagingWindow {
     try await task.value
   }
   private func refreshSource(invalidated: Bool) async throws {
-    let ticket = generation
-    isRefreshing = true
     if invalidated {
       source = nil
       sourceEvents = nil
     }
-    do {
-      if source == nil {
-        let next = try await makeSource()
-        try Task.checkCancellation()
-        guard ticket == generation else { return }
-        sourceEvents = next.invalidations()
-        source = next
-        observer?.wake.continuation.yield(())
-      }
-      try Task.checkCancellation()
-      guard ticket == generation else { return }
-      try await request(
-        key: invalidated ? max(0, anchor - config.initialLoadSize / 2) : nil,
-        size: config.initialLoadSize, refresh: true)
-    } catch {
-      try Task.checkCancellation()
-      if error is CancellationError { throw error }
-      guard ticket == generation else { return }
-      isRefreshing = false
-      failure = String(describing: error)
-      failedRequest = (
-        invalidated ? max(0, anchor - config.initialLoadSize / 2) : nil, config.initialLoadSize,
-        true
-      )
-    }
+    try await request(
+      key: invalidated ? max(0, anchor - config.initialLoadSize / 2) : nil,
+      size: config.initialLoadSize, refresh: true)
   }
   /// The observer owns the generation's work. Tile hints never own or cancel a shared load.
   public func observe() async throws {
@@ -205,8 +194,13 @@ public final class LibraryGridPagingWindow {
   }
   /// Non-suspending tile hint: only a live observer may start screen load work.
   public func demand(_ index: Int) {
-    guard observer != nil else { return }
+    guard observer != nil, failedRequest == nil else { return }
     enqueue(index)
+  }
+  /// Replay the exact failed page even when the grid has no tiles to send hints.
+  func retry() {
+    guard observer != nil, !loadActive, failedRequest != nil else { return }
+    enqueue(anchor)
   }
   public func access(_ index: Int) async throws {
     enqueue(index)
@@ -214,8 +208,11 @@ public final class LibraryGridPagingWindow {
   }
   private func enqueue(_ index: Int) {
     guard index >= 0 else { return }
+    // Keep the latest hint while a load is running. An idle, already loaded tile
+    // does not need a task or an observable loading-state transition.
+    if loadActive { demandedIndex = index; return }
+    guard failedRequest != nil || pages.isEmpty || requestForTile(index) != nil else { return }
     demandedIndex = index
-    guard !loadActive else { return }
     let ticket = generation
     loadActive = true
     isLoading = true
@@ -237,15 +234,6 @@ public final class LibraryGridPagingWindow {
   }
   private func serve(_ index: Int) async throws {
     if let failed = failedRequest {
-      if source == nil {
-        let ticket = generation
-        let next = try await makeSource()
-        try Task.checkCancellation()
-        guard ticket == generation else { return }
-        sourceEvents = next.invalidations()
-        source = next
-        observer?.wake.continuation.yield(())
-      }
       try await request(key: failed.key, size: failed.size, refresh: failed.refresh)
       return
     }
@@ -253,24 +241,25 @@ public final class LibraryGridPagingWindow {
       try await refreshSource(invalidated: false)
       return
     }
+    if let next = requestForTile(index) {
+      try await request(key: next.key, size: next.size, refresh: next.refresh)
+    }
+  }
+  private func requestForTile(_ index: Int) -> (key: Int, size: Int, refresh: Bool)? {
     let absolute = config.enablePlaceholders ? index : loadedStart + index
     if let threshold = config.jumpThreshold,
       max(loadedStart - absolute, absolute - (loadedEnd - 1)) > threshold
     {
-      try await request(
-        key: max(0, absolute - config.initialLoadSize / 2), size: config.initialLoadSize,
-        refresh: true)
-      return
+      return (max(0, absolute - config.initialLoadSize / 2), config.initialLoadSize, true)
     }
     if absolute < loadedStart + config.prefetchDistance, let key = pages.first?.prevKey {
-      try await request(
-        key: max(0, key - config.pageSize), size: min(config.pageSize, key), refresh: false)
+      return (max(0, key - config.pageSize), min(config.pageSize, key), false)
     } else if absolute >= loadedEnd - config.prefetchDistance, let key = pages.last?.nextKey {
-      try await request(key: key, size: config.pageSize, refresh: false)
+      return (key, config.pageSize, false)
     }
+    return nil
   }
   private func request(key: Int?, size: Int, refresh: Bool) async throws {
-    guard let source else { return }
     let ticket = generation
     isLoading = true
     isRefreshing = refresh
@@ -281,9 +270,20 @@ public final class LibraryGridPagingWindow {
       }
     }
     do {
+      if source == nil {
+        let next = try await makeSource()
+        try Task.checkCancellation()
+        guard ticket == generation else { return }
+        sourceEvents = next.invalidations()
+        source = next
+        observer?.wake.continuation.yield(())
+      }
+      try Task.checkCancellation()
+      guard let source, ticket == generation else { return }
       let page = try await source.load(key: key, loadSize: size)
       try Task.checkCancellation()
       guard ticket == generation else { return }
+      snapshot = nil
       if refresh {
         pages = [page]
       } else {
@@ -300,6 +300,13 @@ public final class LibraryGridPagingWindow {
           }
         }
       }
+      let count: Int
+      if config.enablePlaceholders, let last = pages.last {
+        count = last.itemsBefore + last.data.count + last.itemsAfter
+      } else {
+        count = pages.reduce(0) { $0 + $1.data.count }
+      }
+      if itemCount != count { itemCount = count }
       failure = nil
       failedRequest = nil
       revision += 1
@@ -307,6 +314,8 @@ public final class LibraryGridPagingWindow {
       try Task.checkCancellation()
       if error is CancellationError { throw error }
       guard ticket == generation else { return }
+      // A hint queued during a failed load must not immediately repeat it.
+      demandedIndex = nil
       failure = String(describing: error)
       failedRequest = (key, size, refresh)
     }

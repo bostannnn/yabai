@@ -9,9 +9,10 @@ import Observation
   public init() {}
   public var canPullToRefresh: Bool { source != .LOCAL && action != nil }
   public func update(source: SourceType, action: LibraryRefreshAction?) {
+    let switchedSource = self.source != source
     self.source = source
     self.action = action
-    if action?.refreshing != true {
+    if switchedSource || action?.refreshing != true {
       let pending = waiters.values
       waiters.removeAll()
       for waiter in pending { waiter.resume() }

@@ -1,6 +1,7 @@
 import CoreModel
 import DataRepository
 import FeatureReaderCore
+import Synchronization
 
 public enum ProgressPushPlan: Sendable {
   case leave
@@ -27,6 +28,15 @@ public func pushDirtyProgress(
       _ = try await readerSessionStore.replaceProgressIfCurrent(
         expected: progress, replacement: replacement)
     case .push(let push, let onSent, let onFailed):
+      // Reader exit, catalog refresh and the automatic observer can all select the
+      // same position. Serialize through settlement, then discard obsolete plans.
+      let key = UploadKey(
+        store: ObjectIdentifier(readerSessionStore.progressByItemIdFlow), item: textKey(progress.itemId))
+      let lock = key.retainLock()
+      defer { key.releaseLock() }
+      try await lock.lock()
+      defer { lock.unlock() }
+      guard readerSessionStore.progressByItemIdFlow.value[progress.itemId] == progress else { continue }
       // Catch only the push, as Kotlin's Result.onSuccess does not catch settlement failures.
       let result = try await runSuspendCatching { try await push() }
       try Task.checkCancellation()
@@ -47,4 +57,33 @@ public func pushDirtyProgress(
   }
   try Task.checkCancellation()
   return failures
+}
+
+/// The flow is shared even when the store is wrapped for journal recording.
+/// Keep only active keys, including queued callers that can be cancelled.
+private struct UploadKey: Hashable {
+  let store: ObjectIdentifier
+  let item: [UInt16]
+  private struct Entry {
+    let lock = AsyncMutex()
+    var users = 0
+  }
+  private static let uploads = Mutex<[UploadKey: Entry]>([:])
+
+  func retainLock() -> AsyncMutex {
+    Self.uploads.withLock { active in
+      var entry = active[self] ?? Entry()
+      entry.users += 1
+      active[self] = entry
+      return entry.lock
+    }
+  }
+
+  func releaseLock() {
+    Self.uploads.withLock { active in
+      guard var entry = active[self] else { return }
+      entry.users -= 1
+      active[self] = entry.users == 0 ? nil : entry
+    }
+  }
 }

@@ -1,5 +1,6 @@
 import CoreModel
 import DataRepository
+import FeatureDownloads
 import Foundation
 
 public final class RemoteDocumentReadCache: Sendable {
@@ -20,32 +21,40 @@ public final class RemoteDocumentReadCache: Sendable {
   }
 
   public func hasCachedDocument(_ item: ReadableItem) -> Bool {
-    supportsReadCache(item) && hasReadableContent(readCacheFileFor(item))
+    supportsReadCache(item) && RemoteDocumentStorage.hasContent(readCacheFileFor(item))
   }
 
   public func documentUriForReading(_ item: ReadableItem) async throws -> URL? {
     guard supportsReadCache(item) else { return nil }
     let file = readCacheFileFor(item)
-    if hasReadableContent(file) { return file }
+    if RemoteDocumentStorage.hasContent(file) { return file }
     guard policy.canAttemptReaderContent(item.sourceType),
       let session = requests.store.activeSessionFor(item: item), let remoteId = item.remoteId
     else { return nil }
-    let downloaded = try await readCacheMutex.withLock { [self] in
-      if hasReadableContent(file) { return false }
-      do {
-        try await requests.download(
-          session, item: item, remoteId: remoteId, destination: file,
-          description: "reader cache for \(item.title)")
-        return true
-      } catch {
-        if isCancellation(error) { throw CancellationError() }
-        try Task.checkCancellation()
-        policy.recordReaderContentFailure(.GRIMMORY, throwable: error)
-        throw error
+    let downloaded = try await RemoteDocumentStorage.withLock(for: file) { [self] in
+      if RemoteDocumentStorage.hasContent(file) { return false }
+      return try await readCacheMutex.withLock { [self] in
+        do {
+          try await RemoteDocumentStorage.store(file, description: "reader cache for \(item.title)") {
+            [requests] temporary in
+            try await requests.download(
+              session, item: item, remoteId: remoteId, destination: temporary)
+          }
+          return true
+        } catch {
+          if isCancellation(error) { throw CancellationError() }
+          try Task.checkCancellation()
+          // The address-failover policy treats file I/O as retryable. A local save
+          // failure gives us no evidence about this server's reachability.
+          if !isCacheWriteFailure(error) {
+            policy.recordReaderContentFailure(.GRIMMORY, throwable: error)
+          }
+          throw error
+        }
       }
     }
     if downloaded { policy.recordReaderContentSuccess(.GRIMMORY) }
-    return hasReadableContent(file) ? file : nil
+    return RemoteDocumentStorage.hasContent(file) ? file : nil
   }
 
   private func supportsReadCache(_ item: ReadableItem) -> Bool {
@@ -56,12 +65,17 @@ public final class RemoteDocumentReadCache: Sendable {
     directory.appendingPathComponent(
       item.grimmoryCacheFileName(extension: rootLower(item.format.rawValue)), isDirectory: false)
   }
+}
 
-  private func hasReadableContent(_ file: URL) -> Bool {
-    guard let attributes = try? FileManager.default.attributesOfItem(atPath: file.path),
-      attributes[.type] as? FileAttributeType == .typeRegular,
-      let size = attributes[.size] as? NSNumber
-    else { return false }
-    return size.int64Value > 0
+private func isCacheWriteFailure(_ error: any Error) -> Bool {
+  if isStorageFull(error) || error is AtomicFileFinalizationError { return true }
+  let failure = error as NSError
+  if failure.domain == NSCocoaErrorDomain { return (0...1023).contains(failure.code) }
+  guard failure.domain == NSPOSIXErrorDomain, let code = Int32(exactly: failure.code) else {
+    return false
+  }
+  switch code {
+  case EISDIR, ENOTDIR, EROFS, EFBIG, EDQUOT: return true
+  default: return false
   }
 }

@@ -32,6 +32,20 @@ struct GrimmoryProgressSyncServiceTest {
       updatedAtEpochMillis: time)
   }
 
+  @Test func editDuringGrimmoryPreflightSkipsStaleUnreadReset() async throws {
+    save(item, 0, reset: true)
+    let api = RecordingGrimmoryApi()
+    api.beforeBookResponse.withLock { hook in
+      hook = { save(item, 0.8, at: 20) }
+    }
+    let failures = try await service(api).pushPendingProgress(items: [item])
+    #expect(failures.isEmpty)
+    #expect(api.requestedBookIds == ["book-1"])
+    #expect(api.resetProgressBookIds.isEmpty)
+    #expect(reader.getProgress(item: item)?.percent == 0.8)
+    #expect(reader.getProgress(item: item)?.syncState == .DIRTY)
+  }
+
   @Test("push pending progress only uploads items with remote Grimmory ids")
   func pushPendingProgressOnlyUploadsItemsWithRemoteGrimmoryIds() async throws {
     let active = grimmoryItem("active-book")
@@ -201,6 +215,7 @@ private func grimmoryItem(
 }
 
 private final class RecordingGrimmoryApi: StubGrimmoryApi {
+  let beforeBookResponse = Mutex<@Sendable () -> Void>({})
   private let entry: GrimmoryBookCatalogEntry?
   private let updateError: (any Error)?
   private let beforeUpdateThrows: @Sendable () -> Void
@@ -219,6 +234,7 @@ private final class RecordingGrimmoryApi: StubGrimmoryApi {
   }
   func getBookEntry(accessToken: String, bookId: String) async throws -> GrimmoryBookCatalogEntry? {
     calls.withLock { $0.requests.append(bookId) }
+    beforeBookResponse.withLock { $0 }()
     return entry?.item.remoteId == bookId ? entry : nil
   }
   func updateProgress(accessToken: String, progress: GrimmoryProgressUpdate) async throws {

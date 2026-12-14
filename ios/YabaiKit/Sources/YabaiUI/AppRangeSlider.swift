@@ -14,7 +14,7 @@ public struct AppRangeSlider: View {
     private func fraction(_ value: Double) -> Double { valueRange.upperBound > valueRange.lowerBound ? min(1, max(0, (value - valueRange.lowerBound) / (valueRange.upperBound - valueRange.lowerBound))) : 0 }
     private func update(fraction: Double, upper: Bool) {
         var f = min(1, max(0, fraction))
-        if steps > 0 { f = (f * Double(steps + 1)).rounded() / Double(steps + 1) }
+        if steps > 0 { f = (f * (Double(steps) + 1)).rounded() / (Double(steps) + 1) }
         let v = valueRange.lowerBound + f * (valueRange.upperBound - valueRange.lowerBound)
         values = upper ? values.lowerBound...max(values.lowerBound, v) : min(values.upperBound, v)...values.upperBound
     }
@@ -54,19 +54,10 @@ public struct AppRangeSlider: View {
             .frame(width: AppLayout.sliderHandleWidth, height: AppLayout.sliderHandleHeight)
             .accessibilityElement().accessibilityLabel("\(label), \(upper ? "upper" : "lower") bound")
             .accessibilityValue((upper ? values.upperBound : values.lowerBound).formatted())
-            .accessibilityAdjustableAction { change in adjust((change == .increment ? 1 : -1) * (steps > 0 ? 1 / Double(steps + 1) : 0.01), upper: upper) }
-            #if os(macOS)
-            .focusable(enabled).onMoveCommand { command in
-                let step = steps > 0 ? 1 / Double(steps + 1) : 0.01
-                switch command {
-                case .up: adjust(step, upper: upper)
-                case .down: adjust(-step, upper: upper)
-                case .right: adjust(direction == .rightToLeft ? -step : step, upper: upper)
-                case .left: adjust(direction == .rightToLeft ? step : -step, upper: upper)
-                @unknown default: break
-                }
-            }
-            #endif
+            .accessibilityAdjustableAction { change in adjust((change == .increment ? 1 : -1) * (steps > 0 ? 1 / (Double(steps) + 1) : 0.01), upper: upper) }
+            .modifier(AppSliderKeys(enabled: enabled, steps: steps, direction: direction) { delta in
+                adjust(delta, upper: upper)
+            })
     }
 }
 public enum AppHistogramDefaults {

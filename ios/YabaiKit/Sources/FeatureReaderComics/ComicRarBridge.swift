@@ -55,7 +55,7 @@ func rarHeaders(archiveURL: URL, matching entryName: String? = nil) async throws
 // Used only synchronously by the C callback on this same thread; never shared across tasks.
 private final class RarOutput {
   var file: FileHandle?
-  var bytes = Data()
+  let bytes = ComicArchiveEntryBuffer()
   var error: (any Error)?
 }
 private func withRarOutput<T>(_ handle: UnsafeMutableRawPointer,
@@ -72,7 +72,7 @@ private func withRarOutput<T>(_ handle: UnsafeMutableRawPointer,
       if let bytes = UnsafeRawPointer(bitPattern: p1), p2 > 0 {
         let chunk = Data(bytes: bytes, count: p2)
         if let file = output.file { try file.write(contentsOf: chunk) }
-        else { output.bytes.append(chunk) }
+        else { try output.bytes.append(chunk) }
       }
       return 0
     } catch { output.error = error; return -1 }
@@ -87,7 +87,7 @@ func extractRarEntry(archiveURL: URL, entryName: String) async throws -> Data? {
           let result = RARProcessFile(handle, RAR_TEST, nil, nil)
           if let error = output.error { throw error }
           guard result == ERAR_SUCCESS else { throw ComicRarError(code: result) }
-          return output.bytes
+          return try output.bytes.finish()
         }
       }
       let result = RARProcessFile(handle, RAR_SKIP, nil, nil)

@@ -68,7 +68,7 @@ import Testing
       journalRepository: journal, flushPendingRemoteArtifactsUseCase: useCase,
       remoteItemLocalAvailability: availability, remoteSourceConnectivityPolicy: connectivity,
       remoteCatalogReadiness: catalog, autoFlushPolicy: policy, readerWorkCoordinator: reader,
-      currentTimeMillis: clock.now, sleep: clock.sleep)
+      currentTimeMillis: clock.now, sleep: clock.sleepForSync)
     startup = .init(
       readableItemRepository: catalog, readerSessionStore: store, journalRepository: journal,
       remoteCatalogReadiness: catalog, flushPendingRemoteArtifactsUseCase: useCase,

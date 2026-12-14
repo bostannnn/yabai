@@ -13,7 +13,7 @@ import SwiftUI
   }
   func loadImage(item: ReadableItem, page: ComicPageSpec, source: any ComicPageSource, enabled: Bool) async throws {
     guard enabled else { result = nil; return }
-    let value = try await source.loadPageImage(item: item, page: page, priority: .Visible)
+    let value = try await source.loadVisiblePage(item: item, page: page)
     try Task.checkCancellation(); result = value
   }
 }

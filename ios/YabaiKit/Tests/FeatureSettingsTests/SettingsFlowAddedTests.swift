@@ -132,6 +132,23 @@ import YabaiUI
     #expect(!files.isPresented && picked == [url])
   }
 
+  @Test func filesReportsProviderFailureOnceAndKeepsCancellationSilent() {
+    @Bindable var files = FilesImportState()
+    var failures = 0
+    var selections = 0
+    let errors: [Error] = [
+      CancellationError(), CocoaError(.userCancelled), URLError(.cancelled), CocoaError(.fileReadNoPermission)
+    ]
+    for error in errors {
+      files.present()
+      FilesImportState.finish(
+        .failure(error), isPresented: $files.isPresented, onFailure: { _ in failures += 1 },
+        onPick: { _ in selections += 1 })
+      #expect(!files.isPresented)
+    }
+    #expect(failures == 1 && selections == 0)
+  }
+
   @Test func addedFirstLaunchChoiceLabelsAndImmediateKavitaDestination() throws {
     let servers = [screenServer(), screenServer(.GRIMMORY)]
     let owner = SourceStartOwner()

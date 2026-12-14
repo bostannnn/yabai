@@ -144,7 +144,7 @@ struct FixRound1Tests {
     #expect(covers.attachments.withLock { $0 } == 1)
   }
 
-  @Test("fix round 1: upsert cancelled during DAO insert throws before publication")
+  @Test("fix round 1: upsert cancelled during DAO insert reconciles committed state before throwing")
   func cancelledUpsert() async throws {
     let base = RepositoryImportedComicArchiveDao(), inserted = FixRound1Gate(), allowReturn = FixRound1Gate()
     let dao = FixRound1Dao(base: base, afterInsert: {
@@ -158,11 +158,11 @@ struct FixRound1Tests {
     await allowReturn.open()
     await expectCancellation(upsert)
     #expect(base.getByItemId(record.id) != nil)
-    #expect(store.findRecord(itemId: record.id) == nil)
-    #expect(store.importedItemsFlow.value.isEmpty)
+    #expect(store.findRecord(itemId: record.id) == record)
+    #expect(store.importedItemsFlow.value.map(\.id) == [record.id])
   }
 
-  @Test("fix round 1: remove cancelled during DAO delete throws before publication")
+  @Test("fix round 1: remove cancelled during DAO delete reconciles committed state before throwing")
   func cancelledRemove() async throws {
     let base = RepositoryImportedComicArchiveDao(), deleted = FixRound1Gate(), allowReturn = FixRound1Gate()
     let dao = FixRound1Dao(base: base, afterDelete: {
@@ -177,8 +177,8 @@ struct FixRound1Tests {
     await allowReturn.open()
     await expectCancellation(removal)
     #expect(base.getByItemId(record.id) == nil)
-    #expect(store.findRecord(itemId: record.id) == record)
-    #expect(store.importedItemsFlow.value.map(\.id) == [record.id])
+    #expect(store.findRecord(itemId: record.id) == nil)
+    #expect(store.importedItemsFlow.value.isEmpty)
   }
 
   private func inode(_ url: URL) throws -> UInt64 {
@@ -187,7 +187,7 @@ struct FixRound1Tests {
   private func expectCancellation(_ task: Task<Void, any Error>, sourceLocation: SourceLocation = #_sourceLocation) async {
     do {
       try await task.value
-      Issue.record("Expected CancellationError before publication", sourceLocation: sourceLocation)
+      Issue.record("Expected CancellationError", sourceLocation: sourceLocation)
     } catch is CancellationError {} catch { Issue.record(error, sourceLocation: sourceLocation) }
   }
   private func checkCancelledHydration(_ repository: LocalDocumentRepository, covers: FixRound1CoverSupport) async throws {

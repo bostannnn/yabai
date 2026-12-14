@@ -3,13 +3,13 @@ import Observation
 
 @MainActor @Observable public final class LibraryVisibleCoverPrefetcherState {
   @ObservationIgnored private var context: [UInt16] = []
-  @ObservationIgnored private var signaled = ModelStringSet()
+  @ObservationIgnored private var signaled = LibraryCoverPrefetchHistory()
   @ObservationIgnored private var pass = 0
   public init() {}
   public func reset(context: String) {
     if self.context != textKey(context) {
       self.context = textKey(context)
-      signaled = []
+      signaled = LibraryCoverPrefetchHistory()
       pass += 1
     }
   }
@@ -50,7 +50,7 @@ import Observation
     for target in pending {
       try Task.checkCancellation()
       guard ticket == pass, current() else { return }
-      signaled.insert(target.prefetchKey)
+      signaled.insert(target.prefetchKey, item: target.item, variant: variant)
       visible(target.item, target.variant)
       try await sleep(
         scrolling

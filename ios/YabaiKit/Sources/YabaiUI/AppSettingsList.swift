@@ -36,6 +36,7 @@ public struct AppSettingsRow<Supporting: View, Trailing: View, Leading: View>: V
     @Environment(\.appTheme) private var theme
     @Environment(\.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appTypeScale) private var scale
     let title: String; let supporting: String?; let icon: AppIcons?; let value: String?
     let onClick: (() -> Void)?; let enabled: Bool; let selected: Bool; let showChevron: Bool
     let supportingColor: Color?; let supportingIcon: AppIcons?; let supportingTone: AppStatusTone?; let iconTint: Color?
@@ -67,6 +68,16 @@ public struct AppSettingsRow<Supporting: View, Trailing: View, Leading: View>: V
         case nil: .clear
         }
     }
+    // A row with no accessory controls is a single keyboard and VoiceOver target.
+    // Custom slots keep independent actions unless the caller supplies a single label.
+    var actionLabel: String? {
+        guard onClick != nil else { return nil }
+        if let buttonLabel { return buttonLabel }
+        guard Leading.self == EmptyView.self, Trailing.self == EmptyView.self,
+              Supporting.self == EmptyView.self else { return nil }
+        return [title, supporting, value].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
     private var row: some View {
         HStack(spacing: AppSettingsDefaults.iconGap) {
             leading
@@ -83,10 +94,16 @@ public struct AppSettingsRow<Supporting: View, Trailing: View, Leading: View>: V
                     }.foregroundStyle(foreground(supportingColor ?? (supportingTone == .problem ? theme.colors[.error].color : secondary)))
                 }
                 supportingContent
+                if scale > 1 {
+                    if let value { Text(value).appTextStyle(DesignTokens.Typography.bodyLarge).foregroundStyle(foreground(secondary)) }
+                    trailing
+                }
             }.frame(maxWidth: .infinity, alignment: .leading)
                 .animation(reduceMotion ? nil : AppMotion.spatial) { $0 }
-            if let value { Text(value).appTextStyle(DesignTokens.Typography.bodyLarge).foregroundStyle(foreground(secondary)).lineLimit(1) }
-            trailing
+            if scale <= 1 {
+                if let value { Text(value).appTextStyle(DesignTokens.Typography.bodyLarge).foregroundStyle(foreground(secondary)).lineLimit(1) }
+                trailing
+            }
             if showChevron { AppIcon(.NavigateNext).foregroundStyle(foreground(secondary)) }
         }
             .padding(.leading, Leading.self == EmptyView.self ? horizontalInset : max(0, horizontalInset - AppSettingsDefaults.handleOverhang))
@@ -97,10 +114,11 @@ public struct AppSettingsRow<Supporting: View, Trailing: View, Leading: View>: V
             .contentShape(Rectangle())
     }
     public var body: some View {
-        if let buttonLabel, let onClick {
+        if let actionLabel, let onClick {
             Button(action: onClick) { row.accessibilityHidden(true) }
                 .buttonStyle(.plain).disabled(!enabled)
-                .accessibilityLabel(buttonLabel)
+                .accessibilityLabel(actionLabel)
+                .accessibilityAddTraits(selected ? .isSelected : [])
         } else {
             // A gesture leaves independent controls in the trailing/leading slots independently operable.
             row.modifier(AppOptionalRowAction(onClick: enabled ? onClick : nil))
@@ -120,7 +138,11 @@ public struct AppSettingsRowDivider: View {
 struct AppOptionalRowAction: ViewModifier {
     let onClick: (() -> Void)?
     func body(content: Content) -> some View {
-        if let onClick { content.onTapGesture(perform: onClick).accessibilityAddTraits(.isButton).accessibilityAction { onClick() } }
+        if let onClick {
+            content.onTapGesture(perform: onClick)
+                .modifier(AppGestureKeys(activate: onClick, alternate: nil))
+                .accessibilityAddTraits(.isButton).accessibilityAction { onClick() }
+        }
         else { content }
     }
 }

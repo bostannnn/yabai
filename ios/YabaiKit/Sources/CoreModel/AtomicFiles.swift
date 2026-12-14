@@ -14,17 +14,21 @@ public struct AtomicFileFinalizationError: Error, LocalizedError {
 ) async throws {
   try Task.checkCancellation()
   let manager = FileManager.default
-  try? manager.createDirectory(
+  try manager.createDirectory(
     at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
   let temporary = destination.deletingLastPathComponent().appendingPathComponent(
     destination.lastPathComponent + ".tmp")
-  try? manager.removeItem(at: temporary)
-  defer { try? manager.removeItem(at: temporary) }
+  // Like File.delete, never recursively delete an unexpected directory at the staging path.
+  if unlink(temporary.path) != 0 && errno != ENOENT {
+    throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+  }
+  defer { _ = unlink(temporary.path) }
   try await writeTemporaryFile(temporary)
+  // Rename is the commit point. A cancellation reported after it would hide a published file.
+  try Task.checkCancellation()
   do { try temporary.moveReplacing(target: destination) } catch {
     throw AtomicFileFinalizationError(targetDescription: targetDescription, underlyingError: error)
   }
-  try Task.checkCancellation()
 }
 extension URL {
   public func moveReplacing(target: URL) throws {

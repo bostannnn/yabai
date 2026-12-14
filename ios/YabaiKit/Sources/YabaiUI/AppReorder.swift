@@ -42,8 +42,19 @@ public extension Array {
         draggingIndex = target; onMove(index, target)
     }
     public func onDragEnd() { draggingIndex = nil; dragOffset = 0 }
-    func accessibilityMove(index: Int, delta: Int) {
-        guard boundsByIndex[index + delta] != nil else { return }; onMove(index, index + delta)
+    @discardableResult
+    func accessibilityMove(index: Int, delta: Int, count: Int?) -> Bool {
+        guard draggingIndex == nil, index >= 0, index < Int.max, delta == -1 || delta == 1 else { return false }
+        let target = index + delta
+        guard target >= 0 else { return false }
+        // Model membership wins over stale geometry when an item has just been hidden.
+        if let count {
+            guard index < count, target < count else { return false }
+        } else {
+            guard boundsByIndex[index] != nil, boundsByIndex[target] != nil else { return false }
+        }
+        onMove(index, target)
+        return true
     }
 }
 private struct ReorderableItem: ViewModifier {
@@ -76,12 +87,29 @@ public extension View {
 public struct AppReorderHandleIcon: View {
     @Environment(\.appTheme) private var theme
     let state: AppReorderState; let index: Int; let label: String
-    public init(state: AppReorderState, index: Int, label: String) { self.state = state; self.index = index; self.label = label }
+    let count: Int?
+    public init(state: AppReorderState, index: Int, label: String, count: Int? = nil) {
+        self.state = state; self.index = index; self.label = label; self.count = count
+    }
+    private func move(_ delta: Int) {
+        state.accessibilityMove(index: index, delta: delta, count: count)
+    }
     public var body: some View {
-        AppIcon(.DragHandle, size: AppSettingsDefaults.iconSize).foregroundStyle(theme.colors[.onSurfaceVariant].color)
+        // AppIcon alone is decorative and hidden from accessibility.
+        ZStack {
+            AppIcon(.DragHandle, size: AppSettingsDefaults.iconSize).foregroundStyle(theme.colors[.onSurfaceVariant].color)
+        }
             .frame(width: AppSettingsDefaults.iconSize + AppSettingsDefaults.handleOverhang * 2, height: AppSettingsDefaults.iconSize + AppSettingsDefaults.handleOverhang * 2)
-            .appReorderHandle(state: state, index: index).accessibilityElement().accessibilityLabel("Drag to reorder \(label)")
-            .accessibilityAction(named: "Move up") { state.accessibilityMove(index: index, delta: -1) }
-            .accessibilityAction(named: "Move down") { state.accessibilityMove(index: index, delta: 1) }
+            .appReorderHandle(state: state, index: index)
+            .focusable(count != 1)
+            .onKeyPress(.upArrow) { move(-1); return .handled }
+            .onKeyPress(.downArrow) { move(1); return .handled }
+            .accessibilityElement(children: .ignore).accessibilityLabel("Reorder \(label)")
+            .accessibilityValue(count.map { "Position \(index + 1) of \($0)" } ?? "Position \(index + 1)")
+            .accessibilityActions {
+                if index > 0 { Button("Move up") { move(-1) } }
+                if count.map({ index + 1 < $0 }) ?? true { Button("Move down") { move(1) } }
+            }
+            .accessibilityHidden(count == 1)
     }
 }

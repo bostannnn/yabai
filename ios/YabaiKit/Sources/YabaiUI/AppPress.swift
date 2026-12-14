@@ -10,6 +10,27 @@ struct AppPressShape: Shape {
         return RoundedRectangle(cornerRadius: radius).path(in: rect)
     }
 }
+/// Physical keyboard equivalents for views that need exclusive tap and hold gestures.
+struct AppGestureKeys: ViewModifier {
+    @Environment(\.isEnabled) private var enabled
+    let activate: () -> Void
+    let alternate: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        content.focusable(enabled)
+            .onKeyPress(keys: [.return, .space], phases: .down) { press in
+                guard enabled, press.modifiers.isDisjoint(with: [.command, .option, .control]) else { return .ignored }
+                if press.modifiers.contains(.shift) {
+                    guard let alternate else { return .ignored }
+                    alternate()
+                } else {
+                    activate()
+                }
+                return .handled
+            }
+    }
+}
+
 public struct AppPress: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var enabled
@@ -29,12 +50,12 @@ public struct AppPress: ButtonStyle {
             .modifier(AppForegroundColor(color: contentColor ?? foreground.map { theme.colors[$0].color }))
             .background {
                 if let color = containerColor ?? container.map({ theme.colors[$0].color }) {
-                    AppPressShape(fraction: morphPill && configuration.isPressed ? 1 : 0).fill(color)
+                    AppPressShape(fraction: morphPill && !reduceMotion && configuration.isPressed ? 1 : 0).fill(color)
                 }
             }
             .contentShape(AppPressShape(fraction: 0))
-            .scaleEffect(configuration.isPressed ? AppMotion.pressedScale : 1)
-            .opacity(enabled ? 1 : AppLayout.disabledAlpha)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? AppMotion.pressedScale : 1)
+            .opacity(enabled ? (reduceMotion && configuration.isPressed ? 0.72 : 1) : AppLayout.disabledAlpha)
             .animation(reduceMotion ? nil : AppMotion.spatialFast, value: configuration.isPressed)
     }
 }

@@ -50,6 +50,35 @@ public func writeBody(_ bytes: URLSession.AsyncBytes, to destination: URL) async
   }
 }
 
+/// Full-document requests never send Range. A partial response, login page or short
+/// transfer must fail while the bytes are still in the repository's staging file.
+package func writeDocumentBody(
+  _ bytes: URLSession.AsyncBytes, response: HTTPURLResponse, to destination: URL
+) async throws {
+  try Task.checkCancellation()
+  guard response.statusCode == 200,
+    response.value(forHTTPHeaderField: "Content-Range") == nil,
+    response.mimeType?.lowercased() != "text/html",
+    response.mimeType?.lowercased() != "application/xhtml+xml"
+  else { throw URLError(.badServerResponse) }
+
+  try await writeBody(bytes, to: destination)
+  try Task.checkCancellation()
+  let attributes = try FileManager.default.attributesOfItem(atPath: destination.path)
+  guard let size = attributes[.size] as? NSNumber, size.int64Value > 0 else {
+    throw URLError(.zeroByteResource)
+  }
+  // URLSession delivers decoded bytes. Encoded lengths describe the wire representation.
+  let encoding = response.value(forHTTPHeaderField: "Content-Encoding")?.lowercased()
+  if encoding == nil || encoding == "identity",
+    response.value(forHTTPHeaderField: "Transfer-Encoding") == nil,
+    let declared = response.value(forHTTPHeaderField: "Content-Length"),
+    Int64(declared.trimmingCharacters(in: .whitespaces)) != size.int64Value
+  {
+    throw URLError(.networkConnectionLost)
+  }
+}
+
 private func withOutputFile(
   _ destination: URL, write: (FileHandle) async throws -> Void
 ) async throws {

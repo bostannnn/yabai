@@ -31,6 +31,7 @@ public final class GrimmoryProgressSyncService: SourceProgressSync {
     guard supports(item: item), let session = requests.store.activeSessionFor(item: item),
       let remoteId = item.remoteId
     else { return }
+    let pull = progressSyncStore.forRemotePull()
     guard
       let entry = try await requests.run(
         session,
@@ -38,10 +39,11 @@ public final class GrimmoryProgressSyncService: SourceProgressSync {
           try await api.getBookEntry(accessToken: token, bookId: remoteId)
         })
     else { return }
+    try Task.checkCancellation()
     applyRemoteProgressSyncDecision(
-      store: progressSyncStore, item: entry.item, pageCount: entry.item.pageCount,
+      store: pull, item: entry.item, pageCount: entry.item.pageCount,
       decision: decideRemoteProgressSync(
-        local: progressSyncStore.getProgress(item: entry.item),
+        local: pull.getProgress(item: entry.item),
         remote: entry.progress,
         nowEpochMillis: nowEpochMillis(), missingRemoteClearsLocal: entry.isExplicitUnreadReset,
         remoteClearOverridesLocal: false))

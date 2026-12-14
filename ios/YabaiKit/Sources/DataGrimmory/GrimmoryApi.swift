@@ -573,7 +573,7 @@ public struct KtorGrimmoryApi: GrimmoryApi {
   ) async throws {
     let request = try transport.request(
       bookContentUrl(bookId: bookId, bookType: bookType), token: accessToken, absolute: true)
-    try await transport.stream(request) { bytes in try await writeBody(bytes, to: destination) }
+    try await transport.streamDocument(request, to: destination)
   }
   public func downloadBookCover(accessToken: String, bookId: String, coverUrl: String?) async throws
     -> Data
@@ -639,22 +639,19 @@ struct GrimmoryTransport: Sendable {
     }
     return request
   }
-  func stream<T: Sendable>(
-    _ request: URLRequest, authenticated: Bool = true,
-    consume: @Sendable (URLSession.AsyncBytes) async throws -> T
-  ) async throws -> T {
+  func streamDocument(_ request: URLRequest, to destination: URL) async throws {
     let (bytes, response) = try await session.bytes(for: request)
     defer { bytes.task.cancel() }
-    return try await withTaskCancellationHandler {
+    try await withTaskCancellationHandler {
       try Task.checkCancellation()
       guard let response = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-      if authenticated && response.statusCode == 401 { throw GrimmoryUnauthorizedException() }
+      if response.statusCode == 401 { throw GrimmoryUnauthorizedException() }
       if !(200..<300).contains(response.statusCode) {
         var data = Data()
         for try await byte in bytes { data.append(byte) }
         throw GrimmoryError(grimmoryErrorMessage(data, status: response.statusCode))
       }
-      return try await consume(bytes)
+      try await writeDocumentBody(bytes, response: response, to: destination)
     } onCancel: {
       bytes.task.cancel()
     }

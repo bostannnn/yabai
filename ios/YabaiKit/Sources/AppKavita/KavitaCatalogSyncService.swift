@@ -66,7 +66,7 @@ public final class KavitaCatalogSyncService: KavitaCatalogSyncer {
   private let readerSessionStore: (any ReaderSessionStore)?
   private let journalRepository: (any JournalRepository)?
   private let nowEpochMillis: @Sendable () -> Int64
-  private let progressSyncStore: (any ProgressSyncStore)?
+  private let progressSyncStore: ReaderSessionProgressStoreAdapter?
 
   public init(
     kavitaApiFactory: any KavitaApiFactory, remoteCatalogWriter: any RemoteCatalogWriter,
@@ -139,6 +139,7 @@ public final class KavitaCatalogSyncService: KavitaCatalogSyncer {
   ) async throws -> KavitaCatalogSyncResult {
     defer { sink.finish() }
     try Task.checkCancellation()
+    let pull = progressSyncStore?.forRemotePull()
     let report: @Sendable (KavitaSyncProgress) -> Void = { sink.yield($0) }
     let started = nowEpochMillis()
     let result = try await runWithServerAddressFailover(
@@ -159,14 +160,14 @@ public final class KavitaCatalogSyncService: KavitaCatalogSyncer {
       if fast {
         return try await fastSyncCatalog(
           request: request, api: api, tokens: tokens, libraries: libraries, series: series,
-          started: started, onProgress: report)
+          started: started, pull: pull, onProgress: report)
       }
       let catalog = try await fetchKavitaCatalog(
         api: api, tokens: tokens, libraries: libraries, series: series, onProgress: report)
       let outcome = try await finalizeRemoteCatalogSync(
         sourceType: .KAVITA,
         fetch: RemoteCatalogFetch(libraries: libraries, entries: catalog.entries),
-        remoteCatalogWriter: remoteCatalogWriter, progressSyncStore: progressSyncStore,
+        remoteCatalogWriter: remoteCatalogWriter, progressSyncStore: pull,
         nowEpochMillis: started,
         onProgress: { _, fraction in report(KavitaSyncSteps.saving(fraction)) },
         savingMessage: KavitaSyncSteps.saving(0).message,
@@ -196,6 +197,7 @@ public final class KavitaCatalogSyncService: KavitaCatalogSyncer {
   private func fastSyncCatalog(
     request: KavitaCatalogSyncRequest, api: any KavitaApi, tokens: KavitaRunTokens,
     libraries: [Library], series: [KavitaSeriesEntry], started: Int64,
+    pull: ReaderSessionProgressStoreAdapter?,
     onProgress: @escaping @Sendable (KavitaSyncProgress) -> Void
   ) async throws -> KavitaCatalogSyncResult {
     let recent = try await fetchRecentlyUpdatedSeries(api: api, tokens: tokens)
@@ -225,7 +227,7 @@ public final class KavitaCatalogSyncService: KavitaCatalogSyncer {
       itemIds: plan.removeItemIds, progressSyncStore: progressSyncStore)
     onProgress(KavitaSyncSteps.saving(1))
     applyRemoteCatalogProgress(
-      entries: entries, progressSyncStore: progressSyncStore, nowEpochMillis: started,
+      entries: entries, progressSyncStore: pull, nowEpochMillis: started,
       itemOf: \.item, progressOf: \.progress, missingRemoteClearsLocal: \.isExplicitUnreadReset,
       remoteClearOverridesLocal: { _ in false }, localRefinesRemote: kavitaLocalRefinesRemote)
     let failures = try await pushDirtyProgress(

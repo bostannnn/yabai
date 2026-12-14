@@ -46,17 +46,26 @@ extension EpubReaderScreenState {
         guard restoredSessionState, store.isHydratedFlow.value, publication != nil else { return }
         store.updateSession(item: item, pageCount: pageCount > 0 ? pageCount : nil, preferences: buildEpubPreferencesMap(preferences))
     }
+    func saveReadingPosition(locator: EpubLocator?, page: Int, progress: Double, finished: Bool) throws {
+        // A Readium position can span multiple screens, or the last screen can span several positions.
+        // Keep the exact locator for reopening even when reporting terminal progress to the library.
+        var position = try buildCurrentReaderLocator(locator: locator, page: page > 0 ? page : nil, percent: progress)
+        if finished {
+            if pageCount > 0 { position.page = pageCount }
+            position.percent = 1
+        }
+        store.saveProgress(item: item, locator: position, isFinished: finished,
+            syncState: .DIRTY, pageCount: pageCount > 0 ? pageCount : nil)
+    }
     func persist() throws {
         let saved = notes.jump
         let locator = saved?.locator ?? currentLocator, page = saved?.page ?? currentPage, progress = saved?.progress ?? currentProgress
         guard restoredSessionState, store.isHydratedFlow.value,
               shouldFlushEpubReaderProgress(navigatorShowedBook: initialRestoreLocked, restoreProgressSnapshot: restoredProgress,
                 currentLocator: locator, currentPage: page, currentProgress: progress) else { return }
-        if positionMovedSinceOpen {
-            store.saveProgress(item: item, locator: try buildCurrentReaderLocator(locator: navigationPending ? nil : locator,
-                page: page > 0 ? page : nil, percent: progress), isFinished: pageCount > 0 && page >= pageCount
-                    && (saved != nil || navigator?.pagination.visible?.isAtBookEnd != false),
-                syncState: .DIRTY, pageCount: pageCount > 0 ? pageCount : nil)
+        // An unresolved seek has only moved the slider. Keep the last confirmed location.
+        if positionMovedSinceOpen && ((!navigationPending && navigator?.scrollJumpPending != true) || saved != nil) {
+            try saveReadingPosition(locator: locator, page: page, progress: progress, finished: resumeIsFinished)
         }
         var values = buildEpubPreferencesMap(preferences)
         for (key, value) in readerSessionChapterPreferences(position: currentChapter) { values[key] = value }
@@ -65,6 +74,11 @@ extension EpubReaderScreenState {
     func start() { tracker?.start(page: currentPage > 0 ? currentPage : nil, percent: currentProgress) }
     func leave() {
         navigator?.pagination.reconcile()
+        if initialRestoreLocked, readerTouched, !navigationPending, navigator?.scrollJumpPending != true, notes.jump == nil,
+           let event = navigator?.visibleScrollLocation, let model = publication?.model,
+           event.locator.withReadingOrderIndex(model.readingOrderIndexOf(event.locator)) != currentLocator {
+            do { try acceptLocation(event) } catch { report(error) }
+        }
         tracker?.flushAndReset(page: currentPage > 0 ? currentPage : nil, percent: currentProgress, pageCount: pageCount > 0 ? pageCount : nil)
         do { try persist() } catch { report(error) }
         store.requestFlushPendingWrites()
@@ -73,9 +87,10 @@ extension EpubReaderScreenState {
         // Kotlin's explicit end tap finishes even during a note visit. The automatic
         // location callback retains its note guard in acceptLocation.
         do {
-            store.saveProgress(item: item, locator: try buildCurrentReaderLocator(locator: navigationPending ? nil : currentLocator,
-                page: pageCount > 0 ? pageCount : (currentPage > 0 ? currentPage : nil), percent: 1), isFinished: true,
-                syncState: .DIRTY, pageCount: pageCount > 0 ? pageCount : nil)
+            try saveReadingPosition(locator: currentLocator, page: currentPage, progress: currentProgress, finished: true)
+            resumeIsFinished = true
+            completionRequested = true
+            notes.clear()
             onCompletion()
         } catch { report(error) }
     }
@@ -128,10 +143,10 @@ extension EpubReaderScreenState {
         }
     }
     func selectContents(_ entry: EpubTocEntry) async throws { panels.close(); try await navigate(entry.link) }
-    func openLink(_ link: EpubLink, noteContent: String? = nil) {
+    func openLink(_ link: EpubLink, noteContent: String? = nil, sourceHref: String? = nil) {
         guard let navigator else { return }
         linkTask?.cancel(); linkTask = nil
-        let endnoteLink = navigator.currentLocation.map { !isSameEpubResource(link.href, $0.href) } == true ? link : nil
+        let endnoteLink = (sourceHref ?? navigator.currentLocation?.href).map { !isSameEpubResource(link.href, $0) } == true ? link : nil
         if let noteContent {
             showFootnote(.init(body: htmlFootnoteToPlainText(noteContent), endnoteLink: endnoteLink))
             return

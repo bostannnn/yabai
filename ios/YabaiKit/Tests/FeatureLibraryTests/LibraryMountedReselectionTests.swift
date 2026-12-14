@@ -54,6 +54,15 @@ private struct MountedShelfCard: View {
     #expect(visibility.changes == [true, false, true, false])
   }
 
+  @Test func reduceMotionKeepsLongTitlesStationary() async throws {
+    let visibility = MarqueeVisibility()
+    let mount = ScreenTestMount(
+      MountedShelfCard(visibility: visibility).environment(\._accessibilityReduceMotion, true))
+    defer { mount.close() }
+    try await Task.sleep(for: .seconds(LibraryCardMarqueeState.delay + 0.5))
+    #expect(visibility.changes.isEmpty)
+  }
+
   @Test func reselectBringsMountedTopSlotBackToItsInitialPosition() async throws {
     var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "reselect",
       items: (1...120).map { screenItem(String($0)) })

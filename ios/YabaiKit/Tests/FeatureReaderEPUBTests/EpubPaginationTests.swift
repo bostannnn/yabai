@@ -312,6 +312,48 @@ import Testing
         #expect(h.screen.currentPage == (succeeds ? 11 : 1))
     }
 
+    @Test func switchingToContinuousDiscardsTheUnsettledPageAndUsesTheVisibleChapterOnExit() throws {
+        let h = try reopening(quarter(0, 3))
+        defer { h.close() }
+        try h.navigator.pagination.receive(measure(quarter(0, 3), 3))
+        h.screen.touched(true)
+        try h.navigator.pagination.receive(measure(quarter(1, 2), 2))
+        #expect(h.screen.currentPage == 4)
+        h.screen.pickPages(.Scroll)
+        h.navigator.paginated = false
+        try h.navigator.pagination.receive(measure(quarter(1, 1), 1), paginated: false)
+        #expect(h.screen.currentPage == 6)
+        h.navigator.visibleScrollLocation = try measure(quarter(2, 1), 1)
+        h.screen.leave()
+        let saved = try #require(h.store.getProgress(item: h.screen.item))
+        #expect(saved.toReadiumLocator() == quarter(2, 1).withReadingOrderIndex(2))
+        #expect(saved.page == 10 && !saved.isFinished)
+    }
+
+    @Test func unfinishedContinuousSeekDoesNotSaveTheOldViewportOrCompleteTheBook() async throws {
+        let h = try reopening(quarter(0, 1))
+        defer { h.close() }
+        h.screen.pickPages(.Scroll)
+        h.navigator.paginated = false
+        try h.navigator.pagination.receive(measure(quarter(0, 1), 1), paginated: false)
+        h.screen.touched(true)
+        try h.navigator.pagination.receive(measure(quarter(0, 2), 2), paginated: false)
+        let saved = try #require(h.store.getProgress(item: h.screen.item))
+        #expect(saved.page == 3)
+        h.navigator.visibleScrollLocation = try measure(quarter(2, 3), 3)
+        h.navigator.scrollJumpPending = true
+        let moved = try await h.navigator.go(to: quarter(1, 2), animated: false)
+        #expect(moved)
+        h.screen.leave()
+        #expect(!h.screen.completionRequested)
+        #expect(h.store.getProgress(item: h.screen.item)?.cfi == saved.cfi)
+        h.navigator.scrollJumpPending = false
+        h.navigator.visibleScrollLocation = try measure(quarter(1, 2), 2)
+        try h.navigator.pagination.receive(measure(quarter(1, 2), 2), paginated: false)
+        h.screen.leave()
+        #expect(h.store.getProgress(item: h.screen.item)?.page == 7)
+    }
+
     @Test func partialFinalWindowDoesNotCompleteOrFlushFinished() throws {
         let h = try reopening(quarter(2, 2))
         defer { h.close() }

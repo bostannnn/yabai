@@ -38,6 +38,8 @@ import YabaiUI
     var restoredSessionState = false
     var readerTouched = false
     var positionMovedSinceOpen = false
+    // Completion belongs to the place we resume, which can differ from a visible endnote.
+    var resumeIsFinished = false
     var pageNumbersVisible: Bool
     var landscape = false
     var window = CGSize.zero
@@ -181,6 +183,9 @@ import YabaiUI
         guard let model = publication?.model else { return }
         let locator = event.locator.withReadingOrderIndex(model.readingOrderIndexOf(event.locator))
         let canSave = initialRestoreLocked && !restoring
+        // A restored viewport can report the same location again once layout settles.
+        // Accessibility navigation can reach a different locator without a touch.
+        let passiveEndRepeat = !readerTouched && event.isAtBookEnd && currentLocator == locator
         initialRestoreLocked = true; openingStatus = .Open; currentLocator = locator; framePage = event.page
         pageCount = bookProgress.pageCount > 0 ? bookProgress.pageCount : model.readingOrder.count
         let page = locator.locations.position ?? model.readingOrderPositionFor(locator) ?? event.page.pageIndex + 1
@@ -190,11 +195,17 @@ import YabaiUI
         currentProgress = CoreModel.clamped(locator.locations.totalProgression ?? locator.locations.progression
             ?? (pageCount > 0 ? Double(page) / Double(pageCount) : currentProgress), 0, 1)
         curl.onPageChanged(isAtBookStart: event.page.pageIndex == 0 && model.readingOrderIndexOf(locator) == 0, isAtBookEnd: event.isAtBookEnd)
-        defer { notes.locationChanged(currentHref) }
-        if canSave && notes.jump == nil {
-            if positionMovedSinceOpen { store.saveProgress(item: item, locator: try buildReaderLocator(locator, page: page > 0 ? page : nil),
-                isFinished: event.isAtBookEnd, syncState: .DIRTY, pageCount: pageCount > 0 ? pageCount : nil) }
-            if event.isAtBookEnd && !completionRequested { completionRequested = true; finishBook() }
+        notes.locationChanged(currentHref)
+        guard canSave else {
+            resumeIsFinished = restoredProgress?.isFinished ?? false
+            return
+        }
+        guard notes.jump == nil, !passiveEndRepeat else { return }
+        if event.isAtBookEnd && !completionRequested {
+            finishBook()
+        } else if positionMovedSinceOpen {
+            resumeIsFinished = event.isAtBookEnd
+            try saveReadingPosition(locator: locator, page: page, progress: currentProgress, finished: resumeIsFinished)
         }
     }
     func retry() { disposeNavigator(); publication?.close(); publication = nil; openAttempt += 1 }

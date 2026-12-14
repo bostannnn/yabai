@@ -121,6 +121,55 @@ struct StreamingDownloadSupportTest {
     }
   }
 
+  @Test(arguments: [
+    ["Content-Length": "2"], ["Content-Length": "4"], ["Content-Range": "bytes 0-2/4"],
+    ["Content-Type": "text/html; charset=UTF-8"],
+  ])
+  func incompleteOrInvalidDocumentFails(headers: [String: String]) async throws {
+    try await withDocumentResponse(count: 3, headers: headers) { bytes, response, destination in
+      await #expect(throws: URLError.self) {
+        try await writeDocumentBody(bytes, response: response, to: destination)
+      }
+    }
+  }
+
+  @Test func emptyDocumentFailsEvenWithoutALength() async throws {
+    try await withDocumentResponse(count: 0, headers: [:]) { bytes, response, destination in
+      await #expect(throws: URLError.self) {
+        try await writeDocumentBody(bytes, response: response, to: destination)
+      }
+    }
+  }
+
+  @Test(arguments: [
+    ["Content-Length": "3"], ["Content-Length": "24", "Content-Encoding": "gzip"],
+    ["Transfer-Encoding": "chunked"],
+  ])
+  func completeOrDecodedDocumentSucceeds(headers: [String: String]) async throws {
+    try await withDocumentResponse(count: 3, headers: headers) { bytes, response, destination in
+      try await writeDocumentBody(bytes, response: response, to: destination)
+      #expect(try Data(contentsOf: destination) == Data([0, 1, 2]))
+    }
+  }
+
+  private func withDocumentResponse(
+    count: Int, headers: [String: String],
+    check: (URLSession.AsyncBytes, HTTPURLResponse, URL) async throws -> Void
+  ) async throws {
+    try await withDestination { destination in
+      let configuration = URLSessionConfiguration.ephemeral
+      configuration.protocolClasses = [SmallBodyProtocol.self]
+      let session = URLSession(configuration: configuration)
+      defer { session.invalidateAndCancel() }
+      let url = try #require(URL(string: "https://core-network-stream.invalid/\(count)"))
+      let (bytes, _) = try await session.bytes(from: url)
+      defer { bytes.task.cancel() }
+      let response = try #require(
+        HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers))
+      try await check(bytes, response, destination)
+    }
+  }
+
   @Test func urlSessionBytesCallerCancellationPropagates() async throws {
     try await withDestination { (destination: URL) async throws in
       try Data([1, 2, 3]).write(to: destination)

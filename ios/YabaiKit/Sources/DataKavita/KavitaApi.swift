@@ -511,7 +511,7 @@ public actor KtorKavitaApi: KavitaApi {
           for try await byte in bytes { data.append(byte) }
           try throwIfKavitaError(response, data: data)
         }
-        try await writeBody(bytes, to: destination)
+        try await writeDocumentBody(bytes, response: response, to: destination)
       } onCancel: {
         bytes.task.cancel()
       }

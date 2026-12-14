@@ -8,8 +8,12 @@ import YabaiUI
 /// The screen never reaches into a WebView or a Readium object.
 @MainActor protocol EpubNavigatorDriving: AnyObject {
     var currentLocation: EpubLocator? { get }
+    /// Synchronously sample the actual viewport when leaving during deceleration.
+    var visibleScrollLocation: EpubNavigatorLocation? { get }
+    var scrollJumpPending: Bool { get }
     var effectiveReadingProgression: EpubReadingProgression { get }
     var pagination: EpubPagination { get }
+    var paginated: Bool { get }
     func measuredLocation() -> EpubNavigatorLocation?
     var insets: ReaderFrameInsets { get set }
     func jump(to locator: EpubLocator, animated: Bool) async throws -> Bool
@@ -23,14 +27,19 @@ import YabaiUI
     func snapshot() async throws -> CGImage?
 }
 extension EpubNavigatorDriving {
+    var visibleScrollLocation: EpubNavigatorLocation? { nil }
+    var scrollJumpPending: Bool { false }
     func go(to locator: EpubLocator, animated: Bool) async throws -> Bool {
-        try await pagination.navigate(to: locator) { try await jump(to: locator, animated: animated) }
+        guard paginated else { return try await jump(to: locator, animated: animated) }
+        return try await pagination.navigate(to: locator) { try await jump(to: locator, animated: animated) }
     }
     func goForward(animated: Bool) async throws -> Bool {
-        try await pagination.navigate(to: nil) { try await turn(.Next, animated: animated) }
+        guard paginated else { return try await turn(.Next, animated: animated) }
+        return try await pagination.navigate(to: nil) { try await turn(.Next, animated: animated) }
     }
     func goBackward(animated: Bool) async throws -> Bool {
-        try await pagination.navigate(to: nil) { try await turn(.Previous, animated: animated) }
+        guard paginated else { return try await turn(.Previous, animated: animated) }
+        return try await pagination.navigate(to: nil) { try await turn(.Previous, animated: animated) }
     }
 }
 struct EpubNavigatorLocation: Hashable, Sendable {

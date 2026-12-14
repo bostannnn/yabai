@@ -60,7 +60,7 @@ extension AppUiState {
   private(set) var ui: AppUiState
   private(set) var key: LibraryScreenKey
   var viewMode = LibraryViewMode.Grid
-  var pendingBook: (id: String, downloads: Bool)?
+  var pendingBook: PendingBookPage?
   private var badges = LibraryWindowBadges()
   var savedBrowser: LibraryShelfItemsSavedState?
 
@@ -91,7 +91,6 @@ extension AppUiState {
     }
     if next.topLevel != .Library {
       closeShelf()
-      if ui.topLevel == .Library { pendingBook = nil }
     }
     if ui.libraryShelvesState.allItems() != next.libraryShelvesState.allItems() { badges = .init() }
     if ui.selectedSource != next.selectedSource { lists.readingOrder = nil }
@@ -227,9 +226,19 @@ extension AppUiState {
       downloads: downloadsButton, clearSearch: clearSearch)
   }
 
-  func leaveSeries() {
-    guard graph.owner.uiState.isSeriesBrowseActive else { return }
-    graph.applicationScope.launch { [owner = graph.owner] in try await owner.onBackPressed() }
+  @discardableResult func leaveSeries() -> Task<Void, Error>? {
+    guard ui.isSeriesBrowseActive else { return nil }
+    let source = ui.selectedSource
+    let seriesKey = key.seriesKey
+    return graph.applicationScope.launch { @MainActor [owner = graph.owner] in
+      try Task.checkCancellation()
+      let current = owner.routeState
+      guard current.topLevel == .Library, current.activeReader == nil,
+        current.selectedSource == source, current.isSeriesBrowseActive,
+        current.selectedSeriesKeys[source].map(textKey) == seriesKey
+      else { return }
+      try await owner.onBackPressed()
+    }
   }
 }
 

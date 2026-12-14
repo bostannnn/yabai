@@ -72,7 +72,7 @@ struct ComicsReaderChrome: View {
       try? screen.selectPage(next)
       return
     }
-    let current = layout.spreads.indexOfPage(pageIndex: reader.resumeAnchorPage, segment: reader.resumeSegment)
+    let current = layout.spreads.indexOfPage(pageIndex: reader.pagedResumePage, segment: reader.resumeSegment)
     let next = current + step
     guard layout.spreads.indices.contains(next) else { return }
     let position = layout.spreads[next].settledReadingPosition(currentPage: reader.currentPage, pageCount: screen.pages.count)

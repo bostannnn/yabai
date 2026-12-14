@@ -200,9 +200,11 @@ struct SettingsHub: View {
         AppSettingsGroup(label: group.label) {
           ForEach(Array(group.rows.enumerated()), id: \.element.page) { index, row in
             if index > 0 { AppSettingsRowDivider() }
+            let supporting = state.supporting(row, service: service)
             AppSettingsRow(
-              row.title, supporting: state.supporting(row, service: service), icon: row.icon,
+              row.title, supporting: supporting, icon: row.icon,
               onClick: row.page.map { page in { open(page) } },
+              buttonLabel: row.title + (supporting.map { ", " + $0 } ?? ""),
               supportingColor: row.error ? theme.colors.error.color : nil,
               supportingTone: row.tone,
               trailing: {

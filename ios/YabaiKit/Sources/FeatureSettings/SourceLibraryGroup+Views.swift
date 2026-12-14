@@ -81,6 +81,7 @@ struct SourceLibraryGroup: View {
   let actions: RemoteSourceSettingsActions
   @State private var owner = LibraryGroupOwner()
   @Environment(\.appTheme) private var theme
+  @Environment(\.dynamicTypeSize) private var textSize
   private static let barWidth: CGFloat = 320
 
   var body: some View {
@@ -107,7 +108,7 @@ struct SourceLibraryGroup: View {
         HStack(spacing: AppLayout.smallGap) {
           AppButton(enabled: model.canSync, action: actions.onSync) {
             if model.syncRunning { AppButtonSpinner() } else { Text("Sync now") }
-          }
+          }.accessibilityLabel(model.syncRunning ? "Syncing" : "Sync now")
           if let fastSync = model.fastSync {
             RowMoreMenu(label: "More ways to sync", expanded: $owner.syncMenu) {
               AppMenuItem("Fast sync", enabled: model.canSync) {
@@ -116,7 +117,7 @@ struct SourceLibraryGroup: View {
               }
             }
           }
-        }.fixedSize()
+        }.fixedSize(horizontal: !textSize.isAccessibilitySize, vertical: true)
       })
   }
 
@@ -135,7 +136,7 @@ struct SourceLibraryGroup: View {
           if model.showsRemove {
             AppTonalButton(enabled: model.covers.canStart, action: actions.onPreloadCovers) {
               if model.covers.isClearingCache { AppButtonSpinner() } else { Text("Preload") }
-            }
+            }.accessibilityLabel(model.covers.isClearingCache ? "Removing cached covers" : "Preload covers")
             RowMoreMenu(label: "More for cached covers", expanded: $owner.coverMenu) {
               AppMenuItem(
                 "Remove cached covers", enabled: model.covers.canClearCache, destructive: true
@@ -146,8 +147,9 @@ struct SourceLibraryGroup: View {
             }
           } else {
             AppTextButton("Cancel", action: actions.onCancelCoverPreload)
+              .accessibilityLabel("Cancel cover preload")
           }
-        }.fixedSize()
+        }.fixedSize(horizontal: !textSize.isAccessibilitySize, vertical: true)
       })
   }
 
@@ -173,6 +175,7 @@ struct SourceLibraryGroup: View {
           if model.showsRetry {
             AppTextButton(
               "Retry", enabled: model.covers.canRetryFailed, action: actions.onRetryFailedCovers)
+              .accessibilityLabel("Retry failed covers")
           }
         })
     }

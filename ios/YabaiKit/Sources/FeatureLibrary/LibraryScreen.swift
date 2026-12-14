@@ -56,6 +56,9 @@ public struct LibraryScreen: View {
           LibraryBackToTop(state: state, railVisible: railVisible)
         }
     }
+    .safeAreaInset(edge: .bottom, spacing: .zero) {
+      LibraryPagingNotice(state: state)
+    }
     .environment(\.libraryMarqueesEnabled, marqueeEnabled
       && (frontScreen == nil || frontScreen == ObjectIdentifier(state))
       && !state.saved.isFilterSheetOpen && !state.sortSheetOpen && state.deleteImportedItem == nil)
@@ -136,22 +139,11 @@ public struct LibraryScreen: View {
         ).padding(.bottom, AppLayout.contentBottom)
     }.modifier(LibraryScrollTracking(state: state, viewport: viewport, contentTopInset: contentTopInset))
   }
-  /// The screen's empty/loading branch, also rendered by the owner-level instrumentation port.
-  @ViewBuilder func emptyGridContent(columns: Int) -> some View {
-    if state.loading {
-      LoadingLibraryState(columns: columns)
-    } else {
-      LibraryEmptyState(
-        source: state.input.source, searchActive: !trimmed(state.input.searchQuery).isEmpty,
-        filtersActive: !state.input.filters.isEmpty,
-        sourceUnreachable: state.input.sourceUnreachable,
-        sourceNotConnected: state.input.sourceNotConnected, callbacks: state.callbacks)
-    }
-  }
   private func measure(_ index: Int) -> LibraryMeasure { .init(index: index, viewport: viewport) }
 }
 
 private struct LibraryScrollTracking: ViewModifier {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.displayScale) private var scale
   let state: LibraryScreenState
   let viewport: LibraryViewportTracker
@@ -196,7 +188,7 @@ private struct LibraryScrollTracking: ViewModifier {
       return
     }
     viewport.pendingRestore = (command.position, $scroll)
-    if command.animated {
+    if command.animated && !reduceMotion {
       withAnimation(AppMotion.spatial) {
         scroll.scrollTo(id: rowID(command.position.index), anchor: .top)
       }

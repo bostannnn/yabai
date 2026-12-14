@@ -19,6 +19,8 @@ public struct RemoteSourceConnectionUiState: Hashable, Sendable {
   public var coverPreload: CoverPreloadUiState
   public var message: String?
   public var isError: Bool
+  // A successful catalog refresh can still report a progress upload warning via isError.
+  package var catalogRefreshFailed = false
   public init(
     source: SourceType,
     displayName: String? = nil,
@@ -72,6 +74,7 @@ public struct RemoteSourceConnectionUiState: Hashable, Sendable {
       && lhs.coverPreload == rhs.coverPreload
       && lhs.message.map(textKey) == rhs.message.map(textKey)
       && lhs.isError == rhs.isError
+      && lhs.catalogRefreshFailed == rhs.catalogRefreshFailed
   }
   public func hash(into hasher: inout Hasher) {
     hasher.combine(self.source)
@@ -91,6 +94,7 @@ public struct RemoteSourceConnectionUiState: Hashable, Sendable {
     hasher.combine(self.coverPreload)
     hasher.combine(self.message.map(textKey))
     hasher.combine(self.isError)
+    hasher.combine(catalogRefreshFailed)
   }
   public var canSubmit: Bool {
     !isConnecting && nonblank(displayName) != nil && nonblank(baseUrl) != nil

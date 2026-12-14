@@ -27,6 +27,7 @@ public struct AppTextField<Leading: View, Trailing: View>: View {
     let onFocusChanged: (Bool) -> Void; let numeric: Bool
     let leading: Leading; let trailing: Trailing
     @Environment(\.appTheme) private var theme
+    @Environment(\.appTypeScale) private var scale
     @FocusState private var focused: Bool
     public init(_ label: String, value: Binding<String>, placeholder: String = "", supportingText: String? = nil,
                 enabled: Bool = true, readOnly: Bool = false, isError: Bool = false, secure: Bool = false,
@@ -40,8 +41,14 @@ public struct AppTextField<Leading: View, Trailing: View>: View {
         self.singleLine = singleLine; self.minLines = max(1, minLines); self.maxLines = max(maxLines, max(1, minLines))
         self.numeric = numeric; self.onFocusChanged = onFocusChanged; self.onSubmit = onSubmit; self.leading = leading(); self.trailing = trailing()
     }
+    private var caption: some View {
+        Text(label).appTextStyle(DesignTokens.Typography.bodySmall)
+            .foregroundStyle(isError ? theme.colors.error.color : contentColor?.opacity(0.74) ?? theme.colors.onSurfaceVariant.color)
+            .accessibilityHidden(true)
+    }
     public var body: some View {
         VStack(alignment: .leading, spacing: AppLayout.smallGap) {
+            if scale > 1 && !label.isEmpty { caption }
             HStack(spacing: AppLayout.headingGap) {
                 leading
                 Group {
@@ -54,19 +61,19 @@ public struct AppTextField<Leading: View, Trailing: View>: View {
                     .keyboardType(numeric ? .numberPad : contentType == .URL ? .URL : .default)
                     .modifier(AppFieldAutofill(contentType: contentType))
                     #endif
-                trailing
+                if scale <= 1 { trailing }
             }.padding(.horizontal, AppLayout.gridGap).padding(.vertical, AppLayout.headingGap)
-                .frame(height: singleLine || secure ? AppLayout.fieldHeight : nil)
+                .frame(height: (singleLine || secure) && scale <= 1 ? AppLayout.fieldHeight : nil)
                 .frame(minHeight: AppLayout.fieldHeight)
                 .overlay { RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusControl).stroke(theme.colors[isError ? .error : (focused ? .primary : .outline)].color, lineWidth: AppLayout.hairline) }
                 .overlay(alignment: .topLeading) {
-                    if !label.isEmpty {
-                        Text(label).appTextStyle(DesignTokens.Typography.bodySmall)
-                            .foregroundStyle(isError ? theme.colors.error.color : contentColor?.opacity(0.74) ?? theme.colors.onSurfaceVariant.color)
+                    if scale <= 1 && !label.isEmpty {
+                        caption
                             .padding(.horizontal, AppLayout.smallGap).background(labelBackground ?? theme.colors[.surface].color)
-                            .offset(x: AppLayout.controlInset, y: -AppLayout.headingGap).accessibilityHidden(true)
+                            .offset(x: AppLayout.controlInset, y: -AppLayout.headingGap)
                     }
                 }
+            if scale > 1 { trailing }
             if let supportingText { Text(supportingText).appTextStyle(DesignTokens.Typography.bodySmall).foregroundStyle(isError ? theme.colors.error.color : contentColor?.opacity(0.74) ?? theme.colors.onSurfaceVariant.color) }
         }.onChange(of: focused) { _, value in onFocusChanged(value) }
         .task(id: focusRequest) { focused = focusRequest }

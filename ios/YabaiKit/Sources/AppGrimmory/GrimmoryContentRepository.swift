@@ -22,8 +22,7 @@ where Session == GrimmoryStoredSession {
       missingSessionMessage: "Connect to the active Grimmory server before opening remote books.",
       download: { session, item, remoteId, destination in
         try await requests.download(
-          session, item: item, remoteId: remoteId, destination: destination,
-          description: "downloaded Grimmory file for \(item.title)")
+          session, item: item, remoteId: remoteId, destination: destination)
       },
       onStoredDocumentChanged: { cacheInvalidationDispatcher($0.id) },
       cacheFileName: { $0.grimmoryCacheFileName(extension: $1) })
@@ -33,15 +32,12 @@ where Session == GrimmoryStoredSession {
 extension GrimmorySessionRequests {
   func download(
     _ session: GrimmoryStoredSession, item: ReadableItem, remoteId: String,
-    destination: URL, description: String
+    destination: URL
   ) async throws {
-    try await writeFileAtomically(destination: destination, targetDescription: description) {
-      temporary in
-      try await run(session) { api, token in
-        try await api.downloadBookContent(
-          accessToken: token, bookId: remoteId, destination: temporary,
-          bookType: item.remoteFileType ?? item.format.rawValue)
-      }
+    try await run(session) { api, token in
+      try await api.downloadBookContent(
+        accessToken: token, bookId: remoteId, destination: destination,
+        bookType: item.remoteFileType ?? item.format.rawValue)
     }
   }
 }

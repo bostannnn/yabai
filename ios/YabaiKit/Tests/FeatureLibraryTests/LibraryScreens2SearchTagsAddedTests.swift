@@ -32,6 +32,22 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
     state.setQuery(" ")
     try await state.resolveSuggestions(); #expect(state.sections == [.hint] && state.shown.isEmpty)
   }
+  @Test func changingQueryImmediatelyRetiresTagsAndPreviousRowActions() async throws {
+    let book = slice55Book()
+    let state = LibrarySearchPanelState(query: "Japan", source: .GRIMMORY, sourceItems: [book], results: [book])
+    try await state.resolveSuggestions()
+    #expect(!state.suggestions.isEmpty)
+    let old = state.query
+    state.setQuery("Italy")
+    #expect(state.suggestions.isEmpty && !state.sections.contains(.tags))
+    state.choose(.FilterByTag(.init(row: .ABOUT, value: "Japan")), forQuery: old)
+    state.choose(.Open(book), forQuery: old)
+    state.choose(.ShowAll, forQuery: old)
+    #expect(!state.isClosing)
+    state.update(sourceItems: [book], results: [book], filters: .init(), panels: [], sorting: .init(), progress: [:], localIDs: [])
+    state.choose(.ShowAll, forQuery: state.query)
+    #expect(state.isClosing)
+  }
   @Test func added_search_none_and_suggestions_without_books() async throws {
     let state = LibrarySearchPanelState(query: " Japan ", source: .GRIMMORY, sourceItems: [slice55Book()], results: [])
     try await state.resolveSuggestions()

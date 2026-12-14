@@ -15,8 +15,9 @@ public final class DefaultImportedItemDeletionService: ImportedItemDeletionServi
   }
   public func delete(item: ReadableItem) async throws -> ImportedItemDeletionOutcome {
     guard item.isLocalImport else { return .NotImportedItem }
-    guard try await localDocumentDataSource.removeById(itemId: item.id) else { return .NotFound }
-    readerSessionStore.clearItem(itemId: item.id)
-    return .Removed
+    let removed = try await localDocumentDataSource.removeById(itemId: item.id) { [readerSessionStore] in
+      readerSessionStore.clearItem(itemId: item.id)
+    }
+    return removed ? .Removed : .NotFound
   }
 }

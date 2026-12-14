@@ -228,6 +228,7 @@ public struct SourceStartFlow: View {
         }.appTopBar()
       }
     }.filesImportPicker(isPresented: $files.isPresented, onPick: { onPick?($0) })
+      .appDynamicType()
       #if os(iOS)
         .toolbar(.hidden, for: .tabBar)
       #endif
@@ -301,6 +302,7 @@ struct SourceConnectPage: View {
   let signIn: () -> Void
   let open: () -> Void
   let another: () -> Void
+  @Environment(\.dynamicTypeSize) private var textSize
   private static let actionHeight: CGFloat = 46
 
   var body: some View {
@@ -312,7 +314,7 @@ struct SourceConnectPage: View {
       if let sync = model.sync {
         AppPanel {
           VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-            Text(sync.title).appTextStyle(AppMaterialTypography.titleMedium)
+            Text(sync.title).appTextStyle(AppMaterialTypography.titleMedium).accessibilityAddTraits(.isHeader)
             if sync.running {
               SyncBar(fraction: entry.connection.syncProgressFraction).padding(
                 .top, AppLayout.countGap)
@@ -330,7 +332,10 @@ struct SourceConnectPage: View {
             }
           }.frame(maxWidth: .infinity, alignment: .leading).padding(AppLayout.inset)
         }
-        HStack(spacing: AppLayout.actionGap) {
+        let layout = textSize > .large
+          ? AnyLayout(VStackLayout(spacing: AppLayout.actionGap))
+          : AnyLayout(HStackLayout(spacing: AppLayout.actionGap))
+        layout {
           AppButton(
             "Open library", height: Self.actionHeight, horizontalPadding: AppLayout.controlInset,
             action: open

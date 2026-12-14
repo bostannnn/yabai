@@ -53,7 +53,7 @@ private struct ReaderPage: View {
         },
         downloadAgain: .init(
           isDownloaded: { owner.routeState.downloadedRemoteItemIds.contains($0.id) },
-          start: owner.onDownloadAgain))
+          start: owner.replaceReaderCopy))
     }
     .task(id: PaletteKey(url: url.map(textKey), generation: generation)) {
       do { try await palette.load(imageURL: url, palettes: graph.palettes) } catch {

@@ -1,6 +1,7 @@
 import CoreDatabase
 import CoreModel
 import DataRepository
+import os
 
 public protocol DownloadQueueStore: Sendable {
   func observeEntries() -> ModelFlow<DownloadEntriesSnapshot>
@@ -20,11 +21,25 @@ public protocol DownloadQueueStore: Sendable {
   func updateProgress(
     entryId: String, completedItemIds: ModelStringSet, currentItemId: String?,
     currentItemTitle: String?) async throws
+  func updateProgressIfCurrentStatus(
+    entryId: String, expectedStatus: DownloadEntryStatus, completedItemIds: ModelStringSet,
+    currentItemId: String?, currentItemTitle: String?) async throws -> Bool
   @discardableResult func deleteEntry(entryId: String) async throws -> Int
 }
 
 // Default arguments forward to the requirements, including through an existential store.
 extension DownloadQueueStore {
+  public func updateProgressIfCurrentStatus(
+    entryId: String, expectedStatus: DownloadEntryStatus, completedItemIds: ModelStringSet,
+    currentItemId: String?, currentItemTitle: String?
+  ) async throws -> Bool {
+    guard try await getEntry(entryId: entryId)?.status == expectedStatus else { return false }
+    try await updateProgress(
+      entryId: entryId, completedItemIds: completedItemIds, currentItemId: currentItemId,
+      currentItemTitle: currentItemTitle)
+    return true
+  }
+
   public func updateStatus(
     entryId: String, status: DownloadEntryStatus, currentItemId: String? = nil,
     currentItemTitle: String? = nil, errorMessage: String? = nil,
@@ -48,6 +63,8 @@ extension DownloadQueueStore {
 }
 
 public final class DatabaseDownloadQueueStore: DownloadQueueStore {
+  private static let logger = Logger(
+    subsystem: "com.example.unifiedreader", category: "DownloadQueueStore")
   private let downloadQueueDao: DownloadQueueDao
   private let timeProvider: @Sendable () -> Int64
   private let enqueueMutex = AsyncMutex()
@@ -58,6 +75,15 @@ public final class DatabaseDownloadQueueStore: DownloadQueueStore {
     self.downloadQueueDao = downloadQueueDao
     self.timeProvider = timeProvider
   }
+  // An unreadable payload must not end the observation or block recovery of unrelated work.
+  // Leave the original row intact, as for a source from a different app version.
+  private static func decode(_ row: DownloadQueueEntryEntity) throws -> DownloadEntry? {
+    do { return try row.toDomainOrNull() }
+    catch is DownloadError {
+      logger.warning("Skipping malformed download queue entry \(row.id, privacy: .private)")
+      return nil
+    }
+  }
   public func observeEntries() -> ModelFlow<DownloadEntriesSnapshot> {
     ModelFlow { [downloadQueueDao] in
       AsyncThrowingStream { continuation in
@@ -67,7 +93,7 @@ public final class DatabaseDownloadQueueStore: DownloadQueueStore {
             for try await entities in downloadQueueDao.observeAll() {
               continuation.yield(
                 try DownloadEntriesSnapshot(
-                  entries: entities.compactMap { try $0.toDomainOrNull() }))
+                  entries: entities.compactMap(Self.decode)))
             }
             continuation.finish()
           } catch { continuation.finish(throwing: error) }
@@ -77,10 +103,10 @@ public final class DatabaseDownloadQueueStore: DownloadQueueStore {
     }
   }
   public func getEntries() async throws -> [DownloadEntry] {
-    try await downloadQueueDao.getAll().compactMap { try $0.toDomainOrNull() }
+    try await downloadQueueDao.getAll().compactMap(Self.decode)
   }
   public func getEntry(entryId: String) async throws -> DownloadEntry? {
-    try await downloadQueueDao.getById(entryId: entryId)?.toDomainOrNull()
+    try await downloadQueueDao.getById(entryId: entryId).flatMap(Self.decode)
   }
   public func putEntry(entry: DownloadEntry) async throws {
     try await downloadQueueDao.insertOrReplace(entry: entry.toEntity())
@@ -100,20 +126,16 @@ public final class DatabaseDownloadQueueStore: DownloadQueueStore {
   public func retryEntryIfNoOtherActiveTrackedItems(entryId: String) async throws -> Bool {
     try await enqueueMutex.withLock {
       let entries = try await self.getEntries()
-      guard var entry = entries.first(where: { textEquals($0.id, entryId) }) else { return false }
+      guard let entry = entries.first(where: { textEquals($0.id, entryId) }), entry.canRetry
+      else { return false }
       if entries.hasActiveTrackedItemOverlap(
         trackedItemIds: entry.trackedItemIds, ignoredEntryId: entryId)
       {
         return false
       }
-      entry.status = .Queued
-      entry.errorMessage = nil
-      entry.currentItemId = nil
-      entry.currentItemTitle = nil
-      entry.updatedAtEpochMillis = self.timeProvider()
-      entry.completedAtEpochMillis = nil
-      try await self.putEntry(entry: entry)
-      return true
+      // A stale Retry must never recreate a removed row or reset an active worker.
+      return try await self.updateStatusIfCurrentStatusIn(
+        entryId: entryId, expectedStatuses: [entry.status], status: .Queued)
     }
   }
   public func updateStatus(
@@ -143,6 +165,15 @@ public final class DatabaseDownloadQueueStore: DownloadQueueStore {
       entryId: entryId, completedItemIdsEncoded: encodeStringList(Array(completedItemIds)),
       currentItemId: currentItemId, currentItemTitle: currentItemTitle,
       updatedAtEpochMillis: timeProvider())
+  }
+  public func updateProgressIfCurrentStatus(
+    entryId: String, expectedStatus: DownloadEntryStatus, completedItemIds: ModelStringSet,
+    currentItemId: String?, currentItemTitle: String?
+  ) async throws -> Bool {
+    try await downloadQueueDao.updateProgress(
+      entryId: entryId, completedItemIdsEncoded: encodeStringList(Array(completedItemIds)),
+      currentItemId: currentItemId, currentItemTitle: currentItemTitle,
+      updatedAtEpochMillis: timeProvider(), expectedStatus: expectedStatus.rawValue) > 0
   }
   @discardableResult public func deleteEntry(entryId: String) async throws -> Int {
     try await downloadQueueDao.deleteById(entryId: entryId)

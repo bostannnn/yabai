@@ -21,7 +21,7 @@ struct ReadingDefaultsGroup: View {
                     ForEach(ComicReadingDirection.allCases, id: \.self) { option in
                       AppSegment(option.wordsLabel, selected: option == direction) {
                         onDirection(row.libraryId, option)
-                      }
+                      }.accessibilityLabel("\(option.wordsLabel), \(row.title)")
                     }
                   }
                 }
@@ -30,7 +30,7 @@ struct ReadingDefaultsGroup: View {
                     ForEach(ComicReaderMode.allCases, id: \.self) { option in
                       AppSegment(option.label, selected: option == mode) {
                         onMode(row.libraryId, option)
-                      }
+                      }.accessibilityLabel("\(option.label), \(row.title)")
                     }
                   }
                 }

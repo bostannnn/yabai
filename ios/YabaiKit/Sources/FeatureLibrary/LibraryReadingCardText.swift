@@ -3,6 +3,8 @@ import YabaiUI
 
 struct LibraryReadingCardText: View {
   @Environment(\.appTheme) private var theme
+  @Environment(\.dynamicTypeSize) private var typeSize
+  private var wraps: Bool { typeSize > .large }
   let title: String
   let overline: String
   let lines: [String]
@@ -14,20 +16,28 @@ struct LibraryReadingCardText: View {
       Text(overline).appTextStyle(
         DesignTokens.Typography.labelSmall.adjusted(size: 12, lineHeight: 16, weight: 600)
       )
-      .foregroundStyle(theme.colors[.primary].color).lineLimit(1).padding(
+      .foregroundStyle(theme.colors[.primary].color).lineLimit(wraps ? nil : 1).padding(
         .trailing, LibraryReadingCardDefaults.menuClearance)
-      LibraryReadingCardTitle(title: title, comic: comic)
-        .padding(.top, AppLayout.smallGap).padding(
-          .trailing, LibraryReadingCardDefaults.menuClearance)
+      Group {
+        if wraps {
+          Text(title).appTextStyle(AppBookType.title(DesignTokens.Typography.panelTitle, comic: comic))
+        } else {
+          LibraryReadingCardTitle(title: title, comic: comic)
+        }
+      }.padding(.top, AppLayout.smallGap).padding(
+        .trailing, LibraryReadingCardDefaults.menuClearance)
       ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
         Text(line).appTextStyle(
           DesignTokens.Typography.bodyMedium.adjusted(size: 13, lineHeight: 18, weight: 500)
         )
-        .foregroundStyle(theme.colors[.onSurface].color.opacity(0.74)).lineLimit(1).padding(
+        .foregroundStyle(theme.colors[.onSurface].color.opacity(0.74)).lineLimit(wraps ? nil : 1).padding(
           .top, AppLayout.tinyGap)
       }
-      Spacer(minLength: .zero)
-      HStack(spacing: AppLayout.headingGap) {
+      Spacer(minLength: wraps ? AppLayout.smallGap : .zero)
+      let layout = wraps
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.headingGap))
+        : AnyLayout(HStackLayout(spacing: AppLayout.headingGap))
+      layout {
         AppSegmentedProgress(
           fraction: progress?.fraction ?? 0, segments: libraryReadingCardSegments(progress),
           accent: theme.colors[.primary].color,
@@ -39,7 +49,7 @@ struct LibraryReadingCardText: View {
         .appTextStyle(
           DesignTokens.Typography.labelMedium.adjusted(size: 12, lineHeight: 18, weight: 500)
         )
-        .foregroundStyle(theme.colors[.onSurface].color.opacity(0.82)).lineLimit(1)
+        .foregroundStyle(theme.colors[.onSurface].color.opacity(0.82)).lineLimit(wraps ? nil : 1)
       }
     }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
   }

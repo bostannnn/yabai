@@ -31,10 +31,16 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
   private let appStartupTasks: any AppStartupTasks
   private let writeScope: TaskScope
   private let clock: @Sendable () -> Int64
-  private let progressWriteMutex = AsyncMutex()
-  private let sessionWriteMutex = AsyncMutex()
+  private let recovery = ReaderWriteRecovery()
+  package var writeFailure: CurrentValueFlow<UUID?> { recovery.notice }
   private let hydrationMutex = AsyncMutex()
-  private let stateMonitor = Mutex(ModelStringSet())  // tombstoned item IDs; also protects state merges
+  private struct Tombstones {
+    var items = ModelStringSet()
+    // Clearing just the position must survive a late hydration read without
+    // blocking new reader saves or dropping the book's session preferences.
+    var progress = ModelStringSet()
+  }
+  private let stateMonitor = Mutex(Tombstones())
   private struct PendingWrite: Sendable {
     let id: UUID
     let completed: CurrentValueFlow<Bool>
@@ -122,37 +128,48 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
       isExplicitUnreadReset: isExplicitUnreadReset,
       syncState: syncState, updatedAtEpochMillis: updatedAtEpochMillis)
     let accepted = stateMonitor.withLock { tombstones in
-      guard !tombstones.contains(item.id) else { return false }
+      guard !tombstones.items.contains(item.id) else { return false }
+      tombstones.progress.remove(item.id)
       progressByItemIdFlow.update { $0[item.id] = snapshot }
       return true
     }
     guard accepted else { return }
-    trackWriteJob { [self] in
-      try await appStartupTasks.initialize()
-      try await progressWriteMutex.withLock {
-        let latest = self.stateMonitor.withLock { _ in self.progressByItemIdFlow.value[item.id] }
-        if let latest {
-          try await self.readingProgressDao.insertOrReplace(entity: latest.toEntity())
-        }
-      }
-    }
+    enqueue(.progress, itemId: item.id)
     if let pageCount { updateSession(item: item, pageCount: pageCount) }
+  }
+
+  /// A pull can start with no local row. Check even that case under the same lock
+  /// as reader saves, and enqueue only an accepted remote write.
+  func applyPulledProgress(
+    itemId: String, expected: ReaderProgressSnapshot?, replacement: ReaderProgressSnapshot?,
+    pageCount: Int?
+  ) {
+    let accepted = stateMonitor.withLock { tombstones in
+      guard !tombstones.items.contains(itemId), progressByItemIdFlow.value[itemId] == expected else {
+        return false
+      }
+      if replacement == nil { tombstones.progress.insert(itemId) }
+      else { tombstones.progress.remove(itemId) }
+      progressByItemIdFlow.update { $0[itemId] = replacement }
+      return true
+    }
+    guard accepted else { return }
+    enqueue(.progress, itemId: itemId)
+    if let pageCount { updateSession(itemId: itemId, pageCount: pageCount) }
   }
 
   public func replaceProgressIfCurrent(
     expected: ReaderProgressSnapshot, replacement: ReaderProgressSnapshot?
   ) async throws -> Bool {
     try Task.checkCancellation()
-    let matched = stateMonitor.withLock { _ in
+    let matched = stateMonitor.withLock { tombstones in
       guard progressByItemIdFlow.value[expected.itemId] == expected else { return false }
+      if replacement == nil { tombstones.progress.insert(expected.itemId) }
       progressByItemIdFlow.update { $0[expected.itemId] = replacement }
       return true
     }
     guard matched else { return false }
-    try await appStartupTasks.initialize()
-    try await progressWriteMutex.withLock {
-      try await self.persistLatestProgress(itemId: expected.itemId)
-    }
+    try await write(.progress, itemId: expected.itemId)
     return true
   }
 
@@ -160,7 +177,7 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
     while true {
       try Task.checkCancellation()
       let jobs = pendingWriteJobs.withLock { $0 }
-      if jobs.isEmpty { return }
+      if jobs.isEmpty { break }
       for job in jobs {
         // Job.join waits for completion, not its result. The stream also lets cancellation of
         // the joining caller interrupt the wait without cancelling application-owned writes.
@@ -171,6 +188,9 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
         try Task.checkCancellation()
       }
     }
+    try await recovery.retryFailed { table, id in
+      try await write(table, itemId: id, retry: true)
+    }
   }
   public func requestFlushPendingWrites() {
     writeScope.launch { [self] in try await flushPendingWrites() }
@@ -178,7 +198,7 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
 
   public func updateSession(itemId: String, pageCount: Int?, preferences: ModelStringMap<String>) {
     let accepted = stateMonitor.withLock { tombstones in
-      guard !tombstones.contains(itemId) else { return false }
+      guard !tombstones.items.contains(itemId) else { return false }
       var next = sessionByItemIdFlow.value[itemId] ?? ReaderSessionSnapshot(itemId: itemId)
       next.pageCount = pageCount ?? next.pageCount
       for (key, value) in preferences { next.preferences[key] = value }
@@ -186,56 +206,45 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
       return true
     }
     guard accepted else { return }
-    trackWriteJob { [self] in
-      try await appStartupTasks.initialize()
-      try await sessionWriteMutex.withLock {
-        let latest = self.stateMonitor.withLock { _ in self.sessionByItemIdFlow.value[itemId] }
-        if let latest {
-          try await self.readerSessionStateDao.insertOrReplace(
-            entity: latest.toEntity(clock: self.clock))
-        }
-      }
-    }
+    enqueue(.session, itemId: itemId)
   }
   public func replaceSession(itemId: String, replacement: ReaderSessionSnapshot?) {
     let accepted = stateMonitor.withLock { tombstones in
-      guard !tombstones.contains(itemId) else { return false }
+      guard !tombstones.items.contains(itemId) else { return false }
       sessionByItemIdFlow.update { $0[itemId] = replacement }
       return true
     }
     guard accepted else { return }
-    trackWriteJob { [self] in
-      try await appStartupTasks.initialize()
-      try await sessionWriteMutex.withLock { try await self.persistLatestSession(itemId: itemId) }
-    }
+    enqueue(.session, itemId: itemId)
   }
   public func clearProgress(itemId: String) {
-    stateMonitor.withLock { _ in progressByItemIdFlow.update { $0[itemId] = nil } }
-    trackWriteJob { [self] in
-      try await appStartupTasks.initialize()
-      try await progressWriteMutex.withLock {
-        let shouldDelete = self.stateMonitor.withLock { _ in
-          self.progressByItemIdFlow.value[itemId] == nil
-        }
-        if shouldDelete { try await self.readingProgressDao.deleteByItemId(itemId: itemId) }
-      }
+    stateMonitor.withLock { tombstones in
+      tombstones.progress.insert(itemId)
+      progressByItemIdFlow.update { $0[itemId] = nil }
     }
+    enqueue(.progress, itemId: itemId)
   }
   public func clearItem(itemId: String) {
     stateMonitor.withLock { tombstones in
-      tombstones.insert(itemId)
+      tombstones.items.insert(itemId)
       progressByItemIdFlow.update { $0[itemId] = nil }
       sessionByItemIdFlow.update { $0[itemId] = nil }
     }
-    trackWriteJob { [self] in
-      try await appStartupTasks.initialize()
-      try await progressWriteMutex.withLock { try await self.persistLatestProgress(itemId: itemId) }
-      try await sessionWriteMutex.withLock { try await self.persistLatestSession(itemId: itemId) }
+    enqueue(.progress, itemId: itemId)
+    enqueue(.session, itemId: itemId)
+  }
+  public func restoreItem(itemId: String) { stateMonitor.withLock { $0.items.remove(itemId) } }
+
+  private func write(_ table: ReaderWriteRecovery.Table, itemId: String, retry: Bool = false) async throws {
+    try await recovery.write(table, id: itemId, startup: appStartupTasks, retry: retry) { [self] in
+      switch table {
+      case .progress: try await persistLatestProgress(itemId: itemId)
+      case .session: try await persistLatestSession(itemId: itemId)
+      }
     }
   }
-  public func restoreItem(itemId: String) { stateMonitor.withLock { $0.remove(itemId) } }
 
-  private func trackWriteJob(_ operation: @escaping @Sendable () async throws -> Void) {
+  private func enqueue(_ table: ReaderWriteRecovery.Table, itemId: String) {
     let job = PendingWrite(id: UUID(), completed: CurrentValueFlow(false))
     pendingWriteJobs.withLock { $0.append(job) }
     writeScope.launch { [self] in
@@ -244,7 +253,7 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
         job.completed.set(true)
       }
       try Task.checkCancellation()
-      try await operation()
+      try await write(table, itemId: itemId)
     }
   }
   private func persistLatestProgress(itemId: String) async throws {
@@ -269,13 +278,15 @@ public final class RoomReaderSessionStore: ReaderSessionStore, ReaderSessionHydr
     stateMonitor.withLock { tombstones in
       progressByItemIdFlow.update { existing in
         var merged = ModelStringMap(
-          persistedProgress.filter { !tombstones.contains($0.itemId) }.map { ($0.itemId, $0) })
+          persistedProgress.filter {
+            !tombstones.items.contains($0.itemId) && !tombstones.progress.contains($0.itemId)
+          }.map { ($0.itemId, $0) })
         for (key, value) in existing { merged[key] = value }
         existing = merged
       }
       sessionByItemIdFlow.update { existing in
         var merged = ModelStringMap(
-          persistedSessions.filter { !tombstones.contains($0.itemId) }.map { ($0.itemId, $0) })
+          persistedSessions.filter { !tombstones.items.contains($0.itemId) }.map { ($0.itemId, $0) })
         for (key, value) in existing { merged[key] = value }
         existing = merged
       }

@@ -16,8 +16,32 @@ public extension View {
             .foregroundStyle(theme.colors[.onSurface].color)
     }
     func appTextStyle(_ style: AppTextStyle) -> some View {
-        // OS 26 exact line height also handles tokens below Manrope's natural metrics.
-        font(style.font).lineHeight(.exact(points: style.lineHeight)).tracking(style.letterSpacing)
+        modifier(AppStyledText(style: style))
+    }
+
+    /// Opt in where the layout can reflow. Nested containers use the same system scale.
+    func appDynamicType() -> some View { modifier(AppDynamicType()) }
+}
+
+extension EnvironmentValues {
+    @Entry var appTypeScale: CGFloat = 1
+}
+
+private struct AppDynamicType: ViewModifier {
+    @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 17
+    func body(content: Content) -> some View {
+        content.environment(\.appTypeScale, bodySize / 17)
+    }
+}
+
+private struct AppStyledText: ViewModifier {
+    @Environment(\.appTypeScale) private var scale
+    let style: AppTextStyle
+
+    func body(content: Content) -> some View {
+        // Keep the variable font's weight and scale baselines and tracking with its glyphs.
+        let scaled = scale == 1 ? style : style.adjusted(size: style.size * scale, lineHeight: style.lineHeight * scale)
+        content.font(scaled.font).lineHeight(.exact(points: scaled.lineHeight)).tracking(scaled.letterSpacing)
     }
 }
 

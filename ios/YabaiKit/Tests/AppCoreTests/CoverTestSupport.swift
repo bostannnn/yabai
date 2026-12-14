@@ -53,6 +53,9 @@ final class TestCoverSource: RemoteCoverDataSource {
     self.clear = clear
   }
 
+  func indexedCoverURL(item: ReadableItem, variant: LibraryCoverImageVariant) -> URL? {
+    cachedCover(item: item, variant: variant)?.uri
+  }
   func cachedCover(item: ReadableItem, variant: LibraryCoverImageVariant) -> CachedRemoteCover? {
     if let lookup { return lookup(item, variant) }
     return cache.withLock { $0 }

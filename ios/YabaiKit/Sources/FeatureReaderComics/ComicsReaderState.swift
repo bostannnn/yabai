@@ -223,6 +223,11 @@ public struct ComicReaderPreferencesSnapshot: Hashable, Sendable, ModelCopying {
     guard pageCount > 0 else { throw ReaderGeometryError.invalidBounds }
     return clamped(value, 0, pageCount - 1)
   }
+  // A pair stores its first page as the anchor even when progress is on the
+  // second. Follow that exact page if rotation or a wide scan splits the pair.
+  var pagedResumePage: Int {
+    currentPage > 0 && resumeAnchorPage == currentPage - 1 ? currentPage : resumeAnchorPage
+  }
   public func onPageSettled(
     pageIndex: Int, resumeAnchorPage: Int? = nil, segment: ComicPageSegment? = nil
   ) throws {

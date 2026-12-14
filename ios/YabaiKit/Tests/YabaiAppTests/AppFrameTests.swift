@@ -222,7 +222,8 @@ import Testing
       var ui = route.ui
       let revision = route.itemsRevision
       ui.items = [.init(id: "a", sourceType: .LOCAL, libraryId: "l", title: "First", format: .PDF)]
-      route.pendingBook = ("a", true)
+      ui.selectedSource = .LOCAL
+      route.pendingBook = .init(id: "a", source: .LOCAL, downloads: true)
       route.update(ui)
       #expect(route.itemsRevision != revision && route.downloadBook.item?.title == "First")
       #expect(!route.book.isPresented)

@@ -15,14 +15,10 @@ extension RemoteDocumentDownloadRepository where Session == KavitaStoredSession 
   ) {
     let requests = KavitaSessionRequests(kavitaApiFactory, kavitaCredentialStore)
     let download: @Sendable (KavitaStoredSession, ReadableItem, String, URL) async throws -> Void =
-      { session, item, remoteId, destination in
-        try await writeFileAtomically(
-          destination: destination, targetDescription: "downloaded Kavita file for \(item.title)"
-        ) { temporaryFile in
-          try await requests.run(session) { api, token, key in
-            try await api.downloadChapter(
-              accessToken: token, chapterId: remoteId, apiKey: key, destination: temporaryFile)
-          }
+      { session, _, remoteId, temporary in
+        try await requests.run(session) { api, token, key in
+          try await api.downloadChapter(
+            accessToken: token, chapterId: remoteId, apiKey: key, destination: temporary)
         }
       }
     let store = requests.store

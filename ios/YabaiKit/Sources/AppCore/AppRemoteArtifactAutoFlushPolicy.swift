@@ -60,17 +60,31 @@ public final class AppRemoteArtifactAutoFlushPolicy: Sendable {
   public func eligibleItemsForAutomaticFlush(
     pendingKeys: [AppRemoteArtifactAutoFlushKey], remoteItems: [ReadableItem]
   ) -> [ReadableItem] {
-    guard !pendingKeys.isEmpty, !remoteItems.isEmpty else { return [] }
+    automaticFlushPlan(pendingKeys: pendingKeys, remoteItems: remoteItems).eligible
+  }
+
+  /// A later edit or reconnect may be the last event for a book. Wake the
+  /// observer once the throttle permits that work, even if no more edits arrive.
+  func automaticFlushPlan(
+    pendingKeys: [AppRemoteArtifactAutoFlushKey], remoteItems: [ReadableItem]
+  ) -> (eligible: [ReadableItem], delay: Int64?) {
+    guard !pendingKeys.isEmpty, !remoteItems.isEmpty else { return ([], nil) }
     return attemptsBySource.withLock { attempts in
       let now = currentTimeMillis()
       let fingerprints = fingerprintsBySource(pendingKeys: pendingKeys, remoteItems: remoteItems)
       var eligible = ModelOrderedSet<SourceType>()
+      var delay: Int64?
       for (source, fingerprint) in fingerprints {
-        if attempts[source]?.canAttemptSource(fingerprint, nowEpochMillis: now) != false {
+        if let attempt = attempts[source], !attempt.canAttemptSource(fingerprint, nowEpochMillis: now) {
+          if attempt.failed || attempt.fingerprint != fingerprint {
+            let remaining = attempt.nextAllowedAtEpochMillis &- now
+            delay = min(delay ?? remaining, remaining)
+          }
+        } else {
           eligible.insert(source)
         }
       }
-      return remoteItems.filter { eligible.contains($0.sourceType) }
+      return (remoteItems.filter { eligible.contains($0.sourceType) }, delay)
     }
   }
 

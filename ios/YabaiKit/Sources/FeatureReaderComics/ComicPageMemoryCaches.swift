@@ -1,12 +1,20 @@
+import CoreGraphics
 import Foundation
+
+// Preserve the ARGB budget floor for compact images. ImageIO can also produce
+// padded rows and 16-bit components whose allocation is larger than width × 4.
+private func residentImageBytes(_ image: CGImage) -> Int {
+  let (bytes, overflow) = image.bytesPerRow.multipliedReportingOverflow(by: image.height)
+  return overflow ? Int(Int32.max) : max(comicPageBitmapCacheEntryBytes(image: image), min(bytes, Int(Int32.max)))
+}
 
 final class ComicPageMemoryCaches: Sendable {
   let pageBitmapCache = ComicSizedLRU<ComicPageLoadResult>(maximum: ComicPageLoaderCacheSizing.bitmapCacheBytes()) {
-    $0.image.map { comicPageBitmapCacheEntryBytes(image: $0) } ?? 0
+    $0.image.map(residentImageBytes) ?? 0
   }
   let pageMetadataCache = ComicSizedLRU<ComicPageMetadata>(maximum: ComicPageLoaderCacheSizing.METADATA_CACHE_ENTRIES)
   let pagePreviewCache = ComicSizedLRU<ComicPagePreviewResult>(maximum: ComicPageLoaderCacheSizing.previewCacheBytes()) {
-    $0.image.map { comicPagePreviewCacheEntryBytes(image: $0) } ?? 0
+    $0.image.map(residentImageBytes) ?? 0
   }
   let pageBytesCache = ComicSizedLRU<Data>(maximum: ComicPageLoaderCacheSizing.pageByteCacheBytes()) { $0.count }
   let previewBytesCache = ComicSizedLRU<Data>(maximum: ComicPageLoaderCacheSizing.previewByteCacheBytes()) { $0.count }

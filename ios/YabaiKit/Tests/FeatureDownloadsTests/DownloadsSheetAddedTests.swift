@@ -74,6 +74,18 @@ import YabaiUI
     #expect(sheet.elements.isEmpty && sheet.summary == nil)
   }
 
+  @Test func spokenStatusKeepsProgressAndDistinguishesCanceledFromCompleted() throws {
+    func status(_ id: String) throws -> String {
+      let entry = try #require(snapshot.entries.first { $0.id == id })
+      return DownloadRowModel(entry, now: now, zone: .gmt, itemResolver: { _ in nil }).spokenStatus
+    }
+    #expect(try status("running").hasSuffix("Downloading Issue 2, 1 of 3 files"))
+    #expect(try status("paused") == "Waiting for Kavita")
+    #expect(try status("failed") == "Couldn't download, Disk full")
+    #expect(try status("single").hasPrefix("Finished, "))
+    #expect(try status("stopped").hasPrefix("Stopped"))
+  }
+
   @Test func addedCallbacksUseEntryOrSelectionAndCloseFirstIsOneShot() throws {
     let sheet = DownloadsSheetState()
     var events: [String] = []

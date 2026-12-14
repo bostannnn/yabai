@@ -59,6 +59,9 @@ public final class PdfPreviewBitmapCache: Sendable {
 /// The produceState owner shared by a mounted strip cell and the pager's neighbour cell.
 @MainActor @Observable final class PdfPreviewItemState {
   private(set) var result: PdfPageRenderState = .Loading
+  // Lazy strip cells may retain their State after disappearing. Leave the
+  // off-screen image with the bounded LRU alone.
+  func clear() { result = .Loading }
   func load(screen: PdfReaderScreenState, index: Int) async throws {
     let value = try await screen.loadPreview(index)
     try Task.checkCancellation()

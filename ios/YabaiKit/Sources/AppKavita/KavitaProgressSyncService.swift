@@ -30,13 +30,15 @@ public final class KavitaProgressSyncService: SourceProgressSync {
     guard supports(item: item), let session = requests.store.activeSessionFor(item: item),
       let chapterId = item.remoteId
     else { return }
+    let pull = progressSyncStore.forRemotePull()
     let dto = try await requests.run(session) { api, token, _ in
       try await api.getProgress(accessToken: token, chapterId: chapterId)
     }
+    try Task.checkCancellation()
     applyRemoteProgressSyncDecision(
-      store: progressSyncStore, item: item, pageCount: item.pageCount,
+      store: pull, item: item, pageCount: item.pageCount,
       decision: decideRemoteProgressSync(
-        local: progressSyncStore.getProgress(item: item),
+        local: pull.getProgress(item: item),
         remote: dto.toReadingProgress(itemId: item.id, pageCount: item.pageCount),
         nowEpochMillis: nowEpochMillis(), missingRemoteClearsLocal: true,
         remoteClearOverridesLocal: false, localRefinesRemote: kavitaLocalRefinesRemote))

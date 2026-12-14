@@ -97,7 +97,10 @@ actor EpubManualClock: ReaderFrameClock {
 }
 @MainActor final class EpubFakeNavigator: EpubNavigatorDriving {
     var currentLocation: EpubLocator? = epubScreenLocator()
+    var visibleScrollLocation: EpubNavigatorLocation?
+    var scrollJumpPending = false
     var effectiveReadingProgression = EpubReadingProgression.LTR
+    var paginated = true
     let pagination = EpubPagination()
     var measurement: EpubNavigatorLocation?
     func measuredLocation() -> EpubNavigatorLocation? { measurement }

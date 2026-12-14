@@ -145,6 +145,7 @@ private struct LibraryTitleStrip: View {
 public struct LibraryCoverActionCard: View {
   @Environment(\.appTheme) private var theme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
   let item: ReadableItem
   let title: String
   let provider: LibraryCoverURLProvider
@@ -191,6 +192,12 @@ public struct LibraryCoverActionCard: View {
     action = onClick
     menu = contextActions
   }
+  var spokenDetails: String {
+    [supporting, trailing, read ? "Read" : nil, downloaded ? "Downloaded" : nil,
+     rating?.contentDescription, selection == false ? "Not selected" : nil]
+      .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+  }
+
   public var body: some View {
     VStack(alignment: .leading, spacing: LibraryCardLayout.metadataGap) {
       AppCoverButton(title, action: action) {
@@ -203,13 +210,17 @@ public struct LibraryCoverActionCard: View {
         AppCoverButton(title, action: action) {
           let style = AppBookType.title(DesignTokens.Typography.labelMedium, comic: item.isComic)
           Group {
-            if title.utf16.count >= 32 {
+            if typeSize > .large {
+              Text(title).appTextStyle(style).appDynamicType().lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else if !reduceMotion && title.utf16.count >= 32 {
               LibraryCardTitle(title: title, style: style)
             } else {
               Text(title).font(style.font).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             }
           }.foregroundStyle(theme.colors[.onSurface].color)
-            .frame(height: DesignTokens.Typography.labelMedium.lineHeight, alignment: .topLeading).clipped()
+            .frame(height: typeSize > .large ? nil : DesignTokens.Typography.labelMedium.lineHeight,
+                   alignment: .topLeading).clipped()
         }
       }
       if let supporting {
@@ -224,7 +235,14 @@ public struct LibraryCoverActionCard: View {
       } else if reserveTrailing {
         Text("\u{00a0}").appTextStyle(DesignTokens.Typography.labelSmall).accessibilityHidden(true)
       }
-    }.appContextMenu(menu).accessibilityAddTraits(selection == true ? .isSelected : [])
+    }
+    // Cover and title share the same tap handler. Keep a single focus target even in cover-only mode.
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(title)
+    .accessibilityValue(spokenDetails)
+    .accessibilityAddTraits(selection == true ? [.isButton, .isSelected] : .isButton)
+    .accessibilityAction { action() }
+    .appContextMenu(menu)
   }
   @ViewBuilder private var cover: some View {
     let face = LibraryCover(

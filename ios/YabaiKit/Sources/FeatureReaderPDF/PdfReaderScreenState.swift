@@ -42,6 +42,9 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
   private let onBack: () -> Void
   private let completion: () -> Void
   private var viewportPage: Int?
+  private var completed = false
+  // SwiftUI can coalesce Loading → Ready(same URL) into a single update.
+  private(set) var documentRevision = 0
   // Geometry can arrive before inspection or rendering. An empty fit has no
   // viewport, so it must never be the source of the next measurement.
   private var viewportSize = ReaderIntSize.zero
@@ -76,25 +79,34 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
   public var safePageIndex: Int { clamped(currentPageIndex, 0, max(0, pageCount - 1)) }
   public var progress: Float { pageCount > 0 ? Float(safePageIndex + 1) / Float(pageCount) : 0 }
   public var openingStatus: ReaderOpenStatus { pdfOpenStatus(info: info, document: document, page: page, firstPageShown: firstPageShown, item: item) }
-  public var renderKey: PdfRenderKey { .init(document: document, page: currentPageIndex, count: pageCount, edge: renderLongEdgePx) }
-  public func retry() { openAttempt += 1 }
+  public var renderKey: PdfRenderKey { .init(document: document, revision: documentRevision, page: currentPageIndex, count: pageCount, edge: renderLongEdgePx) }
+  public func retry() {
+    openAttempt += 1
+    setDocument(.Loading)
+  }
   public func loadDocument() async throws {
+    try Task.checkCancellation()
+    let attempt = openAttempt
     if previews.isClosed { previews = PdfPreviewState() }
     setDocument(uri.map(ReaderDocumentState.Ready) ?? .Loading)
     let result = try await readerDocument(item: item, documentUri: uri, documentUriProvider: provider)
-    try Task.checkCancellation(); setDocument(result)
+    try Task.checkCancellation()
+    if attempt == openAttempt { setDocument(result) }
   }
   public func setDocument(_ value: ReaderDocumentState) {
     guard document != value else { return }
     touch.cancel()
-    document = value; info = .Loading
+    documentRevision &+= 1
+    document = value; info = .Loading; page = .Loading
+    firstPageShown = false; completed = false
+    zoomLayout = .Empty; viewport?.updateLayout(newLayout: .Empty)
     currentPageIndex = 0; renderLongEdgePx = PdfRenderDefaults.longEdge
     initialRestoreCompleted = false; userNavigated = false
     previews.close(); previews = PdfPreviewState()
     viewportPage = nil; viewport?.reset(); pager.scrollToPage(0)
   }
   public func inspect() async throws {
-    let key = document
+    let key = document, revision = documentRevision
     let result: PdfDocumentInfoState
     switch key {
     case .Loading: result = .Loading
@@ -102,7 +114,7 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
     case .Ready(let url): result = try await inspector(item, url)
     }
     try Task.checkCancellation()
-    guard document == key else { return }
+    guard documentRevision == revision else { return }
     installInfo(result)
   }
   public func installInfo(_ value: PdfDocumentInfoState) {
@@ -121,7 +133,9 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
     guard !initialRestoreCompleted, store?.isHydratedFlow.value ?? true, pageCount > 0 else { return }
     if !userNavigated {
       let saved = store?.progressByItemIdFlow.value[item.id] ?? store?.getProgress(item: item)
-      currentPageIndex = initialPdfPageIndex(savedProgress: saved, pageCount: pageCount, openMode: openMode)
+      let restored = initialPdfPageIndex(savedProgress: saved, pageCount: pageCount, openMode: openMode)
+      if restored != currentPageIndex { touch.cancel() }
+      currentPageIndex = restored
       renderLongEdgePx = PdfRenderDefaults.longEdge
       pager.scrollToPage(currentPageIndex)
     }
@@ -163,21 +177,27 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
     guard pageCount > 0 else { return }
     let target = clamped(index, 0, pageCount - 1)
     guard target != currentPageIndex else { return }
+    touch.cancel()
+    completed = false
     userNavigated = true; currentPageIndex = target; renderLongEdgePx = PdfRenderDefaults.longEdge
     viewportPage = nil; viewport?.reset()
     if pager.settledPage != target { pager.scrollToPage(target) }
+    // A quick return may reuse the displayed raster before a new render task starts.
+    configureViewport(size: viewportSize, landscape: landscape, displayScale: displayScale)
     persist()
   }
   public func navigatePrevious() { navigateToPage(currentPageIndex - 1) }
   public func navigateNext() {
     if pageCount > 0 && currentPageIndex >= pageCount - 1 {
-      userNavigated = true
+      touch.cancel()
+      userNavigated = true; completed = true
       store?.savePdfProgress(item: item, pageIndex: currentPageIndex, pageCount: pageCount, isFinished: true)
       store?.requestFlushPendingWrites(); flushTracker(); completion()
     } else { navigateToPage(currentPageIndex + 1) }
   }
   public func persist() {
-    guard shouldPersistPdfProgress(pageCount: pageCount, initialRestoreCompleted: initialRestoreCompleted, userNavigated: userNavigated) else { return }
+    // Next already flushed a finished snapshot. Leave/dispose must not replace it.
+    guard !completed, shouldPersistPdfProgress(pageCount: pageCount, initialRestoreCompleted: initialRestoreCompleted, userNavigated: userNavigated) else { return }
     store?.savePdfProgress(item: item, pageIndex: currentPageIndex, pageCount: pageCount)
   }
   public func start() {
@@ -188,8 +208,9 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
     guard pageCount > 0 else { return }
     tracker?.flushAndReset(page: currentPageIndex + 1, percent: Double(currentPageIndex + 1) / Double(pageCount), pageCount: pageCount)
   }
-  public func leave() { flushTracker(); persist(); store?.requestFlushPendingWrites() }
+  public func leave() { touch.cancel(); flushTracker(); persist(); store?.requestFlushPendingWrites() }
   public func configureViewport(size: ReaderIntSize, landscape: Bool, displayScale: Float) {
+    if size != viewportSize || landscape != self.landscape { touch.viewportChanged() }
     viewportSize = size
     let enteringLandscape = landscape && !self.landscape && !(viewport?.isZoomed ?? false)
     self.landscape = landscape; self.displayScale = displayScale; pager.width = Float(size.width)
@@ -207,10 +228,10 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
     }
   }
   public func requestRender() async throws {
-    guard let ready = page.ready, ready.pageIndex == currentPageIndex, zoomLayout.isReady else { return }
+    guard let ready = page.ready, ready.pageIndex == safePageIndex, zoomLayout.isReady else { return }
     let key = renderKey, layout = zoomLayout, zoom = viewport?.scale ?? 1, scale = displayScale
     try await sleep(PdfRenderDefaults.requestDebounceMillis); try Task.checkCancellation()
-    guard key == renderKey else { return }
+    guard key == renderKey, layout == zoomLayout, zoom == (viewport?.scale ?? 1), scale == displayScale else { return }
     let bucket = pdfRequiredRenderBucket(layout: layout, zoom: zoom, displayScale: scale)
     if bucket > renderLongEdgePx { renderLongEdgePx = bucket }
   }
@@ -227,7 +248,7 @@ public typealias PdfDocumentInspector = @Sendable (ReadableItem, URL) async thro
   }
   public func dispose() { touch.cancel(); viewport?.stopAnimation(); previews.close() }
 }
-public struct PdfRenderKey: Hashable { let document: ReaderDocumentState; let page: Int; let count: Int; let edge: Int }
+public struct PdfRenderKey: Hashable { let document: ReaderDocumentState; let revision: Int; let page: Int; let count: Int; let edge: Int }
 public func pdfTapSide(point: ReaderOffset, width: Float, zoomed: Bool) -> ReaderTapSide {
   zoomed ? .Middle : readerTapSide(tapX: point.x, width: width)
 }

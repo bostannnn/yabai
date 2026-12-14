@@ -20,6 +20,7 @@ struct LibraryGridCellModel: Equatable {
   let progress: Float?
   let rating: LibraryRatingBadgeState?
   let selection: Bool?
+  let selectionUnavailable: Bool
   let menu: [LibraryItemMenuEntry]
 
   @MainActor init(
@@ -53,6 +54,7 @@ struct LibraryGridCellModel: Equatable {
     progress = try? summary?.tileBarFraction
     rating = input.ratings[item.id] ?? state.badges.value.displayRatingByItemId[item.id]
     selection = state.selectionMode ? state.selectedIds.contains { textEquals($0, item.id) } : nil
+    selectionUnavailable = state.selectionMode && !state.isSelectable(item)
     menu = state.selectionMode ? [] : libraryItemMenuEntries(
       item: item, context: context, canSelect: state.isSelectable(item),
       canDeleteImported: state.callbacks.onDeleteImported != nil)
@@ -93,7 +95,7 @@ struct LibraryGridCellModel: Equatable {
       && lhs.comic == rhs.comic && lhs.series == rhs.series && lhs.downloaded == rhs.downloaded
       && lhs.read == rhs.read && lhs.fadeRead == rhs.fadeRead && lhs.showTitle == rhs.showTitle
       && lhs.progress == rhs.progress && lhs.rating == rhs.rating && lhs.selection == rhs.selection
-      && lhs.menu == rhs.menu
+      && lhs.selectionUnavailable == rhs.selectionUnavailable && lhs.menu == rhs.menu
   }
 }
 
@@ -145,6 +147,7 @@ public struct LibraryGridCoverCard: View, Equatable {
       ) {
         if let item = currentItem() { state.tap(item) }
       }
+      .disabled(model.selectionUnavailable)
       .accessibilityIdentifier("library-grid-card-\(model.id)")
     }
   }

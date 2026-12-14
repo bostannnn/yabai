@@ -25,7 +25,10 @@ import YabaiUI
 }
 
 @MainActor final class ReadiumEpubNavigatorDriver: NSObject, EpubNavigatorDriving, EPUBNavigatorDelegate, WKScriptMessageHandler {
-    let controller: EPUBNavigatorViewController
+    private(set) var controller: EPUBNavigatorViewController
+    private var continuous: EpubContinuousController?
+    weak var container: EpubNavigatorContainer?
+    var content: UIViewController { continuous ?? (controller as UIViewController) }
     weak var screen: EpubReaderScreenState?
     let pagination = EpubPagination()
     private var lastPaginated: Bool?
@@ -38,14 +41,17 @@ import YabaiUI
     private var styleRevision = 0
     var insets = ReaderFrameInsets() {
         didSet {
-            if insets != oldValue { controller.viewIfLoaded?.setNeedsLayout() }
+            if insets != oldValue { content.viewIfLoaded?.setNeedsLayout() }
             refreshSurface()
         }
     }
-    private var paginated: Bool {
-        controller.publication.metadata.layout != .fixed && !controller.settings.scroll
+    var visibleScrollLocation: EpubNavigatorLocation? { continuous?.viewportLocation }
+    var scrollJumpPending: Bool { continuous?.jumpPending == true }
+    var paginated: Bool {
+        continuous == nil && controller.publication.metadata.layout != .fixed && !controller.settings.scroll
     }
     var currentLocation: EpubLocator? {
+        if let continuous { return continuous.location }
         if paginated, let visible = pagination.visible { return visible.locator }
         return controller.currentLocation.flatMap { try? ReadiumEpubAdapter.epubLocator($0) }
     }
@@ -60,23 +66,71 @@ import YabaiUI
     }
     func jump(to locator: EpubLocator, animated: Bool) async throws -> Bool {
         try Task.checkCancellation()
+        if let continuous { return continuous.go(to: locator) }
         let target = try ReadiumEpubAdapter.readiumLocator(locator)
         return await controller.go(to: target, options: .init(animated: animated))
     }
     func turn(_ direction: PageCurlTarget, animated: Bool) async throws -> Bool {
         try Task.checkCancellation()
+        if let continuous { return continuous.move(forward: direction == .Next, animated: animated) }
         switch direction {
         case .Next: return await controller.goForward(options: .init(animated: animated))
         case .Previous: return await controller.goBackward(options: .init(animated: animated))
         }
     }
     func submitPreferences(_ preferences: EpubReaderPreferences) {
+        let saved = currentLocation ?? screen?.currentLocator ?? screen?.initialLocator
+        let changed = self.preferences != preferences
+        if changed { continuous?.rememberPassage() }
         self.preferences = preferences
-        controller.submitPreferences(preferences.toNavigatorPreferences())
         refreshSurface()
+        guard let screen, let model = screen.publication?.model else { return }
+        let scroll = preferences.layoutMode == .Scroll && model.metadata.layout != .FIXED
+            && !controller.settings.verticalText && model.readingOrder.count > 1
+        if scroll == (continuous != nil) {
+            if let continuous {
+                if changed { continuous.submit(preferences.toNavigatorPreferences()) }
+            } else {
+                controller.submitPreferences(preferences.toNavigatorPreferences())
+            }
+            return
+        }
+        locationTask?.cancel()
+        pagination.relayout()
+        lastPaginated = nil
+        let config = EpubNavigatorConfiguration(pageGutterPx: screen.sideStrip > 0 ? EpubSpreadPageGutterPx : nil,
+            fontsDirectory: screen.fontsDirectory).readium(preferences: preferences)
+        if scroll {
+            // Release the paginated WebViews when switching modes. Keep only the
+            // unloaded publication/configuration owner beside the visible strip.
+            if controller.isViewLoaded {
+                do {
+                    let unloaded = try EPUBNavigatorViewController(publication: controller.publication,
+                        initialLocation: nil, config: config)
+                    controller.delegate = nil
+                    controller = unloaded
+                } catch { screen.report(error); return }
+            }
+            controller.delegate = nil
+            continuous = EpubContinuousController(driver: self, model: model, initial: saved, config: config)
+        } else {
+            do {
+                controller = try EPUBNavigatorViewController(publication: controller.publication,
+                    initialLocation: try saved.map(ReadiumEpubAdapter.readiumLocator), config: config)
+                controller.delegate = self
+                continuous = nil
+            } catch { screen.report(error); return }
+        }
+        container?.install()
+    }
+
+    func reportContinuous(_ event: EpubNavigatorLocation, from source: EpubContinuousController) {
+        guard continuous === source, screen?.navigator === self else { return }
+        do { try pagination.receive(event, paginated: false) }
+        catch { screen?.report(error) }
     }
     func evaluateScript(_ script: String) async throws -> String? {
-        let result = await controller.evaluateJavaScript(script)
+        let result = await (continuous?.active ?? controller).evaluateJavaScript(script)
         try Task.checkCancellation()
         let value = try result.get()
         if value is NSNull { return nil }
@@ -85,17 +139,21 @@ import YabaiUI
         return nil
     }
     func currentSelection() async throws -> ReaderTextSelection? {
+        let controller = continuous?.selectionOwner ?? self.controller
         guard let selection = controller.currentSelection, let text = selection.locator.text.highlight else { return nil }
         return ReaderTextSelection(text: text, before: selection.locator.text.before ?? "", after: selection.locator.text.after ?? "",
             bounds: selection.frame.map { controller.view.convert($0, to: nil) })
     }
-    func clearSelection() { controller.clearSelection() }
+    func clearSelection() { (continuous?.selectionOwner ?? controller).clearSelection() }
     func markNote(_ locator: EpubLocator, tint: AppRGBA) {
         guard let converted = try? ReadiumEpubAdapter.readiumLocator(locator) else { return }
-        controller.apply(decorations: [.init(id: "note", locator: converted,
+        (continuous?.navigator(for: locator) ?? controller).apply(decorations: [.init(id: "note", locator: converted,
             style: .highlight(tint: UIColor(red: tint.red, green: tint.green, blue: tint.blue, alpha: tint.alpha)))], in: EpubNoteMarkGroup)
     }
-    func unmarkNote() { controller.apply(decorations: [], in: EpubNoteMarkGroup) }
+    func unmarkNote() {
+        if let continuous { continuous.clearMarks() }
+        else { controller.apply(decorations: [], in: EpubNoteMarkGroup) }
+    }
     func snapshot() async throws -> CGImage? {
         try Task.checkCancellation()
         guard let view = controller.viewIfLoaded, view.bounds.width > 0, view.bounds.height > 0 else { return nil }
@@ -105,15 +163,21 @@ import YabaiUI
         }.cgImage
     }
     func navigatorContentInset(_ navigator: VisualNavigator) -> UIEdgeInsets? {
+        continuous == nil ? frameInsets : .zero
+    }
+    var frameInsets: UIEdgeInsets {
         // The SwiftUI host already occupies the safe rectangle; do not apply the Island twice.
         let safe = screen?.safeArea ?? ReaderFrameInsets()
         return UIEdgeInsets(top: max(0, insets.top - safe.top), left: max(0, insets.leading - safe.leading),
             bottom: max(0, insets.bottom - safe.bottom), right: max(0, insets.trailing - safe.trailing))
     }
     func navigator(_ navigator: Navigator, locationDidChange locator: Locator) {
+        if let continuous { continuous.render(); return }
+        guard (navigator as? EPUBNavigatorViewController) === controller else { return }
         scheduleLocation()
     }
     func navigator(_ navigator: any ViewportObservingNavigator, viewportDidChange viewport: NavigatorViewport?) {
+        guard continuous == nil, (navigator as? EPUBNavigatorViewController) === controller else { return }
         // A 0...0 placeholder and a real first page can have identical locators.
         // Readium de-duplicates those locators, but still publishes the new range.
         scheduleLocation()
@@ -173,13 +237,15 @@ import YabaiUI
     }
     func navigator(_ navigator: VisualNavigator, didTapAt point: CGPoint) {
         guard let screen, !screen.selection.isSelecting else { return }
-        screen.perform { try await screen.tap(x: Float(point.x), width: Float(self.controller.view.bounds.width)) }
+        screen.perform { try await screen.tap(x: Float(point.x), width: Float(self.content.view.bounds.width)) }
     }
     func navigator(_ navigator: VisualNavigator, shouldNavigateToLink link: ReadiumShared.Link) -> Bool {
-        screen?.openLink(ReadiumEpubAdapter.epubLink(link)); return false
+        screen?.openLink(ReadiumEpubAdapter.epubLink(link), sourceHref: continuous?.source(of: navigator))
+        return false
     }
     func navigator(_ navigator: Navigator, shouldNavigateToNoteAt link: ReadiumShared.Link, content: String, referrer: String?) -> Bool {
-        screen?.openLink(ReadiumEpubAdapter.epubLink(link), noteContent: content); return false
+        screen?.openLink(ReadiumEpubAdapter.epubLink(link), noteContent: content, sourceHref: continuous?.source(of: navigator))
+        return false
     }
     func navigator(_ navigator: Navigator, presentExternalURL url: URL) {
         guard let screen else { return }
@@ -187,6 +253,9 @@ import YabaiUI
     }
     func navigator(_ navigator: Navigator, presentError error: NavigatorError) { screen?.report(error) }
     func navigator(_ navigator: Navigator, didFailToLoadResourceAt href: RelativeURL, withError error: ReadError) {
+        if let continuous {
+            guard continuous.source(of: navigator) != nil else { return }
+        } else if (navigator as? EPUBNavigatorViewController) !== controller { return }
         pagination.dispose()
         screen?.report(error); screen?.openingStatus = .Failed(.NotReadable)
     }
@@ -205,6 +274,9 @@ import YabaiUI
             userContentController.addUserScript(WKUserScript(source: script + "\n" + ready,
                 injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         }
+        if let script = continuous?.script(for: navigator) {
+            userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
         userContentController.add(EpubWeakScriptHandler(self), name: "yabaiEpub")
         userContentController.addUserScript(WKUserScript(source: Self.bridgeScript + EpubSameFileLinksScript,
             injectionTime: .atDocumentEnd, forMainFrameOnly: false))
@@ -212,6 +284,11 @@ import YabaiUI
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let value = message.body as? [String: String], let screen else { return }
         switch value["kind"] {
+        case "reset":
+            if message.frameInfo.isMainFrame { continuous?.render() }
+        case "measure":
+            guard message.frameInfo.isMainFrame, let view = message.webView else { return }
+            continuous?.measure(value, view: view)
         case "surface":
             guard message.frameInfo.isMainFrame, let view = message.webView else { return }
             surfaces.add(view)
@@ -220,7 +297,9 @@ import YabaiUI
                 apply(installedStyle, to: view)
             }
         case "link":
-            if let resource = currentLocation?.href, let anchor = value["anchor"], let link = epubSameFileLink(resource, anchor) { screen.openLink(link) }
+            if let resource = message.webView.flatMap({ continuous?.source(of: $0) }) ?? currentLocation?.href, let anchor = value["anchor"], let link = epubSameFileLink(resource, anchor) {
+                screen.openLink(link, sourceHref: resource)
+            }
         case "selected": screen.selection.selectionChanged()
         case "cleared": screen.selection.selectionCleared()
         case "down": screen.touched(true)
@@ -276,10 +355,22 @@ import YabaiUI
     required init?(coder: NSCoder) { return nil }
     override func viewDidLoad() {
         super.viewDidLoad()
-        let child = driver.controller
-        addChild(child); view.addSubview(child.view); child.didMove(toParent: self)
+        driver.container = self
+        install()
     }
-    override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); driver.controller.view.frame = view.bounds }
+    func install() {
+        for child in children {
+            child.willMove(toParent: nil)
+            child.view.removeFromSuperview()
+            child.removeFromParent()
+        }
+        let child = driver.content
+        addChild(child)
+        child.view.frame = view.bounds
+        view.addSubview(child.view)
+        child.didMove(toParent: self)
+    }
+    override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); driver.content.view.frame = view.bounds }
     @objc func translateSelection() {
         guard let screen = driver.screen, epubSelectionActions(translation: screen.selectionTranslation).contains(.Translate) else { return }
         screen.perform { try await screen.selection.translate() }

@@ -116,6 +116,19 @@ struct DownloadRowModel {
   let progress: Double?
   let progressLabel: String?
 
+  var spokenStatus: String {
+    switch section {
+    case .Downloading:
+      let metadata = progressLabel == nil ? detail : downloadItemDetail(item: item)
+      return [metadata, line, progressLabel].compactMap { $0 }.joined(separator: ", ")
+    case .Waiting:
+      return entry.status == .PausedConnectivity || textEquals(line, section.title)
+        ? line : section.title + ", " + line
+    case .Failed: return section.title + ", " + line
+    case .Finished: return entry.status == .Canceled ? line : section.title + ", " + line
+    }
+  }
+
   init(
     _ entry: DownloadEntry, now: Int64, zone: TimeZone = .current,
     itemResolver: (String) -> ReadableItem?
@@ -257,6 +270,8 @@ private struct DownloadRow: View {
   let actions: DownloadActions
   let open: () -> Void
   @Environment(\.appTheme) private var theme
+  @Environment(\.dynamicTypeSize) private var typeSize
+  private var wraps: Bool { typeSize > .large }
   private static let margin = AppLayout.controlInset
   private static let rowInsets = EdgeInsets(
     top: AppLayout.countGap, leading: AppLayout.inset - AppLayout.headingGap,
@@ -266,24 +281,53 @@ private struct DownloadRow: View {
     if model.section == .Downloading {
       runningBlock
     } else {
-      AppBookRow(
-        model.title, onClick: model.section == .Finished ? open : nil,
-        contentPadding: Self.rowInsets
-      ) {
+      // Opening the book page and acting on the download have different destinations.
+      let layout = wraps
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.smallGap))
+        : AnyLayout(HStackLayout(spacing: AppBookRowDefaults.coverGap - Self.rowInsets.trailing))
+      layout {
+        if model.section == .Finished {
+          AppCoverButton(model.title, action: open) { bookSummary.accessibilityHidden(true) }
+            .accessibilityValue(model.spokenStatus)
+            .accessibilityHint("Opens book page")
+        } else {
+          bookSummary.accessibilityElement(children: .ignore)
+            .accessibilityLabel(model.title).accessibilityValue(model.spokenStatus)
+        }
+        if !model.buttons.isEmpty {
+          HStack(spacing: .zero) { buttons }.padding(.trailing, Self.rowInsets.trailing)
+        }
+      }.padding(.horizontal, AppLayout.headingGap).appDynamicType()
+        .accessibilityElement(children: .contain)
+    }
+  }
+
+  @ViewBuilder private var bookSummary: some View {
+    if wraps {
+      HStack(alignment: .top, spacing: AppBookRowDefaults.coverGap) {
+        cover(width: AppBookRowDefaults.coverWidth)
+        VStack(alignment: .leading, spacing: AppLayout.smallGap) {
+          Text(model.title).appTextStyle(AppBookRowDefaults.titleStyle)
+          Text(model.line).appTextStyle(AppBookRowDefaults.lineStyle)
+            .foregroundStyle(theme.colors[model.section == .Failed ? .error : .onSurfaceVariant].color)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+        chevron
+      }.padding(Self.rowInsets)
+    } else {
+      AppBookRow(model.title, contentPadding: Self.rowInsets) {
         cover(width: AppBookRowDefaults.coverWidth)
       } supporting: {
         AppBookRowLine(
           model.line, color: model.section == .Failed ? theme.colors[.error].color : nil,
           maxLines: model.lineLimit)
-      } trailing: {
-        HStack(spacing: .zero) {
-          buttons
-          if model.section == .Finished && model.buttons.isEmpty {
-            AppIcon(.NavigateNext).foregroundStyle(theme.colors[.onSurfaceVariant].color)
-              .padding(.horizontal, AppLayout.headingGap)
-          }
-        }
-      }.padding(.horizontal, AppLayout.headingGap)
+      } trailing: { chevron }
+    }
+  }
+
+  @ViewBuilder private var chevron: some View {
+    if model.section == .Finished && model.buttons.isEmpty {
+      AppIcon(.NavigateNext).foregroundStyle(theme.colors[.onSurfaceVariant].color)
+        .padding(.horizontal, AppLayout.headingGap)
     }
   }
 
@@ -292,25 +336,34 @@ private struct DownloadRow: View {
       HStack(alignment: .top, spacing: AppBookRowDefaults.coverGap) {
         cover(width: AppLayout.rowHeight)
         VStack(alignment: .leading, spacing: .zero) {
-          HStack(alignment: .top, spacing: .zero) {
+          let layout = wraps
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.smallGap))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: .zero))
+          layout {
             VStack(alignment: .leading, spacing: .zero) {
-              Text(model.title).appTextStyle(DesignTokens.Typography.rowTitle).lineLimit(1)
-              if let detail = model.detail { AppBookRowLine(detail) }
+              Text(model.title).appTextStyle(DesignTokens.Typography.rowTitle).lineLimit(wraps ? nil : 1)
+              if let detail = model.detail { AppBookRowLine(detail, maxLines: wraps ? .max : 1) }
             }.frame(maxWidth: .infinity, alignment: .leading)
+              .accessibilityElement(children: .ignore)
+              .accessibilityLabel(model.title).accessibilityValue(model.spokenStatus)
             buttons
           }
-          AppBookRowLine(model.line, color: theme.colors[.onSurface].color).padding(
-            .top, AppBookRowDefaults.coverGap)
-          HStack(spacing: AppLayout.actionGap) {
+          AppBookRowLine(model.line, color: theme.colors[.onSurface].color, maxLines: wraps ? .max : 1)
+            .padding(.top, AppBookRowDefaults.coverGap).accessibilityHidden(true)
+          let progressLayout = wraps
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.actionGap))
+            : AnyLayout(HStackLayout(spacing: AppLayout.actionGap))
+          progressLayout {
             AppProgressBar(fraction: model.progress)
             if let label = model.progressLabel {
               Text(label).appTextStyle(DesignTokens.Typography.labelMedium).monospacedDigit()
                 .fontWeight(.semibold)
-                .foregroundStyle(theme.colors[.onSurfaceVariant].color).fixedSize()
+                .foregroundStyle(theme.colors[.onSurfaceVariant].color)
+                .fixedSize(horizontal: !wraps, vertical: true)
             }
-          }.padding(.top, AppLayout.headingGap)
+          }.padding(.top, AppLayout.headingGap).accessibilityHidden(true)
         }
-      }.padding(AppLayout.inset - Self.margin)
+      }.padding(AppLayout.inset - Self.margin).appDynamicType()
     }.padding(.horizontal, Self.margin).padding(.vertical, AppLayout.smallGap)
   }
 
@@ -328,7 +381,7 @@ private struct DownloadRow: View {
         AppIcon(model.section == .Failed ? .ErrorOutline : .Download)
           .foregroundStyle(theme.colors[.onSurfaceVariant].color)
       }
-    }.frame(width: width, height: width * 1.5)
+    }.frame(width: width, height: width * 1.5).accessibilityHidden(true)
   }
 
   private var buttons: some View {
@@ -338,17 +391,20 @@ private struct DownloadRow: View {
       case .cancel:
         AppIconButton(
           .Close, label: "Cancel download", iconSize: AppLayout.fieldIcon, action: action)
+          .accessibilityValue(model.title)
       case .remove:
         AppIconButton(
           .Delete, label: "Remove download and its files", iconSize: AppLayout.fieldIcon,
           action: action)
+          .accessibilityValue(model.title)
       case .stop, .retry, .read:
         AppButton(
           button == .stop ? "Stop" : button == .retry ? "Try again" : "Read", kind: .tonal,
           height: AppLayout.chipHeight, horizontalPadding: AppBookRowDefaults.coverGap,
           action: action
         )
-        .fontWeight(.semibold).fixedSize()
+        .fontWeight(.semibold).fixedSize(horizontal: !wraps, vertical: true)
+        .accessibilityValue(model.title)
       }
     }
   }

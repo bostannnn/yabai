@@ -64,7 +64,11 @@ import Testing
     try await h.advance1600(push: true)
     h.clock.advance(14_999)
     h.save(page: 5, at: 124)
-    try await h.advance1600()
+    // Stop exactly at debounce. The normal extra 100 ms would fire the new
+    // 1 ms retry while the policy clock is still frozen before its deadline.
+    try await h.waitForWindow()
+    h.clock.elapsed.update { $0 += 1_500 }
+    try await pendingUntil { h.clock.retryDelays.value == [1] }
     #expect(h.sync.invocations == [[h.item.id]])
     h.clock.advance(1)
     h.save(page: 6, at: 125)

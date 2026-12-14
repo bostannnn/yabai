@@ -77,9 +77,33 @@ public func pdfRequiredRenderBucket(layout: ReaderZoomLayout, zoom: Float, displ
   try Task.checkCancellation()
   return document.pageCount > 0 ? .Ready(pageCount: document.pageCount) : .Error(.NoPdfPages)
 }
+/// Quartz drawing cannot be interrupted. Keep one full-size draw and one
+/// thumbnail draw in flight, so rapid page changes cannot pile up rasters and
+/// a strip of thumbnails never blocks the foreground page.
+actor PdfRasterWorker {
+  static let foreground = PdfRasterWorker()
+  static let preview = PdfRasterWorker()
+
+  static func worker(for edge: Int) -> PdfRasterWorker {
+    edge <= PdfPreviewDefaults.renderLongEdge ? preview : foreground
+  }
+
+  func draw(_ operation: @Sendable () throws -> PdfPageRenderState) throws -> PdfPageRenderState {
+    try Task.checkCancellation()
+    return try autoreleasepool(invoking: operation)
+  }
+}
+
 @concurrent public func renderPdfPage(documentUri: URL, pageIndex: Int,
                           targetLongEdgePx: Int = PdfRenderDefaults.longEdge) async throws -> PdfPageRenderState {
   try Task.checkCancellation()
+  guard (1...PdfRenderDefaults.maximumLongEdge).contains(targetLongEdgePx) else { return .Error("Unable to open this PDF.") }
+  return try await PdfRasterWorker.worker(for: targetLongEdgePx).draw {
+    try drawPdfPage(documentUri: documentUri, pageIndex: pageIndex, targetLongEdgePx: targetLongEdgePx)
+  }
+}
+
+private func drawPdfPage(documentUri: URL, pageIndex: Int, targetLongEdgePx: Int) throws -> PdfPageRenderState {
   guard let document = PDFDocument(url: documentUri), !document.isLocked else { return .Error("Unable to open this PDF.") }
   guard document.pageCount > 0 else { return .Error("This PDF has no pages.") }
   let index = clamped(pageIndex, 0, document.pageCount - 1)
@@ -90,7 +114,7 @@ public func pdfRequiredRenderBucket(layout: ReaderZoomLayout, zoom: Float, displ
   let rotated = abs(page.rotation % 180) == 90
   let pageWidth = rotated ? box.height : box.width
   let pageHeight = rotated ? box.width : box.height
-  guard pageWidth.isFinite, pageHeight.isFinite, pageWidth > 0, pageHeight > 0, targetLongEdgePx > 0 else { return .Error("Unable to open this PDF.") }
+  guard pageWidth.isFinite, pageHeight.isFinite, pageWidth > 0, pageHeight > 0 else { return .Error("Unable to open this PDF.") }
   // PDFium exposes integer page dimensions: truncate after rotation, then use
   // Kotlin's Float arithmetic for raster sizing. Drawing still fills the raster.
   guard let integerWidth = Int32(exactly: pageWidth.rounded(.towardZero)),
@@ -98,6 +122,7 @@ public func pdfRequiredRenderBucket(layout: ReaderZoomLayout, zoom: Float, displ
   let scale = Float(targetLongEdgePx) / Float(max(1, max(integerWidth, integerHeight)))
   guard let width = Int(exactly: max(1, (Float(integerWidth) * scale).rounded())),
     let height = Int(exactly: max(1, (Float(integerHeight) * scale).rounded())) else { return .Error("Unable to open this PDF.") }
+  try Task.checkCancellation()
   guard let space = CGColorSpace(name: CGColorSpace.sRGB),
     let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
       space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return .Error("Unable to open this PDF.") }
@@ -107,6 +132,7 @@ public func pdfRequiredRenderBucket(layout: ReaderZoomLayout, zoom: Float, displ
   // natural-size rotation/translation, otherwise small PDFs remain tiny in a large bitmap.
   context.scaleBy(x: CGFloat(width) / pageWidth, y: CGFloat(height) / pageHeight)
   context.concatenate(ref.getDrawingTransform(.cropBox, rect: CGRect(x: 0, y: 0, width: pageWidth, height: pageHeight), rotate: 0, preserveAspectRatio: true))
+  try Task.checkCancellation()
   context.drawPDFPage(ref)
   try Task.checkCancellation()
   guard let image = context.makeImage() else { return .Error("Unable to open this PDF.") }

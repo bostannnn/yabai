@@ -47,7 +47,7 @@ struct PdfPagePreviewStrip: View {
           ForEach(0..<screen.pageCount, id: \.self) { index in PdfPagePreviewItem(screen: screen, index: index).id(index) }
         }.padding(.horizontal, AppLayout.controlInset)
       }.scrollIndicators(.hidden)
-        .onChange(of: PreviewKey(document: screen.document, index: screen.safePageIndex), initial: true) { _, key in
+        .onChange(of: PreviewKey(revision: screen.documentRevision, index: screen.safePageIndex), initial: true) { _, key in
           proxy.scrollTo(max(0, key.index - 2), anchor: .leading)
         }
     }.frame(height: PdfPreviewLayout.totalHeight).accessibilityElement(children: .contain)
@@ -78,7 +78,8 @@ private struct PdfPagePreviewItem: View {
       Text("\(index + 1)").appTextStyle(PdfPreviewLayout.labelStyle.adjusted(weight: selected ? 600 : 500))
         .foregroundStyle((selected ? tokens.colors.primaryText : tokens.colors.secondaryText).color).monospacedDigit()
     }.frame(width: PdfPreviewLayout.width)
-      .task(id: PreviewKey(document: screen.document, index: index)) { try? await preview.load(screen: screen, index: index) }
+      .task(id: PreviewKey(revision: screen.documentRevision, index: index)) { try? await preview.load(screen: screen, index: index) }
+      .onDisappear { preview.clear() }
   }
 }
 struct PdfPreviewFallback: View {

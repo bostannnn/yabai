@@ -78,7 +78,7 @@ public typealias PendingSummaryReporter = @MainActor @Sendable (AppPendingRemote
   private func collect(
     _ observation: PendingProgressObservation, _ state: AppUiStateProvider,
     _ failures: PendingSyncFailureReporter, _ summary: @escaping PendingSummaryReporter
-  ) async throws {
+  ) async throws -> Int64? {
     try Task.checkCancellation()
     let keys = observation.pendingSyncKeys
     let ids = ModelStringSet(keys.lazy.map(\.itemId))
@@ -93,13 +93,14 @@ public typealias PendingSummaryReporter = @MainActor @Sendable (AppPendingRemote
         reachabilityBySource: observation.reachabilityBySource, attemptsBySource: attempts),
       to: summary)
     let pending = keys.toAutoFlushKeys()
-    let eligible = policy.eligibleItemsForAutomaticFlush(
+    let (eligible, delay) = policy.automaticFlushPlan(
       pendingKeys: pending, remoteItems: items.withoutHeld(heldItemIds: observation.heldItemIds))
     onAutomaticFlushDecision?(!eligible.isEmpty)
-    guard !eligible.isEmpty else { return }
+    guard !eligible.isEmpty else { return delay }
     policy.recordAutomaticFlushAttempt(pendingKeys: pending, attemptedItems: eligible, failures: [])
     let result = try await flushPendingRemoteProgress(eligible, failures)
     policy.recordAutomaticFlushAttempt(pendingKeys: pending, attemptedItems: eligible, failures: result)
+    return delay
   }
 
   @discardableResult public func flushPendingProgress(
@@ -145,22 +146,13 @@ public typealias PendingSummaryReporter = @MainActor @Sendable (AppPendingRemote
 
   public func recordRemoteSyncAttempt(
     attemptedSourceTypes: ModelOrderedSet<SourceType>, failures: [SourceProgressSyncFailure],
-    attemptedItems: [ReadableItem] = []
+    attemptedItems _: [ReadableItem] = []
   ) async throws {
     try Task.checkCancellation()
     guard !attemptedSourceTypes.isEmpty else { return }
     if failures.contains(where: { isCancellation($0.throwable) }) { throw CancellationError() }
-    if !attemptedItems.isEmpty {
-      let progress = store.progressByItemIdFlow.value
-      let snapshot = try await journal.observeWriteState().firstJournalSnapshot()
-      try Task.checkCancellation()
-      let keys = pendingSyncKeys(progressByItemId: progress, journalSnapshot: snapshot)
-      let pending = attemptedItems.withPendingSyncKeys(keys)
-      if !pending.isEmpty {
-        policy.recordExternalFlushAttempt(
-          pendingKeys: keys.toAutoFlushKeys(), attemptedItems: pending, failures: failures)
-      }
-    }
+    // Startup already recorded the exact keys on the shared policy. Re-reading
+    // them here would also mark edits made during the upload as sent.
     recordSyncAttempts(now(), attemptedSourceTypes, failures)
   }
 
@@ -203,14 +195,6 @@ public typealias PendingSummaryReporter = @MainActor @Sendable (AppPendingRemote
   ) -> [ReadableItem] {
     catalog.resolve(ids, selected: selected, retained: retained).books.values
       .filter { connectivity.canAttemptProgressSync($0.sourceType) }
-  }
-}
-
-extension Array where Element == ReadableItem {
-  fileprivate func withPendingSyncKeys(_ keys: [PendingRemoteSyncKey]) -> Self {
-    guard !isEmpty, !keys.isEmpty else { return [] }
-    let ids = ModelStringSet(keys.lazy.map(\.itemId))
-    return filter { ids.contains($0.id) }
   }
 }
 

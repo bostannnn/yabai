@@ -46,14 +46,20 @@ public struct ZipComicArchiveCodec: ComicArchiveCodec {
       guard entries.allSatisfy(zipEntryHasUTF8Name),
         let entry = entries.last(where: { textEquals($0.path(using: .utf8), entryName) }),
         entry.type != .directory else { return nil }
-      let bytes = Mutex(Data())
+      let bytes = Mutex(ComicArchiveEntryBuffer())
+      let length = entry.uncompressedSize
       let checksum = try await archive.extract(entry, skipCRC32: false) { chunk in
-        try Task.checkCancellation()
-        bytes.withLock { $0.append(chunk) }
+        try bytes.withLock { buffer in
+          guard UInt64(chunk.count) <= length - UInt64(buffer.count) else { throw CocoaError(.fileReadCorruptFile) }
+          try buffer.append(chunk)
+        }
       }
       try Task.checkCancellation()
       guard checksum == entry.checksum else { return nil }
-      return bytes.withLock { $0 }
+      return try bytes.withLock { buffer in
+        guard UInt64(buffer.count) == length else { return nil }
+        return try buffer.finish()
+      }
     } catch { try Task.checkCancellation(); if error is CancellationError { throw error }; return nil }
   }
   public static func clearLocalArchiveCache(cacheDirectory: URL) {} // No content-URI copy cache on iOS.
@@ -155,7 +161,7 @@ private func solidArchiveEntryBytes(extractionDirectory: URL, entryName: String,
   try? files.setAttributes([.modificationDate: Date()], ofItemAtPath: extractionDirectory.path)
   let file = extractionDirectory.appendingPathComponent(entryName.sha256Hex())
   guard archiveFileSignature(file) != nil else { return nil }
-  return try Data(contentsOf: file)
+  return try Data(contentsOf: file, options: .mappedIfSafe)
 }
 private func modificationDate(_ url: URL) -> Date {
   (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast

@@ -67,8 +67,11 @@ struct LibraryVisibleCoverPrefetcherTest {
         item: remoteItem(index: 2), prefetchKey: "item-2", variant: LibraryCoverImageVariant.Grid),
     ]
 
+    var signaled = LibraryCoverPrefetchHistory()
+    signaled.insert("item-0", item: remoteItem(index: 0), variant: .Grid)
+    signaled.insert("item-2", item: remoteItem(index: 2), variant: .Grid)
     let unsignaledTargets = unsignaledRemoteCoverPrefetchTargets(
-      targets: targets, signaledPrefetchKeys: ModelStringSet(["item-0", "item-2"]))
+      targets: targets, signaledPrefetchKeys: signaled)
 
     libraryAssertEqual(["item-1"], unsignaledTargets.map { target in target.prefetchKey })
   }

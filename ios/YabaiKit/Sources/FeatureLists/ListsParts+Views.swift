@@ -55,7 +55,10 @@ struct ListTile: View {
           ? theme.colors.primaryContainer.color : theme.colors.primaryContainer.color.opacity(.zero)
       )
       .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover))
-    }.appContextMenu(selected == nil ? menu : [])
+    }
+    .accessibilityValue(presentation.list.isBuiltFromRules ? "Updates itself, " + caption : caption)
+    .accessibilityAddTraits(selected == true ? .isSelected : [])
+    .appContextMenu(selected == nil ? menu : [])
   }
 }
 struct ListRow: View {

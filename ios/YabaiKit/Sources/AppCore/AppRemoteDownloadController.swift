@@ -76,13 +76,36 @@ import YabaiUI
   @discardableResult public func onDownloadAgain(
     stateProvider: @escaping AppUiStateProvider, updateState: @escaping AppUiStateUpdater,
     scope: TaskScope, item: ReadableItem, canScheduleSource: @escaping @Sendable (SourceType) -> Bool,
+    onRemovalFailure: @escaping @MainActor @Sendable () -> Void = {},
     onResult: @escaping @MainActor @Sendable (DownloadQueueActionResult) -> Void
   ) -> Task<Void, Error> {
-    deleteRemoteLocalFile(stateProvider, updateState, scope, item) { [self] in
-      onDownloadRemoteItem(
+    deleteRemoteLocalFile(stateProvider, updateState, scope, item, onFailure: onRemovalFailure) { [self] in
+      try await onDownloadRemoteItem(
         stateProvider: stateProvider, updateState: updateState, scope: scope, item: item,
-        canScheduleSource: canScheduleSource, onResult: onResult)
+        canScheduleSource: canScheduleSource, onResult: onResult).value
     }
+  }
+
+  // Keep the delete/enqueue pair in the application scope when the reader closes.
+  // Only the wait for the local file belongs to this visit.
+  package func replaceReaderCopy(
+    stateProvider: @escaping AppUiStateProvider, updateState: @escaping AppUiStateUpdater,
+    scope: TaskScope, item: ReadableItem, canScheduleSource: @escaping @Sendable (SourceType) -> Bool,
+    onRemovalFailure: @escaping @MainActor @Sendable () -> Void,
+    onResult: @escaping @MainActor @Sendable (DownloadQueueActionResult) -> Void
+  ) async throws -> Bool {
+    try Task.checkCancellation()
+    var submitted = false
+    try await onDownloadAgain(
+      stateProvider: stateProvider, updateState: updateState, scope: scope, item: item,
+      canScheduleSource: canScheduleSource, onRemovalFailure: onRemovalFailure
+    ) { result in
+      submitted = [.Queued, .AlreadyQueued, .AlreadyAvailable].contains(result.outcome)
+      onResult(result)
+    }.value
+    try Task.checkCancellation()
+    guard submitted else { return false }
+    return try await queue.waitForReaderCopy(item)
   }
 
   @discardableResult public func scheduleQueuedDownloads(
@@ -118,9 +141,15 @@ import YabaiUI
   @discardableResult public func retryDownload(
     scope: TaskScope, entryId: String, canScheduleSource: @escaping @Sendable (SourceType) -> Bool
   ) -> Task<Void, Error> {
-    scope.launch { [queue] in
+    scope.launch { @MainActor [self] in
       try Task.checkCancellation()
-      try await queue.retry(entryId: entryId, canScheduleSource: canScheduleSource)
+      guard let source = try await queue.retry(entryId: entryId, canScheduleSource: canScheduleSource)
+      else { return }
+      // A failed job may be the only row for this server after relaunch. Its manual retry needs
+      // a fresh probe even when the automatic startup probe has already run.
+      if isUnknown(source) || connectivity.isUnavailable(source) {
+        _ = try await startup.retrySource(sourceType: source)
+      }
     }
   }
 
@@ -144,7 +173,8 @@ import YabaiUI
 
   public func onDeleteRemoteLocalFile(
     stateProvider: @escaping AppUiStateProvider, updateState: @escaping AppUiStateUpdater,
-    scope: TaskScope, item: ReadableItem, showToast: (AppToastMessage) -> Void = { _ in }
+    scope: TaskScope, item: ReadableItem, onRemovalFailure: @escaping @MainActor @Sendable () -> Void = {},
+    showToast: (AppToastMessage) -> Void = { _ in }
   ) {
     let before = stateProvider()
     let actions = resolveRemoteDownloadActionItems(selectedItem: item, items: before.items)
@@ -173,27 +203,43 @@ import YabaiUI
           }
         },
         onGone: { [self] in
-          deleteRemoteLocalFile(stateProvider, updateState, scope, item)
+          deleteRemoteLocalFile(stateProvider, updateState, scope, item, onFailure: onRemovalFailure)
         }))
   }
 
   @discardableResult private func deleteRemoteLocalFile(
     _ stateProvider: AppUiStateProvider, _ updateState: @escaping AppUiStateUpdater,
     _ scope: TaskScope, _ item: ReadableItem,
-    then: @escaping @MainActor @Sendable () -> Void = {}
+    onFailure: @escaping @MainActor @Sendable () -> Void,
+    then: @escaping @MainActor @Sendable () async throws -> Void = {}
   ) -> Task<Void, Error> {
     // Deletion replaces both complete availability sets. Snapshot the full library before suspension.
     let items = stateProvider().items
     return scope.launch { @MainActor [library] in
       try Task.checkCancellation()
-      let result = try await library.deleteRemoteLocalFile(item: item, items: items)
+      let result: DeleteRemoteLocalFileResult
+      do {
+        result = try await library.deleteRemoteLocalFile(item: item, items: items)
+      } catch {
+        try Task.checkCancellation()
+        if isCancellation(error) { throw CancellationError() }
+        onFailure()
+        return
+      }
       try Task.checkCancellation()
       updateState {
         $0.withRemoteItemLocalState(
           downloadedRemoteItemIds: result.downloadedRemoteItemIds,
           locallyAvailableRemoteItemIds: result.locallyAvailableRemoteItemIds, isKnown: true)
       }
-      then()
+      // A refused unlink can return false without throwing. Never report that
+      // existing file as a successful fresh download.
+      let targets = resolveRemoteDownloadActionItems(selectedItem: item, items: items)
+      if targets.contains(where: { result.downloadedRemoteItemIds.contains($0.id) }) {
+        onFailure()
+        return
+      }
+      try await then()
     }
   }
 }

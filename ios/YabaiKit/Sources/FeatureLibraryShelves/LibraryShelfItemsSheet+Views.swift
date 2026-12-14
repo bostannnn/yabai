@@ -170,7 +170,7 @@ private struct ShelfSwitchEntrance: ViewModifier {
   init(switchedAt: Int64?, now: Int64) { _state = State(initialValue: .init(switchedAt: switchedAt, now: now)) }
   func body(content: Content) -> some View {
     content.offset(x: reduced ? 0 : state.offset)
-      .transition(.opacity.animation(.easeOut(duration: 0.09)))
+      .transition(reduced ? .identity : .opacity.animation(AppMotion.effects))
       .task { withAnimation(reduced ? nil : AppMotion.spatial) { state.enter() } }
   }
 }

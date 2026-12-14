@@ -84,8 +84,11 @@ struct SyntheticReaderBooks: Sendable {
         <head><title>Contents</title></head><body><nav epub:type="toc"><ol>\(links)</ol></nav></body>
       </html>
       """)
+    // W13 exercises a title page between two longer files. Other fixtures use equal chapters.
+    let shortTitle = ProcessInfo.processInfo.arguments.contains("-YabaiShortEpubChapter")
     for chapter in chapters {
-      let paragraphs = (1...24).map { watch in
+      let watches = shortTitle && chapter == 4 ? 1 : 24
+      let paragraphs = (1...watches).map { watch in
         """
         <p>Watch \(chapter).\(watch). A bell rang twice across the harbour. The last fishing boat slipped past the
         stone pier and turned towards the island. From the lantern room I could still see a trail of silver

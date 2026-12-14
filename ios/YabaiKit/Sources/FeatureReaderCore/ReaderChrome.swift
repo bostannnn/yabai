@@ -212,27 +212,34 @@ public struct ReaderChromeFrame<TopBar: View, Dock: View, Panels: View>: View {
         ), dockHeight: dockHeight, panelOpen: panelOpen)
       ZStack(alignment: .top) {
         AppFloatingPanelScrim(visible: panelOpen, onDismissRequest: onDismissPanel)
-        topBar.padding(.horizontal, ReaderChromeDefaults.compactInset).padding(
-          .top, ReaderChromeDefaults.compactInset)
-        VStack(spacing: ReaderChromeDefaults.noGap) {
-          Spacer()
-          if geometry.dockVisible {
-            dock.onGeometryChange(for: CGFloat.self) {
-              $0.size.height
-            } action: {
-              dockHeight = $0
+        // A group spanning both bars can retain its portrait accessibility bounds
+        // after rotation, leaving the trailing action outside its parent. Refresh
+        // just that group when its width changes. Panels and the page keep their state.
+        ZStack(alignment: .top) {
+          topBar.padding(.horizontal, ReaderChromeDefaults.compactInset).padding(
+            .top, ReaderChromeDefaults.compactInset)
+          VStack(spacing: ReaderChromeDefaults.noGap) {
+            Spacer()
+            if geometry.dockVisible {
+              dock.onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+              } action: {
+                dockHeight = $0
+              }
+              .padding(.horizontal, ReaderChromeDefaults.compactInset).padding(
+                .bottom, ReaderChromeDefaults.compactInset
+              )
+              .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            .padding(.horizontal, ReaderChromeDefaults.compactInset).padding(
-              .bottom, ReaderChromeDefaults.compactInset
-            )
-            .transition(.move(edge: .bottom).combined(with: .opacity))
           }
         }
+        .frame(width: safeProxy.size.width, height: safeProxy.size.height)
+        .accessibilityElement(children: .contain)
+        .id(geometry.topBar.width)
         panels(geometry.slot)
       }.onChange(of: geometry.dockReach, initial: true) { _, value in dockReach?.value = value }
         .animation(reduceMotion ? nil : AppMotion.spatial, value: panelOpen)
-    }.accessibilityElement(children: .contain)
-      .onDisappear { dockReach?.value = 0 }
+    }.onDisappear { dockReach?.value = 0 }
   }
 }
 public struct ReaderPanel<Content: View>: View {

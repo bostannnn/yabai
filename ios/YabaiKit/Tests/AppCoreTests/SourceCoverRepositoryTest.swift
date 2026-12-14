@@ -1,4 +1,5 @@
 @testable import AppCore
+import CoreCommon
 import CoreModel
 import DataRepository
 import FeatureLibrary
@@ -59,6 +60,53 @@ struct SourceCoverRepositoryTest {
       credentialStore: sessions, createApi: { $0 },
       coverCacheResolver: .init(coverStore: store, thumbnailGenerator: LibraryCoverThumbnailGenerator()),
       driver: driver, usesRemoteDisplayFallback: false)
+  }
+
+  @Test @MainActor func coverScrollingRepairsMissingThumbnailFromOriginal() async throws {
+    let thumbnail = try #require(try await repository.getCoverUri(item: item, variant: .Grid))
+    try FileManager.default.removeItem(at: thumbnail)
+    let scope = TaskScope()
+    defer { scope.cancel() }
+    let policy = RemoteSourceConnectivityPolicy()
+    policy.markUnavailable(.KAVITA)
+    let controller = RemoteCoverController(
+      coverDataSources: [.KAVITA: repository], coverAccess: [:], remoteSourceConnectivityPolicy: policy,
+      visibleLibraryCoverRegistry: VisibleLibraryCoverRegistry(), applicationScope: scope)
+    // The indexed hint is returned without stat, even though its file is gone.
+    #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == thumbnail.absoluteString)
+    try await drainCoverTasks(scope)
+    #expect(repository.indexedCoverURL(item: item, variant: .Grid) == nil)
+    #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == original.absoluteString)
+    policy.markReachable(.KAVITA)
+    controller.ensureCoverCached(item: item, variant: .Grid, scope: scope) { _ in Issue.record("Unexpected failure") }
+    try await drainCoverTasks(scope)
+    #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == thumbnail.absoluteString)
+    #expect(FileManager.default.fileExists(atPath: thumbnail.path))
+    #expect(driver.calls.withLock { $0.count } == 1)
+    try await controller.resetSource(sourceType: .KAVITA)
+    #expect(repository.indexedCoverURL(item: item, variant: .Grid) == nil)
+    #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == nil)
+    try await drainCoverTasks(scope)
+    #expect(driver.calls.withLock { $0.count } == 1)
+  }
+
+  @Test @MainActor func coverScrollingColdOfflineCoverPublishesAtIdle() async throws {
+    try FileManager.default.createDirectory(at: original.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try downloadedCoverBytes().write(to: original)
+    let policy = RemoteSourceConnectivityPolicy()
+    policy.markUnavailable(.KAVITA)
+    let scope = TaskScope()
+    defer { scope.cancel() }
+    let controller = RemoteCoverController(
+      coverDataSources: [.KAVITA: repository], coverAccess: [:], remoteSourceConnectivityPolicy: policy,
+      visibleLibraryCoverRegistry: VisibleLibraryCoverRegistry(), applicationScope: scope)
+    controller.onLibraryViewportScrollingChanged(isScrolling: true)
+    #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == nil)
+    try await drainCoverTasks(scope)
+    #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == nil)
+    controller.onLibraryViewportScrollingChanged(isScrolling: false)
+    #expect(controller.coverImageUrlFor(item: item, variant: .Grid) == original.absoluteString)
+    #expect(driver.calls.withLock { $0.isEmpty })
   }
 
   @Test func addedCachedLegacyHitAfterWarmupDoesNotDownload() async throws {

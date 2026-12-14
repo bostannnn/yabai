@@ -38,7 +38,9 @@ func restoreEpubPreferences(_ session: ReaderSessionSnapshot?) throws -> EpubRea
     return try EpubReaderPreferences(
         typographyMode: p[EpubTypographyModeKey].flatMap(EpubTypographyMode.init(rawValue:)) ?? .Custom,
         fontFamily: p[EpubFontFamilyKey].flatMap(EpubReaderFontFamily.init(rawValue:)) ?? .Serif,
-        fontSize: p[EpubFontSizeKey].flatMap(epubDoubleOrNull).map { clamped($0, 0.8, 2.4) } ?? 1,
+        fontSize: p[EpubFontSizeKey].flatMap(epubDoubleOrNull).map {
+            $0.isNaN ? 1 : clamped($0, EpubFontSizeMin, EpubFontSizeMax)
+        } ?? 1,
         lineHeight: p[EpubLineHeightKey].flatMap(epubDoubleOrNull).map(snapEpubLineHeight) ?? 1.5,
         pageMargins: p[EpubPageMarginsKey].flatMap(epubDoubleOrNull).map { try EpubMarginSteps.nearest($0).value } ?? 1,
         paragraphSpacing: p[EpubParagraphSpacingKey].flatMap(epubDoubleOrNull).map { try EpubParagraphSpacingSteps.nearest($0).value } ?? 0,

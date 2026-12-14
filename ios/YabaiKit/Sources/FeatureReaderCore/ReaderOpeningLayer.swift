@@ -32,7 +32,7 @@ public struct ReaderOpeningLayer: View {
   let downloadAgain: ReaderDownloadAgain?
   let onBack: () -> Void
   @State private var awaitingDownload = false
-  @State private var downloadRemoved = false
+  @State private var replacementFailed = false
   @Environment(\.appTheme) private var theme
   public init(
     state: ReaderOpeningState, item: ReadableItem, cover: ((ReadableItem) -> AnyView)? = nil,
@@ -57,13 +57,13 @@ public struct ReaderOpeningLayer: View {
               item: item, colors: colors, failure: failure,
               actions: readerErrorActions(
                 failure: failure, canRetry: state.retry != nil,
-                canDownloadAgain: downloaded && downloadAgain != nil),
+                canDownloadAgain: (downloaded || replacementFailed) && downloadAgain != nil),
               onAction: { action in
                 if action == .TryAgain {
                   state.retry?()
                 } else {
                   awaitingDownload = true
-                  downloadAgain?.start(item)
+                  replacementFailed = false
                 }
               }, onBack: onBack)
           } else {
@@ -71,24 +71,26 @@ public struct ReaderOpeningLayer: View {
               item: item, colors: colors, step: openingStep(status), cover: cover,
               wordsAtOnce: awaitingDownload)
           }
+          if awaitingDownload {
+            VStack {
+              ReaderTopBar(title: item.libraryDisplayLabel(), onBack: onBack)
+                .padding(ReaderChromeDefaults.compactInset)
+              Spacer()
+            }
+          }
           AppToastHost()
         }.accessibilityElement(children: .contain).accessibilityIdentifier(ReaderOpeningLayerTag).transition(.opacity)
       }
     }.animation(AppMotion.effects, value: status)
-      .onChange(of: DownloadKey(awaiting: awaitingDownload, downloaded: downloaded)) { _, key in
-        guard key.awaiting else { return }
-        if !key.downloaded {
-          downloadRemoved = true
-        } else if downloadRemoved {
-          awaitingDownload = false
-          downloadRemoved = false
-          state.retry?()
-        }
+      .task(id: awaitingDownload) {
+        guard awaitingDownload, let downloadAgain else { return }
+        let ready = await downloadAgain.start(item)
+        guard !Task.isCancelled else { return }
+        awaitingDownload = false
+        replacementFailed = !ready
+        if ready { state.retry?() }
       }
-  }
-  private struct DownloadKey: Hashable {
-    let awaiting: Bool
-    let downloaded: Bool
+      .onDisappear { awaitingDownload = false }
   }
   private func openingStep(_ status: ReaderOpenStatus) -> ReaderOpeningStep {
     if case .Opening(let step) = status { return step }

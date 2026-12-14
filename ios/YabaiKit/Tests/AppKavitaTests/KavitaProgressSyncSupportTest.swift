@@ -9,6 +9,30 @@ import Testing
 @testable import AppKavita
 
 struct KavitaProgressSyncSupportTest {
+  @Test func staleKavitaUnreadResponseCannotClearPositionSettledDuringRequest() async throws {
+    let item = kavitaCatalogItem()
+    let store = KavitaTestReaderSessionStore()
+    store.saveProgress(
+      item: item, locator: .init(locatorType: .PAGE, page: 5), syncState: .DIRTY,
+      updatedAtEpochMillis: 100)
+    let api = RecordingKavitaApi(chapterInfo: .init())
+    api.beforeProgressResponse.withLock { hook in
+      hook = {
+        store.saveProgress(
+          item: item, locator: .init(locatorType: .PAGE, page: 5), syncState: .CLEAN,
+          updatedAtEpochMillis: 100)
+      }
+    }
+    let service = KavitaProgressSyncService(
+      kavitaApiFactory: ClosureKavitaApiFactory { _ in api },
+      kavitaCredentialStore: FakeStore(savedKavitaSession()), readerSessionStore: store)
+    try await service.syncItem(item: item)
+    #expect(api.progressRequests == ["42"])
+    #expect(store.getProgress(item: item)?.page == 5)
+    #expect(store.getProgress(item: item)?.syncState == .CLEAN)
+  }
+
+
   @Test("explicit unread reset uploads page zero and clears local progress")
   func explicitUnreadResetUploadsPageZeroAndClearsLocalProgress() async throws {
     let item = ReadableItem(
@@ -649,6 +673,7 @@ final class RecordingKavitaApi: StubKavitaApi {
   let serverProgress: KavitaProgressDto
   private let updates = Mutex<[KavitaProgressUpdate]>([])
   private let requests = Mutex<[String]>([])
+  let beforeProgressResponse = Mutex<@Sendable () -> Void>({})
   private let infoCount = Mutex(0)
   var progressUpdates: [KavitaProgressUpdate] { updates.withLock { $0 } }
   var progressRequests: [String] { requests.withLock { $0 } }
@@ -667,6 +692,7 @@ final class RecordingKavitaApi: StubKavitaApi {
 
   func getProgress(accessToken: String, chapterId: String) async throws -> KavitaProgressDto {
     requests.withLock { $0.append(chapterId) }
+    beforeProgressResponse.withLock { $0 }()
     return serverProgress
   }
 

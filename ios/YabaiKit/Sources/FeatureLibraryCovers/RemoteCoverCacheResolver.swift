@@ -20,9 +20,17 @@ public final class RemoteCoverCacheResolver: Sendable {
     self.coverStore = coverStore
     self.thumbnailGenerator = thumbnailGenerator
   }
+  package func indexedThumbnail(
+    storage: RemoteCoverStorageDirectory, baseFileName: String, variant: LibraryCoverVariant
+  ) -> URL? {
+    coverStore.indexedThumbnailFile(
+      thumbnailDirectoryName: thumbnailDirectoryName(
+        storageDirectoryName: storage.storageDirectoryName, variant: variant),
+      fileName: thumbnailFileName(baseFileName: baseFileName, variant: variant))
+  }
   public func cachedCover(
     storage: RemoteCoverStorageDirectory, baseFileName: String, variant: LibraryCoverVariant,
-    legacyBaseFileNames: [String] = []
+    legacyBaseFileNames: @autoclosure () -> [String] = []
   ) -> CachedCoverAsset? {
     let directory = thumbnailDirectoryName(
       storageDirectoryName: storage.storageDirectoryName, variant: variant)
@@ -36,7 +44,7 @@ public final class RemoteCoverCacheResolver: Sendable {
         storageDirectoryName: storage.storageDirectoryName, fileName: baseFileName,
         legacyDirectoryName: storage.legacyDirectoryName)
       ?? findLegacyCachedCover(
-        storage: storage, baseFileName: baseFileName, legacyBaseFileNames: legacyBaseFileNames)
+        storage: storage, baseFileName: baseFileName, legacyBaseFileNames: legacyBaseFileNames())
     return cached.map {
       CachedCoverAsset(file: $0.file, isPersistent: $0.isPersistent, matchesRequestedVariant: false)
     }

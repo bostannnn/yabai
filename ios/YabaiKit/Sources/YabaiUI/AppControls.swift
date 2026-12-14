@@ -34,6 +34,36 @@ public struct AppSwitch: View {
             .allowsHitTesting(onCheckedChange != nil).accessibilityHidden(onCheckedChange == nil)
     }
 }
+/// Both slider types map physical keys using the caller's layout direction, before the
+/// track is drawn in left-to-right coordinates. Vertical keys always follow value order.
+func appSliderDelta(key: KeyEquivalent, steps: Int, direction: LayoutDirection) -> Double? {
+    let step = steps > 0 ? 1 / (Double(steps) + 1) : 0.01
+    switch key {
+    case .upArrow: return step
+    case .downArrow: return -step
+    case .rightArrow: return direction == .rightToLeft ? -step : step
+    case .leftArrow: return direction == .rightToLeft ? step : -step
+    default: return nil
+    }
+}
+
+struct AppSliderKeys: ViewModifier {
+    let enabled: Bool
+    let steps: Int
+    let direction: LayoutDirection
+    let adjust: (Double) -> Void
+    func body(content: Content) -> some View {
+        content.focusable(enabled)
+            .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
+                guard enabled, press.modifiers.isDisjoint(with: [.command, .option, .control]),
+                      let delta = appSliderDelta(key: press.key, steps: steps, direction: direction)
+                else { return .ignored }
+                adjust(delta)
+                return .handled
+            }
+    }
+}
+
 public struct AppSlider: View {
     @Binding var value: Double
     let label: String; let range: ClosedRange<Double>; let steps: Int; let enabled: Bool
@@ -49,7 +79,7 @@ public struct AppSlider: View {
     private var fraction: Double { range.upperBound > range.lowerBound ? min(1, max(0, (value - range.lowerBound) / (range.upperBound - range.lowerBound))) : 0 }
     private func update(_ fraction: Double) {
         var f = min(1, max(0, fraction))
-        if steps > 0 { f = (f * Double(steps + 1)).rounded() / Double(steps + 1) }
+        if steps > 0 { f = (f * (Double(steps) + 1)).rounded() / (Double(steps) + 1) }
         value = range.lowerBound + f * (range.upperBound - range.lowerBound)
     }
     public var body: some View {
@@ -75,24 +105,12 @@ public struct AppSlider: View {
             .accessibilityElement().accessibilityLabel(label).accessibilityValue(value.formatted())
             .accessibilityAdjustableAction { direction in
                 guard enabled else { return }
-                let step = steps > 0 ? 1 / Double(steps + 1) : 0.01
+                let step = steps > 0 ? 1 / (Double(steps) + 1) : 0.01
                 update(fraction + (direction == .increment ? step : -step)); onValueChangeFinished?()
             }.disabled(!enabled)
-            #if os(macOS)
-            .focusable(enabled).onMoveCommand { command in
-                guard enabled else { return }
-                let step = steps > 0 ? 1 / Double(steps + 1) : 0.01
-                let delta: Double
-                switch command {
-                case .up: delta = step
-                case .down: delta = -step
-                case .right: delta = direction == .rightToLeft ? -step : step
-                case .left: delta = direction == .rightToLeft ? step : -step
-                @unknown default: return
-                }
+            .modifier(AppSliderKeys(enabled: enabled, steps: steps, direction: direction) { delta in
                 update(fraction + delta); onValueChangeFinished?()
-            }
-            #endif
+            })
     }
 }
 public struct AppRoundCheck: View {

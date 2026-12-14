@@ -51,6 +51,13 @@ public final class SourceCoverRepository<Driver: SourceCoverDriver>: RemoteCover
     self.usesRemoteDisplayFallback = usesRemoteDisplayFallback
   }
 
+  public func indexedCoverURL(item: ReadableItem, variant: LibraryCoverImageVariant) -> URL? {
+    guard item.sourceType == sourceType else { return nil }
+    return coverCacheResolver.indexedThumbnail(
+      storage: storage, baseFileName: driver.coverCacheFileName(item: item),
+      variant: variant.toCoverAssetVariant())
+  }
+
   public func cachedCover(item: ReadableItem, variant: LibraryCoverImageVariant) -> CachedRemoteCover? {
     guard item.sourceType == sourceType else { return nil }
     return coverCacheResolver.cachedCover(

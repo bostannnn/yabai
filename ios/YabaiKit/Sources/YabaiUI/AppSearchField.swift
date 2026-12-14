@@ -27,7 +27,7 @@ public struct AppSearchField<Trailing: View>: View {
             Group {
                 if let onClick {
                     Button(action: onClick) { Text(query.isEmpty ? placeholder : query).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }
-                        .buttonStyle(.plain).accessibilityLabel(label)
+                        .buttonStyle(.plain).accessibilityLabel(label).accessibilityValue(query)
                 } else {
                     TextField(placeholder, text: $query).textFieldStyle(.plain).focused($focused).submitLabel(.search)
                         .accessibilityLabel(label).onSubmit { if let onSearch { onSearch() } else { focused = false } }
@@ -37,7 +37,7 @@ public struct AppSearchField<Trailing: View>: View {
             if !query.isEmpty && showClear {
                 AppIconButton(.Close, label: "Clear search", size: AppLayout.icon, iconSize: AppLayout.icon) { query = "" }
             }
-        }.padding(.leading, AppLayout.searchLeadingInset).padding(.trailing, AppLayout.searchTrailingInset).frame(height: height)
+        }.padding(.leading, AppLayout.searchLeadingInset).padding(.trailing, AppLayout.searchTrailingInset).frame(minHeight: height)
             .foregroundStyle(theme.colors[.onSurface].color).tint(theme.colors[.tertiary].color)
             .background(theme.colors[containerColor].color, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusControl))
             .overlay { RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusControl).stroke(theme.colors[.tertiary].color.opacity(showActiveEdge && !query.isEmpty ? 1 : 0), lineWidth: AppLayout.hairline) }

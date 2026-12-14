@@ -92,4 +92,30 @@ import Testing
     #expect(f.state.selectedSeriesKeys[.KAVITA] == "kavita-series")
     #expect(f.kavita.requests(.fastSync).last == nil)
   }
+
+  @Test func catalogFailureClearsOnRetryEvenWhenSuccessCarriesAWarning() async throws {
+    let f = RemoteSourceTestFixture()
+    func refresh() {
+      f.coordinator.refreshSelectedRemoteLibrary(
+        stateProvider: f.stateProvider, updateState: f.updateState, scope: f.scope)
+    }
+    f.kavita.failed.withLock { $0 = true }
+    refresh()
+    try await f.drain()
+    let failed = f.state.connection(.KAVITA)
+    #expect(failed.catalogRefreshFailed && failed.isError)
+    #expect(!f.state.connection(.GRIMMORY).catalogRefreshFailed)
+    var warning = failed
+    warning.catalogRefreshFailed = false
+    #expect(failed != warning)
+
+    // The fixture returns its prepared connection on success, including the old warning flag.
+    f.kavita.failed.withLock { $0 = false }
+    refresh()
+    #expect(!f.state.connection(.KAVITA).catalogRefreshFailed)
+    try await f.drain()
+    let recovered = f.state.connection(.KAVITA)
+    #expect(recovered.isError && !recovered.catalogRefreshFailed)
+    #expect(f.kavita.requests(.fastSync).count == 2)
+  }
 }

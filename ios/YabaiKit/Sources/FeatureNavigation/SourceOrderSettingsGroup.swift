@@ -44,7 +44,7 @@ public struct SourceOrderSettingsGroup: View {
               AppSettingsRow(
                 source.displayName(), icon: source.navigationIcon(),
                 trailing: {
-                  AppReorderHandleIcon(state: reorder, index: index, label: source.displayName())
+                  AppReorderHandleIcon(state: reorder, index: index, label: source.displayName(), count: state.order.count)
                 })
             }.appReorderableItem(state: reorder, index: index)
           }

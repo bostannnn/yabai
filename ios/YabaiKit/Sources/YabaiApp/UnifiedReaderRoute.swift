@@ -93,7 +93,10 @@ struct UnifiedReaderRoute: View {
           .environment(\.libraryCoverAsPrinted, ui.libraryCoverAsPrinted)
       }
     }
-    .filesImportPicker(isPresented: $files.isPresented, onPick: owner.onDocumentImported)
+    .filesImportPicker(
+      isPresented: $files.isPresented,
+      onFailure: { owner.toasts.show(AppToasts.importFailed($0)) },
+      onPick: { frame.start.picked($0, owner: owner) })
     .onChange(of: ui, initial: true) { _, value in frame.update(value, savedReview: $savedReview) }
     .onChange(of: known, initial: true) { _, sources in
       if let sources { owner.recordConnectedSources(sources) }

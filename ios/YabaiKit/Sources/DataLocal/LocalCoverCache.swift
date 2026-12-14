@@ -2,14 +2,20 @@ import CoreModel
 import FeatureReaderComics
 import Foundation
 
+struct PreparedLocalCover: Sendable {
+  let record: LocalDocumentRecord
+  var finish: @Sendable (_ committed: Bool) -> Void = { _ in }
+}
+
 protocol LocalDocumentCoverSupport: Sendable {
+  func prepare(record: LocalDocumentRecord, forceRefresh: Bool) async throws -> PreparedLocalCover
   func resolvePersistedCoverUri(itemId: String, coverFileName: String?) -> String?
   func attach(record: LocalDocumentRecord, forceRefresh: Bool) async throws -> LocalDocumentRecord
   func clear(itemId: String)
 }
 extension LocalDocumentCoverSupport {
-  func attach(record: LocalDocumentRecord) async throws -> LocalDocumentRecord {
-    try await attach(record: record, forceRefresh: false)
+  func prepare(record: LocalDocumentRecord, forceRefresh: Bool) async throws -> PreparedLocalCover {
+    try await PreparedLocalCover(record: attach(record: record, forceRefresh: forceRefresh))
   }
 }
 struct LocalCoverCache: LocalDocumentCoverSupport {
@@ -20,6 +26,11 @@ struct LocalCoverCache: LocalDocumentCoverSupport {
     return coverUriForFileName(name)
   }
   @concurrent func attach(record: LocalDocumentRecord, forceRefresh: Bool) async throws -> LocalDocumentRecord {
+    let change = try await prepare(record: record, forceRefresh: forceRefresh)
+    change.finish(true)
+    return change.record
+  }
+  @concurrent func prepare(record: LocalDocumentRecord, forceRefresh: Bool) async throws -> PreparedLocalCover {
     let existing = existingCoverFileName(record)
     let result = try await runSuspendCatching {
       do {
@@ -33,7 +44,19 @@ struct LocalCoverCache: LocalDocumentCoverSupport {
     var updated = record
     updated.coverFileName = (try? result.get()) ?? existing
     updated.coverUri = updated.coverFileName.map(coverUriForFileName)
-    return updated
+    // A reimport must not invalidate the persisted cover until the new row commits.
+    guard let name = updated.coverFileName, existing.map(textKey) != textKey(name) else {
+      return PreparedLocalCover(record: updated)
+    }
+    return PreparedLocalCover(record: updated) { committed in
+      if committed {
+        for old in files() where old.isValidCoverFileFor(record.id) && !textEquals(old.lastPathComponent, name) {
+          try? FileManager.default.removeItem(at: old)
+        }
+      } else {
+        try? FileManager.default.removeItem(at: coverFile(name))
+      }
+    }
   }
   func clear(itemId: String) {
     for file in files() where file.isRegularLocalFile && literalPrefix(file.lastPathComponent, itemId + ".") {
@@ -64,15 +87,11 @@ struct LocalCoverCache: LocalDocumentCoverSupport {
     let directory = coverStorageDirectory()
     let file = directory.appendingPathComponent("\(itemId).\(DispatchTime.now().uptimeNanoseconds).\(normalized)")
     let temporary = directory.appendingPathComponent(file.lastPathComponent + ".tmp")
+    defer { try? FileManager.default.removeItem(at: temporary) }
     do {
       try bytes.write(to: temporary)
-      guard temporary.localFileSize > 0 else { try? FileManager.default.removeItem(at: temporary); return nil }
-      do { try temporary.moveReplacing(target: file) }
-      catch { try? FileManager.default.removeItem(at: temporary); return nil }
-      guard file.localFileSize > 0 else { try? FileManager.default.removeItem(at: temporary); return nil }
-      for old in files() where old.isValidCoverFileFor(itemId) && !textEquals(old.lastPathComponent, file.lastPathComponent) {
-        try? FileManager.default.removeItem(at: old)
-      }
+      guard temporary.localFileSize > 0 else { return nil }
+      try temporary.moveReplacing(target: file)
       return file.lastPathComponent
     } catch { return nil }
   }

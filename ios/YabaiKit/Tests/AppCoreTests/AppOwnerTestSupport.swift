@@ -18,15 +18,18 @@ let ownerCBZ = ReadableItem(
   title: "Imported Akira", format: .CBZ, pageCount: 12)
 
 final class OwnerDocuments: LocalDocumentDataSource {
+  let failure = CurrentValueFlow<CocoaError.Code?>(nil)
   let isHydratedFlow = CurrentValueFlow(true)
   let importedItemsFlow = CurrentValueFlow<[ReadableItem]>([])
   func getImportedItems() -> [ReadableItem] { importedItemsFlow.value }
   func `import`(url: URL) async throws -> ReadableItem? {
+    if let code = failure.value { throw CocoaError(code) }
     guard url.pathExtension == "cbz" else { return nil }
     importedItemsFlow.set([ownerCBZ])
     return ownerCBZ
   }
   func removeById(itemId: String) async throws -> Bool {
+    if let code = failure.value { throw CocoaError(code) }
     importedItemsFlow.set([])
     return true
   }

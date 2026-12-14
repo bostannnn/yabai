@@ -3,6 +3,7 @@ import CoreModel
 import FeatureNavigation
 import FeatureSettings
 import SwiftUI
+import YabaiUI
 
 struct SourceStartRequest: Hashable, Sendable {
   let mode: SourceStartMode
@@ -36,7 +37,12 @@ func restoreSourceStartRequest(_ saved: String) throws -> SourceStartRequest? {
 @MainActor @Observable final class SourceStartRoute {
   private let preferences: UserDefaults?
   private(set) var resolved: Bool
-  var request: SourceStartRequest?
+  var request: SourceStartRequest? {
+    didSet { if oldValue != request { cancelImport() } }
+  }
+  private(set) var importing = false
+  @ObservationIgnored private var currentImport: Task<Void, Error>?
+  @ObservationIgnored private var importID: UUID?
 
   init(preferences: UserDefaults? = UserDefaults(suiteName: "first_launch"), saved: String? = nil) {
     self.preferences = preferences
@@ -60,6 +66,33 @@ func restoreSourceStartRequest(_ saved: String) throws -> SourceStartRequest? {
     if servers.isEmpty { request = .init(mode: .firstLaunch) }
   }
 
+  // The root picker stays mounted over both setup and the Library. Dismissing
+  // Files without choosing a book must not consume the first-launch choice.
+  func picked(_ url: URL, owner: AppViewModel) {
+    guard request != nil else {
+      owner.onDocumentImported(url)
+      return
+    }
+    guard !importing else { return }
+    let id = UUID()
+    importID = id
+    importing = true
+    currentImport = owner.importFromSetup(url) { [weak self] opened in
+      guard let self, importID == id else { return }
+      importing = false
+      currentImport = nil
+      importID = nil
+      if opened { finish() }
+    }
+  }
+
+  func cancelImport() {
+    importID = nil
+    currentImport?.cancel()
+    currentImport = nil
+    importing = false
+  }
+
   func markDone() { preferences?.set(true, forKey: "done") }
   func finish() {
     markDone()
@@ -73,14 +106,23 @@ struct SourceStartHost: View {
   let request: SourceStartRequest
 
   var body: some View {
+    if frame.start.importing {
+      AppScreenHost {
+        AppEmptyState(
+          "Importing book", body: "Preparing your offline copy.",
+          drawing: { AppCircularProgress().accessibilityHidden(true) },
+          actions: { AppButton("Cancel", action: frame.start.cancelImport) })
+      }.appDynamicType()
+    } else {
+      choices
+    }
+  }
+
+  private var choices: some View {
     let owner = frame.graph.owner
-    SourceStartFlow(
+    return SourceStartFlow(
       mode: request.mode, servers: frame.servers(settings: false),
-      onImportFile: {
-        frame.start.finish()
-        owner.openLibrarySource(.LOCAL)
-        frame.files.present()
-      },
+      onImportFile: frame.files.present,
       onServerConnected: { source in
         frame.start.markDone()
         let ui = owner.uiState

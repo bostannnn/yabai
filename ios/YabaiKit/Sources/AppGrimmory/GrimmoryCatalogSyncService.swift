@@ -50,7 +50,7 @@ public final class GrimmoryCatalogSyncService: GrimmoryCatalogSyncer {
   private let factory: any GrimmoryApiFactory
   private let writer: any RemoteCatalogWriter
   private let nowEpochMillis: @Sendable () -> Int64
-  private let progressSyncStore: (any ProgressSyncStore)?
+  private let progressSyncStore: ReaderSessionProgressStoreAdapter?
   private let syncUploads: GrimmoryCatalogSyncUploads
 
   public init(
@@ -135,6 +135,7 @@ public final class GrimmoryCatalogSyncService: GrimmoryCatalogSyncer {
   ) async throws -> GrimmoryCatalogSyncResult {
     defer { sink.finish() }
     try Task.checkCancellation()
+    let pull = progressSyncStore?.forRemotePull()
     let report: @Sendable (GrimmorySyncProgress) -> Void = { sink.yield($0) }
     let fetched = try await runWithServerAddressFailover(
       baseUrl: request.baseUrl, backupBaseUrl: request.backupBaseUrl,
@@ -159,7 +160,7 @@ public final class GrimmoryCatalogSyncService: GrimmoryCatalogSyncer {
     // The catalog is committed once. Upload retries below only repeat post-save work.
     let outcome = try await finalizeRemoteCatalogSync(
       sourceType: .GRIMMORY, fetch: fetched.value.fetch, remoteCatalogWriter: writer,
-      progressSyncStore: progressSyncStore, nowEpochMillis: nowEpochMillis(),
+      progressSyncStore: pull, nowEpochMillis: nowEpochMillis(),
       onProgress: { _, fraction in report(GrimmorySyncSteps.saving(fraction)) },
       savingMessage: GrimmorySyncSteps.saving(0).message,
       applyingProgressMessage: GrimmorySyncSteps.saving(1).message,

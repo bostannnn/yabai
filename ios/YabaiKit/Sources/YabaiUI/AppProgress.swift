@@ -11,7 +11,8 @@ public struct AppProgressBar: View {
         TimelineView(.animation(paused: fraction != nil || reduceMotion)) { clock in
             GeometryReader { proxy in
                 let progress = min(1, max(0, fraction ?? 0.25))
-                let turn = reduceMotion ? 0 : clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) / 1.2
+                // Pause at the centre, where the indeterminate segment is fully visible.
+                let turn = reduceMotion ? 0.5 : clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) / 1.2
                 ZStack(alignment: .leading) {
                     Rectangle().fill(theme.colors[trackColor].color)
                     Rectangle().fill(theme.colors[progressColor].color.opacity(progressOpacity)).frame(width: proxy.size.width * progress)

@@ -4,8 +4,22 @@ import FeatureReaderCore
 
 public final class ReaderSessionProgressStoreAdapter: ProgressSyncStore {
   private let readerSessionStore: any ReaderSessionStore
+  private let baseline: ModelStringMap<ReaderProgressSnapshot>?
+
   public init(readerSessionStore: any ReaderSessionStore) {
     self.readerSessionStore = readerSessionStore
+    baseline = nil
+  }
+
+  private init(pulling store: any ReaderSessionStore) {
+    readerSessionStore = store
+    baseline = store.progressByItemIdFlow.value
+  }
+
+  /// Snapshot before the request. Even a CLEAN position may have just been
+  /// uploaded while a stale remote "unread" response was in flight.
+  package func forRemotePull() -> ReaderSessionProgressStoreAdapter {
+    ReaderSessionProgressStoreAdapter(pulling: readerSessionStore)
   }
   public var isHydratedFlow: ModelFlow<Bool> { readerSessionStore.isHydratedFlow.flow }
   public var progressByItemIdFlow: ModelFlow<ModelStringMap<ProgressSyncSnapshot>> {
@@ -29,6 +43,18 @@ public final class ReaderSessionProgressStoreAdapter: ProgressSyncStore {
     item: ReadableItem, locator: ProgressSyncLocator, isFinished: Bool, isExplicitUnreadReset: Bool,
     syncState: SyncState, pageCount: Int?, updatedAtEpochMillis: Int64
   ) {
+    if let baseline {
+      if let store = readerSessionStore as? RoomReaderSessionStore {
+        let replacement = ReaderProgressSnapshot(
+          itemId: item.id, locatorType: locator.locatorType, page: locator.page, cfi: locator.cfi,
+          percent: locator.percent, isFinished: isFinished, isExplicitUnreadReset: isExplicitUnreadReset,
+          syncState: syncState, updatedAtEpochMillis: updatedAtEpochMillis)
+        store.applyPulledProgress(
+          itemId: item.id, expected: baseline[item.id], replacement: replacement, pageCount: pageCount)
+        return
+      }
+      guard readerSessionStore.getProgress(item: item) == baseline[item.id] else { return }
+    }
     readerSessionStore.saveProgress(
       item: item, locator: locator.toReaderLocator(), isFinished: isFinished,
       isExplicitUnreadReset: isExplicitUnreadReset, syncState: syncState,
@@ -41,7 +67,17 @@ public final class ReaderSessionProgressStoreAdapter: ProgressSyncStore {
       expected: expected.toReaderProgressSnapshot(),
       replacement: replacement?.toReaderProgressSnapshot())
   }
-  public func clearProgress(itemId: String) { readerSessionStore.clearProgress(itemId: itemId) }
+  public func clearProgress(itemId: String) {
+    if let baseline {
+      if let store = readerSessionStore as? RoomReaderSessionStore {
+        store.applyPulledProgress(
+          itemId: itemId, expected: baseline[itemId], replacement: nil, pageCount: nil)
+        return
+      }
+      guard readerSessionStore.progressByItemIdFlow.value[itemId] == baseline[itemId] else { return }
+    }
+    readerSessionStore.clearProgress(itemId: itemId)
+  }
   public func clearLocalReaderPosition(item: ReadableItem) {
     let session = readerSessionStore.getSession(item: item)
     if item.kind == .COMIC {

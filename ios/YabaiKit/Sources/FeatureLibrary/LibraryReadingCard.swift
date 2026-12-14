@@ -23,6 +23,7 @@ extension LibraryGridColumns {
 }
 public struct LibraryReadingCard: View {
   @Environment(\.appTheme) private var theme
+  @Environment(\.dynamicTypeSize) private var typeSize
   let item: ReadableItem
   let progress: ItemProgressSummary?
   let overline: String
@@ -74,26 +75,36 @@ public struct LibraryReadingCard: View {
   public var barLabel: String {
     (try? libraryReadingCardBarLabel(progress: progress, timeLeftMillis: timeLeft)) ?? ""
   }
+  var spokenDetails: String {
+    ([item.libraryPrimaryText(), headline] + lines + [barLabel]).filter { !$0.isEmpty }.joined(separator: ", ")
+  }
   public func openDetails() { context.onOpenItemPage(item) }
   public var body: some View {
     AppPanel(color: .surfaceCard, radius: LibraryReadingCardDefaults.cornerRadius) {
       AppCoverButton(label, action: action) {
-        HStack(spacing: LibraryReadingCardDefaults.coverGap) {
+        let layout = typeSize.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: LibraryReadingCardDefaults.coverGap))
+          : AnyLayout(HStackLayout(spacing: LibraryReadingCardDefaults.coverGap))
+        layout {
           VisibleResolvedLibraryCover(
             item: item, coverImageUrlProvider: provider, onCoverVisible: visible,
             imageVariant: variant
           )
-          .frame(width: LibraryReadingCardDefaults.coverWidth)
+          .frame(width: LibraryReadingCardDefaults.coverWidth,
+                 height: typeSize > .large
+                    ? LibraryReadingCardDefaults.coverWidth / CGFloat(LibraryCoverAspectRatio) : nil)
           LibraryReadingCardText(
             title: item.libraryPrimaryText(), overline: headline, lines: lines,
             progress: progress, timeLeftMillis: timeLeft, comic: item.isComic)
+            .appDynamicType()
         }.padding(LibraryReadingCardDefaults.padding).frame(
-          height: LibraryReadingCardDefaults.height)
-      }
+          height: typeSize > .large ? nil : LibraryReadingCardDefaults.height)
+      }.accessibilityValue(spokenDetails)
     }.overlay(alignment: .topTrailing) {
       AppIconButton(
         .MoreHoriz, label: "Details", iconSize: AppLayout.fieldIcon, action: openDetails
       ).foregroundStyle(theme.colors[.onSurfaceVariant].color)
+        .accessibilityValue(item.libraryPrimaryText())
     }
   }
 }

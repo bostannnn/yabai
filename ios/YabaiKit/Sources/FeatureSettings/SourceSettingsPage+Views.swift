@@ -122,11 +122,15 @@ struct SourceSettingsPage: View {
 }
 
 struct ServerStatus: View {
+  @Environment(\.dynamicTypeSize) private var textSize
   let model: ServerStatusPresentation
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-      HStack(spacing: AppLayout.actionGap) {
-        AppStatusPill(model.status.label, tone: model.status.tone).fixedSize()
+      let layout = textSize > .large
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.actionGap))
+        : AnyLayout(HStackLayout(spacing: AppLayout.actionGap))
+      layout {
+        AppStatusPill(model.status.label, tone: model.status.tone).fixedSize(horizontal: textSize <= .large, vertical: true)
         SettingsPageLine(model.signedInLine)
       }
       if let error = model.error { SettingsPageLine(error, error: true) }

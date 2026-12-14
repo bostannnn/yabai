@@ -54,7 +54,8 @@ public struct SourceNavigationMenu: View {
           Text(currentSource.displayName()).lineLimit(1).fixedSize(horizontal: true, vertical: false)
           AppIcon(.KeyboardArrowDown)
         }
-      }
+      }.accessibilityLabel(currentSource.displayName())
+        .accessibilityHint("Choose a library source")
     } content: {
       ForEach(
         Array(

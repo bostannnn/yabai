@@ -23,7 +23,7 @@ import Testing
     return try #require(frame.library.lists.screen)
   }
 
-  private func own(_ frame: PhoneFrame, name: String, items: [ReadableItem] = []) async throws
+  func own(_ frame: PhoneFrame, name: String, items: [ReadableItem] = []) async throws
     -> UserList
   {
     let graph = frame.graph
@@ -34,7 +34,7 @@ import Testing
     return try #require(graph.lists.lists.first { $0.id == id })
   }
 
-  private func imported(_ frame: PhoneFrame, _ directory: URL) async throws -> ReadableItem {
+  func imported(_ frame: PhoneFrame, _ directory: URL) async throws -> ReadableItem {
     let book = try await UnifiedReaderAppFlowTest().importBook(frame, directory)
     let owner = frame.graph.owner
     try await owner.onBackPressed()

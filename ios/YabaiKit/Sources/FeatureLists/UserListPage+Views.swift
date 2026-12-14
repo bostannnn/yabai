@@ -218,18 +218,22 @@ public struct UserListPage: View {
     }
   }
   private func book(_ row: UserListPageState.Book) -> some View {
-    AppCoverButton(row.title, action: { state.tap(row.book) }) {
+    let selected = state.selection.map { $0.contains(row.book.entry.itemId) }
+    return AppCoverButton(row.title, action: { state.tap(row.book) }) {
       VStack(alignment: .leading, spacing: UserListPageDefaults.titleGap) {
         ListBookCoverFace(
           book: row.book, number: row.number,
-          selection: state.selection.map { $0.contains(row.book.entry.itemId) }, cover: cover)
+          selection: selected, cover: cover)
         Text(row.title).appTextStyle(AppListCoverDefaults.titleStyle).lineLimit(1)
         Text(row.line).appTextStyle(
           DesignTokens.Typography.bodySmall.adjusted(weight: row.isNext ? 600 : 400)
         ).foregroundStyle(theme.colors[row.isNext ? .primary : .onSurfaceVariant].color).lineLimit(
           1)
       }.opacity(row.book.isMissing ? 0.55 : row.book.isFinished && state.selection == nil ? 0.7 : 1)
-    }.appContextMenu(state.bookMenu(row.book, context: context, onDeleteImported: onDeleteImported))
+    }
+    .accessibilityValue(row.number.map { "Number \($0), " + row.line } ?? row.line)
+    .accessibilityAddTraits(selected == true ? .isSelected : [])
+    .appContextMenu(state.bookMenu(row.book, context: context, onDeleteImported: onDeleteImported))
   }
 }
 private struct ListBookCoverFace: View {

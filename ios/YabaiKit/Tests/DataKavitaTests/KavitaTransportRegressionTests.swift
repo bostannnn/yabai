@@ -6,6 +6,18 @@ import Testing
 @testable import DataKavita
 
 struct KavitaTransportRegressionTests {
+  @Test func partialContentIsRejectedBeforeOpeningTheFile() async throws {
+    let http = HTTPFixture { _ in StubReply("short", status: 206) }
+    let destination = temporaryDestination()
+    defer { try? FileManager.default.removeItem(at: destination) }
+    try Data("keep".utf8).write(to: destination)
+    await #expect(throws: URLError.self) {
+      try await http.api.downloadChapter(
+        accessToken: "token", chapterId: "42", apiKey: nil, destination: destination)
+    }
+    #expect(try Data(contentsOf: destination) == Data("keep".utf8))
+  }
+
   @Test func unauthorizedDownloadRejectsHeadersBeforeFailingBody() async throws {
     let http = StreamingHTTPFixture(mode: .failingUnauthorized)
     let destination = temporaryDestination()

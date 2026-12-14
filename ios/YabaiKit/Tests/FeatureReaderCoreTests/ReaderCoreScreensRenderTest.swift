@@ -25,6 +25,45 @@ import YabaiUI
         width: 377))
     #expect(try #require(withStrip.cgImage).height == 140)
   }
+  @Test("A live overlay places its trailing control at the safe edge after both rotations")
+  func rotatedBars() throws {
+    // Match W12's 440 x 956 window. Mark the action so this verifies the painted bar
+    // independently of the accessibility frames and taps checked by the UI test.
+    let renderer = ImageRenderer(
+      content: ImmersiveReaderOverlay(
+        overlayState: ReaderOverlayState(), autoHideDelayMillis: 0, glass: false
+      ) {
+        Color.black
+      } overlay: {
+        ReaderChromeFrame(panelOpen: false, onDismissPanel: {}) {
+          ReaderTopBar(title: "Harbour Lights", onBack: {}) {
+            Color(.sRGB, red: 1, green: 0, blue: 0).frame(width: 42, height: 42)
+          }
+        } dock: {
+          ReaderDock { Spacer() }
+        } panels: { _ in }
+      })
+    let portrait = CGSize(width: 440, height: 860)
+    let landscape = CGSize(width: 832, height: 419)
+    for size in [portrait, landscape, portrait] {
+      renderer.proposedSize = ProposedViewSize(size)
+      let image = try #require(renderer.cgImage)
+      #expect(CGSize(width: image.width, height: image.height) == size)
+      // Safe edge minus inset, horizontal bar padding and half of a 42 pt button.
+      let center = CGPoint(x: size.width - 36, y: 36)
+      let sample = try #require(image.cropping(to: CGRect(origin: center, size: .init(width: 1, height: 1))))
+      let context = try #require(CGContext(
+        data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
+      context.draw(sample, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+      try withExtendedLifetime(context) {
+        let pixel = try #require(context.data?.assumingMemoryBound(to: UInt8.self))
+        #expect(pixel[0] > 240 && pixel[1] < 15 && pixel[2] < 15)
+      }
+    }
+  }
+
   @Test("Added (review P2): a panel follows the reader's glass-off setting, as the bars do")
   func panelFollowsGlassSetting() throws {
     func render(glass: Bool) throws -> Data {

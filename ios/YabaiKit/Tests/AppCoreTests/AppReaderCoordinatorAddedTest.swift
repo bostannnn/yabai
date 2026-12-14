@@ -204,6 +204,35 @@ private struct ReaderPull: SourceProgressSync {
     #expect(r.state.activeReader == .EPUB && r.effects == ["refresh", "state"])
   }
 
+  @Test(arguments: [FormatType.PDF, .EPUB])
+  func downloadedBookOpensBeforeCancelledPullFinishesCleanup(_ format: FormatType) async throws {
+    let book = readerRemoteItem(.GRIMMORY, format)
+    let started = ReaderTestGate()
+    let cleanup = ReaderTestGate()
+    let cancelled = ReaderTestGate()
+    // A provider can defer returning from cancellation until its transport has closed.
+    let transport = Task { try await cleanup.wait() }
+    defer { cleanup.open(); transport.cancel() }
+    let r = ReaderActions(
+      book, downloads: [LibraryTestDownloads([book.id], source: .GRIMMORY)],
+      pull: ReaderPull(sourceType: .GRIMMORY) {
+        started.open()
+        try await withTaskCancellationHandler {
+          try await transport.value
+        } onCancel: { cancelled.open() }
+      })
+    defer { r.h.scope.cancel() }
+    let job = try #require(r.select(book))
+    try await pendingUntil { started.opened.value && r.h.clock.registrations.value == 1 }
+    r.h.clock.elapsed.set(2_000)
+    try await pendingUntil { cancelled.opened.value }
+    #expect(r.state.activeReader == format)
+    #expect(r.effects == ["refresh", "state"])
+    cleanup.open()
+    try await job.value
+    #expect(r.effects == ["refresh", "state"] && r.reports.isEmpty)
+  }
+
   @Test func addedDownloadedComicOpensImmediatelyAndNewSelectionSupersedesPull() async throws {
     let item = akiraIssue(1)
     let gate = ReaderTestGate()

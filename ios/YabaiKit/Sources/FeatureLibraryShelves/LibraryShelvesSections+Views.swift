@@ -29,7 +29,6 @@ struct LibraryShelfTabsBand: View {
               entry: entry, menu: state.contextActions(for: entry.item),
               context: state.actionContext, provider: provider, variant: variant
             ) { state.onItemSelected(entry.item) }
-            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("library-shelf-card-\(entry.item.id)")
           }
         }

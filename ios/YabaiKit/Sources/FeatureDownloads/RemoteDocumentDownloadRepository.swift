@@ -1,4 +1,5 @@
 import CoreModel
+import Darwin
 import DataRepository
 import Foundation
 
@@ -41,11 +42,7 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
   public func storedDocumentUri(item: ReadableItem) -> URL? {
     guard supports(item: item) else { return nil }
     let file = localFileFor(item: item)
-    guard let attributes = try? FileManager.default.attributesOfItem(atPath: file.path),
-      attributes[.type] as? FileAttributeType == .typeRegular,
-      let size = attributes[.size] as? NSNumber, size.int64Value > 0
-    else { return nil }
-    return file
+    return RemoteDocumentStorage.hasContent(file) ? file : nil
   }
   public func downloadToLocalStorage(item: ReadableItem) async throws -> URL? {
     try await prepareDocumentForReading(item: item)?.uri
@@ -53,25 +50,30 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
   public func prepareDocumentForReading(item: ReadableItem) async throws
     -> RemoteItemDownloadResult?
   {
+    try Task.checkCancellation()
     guard supports(item: item) else { return nil }
-    if let uri = storedDocumentUri(item: item) {
-      return RemoteItemDownloadResult(uri: uri, downloadedFromNetwork: false)
-    }
     let file = localFileFor(item: item)
-    let downloaded = try await documentDownloadMutex.withLock {
-      if self.storedDocumentUri(item: item) != nil { return false }
-      guard let session = self.sessionStore.activeSessionFor(item: item) else {
-        throw DownloadError(self.missingSessionMessage)
-      }
-      guard let remoteId = item.remoteId else {
-        throw DownloadError("Unable to resolve \(rootLower(self.sourceType.rawValue)) item id.")
-      }
-      try await self.download(session, item, remoteId, file)
-      self.onStoredDocumentChanged(item)
-      return true
+    if RemoteDocumentStorage.hasContent(file) {
+      return RemoteItemDownloadResult(uri: file, downloadedFromNetwork: false)
     }
-    return storedDocumentUri(item: item).map {
-      RemoteItemDownloadResult(uri: $0, downloadedFromNetwork: downloaded)
+    return try await RemoteDocumentStorage.withLock(for: file) { [self] in
+      if RemoteDocumentStorage.hasContent(file) {
+        return RemoteItemDownloadResult(uri: file, downloadedFromNetwork: false)
+      }
+      return try await documentDownloadMutex.withLock { [self] in
+        guard let session = sessionStore.activeSessionFor(item: item) else {
+          throw DownloadError(missingSessionMessage)
+        }
+        guard let remoteId = item.remoteId else {
+          throw DownloadError("Unable to resolve \(rootLower(sourceType.rawValue)) item id.")
+        }
+        let description = "downloaded \(sourceType.displayName()) file for \(item.title)"
+        try await RemoteDocumentStorage.store(file, description: description) { [download] temporary in
+          try await download(session, item, remoteId, temporary)
+        }
+        onStoredDocumentChanged(item)
+        return RemoteItemDownloadResult(uri: file, downloadedFromNetwork: true)
+      }
     }
   }
   public func storedDocumentItemIds(items: [ReadableItem]) async throws -> ModelStringSet {
@@ -82,19 +84,13 @@ public final class RemoteDocumentDownloadRepository<Session: StoredSourceSession
     try Task.checkCancellation()
     guard supports(item: item) else { return false }
     let file = localFileFor(item: item)
-    guard FileManager.default.fileExists(atPath: file.path) else { return false }
-    // File.delete returns false on failure and does not recursively remove directories.
-    if (try? file.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
-      guard let children = try? FileManager.default.contentsOfDirectory(atPath: file.path),
-        children.isEmpty
-      else { return false }
-    }
-    do { try FileManager.default.removeItem(at: file) } catch {
+    return try await RemoteDocumentStorage.withLock(for: file) { [self] in
       try Task.checkCancellation()
-      return false
+      // Never recursively delete a directory that happens to occupy the file path.
+      guard unlink(file.path) == 0 else { return false }
+      onStoredDocumentChanged(item)
+      return true
     }
-    onStoredDocumentChanged(item)
-    return true
   }
   private func localFileFor(item: ReadableItem) -> URL {
     filesDirectory.appendingPathComponent(storageDirectoryName, isDirectory: true)

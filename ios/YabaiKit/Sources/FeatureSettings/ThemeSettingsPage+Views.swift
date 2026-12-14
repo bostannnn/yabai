@@ -57,8 +57,10 @@ struct ThemeSettingsPage: View {
     self.onSelected = onSelected
   }
 
-  private let columns = Array(
-    repeating: GridItem(.flexible(), spacing: AppLayout.controlInset), count: 2)
+  @Environment(\.dynamicTypeSize) private var textSize
+  private var columns: [GridItem] {
+    Array(repeating: GridItem(.flexible(), spacing: AppLayout.controlInset), count: textSize > .large ? 1 : 2)
+  }
 
   var body: some View {
     SettingsPageLine(tiles.mode.description)
@@ -79,6 +81,7 @@ private struct ThemeTile: View {
   let tile: ThemeTileGroup.Tile
   let select: () -> Void
   @Environment(\.appTheme) private var theme
+  @Environment(\.dynamicTypeSize) private var textSize
   private static let previewHeight: CGFloat = 96
 
   var body: some View {
@@ -92,11 +95,10 @@ private struct ThemeTile: View {
             tile.preview.colors.background.color,
             in: RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusControl))
         HStack(spacing: AppLayout.headingGap) {
-          Text(tile.mode.label).appTextStyle(AppMaterialTypography.titleSmall).lineLimit(1)
+          Text(tile.mode.label).appTextStyle(AppMaterialTypography.titleSmall).lineLimit(textSize > .large ? nil : 1)
             .minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
           if tile.selected {
             AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(theme.colors.primary.color)
-              .accessibilityLabel("Selected")
           }
         }.padding(.horizontal, AppLayout.smallGap)
       }.padding(AppLayout.actionGap)
@@ -106,7 +108,7 @@ private struct ThemeTile: View {
           tile.selected
             ? theme.colors.primary.color : theme.colors.outlineVariant.color.opacity(0.5),
           lineWidth: tile.selected ? AppLayout.progressRingWidth : AppLayout.hairline)
-    }.accessibilityAddTraits(tile.selected ? .isSelected : [])
+    }.accessibilityLabel(tile.mode.label).accessibilityAddTraits(tile.selected ? .isSelected : [])
   }
 }
 

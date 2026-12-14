@@ -166,11 +166,17 @@ import YabaiUI
   }
   public func onDeleteImportedItem(_ item: ReadableItem) { books.delete(item) }
   public func onDocumentImported(_ uri: URL) { books.imported(uri) }
+  package func importFromSetup(
+    _ uri: URL, finished: @escaping @MainActor @Sendable (Bool) -> Void
+  ) -> Task<Void, Error> {
+    books.imported(uri, finished: finished)
+  }
   func importDocument(_ uri: URL) async throws -> ReadableItem? { try await books.importDocument(uri) }
   func deleteImportedItem(_ item: ReadableItem) async throws -> Bool { try await books.deleteImportedItem(item) }
   public func onDownloadRemoteItem(_ item: ReadableItem) { books.download(item) }
   public func onDownloadRemoteItems(_ items: [ReadableItem]) { books.download(items) }
   public func onKeepDownloaded(_ items: [ReadableItem]) { books.keepDownloaded(items) }
+  package func replaceReaderCopy(_ item: ReadableItem) async -> Bool { await books.replaceReaderCopy(item) }
   public func onDownloadAgain(_ item: ReadableItem) { books.downloadAgain(item) }
   public func onDeleteRemoteLocalFile(_ item: ReadableItem) { books.deleteLocalFile(item) }
   public func onSetReadStatus(_ item: ReadableItem, markAsRead: Bool) { books.mark([item], read: markAsRead) }

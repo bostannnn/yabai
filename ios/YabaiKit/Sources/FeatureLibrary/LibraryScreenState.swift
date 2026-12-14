@@ -13,6 +13,7 @@ public struct LibraryScreenInput {
   public var refreshAction: LibraryRefreshAction?
   public var sourceUnreachable = false
   public var sourceNotConnected = false
+  package var catalogRefreshFailed = false
   public var filters = LibraryFilterState()
   public var filterPanels: [LibraryFilterPanel] = []
   public var filterFacets = LibraryFilterFacets()
@@ -61,7 +62,14 @@ public struct LibraryScreenCallbacks {
   package var onCancelAdding: (() -> Void)?
   public var onSelectionModeChanged: (Bool) -> Void = { _ in }
   public var onSelectedIdsChanged: ([String]) -> Void = { _ in }
-  public var onSelectableItemsChanged: ([ReadableItem]) -> Void = { _ in }
+  // Only user actions count as edits. Restoring, paging and closing can also change selectedIds.
+  package var onSelectionEdited: ((ReadableItem, Bool) -> Void)?
+  fileprivate var selectableItemsListener: (([ReadableItem]) -> Void)?
+  public var onSelectableItemsChanged: ([ReadableItem]) -> Void {
+    get { selectableItemsListener ?? { _ in } }
+    set { selectableItemsListener = newValue }
+  }
+  package var onSelectionWindowChanged: (() -> Void)?
   public var onScrollPositionChanged: (LibraryScrollPosition) -> Void = { _ in }
   public var onScrolledChanged: (Bool) -> Void = { _ in }
   public var onCoverViewportScrollingChanged: (Bool) -> Void = { _ in }
@@ -195,10 +203,12 @@ public struct LibraryScrollCommand: Equatable {
 
   func gridHeading(locale: Locale = .current) -> LibraryGridHeading? {
     guard let kind = input.catalogKind else { return nil }
+    let countKnown = input.catalogCountKnown
+      && (itemCount > 0 || (paging?.failure == nil && catalogRetry == nil))
     let key = HeadingKey(
       kind: kind, search: !trimmed(input.searchQuery).isEmpty, filtered: !input.filters.isEmpty,
-      shown: input.catalogCountKnown ? filterShownCount : nil,
-      total: input.catalogCountKnown ? input.totalItemCount : nil, locale: locale)
+      shown: countKnown ? filterShownCount : nil,
+      total: countKnown ? input.totalItemCount : nil, locale: locale)
     if let headingCache, headingCache.key == key { return headingCache.heading }
     let heading = libraryGridHeading(
       kind: kind, searchActive: key.search, filtersActive: key.filtered,
@@ -226,7 +236,11 @@ public struct LibraryScrollCommand: Equatable {
 
   public var renderedItems: [ReadableItem] { paging?.loadedItems ?? input.items }
   public var itemCount: Int { paging?.itemCount ?? input.items.count }
-  public var loading: Bool { input.isLoadingSource || paging?.isRefreshing == true }
+  public var loading: Bool {
+    input.isLoadingSource || paging?.isRefreshing == true
+      || (paging?.failure != nil && paging?.isLoading == true && itemCount == 0)
+      || (input.refreshAction?.refreshing == true && showsEmptyCatalog)
+  }
   public var leadingCount: Int { 1 + (input.header == nil ? 0 : 1) + (input.hasTopContent ? 1 : 0) }
   public var hideTabBar: Bool { selectionMode }
   public var effectiveContext: LibraryItemActionContext {
@@ -345,8 +359,8 @@ public struct LibraryScrollCommand: Equatable {
     sanitizeSelection()
   }
   public func pagingWindowChanged() {
-    if paging != nil, input.showSortControl, input.sortMode == .DATE_ADDED {
-      let next = renderedItems.first.map { textKey($0.id) }
+    if let paging, input.showSortControl, input.sortMode == .DATE_ADDED {
+      let next = paging.pages.first(where: { !$0.data.isEmpty })?.data.first.map { textKey($0.id) }
       if let previousPagedTopID, let next, previousPagedTopID != next { requestScroll(.init()) }
       previousPagedTopID = next
     } else {
@@ -355,12 +369,20 @@ public struct LibraryScrollCommand: Equatable {
     sanitizeSelection()
   }
   public func sanitizeSelection() {
-    let sanitized = sanitizeLibraryDownloadSelection(
-      selectedIds: selectedIds, renderedIds: ModelStringSet(renderedItems.map(\.id)),
-      selectableIds: ModelStringSet(selectableItems.map(\.id)), isPaged: paging != nil)
-    if sanitized != selectedIds { setSelected(sanitized) }
-    callbacks.onSelectableItemsChanged(selectableItems)
-    if selectableItems.isEmpty && selectionMode && paging == nil { closeSelection() }
+    // Browsing has no picks to reconcile. List mode still needs a signal for late pages.
+    if selectionMode || !selectedIds.isEmpty || callbacks.selectableItemsListener != nil {
+      let rendered = renderedItems
+      let available = input.selectAnyItem ? rendered : rendered.filter { isSelectable($0) }
+      if !selectedIds.isEmpty {
+        let sanitized = sanitizeLibraryDownloadSelection(
+          selectedIds: selectedIds, renderedIds: ModelStringSet(rendered.map(\.id)),
+          selectableIds: ModelStringSet(available.map(\.id)), isPaged: paging != nil)
+        if sanitized != selectedIds { setSelected(sanitized) }
+      }
+      callbacks.selectableItemsListener?(available)
+      if available.isEmpty && selectionMode && paging == nil { closeSelection() }
+    }
+    if input.selectAnyItem { callbacks.onSelectionWindowChanged?() }
   }
   package func canSelect(_ item: ReadableItem) -> Bool {
     // Same union as allSelectableItems, without materializing the full catalog for every shelf tile.
@@ -372,6 +394,7 @@ public struct LibraryScrollCommand: Equatable {
   }
   public func startSelection(item: ReadableItem? = nil) {
     if let item, !canSelect(item) { return }
+    if let item, input.selectAnyItem { callbacks.onSelectionEdited?(item, true) }
     selectionMode = true
     callbacks.onSelectionModeChanged(true)
     setSelected(item.map { [$0.id] } ?? [])
@@ -398,12 +421,20 @@ public struct LibraryScrollCommand: Equatable {
   }
   public func toggle(_ item: ReadableItem) {
     guard selectableItems.contains(where: { textEquals($0.id, item.id) }) else { return }
+    let updated = ModelStringSet(selectedIds).toggle(item.id)
+    if input.selectAnyItem { callbacks.onSelectionEdited?(item, updated.contains(item.id)) }
     setSelected(
       orderLibraryDownloadSelection(
-        selectedIds: ModelStringSet(selectedIds).toggle(item.id),
+        selectedIds: updated,
         renderedIds: renderedItems.map(\.id), isPaged: paging != nil))
   }
-  public func selectAll() { setSelected(allSelectableItems.map(\.id)) }
+  public func selectAll() {
+    let items = allSelectableItems
+    if input.selectAnyItem, let edit = callbacks.onSelectionEdited {
+      for item in items { edit(item, true) }
+    }
+    setSelected(items.map(\.id))
+  }
   public enum SelectionAction {
     case download, addToList
     case markRead(Bool)
@@ -463,7 +494,7 @@ public struct LibraryScrollCommand: Equatable {
     paging?.setFirstVisibleIndex(max(0, position.index - leadingCount))
   }
   public func restoreIfReady() async throws {
-    guard let saved = pendingScrollRestore else { return }
+    guard let saved = pendingScrollRestore, paging?.failure == nil else { return }
     switch libraryScrollRestoreStep(
       saved: saved, gridItemCount: leadingCount + itemCount,
       isLoading: loading || paging?.isLoading == true, canLoadMore: paging?.canLoadMore == true)

@@ -1,3 +1,4 @@
+import CoreModel
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -7,10 +8,18 @@ import UniformTypeIdentifiers
   public func present() { isPresented = true }
 
   static func finish(
-    _ result: Result<[URL], Error>, isPresented: Binding<Bool>, onPick: (URL) -> Void
+    _ result: Result<[URL], Error>, isPresented: Binding<Bool>,
+    onFailure: (Error) -> Void = { _ in }, onPick: (URL) -> Void
   ) {
     isPresented.wrappedValue = false
-    if case .success(let urls) = result, let url = urls.first { onPick(url) }
+    switch result {
+    case .success(let urls):
+      if let url = urls.first { onPick(url) }
+    case .failure(let error):
+      if !isCancellation(error), (error as? CocoaError)?.code != .userCancelled {
+        onFailure(error)
+      }
+    }
   }
 }
 
@@ -18,12 +27,13 @@ extension View {
   /// Pass the original security-scoped URL to the importer. DataLocal owns access and copying.
   @MainActor public func filesImportPicker(
     isPresented: Binding<Bool>,
+    onFailure: @escaping @MainActor (Error) -> Void = { _ in },
     onPick: @escaping @MainActor (URL) -> Void
   ) -> some View {
     fileImporter(
       isPresented: isPresented, allowedContentTypes: [.item], allowsMultipleSelection: false,
       onCompletion: { result in
-        FilesImportState.finish(result, isPresented: isPresented, onPick: onPick)
+        FilesImportState.finish(result, isPresented: isPresented, onFailure: onFailure, onPick: onPick)
       },
       onCancellation: {
         FilesImportState.finish(
