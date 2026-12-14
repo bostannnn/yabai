@@ -28,12 +28,17 @@ concurrency:
 jobs:
   kit:
     name: Swift tests
-    runs-on: xcode-27
+    # Match the Mac test host. SwiftUI on macOS 27.0 crashes in ImageRenderer.
+    # Swift 6.4 resolves Readium's conditional iOS products on the Mac.
+    runs-on: macos-26
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: swift-actions/setup-swift@364295d9c23900ce04d4e5cc708387921b4e50f9 # v3
+        with:
+          swift-version: '6.4.2'
       - run: xcodebuild -version && swift --version
       - run: python3 ios/scripts/test-install.py
       - run: python3 ios/scripts/test-gen-tokens.py
