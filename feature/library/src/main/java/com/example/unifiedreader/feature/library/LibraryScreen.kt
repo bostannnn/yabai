@@ -153,6 +153,7 @@ fun LibraryScreen(
     filterPanelRequest: Int = 0,
     // Picking books for a list: every book can be selected, not only those still to download.
     selectAnyItem: Boolean = false,
+    listSelection: LibraryListSelection? = null,
     // The empty library's actions; null leaves an action out.
     sourceUnreachable: Boolean = false,
     // A server source with no stored session: the empty state offers Connect instead of a sync.
@@ -534,7 +535,9 @@ fun LibraryScreen(
     LaunchedEffect(browseContextKey, selectableDownloadItems) {
         onSelectableDownloadItemsChanged(selectableDownloadItems)
     }
-    LaunchedEffect(browseContextKey, selectableDownloadItemIds, selectedDownloadItemIds, isDownloadSelectionMode) {
+    LaunchedEffect(browseContextKey, selectableDownloadItemIds, selectedDownloadItemIds, isDownloadSelectionMode, listSelection) {
+        // An empty filter or a page leaving the window must never end or edit Add books.
+        if (listSelection != null) return@LaunchedEffect
         val sanitizedSelection = sanitizeLibraryDownloadSelection(
             selectedIds = selectedDownloadItemIds,
             renderedIds = renderedItemIds,
@@ -647,9 +650,9 @@ fun LibraryScreen(
                     },
                     showTitle = showGridTitles,
                     isSelectionMode = isDownloadSelectionMode,
-                    isSelected = item.id in selectedDownloadItemIdSet,
+                    isSelected = listSelection?.isSelected(item.id) ?: (item.id in selectedDownloadItemIdSet),
                     onClick = { onItemSelected(item) },
-                    onSelectionToggle = { toggleDownloadSelection(item) },
+                    onSelectionToggle = { listSelection?.toggle(item) ?: toggleDownloadSelection(item) },
                     onSelectionStart = if (item.id in selectableDownloadItemIds) {
                         { startDownloadSelection(item) }
                     } else {

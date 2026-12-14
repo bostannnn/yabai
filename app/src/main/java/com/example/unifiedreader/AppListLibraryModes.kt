@@ -16,17 +16,14 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.isSeriesContainer
-import com.example.unifiedreader.core.model.seriesContainerId
-import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.LibraryFilterListMode
-import com.example.unifiedreader.feature.library.sortedInCanonicalSeriesIssueOrder
 import com.example.unifiedreader.feature.lists.ListLibraryMode
 import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.UserList
 import com.example.unifiedreader.feature.lists.UserListKind
+import com.example.unifiedreader.feature.lists.finishSelection
 import com.example.unifiedreader.feature.lists.toDraft
 import com.example.unifiedreader.feature.lists.toSmartDraft
 import com.example.unifiedreader.ui.components.AppDialogCard
@@ -122,63 +119,21 @@ internal fun listFilterMode(
     else -> null
 }
 
-/**
- * Done in the library: the books picked there that weren't in the list go in, and the list's books
- * [shown] there but unpicked come out. Then back to the list.
- */
+/** Leave Add books. Only Done commits the session's explicit edits. */
 internal fun finishAddingBooks(
-    picked: List<ReadableItem>,
-    shown: List<ReadableItem>,
+    saveChanges: Boolean,
     state: ListsRouteState,
     viewModel: AppViewModel,
     listsViewModel: AppListsViewModel,
     onFailure: (String) -> Unit,
 ) {
     val mode = state.libraryMode as? ListLibraryMode.AddBooks ?: return
-    val list = listsViewModel.listFor(mode.listId, state)
-    if (list != null) {
-        val change = addingChange(picked, shown, mode.inList, viewModel.uiState.items)
-        if (change.added.isNotEmpty()) listsViewModel.setInList(list, change.added, inList = true, onFailure = onFailure)
-        if (change.removed.isNotEmpty()) listsViewModel.setInList(list, change.removed, inList = false, onFailure = onFailure)
+    mode.finishSelection(saveChanges, viewModel.uiState.items) { items, inList ->
+        listsViewModel.listFor(mode.listId, state)?.let { list ->
+            listsViewModel.setInList(list, items, inList, onFailure)
+        }
     }
     endListLibraryMode(state, viewModel, openListId = mode.listId)
-}
-
-/**
- * [this] with each Kavita series in it opened out into its issues from [catalog], in issue
- * order: a list holds books and issues, not whole series. Each book once.
- */
-internal fun List<ReadableItem>.withSeriesIssues(catalog: List<ReadableItem>): List<ReadableItem> {
-    val seriesIds = filter { item -> item.isSeriesContainer() }.mapTo(HashSet(), ReadableItem::id)
-    if (seriesIds.isEmpty()) return this
-    val issuesBySeries = catalog
-        .filter { item -> item.seriesContainerId() in seriesIds }
-        .groupBy { item -> item.seriesContainerId() }
-    return flatMap { item ->
-        if (item.id in seriesIds) issuesBySeries[item.id].orEmpty().sortedInCanonicalSeriesIssueOrder() else listOf(item)
-    }.distinctBy(ReadableItem::id)
-}
-
-private fun ReadableItem.seriesContainerId(): String? = seriesGroupKey()?.let { key -> seriesContainerId(sourceType, key) }
-
-/** What Done in the adding mode changes: the books to put in the list, and those to take out. */
-internal data class AddingChange(val added: List<ReadableItem>, val removed: List<ReadableItem>)
-
-/**
- * Done's change: [picked] (series opened out from [catalog]) less what [inList] already holds go in;
- * the list's books among [shown] that are no longer picked come out.
- */
-internal fun addingChange(
-    picked: List<ReadableItem>,
-    shown: List<ReadableItem>,
-    inList: Set<String>,
-    catalog: List<ReadableItem>,
-): AddingChange {
-    val pickedIds = picked.mapTo(HashSet(), ReadableItem::id)
-    return AddingChange(
-        added = picked.withSeriesIssues(catalog).filterNot { item -> item.id in inList },
-        removed = shown.filter { item -> item.id in inList && item.id !in pickedIds },
-    )
 }
 
 /** The library Add books opens for [list]: its server's for a server's list, else the one last open. */

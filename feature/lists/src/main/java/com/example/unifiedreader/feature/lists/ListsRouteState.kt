@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.library.LibraryListSelection
 
 /**
  * Where the Lists screen is, shared by its content and its bar: the open list (null: all lists),
@@ -156,5 +157,7 @@ sealed interface ListLibraryMode {
         override val sourceType: SourceType,
         // The books already in the list: their covers start picked, and unpicking one takes it out on Done.
         val inList: Set<String> = emptySet(),
-    ) : ListLibraryMode
+    ) : ListLibraryMode {
+        val selection = LibraryListSelection(inList)
+    }
 }

@@ -121,7 +121,7 @@ fun UnifiedReaderScaffold(
     } else {
         { drawerScope.launch { drawerState.open() } }
     }
-    var isLibraryDownloadSelectionMode by rememberSaveable(uiState.libraryBrowseContextKey) {
+    var selectingDownloads by rememberSaveable(uiState.libraryBrowseContextKey) {
         mutableStateOf(false)
     }
     var selectedDownloadItemIds by rememberSaveable(uiState.libraryBrowseContextKey) {
@@ -163,6 +163,10 @@ fun UnifiedReaderScaffold(
     var filtersToSave by remember { mutableStateOf<LibraryFilterState?>(null) }
     // The library opened on a list's behalf (a new smart list, a smart list's filters, books to add).
     val listMode = listsState.libraryMode
+    val adding = (listMode as? ListLibraryMode.AddBooks)?.takeIf {
+        uiState.topLevel == TopLevelDestination.Library && uiState.selectedSource == it.sourceType
+    }
+    val isLibraryDownloadSelectionMode = selectingDownloads || adding != null
     var listFilterRequest by remember { mutableStateOf(0) }
     val onListFailure = rememberShelfFailureToast()
     // Leaving that library another way (the rail, another source) ends the mode, the library's own filters back.
@@ -236,15 +240,15 @@ fun UnifiedReaderScaffold(
     LaunchedEffect(
         effectiveSelectableDownloadItemIds,
         selectedDownloadItemIds,
-        isLibraryDownloadSelectionMode,
+        selectingDownloads,
     ) {
         val sanitizedSelection = selectedDownloadItemIds
             .filter { itemId -> itemId in effectiveSelectableDownloadItemIds }
         if (sanitizedSelection != selectedDownloadItemIds) {
             selectedDownloadItemIds = sanitizedSelection
         }
-        if (effectiveSelectableDownloadItemIds.isEmpty() && isLibraryDownloadSelectionMode) {
-            isLibraryDownloadSelectionMode = false
+        if (effectiveSelectableDownloadItemIds.isEmpty() && selectingDownloads) {
+            selectingDownloads = false
             selectedDownloadItemIds = emptyList()
         }
     }
@@ -263,16 +267,18 @@ fun UnifiedReaderScaffold(
 
     fun updateLibraryDownloadSelectionMode(enabled: Boolean) {
         // Closing the selection while picking books for a list goes back to the list, adding nothing.
-        val adding = listsState.libraryMode as? ListLibraryMode.AddBooks
-        if (!enabled && adding != null) endListLibraryMode(listsState, viewModel, openListId = adding.listId)
-        isLibraryDownloadSelectionMode = enabled
+        if (!enabled && adding != null && listsViewModel != null) {
+            finishAddingBooks(false, listsState, viewModel, listsViewModel, onListFailure)
+        }
+        selectingDownloads = enabled && adding == null
         if (enabled) {
             librarySelectionTip.markSelected()
         } else {
             selectedDownloadItemIds = emptyList()
         }
     }
-    BackHandler(enabled = isLibraryDownloadSelectionMode) {
+    // Let the route pop a series without discarding the list draft.
+    BackHandler(enabled = isLibraryDownloadSelectionMode && !(adding != null && uiState.isSeriesBrowseActive)) {
         updateLibraryDownloadSelectionMode(false)
     }
 
@@ -284,36 +290,24 @@ fun UnifiedReaderScaffold(
             else -> listFilterRequest += 1
         }
     }
-    // Picking books stays on in the list's library, into a series and back (each view keeps its own selection).
-    LaunchedEffect(listMode, uiState.topLevel, uiState.selectedSource, uiState.libraryBrowseContextKey) {
-        val adding = listMode as? ListLibraryMode.AddBooks ?: return@LaunchedEffect
-        val inside = uiState.topLevel == TopLevelDestination.Library && uiState.selectedSource == adding.sourceType
-        if (inside && !isLibraryDownloadSelectionMode) {
-            isLibraryDownloadSelectionMode = true
+    LaunchedEffect(adding) {
+        if (adding != null) {
+            selectingDownloads = false
+            selectedDownloadItemIds = emptyList()
             librarySelectionTip.markSelected()
         }
     }
 
-    // The list's books start picked in each view of its library, once that view's covers are in.
-    val seededAddingViews = remember(listMode) { mutableSetOf<String>() }
-    LaunchedEffect(listMode, uiState.libraryBrowseContextKey, effectiveSelectableDownloadItemIds) {
-        val adding = listMode as? ListLibraryMode.AddBooks ?: return@LaunchedEffect
-        val view = uiState.libraryBrowseContextKey
-        if (view in seededAddingViews || effectiveSelectableDownloadItemIds.isEmpty()) return@LaunchedEffect
-        seededAddingViews += view
-        val already = adding.inList.filter { itemId -> itemId in effectiveSelectableDownloadItemIds }
-        selectedDownloadItemIds = (selectedDownloadItemIds + already).distinct()
-    }
-
     fun doneAddingBooks() {
-        val picked = effectiveSelectableDownloadItems.filter { item -> item.id in selectedDownloadItemIdSet }
-        val shown = effectiveSelectableDownloadItems
-        if (listsViewModel != null) finishAddingBooks(picked, shown, listsState, viewModel, listsViewModel, onListFailure)
-        updateLibraryDownloadSelectionMode(false)
+        if (listsViewModel != null) finishAddingBooks(true, listsState, viewModel, listsViewModel, onListFailure)
     }
 
     fun selectAllLibraryDownloadItems() {
-        selectedDownloadItemIds = effectiveSelectableDownloadItems.map { item -> item.id }
+        if (adding != null) {
+            adding.selection.selectAll(effectiveSelectableDownloadItems)
+        } else {
+            selectedDownloadItemIds = effectiveSelectableDownloadItems.map { item -> item.id }
+        }
     }
 
     fun downloadSelectedLibraryItems() {
@@ -508,7 +502,7 @@ fun UnifiedReaderScaffold(
                                     listFilterMode(listMode, uiState, listsState, viewModel, it, onSaveAsList = { filters -> filtersToSave = filters }, onFailure = onListFailure)
                                 },
                                 filterPanelRequest = listFilterRequest,
-                                selectAnyItem = listMode is ListLibraryMode.AddBooks,
+                                listSelection = adding?.selection,
                                 onLibrarySearchQueryChanged = viewModel::onLibrarySearchQueryChanged,
                                 bookPageRequest = pendingBookPageItemId,
                                 onBookPageRequestHandled = { pendingBookPageItemId = null },
@@ -641,7 +635,7 @@ fun UnifiedReaderScaffold(
                                             contextTitle = uiState.selectedLibraryContextTitle,
                                             downloadSelectionState = LibraryDownloadSelectionTopBarState(
                                                 isSelectionMode = isLibraryDownloadSelectionMode,
-                                                selectedCount = selectedDownloadItemIdSet.size,
+                                                selectedCount = adding?.selection?.selectedCount ?: selectedDownloadItemIdSet.size,
                                                 selectableCount = effectiveSelectableDownloadItemIds.size,
                                             ),
                                             refreshState = uiState.libraryRefreshTopBarState(),
@@ -657,7 +651,7 @@ fun UnifiedReaderScaffold(
                                             onSelectAllDownloadItems = ::selectAllLibraryDownloadItems,
                                             onDownloadSelectedItems = ::downloadSelectedLibraryItems,
                                             onMarkSelectedRead = ::markSelectedLibraryItemsRead,
-                                            addingToList = (listMode as? ListLibraryMode.AddBooks)?.listName,
+                                            addingToList = adding?.listName,
                                             onDoneAdding = ::doneAddingBooks,
                                             onAddSelectedToList = listsViewModel?.let {
                                                 {

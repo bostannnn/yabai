@@ -33,6 +33,7 @@ import com.example.unifiedreader.feature.library.LibraryGridMetrics
 import com.example.unifiedreader.feature.library.LibraryHeader
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
 import com.example.unifiedreader.feature.library.LibraryItemListMembership
+import com.example.unifiedreader.feature.library.LibraryListSelection
 import com.example.unifiedreader.feature.library.LibraryReadingOrderCard
 import com.example.unifiedreader.feature.library.LibraryScreen
 import com.example.unifiedreader.feature.library.LibraryScrollPosition
@@ -119,7 +120,7 @@ internal fun LibraryRoute(
     // The library opened for a list: Filters' own title and buttons, a request to open them, any book pickable.
     filterListMode: LibraryFilterListMode? = null,
     filterPanelRequest: Int = 0,
-    selectAnyItem: Boolean = false,
+    listSelection: LibraryListSelection? = null,
     bookPageRequest: String? = null,
     onBookPageRequestHandled: () -> Unit = {},
     contentTopInset: Dp = 0.dp,
@@ -330,7 +331,8 @@ internal fun LibraryRoute(
                     onSaveFiltersAsList = onSaveFiltersAsList,
                     filterListMode = filterListMode,
                     filterPanelRequest = filterPanelRequest,
-                    selectAnyItem = selectAnyItem,
+                    selectAnyItem = listSelection != null,
+                    listSelection = listSelection,
                     sourceUnreachable = frame.uiState.selectedSource != SourceType.LOCAL &&
                         frame.uiState.selectedSourceConnectivity == SourceConnectivityState.Offline,
                     sourceNotConnected = !frame.uiState.hasStoredSessionFor(frame.uiState.selectedSource),
