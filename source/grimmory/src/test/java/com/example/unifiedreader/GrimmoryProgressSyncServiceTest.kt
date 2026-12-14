@@ -422,7 +422,7 @@ class GrimmoryProgressSyncServiceTest {
     }
 }
 
-private fun grimmoryItem(
+internal fun grimmoryItem(
     remoteId: String?,
     id: String = remoteId?.let(SourceType.GRIMMORY::remoteItemId) ?: "missing-remote-id",
     format: FormatType = FormatType.EPUB,
@@ -439,7 +439,7 @@ private fun grimmoryItem(
     pageCount = pageCount,
 )
 
-private class ProgressSyncTestGrimmoryCredentialStore(
+internal class ProgressSyncTestGrimmoryCredentialStore(
     initialSession: GrimmoryStoredSession? = null,
 ) : GrimmoryCredentialStore {
     private val sessionState = MutableStateFlow(initialSession)
@@ -457,7 +457,7 @@ private class ProgressSyncTestGrimmoryCredentialStore(
     }
 }
 
-private class ProgressSyncTestReaderSessionStore : ReaderSessionStore {
+internal class ProgressSyncTestReaderSessionStore : ReaderSessionStore {
     private val progressState = MutableStateFlow<Map<String, ReaderProgressSnapshot>>(emptyMap())
     private val sessionState = MutableStateFlow<Map<String, ReaderSessionSnapshot>>(emptyMap())
 
@@ -536,7 +536,7 @@ private class ProgressSyncTestReaderSessionStore : ReaderSessionStore {
     override fun restoreItem(itemId: String) = Unit
 }
 
-private class RecordingGrimmoryApi(
+internal class RecordingGrimmoryApi(
     private val bookEntriesById: Map<String, GrimmoryBookCatalogEntry> = emptyMap(),
     private val updateError: Throwable? = null,
     private val beforeUpdateThrows: (suspend () -> Unit)? = null,

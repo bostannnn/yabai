@@ -25,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AppProgressSyncStartupRetryCoordinatorTest {
     @Test
-    fun `startup retry pre-record suppresses dirty observer duplicate while flush is in flight`() = runTest {
+    fun `startup holds observer during flush then releases a later save after throttle`() = runTest {
         val item = startupRemoteItem()
         val readerSessionStore = FakeReaderSessionStore().apply {
             saveProgress(
@@ -44,25 +44,19 @@ class AppProgressSyncStartupRetryCoordinatorTest {
         val connectivityPolicy = RemoteSourceConnectivityPolicy().apply {
             markReachable(SourceType.KAVITA)
         }
-        val autoFlushPolicy = AppRemoteArtifactAutoFlushPolicy { 1_000L }
+        val autoFlushPolicy = AppRemoteArtifactAutoFlushPolicy { testScheduler.currentTime }
         val sync = BlockingStartupSourceProgressSync(sourceType = SourceType.KAVITA)
         val flushUseCase = testFlushPendingRemoteArtifactsUseCase(sync)
 
-        testStartupRetryCoordinator(
+        val startup = testStartupRetryCoordinator(
             readableItemRepository = readableItemRepository,
             readerSessionStore = readerSessionStore,
             journalRepository = journalRepository,
             flushPendingRemoteArtifactsUseCase = flushUseCase,
             remoteSourceConnectivityPolicy = connectivityPolicy,
             autoFlushPolicy = autoFlushPolicy,
-        ).retryAfterHydration(
-            scope = backgroundScope,
-            onSyncFailures = {},
         )
-        runCurrent()
-        assertEquals(listOf(listOf(item.id)), sync.invocations)
-
-        AppPendingProgressFlushCoordinator(
+        val pending = AppPendingProgressFlushCoordinator(
             readerSessionStore = readerSessionStore,
             readableItemRepository = readableItemRepository,
             journalRepository = journalRepository,
@@ -71,7 +65,11 @@ class AppProgressSyncStartupRetryCoordinatorTest {
             remoteSourceConnectivityPolicy = connectivityPolicy,
             remoteCatalogReadiness = FakeRemoteCatalogReadiness(),
             autoFlushPolicy = autoFlushPolicy,
-        ).observeDirtyProgress(
+        )
+        startup.retryAfterHydration(backgroundScope, {}, pending::recordRemoteSyncAttempt)
+        runCurrent()
+        assertEquals(listOf(listOf(item.id)), sync.invocations)
+        pending.observeDirtyProgress(
             scope = backgroundScope,
             catalogItemsProvider = { listOf(item) },
             stateProvider = { AppUiState() },
@@ -83,8 +81,17 @@ class AppProgressSyncStartupRetryCoordinatorTest {
 
         assertEquals(listOf(listOf(item.id)), sync.invocations)
 
+        readerSessionStore.saveProgress(
+            item, ReaderLocator(LocatorType.PAGE, page = 5),
+            syncState = SyncState.DIRTY, updatedAtEpochMillis = 456L,
+        )
+        advanceTimeBy(20_000)
+        assertEquals(1, sync.invocations.size)
         sync.release()
         runCurrent()
+        advanceTimeBy(AUTO_REMOTE_ARTIFACT_FLUSH_THROTTLE_MILLIS)
+        runCurrent()
+        assertEquals(2, sync.invocations.size)
     }
 
     @Test

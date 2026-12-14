@@ -87,7 +87,13 @@ class AppPendingProgressFlushCoordinator @Inject constructor(
                         previous.heldItemIds == next.heldItemIds
                 }
                 .debounce(PENDING_PROGRESS_DEBOUNCE_MILLIS)
+                .combine(autoFlushPolicy.wakeups) { observation, _ -> observation }
                 .collect { observation ->
+                    // A deadline may arrive during the debounce of a newer save or reader change.
+                    val current = readerSessionStore.progressByItemIdFlow.value
+                    if (observation.progressByItemId != current ||
+                        observation.heldItemIds != current.heldAtBookEnd(readerWorkCoordinator.activeReaderItemIds.value)
+                    ) return@collect
                     val pendingSyncKeys = observation.pendingSyncKeys
                     retainedProgressItemsById.keys.retainAll(
                         pendingSyncKeys.mapTo(mutableSetOf(), PendingRemoteSyncKey::itemId),
@@ -112,9 +118,9 @@ class AppPendingProgressFlushCoordinator @Inject constructor(
                     val pendingFlushKeys = pendingSyncKeys.toAutoFlushKeys()
                     val flushItems = autoFlushPolicy.eligibleItemsForAutomaticFlush(pendingFlushKeys, remoteItems.withoutHeld(observation.heldItemIds))
                     if (flushItems.isNotEmpty()) {
-                        autoFlushPolicy.recordAutomaticFlushAttempt(pendingFlushKeys, flushItems, emptyList())
-                        val failures = flushPendingRemoteProgress(flushItems, onSyncFailures)
-                        autoFlushPolicy.recordAutomaticFlushAttempt(pendingFlushKeys, flushItems, failures)
+                        autoFlushPolicy.withFlushAttempt(pendingFlushKeys, flushItems) {
+                            flushPendingRemoteProgress(flushItems, onSyncFailures)
+                        }
                     }
                 }
         }
@@ -143,38 +149,25 @@ class AppPendingProgressFlushCoordinator @Inject constructor(
                 )
                 .withoutHeld(heldItemIds)
             val pendingFlushKeys = pendingSyncKeys.toAutoFlushKeys()
-            autoFlushPolicy.recordExternalFlushAttempt(pendingFlushKeys, remoteItems, emptyList())
-            val failures = flushPendingRemoteProgress(remoteItems, onSyncFailures)
-            autoFlushPolicy.recordExternalFlushAttempt(pendingFlushKeys, remoteItems, failures)
+            autoFlushPolicy.withFlushAttempt(pendingFlushKeys, remoteItems) {
+                flushPendingRemoteProgress(remoteItems, onSyncFailures)
+            }
         }
     }
 
     suspend fun recordRemoteSyncAttempt(
         attemptedSourceTypes: Set<SourceType>,
         failures: List<SourceProgressSyncFailure>,
-        attemptedItems: List<ReadableItem> = emptyList(),
+        @Suppress("UNUSED_PARAMETER") attemptedItems: List<ReadableItem> = emptyList(),
     ) {
         if (attemptedSourceTypes.isEmpty()) return
-        rememberAttemptedPendingArtifacts(attemptedItems, failures)
+        // Startup already recorded the exact keys it sent. Reading them again here could
+        // incorrectly mark a later edit as uploaded.
         recordSyncAttempts(
             attemptedAtEpochMillis = System.currentTimeMillis(),
             attemptedSourceTypes = attemptedSourceTypes,
             failures = failures,
         )
-    }
-
-    private suspend fun rememberAttemptedPendingArtifacts(
-        attemptedItems: List<ReadableItem>,
-        failures: List<SourceProgressSyncFailure>,
-    ) {
-        if (attemptedItems.isEmpty()) return
-        val pendingSyncKeys = pendingSyncKeys(
-            progressByItemId = readerSessionStore.progressByItemIdFlow.value,
-            journalSnapshot = journalRepository.observeWriteState().first(),
-        )
-        val attemptedPendingItems = attemptedItems.withPendingSyncKeys(pendingSyncKeys)
-        if (attemptedPendingItems.isEmpty()) return
-        autoFlushPolicy.recordExternalFlushAttempt(pendingSyncKeys.toAutoFlushKeys(), attemptedPendingItems, failures)
     }
 
     private suspend fun flushPendingRemoteProgress(

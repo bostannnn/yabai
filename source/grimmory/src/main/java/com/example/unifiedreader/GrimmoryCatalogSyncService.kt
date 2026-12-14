@@ -53,7 +53,6 @@ class GrimmoryCatalogSyncService(
     // uploads run here, not on the caller's (main) thread, which froze the app and its bar for seconds.
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : GrimmoryCatalogSyncer {
-    private val progressSyncStore: ProgressSyncStore? = readerSessionStore?.let(::ReaderSessionProgressStoreAdapter)
     private val syncUploads = GrimmoryCatalogSyncUploads(grimmoryApiFactory, readerSessionStore, journalRepository)
 
     override suspend fun connect(
@@ -92,12 +91,20 @@ class GrimmoryCatalogSyncService(
     override suspend fun sync(
         request: GrimmoryCatalogSyncRequest,
         onProgress: (GrimmorySyncProgress) -> Unit,
-    ): GrimmoryCatalogSyncResult = offCallerThread(onProgress) { progress -> syncCatalog(request, progress, refresh = false) }
+    ): GrimmoryCatalogSyncResult = offCallerThread(onProgress) { progress ->
+        readerSessionStore?.progressStoreForPull().use { store ->
+            syncCatalog(request, progress, store, refresh = false)
+        }
+    }
 
     override suspend fun refresh(
         request: GrimmoryCatalogSyncRequest,
         onProgress: (GrimmorySyncProgress) -> Unit,
-    ): GrimmoryCatalogSyncResult = offCallerThread(onProgress) { progress -> syncCatalog(request, progress, refresh = true) }
+    ): GrimmoryCatalogSyncResult = offCallerThread(onProgress) { progress ->
+        readerSessionStore?.progressStoreForPull().use { store ->
+            syncCatalog(request, progress, store, refresh = true)
+        }
+    }
 
     /**
      * Runs [work] on [workDispatcher] and relays its progress to [onProgress] in the caller's context, in
@@ -119,6 +126,7 @@ class GrimmoryCatalogSyncService(
     private suspend fun syncCatalog(
         request: GrimmoryCatalogSyncRequest,
         onProgress: (GrimmorySyncProgress) -> Unit,
+        progressSyncStore: ProgressSyncStore?,
         refresh: Boolean,
     ): GrimmoryCatalogSyncResult {
         // Only the fetch moves to the other address and starts over: once the catalog is saved, the uploads

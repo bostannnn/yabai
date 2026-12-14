@@ -636,7 +636,7 @@ class KavitaProgressSyncSupportTest {
 // 2026-04-07T06:00:00Z
 private const val SAVED_AT_EPOCH_MILLIS = 1_775_541_600_000L
 
-private fun kavitaCatalogItem(): ReadableItem = ReadableItem(
+internal fun kavitaCatalogItem(): ReadableItem = ReadableItem(
     id = "kavita:item:42",
     sourceType = SourceType.KAVITA,
     libraryId = "kavita:library:5",
@@ -648,7 +648,7 @@ private fun kavitaCatalogItem(): ReadableItem = ReadableItem(
     pageCount = 28,
 )
 
-private class RecordingKavitaApi(
+internal class RecordingKavitaApi(
     private val chapterInfo: KavitaChapterInfoDto,
     private val beforeUpdateProgressReturns: (suspend () -> Unit)? = null,
     private val updateError: Throwable? = null,
@@ -737,7 +737,7 @@ private class RecordingKavitaApi(
     ) = error("Not needed in test.")
 }
 
-private class TestKavitaReaderSessionStore : ReaderSessionStore {
+internal class TestKavitaReaderSessionStore : ReaderSessionStore {
     override val isHydratedFlow: StateFlow<Boolean> = MutableStateFlow(true).asStateFlow()
     private val progressState = MutableStateFlow<Map<String, ReaderProgressSnapshot>>(emptyMap())
     override val progressByItemIdFlow: StateFlow<Map<String, ReaderProgressSnapshot>> = progressState.asStateFlow()

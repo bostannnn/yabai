@@ -4,11 +4,31 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppRemoteArtifactAutoFlushPolicyTest {
+    @Test
+    fun `cancelled flush releases its source and does not dedupe the next attempt`() = runTest {
+        val clock = TestAutoFlushClock()
+        val policy = AppRemoteArtifactAutoFlushPolicy(clock::now)
+        val items = listOf(testRemoteItem())
+        val keys = listOf(testFlushKey(items.single(), 100L))
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
+            policy.withFlushAttempt(keys, items) { awaitCancellation() }
+        }
+        assertTrue(policy.eligibleItemsForAutomaticFlush(keys, items).isEmpty())
+        job.cancelAndJoin()
+        clock.advance(AUTO_REMOTE_ARTIFACT_FLUSH_THROTTLE_MILLIS)
+        assertEquals(items, policy.eligibleItemsForAutomaticFlush(keys, items))
+    }
+
     @Test
     fun `unchanged successful fingerprint is deduped after throttle window`() {
         val clock = TestAutoFlushClock()

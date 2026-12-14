@@ -981,7 +981,7 @@ class GrimmoryCatalogSyncServiceTest {
 
 }
 
-private fun grimmoryLibrary(
+internal fun grimmoryLibrary(
     remoteId: String,
     title: String = "Books",
 ): Library = Library(
@@ -1011,7 +1011,7 @@ private fun grimmoryItem(
     pageCount = pageCount,
 )
 
-private class RecordingRemoteCatalogWriter(
+internal class RecordingRemoteCatalogWriter(
     // What a refresh compares with; null keeps the writer without stored rows.
     var stored: StoredRemoteCatalog? = null,
 ) : RemoteCatalogWriter {
@@ -1121,7 +1121,7 @@ private fun journalEntry(
     syncState = SyncState.DIRTY,
 )
 
-private class FakeGrimmoryApi(
+internal class FakeGrimmoryApi(
     private val libraries: List<Library>,
     private val allBookEntries: List<GrimmoryBookCatalogEntry>,
     private val detailedBookEntries: Map<String, GrimmoryBookCatalogEntry> = emptyMap(),

@@ -4,6 +4,8 @@ import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /** What a server does with one unsent reading position. */
 sealed interface ProgressPushPlan {
@@ -15,7 +17,7 @@ sealed interface ProgressPushPlan {
 
     /** Sent by [push], which checks the server's copy first. */
     data class Push(
-        val push: suspend () -> PendingProgressPush,
+        val push: suspend (isCurrent: () -> Boolean) -> PendingProgressPush,
         val onSent: () -> Unit = {},
         val onFailed: (Throwable) -> Unit = {},
     ) : ProgressPushPlan
@@ -35,26 +37,40 @@ suspend fun pushDirtyProgress(
         .filter { progress -> progress.syncState == SyncState.DIRTY || progress.syncState == SyncState.FAILED }
         .sortedBy(ReaderProgressSnapshot::updatedAtEpochMillis)
     unsent.forEach { progress ->
-        when (val plan = planFor(progress)) {
-            ProgressPushPlan.Leave -> Unit
-            is ProgressPushPlan.SettleLocally -> readerSessionStore.replaceProgressIfCurrent(
-                expected = progress,
-                replacement = plan.replacement,
-            )
-            is ProgressPushPlan.Push -> runSuspendCatching { plan.push() }
-                .onSuccess { pushed ->
-                    plan.onSent()
-                    readerSessionStore.settlePendingProgress(progress, pushed)
+        val plan = planFor(progress)
+        if (plan == ProgressPushPlan.Leave) return@forEach
+        val failure = withProgressUploadLock(readerSessionStore, progress, plan) {
+            val context = currentCoroutineContext()
+            fun isCurrent(): Boolean {
+                context.ensureActive()
+                return readerSessionStore.progressByItemIdFlow.value[progress.itemId] == progress
+            }
+            if (!isCurrent()) return@withProgressUploadLock null
+            when (plan) {
+                ProgressPushPlan.Leave -> null
+                is ProgressPushPlan.SettleLocally -> {
+                    readerSessionStore.replaceProgressIfCurrent(progress, plan.replacement)
+                    null
                 }
-                .onFailure { throwable ->
-                    plan.onFailed(throwable)
-                    throwable.rethrowIfServerAddressUnreachable()
-                    failures += throwable
-                    readerSessionStore.replaceProgressIfCurrent(
-                        expected = progress,
-                        replacement = progress.copy(syncState = SyncState.FAILED),
-                    )
-                }
+                is ProgressPushPlan.Push -> runSuspendCatching { plan.push(::isCurrent) }
+                    .onSuccess { pushed ->
+                        if (pushed != PendingProgressPush.Skipped) plan.onSent()
+                        readerSessionStore.settlePendingProgress(progress, pushed)
+                    }
+                    .onFailure { throwable ->
+                        plan.onFailed(throwable)
+                        if (!throwable.isRemoteServerAddressRetryableFailure()) {
+                            readerSessionStore.replaceProgressIfCurrent(
+                                expected = progress,
+                                replacement = progress.copy(syncState = SyncState.FAILED),
+                            )
+                        }
+                    }.exceptionOrNull()
+            }
+        }
+        if (failure != null) {
+            failure.rethrowIfServerAddressUnreachable()
+            failures += failure
         }
     }
     return failures.toList()

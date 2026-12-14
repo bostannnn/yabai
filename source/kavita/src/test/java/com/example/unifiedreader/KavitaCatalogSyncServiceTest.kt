@@ -1397,7 +1397,7 @@ class KavitaCatalogSyncServiceTest {
     }
 }
 
-private fun kavitaLibrary(
+internal fun kavitaLibrary(
     remoteId: String,
     title: String = "Comics",
 ): Library = Library(
@@ -1407,7 +1407,7 @@ private fun kavitaLibrary(
     remoteId = remoteId,
 )
 
-private fun kavitaSeriesEntry(
+internal fun kavitaSeriesEntry(
     id: String,
     libraryId: String,
     title: String = "Series $id",
@@ -1445,7 +1445,7 @@ private fun kavitaRecentUpdateEntry(
     count = count,
 )
 
-private fun kavitaChapterEntry(
+internal fun kavitaChapterEntry(
     chapterId: String,
     libraryId: String,
     seriesId: String,
@@ -1471,7 +1471,7 @@ private fun kavitaChapterEntry(
     isExplicitUnreadReset = false,
 )
 
-private class RecordingKavitaRemoteCatalogWriter : RemoteCatalogWriter {
+internal class RecordingKavitaRemoteCatalogWriter : RemoteCatalogWriter {
     var lastItems: List<ReadableItemEntity> = emptyList()
     var syncGroups: List<RemoteCatalogSyncGroup> = emptyList()
 
@@ -1666,7 +1666,7 @@ private fun journalEntry(
     syncState = SyncState.DIRTY,
 )
 
-private fun savedSessionRequest(
+internal fun savedSessionRequest(
     accessToken: String = "saved-access-token",
 ): KavitaCatalogSyncRequest = KavitaCatalogSyncRequest(
     displayName = "Kavita",
@@ -1688,7 +1688,7 @@ internal fun testJwt(
     ).joinToString(".") { part -> encoder.encodeToString(part.toByteArray()) } + ".signature"
 }
 
-private class FakeKavitaApi(
+internal class FakeKavitaApi(
     private val libraries: List<Library>,
     private val series: List<KavitaSeriesEntry>,
     private val recentUpdatesFailure: Throwable? = null,

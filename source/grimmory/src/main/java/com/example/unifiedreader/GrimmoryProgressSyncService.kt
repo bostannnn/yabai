@@ -15,12 +15,15 @@ class GrimmoryProgressSyncService @Inject constructor(
     override val sourceType: SourceType = SourceType.GRIMMORY
 
     private val sessionRequestRunner = GrimmoryStoredSessionRequestRunner(grimmoryCredentialStore)
-    private val progressSyncStore: ProgressSyncStore = ReaderSessionProgressStoreAdapter(readerSessionStore)
 
     override suspend fun syncItem(
         item: ReadableItem,
     ) {
         if (!supports(item)) return
+        readerSessionStore.progressStoreForPull().use { store -> pullItem(item, store) }
+    }
+
+    private suspend fun pullItem(item: ReadableItem, progressSyncStore: ProgressSyncStore) {
         val session = grimmoryCredentialStore.activeSessionFor(item) ?: return
         val remoteItemId = item.remoteId ?: return
         val entry = runWithStoredSessionAddressFailover(

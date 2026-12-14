@@ -59,22 +59,18 @@ class AppProgressSyncStartupRetryCoordinator @Inject constructor(
             val startupJournalItems = pendingItems.filterStartupJournalItems(remoteSourceConnectivityPolicy)
             val startupItems = (startupProgressItems + startupJournalItems).distinctBy(ReadableItem::id)
             val flushItems = autoFlushPolicy.eligibleItemsForAutomaticFlush(pendingFlushKeys, startupItems)
-            autoFlushPolicy.recordAutomaticFlushAttempt(pendingFlushKeys, flushItems, emptyList())
             val allFailures = if (flushItems.isEmpty()) {
                 emptyList()
             } else {
-                flushPendingRemoteArtifactsUseCase(
-                    RemoteArtifactFlushRequest(
-                        items = flushItems,
-                    ),
-                )
+                autoFlushPolicy.withFlushAttempt(pendingFlushKeys, flushItems) {
+                    flushPendingRemoteArtifactsUseCase(RemoteArtifactFlushRequest(items = flushItems))
+                }
             }
             val attemptedSourceTypes = flushItems.mapTo(mutableSetOf(), ReadableItem::sourceType)
             remoteSourceConnectivityPolicy.markFromSyncFailures(
                 attemptedSourceTypes = attemptedSourceTypes,
                 failures = allFailures,
             )
-            autoFlushPolicy.recordAutomaticFlushAttempt(pendingFlushKeys, flushItems, allFailures)
             onSyncAttempt(
                 attemptedSourceTypes,
                 allFailures,

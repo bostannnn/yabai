@@ -1,20 +1,27 @@
 package com.example.unifiedreader
 
-import com.example.unifiedreader.core.database.dao.ReadingProgressDao
 import com.example.unifiedreader.core.database.dao.ReaderSessionStateDao
-import com.example.unifiedreader.core.database.entity.ReadingProgressEntity
+import com.example.unifiedreader.core.database.dao.ReadingProgressDao
 import com.example.unifiedreader.core.database.entity.ReaderSessionStateEntity
+import com.example.unifiedreader.core.database.entity.ReadingProgressEntity
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.progress.ProgressSyncLocator
 import com.example.unifiedreader.feature.reader.comics.ComicPageFitMode
 import com.example.unifiedreader.feature.reader.comics.ComicReadingDirection
 import com.example.unifiedreader.feature.reader.comics.ComicSpreadMode
+import com.example.unifiedreader.feature.reader.core.ReaderLocator
+import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
+import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -30,6 +37,77 @@ import java.util.concurrent.TimeUnit
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class RoomReaderSessionStoreTest {
+    @Test
+    fun `cancelling the uploader after settlement cannot leave a dirty row for restart`() = runTest {
+        val item = testItem()
+        val progress = FakeReadingProgressDaoForStore()
+        val store = RoomReaderSessionStore(progress, RecordingReaderSessionStateDao(), StandardTestDispatcher(testScheduler), writeScope = this)
+        store.saveProgress(item, ReaderLocator(LocatorType.PAGE, page = 7), syncState = SyncState.DIRTY)
+        store.flushPendingWrites()
+        val dirty = checkNotNull(store.getProgress(item))
+        val upload = launch(start = CoroutineStart.UNDISPATCHED) {
+            store.replaceProgressIfCurrent(dirty, dirty.copy(syncState = SyncState.CLEAN))
+        }
+        assertEquals(SyncState.CLEAN, store.getProgress(item)?.syncState)
+        upload.cancel()
+        store.flushPendingWrites()
+        assertEquals(SyncState.CLEAN.name, progress.entities.single().syncState)
+    }
+
+    @Test
+    fun `a completed unread reset still invalidates an older pull that started empty`() = runTest {
+        val item = testItem()
+        val progress = FakeReadingProgressDaoForStore()
+        val store = RoomReaderSessionStore(progress, RecordingReaderSessionStateDao(), StandardTestDispatcher(testScheduler), writeScope = this)
+        store.hydrate()
+        store.progressStoreForPull().use { pull ->
+            store.saveProgress(item, ReaderLocator(LocatorType.PERCENT, percent = 0.0),
+                isExplicitUnreadReset = true, syncState = SyncState.DIRTY)
+            assertTrue(store.replaceProgressIfCurrent(checkNotNull(store.getProgress(item)), null))
+            pull.saveProgress(item, ProgressSyncLocator(LocatorType.PAGE, page = 7))
+        }
+        advanceUntilIdle()
+        assertEquals(null, store.getProgress(item))
+        assertTrue(progress.entities.isEmpty())
+        store.progressStoreForPull().use { pull ->
+            pull.saveProgress(item, ProgressSyncLocator(LocatorType.PAGE, page = 8))
+        }
+        advanceUntilIdle()
+        assertEquals(8, progress.entities.single().page)
+    }
+
+    @Test
+    fun `mark unread settled after startup reads cannot resurrect progress or resume anchor`() = runTest {
+        val item = testItem()
+        val progress = FakeReadingProgressDaoForStore().apply {
+            entities += ReaderProgressSnapshot(item.id, LocatorType.PAGE, page = 7).toEntity()
+        }
+        val sessions = RecordingReaderSessionStateDao().apply {
+            entities += ReaderSessionSnapshot(item.id, preferences = mapOf("resumeAnchorPage" to "7")).toEntity()
+        }
+        val store = RoomReaderSessionStore(progress, sessions, StandardTestDispatcher(testScheduler), writeScope = this)
+        sessions.afterRead = {
+            store.saveProgress(item, ReaderLocator(LocatorType.PERCENT, percent = 0.0),
+                isExplicitUnreadReset = true, syncState = SyncState.DIRTY)
+            ReaderSessionProgressStoreAdapter(store).clearLocalReaderPosition(item)
+            val reset = checkNotNull(store.getProgress(item))
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                assertTrue(store.replaceProgressIfCurrent(reset, null))
+            }
+        }
+        store.hydrate()
+        advanceUntilIdle()
+        assertEquals(null, store.getProgress(item))
+        assertEquals(null, store.getSession(item))
+        assertTrue(progress.entities.isEmpty())
+        assertTrue(sessions.entities.isEmpty())
+        store.saveProgress(item, ReaderLocator(LocatorType.PAGE, page = 2))
+        store.updateSession(item, pageCount = 20)
+        advanceUntilIdle()
+        assertEquals(2, progress.entities.single().page)
+        assertEquals(20, sessions.entities.single().pageCount)
+    }
+
     @Test
     fun `startup seed reads selected item progress without marking store hydrated`() = runTest {
         val progressDao = FakeReadingProgressDaoForStore().apply {
@@ -581,6 +659,7 @@ private class FakeReadingProgressDaoForStore : ReadingProgressDao {
 }
 
 private class RecordingReaderSessionStateDao : ReaderSessionStateDao {
+    var afterRead: (() -> Unit)? = null
     val entities = mutableListOf<ReaderSessionStateEntity>()
     val insertCalls = mutableListOf<ReaderSessionStateEntity>()
     val getByItemIdsCalls = mutableListOf<List<String>>()
@@ -589,7 +668,7 @@ private class RecordingReaderSessionStateDao : ReaderSessionStateDao {
 
     override fun getAll(): MutableList<ReaderSessionStateEntity> {
         getAllCalls += 1
-        return entities.toMutableList()
+        return entities.toMutableList().also { afterRead?.invoke() }
     }
 
     override fun hasAny(): Boolean = entities.isNotEmpty()

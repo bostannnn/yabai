@@ -36,6 +36,58 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AppPendingProgressFlushCoordinatorTest {
     @Test
+    fun `a final throttled save wakes at deadline without another change`() = runTest {
+        val item = downloadedRemotePendingItem()
+        val store = FakeReaderSessionStore()
+        fun save(page: Int) = store.saveProgress(item, ReaderLocator(LocatorType.PAGE, page = page),
+            syncState = SyncState.DIRTY, updatedAtEpochMillis = page.toLong())
+        val sync = RecordingPendingSourceProgressSync(sourceType = item.sourceType)
+        val coordinator = testPendingProgressFlushCoordinator(
+            store, FakeReadableItemRepository(items = listOf(item)),
+            FlushPendingSourceProgressUseCase(SourceProgressSyncRegistry(listOf(sync))),
+            RemoteItemLocalAvailability(emptyList()),
+            RemoteSourceConnectivityPolicy().apply { markReachable(item.sourceType) },
+            autoFlushPolicy = AppRemoteArtifactAutoFlushPolicy { testScheduler.currentTime },
+        )
+        save(4)
+        coordinator.observeDirtyProgress(backgroundScope, { listOf(item) }, { AppUiState() }, {})
+        advanceTimeBy(1600)
+        save(5)
+        advanceTimeBy(AUTO_REMOTE_ARTIFACT_FLUSH_THROTTLE_MILLIS - 101)
+        runCurrent()
+        assertEquals(1, sync.invocations.size)
+        advanceTimeBy(101)
+        runCurrent()
+        assertEquals(2, sync.invocations.size)
+        advanceTimeBy(120_000L)
+        assertEquals(2, sync.invocations.size)
+    }
+
+    @Test
+    fun `online failure wakes after backoff and clearing progress cancels next retry`() = runTest {
+        val item = downloadedRemotePendingItem()
+        val store = FakeReaderSessionStore()
+        store.saveProgress(item, ReaderLocator(LocatorType.PAGE, page = 4), syncState = SyncState.DIRTY)
+        val sync = MarkingFailedPendingSourceProgressSync(item.sourceType, store, IllegalStateException("Rejected"))
+        val coordinator = testPendingProgressFlushCoordinator(
+            store, FakeReadableItemRepository(items = listOf(item)),
+            FlushPendingSourceProgressUseCase(SourceProgressSyncRegistry(listOf(sync))),
+            RemoteItemLocalAvailability(emptyList()),
+            RemoteSourceConnectivityPolicy().apply { markReachable(item.sourceType) },
+            autoFlushPolicy = AppRemoteArtifactAutoFlushPolicy { testScheduler.currentTime },
+        )
+        coordinator.observeDirtyProgress(backgroundScope, { listOf(item) }, { AppUiState() }, {})
+        advanceTimeBy(1499 + AUTO_REMOTE_ARTIFACT_FLUSH_FAILURE_BACKOFF_MILLIS)
+        assertEquals(1, sync.invocations.size)
+        advanceTimeBy(101)
+        runCurrent()
+        assertEquals(2, sync.invocations.size)
+        store.clearProgress(item.id)
+        advanceTimeBy(120_000L)
+        assertEquals(2, sync.invocations.size)
+    }
+
+    @Test
     fun `catalog availability retries pending progress without new progress mutation`() = runTest {
         val item = remotePendingItem()
         val readerSessionStore = FakeReaderSessionStore().apply {

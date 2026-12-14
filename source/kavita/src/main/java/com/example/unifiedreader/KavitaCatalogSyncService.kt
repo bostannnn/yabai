@@ -67,7 +67,6 @@ class KavitaCatalogSyncService(
     // main thread, where a large library froze the app for seconds after the book list arrived.
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : KavitaCatalogSyncer {
-    private val progressSyncStore: ProgressSyncStore? = readerSessionStore?.let(::ReaderSessionProgressStoreAdapter)
 
     override suspend fun connect(
         request: KavitaCatalogSyncRequest,
@@ -95,7 +94,9 @@ class KavitaCatalogSyncService(
         onProgress: (KavitaSyncProgress) -> Unit,
         onSessionRenewed: suspend (KavitaSession) -> Unit,
     ): KavitaCatalogSyncResult = offCallerThread(onProgress) { progress ->
-        syncCatalog(request, progress, onSessionRenewed)
+        readerSessionStore?.progressStoreForPull().use { store ->
+            syncCatalog(request, progress, onSessionRenewed, store)
+        }
     }
 
     override suspend fun fastSync(
@@ -103,7 +104,9 @@ class KavitaCatalogSyncService(
         onProgress: (KavitaSyncProgress) -> Unit,
         onSessionRenewed: suspend (KavitaSession) -> Unit,
     ): KavitaCatalogSyncResult = offCallerThread(onProgress) { progress ->
-        fastSyncCatalog(request, progress, onSessionRenewed)
+        readerSessionStore?.progressStoreForPull().use { store ->
+            fastSyncCatalog(request, progress, onSessionRenewed, store)
+        }
     }
 
     /**
@@ -127,6 +130,7 @@ class KavitaCatalogSyncService(
         request: KavitaCatalogSyncRequest,
         onProgress: (KavitaSyncProgress) -> Unit,
         onSessionRenewed: suspend (KavitaSession) -> Unit,
+        progressSyncStore: ProgressSyncStore?,
     ): KavitaCatalogSyncResult {
         val syncStartedAt = nowEpochMillis()
         val result = runWithServerAddressFailover(
@@ -222,6 +226,7 @@ class KavitaCatalogSyncService(
         request: KavitaCatalogSyncRequest,
         onProgress: (KavitaSyncProgress) -> Unit,
         onSessionRenewed: suspend (KavitaSession) -> Unit,
+        progressSyncStore: ProgressSyncStore?,
     ): KavitaCatalogSyncResult {
         val syncStartedAt = nowEpochMillis()
         val result = runWithServerAddressFailover(
@@ -296,6 +301,7 @@ class KavitaCatalogSyncService(
                 progressSyncStore = progressSyncStore,
             )
             applyFastSyncProgressEntries(
+                progressSyncStore = progressSyncStore,
                 entries = progressEntries,
                 nowEpochMillis = syncStartedAt,
                 onProgress = onProgress,
@@ -378,9 +384,10 @@ class KavitaCatalogSyncService(
     }
 
     private fun shouldPullFastSyncProgress(): Boolean =
-        progressSyncStore != null || journalRepository != null
+        readerSessionStore != null || journalRepository != null
 
     private fun applyFastSyncProgressEntries(
+        progressSyncStore: ProgressSyncStore?,
         entries: List<KavitaChapterCatalogEntry>,
         nowEpochMillis: Long,
         onProgress: (KavitaSyncProgress) -> Unit,

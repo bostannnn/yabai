@@ -33,7 +33,7 @@ internal suspend fun pushDirtyKavitaProgress(
             ?: return@pushDirtyProgress progress.planForChapterNotInBatch(itemsAreWholeCatalog)
         val chapterId = item.remoteId ?: return@pushDirtyProgress ProgressPushPlan.Leave
         ProgressPushPlan.Push(
-            push = {
+            push = { isCurrent ->
                 tokens.run push@{ token, _ ->
                     val serverCopy = progress.newerServerCopy(
                         remote = api.getProgress(accessToken = token, chapterId = chapterId)
@@ -55,6 +55,7 @@ internal suspend fun pushDirtyKavitaProgress(
                         isFinished = progress.isFinished,
                         updatedAtEpochMillis = progress.updatedAtEpochMillis,
                     ) ?: return@push PendingProgressPush.Skipped
+                    if (!isCurrent()) return@push PendingProgressPush.Skipped
                     api.updateProgress(accessToken = token, progress = update)
                     PendingProgressPush.Pushed
                 }

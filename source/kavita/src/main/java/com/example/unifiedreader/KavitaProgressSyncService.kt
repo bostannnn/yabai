@@ -16,12 +16,15 @@ class KavitaProgressSyncService @Inject constructor(
     override val sourceType: SourceType = SourceType.KAVITA
 
     private val sessionRequestRunner = KavitaStoredSessionRequestRunner(kavitaCredentialStore)
-    private val progressSyncStore: ProgressSyncStore = ReaderSessionProgressStoreAdapter(readerSessionStore)
 
     override suspend fun syncItem(
         item: ReadableItem,
     ) {
         if (!supports(item)) return
+        readerSessionStore.progressStoreForPull().use { store -> pullItem(item, store) }
+    }
+
+    private suspend fun pullItem(item: ReadableItem, progressSyncStore: ProgressSyncStore) {
         val session = kavitaCredentialStore.activeSessionFor(item) ?: return
         val chapterId = item.remoteId ?: return
         val progressDto = runWithStoredSessionAddressFailover(

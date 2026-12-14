@@ -32,12 +32,13 @@ internal suspend fun pushDirtyGrimmoryProgress(
             ) ?: return@pushDirtyProgress ProgressPushPlan.Leave
         }
         ProgressPushPlan.Push(
-            push = {
+            push = { isCurrent ->
                 tokens.run { token ->
                     val serverCopy = progress.newerServerCopy(
                         remote = api.getBookEntry(accessToken = token, bookId = remoteItemId)?.progress,
                     )
                     if (serverCopy != null) return@run PendingProgressPush.ServerNewer(serverCopy)
+                    if (!isCurrent()) return@run PendingProgressPush.Skipped
                     if (update == null) {
                         api.resetBookProgress(accessToken = token, bookId = remoteItemId)
                     } else {

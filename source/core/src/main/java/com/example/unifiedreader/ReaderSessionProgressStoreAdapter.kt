@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.model.progress.ProgressSyncSnapshot
 import com.example.unifiedreader.core.model.progress.ProgressSyncStore
 import com.example.unifiedreader.feature.reader.comics.clearComicReaderPosition
 import com.example.unifiedreader.feature.reader.core.ReaderLocator
+import com.example.unifiedreader.feature.reader.core.ReaderProgressPull
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import kotlinx.coroutines.flow.Flow
@@ -14,7 +15,10 @@ import kotlinx.coroutines.flow.map
 
 class ReaderSessionProgressStoreAdapter(
     private val readerSessionStore: ReaderSessionStore,
-) : ProgressSyncStore {
+    private val pull: ReaderProgressPull = ReaderProgressPull { _, change -> change() },
+) : ProgressSyncStore, AutoCloseable {
+    override fun close() = pull.close()
+
     override val isHydratedFlow: Flow<Boolean> = readerSessionStore.isHydratedFlow
 
     override val progressByItemIdFlow: Flow<Map<String, ProgressSyncSnapshot>> =
@@ -39,15 +43,17 @@ class ReaderSessionProgressStoreAdapter(
         pageCount: Int?,
         updatedAtEpochMillis: Long,
     ) {
-        readerSessionStore.saveProgress(
-            item = item,
-            locator = locator.toReaderLocator(),
-            isFinished = isFinished,
-            isExplicitUnreadReset = isExplicitUnreadReset,
-            syncState = syncState,
-            pageCount = pageCount,
-            updatedAtEpochMillis = updatedAtEpochMillis,
-        )
+        pull.applyIfCurrent(item.id) {
+            readerSessionStore.saveProgress(
+                item = item,
+                locator = locator.toReaderLocator(),
+                isFinished = isFinished,
+                isExplicitUnreadReset = isExplicitUnreadReset,
+                syncState = syncState,
+                pageCount = pageCount,
+                updatedAtEpochMillis = updatedAtEpochMillis,
+            )
+        }
     }
 
     override suspend fun replaceProgressIfCurrent(
@@ -61,7 +67,7 @@ class ReaderSessionProgressStoreAdapter(
     override fun clearProgress(
         itemId: String,
     ) {
-        readerSessionStore.clearProgress(itemId)
+        pull.applyIfCurrent(itemId) { readerSessionStore.clearProgress(itemId) }
     }
 
     override fun clearLocalReaderPosition(
@@ -82,6 +88,9 @@ class ReaderSessionProgressStoreAdapter(
         readerSessionStore.clearItem(itemId)
     }
 }
+
+/** Capture before fetching, and release even if the request fails or is cancelled. */
+fun ReaderSessionStore.progressStoreForPull() = ReaderSessionProgressStoreAdapter(this, beginProgressPull())
 
 private fun ReaderProgressSnapshot.toProgressSyncSnapshot(): ProgressSyncSnapshot = ProgressSyncSnapshot(
     itemId = itemId,

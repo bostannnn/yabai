@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +38,7 @@ class RoomReaderSessionStore(
     private val sessionWriteMutex = Mutex()
     private val hydrationMutex = Mutex()
     private val stateMonitor = Any()
+    private val clears = ReaderStateClears(stateMonitor)
     private val pendingWriteJobsMonitor = Any()
     private val pendingWriteJobs = linkedSetOf<Job>()
     private val tombstonedItemIds = mutableSetOf<String>()
@@ -64,13 +66,17 @@ class RoomReaderSessionStore(
                 persistedProgress = persistedProgress,
                 persistedSessions = persistedSessions,
             )
-            hydrationState.value = true
+            synchronized(stateMonitor) {
+                clears.finishStartup()
+                hydrationState.value = true
+            }
         }
     }
 
     override suspend fun seedForStartupItemIds(
         itemIds: List<String>,
     ) {
+        if (isHydratedFlow.value) return
         val requestedItemIds = itemIds.distinct()
         if (requestedItemIds.isEmpty()) return
         val persistedProgress = withContext(ioDispatcher) {
@@ -98,6 +104,8 @@ class RoomReaderSessionStore(
             persistedSessions = persistedSessions,
         )
     }
+
+    override fun beginProgressPull() = clears.beginPull { progressState.value }
 
     override fun getProgress(item: ReadableItem): ReaderProgressSnapshot? = progressState.value[item.id]
 
@@ -154,6 +162,7 @@ class RoomReaderSessionStore(
                 false
             } else {
                 progressState.value = if (replacement == null) {
+                    clears.progressCleared(expected.itemId)
                     progressState.value - expected.itemId
                 } else {
                     progressState.value + (expected.itemId to replacement)
@@ -162,9 +171,11 @@ class RoomReaderSessionStore(
             }
         }
         if (!matched) return false
-        appStartupTasks.initialize()
-        progressWriteMutex.withLock {
-            withContext(ioDispatcher) {
+        // Once visible, settlement belongs to the store. A cancelled uploader may stop waiting
+        // for it, but a restart must not replay the previously queued position.
+        val write = writeScope.async(ioDispatcher) {
+            appStartupTasks.initialize()
+            progressWriteMutex.withLock {
                 val latest = synchronized(stateMonitor) {
                     progressState.value[expected.itemId]
                 }
@@ -175,6 +186,8 @@ class RoomReaderSessionStore(
                 }
             }
         }
+        trackWriteJob(write)
+        write.await()
         return true
     }
 
@@ -235,6 +248,7 @@ class RoomReaderSessionStore(
                 false
             } else {
                 sessionState.value = if (replacement == null) {
+                    clears.sessionCleared(itemId)
                     sessionState.value - itemId
                 } else {
                     sessionState.value + (itemId to replacement)
@@ -260,6 +274,7 @@ class RoomReaderSessionStore(
 
     override fun clearProgress(itemId: String) {
         synchronized(stateMonitor) {
+            clears.progressCleared(itemId)
             progressState.update { it - itemId }
         }
         trackWriteJob(writeScope.launch {
@@ -278,7 +293,9 @@ class RoomReaderSessionStore(
     override fun clearItem(itemId: String) {
         synchronized(stateMonitor) {
             tombstonedItemIds += itemId
+            clears.progressCleared(itemId)
             progressState.update { it - itemId }
+            clears.sessionCleared(itemId)
             sessionState.update { it - itemId }
         }
         trackWriteJob(writeScope.launch {
@@ -330,14 +347,16 @@ class RoomReaderSessionStore(
         persistedSessions: List<ReaderSessionSnapshot>,
     ) {
         synchronized(stateMonitor) {
+            // A startup seed read can finish after full hydration has already committed.
+            if (isHydratedFlow.value) return
             progressState.update { existing ->
                 persistedProgress
-                    .filterNot { snapshot -> snapshot.itemId in tombstonedItemIds }
+                    .filterNot { snapshot -> snapshot.itemId in tombstonedItemIds || clears.skipProgress(snapshot.itemId) }
                     .associateBy(ReaderProgressSnapshot::itemId) + existing
             }
             sessionState.update { existing ->
                 persistedSessions
-                    .filterNot { snapshot -> snapshot.itemId in tombstonedItemIds }
+                    .filterNot { snapshot -> snapshot.itemId in tombstonedItemIds || clears.skipSession(snapshot.itemId) }
                     .associateBy(ReaderSessionSnapshot::itemId) + existing
             }
         }

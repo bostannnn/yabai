@@ -79,7 +79,21 @@ data class ReaderLocator(
     val percent: Double? = null,
 )
 
+/** A pull may change only positions untouched since the request began. */
+fun interface ReaderProgressPull : AutoCloseable {
+    fun applyIfCurrent(itemId: String, change: () -> Unit)
+    override fun close() = Unit
+}
+
 interface ReaderSessionStore {
+    /** Concurrent stores must check and change under their writer lock, including for absent positions. */
+    fun beginProgressPull(): ReaderProgressPull {
+        val before = progressByItemIdFlow.value
+        return ReaderProgressPull { id, change ->
+            if (progressByItemIdFlow.value[id] == before[id]) change()
+        }
+    }
+
     val isHydratedFlow: StateFlow<Boolean>
 
     val progressByItemIdFlow: StateFlow<Map<String, ReaderProgressSnapshot>>

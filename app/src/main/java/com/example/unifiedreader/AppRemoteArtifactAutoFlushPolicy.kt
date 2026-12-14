@@ -9,6 +9,12 @@ import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.journal.JournalSnapshot
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transformLatest
 
 @Singleton
 class AppRemoteArtifactAutoFlushPolicy(
@@ -17,6 +23,43 @@ class AppRemoteArtifactAutoFlushPolicy(
     @Inject constructor() : this(System::currentTimeMillis)
 
     private val attemptsBySource = linkedMapOf<SourceType, SourceAutoFlushAttempt>()
+
+    private val deadlines = MutableStateFlow(emptyList<Long>())
+    private val inFlight = mutableMapOf<SourceType, Int>()
+
+    // One wake per distinct deadline. A newer attempt replaces the schedule, and the observer
+    // checks the latest queue, connectivity and book-end holds again before starting any work.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal val wakeups: Flow<Unit> = deadlines.transformLatest { times ->
+        for (deadline in times) {
+            delay((deadline - currentTimeMillis()).coerceAtLeast(0L))
+            emit(Unit)
+        }
+    }.onStart { emit(Unit) }
+
+    internal suspend fun withFlushAttempt(
+        pendingKeys: List<AppRemoteArtifactAutoFlushKey>,
+        items: List<ReadableItem>,
+        flush: suspend () -> List<SourceProgressSyncFailure>,
+    ): List<SourceProgressSyncFailure> {
+        val sources = items.mapTo(mutableSetOf(), ReadableItem::sourceType)
+        synchronized(this) {
+            sources.forEach { source -> inFlight[source] = (inFlight[source] ?: 0) + 1 }
+        }
+        var result: List<SourceProgressSyncFailure>? = null
+        try {
+            return flush().also { result = it }
+        } finally {
+            synchronized(this) {
+                sources.forEach { source ->
+                    val remaining = inFlight.getValue(source) - 1
+                    if (remaining == 0) inFlight.remove(source) else inFlight[source] = remaining
+                }
+                // Cancellation must never register an unchanged fingerprint as successfully sent.
+                recordAttempt(pendingKeys, items, result)
+            }
+        }
+    }
 
     @Synchronized
     fun eligibleItemsForAutomaticFlush(
@@ -74,6 +117,7 @@ class AppRemoteArtifactAutoFlushPolicy(
         fingerprint: SourceAutoFlushFingerprint,
         nowEpochMillis: Long,
     ): Boolean {
+        if (sourceType in inFlight) return false
         val attempt = attemptsBySource[sourceType] ?: return true
         if (nowEpochMillis < attempt.nextAllowedAtEpochMillis) return false
         if (!attempt.failed && attempt.fingerprint == fingerprint) return false
@@ -83,11 +127,11 @@ class AppRemoteArtifactAutoFlushPolicy(
     private fun recordAttempt(
         pendingKeys: List<AppRemoteArtifactAutoFlushKey>,
         attemptedItems: List<ReadableItem>,
-        failures: List<SourceProgressSyncFailure>,
+        failures: List<SourceProgressSyncFailure>?,
     ) {
         if (pendingKeys.isEmpty() || attemptedItems.isEmpty()) return
         val now = currentTimeMillis()
-        val failedSources = failures.mapTo(mutableSetOf(), SourceProgressSyncFailure::sourceType)
+        val failedSources = failures.orEmpty().mapTo(mutableSetOf(), SourceProgressSyncFailure::sourceType)
         fingerprintsBySource(
             pendingKeys = pendingKeys,
             remoteItems = attemptedItems,
@@ -100,9 +144,10 @@ class AppRemoteArtifactAutoFlushPolicy(
                 } else {
                     AUTO_REMOTE_ARTIFACT_FLUSH_THROTTLE_MILLIS
                 },
-                failed = failed,
+                failed = failed || failures == null,
             )
         }
+        deadlines.value = attemptsBySource.values.map { it.nextAllowedAtEpochMillis }.distinct().sorted()
     }
 
     private fun fingerprintsBySource(
