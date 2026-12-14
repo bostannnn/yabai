@@ -43,7 +43,8 @@ public struct ObserveAppCatalogSnapshotsUseCase: Sendable {
       themeMode: settings.preferencesFlow.value.themeMode)
   }
 
-  /// Combine the six upstreams once per subscriber. Reader progress is sampled, never subscribed.
+  /// Sample progress with the catalog and once more if the reader finishes loading later.
+  /// Individual page turns must not trigger catalog rebuilds.
   public func observe(scope: TaskScope) -> ModelFlow<AppCatalogSnapshot> {
     ModelFlow {
       AsyncThrowingStream { output in
@@ -75,6 +76,12 @@ public struct ObserveAppCatalogSnapshotsUseCase: Sendable {
               group.addTask {
                 for try await v in local.importedItemsFlow { try await inputs.receive(.imports(v)) }
               }
+              group.addTask {
+                for try await ready in store.isHydratedFlow where ready {
+                  try await inputs.receive(.readerReady)
+                  return
+                }
+              }
               // Propagate the first failure even when the remaining flows never complete.
               while try await group.next() != nil {}
             }
@@ -98,6 +105,7 @@ private enum CatalogEvent: Sendable {
   case remoteReady(Bool)
   case localReady(Bool)
   case imports([ReadableItem])
+  case readerReady
 }
 
 private actor CatalogInputs {
@@ -110,6 +118,7 @@ private actor CatalogInputs {
   private var imports: [ReadableItem]?
   private var remoteReady: Bool?
   private var localReady: Bool?
+  private var sampledHydratedReader = false
   init(
     assembler: AppLibraryStateAssembler, store: any ReaderSessionStore,
     output: AsyncThrowingStream<AppCatalogSnapshot, Error>.Continuation
@@ -127,10 +136,15 @@ private actor CatalogInputs {
     case .imports(let value): imports = value
     case .remoteReady(let value): remoteReady = value
     case .localReady(let value): localReady = value
+    case .readerReady:
+      if sampledHydratedReader { return }
     }
     guard let theme, let libraries, let items, let imports, let remoteReady, let localReady else {
       return
     }
+    // Read readiness first. A concurrent hydration can then only cause a redundant
+    // sample, never mark an empty pre-hydration progress map as final.
+    sampledHydratedReader = store.isHydratedFlow.value
     let snapshot = try assembler.buildInitialSnapshot(
       libraries: libraries, catalogItems: items, importedItems: imports,
       progressByItemId: store.progressByItemIdFlow.value,

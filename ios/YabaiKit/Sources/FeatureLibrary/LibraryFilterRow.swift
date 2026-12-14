@@ -48,7 +48,7 @@ public struct LibraryFiltersChip: View {
 }
 
 /// Keep a single instance of the actions (including the sort sheet) as the count changes.
-/// Offer the heading the space left by the ideal chips, then give the chips all remaining width.
+/// Offer the heading the space left by the ideal chips. Keep spare space between the two groups.
 private struct LibraryHeadingLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let heading = subviews.first, let actions = subviews.last else { return .zero }
@@ -61,11 +61,14 @@ private struct LibraryHeadingLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard let heading = subviews.first, let actions = subviews.last else { return }
-        let offer = headingProposal(width: bounds.width, chips: actions.sizeThatFits(.unspecified).width)
+        let ideal = actions.sizeThatFits(.unspecified).width
+        let offer = headingProposal(width: bounds.width, chips: ideal)
         let remaining = bounds.width - heading.sizeThatFits(offer).width - AppLayout.controlInset
         heading.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: offer)
+        // A wider scroll viewport relies on platform-specific alignment of undersized content.
+        // Put the viewport itself next to Sort and shrink it only when the chip doesn't fit.
         actions.place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing,
-                      proposal: ProposedViewSize(width: max(0, remaining), height: nil))
+                      proposal: ProposedViewSize(width: min(ideal, max(0, remaining)), height: nil))
     }
 
     private func headingProposal(width: CGFloat?, chips: CGFloat) -> ProposedViewSize {
@@ -101,8 +104,7 @@ public struct LibraryFilterRow: View {
                 LibraryFiltersChip(appliedCount: state.appliedFilterCount, enabled: state.filtersEnabled) { state.openFilters(nil) }
                     .fixedSize(horizontal: true, vertical: false)
             }
-            .scrollIndicators(.hidden)
-            .defaultScrollAnchor(state.input.catalogKind == nil ? .leading : .trailing, for: .alignment)
+            .scrollIndicators(.never)
             LibraryBrowseOptionsSelector(state: browse).fixedSize(horizontal: true, vertical: false)
         }
     }

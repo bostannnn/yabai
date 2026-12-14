@@ -89,11 +89,15 @@ import YabaiUI
     let mount = ScreenTestMount(pair)
     defer { mount.close() }
     mount.window.setContentSize(CGSize(width: width, height: 2 * height))
-    // NSScrollView applies the trailing alignment on its next AppKit layout pass.
-    // Wait for that pass before comparing pixels or delivering the click.
-    mount.host.layoutSubtreeIfNeeded()
-    try await Task.sleep(for: .milliseconds(50))
-    mount.host.layoutSubtreeIfNeeded()
+    func findScroll(_ view: NSView) -> NSScrollView? {
+      if let scroll = view as? NSScrollView { return scroll }
+      return view.subviews.lazy.compactMap { findScroll($0) }.first
+    }
+    let scroll = try #require(findScroll(mount.host))
+    try await mount.settle {
+      let rect = scroll.convert(scroll.bounds, to: mount.host)
+      return rect.width > 0 && abs(rect.maxX - right) <= 1 / grid && scroll.documentView != nil
+    }
     mount.host.displayIfNeeded()
     let bitmap = try #require(mount.host.bitmapImageRepForCachingDisplay(in: mount.host.bounds))
     mount.host.cacheDisplay(in: mount.host.bounds, to: bitmap)
@@ -105,15 +109,16 @@ import YabaiUI
       let ideal = try #require(image.cropping(to: rect.offsetBy(dx: 0, dy: rect.height)))
       return screenPixelDifference(actual, try screenImagePixels(ideal))
     }
-    func findScroll(_ view: NSView) -> NSScrollView? {
-      if let scroll = view as? NSScrollView { return scroll }
-      return view.subviews.lazy.compactMap { findScroll($0) }.first
-    }
-    let scroll = try #require(findScroll(mount.host))
     let viewport = scroll.convert(scroll.bounds, to: mount.host)
+    let document = try #require(scroll.documentView)
+    // fittingSize rounds to whole points. Validate the actual chip and right edge independently
+    // before using the rendered width to check for any clipping of a chip that fits.
+    #expect(abs(document.bounds.width - chipWidth) <= 1 / grid, "Filters width, \(context)")
+    let expectedLeft = max(left, right - document.bounds.width)
     // Centering an odd pixel height in an even slot can land half a pixel off center.
     #expect(abs(viewport.midY - height / 2) <= 0.5 / grid)
-    #expect(abs(viewport.minX - left) <= 1 / grid && abs(viewport.maxX - right) <= 1 / grid, "Filters viewport \(viewport.minX)...\(viewport.maxX) vs \(left)...\(right), stacked \(stacked), \(context)")
+    #expect(abs(viewport.minX - expectedLeft) <= 1 / grid && abs(viewport.maxX - right) <= 1 / grid, "Filters viewport \(viewport.minX)...\(viewport.maxX) vs \(expectedLeft)...\(right), stacked \(stacked), \(context)")
+    #expect(abs(viewport.height - AppLayout.chipHeight) <= 1 / grid)
     // Exact pixel equality with the reference row holds only at 1x: at 2x a chip at a third of a point antialiases
     // differently in the two rows. The frames above and the Filters click below run at every scale.
     if grid == 1 {
@@ -121,11 +126,9 @@ import YabaiUI
       #expect(try difference(right, width) <= 1, "Sort, \(context)")
       #expect(try difference(left, right) <= 1, "Filters, \(context)")
     }
-    if !stacked { #expect(viewport.width >= chipWidth) }
-    #expect(abs((scroll.documentView?.bounds.width ?? 0) - chipWidth) <= 1 / grid, "Filters width, \(context)")
+    if !stacked { #expect(viewport.width >= document.bounds.width) }
     #expect(viewport.width > 0)
     #expect(!state.saved.isFilterSheetOpen)
-    let document = try #require(scroll.documentView)
     let visibleChip = document.convert(document.bounds, to: mount.host).intersection(viewport)
     #expect(abs(visibleChip.width - min(chipWidth, viewport.width)) <= 1 / grid)
     #expect(abs(visibleChip.maxX - right) <= 1 / grid)

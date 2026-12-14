@@ -75,7 +75,15 @@ import Testing
     let source = try ScreensPageSource(count: 202, delayedIndex: 78)
     let screen = ComicsReaderScreenState(item: screenItem(count: 202), pageSource: source,
       progressStore: ScreensProgress(initial: 77), preferencesStore: ScreensPreferences(spread: .Auto, turn: style),
-      scope: scope, clock: clock, sleep: { try await clock.sleep($0) }, onBack: {})
+      scope: scope, clock: clock, sleep: { milliseconds in
+        // Composite rendering runs on real worker threads. Advancing its timeout
+        // with simulated animation frames can expire five seconds in milliseconds.
+        if milliseconds == ComicPageCurlPreparationTimeoutMillis {
+          try await comicReaderSleep(milliseconds)
+        } else {
+          try await clock.sleep(milliseconds)
+        }
+      }, onBack: {})
     try screen.installPages()
     let reader = try #require(screen.reader)
     let size = ReaderIntSize(width: 440, height: 956)

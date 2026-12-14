@@ -74,6 +74,23 @@ import Testing
     #expect(fresh == stored([book]))
     #expect(cache.load(items: [book]) == fresh)
   }
+  @Test("late reader hydration restores progress without another catalog change")
+  func lateReaderHydrationRestoresProgress() async throws {
+    let h = try LibraryCatalogHarness([book])
+    let driver = try LibraryStateDriver(.init(), recompute: false)
+    defer { h.scope.cancel(); driver.scope.cancel() }
+    let store = h.reader.store
+    store.isHydratedFlow.set(false)
+    let initial = try await h.observe(driver)
+    #expect(initial.progressByItemId.isEmpty)
+    store.progressByItemIdFlow.set([
+      book.id: .init(itemId: book.id, locatorType: .PERCENT, percent: 0.25, syncState: .CLEAN)
+    ])
+    store.isHydratedFlow.set(true)
+    try await libraryWait { driver.state.progressByItemId[book.id]?.fraction == 0.25 }
+    #expect(driver.state.items.map(\.id) == [book.id])
+  }
+
   @Test("progress changes do not rebuild catalog snapshots")
   func progressChangesDoNotRebuildCatalogSnapshotsEvenAfterThemeEmission() async throws {
     let h = try LibraryCatalogHarness([book], source: .GRIMMORY)
