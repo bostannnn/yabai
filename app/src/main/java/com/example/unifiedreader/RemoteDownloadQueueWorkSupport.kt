@@ -9,6 +9,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.await
 import androidx.work.workDataOf
 import com.example.unifiedreader.feature.downloads.DownloadCompletionSideEffect
 import com.example.unifiedreader.feature.downloads.DownloadWorkScheduler
@@ -22,12 +23,14 @@ import dagger.hilt.components.SingletonComponent
 class WorkManagerDownloadScheduler(
     private val workManager: WorkManager,
 ) : DownloadWorkScheduler {
-    override fun scheduleEntry(
-        entryId: String,
-    ) {
+    override suspend fun scheduleEntry(entryId: String) = enqueue(entryId, ExistingWorkPolicy.KEEP)
+
+    override suspend fun retryEntry(entryId: String) = enqueue(entryId, ExistingWorkPolicy.REPLACE)
+
+    private suspend fun enqueue(entryId: String, policy: ExistingWorkPolicy) {
         workManager.enqueueUniqueWork(
             uniqueWorkName(entryId),
-            ExistingWorkPolicy.KEEP,
+            policy,
             OneTimeWorkRequestBuilder<RemoteDownloadWorker>()
                 .setInputData(workDataOf(RemoteDownloadWorker.EntryIdKey to entryId))
                 .setConstraints(
@@ -37,7 +40,7 @@ class WorkManagerDownloadScheduler(
                 )
                 .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .build(),
-        )
+        ).await()
     }
 
     override fun cancelEntry(

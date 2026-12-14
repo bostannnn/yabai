@@ -90,7 +90,7 @@ class UnknownDownloadSourceTest {
         val source = GuardDownloadDataSource(files + (known.selectedItemId to knownFile))
         val controller = RemoteDownloadQueueController(
             store, object : DownloadWorkScheduler {
-                override fun scheduleEntry(entryId: String) { scheduled += entryId }
+                override suspend fun scheduleEntry(entryId: String) { scheduled += entryId }
                 override fun cancelEntry(entryId: String) = Unit
             }, listOf(source), ioDispatcher = Dispatchers.Unconfined,
         )

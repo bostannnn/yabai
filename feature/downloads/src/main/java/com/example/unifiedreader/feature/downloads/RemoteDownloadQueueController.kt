@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.core.model.resolveRemoteDownloadActionItems
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,14 +15,20 @@ data class DownloadQueueActionResult(
     val message: String,
     val isError: Boolean = false,
     val outcome: DownloadQueueOutcome = DownloadQueueOutcome.Queued,
+    /** Only a newly inserted entry can identify this request, even if it already finished. */
+    val entryId: String? = null,
 )
 
-enum class DownloadQueueOutcome { Queued, AlreadyQueued, AlreadyAvailable, MixedSources, NothingSelected }
+enum class DownloadQueueOutcome { Queued, AlreadyQueued, AlreadyAvailable, MixedSources, NothingSelected, SchedulingFailed }
 
 interface DownloadWorkScheduler {
-    fun scheduleEntry(
+    /** Returns once the scheduler has accepted the work, without waiting for the transfer. */
+    suspend fun scheduleEntry(
         entryId: String,
     )
+
+    /** A user retry can arrive before the previous worker has finished returning its failure. */
+    suspend fun retryEntry(entryId: String) = scheduleEntry(entryId)
 
     fun cancelEntry(
         entryId: String,
@@ -35,7 +42,21 @@ class RemoteDownloadQueueController(
     private val timeProvider: () -> Long = System::currentTimeMillis,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
+    private val submissions = DownloadSubmissions()
+    private val replacing = ConcurrentHashMap.newKeySet<String>()
+
     fun observeEntries() = store.observeEntries()
+
+    /** Protect a file already written by a transfer that has not finished its queue entry yet. */
+    suspend fun enqueueReplacement(itemId: String, replace: suspend () -> String?): String? {
+        if (!replacing.add(itemId)) return null
+        return try {
+            val busy = store.getEntries().any { itemId in it.trackedItemIds && it.status.blocksTrackedItemOverlap() }
+            if (busy) null else replace()
+        } finally {
+            replacing.remove(itemId)
+        }
+    }
 
     suspend fun enqueue(
         item: ReadableItem,
@@ -136,18 +157,18 @@ class RemoteDownloadQueueController(
             createdAtEpochMillis = now,
             updatedAtEpochMillis = now,
         )
-        val queued = store.putEntryIfNoActiveTrackedItems(entry)
-        if (!queued) {
-            return DownloadQueueActionResult(
-                message = alreadyQueuedMessage,
-                isError = true,
-                outcome = DownloadQueueOutcome.AlreadyQueued,
-            )
+        val rejection = submissions.forEntry(entry.id) {
+            when {
+                !store.putEntryIfNoActiveTrackedItems(entry) ->
+                    DownloadQueueActionResult(alreadyQueuedMessage, true, DownloadQueueOutcome.AlreadyQueued)
+                !store.schedulePendingEntry(entry, canScheduleSource, scheduler::scheduleEntry) ->
+                    DownloadQueueActionResult(SchedulingFailureMessage, true, DownloadQueueOutcome.SchedulingFailed)
+                else -> null
+            }
         }
-        if (canScheduleSource(entry.sourceType)) {
-            scheduler.scheduleEntry(entry.id)
-        }
+        if (rejection != null) return rejection
         return DownloadQueueActionResult(
+            entryId = entry.id,
             message = if (actionItems.size == 1 && selectedItems.size == 1) {
                 "Downloading $selectedItemTitle"
             } else if (actionItems.size == 1) {
@@ -181,10 +202,12 @@ class RemoteDownloadQueueController(
         entryId: String,
         canScheduleSource: (SourceType) -> Boolean = { true },
     ) {
-        val retried = store.retryEntryIfNoOtherActiveTrackedItems(entryId)
-        val sourceType = store.getEntry(entryId)?.sourceType
-        if (retried && sourceType != null && canScheduleSource(sourceType)) {
-            scheduler.scheduleEntry(entryId)
+        submissions.forEntry(entryId) {
+            if (!store.retryEntryIfNoOtherActiveTrackedItems(entryId)) return@forEntry
+            val entry = store.getEntry(entryId) ?: return@forEntry
+            if (entry.status == DownloadEntryStatus.Queued) {
+                store.schedulePendingEntry(entry, canScheduleSource, scheduler::retryEntry)
+            }
         }
     }
 
@@ -288,10 +311,14 @@ class RemoteDownloadQueueController(
         val pendingEntries = entries.filter { entry ->
             entry.status in SchedulableDownloadStatuses && canScheduleSource(entry.sourceType)
         }
-        pendingEntries.forEach { entry ->
-            scheduler.scheduleEntry(entry.id)
+        return pendingEntries.count { entry ->
+            submissions.forEntry(entry.id) {
+                // Earlier submissions suspend. A later entry may have finished or gone offline.
+                val current = store.getEntry(entry.id) ?: return@forEntry false
+                current.status in SchedulableDownloadStatuses && canScheduleSource(current.sourceType) &&
+                    store.schedulePendingEntry(current, canScheduleSource, scheduler::scheduleEntry)
+            }
         }
-        return pendingEntries.size
     }
 }
 
@@ -301,7 +328,7 @@ private val SchedulableDownloadStatuses = setOf(
     DownloadEntryStatus.Running,
 )
 
-private val WaitingDownloadStatuses = setOf(
+internal val WaitingDownloadStatuses = setOf(
     DownloadEntryStatus.Queued,
     DownloadEntryStatus.PausedConnectivity,
 )

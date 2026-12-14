@@ -621,7 +621,7 @@ class AppViewModel @Inject constructor(
     )
 
     /** "Download again" from a reader whose downloaded file is gone or broken. */
-    fun onDownloadAgain(item: ReadableItem) = remoteDownloadController.onDownloadAgain(
+    suspend fun onDownloadAgain(item: ReadableItem) = remoteDownloadController.onDownloadAgain(
         stateProvider = { uiState },
         updateState = ::updateUiState,
         scope = viewModelScope,

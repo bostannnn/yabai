@@ -31,10 +31,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +68,7 @@ import com.example.unifiedreader.ui.components.AppEmptyStateBooks
 import com.example.unifiedreader.ui.components.AppToastHost
 import com.example.unifiedreader.ui.components.AppTonalButton
 import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.ReaderPageColors
@@ -86,21 +89,17 @@ internal fun BoxScope.ReaderOpeningLayer(
     onBack: () -> Unit,
 ) {
     val colors = state.colors ?: appReaderPageColors()
-    // "Download again" waits here for the fresh download, then tries again.
-    var awaitingDownload by remember(item.id) { mutableStateOf(false) }
-    var downloadRemoved by remember(item.id) { mutableStateOf(false) }
-    val downloaded = downloadAgain?.isDownloaded?.invoke(item) == true
-    LaunchedEffect(awaitingDownload, downloaded) {
-        if (!awaitingDownload) return@LaunchedEffect
-        if (!downloaded) {
-            downloadRemoved = true
-        } else if (downloadRemoved) {
-            awaitingDownload = false
-            downloadRemoved = false
-            state.retry?.invoke()
-        }
+    val scope = rememberCoroutineScope()
+    val replacement = remember(state, item.id) { ReaderReplacement() }
+    if (!LocalAppScreenLeaving.current) {
+        DisposableEffect(replacement) { onDispose { replacement.leave() } }
     }
-    val status = if (awaitingDownload) ReaderOpenStatus.Opening(ReaderOpeningStep.Fetching) else state.status
+    val back = {
+        replacement.leave()
+        onBack()
+    }
+    val awaitingDownload = replacement.status is ReaderOpenStatus.Opening
+    val status = replacement.status ?: state.status
     AnimatedVisibility(
         visible = status !is ReaderOpenStatus.Open,
         enter = fadeIn(AppMotion.effects()),
@@ -126,26 +125,34 @@ internal fun BoxScope.ReaderOpeningLayer(
                     )
                 } else {
                     ReaderErrorContent(
-                        item = item,
                         colors = colors,
                         failure = failed.failure,
                         actions = readerErrorActions(
                             failure = failed.failure,
                             canRetry = state.retry != null,
-                            canDownloadAgain = downloaded && downloadAgain != null,
+                            canDownloadAgain = downloadAgain?.canStart(item, failed.failure) == true,
                         ),
                         onAction = { action ->
                             when (action) {
                                 ReaderErrorAction.TryAgain -> state.retry?.invoke()
-                                ReaderErrorAction.DownloadAgain -> {
-                                    awaitingDownload = true
-                                    downloadAgain?.start?.invoke(item)
+                                ReaderErrorAction.DownloadAgain -> if (downloadAgain != null) {
+                                    replacement.start(scope, { downloadAgain.start(item) }) { state.retry?.invoke() }
                                 }
                             }
                         },
-                        onBack = onBack,
+                        onBack = back,
                     )
                 }
+            }
+            if (awaitingDownload || status is ReaderOpenStatus.Failed) {
+                ReaderTopBar(
+                    title = item.libraryDisplayLabel(),
+                    subtitle = null,
+                    onBack = back,
+                    modifier = Modifier
+                        .windowInsetsPadding(WindowInsets.safeGestures.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                        .padding(ReaderChromeDefaults.inset),
+                )
             }
             // Over the book's own toasts while this covers it, as Download again's.
             AppToastHost(modifier = Modifier.matchParentSize())
@@ -261,7 +268,6 @@ private fun ReaderOpeningLine(
 
 @Composable
 private fun ReaderErrorContent(
-    item: ReadableItem,
     colors: ReaderPageColors,
     failure: ReaderOpenFailure,
     actions: List<ReaderErrorAction>,
@@ -269,14 +275,6 @@ private fun ReaderErrorContent(
     onBack: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
-        ReaderTopBar(
-            title = item.libraryDisplayLabel(),
-            subtitle = null,
-            onBack = onBack,
-            modifier = Modifier
-                .windowInsetsPadding(WindowInsets.safeGestures.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-                .padding(ReaderChromeDefaults.inset),
-        )
         // The kit's empty state, in the page's colours.
         MaterialTheme(
             colorScheme = MaterialTheme.colorScheme.copy(

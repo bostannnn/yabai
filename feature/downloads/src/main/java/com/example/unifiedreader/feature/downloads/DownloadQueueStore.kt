@@ -104,25 +104,17 @@ class RoomDownloadQueueStore(
         enqueueMutex.withLock {
             val entries = downloadQueueDao.getAll().mapNotNull { entity -> entity.toDomainOrNull() }
             val entry = entries.firstOrNull { candidate -> candidate.id == entryId } ?: return@withLock false
+            if (!entry.canRetry) return@withLock false
             val hasOverlap = entries.hasActiveTrackedItemOverlap(
                 trackedItemIds = entry.trackedItemIds,
                 ignoredEntryId = entryId,
             )
-            if (hasOverlap) {
-                false
-            } else {
-                downloadQueueDao.insertOrReplace(
-                    entry.copy(
-                        status = DownloadEntryStatus.Queued,
-                        errorMessage = null,
-                        currentItemId = null,
-                        currentItemTitle = null,
-                        updatedAtEpochMillis = timeProvider(),
-                        completedAtEpochMillis = null,
-                    ).toEntity(),
-                )
-                true
-            }
+            // Never reinsert a removed row or overwrite progress from a newer attempt.
+            !hasOverlap && updateStatusIfCurrentStatusIn(
+                entryId = entryId,
+                expectedStatuses = setOf(entry.status),
+                status = DownloadEntryStatus.Queued,
+            )
         }
     }
 
@@ -201,7 +193,7 @@ private fun List<DownloadEntry>.hasActiveTrackedItemOverlap(
         existingEntry.trackedItemIds.any(trackedItemIds::contains)
 }
 
-private fun DownloadEntryStatus.blocksTrackedItemOverlap(): Boolean = when (this) {
+internal fun DownloadEntryStatus.blocksTrackedItemOverlap(): Boolean = when (this) {
     DownloadEntryStatus.Queued,
     DownloadEntryStatus.PausedConnectivity,
     DownloadEntryStatus.Running,

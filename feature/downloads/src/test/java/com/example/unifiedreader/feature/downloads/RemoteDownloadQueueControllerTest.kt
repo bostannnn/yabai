@@ -1061,6 +1061,7 @@ private class InMemoryDownloadQueueStore(
 
     override suspend fun retryEntryIfNoOtherActiveTrackedItems(entryId: String): Boolean = enqueueMutex.withLock {
         val entry = state.value.firstOrNull { it.id == entryId } ?: return@withLock false
+        if (!entry.canRetry) return@withLock false
         val hasOverlap = state.value.any { existingEntry ->
             existingEntry.id != entryId &&
                 (existingEntry.status == DownloadEntryStatus.Queued ||
@@ -1156,11 +1157,11 @@ private class InMemoryDownloadQueueStore(
     }
 }
 
-private class RecordingDownloadWorkScheduler : DownloadWorkScheduler {
+internal class RecordingDownloadWorkScheduler : DownloadWorkScheduler {
     val scheduledEntryIds = mutableListOf<String>()
     val canceledEntryIds = mutableListOf<String>()
 
-    override fun scheduleEntry(entryId: String) {
+    override suspend fun scheduleEntry(entryId: String) {
         scheduledEntryIds += entryId
     }
 
@@ -1169,7 +1170,7 @@ private class RecordingDownloadWorkScheduler : DownloadWorkScheduler {
     }
 }
 
-private class TestRemoteItemDownloadDataSource : RemoteItemDownloadDataSource {
+internal class TestRemoteItemDownloadDataSource : RemoteItemDownloadDataSource {
     override val sourceType: SourceType = SourceType.KAVITA
     val downloadedItemIds = mutableListOf<String>()
     private val storedItemIds: MutableSet<String>
@@ -1230,7 +1231,7 @@ private class CancelingDownloadCompletionSideEffect : DownloadCompletionSideEffe
     }
 }
 
-private fun threeBookEntry(
+internal fun threeBookEntry(
     status: DownloadEntryStatus,
 ): DownloadEntry = DownloadEntry(
     id = "entry-1",

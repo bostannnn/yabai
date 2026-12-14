@@ -12,6 +12,10 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.ui.theme.ReaderPageColors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 /** Where a reader is on its way to the first page. */
 enum class ReaderOpeningStep {
@@ -36,6 +40,8 @@ sealed interface ReaderOpenFailure {
 
     /** A server book's download whose file is gone. */
     data object DownloadGone : ReaderOpenFailure
+
+    data object DownloadFailed : ReaderOpenFailure
 
     data object NotReadable : ReaderOpenFailure
 
@@ -119,6 +125,7 @@ fun ReaderOpenFailure.reason(): String = when (this) {
     is ReaderOpenFailure.ServerNotConnected -> "This book’s server isn’t connected. Connect it in Settings, then try again."
     ReaderOpenFailure.LocalFileGone -> "The file was moved or deleted. Import it again from where it is now."
     ReaderOpenFailure.DownloadGone -> "The downloaded file is gone. Download it again."
+    ReaderOpenFailure.DownloadFailed -> "The new download didn’t finish. Try downloading it again."
     ReaderOpenFailure.NotReadable -> "This file isn’t a book yabai can read. It may be damaged."
     ReaderOpenFailure.NoComicPages -> "This archive has no pages yabai can show."
     ReaderOpenFailure.NoPdfPages -> "This PDF has no pages."
@@ -139,7 +146,8 @@ fun readerErrorActions(
     canRetry: Boolean,
     canDownloadAgain: Boolean,
 ): List<ReaderErrorAction> {
-    val downloadFixes = failure == ReaderOpenFailure.DownloadGone ||
+    val downloadFixes = failure == ReaderOpenFailure.DownloadFailed ||
+        failure == ReaderOpenFailure.DownloadGone ||
         failure == ReaderOpenFailure.NotReadable ||
         failure == ReaderOpenFailure.NoComicPages ||
         failure == ReaderOpenFailure.NoPdfPages ||
@@ -158,9 +166,40 @@ fun readerErrorActions(
 /**
  * "Download again" for a server book whose download is broken: whether [item] has a download
  * ([isDownloaded], read in composition so the host follows it), and [start], which removes the
- * broken one and queues a fresh one.
+ * broken one and returns true only after the replacement is ready to open.
  */
 class ReaderDownloadAgain(
     val isDownloaded: (ReadableItem) -> Boolean,
-    val start: (ReadableItem) -> Unit,
-)
+    val start: suspend (ReadableItem) -> Boolean,
+) {
+    // Removal may have succeeded before the transfer failed.
+    internal fun canStart(item: ReadableItem, failure: ReaderOpenFailure): Boolean =
+        failure == ReaderOpenFailure.DownloadFailed || isDownloaded(item)
+}
+
+/** One reader's wait. Leaving cancels only the observer, never the download. */
+internal class ReaderReplacement {
+    var status by mutableStateOf<ReaderOpenStatus?>(null)
+        private set
+    private var observer: Job? = null
+
+    fun start(scope: CoroutineScope, download: suspend () -> Boolean, reopen: () -> Unit) {
+        if (status is ReaderOpenStatus.Opening) return
+        status = ReaderOpenStatus.Opening(ReaderOpeningStep.Fetching)
+        observer = scope.launch {
+            var ready = false
+            try {
+                ready = download()
+            } finally {
+                if (isActive) {
+                    status = if (ready) null else ReaderOpenStatus.Failed(ReaderOpenFailure.DownloadFailed)
+                }
+            }
+            if (isActive && ready) reopen()
+        }
+    }
+
+    fun leave() {
+        observer?.cancel()
+    }
+}

@@ -55,7 +55,10 @@ internal object AppToasts {
             icon = when (result.outcome) {
                 DownloadQueueOutcome.Queued, DownloadQueueOutcome.AlreadyQueued -> AppToastIcon.Download
                 DownloadQueueOutcome.AlreadyAvailable -> AppToastIcon.Done
-                DownloadQueueOutcome.MixedSources, DownloadQueueOutcome.NothingSelected -> AppToastIcon.Error
+                DownloadQueueOutcome.MixedSources,
+                DownloadQueueOutcome.NothingSelected,
+                DownloadQueueOutcome.SchedulingFailed,
+                -> AppToastIcon.Error
             },
             actionLabel = if (inQueue) "View" else null,
             onAction = if (inQueue) onView else null,

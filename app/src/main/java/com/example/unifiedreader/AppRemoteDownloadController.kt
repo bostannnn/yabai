@@ -4,13 +4,16 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.resolveRemoteDownloadActionItems
+import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.feature.downloads.DownloadEntriesSnapshot
 import com.example.unifiedreader.feature.downloads.DownloadQueueActionResult
 import com.example.unifiedreader.feature.downloads.DownloadQueueOutcome
 import com.example.unifiedreader.feature.downloads.RemoteDownloadQueueController
+import com.example.unifiedreader.feature.downloads.awaitReplacement
 import com.example.unifiedreader.ui.components.AppToastMessage
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -36,16 +39,24 @@ class AppRemoteDownloadController @Inject constructor(
         onResult: (DownloadQueueActionResult) -> Unit = {},
     ) {
         scope.launch {
-            // Only the selected item's series issues are needed to resolve download action items,
-            // not the whole catalog (a standalone resolves to itself with an empty set).
-            val result = remoteDownloadQueueController.enqueue(
-                item = item,
-                items = readableItemLookup.getSeriesMemberItems(item),
-                canScheduleSource = canScheduleSource,
-            )
-            onResult(result)
-            if (result.outcome == DownloadQueueOutcome.Queued) checkSourceIfUnknown(item.sourceType)
+            enqueueItem(item, canScheduleSource, onResult)
         }
+    }
+
+    private suspend fun enqueueItem(
+        item: ReadableItem,
+        canScheduleSource: (SourceType) -> Boolean,
+        onResult: (DownloadQueueActionResult) -> Unit,
+    ): String? {
+        // Only the selected item's series issues are needed, not the whole catalog.
+        val result = remoteDownloadQueueController.enqueue(
+            item = item,
+            items = readableItemLookup.getSeriesMemberItems(item),
+            canScheduleSource = canScheduleSource,
+        )
+        onResult(result)
+        if (result.outcome == DownloadQueueOutcome.Queued) checkSourceIfUnknown(item.sourceType)
+        return result.entryId
     }
 
     fun onDownloadRemoteItems(
@@ -76,29 +87,27 @@ class AppRemoteDownloadController @Inject constructor(
     }
 
     /**
-     * "Download again" from a reader whose downloaded file is gone or broken: the old download's
-     * files go, then a fresh download is queued, with its toast.
+     * The ViewModel owns removal and enqueue even if the reader leaves between them.
+     * Only the wait for this specific replacement belongs to the reader.
      */
-    fun onDownloadAgain(
+    suspend fun onDownloadAgain(
         stateProvider: () -> AppUiState,
         updateState: AppUiStateUpdater,
         scope: CoroutineScope,
         item: ReadableItem,
         canScheduleSource: (SourceType) -> Boolean,
         onResult: (DownloadQueueActionResult) -> Unit,
-    ) {
-        scope.launch {
-            val result = libraryActionsCoordinator.deleteRemoteLocalFile(item, stateProvider().items)
-            updateState { state ->
-                state.withRemoteItemLocalState(
-                    downloadedRemoteItemIds = result.downloadedRemoteItemIds,
-                    locallyAvailableRemoteItemIds = result.locallyAvailableRemoteItemIds,
-                    isKnown = true,
-                )
+    ): Boolean = runSuspendCatching {
+        val entryId = scope.async {
+            remoteDownloadQueueController.enqueueReplacement(item.id) {
+                if (!deleteRemoteLocalFile(stateProvider, updateState, item)) return@enqueueReplacement null
+                enqueueItem(item, canScheduleSource) { queued ->
+                    if (queued.outcome != DownloadQueueOutcome.AlreadyAvailable) onResult(queued)
+                }
             }
-            onDownloadRemoteItem(stateProvider, updateState, scope, item, canScheduleSource, onResult)
-        }
-    }
+        }.await()
+        entryId != null && remoteDownloadQueueController.awaitReplacement(entryId, item.id)
+    }.getOrDefault(false)
 
     fun scheduleQueuedDownloads(
         scope: CoroutineScope,
@@ -199,29 +208,26 @@ class AppRemoteDownloadController @Inject constructor(
                         )
                     }
                 },
-                onGone = { deleteRemoteLocalFile(stateProvider, updateState, scope, item) },
+                onGone = { scope.launch { deleteRemoteLocalFile(stateProvider, updateState, item) } },
             ),
         )
     }
 
-    private fun deleteRemoteLocalFile(
+    private suspend fun deleteRemoteLocalFile(
         stateProvider: () -> AppUiState,
         updateState: AppUiStateUpdater,
-        scope: CoroutineScope,
         item: ReadableItem,
-    ) {
-        scope.launch {
-            // Kept on the full list: delete recomputes the complete local-availability sets (over all
-            // items) that replace state, so a bounded set would drop availability for other items.
-            // Migrating this needs a scope-aware availability recompute (a later Stage E slice).
-            val result = libraryActionsCoordinator.deleteRemoteLocalFile(item, stateProvider().items)
-            updateState { state ->
-                state.withRemoteItemLocalState(
-                    downloadedRemoteItemIds = result.downloadedRemoteItemIds,
-                    locallyAvailableRemoteItemIds = result.locallyAvailableRemoteItemIds,
-                    isKnown = true,
-                )
-            }
+    ): Boolean {
+        // Keep the full list: a bounded recompute would drop availability for other items.
+        val result = libraryActionsCoordinator.deleteRemoteLocalFile(item, stateProvider().items)
+        updateState { state ->
+            state.withRemoteItemLocalState(
+                downloadedRemoteItemIds = result.downloadedRemoteItemIds,
+                locallyAvailableRemoteItemIds = result.locallyAvailableRemoteItemIds,
+                isKnown = true,
+            )
         }
+        // A missing file is already gone. A file still present after deletion is a failure.
+        return item.id !in result.downloadedRemoteItemIds
     }
 }

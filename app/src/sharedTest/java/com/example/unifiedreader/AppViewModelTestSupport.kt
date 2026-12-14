@@ -574,6 +574,7 @@ class TestDownloadQueueStore(
 
     override suspend fun retryEntryIfNoOtherActiveTrackedItems(entryId: String): Boolean {
         val entry = entriesFlow.value.firstOrNull { it.id == entryId } ?: return false
+        if (!entry.canRetry) return false
         val hasOverlap = entriesFlow.value.any { existingEntry ->
             existingEntry.id != entryId &&
                 (existingEntry.status == DownloadEntryStatus.Queued ||
@@ -668,7 +669,7 @@ class ImmediateDownloadWorkScheduler(
     lateinit var runner: RemoteDownloadWorkerRunner
     private val jobsByEntryId = mutableMapOf<String, kotlinx.coroutines.Job>()
 
-    override fun scheduleEntry(entryId: String) {
+    override suspend fun scheduleEntry(entryId: String) {
         jobsByEntryId[entryId]?.cancel()
         jobsByEntryId[entryId] = scope.launch {
             runner.runEntry(entryId)

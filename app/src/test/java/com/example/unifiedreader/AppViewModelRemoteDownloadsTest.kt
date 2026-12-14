@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import org.junit.Assert.assertNull
 import android.os.Looper
+import androidx.lifecycle.viewModelScope
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFileLocation
@@ -11,6 +12,7 @@ import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.feature.downloads.DownloadEntry
 import com.example.unifiedreader.feature.downloads.DownloadEntryStatus
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -106,11 +108,14 @@ class AppViewModelRemoteDownloadsTest {
 
         // The reader's "Download again": the file goes and a second download brings it back,
         // while the first one stays in the Downloads list with the same item.
-        viewModel.onDownloadAgain(remoteBook)
+        val replacement = viewModel.viewModelScope.async { viewModel.onDownloadAgain(remoteBook) }
         waitForUiState {
-            viewModel.downloadsSnapshot.entries.count { entry -> entry.status == DownloadEntryStatus.Completed } == 2 &&
+            replacement.isCompleted &&
+                viewModel.downloadsSnapshot.entries.count { entry -> entry.status == DownloadEntryStatus.Completed } == 2 &&
                 remoteBook.id in viewModel.uiState.downloadedRemoteItemIds
         }
+        assertTrue(runBlocking { replacement.await() })
+        clearViewModel(viewModel)
     }
 
     @Test

@@ -370,6 +370,7 @@ private class BootstrapDownloadQueueStore(
 
     override suspend fun retryEntryIfNoOtherActiveTrackedItems(entryId: String): Boolean {
         val entry = state.value.firstOrNull { it.id == entryId } ?: return false
+        if (!entry.canRetry) return false
         val hasOverlap = state.value.any { existingEntry ->
             existingEntry.id != entryId &&
                 (existingEntry.status == DownloadEntryStatus.Queued ||
@@ -448,7 +449,7 @@ private class BootstrapDownloadQueueStore(
 private class BootstrapRecordingDownloadWorkScheduler : DownloadWorkScheduler {
     val scheduledEntryIds = mutableListOf<String>()
 
-    override fun scheduleEntry(entryId: String) {
+    override suspend fun scheduleEntry(entryId: String) {
         scheduledEntryIds += entryId
     }
 
