@@ -24,7 +24,7 @@ class InstallerTests(unittest.TestCase):
         self.record.write_text(json.dumps(self.state))
         self.args = argparse.Namespace(renew=True, status=False, device=None, team=None)
         for key, value in {
-            "STATE": self.record.parent, "sources": lambda: "v1",
+            "STATE": self.record.parent, "CACHE": self.record.parent / "cache", "sources": lambda: "v1",
             "device_info": lambda *a: {"identifier": "phone", "hardwareProperties": {"deviceType": "iPhone", "udid": "test"}},
         }.items():
             p = patch.object(install, key, value)
@@ -49,6 +49,8 @@ class InstallerTests(unittest.TestCase):
             install.deploy(self.args)
             query.assert_not_called()
         self.build.assert_not_called()
+        self.assertFalse((self.record.parent / "install.lock").exists())
+        self.assertFalse(install.CACHE.exists())
 
     def test_changed_sources_or_phone(self):
         with patch.object(install, "sources", return_value="v2"), self.assertRaises(RuntimeError):

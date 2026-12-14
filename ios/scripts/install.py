@@ -116,6 +116,16 @@ def deploy(args):
         expiry = show(state)
         if args.status or not due(expiry, dt.datetime.now(UTC)):
             return
+    for folder in (STATE, CACHE):
+        folder.mkdir(parents=True, exist_ok=True)
+    with (STATE / "install.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        current_record = json.loads(record.read_text()) if record.exists() else {}
+        require(state == current_record, "Installation changed during the check. Retry.")
+        install_on_phone(args, state, record)
+
+
+def install_on_phone(args, state, record):
     device = args.device or state.get("device")
     team = args.team or state.get("team")
     require(device and team and re.fullmatch("[A-Z0-9]{10}", team),
@@ -159,11 +169,7 @@ def main():
     mode.add_argument("--renew", action="store_true", help="refresh within 48 hours of expiry if the application is unchanged")
     args = parser.parse_args()
     os.umask(0o077)
-    for folder in (STATE, CACHE):
-        folder.mkdir(parents=True, exist_ok=True)
-    with (STATE / "install.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        deploy(args)
+    deploy(args)
 
 
 if __name__ == "__main__":
