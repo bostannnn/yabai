@@ -1,0 +1,905 @@
+{
+  "date": "2026-12-16",
+  "provider": {
+    "release": "https://github.com/Kareadita/Kavita/releases/tag/v0.9.1.4",
+    "asset": "https://github.com/Kareadita/Kavita/releases/download/v0.9.1.4/kavita-osx-arm64.tar.gz",
+    "bytes": 113407640,
+    "sha256": "cde8ca6f3d331d35bd7fb828a2bda39a5e361913ab3f1913c73361b644ac386e",
+    "source_commit": "879b8b73eb41d66f88dde8eb874cc99a3397eb11",
+    "server_ip": "127.0.0.1",
+    "port": 18789,
+    "sandbox_outbound_denied": true,
+    "stats_opt_out_blocked": true,
+    "library_id": 1,
+    "chapter_id": 1,
+    "chapter_sha256": "a564a1cddc84a36e18ded579c8215ebb770bc1d9abb1c239af37fcddd9af3d2c",
+    "chapter_bytes": 211689,
+    "stats_enabled_after_setup": false,
+    "server_exit_status": 0,
+    "listener_confirmed_gone": true,
+    "private_server_data_removed": true,
+    "successful_runs": [
+      {
+        "client": "Android",
+        "interrupted_at": 65536,
+        "recovered": 211689,
+        "exact_bytes": true,
+        "verified_server_content_length": false
+      },
+      {
+        "client": "iOS",
+        "interrupted_at": 65536,
+        "recovered": 211689,
+        "exact_bytes": true,
+        "verified_server_content_length": false
+      },
+      {
+        "client": "Android",
+        "interrupted_at": 65536,
+        "recovered": 211689,
+        "exact_bytes": true,
+        "verified_server_content_length": true
+      },
+      {
+        "client": "iOS",
+        "interrupted_at": 65536,
+        "recovered": 211689,
+        "exact_bytes": true,
+        "verified_server_content_length": true
+      }
+    ]
+  },
+  "android": {
+    "unit_tests": {
+      "AppReleaseParsingTest": 7,
+      "AppUpdateControllerTest": 19,
+      "AppUpdateCopyTest": 4,
+      "AppUpdateInstallerTest": 16,
+      "AppUpdateTransferTest": 4
+    },
+    "robolectric_sdk": [
+      28,
+      35
+    ],
+    "live_host_checks": {
+      "PublicArchiveEligibilityTest": 1,
+      "PublicReleaseTest": 1
+    },
+    "public_apks": [
+      {
+        "version": "0.49.0",
+        "versionCode": "53",
+        "applicationId": "com.example.unifiedreader",
+        "signerSHA256": "b26aaf3bed6351e72b8bc6e6d7d4655848902e22eedc7d512bbb6680597a5baa",
+        "artifactSHA256": "fd73e568940b7fe0d55fb2f404cafaf5d549397634bbd65238af847f0c1b8c90",
+        "bytes": "82892963"
+      },
+      {
+        "version": "0.50.0",
+        "versionCode": "54",
+        "applicationId": "com.example.unifiedreader",
+        "signerSHA256": "b26aaf3bed6351e72b8bc6e6d7d4655848902e22eedc7d512bbb6680597a5baa",
+        "artifactSHA256": "2da2e9f4390fd435823d3d379975a64905013c11b4dca1612120d72579787ab0",
+        "bytes": "82598051"
+      }
+    ],
+    "verified_v2": true,
+    "forward_accepted": true,
+    "same_version_rejected": true,
+    "downgrade_rejected": true,
+    "installed": false
+  },
+  "ios": {
+    "runtime": "iOS 27.2 simulator",
+    "phone_install_attempted": false,
+    "screens": {
+      "iPhone 17": [
+        {
+          "category": "UICTContentSizeCategoryXS",
+          "image": "iphone/walk111-17-size-0.png",
+          "sha256": "b352fc6c69ce46082aa509c017fe3c5368741dce988f99dfa818f12fcff06aad",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              27.2,
+              523.37,
+              136.03,
+              34.25
+            ],
+            [
+              99.06,
+              663.4,
+              203.88,
+              27.85
+            ],
+            [
+              48.97,
+              706.61,
+              304.06,
+              42.25
+            ],
+            [
+              27.2,
+              764.22,
+              347.59,
+              49.93
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryS",
+          "image": "iphone/walk111-17-size-1.png",
+          "sha256": "8a008e76f75d167e74b5ae6e590c8073d3320a873b0d0bcf780296bd1c34dfa0",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              27.2,
+              523.37,
+              136.03,
+              34.25
+            ],
+            [
+              99.06,
+              663.4,
+              203.88,
+              27.85
+            ],
+            [
+              48.97,
+              706.61,
+              304.06,
+              42.25
+            ],
+            [
+              27.2,
+              764.22,
+              347.59,
+              49.93
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryM",
+          "image": "iphone/walk111-17-size-2.png",
+          "sha256": "8a008e76f75d167e74b5ae6e590c8073d3320a873b0d0bcf780296bd1c34dfa0",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              27.2,
+              523.37,
+              136.03,
+              34.25
+            ],
+            [
+              99.06,
+              663.4,
+              203.88,
+              27.85
+            ],
+            [
+              48.97,
+              706.61,
+              304.06,
+              42.25
+            ],
+            [
+              27.2,
+              764.22,
+              347.59,
+              49.93
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryL",
+          "image": "iphone/walk111-17-size-3.png",
+          "sha256": "8a008e76f75d167e74b5ae6e590c8073d3320a873b0d0bcf780296bd1c34dfa0",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              27.2,
+              523.37,
+              136.03,
+              34.25
+            ],
+            [
+              99.06,
+              663.4,
+              203.88,
+              27.85
+            ],
+            [
+              48.97,
+              706.61,
+              304.06,
+              42.25
+            ],
+            [
+              27.2,
+              764.22,
+              347.59,
+              49.93
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryXL",
+          "image": "iphone/walk111-17-size-4.png",
+          "sha256": "c0911411ae1e45f3d0c398b881c12b80723441fee24c6bdd1813415e226eb48f",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              27.2,
+              523.37,
+              136.03,
+              34.25
+            ],
+            [
+              99.06,
+              663.4,
+              203.88,
+              27.85
+            ],
+            [
+              48.97,
+              706.61,
+              304.06,
+              42.25
+            ],
+            [
+              27.2,
+              764.22,
+              347.59,
+              49.93
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryXXL",
+          "image": "iphone/walk111-17-size-5.png",
+          "sha256": "9b8dac3c70844a33588f2e1a1337c5665eb0a36bac3c7fb0610dbd01eea8f856",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              27.2,
+              499.36,
+              136.03,
+              34.25
+            ],
+            [
+              65.13,
+              639.39,
+              271.74,
+              37.13
+            ],
+            [
+              35.69,
+              691.88,
+              330.63,
+              56.33
+            ],
+            [
+              27.2,
+              763.58,
+              347.59,
+              49.93
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryXXXL",
+          "image": "iphone/walk111-17-size-6.png",
+          "sha256": "6d7c63e0167629aec54cb52d9ea76dec270b50156d626d4bc85b41dfd0351e78",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              27.2,
+              489.92,
+              181.16,
+              45.77
+            ],
+            [
+              65.13,
+              639.39,
+              271.74,
+              37.13
+            ],
+            [
+              35.69,
+              691.88,
+              330.63,
+              56.33
+            ],
+            [
+              27.2,
+              763.58,
+              347.59,
+              49.93
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryAccessibilityM",
+          "image": "iphone/walk111-17-size-7.png",
+          "sha256": "37989eac4264c9042e6a9f29c96471476c7699483336a41ca8b2315873e577cd",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              20.0,
+              78.0,
+              188.67,
+              47.67
+            ],
+            [
+              24.17,
+              233.67,
+              353.67,
+              48.33
+            ],
+            [
+              33.83,
+              298.0,
+              334.33,
+              73.33
+            ],
+            [
+              20.0,
+              387.33,
+              362.0,
+              52.67
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryAccessibilityL",
+          "image": "iphone/walk111-17-size-8.png",
+          "sha256": "d3551ed1dca3003148bcc845f76ac0fc9358ef21f1c8462132de75322a3de746",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              20.0,
+              78.0,
+              235.67,
+              59.33
+            ],
+            [
+              24.17,
+              245.33,
+              353.67,
+              48.33
+            ],
+            [
+              33.83,
+              309.67,
+              334.33,
+              73.33
+            ],
+            [
+              20.0,
+              399.0,
+              362.0,
+              52.67
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryAccessibilityXL",
+          "image": "iphone/walk111-17-size-9.png",
+          "sha256": "8c96e8c88f64b93df6289539043d94de736d62be76d886e5eb21f50bdff7050b",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              20.0,
+              78.0,
+              235.67,
+              59.33
+            ],
+            [
+              69.83,
+              245.33,
+              262.33,
+              135.0
+            ],
+            [
+              35.5,
+              396.33,
+              331.0,
+              154.0
+            ],
+            [
+              20.0,
+              566.33,
+              362.0,
+              67.33
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryAccessibilityXXL",
+          "image": "iphone/walk111-17-size-10.png",
+          "sha256": "382905abcf31867d1631a4b6c08c5d44b9f76be872053eb31e67ee0ba58dff16",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              20.0,
+              78.0,
+              235.67,
+              59.33
+            ],
+            [
+              51.17,
+              245.33,
+              299.67,
+              154.33
+            ],
+            [
+              21.83,
+              415.67,
+              358.33,
+              176.0
+            ],
+            [
+              20.0,
+              607.67,
+              362.0,
+              133.33
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryAccessibilityXXXL",
+          "image": "iphone/walk111-17-size-11.png",
+          "sha256": "d6b62fac3f77edda21af73326d10e284deb7e887f3ece3b8f4efe7dde8950db3",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              20.0,
+              78.0,
+              283.0,
+              71.33
+            ],
+            [
+              51.17,
+              257.33,
+              299.67,
+              154.33
+            ],
+            [
+              21.83,
+              427.67,
+              358.33,
+              176.0
+            ],
+            [
+              20.0,
+              619.67,
+              362.0,
+              133.33
+            ]
+          ]
+        }
+      ],
+      "iPhone 16 Pro Max": [
+        {
+          "category": "UICTContentSizeCategoryXS",
+          "image": "iphone/walk111-16-size-0.png",
+          "sha256": "840af102e9f8790fa72e19011c64333fa54896b5cf76f96fd220213ea727b8ae",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              27.27,
+              625.34,
+              136.52,
+              34.37
+            ],
+            [
+              117.69,
+              765.87,
+              204.61,
+              27.95
+            ],
+            [
+              33.05,
+              809.24,
+              373.89,
+              21.2
+            ],
+            [
+              27.27,
+              845.85,
+              385.45,
+              50.11
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryS",
+          "image": "iphone/walk111-16-size-1.png",
+          "sha256": "a609a7fe93b047abde4d9002d3e31a4d7c336d04c2737ffc472864975037f2da",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              27.27,
+              625.34,
+              136.52,
+              34.37
+            ],
+            [
+              117.69,
+              765.87,
+              204.61,
+              27.95
+            ],
+            [
+              33.05,
+              809.24,
+              373.89,
+              21.2
+            ],
+            [
+              27.27,
+              845.85,
+              385.45,
+              50.11
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryM",
+          "image": "iphone/walk111-16-size-2.png",
+          "sha256": "bf9177233b3e6e811c14b543802282fc7b9e6b6d18aea3aab1f1809c3569e9ed",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              27.27,
+              625.34,
+              136.52,
+              34.37
+            ],
+            [
+              117.69,
+              765.87,
+              204.61,
+              27.95
+            ],
+            [
+              33.05,
+              809.24,
+              373.89,
+              21.2
+            ],
+            [
+              27.27,
+              845.85,
+              385.45,
+              50.11
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryL",
+          "image": "iphone/walk111-16-size-3.png",
+          "sha256": "a6b2135f8a047effe782270c6ceaf9875d84151271d5fbe7b0ef8987d9ad6e05",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              27.27,
+              625.34,
+              136.52,
+              34.37
+            ],
+            [
+              117.69,
+              765.87,
+              204.61,
+              27.95
+            ],
+            [
+              33.05,
+              809.24,
+              373.89,
+              21.2
+            ],
+            [
+              27.27,
+              845.85,
+              385.45,
+              50.11
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryXL",
+          "image": "iphone/walk111-16-size-4.png",
+          "sha256": "46d02c8b598e8b6078624343d8ce7a026345efb6171fb50f22065733f091deef",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              27.27,
+              625.34,
+              136.52,
+              34.37
+            ],
+            [
+              117.69,
+              765.87,
+              204.61,
+              27.95
+            ],
+            [
+              33.05,
+              809.24,
+              373.89,
+              21.2
+            ],
+            [
+              27.27,
+              845.85,
+              385.45,
+              50.11
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryXXL",
+          "image": "iphone/walk111-16-size-5.png",
+          "sha256": "0d7815f0e509f8d565d78d576eb7ef2198168785628e42ccb28bcfec607ae111",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              27.27,
+              580.05,
+              136.52,
+              34.37
+            ],
+            [
+              83.65,
+              720.58,
+              272.71,
+              37.26
+            ],
+            [
+              41.41,
+              773.26,
+              357.19,
+              56.53
+            ],
+            [
+              27.27,
+              845.21,
+              385.45,
+              50.11
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryXXXL",
+          "image": "iphone/walk111-16-size-6.png",
+          "sha256": "2a832d699c18c0f10062fc7e4c2a41502245125d42de39496eece459b9b4c7d0",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              27.27,
+              570.58,
+              181.81,
+              45.93
+            ],
+            [
+              83.65,
+              720.58,
+              272.71,
+              37.26
+            ],
+            [
+              41.41,
+              773.26,
+              357.19,
+              56.53
+            ],
+            [
+              27.27,
+              845.21,
+              385.45,
+              50.11
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryAccessibilityM",
+          "image": "iphone/walk111-16-size-7.png",
+          "sha256": "56bbe1baddd7e955bad3911ee16ac5780c2dd26b3efa4f5367b70d00955283e4",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              20.0,
+              78.0,
+              188.67,
+              47.67
+            ],
+            [
+              43.17,
+              233.67,
+              353.67,
+              48.33
+            ],
+            [
+              52.83,
+              298.0,
+              334.33,
+              73.33
+            ],
+            [
+              20.0,
+              387.33,
+              400.0,
+              52.67
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryAccessibilityL",
+          "image": "iphone/walk111-16-size-8.png",
+          "sha256": "75eade64c97545cb1838edb297d090ef13469bc581aa5f9a6d94f092815bc4f6",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              20.0,
+              78.0,
+              235.67,
+              59.33
+            ],
+            [
+              43.17,
+              245.33,
+              353.67,
+              48.33
+            ],
+            [
+              52.83,
+              309.67,
+              334.33,
+              73.33
+            ],
+            [
+              20.0,
+              399.0,
+              400.0,
+              52.67
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryAccessibilityXL",
+          "image": "iphone/walk111-16-size-9.png",
+          "sha256": "22d4b9465b274eeb1d6bc3402be1487b8c193d70986f084f4787474ce6be0fa7",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              20.0,
+              78.0,
+              235.67,
+              59.33
+            ],
+            [
+              88.83,
+              245.33,
+              262.33,
+              135.0
+            ],
+            [
+              54.5,
+              396.33,
+              331.0,
+              154.0
+            ],
+            [
+              20.0,
+              566.33,
+              400.0,
+              67.33
+            ]
+          ],
+          "ocr_note": "Accurate first read offiine. Fast full-frame and accurate region read offline. Language correction disabled."
+        },
+        {
+          "category": "UICTContentSizeCategoryAccessibilityXXL",
+          "image": "iphone/walk111-16-size-10.png",
+          "sha256": "e1282a1e0851101aa33464f36f793ddc5b928a0166adc2c76edd8bfa384bcc56",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              20.0,
+              78.0,
+              235.67,
+              59.33
+            ],
+            [
+              70.17,
+              245.33,
+              299.67,
+              154.33
+            ],
+            [
+              31.0,
+              415.67,
+              378.0,
+              176.0
+            ],
+            [
+              20.0,
+              607.67,
+              400.0,
+              74.67
+            ]
+          ]
+        },
+        {
+          "category": "UICTContentSizeCategoryAccessibilityXXXL",
+          "image": "iphone/walk111-16-size-11.png",
+          "sha256": "8727f679f47877834aa949f088ea2e010aac324cbb37860b234de6f3fe081c87",
+          "ocr_labels": 4,
+          "frames_pt": [
+            [
+              20.0,
+              78.0,
+              283.0,
+              71.33
+            ],
+            [
+              70.17,
+              257.33,
+              299.67,
+              154.33
+            ],
+            [
+              31.0,
+              427.67,
+              378.0,
+              176.0
+            ],
+            [
+              20.0,
+              619.67,
+              400.0,
+              74.67
+            ]
+          ]
+        }
+      ]
+    },
+    "compact_audit": {
+      "device": "iPhone 17",
+      "warnings": 3,
+      "labels_from_stable_layout_diagnostic": [
+        "Download a book from its details to read it offline.",
+        "Browse library",
+        "Nothing in the queue"
+      ],
+      "system_controls_first_open": 3,
+      "system_controls_reopen": 3,
+      "vision_label_count": 4,
+      "negative_control": "Filters screenshot rejected"
+    },
+    "strict_compact": {
+      "testAccessibilitySheets": "failed",
+      "testDownloadsLargeText": "passed",
+      "testDownloadsMaximumText": "passed"
+    },
+    "standard": {
+      "testAccessibilitySheets": "passed",
+      "testDownloadsLargeText": "passed",
+      "testDownloadsMaximumText": "passed"
+    },
+    "frame_order": [
+      "Downloads",
+      "Nothing in the queue",
+      "Download a book from its details to read it offline.",
+      "Browse library"
+    ],
+    "frame_units": "x, y, width, height in points",
+    "duration_s": {
+      "iPhone 17": 237.621,
+      "iPhone 16 Pro Max": 319.277
+    }
+  }
+}

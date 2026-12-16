@@ -1,0 +1,193 @@
+Group,Scene,Label,Phone Graphite,Phone Paper,Phone High contrast,Portrait Graphite,Portrait Paper,Portrait High contrast,Landscape Graphite,Landscape Paper,Landscape High contrast
+01  Book & series,book,Book details,pass,pass,pass,pass,pass,pass,pass,pass,pass
+01  Book & series,about,Description & related titles,pass,pass,pass,pass,pass,pass,pass,pass,pass
+01  Book & series,related,Related book stack,pass,pass,pass,pass,pass,pass,pass,pass,pass
+01  Book & series,long,Long title,pass,pass,pass,pass,pass,pass,pass,pass,pass
+01  Book & series,missing,Missing art,pass,pass,pass,pass,pass,pass,pass,pass,pass
+01  Book & series,unread,Start reading,pass,pass,pass,pass,pass,pass,pass,pass,pass
+01  Book & series,complete,Read again,pass,pass,pass,pass,pass,pass,pass,pass,pass
+01  Book & series,membership,Add to list,pass,pass,pass,pass,pass,pass,pass,pass,pass
+01  Book & series,comic,Issue details,pass,pass,pass,pass,pass,pass,pass,pass,pass
+01  Book & series,series,Series · partial download,pass,pass,pass,pass,pass,pass,pass,pass,pass
+01  Book & series,issues,Issue browser,pass,pass,pass,pass,pass,pass,pass,pass,pass
+01  Book & series,local,Imported PDF,pass,pass,pass,pass,pass,pass,pass,pass,pass
+01  Book & series,remove,Confirm removal,pass,pass,pass,pass,pass,pass,pass,pass,pass
+01  Book & series,quick,Item menu,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,library,Library,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,small,Small covers,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,focus,Browse only,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,single,One active book,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,inactive,No active book,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,shelf,See all,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,next,Up next,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,rows,Shelf rows,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,shelfSort,Shelf display,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,options,Library menu,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,sort,Sort & display,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,alpha,A–Z navigation,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,select,Bulk selection,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,bulk,Status actions,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,search,Search,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,hits,Books & suggestions,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,results,Results grid,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,miss,No search results,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,filters,Filters,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,refined,Filters · Fantasy,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,facet,Facet values,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,place,Places,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,era,Periods,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,pages,Page range,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,applied,Applied filters,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,none,No filter matches,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,loading,Loading,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,empty,Empty local library,pass,pass,pass,pass,pass,pass,pass,pass,pass
+02  Parallel,vacant,Empty server,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,journal,Year · Signal,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,stacks,Year · Stacks,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,month,Month · one rating,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,day,Reading day,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,hours,Hourly values,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,daily,Pages by day,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,monthly,Time by month,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,readtime,Books & comics,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,finished,Finished titles,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,unrated,Waiting for a rating,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,ratings,Ratings,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,review,Rating & review,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,history,Book history,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,resetlog,Remove journal entry,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,taste,Most read,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,listwin,Completed list,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,sparse,Sparse month,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,quiet,Empty period,pass,pass,pass,pass,pass,pass,pass,pass,pass
+03  Aurora,newlog,First visit,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,opening,Opening,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,epub,EPUB · immersion,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,chrome,Reading controls,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,chapters,Contents,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,text,Typography,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,fonts,Font chooser,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,spacing,Spacing,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,paper,Page & colour,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,layout,Layout,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,scroll,Continuous text,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,selection,Text selection,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,note,Footnote,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,endnote,Go to note,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,translate,Translation,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,full,Full translation,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,share,System handoff,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,language,Languages,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,model,Language download,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,fallback,Device fallback,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,transfail,Translation failure,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,pdf,PDF,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,zoomed,Zoom & pan,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,cbz,CBZ · paged,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,cbr,CBR · continuous,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,rtl,Right to left,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,picker,Page picker,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,comicprefs,Comic preferences,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,end,Finished & next,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,orderend,Next in list,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,listend,List finished,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,broken,Damaged download,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,lost,Moved file,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,locked,Locked PDF,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,unsupported,Unsupported format,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,signedout,Expired session,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,nopages,No readable pages,pass,pass,pass,pass,pass,pass,pass,pass,pass
+04  Reading,timeout,Server timeout,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,lists,Lists overview,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,placeLists,Server lists,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,placeSort,Place sort,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,listsearch,Find list or book,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,manage,List menu,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,several,Select lists,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,visible,What Lists shows,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,want,Want to read,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,stalled,Stalled,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,manual,Ordered list,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,magic,Magic shelf,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,shared,Shared collection,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,serverlist,Kavita reading list,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,blanklist,Empty list,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,newmenu,New menu,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,create,Create list,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,add,Add books,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,edit,Edit & reorder,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,move,Move a book,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,listSort,List order,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,deleteList,Confirm deletion,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,listpick,Select books,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,smart,Smart editor,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,smartLimit,Smart list limit,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,smartOrder,Smart list order,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,changeRule,Choose rule field,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,rule,Rule builder,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,group,Nested conditions,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,zero,No matching books,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,saved,Saved filters,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,importcbl,CBL import,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,partial,Unmatched issue,pass,pass,pass,pass,pass,pass,pass,pass,pass
+05  Lists,shelferror,Server write failure,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,start,First launch,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,switcher,Switch source,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,addsource,Add source,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,connect,Connect Kavita,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,connecting,Connecting,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,failed,Connection failed,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,syncfailed,First sync failed,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,pending,First sync pending,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,connected,Library ready,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,files,Files on device,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,importing,Import progress,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,invalid,Unreadable file,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,disconnected,Disconnected,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,checking,Checking server,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,offline,Offline library,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,unreachable,Unreachable server,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,downloads,Queue,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,waiting,Waiting for connection,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,stopping,Stopping after file,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,canceled,Cancelled,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,downloaded,On device,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,clear,Empty queue,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,sync,Pending sync,pass,pass,pass,pass,pass,pass,pass,pass,pass
+06  Sources & offline,synced,Up to date,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,settings,Settings,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,themes,Appearance,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,account,Server account,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,signIn,Not connected,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,credentials,Edit account,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,refresh,Syncing library,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,cache,Cached covers,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,coverfail,Preload errors,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,defaults,Reading defaults,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,chips,Filter order,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,tags,Tag suggestions,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,tag,Classify tag,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,order,Source order,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,translation,Translation settings,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,languages,Device languages,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,key,DeepL key,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,badkey,Key rejected,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,licenses,Licenses,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,notice,Component notice,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,version,Android · version,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,update,Release notes,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,install,Downloading update,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,permission,Installer permission,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,checksum,Verification failed,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,updated,What’s new,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,ready,Verified download,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,installing,Installing,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,space,Storage full,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,interrupted,Installer cancelled,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,wrongkey,Different signing key,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,notapp,Wrong package,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,older,Older version,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,checkfailed,Check failed,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,downloadfailed,Interrupted download,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,installfailed,Install failed,pass,pass,pass,pass,pass,pass,pass,pass,pass
+07  Settings,latest,Up to date,pass,pass,pass,pass,pass,pass,pass,pass,pass

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yabai · Loop 06</title>
+<style>
+@font-face{font-family:Manrope;src:url(source/fonts/manrope.ttf);font-weight:200 800}
+:root{color-scheme:dark;background:#101014;color:#faf9ff;font:500 16px/1.5 Manrope,sans-serif}
+body{max-width:1220px;margin:auto;padding:36px 5vw 84px}
+header,nav,.links{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between;padding-bottom:24px;border-bottom:1px solid #363640}
+header b{font-size:20px;letter-spacing:-.7px}a{color:#d7c9ff;text-underline-offset:5px}
+h1,h2,p{margin:0}h1{font-size:clamp(57px,9vw,108px);letter-spacing:-.075em;line-height:1.04}h1 span{color:#c3abff}
+h2{font-size:clamp(27px,4vw,47px);letter-spacing:-.05em;line-height:1.09;margin-bottom:10px}
+p{color:#c1bfcd;max-width:68ch;font-size:17px}
+section{margin-top:58px}section.intro{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:34px}
+.intro p{margin:18px 0 24px}.links a{display:inline-block;text-decoration:none;background:#d6c7ff;color:#160f25;border-radius:13px;font-weight:790;padding:13px 18px}.links a+a{background:#87f9db}
+img,video{width:100%;height:auto;display:block;border-radius:16px;background:#1a1a1f}figure{margin:24px 0 0}figcaption{margin-top:12px;font-size:15px;color:#ddd9ee}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}a:hover{filter:brightness(1.16)}
+footer{margin-top:36px;padding:24px 0;border-top:1px solid #363640}
+@media(max-width:850px){section.intro,.pair{grid-template-columns:1fr}section{margin-top:38px}nav{font-size:14px}body{padding-top:22px}}
+</style></head>
+<body>
+<header><b>Yabai &nbsp; / &nbsp; Design</b><nav><a href="README.md">Design decisions</a><a href="NEXT.md">Screen inventory</a><a href="previews/Loop-06.mp4">Motion clip</a></nav></header>
+<main><section class="intro"><div><h1>Loop <span>06</span></h1>
+<p>Library and Journal on phone and tablet. Open either prototype to change device, theme and motion.</p>
+<div class="links"><a href="Parallel-06.html">Open Library ↗</a><a href="Aurora-06.html">Open Journal ↗</a></div></div>
+<video controls playsinline preload="metadata" poster="previews/Loop-06-3.png" src="previews/Loop-06.mp4" aria-label="Library and Journal motion study"></video></section>
+<section><h2>Parallel</h2><p>Change cover size in All titles while the reading pane stays fixed. Use the panel button to hide the reading area and restore it.</p>
+<figure><a href="Parallel-06.html"><img src="previews/Loop-06-0.png" alt="Phone library and split tablet at Large"></a><figcaption>Large covers · Continue reading and the active shelf</figcaption></figure>
+<div class="pair"><figure><a href="previews/Loop-06-1.png"><img src="previews/Loop-06-1.png" alt="Small covers on both devices"></a><figcaption>Small covers · Same reading pane</figcaption></figure>
+<figure><a href="Parallel-06.html#focus"><img src="previews/Loop-06-2.png" alt="Library with reading section hidden"></a><figcaption>All titles · Reading pane hidden</figcaption></figure></div></section>
+<section><h2>Aurora</h2><p>Drag across the hourly chart to see precise totals. Switch from Month to Year to compare the two ratings designs with more books.</p>
+<figure><a href="Aurora-06.html#month"><img src="previews/Loop-06-3.png" alt="Aurora in December with hourly activity and a single rated book"></a><figcaption>December · Hourly reading time</figcaption></figure>
+<div class="pair"><figure><a href="Aurora-06.html#wide"><img src="previews/Loop-06-4.png" alt="Signal half-star rating distribution"></a><figcaption>Signal · Distribution in half-star steps</figcaption></figure>
+<figure><a href="Aurora-06.html#wide-stacks"><img src="previews/Loop-06-5.png" alt="Stacks with covers grouped by score"></a><figcaption>Stacks · Jackets grouped by rating</figcaption></figure></div></section></main>
+<footer><p>13 December 2026 · Offline browser prototypes with sample data</p></footer>
+</body></html>

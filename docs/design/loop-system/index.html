@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop · Yabai design system</title>
+<link rel="stylesheet" href="studio/studio.css">
+</head><body>
+<header><div class="mast"><a class="brand" href="#overview"><svg width="26" height="27" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 4h4v18H2zM10 4h4v18h-4zM16 6l4-1 4 16-4 1z"/></svg>Yabai <span>/ Loop</span></a>
+<nav aria-label="Design system"></nav><span class="edition">1.0</span></div></header>
+<main><article id="content"></article>
+<aside aria-label="Live prototype">
+<div class="toolbar"><select id="theme" aria-label="App theme"></select><select id="size" aria-label="Layout"><option>Phone</option><option>Portrait</option><option>Landscape</option></select><button id="still" aria-label="Pause motion" title="Pause motion">Ⅱ</button><button id="reset" title="Restart example" aria-label="Restart example">↻</button></div>
+<div class="stage"><div class="frame"><iframe title="Interactive Yabai example" id="demo"></iframe></div></div>
+<div class="caption"><div><span class="live"></span><strong id="active"></strong><small id="dims"></small></div><a id="open" target="_blank" rel="noopener">Open ↗</a></div>
+</aside></main>
+<script src="studio/tokens.js"></script><script src="screens/inventory.js"></script>
+<script src="implementation/plan.js"></script><script src="patterns/catalog.js"></script>
+<script src="studio/studio.js"></script>
+</body></html>

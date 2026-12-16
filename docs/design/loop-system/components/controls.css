@@ -1,0 +1,267 @@
+/* Refinements to secondary surfaces only. Parallel, Aurora and reader paper
+   retain their own palettes. Graphite uses the same lilac as Aurora's tabs. */
+.device .flow {
+  --ink:var(--action);--onInk:var(--onAction);--subtle:var(--muted);
+  --hair:color-mix(in srgb,var(--fg) 11%,transparent);
+  --wash:color-mix(in srgb,var(--ink) 13%,transparent);
+  --edgeY:color-mix(in srgb,var(--ink) 34%,transparent);
+  --key:color-mix(in srgb,var(--ink) 64%,var(--fg));
+  --soft:color-mix(in srgb,var(--fg) 6%,var(--bg));--faint:var(--subtle);
+  --mint:var(--positive);--gold:var(--highlight);--coral:var(--alert);
+  accent-color:var(--ink);font-weight:var(--bodyWeight);
+}
+.device[data-palette="2"] .flow{--subtle:var(--fg);--edgeY:var(--primary);--hair:#ffffff54}
+.flow button {font-weight:690}
+.flow button:focus-visible {outline-color:var(--ink);outline-offset:-2px}
+.flow button:active {scale:.962}
+.flow button svg {stroke-width:1.75}
+.flow .eyebrow,.flow .linkY {color:var(--ink)}
+.flow .band {margin:24px 0 7px;min-height:25px}
+.flow .band h3 {font-weight:var(--sectionWeight);letter-spacing:-.82px;font-size:var(--sectionSize)}
+.flow .band>.linkY {margin-block:-7px}
+.flow .heading h1 {letter-spacing:-.06em;line-height:1.08}
+.flow .hint,.flow small {font-weight:var(--captionWeight)}
+.flow .hint{letter-spacing:-.1px}
+.flow .lineRow{font-size:var(--bodySize);min-height:var(--rowPx);letter-spacing:-.36px;border-color:var(--hair);gap:13px}
+.flow .lineRow:last-child{border-bottom-color:transparent}
+.flow .lineRow small {font-size:var(--captionSize);margin-top:3px}
+.flow .lineRow>.jacket{width:44px}
+.flow .lineRow>svg:last-child{opacity:.68}
+.flow .lineRow:hover{background:linear-gradient(90deg,transparent,var(--soft) 15% 85%,transparent)}
+.flow .round {color:var(--fg)}
+.flow .round:hover{color:var(--ink)}
+.flow .paperFlow>.inrow {min-height:62px;letter-spacing:-.8px;font-size:21px;gap:6px}
+.flow .paperFlow>.inrow strong{font-weight:780}
+.flow .paperFlow>.inrow>.round:first-child,.flow .settingLeaf>.inrow:first-child .round {margin-left:-9px}
+.flow .paperFlow>.inrow>.round:last-child {margin-right:0}
+.flow .paperFlow>.inrow>.round,.flow .settingLeaf>.inrow:first-child .round,.flow .heading .round,.flow .docktop .round{background:radial-gradient(circle closest-side,var(--soft) 81%,transparent 84%)}
+.flow .paperFlow>.inrow>.round[aria-label=Close] svg {width:17px}
+.flow .paperFlow>.inrow>.linkY {font-size:15px}
+.flow .round[aria-label="New list"]{background:radial-gradient(circle closest-side,var(--ink) 88%,transparent 91%);color:var(--onInk)}
+.flow.scrimY {background:#08071366;backdrop-filter:blur(7px) saturate(.72)}
+.flow.scrimY>.paperFlow {
+  background:linear-gradient(168deg,color-mix(in srgb,var(--raised) 70%,var(--bg)),var(--bg) 46%);
+  border:1px solid var(--hair);box-shadow:0 12px 64px #0005,inset 0 1px #ffffff0b;
+}
+.phone .flow.scrimY:not(.dialog)>.paperFlow {border-radius:var(--sheetPx) var(--sheetPx) 0 0;padding-top:12px;position:relative}
+.phone .flow.scrimY:not(.dialog)>.paperFlow:before{
+  content:'';position:absolute;top:8px;left:calc(50% - 19px);width:38px;height:4px;
+  background:color-mix(in srgb,var(--fg) 23%,transparent);border-radius:99px;
+}
+.flow .commit {position:relative;padding:13px 0 23px;border:0}
+.flow .commit:before {content:'';position:absolute;inset:-24px 0 auto;height:25px;pointer-events:none;background:linear-gradient(transparent,var(--bg))}
+.flow .primary,.flow .minor {
+  border-radius:var(--roundPx);min-height:var(--actionPx);padding:12px 19px;letter-spacing:-.42px;gap:10px;
+}
+.flow .primary {background:var(--ink);color:var(--onInk);font-weight:800;font-size:16px;box-shadow:inset 0 1px #fff3,0 6px 24px color-mix(in srgb,var(--ink) 9%,transparent)}
+.flow .primary>span {display:flex;align-items:center;justify-content:center;gap:10px}
+.flow .primary>svg {stroke-width:2.1}
+.flow .primary:hover {filter:brightness(1.06)}
+.flow .minor {background:var(--soft);color:var(--key)}
+.flow .commit>.primary+.minor,.flow .dialog .minor {background:transparent}
+.flow .commit>.inrow {gap:18px}
+.flow .commit>.inrow>.linkY {padding-left:4px}
+.flow .commit>.primary:only-child:has(>span:only-child){max-width:100%}
+.flow[data-view=confirm] .primary {background:var(--bad);color:var(--bg)}
+.flow .minor+.minor {margin-left:2px}
+.flow .toastY {border-radius:24px}
+
+/* Tabs move between views. Preferences and multi-select values have different marks. */
+.flow .segments {position:relative;align-items:stretch;border-radius:0;background:none;margin:11px 0 18px;padding:0;gap:18px;box-shadow:inset 0 -1px var(--hair)}
+.flow .segments button {position:relative;flex:0 0 auto;min-height:46px;color:var(--subtle);background:none;border-radius:0;font-size:15px;padding:0 1px 5px}
+.flow .segments button.chosen {color:var(--ink);font-weight:800}
+.flow .segments .chosen:after{transform-origin:left;content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--ink);border-radius:3px}
+.flow .settingChoice {margin:19px 0 9px}
+.flow .settingChoice .band {margin:0 0 8px}
+.flow .settingChoice h3 {font-size:15px;font-weight:650;color:var(--subtle);letter-spacing:-.28px}
+.flow .optionLine {position:relative;display:flex;gap:3px;align-items:stretch;background:var(--soft);border-radius:22px;padding:3px;overflow:auto;scrollbar-width:none}
+.flow .optionLine button {flex:1 0 auto;min-height:38px;padding:6px 10px;font-size:14px;letter-spacing:-.26px;color:var(--subtle);border-radius:20px;display:flex;align-items:center;justify-content:center;gap:7px;line-height:1.2}
+ .flow .optionLine button[aria-pressed=true] {color:var(--ink);position:relative;isolation:isolate;font-weight:800}
+.flow .optionLine button[aria-pressed=true]:before,.flow .densityScale button[aria-pressed=true]:before{content:'';position:absolute;inset:0;transform-origin:left;z-index:-1;background:var(--wash);border-radius:inherit;box-shadow:inset 0 0 0 1px var(--edgeY)}
+.flow .graphic .optionLine{border-radius:17px;padding:0;gap:7px;background:none}
+.flow .graphic button{border-radius:14px;min-height:48px;color:var(--fg);background:var(--soft);padding:8px 10px}
+.flow .graphic button:first-child:nth-last-child(n+3),.flow .graphic button:first-child:nth-last-child(n+3)~button{flex-direction:column;min-height:62px;font-size:13px}
+.flow .optionLine button:hover,.flow .segments button:hover{color:var(--ink)}
+.flow .choiceY {border:0;min-height:52px;padding:10px 0}
+.flow .choiceY[aria-pressed=true]{color:var(--ink)}
+.flow .choiceY .tick {width:24px;height:24px;border:1.5px solid color-mix(in srgb,var(--fg) 37%,transparent);border-radius:50%}
+.flow .choiceY .tick svg,.flow .coverBtn .picked svg {stroke-width:2.7}
+.flow .choiceY[aria-pressed=false] .tick svg,.flow .coverBtn[aria-pressed=false] .picked svg {display:none}
+.flow .choiceY[aria-pressed=true] .tick {background:var(--ink);color:var(--onInk);border-color:transparent}
+.flow .switchY .sw {position:relative;height:28px;width:47px;display:flex;align-items:center;justify-content:flex-start;background:color-mix(in srgb,var(--fg) 22%,var(--bg));border:0;color:transparent}
+.flow .switchY .sw:after {position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;box-shadow:0 1px 4px #0003}
+.flow .switchY[aria-pressed=true] .sw{color:var(--onInk);background:var(--ink)}
+.flow .switchY[aria-pressed=true] .sw:after{left:22px;background:var(--onInk)}
+.flow .switchY .sw svg{margin-left:3px;stroke-width:3}
+.flow .coverBtn[aria-pressed] .picked{position:absolute;display:grid;place-items:center;top:9px;right:9px;width:30px;height:30px;background:#11132266;color:white;box-shadow:inset 0 0 0 2px #fff9}
+.flow .coverBtn[aria-pressed=true] .picked{background:var(--ink);color:var(--onInk);box-shadow:0 1px 10px #0004}
+.flow .coverBtn[aria-pressed=true] .jacket{outline:3px solid var(--ink);outline-offset:-3px}
+.flow .coverBtn[aria-pressed=true] b{color:var(--ink)}
+
+/* Quiet, labelled fields. The search icon and magnified title belong to one line. */
+.flow .field {font-size:14px;font-weight:670;color:var(--subtle);margin:18px 0}
+.flow .field input:not([type=range]),.flow .field textarea{font-weight:540;letter-spacing:-.24px;outline:none;border:none}
+.device .flow .field:not(.findY) input:not([type=range]){padding:5px 0 11px;background:transparent;border-radius:0;border-bottom:1px solid var(--line);font-size:18px}
+.flow .field:not(.findY) input:focus{border-bottom-color:var(--ink)}
+.flow .field textarea {padding:15px;border-radius:18px;resize:none;line-height:1.5;margin:9px 0}
+.flow .field.findY {position:relative;margin:10px 0 16px}
+.flow .field.findY>svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);pointer-events:none}
+.device.s2 .flow .field.findY input,.device.s2.pad .dock.flow .field.findY input {width:100%;padding:12px 14px 12px 46px;min-height:46px;font-size:15px;background:var(--soft);border-radius:32px}
+.device.s2 .flow .field.findY input:focus,.flow .field textarea:focus {box-shadow:inset 0 0 0 1.5px var(--edgeY)}
+.flow input[type=range]{
+  appearance:none;border:none;border-radius:0;--dir:to right;--track:linear-gradient(var(--dir),var(--ink) var(--extent),var(--line) var(--extent));
+  background:var(--track) no-repeat center / 100% 5px;cursor:pointer;min-height:42px
+}
+.flow input[type=range][dir=rtl]{--dir:to left}
+.flow input[type=range]::-webkit-slider-thumb{appearance:none;width:19px;height:19px;background:var(--ink);border:3px solid var(--raised);border-radius:50%;box-shadow:0 0 0 1px var(--edgeY),0 2px 6px #0002}
+.flow input[type=range]::-moz-range-thumb{width:15px;height:15px;background:var(--ink);border:3px solid var(--raised);border-radius:50%}
+.flow input[type=range]:active::-webkit-slider-thumb{scale:1.15}
+.flow .dockY input[type=range]{background-size:100% 4px}
+.flow .dockY input[type=range]::-webkit-slider-thumb{width:9px;height:23px;border-width:2px;border-radius:6px}
+.flow .readerBar{border-radius:26px}
+.flow .readerBar .round[aria-label="Reading settings"]{font:650 22px Crimson,serif;color:var(--ink)}
+.flow .readerBar .round[aria-label="Finish book"]{color:var(--ink)}
+.flow .readerBar .grow{font-weight:740}
+.flow .readerBar .currentY{box-shadow:inset 0 0 0 2px var(--ink);background:var(--wash)}
+.flow .readerBar .previewY {border-radius:9px}
+.flow .readerBar .miniY {border-radius:5px}
+.flow .meter span,.flow .tinybar b{background:var(--ink)}
+.flow .meter {height:4px}
+.flow .tinybar b{border-radius:3px 3px 0 0}
+
+/* Title, progress and reader handoff */
+.flow.detail .bookTop {margin:14px 0 18px;gap:21px}
+.flow.detail .bookTop .jacket{width:40%;border-radius:var(--coverRadiusPx)}
+.flow.detail .bookTop .eyebrow{font-size:13px;font-weight:690}
+.flow.detail .bookTop h2 {font-size:var(--displaySize);line-height:.98;font-weight:var(--displayWeight);letter-spacing:-1.45px;text-wrap:pretty}
+.pad .flow.detail .bookTop h2{font-size:var(--displaySize)}
+.flow.detail .bookTop .hint{color:var(--fg);font-size:16px}
+.flow.detail .bookTop .linkY{font-weight:620;font-size:13px}
+.flow .readMark {margin-bottom:20px}
+.flow .readMark b{font-size:23px;letter-spacing:-1.2px;font-weight:800}
+.flow .readMark .linkY{color:var(--subtle);font-size:13px;font-weight:620}
+.flow .readMark .meter{height:5px;overflow:visible;margin:4px 0}
+.flow .readMark .meter span{position:relative}
+.flow .readMark .meter span:after{content:'';position:absolute;right:-2px;top:-3px;background:var(--ink);height:11px;width:4px;border-radius:4px;box-shadow:0 0 0 2px var(--bg)}
+.bookActions{display:flex;align-items:flex-start;justify-content:space-evenly;gap:4px;margin:12px 0 23px}
+.bookActions .itemAction{border:none;margin:0;padding:4px 0;gap:8px;font-size:13px;font-weight:640}
+.bookActions .itemAction>span{display:grid;place-items:center;width:47px;height:47px;border-radius:50%;background:var(--soft);box-shadow:inset 0 0 0 1px var(--hair)}
+.bookActions .itemAction svg{color:var(--key)}
+.bookActions .itemAction:hover>span{background:var(--wash);box-shadow:inset 0 0 0 1px var(--edgeY)}
+.flow.detail .commit .primary {min-height:56px;justify-content:space-between;padding:10px 21px}
+.flow.detail .commit .primary>svg {width:23px}
+.flow .synopsis{font-size:21px;line-height:1.32}
+.flow .facts{border-color:var(--hair);font-size:14px}
+.flow .facts button{gap:4px}
+.flow .facts button svg{opacity:.7}
+.flow .facts span{color:var(--subtle)}
+.flow .facts b{font-weight:650}
+.flow .facts:has(.linkY){padding:4px 0}
+.flow .facts:has(.linkY)+.facts:has(.linkY){border-top:none}
+.flow .starScale{gap:0;justify-content:space-between;max-width:330px;margin:4px auto 23px}
+.flow .starScale button{color:color-mix(in srgb,var(--fg) 20%,transparent)}
+.flow .starScale .filled{color:#ffd05c}
+.flow .starScale .half2:not(:last-child){margin-right:auto}
+.flow .starScale button:not(.half2):not(:first-child){margin-left:auto}
+.flow .starScale button:first-child{margin-left:auto}
+.flow .starScale button:last-child{margin-right:auto}
+.flow[data-view=review] .roll>.lineRow:first-child,.flow[data-view=end] .roll>.lineRow:first-child{padding:10px 0 18px}
+.flow[data-view=review] .roll>.lineRow:first-child .jacket,.flow[data-view=end] .roll>.lineRow:first-child .jacket{width:82px}
+.flow[data-view=review] .roll>.lineRow:first-child .grow,.flow[data-view=end] .roll>.lineRow:first-child .grow{font:550 28px/1.04 Crimson;letter-spacing:-.7px}
+.flow[data-view=review] .roll>.lineRow:first-child small,.flow[data-view=end] .roll>.lineRow:first-child small{font:620 14px Manrope;color:var(--ink);margin-top:9px}
+.flow[data-view=review] .danger{font-size:14px;margin-top:12px}
+.flow[data-view=review] .field textarea,.flow[data-view=end] .field textarea{font:420 21px/1.38 Crimson;padding:9px 0;height:107px;background:none;border-radius:0;border-bottom:1px solid var(--hair)}
+
+.flow .densityScale{display:flex;align-items:stretch;gap:5px;margin:14px 0 12px}
+.flow .densityScale button{flex:1;display:grid;grid-template-rows:40px auto;align-items:end;justify-items:center;gap:8px;padding:8px 0;font-size:12px;color:var(--subtle);border-radius:13px}
+.flow .densityScale button span{width:var(--w);height:calc(var(--w) * 1.5);border:1.6px solid currentColor;border-radius:3px;box-shadow:3px -3px var(--raised),4px -4px currentColor}
+.flow .densityScale button[aria-pressed=true]{color:var(--ink);position:relative;isolation:isolate}
+.flow .densityScale button[aria-pressed=true] span{background:currentColor}
+
+/* Collections and the settings index */
+.flow .listHero h1{font-family:Crimson;font-weight:550;font-size:38px;line-height:.99;letter-spacing:-1.3px}
+.pad .flow .listHero h1{font-size:56px;letter-spacing:-2px}
+.flow .listHero>.mosaic{width:33%;box-shadow:0 10px 26px #0003}
+.flow .listHero .primary {font-size:14px;padding:10px 12px;gap:6px;min-height:44px}
+.flow .listHero .primary>svg{display:none}
+.flow .listHero .eyebrow{font-size:13px}
+.flow .listHero+.inrow,.flow .listHero+.inrow .minor{justify-content:flex-start}
+.flow .listHero+.inrow .minor{width:auto;color:var(--ink);padding:4px 10px 4px 0;min-height:42px;background:none}
+.flow .listHero+.inrow{gap:18px;border-bottom:1px solid var(--hair)}
+/* When the mosaic is incomplete, show two upright covers with their titles intact. */
+.flow .mosaic:has(.jacket:nth-child(2):last-child),.flow .mosaic:has(.jacket:nth-child(3):last-child){position:relative;display:block;background:transparent}
+.flow .mosaic:has(.jacket:nth-child(2):last-child) .jacket,.flow .mosaic:has(.jacket:nth-child(3):last-child) .jacket{position:absolute;width:76%;left:0;top:0;border-radius:4px;box-shadow:0 0 0 2px var(--bg),0 6px 12px #0004}
+.flow .mosaic:has(.jacket:nth-child(3):last-child) .jacket:nth-child(2){left:12%;top:12%}
+.flow .mosaic .jacket:last-child:not(:only-child):nth-child(-n+3){left:24%;top:24%}
+.flow .mosaic .jacket:only-child{grid-column:span 2}
+.flow .listRail .round {background:#0d0e16cc;color:white;backdrop-filter:blur(8px)}
+.flow .listRail>div{flex-basis:39%}.pad .flow .listRail>div{flex-basis:16%}
+.flow .listRail .coverBtn b {font-weight:760;font-size:16px}
+.flow .nest{border-left:2px solid var(--edgeY)}
+.flow .prefIcon{width:36px;height:36px;display:grid;place-items:center;color:var(--ink);flex:none}
+.flow .prefRow{gap:10px;border:none;padding-block:10px;min-height:65px;font-size:16px}
+.flow .prefRow .grow{font-weight:700}
+.flow .prefRow.accentRow{background:var(--wash);color:var(--ink);border-radius:16px;padding-right:10px}
+.flow .prefRow.accentRow .prefIcon{color:var(--ink)}
+.flow .prefRow.accentRow>svg{color:var(--ink)}
+.flow .prefRow+.band,.flow .heading+.band:has(+.prefRow){margin:19px 0 3px;color:var(--subtle)}
+.flow .prefRow+.band{border-top:1px solid var(--hair);padding-top:19px}
+.flow .prefRow+.band h3,.flow .heading+.band:has(+.prefRow) h3{font-size:14px;font-weight:650;letter-spacing:-.2px}
+.flow .paletteY{gap:18px 14px;padding:4px}
+.flow .paletteY button{color:var(--subtle);border:0}
+.flow .paletteY button>.themeProof{display:flex;align-items:center;gap:0;background:var(--preview);color:var(--letter);font:500 37px/1 Crimson;position:relative;min-height:84px;padding:12px 14px;border:1px solid var(--hair);border-radius:16px;margin:0 0 7px}
+.flow .paletteY button>.themeLabel{display:flex;align-items:center;justify-content:space-between;padding:0 2px;border:none;font:680 14px/1.22 Manrope;letter-spacing:-.32px;border-radius:0;box-shadow:none;margin:0}
+.flow .themeLabel svg{stroke-width:2.7}
+.flow .settingLeaf>.inrow:first-child h3{font-size:26px;letter-spacing:-1.3px}
+.pad .flow .settingLeaf>.inrow:first-child {margin:14px 0 24px}
+.pad .flow .settingLeaf>.inrow:first-child h3{font-size:36px;letter-spacing:-1.8px}
+.pad .flow .settingsY{grid-template-columns:300px minmax(0,1fr)}
+.flow .sortLine{border-bottom:1px solid var(--hair)}
+.flow .sortLine .lineRow{border:none}
+.flow .sortLine .rotate{color:var(--subtle);width:38px}
+.device[data-palette="2"] .flow .optionLine button[aria-pressed=true],
+.device[data-palette="2"] .flow .facetChoices button[aria-pressed=true] {outline:1px solid currentColor;outline-offset:-2px}
+
+
+.flow .listHero .hint{margin-block:5px;font-size:14px;line-height:1.35}
+.flow .listStats{font-size:13px;font-weight:690;margin-top:8px}
+.flow .selectActions{background:var(--wash);padding:3px 14px;border-radius:16px;margin:6px 0 16px}
+.flow .selectActions .linkY{padding-inline:3px}
+.flow .linkY.danger{color:var(--bad)}
+.pad .flow .listHero{margin-top:8px}
+.pad .flow[data-view=list] .roll{display:grid;grid-template-columns: minmax(265px,33%) minmax(0,1fr);column-gap:4%;align-content:start;align-items:start;grid-template-rows:auto auto auto auto 1fr}
+.pad .flow[data-view=list] .listHero{display:block;grid-column:1;grid-row:1}
+.pad .flow[data-view=list] .listHero>.mosaic{width:53%;max-width:175px;margin:2px 0 25px}
+.pad .flow[data-view=list] .listHero h1{font-size:43px;letter-spacing:-1.6px}
+.pad .flow[data-view=list] .listHero+.inrow{grid-column:1;grid-row:2}
+.pad .flow[data-view=list] .switchY{grid-column:1;grid-row:3}
+.pad .flow[data-view=list] .roll>.band{grid-column:2;grid-row:1;align-self:start;margin:0}
+.pad .flow[data-view=list] .roll>.covers{grid-column:2;grid-row:1/5;margin-top:61px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tall .flow[data-view=list] .roll>.covers{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pad .flow[data-view=list] .selectActions{grid-column:2;grid-row:1;align-self:start;margin:53px 0 0}
+.pad .flow[data-view=list] .selectActions+.covers{margin-top:122px}
+.pad .flow[data-view=list] .roll>.void{grid-area:1/2/5/3;margin-top:96px}
+.pad .flow[data-view=list] .roll>.lineRow:disabled{grid-column:2;grid-row:5}
+.flow[data-view=membership] .lineRow .mosaic{width:38px;flex-shrink:0;border-radius:4px}
+.flow[data-view=membership] .lineRow{padding-block:8px}
+.flow .newListY{color:var(--ink)}
+.flow .newListY>svg{margin:0 8px}
+.flow[data-view=smart] .field input[type=text]{font:550 28px/1.12 Crimson;letter-spacing:-.7px}
+.flow[data-view=smart] .band h3{font-size:17px}
+.flow[data-view=smart] .lineRow{background:var(--soft);border:0;border-radius:12px;padding:10px 15px}
+.flow[data-view=smart] .lineRow small{font-weight:650;color:var(--ink)}
+.flow[data-view=smart] .lineRow+.round{color:var(--subtle)}
+.flow[data-view=smart] .lineRow+.round svg{width:16px}
+.flow[data-view=smart] .settingChoice+.inrow{margin-top:20px}
+.flow[data-view=smart] .inrow .linkY+.linkY{margin-left:11px}
+.flow .paperFlow>.inrow>.round {margin-left:0}
+.flow .paperFlow>.inrow>.round:first-child{margin-left:0}
+.flow .readMark .meter span{animation:none}
+.flow .segments .chosen:after{transform-origin:0 50%}
+.flow .optionLine button[aria-pressed=true]{color:var(--ink)}
+.flow .choiceY[aria-pressed=true]:focus-visible{outline-offset:-1px}
+
+.phone .flow.scrimY:not(.dialog)>.paperFlow,
+.phone .flow.scrimY:not(.dialog)>.paperFlow>.inrow:first-child {touch-action:pan-x pinch-zoom}
+.phone .flow.scrimY:not(.dialog)>.paperFlow>.inrow:first-child {cursor:grab;user-select:none}
+.phone .flow.scrimY:not(.dialog)>.paperFlow>.inrow:first-child:active {cursor:grabbing}

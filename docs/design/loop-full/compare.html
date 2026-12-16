@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yabai · Before &amp; after</title>
+<style>
+@font-face{font-family:Manrope;src:url(assets/manrope.ttf);font-weight:200 800}
+@font-face{font-family:Crimson;src:url(assets/CrimsonPro-Variable.ttf);font-weight:200 900}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1260px;padding:0 4vw 32px;background:#101114;color:#f6f5fa;font:550 15px/1.5 Manrope,sans-serif;letter-spacing:-.02em;color-scheme:dark;--accent:#cab6ff}
+a{text-decoration:none;color:inherit}a:hover{color:var(--accent)}
+header,nav a,figcaption,.links{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:68px;border-bottom:1px solid #ffffff20;font-size:14px}
+header b{font-size:20px;letter-spacing:-.05em}header b span{font-weight:500;color:#b1aebb;margin-left:10px}
+main{display:grid;grid-template-columns: minmax(255px,1fr) minmax(0,2.1fr);gap:4vw;padding-top:30px}
+h1{font-size:clamp(34px,3vw,48px);letter-spacing:-.065em;line-height:1.04;margin:0 0 16px}
+h1 span,nav [aria-current],figure+figure figcaption{color:var(--accent)}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
+nav a{min-height:42px;border-bottom:1px solid #ffffff16;font-size:14px;color:#c5c2ce}
+nav [aria-current]{border-color:currentColor}nav [aria-current]::after{content:"●";font-size:9px}
+h2{font-size:20px;letter-spacing:-.04em;margin:28px 0 6px}
+p{font:400 23px/1.14 Crimson,Georgia,serif;color:#d4d2da;margin:0 0 22px}
+.links{justify-content:start;flex-wrap:wrap}
+.links a{font-size:14px;padding:10px 6px}.links a:first-child{padding:12px 19px;background:var(--accent);color:#211636;border-radius:32px;font-weight:790}
+section{display:flex;justify-content:center;gap:2vw;align-items:flex-start}
+figure{margin:0;width:min(47%,max(260px,calc((100svh - 168px) * .462)),390px)}
+figcaption{margin-bottom:10px;font-weight:780}figcaption span{color:#9694a2;font-size:12px;font-weight:550}
+img{display:block;width:100%;height:auto;aspect-ratio:390/844;border-radius:9% / 4.2%;box-shadow:0 0 0 1px #ffffff20,0 10px 30px #0004}
+@media(max-width:930px){
+main{display:flex;flex-direction:column;gap:18px;padding-top:20px}header{height:55px}
+aside{display:contents}nav{display:flex;overflow:auto;gap:20px;scrollbar-width:none}nav a{white-space:nowrap;min-height:37px}h1{margin:0;font-size:34px}
+section{gap:4vw}figure{width:min(48%,336px)}.note{order:3}h2{margin-top:0}p{font-size:21px;margin-bottom:12px}
+}
+@media(max-width:540px){figcaption span,header b span{display:none}figcaption{font-size:13px}}
+.switches{display:flex;align-items:center;margin-top:22px;gap:12px;flex-wrap:wrap}
+.switches button{background:none;border:0;border-bottom:2px solid transparent;color:#bcbac9;font:680 14px Manrope;letter-spacing:-.3px;padding:8px 0;cursor:pointer}
+.switches button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.switches button:last-child{margin-left:auto;font-size:13px}
+.landscape{flex-direction:column;justify-content:start;gap:22px;align-items:center}
+.landscape figure{width:100%;max-width:max(545px,calc((100svh - 220px)*.8))}
+.landscape img{aspect-ratio:1280/800;border-radius:2.5% / 4%}
+@media(min-width:931px){aside{position:sticky;top:15px;align-self:start}}
+@media(max-width:930px){.switches{margin:0}.landscape{gap:16px}.landscape figcaption{margin-bottom:5px}}
+.collections{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 18px}
+.collections a{font-size:13px;font-weight:720;letter-spacing:-.25px;padding:8px 11px;background:#ffffff0b;border-radius:22px;color:#d4d1df}
+.collections [aria-current]{background:var(--accent);color:#211636}
+.collections a:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+@media(max-width:930px){.collections{margin:0}.collections a{padding:7px 10px}}
+</style></head>
+<body><header><a href="index.html">← Gallery</a><b>Yabai<span>/ Loop</span></b><a href="verification.html">Visual checks ↗</a></header>
+<main><aside>
+<h1>Before <span>&amp;</span> after</h1>
+<div class="collections" aria-label="Screen groups" role="navigation"></div>
+<nav aria-label="Compare screens"></nav>
+<div class="switches"><button id="portrait">Phone</button><button id="wide">Landscape</button><button id="earlier">First study</button></div>
+<div class="note"><div aria-live="polite"><h2></h2><p></p></div>
+<div class="links"><a id="open">Try on phone ↗</a><a id="tablet">Tablet ↗</a></div></div></aside>
+<section aria-label="Graphite on phone">
+<figure><figcaption><b id="before">Previous</b><span>Graphite</span></figcaption><a><img></a></figure>
+<figure><figcaption>Revised <span>Graphite</span></figcaption><a><img></a></figure>
+</section></main>
+<script>
+const reading={
+text:['Text size','Adjust size or line height while reading the open chapter. On tablet the page reflows beside the panel.'],
+spacing:['Spacing','Compare the margin diagrams against the page. Paragraph spacing and indentation have separate controls.'],
+paper:['Page colour','Five samples pair ink with paper. The outline marks the current pair. This link now opens the Page tab directly.'],
+layout:['Page layout','Choose a single page, a spread or a continuous scroll. Page turn options appear when the book is paged.'],
+fonts:['Typeface','Look at each letter sample, then tap a face to see it in the chapter. The check follows the active font.'],
+comicprefs:['Comics','Reading groups direction and spreads. Open Display to change fit, page turns and numbering. The comic stays in sight.'],
+chapters:['Contents','The cover and chapter count identify the book. Look for the open book symbol beside the current chapter.'],
+translate:['Translation','The translated word takes centre stage. Compare it with the original and the sentence before copying or expanding.'],
+translation:['Language setup','The target language sits above the translation service. Open Device languages to manage offline access.']
+}
+const offline={
+downloads:['Queue','Follow one active transfer by its jacket, stop control and byte count. Retry an interruption or open a finished book from its row.'],
+waiting:['Waiting','The title tells you which source is offline. Tap Retry to watch this book download, then start reading.'],
+broken:['Damaged file','Confirm the cover and format before replacing the download. Follow its progress in the queue.'],
+cache:['Cached covers','The strip counts saved jackets. Clearing the cover cache leaves downloaded books in place.'],
+sync:['Progress sync','Retry pending updates together. A journal entry for a removed book has a separate choice to keep it on this device.']
+}
+const sources={
+start:['First launch','Choose by where the books live. The source symbols and colours carry through to accounts and source order.'],
+connect:['Server details','Use Fill example to try a connection. Add a backup address only if needed. Errors appear beside the field to correct.'],
+connected:['Library ready','Check the account and synced covers before opening the library or adding another source.'],
+failed:['Connection error','The source remains visible. Retry directly or return to edit the server details.'],
+files:['Local import','File formats sit opposite the jacket and author. Choose Notes.txt to see how unsupported files are handled.'],
+switcher:['Switch library','Use the jackets and count to recognise a library. Add and reorder sources from the same sheet.'],
+account:['Account','Check the server and its titles together. Sync, saved covers and reading defaults sit just below the shelf.'],
+order:['Source order','Each position shows a source symbol and its connection state. The first connected source opens at launch.']
+}
+const more={
+quick:['Book actions','A jacket and reading progress identify the book above its shortcuts.'],
+search:['Search','Reopen a recent title straight from the cover grid or type a title, author or tag.'],
+hits:['Results','Matching categories lead into the book results. Open a single title or show the full set in Library.'],
+day:['Journal day','The book leads into reading time, pages and the session interval. Tap the book to review it.'],
+hours:['Time by hour','See the whole day before reading exact intervals. The warm accent marks the busiest hour.'],
+taste:['Most read','Recognise a category by its finished titles. Open a row to see the books and their ratings.'],
+create:['New list','Name the list in the same type as its finished title. Choose where to save it by source.'],
+edit:['Edit list','Edit the name and description in place. Numbered jackets and bylines help you check the reading order.']
+}
+const filters={
+filters:['Filters','Choose a status or a genre. The three coloured bars show the share of books in each reading state. Matching jackets and the result count update together.'],
+manual:['Ordered list','The next book now has a full row, aligned with the two edges of the header. Its cover, title and page travel together.'],
+smart:['Smart list','Tap the sentence to change the rule. The count sits with the books it describes. Limit and order each open from one row.'],
+rule:['Genre rule','Selected genres open at the top. Scan real jackets, search by name or change the condition before applying the rule.'],
+themes:['Themes','Compare each accent on its own paper. The active palette uses its own edge colour, with one check beside the name.'],
+library:['Sidebar','The tablet rail marks the active source at the edge. Library sources stay together at the top and destinations at the foot.'],
+sort:['Sort & size','Select the order and adjust the scale using the current book. The sheet stays open until you’re done.'],
+applied:['Results','Filter and Sort share a toolbar. The badge counts active filters. Remove a criterion directly above the results.'],
+facet:['All genres','Each genre shows a sample of matching covers and the count in this library. Search keeps the existing selection.'],
+pages:['Page range','One interval spans the distribution. Drag either end or enter page counts. The highlighted bars and total follow the range.'],
+group:['Rule groups','All and Any appear when there are multiple conditions. Read the connectors between rules to check how each group works.'],
+listpick:['Selecting books','The count and actions stay beside the book grid. On tablet the next book stays in the left column.']
+}
+const sets={Reader:reading,Downloads:offline,Sources:sources,'More screens':more,'Filters & Lists':filters}
+const pairs={...reading,...offline,...sources,...more,...filters}
+const initial=new Set(['filters','manual','smart','themes','sort','listpick'])
+let size=0,original=false
+const $=q=>document.querySelector(q)
+$('.collections').innerHTML=Object.entries(sets).map(([title,items])=>'<a href="#'+Object.keys(items)[0]+'">'+title+'</a>').join('')
+let current
+function show(reset=false){
+ const id=location.hash.slice(1),key=Object.hasOwn(pairs,id)?id:'text',[title,note]=pairs[key]
+ const group=Object.values(sets).find(g=>Object.hasOwn(g,key))
+ if(group!==current){
+  current=group
+  document.querySelectorAll('.collections a').forEach(a=>Object.hasOwn(group,a.hash.slice(1))?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'))
+  $('nav').innerHTML=Object.entries(group).map(([v,[label]])=>'<a href="#'+v+'">'+label+'</a>').join('')
+ }
+ if(reset){if(key==='library')size=2;original=false}
+ $('section').classList.toggle('landscape',size===2)
+ $('section').setAttribute('aria-label',size?'Landscape tablet':'Phone')
+ $('#portrait').setAttribute('aria-pressed',!size)
+ $('#wide').setAttribute('aria-pressed',!!size)
+ $('#earlier').hidden=!!size||!initial.has(key)
+ $('#earlier').setAttribute('aria-pressed',original)
+ $('#before').textContent=original?'First study':'Previous'
+ $('h2').textContent=title;$('p').textContent=note
+ document.querySelectorAll('nav a').forEach(a=>{
+  if(a.hash==='#'+key){
+   a.setAttribute('aria-current','page')
+   $('nav').scrollLeft=a.offsetLeft-$('nav').offsetLeft-16
+  }else a.removeAttribute('aria-current')
+ })
+ document.querySelectorAll('figure img').forEach((img,i)=>{
+  img.src=(i?'proofs':original?'previous':group===filters?'pass-two':'pass-three')+'/'+key+'-'+size+'-0.jpg'
+  img.alt=(i?'Revised':'Previous')+' '+title.toLowerCase()
+  img.parentNode.href=img.getAttribute('src')
+ })
+ $('#open').href='Yabai.html?view='+key
+ $('#tablet').href=$('#open').getAttribute('href')+'&size=2'
+}
+$('#portrait').onclick=()=>{size=0;original=false;show()}
+$('#wide').onclick=()=>{size=2;original=false;show()}
+$('#earlier').onclick=()=>{original=!original;show()}
+window.addEventListener('hashchange',()=>show(true));show(true)
+</script></body></html>

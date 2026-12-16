@@ -1,0 +1,292 @@
+.flow .bookLabel{display:flex;align-items:center;gap:17px;margin:12px 0 20px}
+.flow .bookLabel .jacket{width:63px}
+.flow .bookLabel b{display:block;font:560 28px/1.05 Crimson;letter-spacing:-.7px}
+.flow .bookLabel small{font-size:14px}
+.flow .menuIcon{color:var(--ink);width:29px;display:grid;place-items:center;flex:none}
+.flow .menuLink{border:0}
+.flow .menuLink+.menuLink{box-shadow:0 -1px var(--hair)}
+.flow .menuLink.danger .menuIcon{color:inherit}
+.flow.immersive:has(~.readerTool:last-child) .readerBar{visibility:hidden}
+.phone .flow.immersive:has(~.readerTool:last-child) .readingText{padding-top:62px}
+.phone .flow.immersive:has(~.readerTool:last-child) .readingText h2{margin:8px 0 18px;font-size:1.75em}
+.device .flow.readerTool.scrimY{backdrop-filter:none;background:transparent}
+.phone .flow.readerTool.scrimY{background:linear-gradient(transparent 25%,#0004 52%,transparent 60%)}
+.phone .flow.readerTool.scrimY>.paperFlow{max-height:61%;padding-inline:22px;box-shadow:0 -16px 54px #0002,inset 0 1px var(--hair)}
+.phone .flow[data-view=text]>.paperFlow{min-height:42%}
+.pad .flow.immersive:has(~.readerTool:last-child) .leaf{width:calc(100% - 415px);margin-right:auto;flex:none}
+.pad .flow.immersive:has(~.readerTool:last-child) .readingText{padding-top:66px}
+.pad .flow.immersive:has(~.readerTool:last-child)~.scrimY.readerTool{padding:42px 18px 24px;align-items:center}
+.pad .flow.readerTool>.paperFlow{max-width:395px;padding-inline:24px}
+.device .flow.readerTool .paperFlow>.inrow{min-height:52px}
+.flow.readerTool .paperFlow>.inrow .linkY{gap:7px;letter-spacing:-.3px;font-size:16px}
+.flow.readerTool .roll{padding-bottom:26px}
+.flow.readerTool .segments{margin:1px 0 14px;justify-content:space-between;gap:0;position:sticky;top:0;z-index:2;background:var(--raised);border-radius:0;background:linear-gradient(167deg,color-mix(in srgb,var(--raised) 45%,var(--bg)),var(--bg))}
+.flow.readerTool .segments button{min-height:43px;padding:0 4px 5px}
+.flow.readerTool .band{margin-block:14px 9px}
+.flow.readerTool .band h3,.flow .diagramSet h3{font-size:14px;font-weight:650;color:var(--subtle);letter-spacing:-.2px}
+.flow .typeSource{display:flex;align-items:center;gap:12px}
+.flow .typeSource button{display:flex;align-items:center;gap:8px;min-height:43px;flex:1;font-size:14px;color:var(--subtle)}
+.flow .typeSource button:before{content:'';height:15px;width:15px;border:1px solid currentColor;border-radius:50%;opacity:.55}
+.flow .typeSource [aria-pressed=true]{color:var(--ink)}
+.flow .typeSource [aria-pressed=true]:before{opacity:1;background:radial-gradient(circle,currentColor 44%,transparent 48%)}
+.flow .fontRow,.flow .typeSlider>div:first-child{width:100%;display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:15px;font-weight:660}
+.flow .fontRow{border-block:1px solid var(--hair);min-height:49px;margin:5px 0 15px}
+.flow .fontRow b{font-size:19px;color:var(--ink);font-weight:500;max-width:70%}
+.flow .fontRow svg{color:var(--ink)}
+.flow .typeSlider b{color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+.flow .typeSlider .round{background:radial-gradient(circle closest-side,var(--soft) 72%,transparent 75%);color:var(--ink)}
+.flow .typeSlider .inrow{gap:6px;margin:0 0 6px}
+.flow .typeSlider input[type=range]{padding:0;margin:0;background-size:100% 3px}
+.flow .typeSlider input[type=range]::-webkit-slider-thumb{height:20px;width:11px;border:0;border-radius:5px;box-shadow:0 0 0 3px var(--bg)}
+.flow .diagramSet{margin-block:19px 16px}
+.flow .diagramSet>div,.flow .pageSamples{display:flex;gap:8px;margin-top:12px}
+.flow .diagramSet button,.flow .paperSample{display:grid;justify-items:center;gap:8px;flex:1;padding:8px 0;color:var(--subtle);font-size:13px;border-radius:12px}
+.flow .diagramSet svg{width:42px;height:34px}
+.flow .diagramSet button[aria-pressed=true]{background:var(--wash);box-shadow:inset 0 0 0 1px var(--edgeY);color:var(--ink)}
+.flow .paperSample span{display:grid;place-items:center;border-radius:5px;font:550 26px Crimson;width:90%;aspect-ratio:3/4;box-shadow:0 0 0 1px var(--hair)}
+.flow .paperSample[aria-pressed=true]{color:var(--ink)}
+.flow .paperSample[aria-pressed=true] span{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.flow.readerTool .settingChoice{margin-top:0}
+.flow[data-view=comicprefs] .segments{justify-content:flex-start;gap:22px}
+.phone .flow.immersive:has(~[data-view=comicprefs]) .leaf.fixedY{height:39%}
+.flow.immersive:has(~.readerTool:last-child) .epubY:not(.continuous) .sheetY:after{display:none}
+.flow.immersive:has(~.readerTool:last-child) .epubY .readingText{height:100%;mask-image:linear-gradient(black 92%,transparent)}
+.phone .flow.immersive:has(~.readerTool:last-child) .leaf.epubY{height:calc(100% - var(--drawer,445px))}
+.flow .chapterLink,.flow .fontChoice{width:100%;display:flex;align-items:center;gap:15px;min-height:53px;border-top:1px solid var(--hair);font-size:15px}
+.flow .chapterLink .grow{font:500 21px/1.2 Crimson;letter-spacing:-.4px}
+.flow .chapterLink small,.flow .fontChoice span:first-child{color:var(--subtle);width:38px;text-align:left;margin:0;flex:none}
+.flow .chapterLink[aria-pressed=true],.flow .fontChoice[aria-pressed=true],.flow .chapterLink[aria-pressed=true] small,.flow .fontChoice[aria-pressed=true] span:first-child{color:var(--ink)}
+.flow .chapterLink[aria-pressed=true] .grow{font-weight:680}
+.flow .fontChoice span:first-child{width:46px}
+.flow .fontChoice:hover,.flow .chapterLink:hover{color:var(--ink)}
+
+/* Queue controls live beside the book, including retry and cancellation. */
+.flow.queueSheet .paperFlow>.inrow strong,.flow.searchY .paperFlow>.inrow strong{font-size:26px;letter-spacing:-1.2px}
+.pad .flow.queueSheet>.paperFlow{max-width:474px}
+.flow.queueSheet .roll{padding-bottom:10px}
+.flow .liveJob{display:flex;align-items:center;gap:8px;padding:15px 14px;border-radius:20px;background:linear-gradient(112deg,var(--wash),var(--soft));margin:8px 0 23px}
+.flow .transferBook{display:flex;flex:1;align-items:center;gap:15px}
+.flow .transferBook .jacket{width:72px;box-shadow:0 6px 15px #0003}
+.flow .transferBook b,.flow .queueRow .grow{display:block;font:560 23px/1 Crimson;letter-spacing:-.55px}
+.flow .transferBook b{font-size:28px;line-height:.98}
+.flow .transferBook .eyebrow{font-size:12px;margin:0 0 7px}
+.flow .transferInfo{display:block;margin-top:8px;font-size:12px;font-weight:600;color:var(--subtle);font-variant-numeric:tabular-nums}
+.flow .stopY{display:grid;place-items:center;flex:none;gap:7px;color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums}
+.flow .ringStop{height:45px;width:45px;border-radius:50%;background:conic-gradient(var(--ink) var(--done),var(--hair) 0);display:grid;place-items:center}
+.flow .ringStop svg{width:39px;height:39px;padding:8px;background:var(--raised);border-radius:50%;fill:currentColor}
+.flow .queueRow{display:flex;gap:8px;align-items:center;min-height:84px}
+.flow .queueRow .lineRow{flex:1;border:0;padding:7px 0}
+.flow .queueRow .inrow{gap:4px}
+.flow .queueRow .grow small,.flow .transferInfo{font:550 13px/1.35 Manrope;letter-spacing:-.14px;margin-top:5px}
+.flow .queueRow .round{background:radial-gradient(circle closest-side,var(--soft) 72%,transparent 75%);color:var(--subtle)}
+.flow .queueRow .round svg{width:17px}
+.flow .queueRow.offlineJob small{color:var(--mint)}
+.flow .queueRow.issueJob small{color:var(--coral)}
+.flow.queueSheet .band{margin:13px 0 6px;padding-top:15px;border-top:1px solid var(--hair);justify-content:flex-start;align-items:baseline}
+.flow.queueSheet .band:first-child{border:0}
+.flow.queueSheet .band h3{font-size:17px}
+.flow.queueSheet .band small{margin:0;font:650 15px Manrope}
+.flow.queueSheet .commit .inrow{justify-content:space-between}
+.flow.queueSheet .commit .hint{font-size:13px;margin:0}
+.flow .emptyQueue{text-align:center;padding:22px 4px}
+.flow .emptyQueue .jacketGroup>span{width:57px;margin-bottom:12px}
+.flow .emptyQueue .heading{display:block}
+.flow .emptyQueue h1{font:550 32px Crimson;letter-spacing:-1px}
+.flow .emptyQueue .linkY{margin-top:9px}
+
+
+/* Sources share their mark from arrival through account management. */
+.flow .sourceMark{width:44px;height:44px;display:grid;place-items:center;flex:none;color:var(--ink);background:var(--wash);border-radius:14px}
+.flow .sourceMark[data-source=Kavita]{color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent)}
+.flow .sourceMark[data-source=Local]{color:var(--mint);background:color-mix(in srgb,var(--mint) 12%,transparent)}
+.flow.setupY .paperFlow>.roll{display:flex;flex-direction:column;padding-bottom:35px}
+.flow .setupGrid{display:grid;align-items:center;margin:auto 0;gap:26px;padding:12px 0}
+.flow .sourceIntro>.inrow{color:var(--ink);gap:10px;margin-bottom:20px}
+.flow .sourceIntro .eyebrow{font-size:18px;color:var(--fg);letter-spacing:-.7px;margin:0}
+.flow .sourceIntro h1{font-size:49px;letter-spacing:-2.95px;line-height:.98;font-weight:790}
+.flow .sourceIntro em{font:italic 520 1.16em/.86 Crimson;letter-spacing:-.05em;color:var(--ink)}
+.flow .sourceIntro:has([data-source=Kavita]) em{color:var(--gold)}
+.flow .sourceIntro .heading{margin:0 0 15px}
+.flow .sourceIntro .hint{font:430 22px/1.16 Crimson;letter-spacing:-.3px;margin:0;max-width:31ch}
+.flow .sourceChoices .sourceLink{min-height:91px;display:flex;align-items:center;gap:16px;text-align:left;width:100%;border-bottom:1px solid var(--hair);font-size:19px;letter-spacing:-.68px}
+.flow .sourceChoices .sourceLink:first-child{border-top:1px solid var(--hair)}
+.flow .sourceLink small{margin-top:3px;font-size:14px}
+.flow .sourceLink>svg{color:var(--subtle)}
+.flow .sourceLink:hover>svg{color:var(--ink)}
+.flow .sourceChoices .linkY,.flow .progressSetup .linkY{display:flex;margin:22px auto 0}
+.flow[data-view=connect] .setupGrid{margin:18px auto auto;gap:12px}
+.flow[data-view=connect] .sourceIntro h1{font-size:42px}
+.flow[data-view=connect] .sourceIntro>.inrow{margin-bottom:13px}
+.flow[data-view=connect] .sourceIntro .hint{font:540 15px/1.4 Manrope;max-width:42ch}
+.flow .connectFields{max-width:470px}
+.flow .serverField{position:relative;margin:18px 0 0}
+.flow .serverField .field{font-size:13px;margin:0;color:var(--subtle)}
+.device .flow .serverField .field input:not([type=range]){padding:7px 0 11px;font-size:17px;font-weight:640;letter-spacing:-.42px;color:var(--fg)}
+.device .flow .serverField .field input::placeholder{font-weight:500;opacity:.73}
+.device .flow .serverField .field input:focus{border-bottom-color:var(--ink)}
+.device .flow .serverField .field input[aria-label=Password]{padding-right:46px}
+.flow .serverField .round{position:absolute;top:21px;right:0;color:var(--subtle)}
+.flow .serverField.error small{color:var(--coral)}
+.flow .connectFields .hint{font-size:13px;line-height:1.32;margin:0}
+.flow .sampleFill{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:12px 0 19px}
+.flow .sampleFill .linkY{flex:none}
+.flow .arrival .jacketGroup{display:flex;justify-content:center;align-items:start;height:165px;margin-block:15px 25px}
+.flow .arrival .jacketGroup>span{width:108px;box-shadow:0 9px 23px #0005,0 0 0 1px var(--hair)}
+.flow .arrival .jacketGroup>span+span{margin-left:-28px}
+.flow .arrival .jacketGroup>span:nth-child(2){z-index:5!important;translate:0 -10px}
+.flow .arrival .jacketGroup>span:first-child{rotate:-7deg}
+.flow .arrival .jacketGroup>span:last-child{rotate:7deg}
+.flow .arrival .band{justify-content:center;margin:22px 0}
+.flow .arrival .meter{margin:30px 0}
+.flow[data-view=switcher] .choiceY{padding-block:15px}
+.flow[data-view=switcher] .jacketGroup{min-width:65px}
+.flow[data-view=switcher] .jacketGroup>span{width:34px}
+.flow[data-view=switcher] .jacketGroup>span+span{margin-left:-19px}
+.flow[data-view=switcher] .choiceY+.menuLink{border-top:1px solid var(--hair);margin-top:20px}
+.flow .fileType{font-size:12px;color:var(--ink);font-weight:740}
+.flow[data-view=files] .lineRow:has(.jacket){padding-block:14px}
+.flow[data-view=files] .lineRow>.jacket{width:53px}
+.flow[data-view=files] .lineRow>.grow{font:590 22px/1.05 Crimson}
+.flow[data-view=files] .lineRow>.grow small{font-family:Manrope}
+.pad .flow.setupY .setupGrid{width:min(90%,1020px);grid-template-columns:1fr 1fr;gap:9%;margin:auto}
+.pad .flow.setupY .sourceIntro h1{font-size:73px;letter-spacing:-4px}
+.tall .flow.setupY .sourceIntro h1{font-size:60px}
+.pad .flow.setupY .sourceIntro>.inrow{margin-bottom:27px}
+.pad .flow.setupY .sourceIntro .hint{font:420 27px/1.14 Crimson;max-width:28ch}
+.pad .flow .sourceChoices .sourceLink{min-height:118px;font-size:24px}
+.pad .flow .sourceMark{width:53px;height:53px;border-radius:17px}
+.pad .flow .sourceLink small{font-size:16px}
+.pad .flow .arrival .jacketGroup{height:217px}
+.pad .flow .arrival .jacketGroup>span{width:141px}
+
+
+/* Account details and offline maintenance */
+.flow .serverCard,.flow .sourcePosition{display:flex;align-items:center;width:100%;gap:15px;text-align:left;padding-block:13px;font-size:17px}
+.flow .serverCard svg:last-child{color:var(--ink)}
+.flow .serverCard .sourceMark svg{color:inherit}
+.flow .serverCard small,.flow .sourcePosition small{margin:2px 0 0;font-size:13px}
+.flow .sourcePosition{font-weight:730}
+.flow .sourcePosition>small,.flow .positionY{color:var(--subtle);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+.flow .accountBooks{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:17px 0 24px;max-width:560px}
+.flow .accountBooks .jacket{width:100%;box-shadow:0 6px 12px #0002}
+.flow .settingLeaf>.menuLink,.flow .settingLeaf>.lineRow{padding-block:15px}
+.flow .settingLeaf .menuLink+.menuLink{box-shadow:0 -1px var(--hair)}
+.flow .settingLeaf[data-section=cache],.flow .settingLeaf[data-section=sync]{padding-right:3px}
+.flow .coverStats{margin-block:32px 22px}
+.flow .coverStats .jacketGroup{float:right}
+.flow .coverStats .jacketGroup>span{width:54px}
+.flow .coverStats .jacketGroup>span+span{margin-left:-24px}
+.flow .coverStats h1,.flow .syncStatus h1{font-size:42px}
+.flow .coverStats h1 small{display:inline;font-size:19px}
+.flow .coverStats .heading,.flow .syncStatus .heading{margin:4px 0}
+.flow .coverStats .hint,.flow .syncStatus .hint{font-size:14px;color:var(--subtle);margin:6px 0}
+.flow .cacheTrack{display:flex;height:24px;gap:3px}
+.flow .cacheTrack i{flex:1;background:var(--hair);border-radius:3px}
+.flow .cacheTrack .stored{background:var(--mint)}
+.flow .cacheActions{margin:30px 0;max-width:390px}
+.flow .cacheActions .linkY{display:flex;margin:14px auto}
+.flow .syncStatus{position:relative;margin:25px 0 16px;padding-bottom:15px;border-bottom:1px solid var(--hair)}
+.flow .syncStatus>:last-child{position:absolute;right:0;top:24px;color:var(--mint)}
+.flow .alertText{color:var(--coral);font-size:14px}
+.flow .versionTitle .inrow{justify-content:flex-start;gap:14px;margin:24px 0}
+.flow .versionTitle svg{color:var(--ink)}
+.flow .versionTitle .heading{margin:0}
+.flow .versionTitle .eyebrow{align-self:end}
+.flow .repair{align-items:center;text-align:center;gap:12px}
+.flow .repair h1{margin:auto;font-size:31px;letter-spacing:-1.3px}
+.flow .repair .lostBook h1{font:560 32px/1 Crimson;letter-spacing:-.9px}
+.flow .repair .heading{margin-bottom:5px}
+.flow .repair .hint{margin:6px auto 20px;max-width:33ch}
+.flow .repair .jacket{width:116px;margin:0 auto 25px;box-shadow:0 12px 30px #0004}
+.flow .repair .linkY{margin-top:14px}
+.pad .flow .repair .jacket{width:195px}
+.pad .flow .repair h1{font-size:40px}
+.pad .flow .repair>div:last-child{text-align:left}
+.pad .flow .repair>div:last-child :is(h1,.hint){margin-left:0}
+/* Quoted text, translation and language */
+.flow .languagePair{display:grid;grid-template-columns:1fr 44px 1fr;align-items:center;background:var(--soft);border-radius:25px;margin-block:8px 23px}
+.flow .languagePair+.hint{font:450 24px/1.26 Crimson;margin:0 0 10px;overflow-wrap:anywhere}
+.flow .translationWord .heading{margin:10px 0}
+.flow .translationWord h1{font:520 50px/1 Crimson;letter-spacing:-1.7px;color:var(--ink)}
+.flow[data-view=translate] .synopsis{border-left:2px solid var(--edgeY);padding-left:14px;line-height:1.35}
+.flow[data-view=translate] .commit .inrow{justify-content:space-between}
+.flow[data-view=translate] .commit .minor{width:44%}
+.flow[data-view=translate] .commit .linkY{font-size:16px}
+.flow[data-view=selection] .synopsis,.flow[data-view=note] .synopsis{font-size:24px;margin-block:12px 22px}
+.flow[data-view=selection] .primary,.flow[data-view=selection] .minor{flex:1;width:auto}
+.flow[data-view=selection] .inrow:has(>.primary){margin-bottom:9px}
+/* Journal details */
+.flow .sessionStats{display:grid;grid-template-columns:1.65fr 1fr;gap:10px;margin:20px 0}
+.flow .sessionStats .heading{margin:6px 0}
+.flow .sessionStats h1{font-size:34px}
+.flow .sessionStats .eyebrow{color:var(--subtle);font-weight:600}
+.flow .sessionStats>div:first-child h1{color:var(--mint)}
+.flow .sessionStats>div+div h1{color:var(--ink)}
+.flow .sessionLine{display:flex;align-items:center;gap:14px;font-size:14px;font-variant-numeric:tabular-nums}
+.flow .sessionLine span{flex:1;height:6px;border-radius:4px;background:linear-gradient(to right,var(--mint),var(--ink))}
+.flow[data-view=day] .lineRow .jacket{width:84px}
+.flow[data-view=day] .lineRow .grow{font:550 26px/1.08 Crimson}
+.flow[data-view=day] .lineRow small{font:650 14px Manrope}
+.flow[data-view=day] .lineRow{padding-bottom:18px;border-bottom:1px solid var(--hair)}
+.flow .sparkY{height:82px;display:flex;align-items:end;gap:4px;margin:12px 0 19px}
+.flow .sparkY span{flex:1;background:var(--c);height:var(--height);border-radius:4px}
+.flow[data-view=chart] .heading{margin-block:8px 10px}
+.flow[data-view=chart] .lineRow{border:0;font-size:14px;min-height:51px;padding-block:6px;font-variant-numeric:tabular-nums}
+.flow[data-view=chart] .meter{margin:8px 0 0;height:3px}
+.flow[data-view=chart] .peakY{color:var(--gold)}
+.flow[data-view=chart] .peakY .meter span{background:var(--gold)}
+.flow .tasteRow{gap:10px;font-size:13px;color:var(--subtle);font-weight:570}
+.flow .tasteRow .grow{color:var(--fg);font-weight:710;font-size:16px}
+.flow .tasteRow .jacketGroup{width:57px}
+.flow .tasteRow .jacketGroup>span{width:28px}
+.flow .ratingY{color:var(--gold);font-size:15px}
+.flow[data-view=titles] .lineRow .grow,.flow[data-view=readtime] .lineRow .grow{font:550 21px/1.12 Crimson}
+.flow .lineRow .grow small{font-family:Manrope}
+/* Search, list editing and item menus */
+.flow.searchY .covers{gap:20px 12px}
+.flow.searchY .covers .coverBtn b{font-size:14px}
+.flow.searchY .suggestY .jacketGroup{width:60px}
+.flow.searchY .suggestY .jacketGroup>span{width:31px}
+.flow.searchY .suggestY .jacketGroup>span+span{margin-left:-18px}
+.flow.searchY .lineRow:has(.jacket) .grow{font:540 22px/1.1 Crimson}
+.flow.searchY .lineRow:has(.jacket) .jacket{width:50px}
+.flow.searchY .lineRow:has(.jacket) small{font-size:13px}
+.flow .bookLabel .mosaic{width:78px;flex:none}
+.flow .bookLabel+.menuLink{border-top:1px solid var(--hair)}
+.device .flow:is([data-view=create],[data-view=edit],[data-view=saved]) .field input[type=text]{font:540 30px/1.14 Crimson;letter-spacing:-.8px}
+.flow[data-view=edit] .field textarea{font:430 21px/1.22 Crimson;height:98px}
+.flow[data-view=edit] .lineRow>.jacket{width:36px}
+.flow[data-view=edit] .sortLine .lineRow{font-size:15px;gap:10px}
+.flow .sortLine .rotate{rotate:none;width:44px}
+.flow .sortLine .rotate svg{rotate:90deg}
+.flow[data-view=edit] .sortLine .lineRow small{font-size:12px}
+.flow[data-view=create] .choiceY{padding-block:13px}
+.flow[data-view=newmenu] .menuLink{min-height:81px}
+.flow[data-view=listwin] .roll>.mosaic{margin:14px auto}
+.flow[data-view=listwin] .heading h1{font:550 36px/1.08 Crimson;letter-spacing:-1.2px}
+.flow[data-view=listwin] .facts span{width:42%}
+.flow[data-view=bulk] .jacketGroup{margin:10px 0 14px}
+.flow[data-view=bulk] .jacketGroup>span{width:45px}
+
+
+/* Language packs and app updates */
+.flow .languageRow,.flow[data-view=language] .choiceY{padding-block:12px}
+.flow .languageRow .grow,.flow[data-view=language] .choiceY .grow{font:550 23px/1.1 Crimson}
+.flow .languageRow small,.flow[data-view=language] .choiceY small{font:550 13px/1.2 Manrope;margin-top:3px}
+.flow .modelAction,.flow .installedY{display:flex;align-items:center;gap:6px;color:var(--ink);font:730 13px Manrope}
+.flow .installedY{color:var(--mint)}
+.flow .languageRow:disabled{opacity:1}
+.flow.releaseY .roll{padding-block:18px 22px}
+.flow .buildStamp{display:flex;align-items:center;gap:9px;color:var(--ink);font-weight:770}
+.flow.releaseY.failedY .buildStamp{color:var(--coral)}
+.flow.releaseY .heading{margin:13px 0 9px}
+.flow.releaseY .heading h1{font:540 38px/1.02 Crimson;letter-spacing:-1.35px}
+.flow.releaseY .hint{margin:6px 0 0;font-size:16px}
+.flow.releaseY .band{margin:21px 0 0;padding-top:16px;border-top:1px solid var(--hair)}
+.flow.releaseY .meter{margin-top:16px}
+.flow.releaseY .minor{margin-top:5px}
+.flow[data-view=translate] .void{margin:0 auto}
+.flow[data-view=translate] .void h2{font:560 31px/1 Crimson}
+
+/* The chapter label always uses page ink, even under contrasting app chrome. */
+.flow .readingText .eyebrow{color:inherit;opacity:.8}

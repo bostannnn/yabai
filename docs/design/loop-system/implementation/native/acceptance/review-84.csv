@@ -1,0 +1,85 @@
+Scene,Step,Label,Missing before this pass,Compare
+about,1.2,Description & related titles,iOS,index.html#about
+related,1.2,Related book stack,iOS,index.html#related
+quick,1.2,Item menu,"Android, iOS",index.html#quick
+remove,1.2,Confirm removal,iOS,index.html#remove
+issues,1.3,Issue browser,Android,index.html#issues
+options,2.1,Library menu,"Android, iOS",index.html#options
+small,2.2,Small covers,iOS,index.html#small
+inactive,2.2,No active book,iOS,index.html#inactive
+shelf,2.2,See all,Android,index.html#shelf
+next,2.2,Up next,"Android, iOS",index.html#next
+rows,2.2,Shelf rows,Android,index.html#rows
+shelfSort,2.2,Shelf display,"Android, iOS",index.html#shelfSort
+alpha,2.3,A–Z navigation,"Android, iOS",index.html#alpha
+bulk,2.3,Status actions,"Android, iOS",index.html#bulk
+applied,2.4,Applied filters,Android,index.html#applied
+stacks,3.1,Year · Stacks,"Android, iOS",index.html#stacks
+quiet,3.1,Empty period,Android,index.html#quiet
+daily,3.2,Pages by day,Android,index.html#daily
+monthly,3.2,Time by month,Android,index.html#monthly
+readtime,3.2,Books & comics,Android,index.html#readtime
+taste,3.2,Most read,"Android, iOS",index.html#taste
+finished,3.3,Finished titles,Android,index.html#finished
+unrated,3.3,Waiting for a rating,Android,index.html#unrated
+ratings,3.3,Ratings,Android,index.html#ratings
+resetlog,3.3,Remove journal entry,"Android, iOS",index.html#resetlog
+listwin,3.3,Completed list,"Android, iOS",index.html#listwin
+placeLists,4.1,Server lists,"Android, iOS",index.html#placeLists
+placeSort,4.1,Place sort,"Android, iOS",index.html#placeSort
+manage,4.1,List menu,"Android, iOS",index.html#manage
+listSort,4.2,List order,"Android, iOS",index.html#listSort
+create,4.3,Create list,Android,index.html#create
+add,4.3,Add books,"Android, iOS",index.html#add
+move,4.3,Move a book,"Android, iOS",index.html#move
+deleteList,4.3,Confirm deletion,iOS,index.html#deleteList
+smartLimit,4.4,Smart list limit,iOS,index.html#smartLimit
+smartOrder,4.4,Smart list order,"Android, iOS",index.html#smartOrder
+changeRule,4.4,Choose rule field,"Android, iOS",index.html#changeRule
+rule,4.4,Rule builder,"Android, iOS",index.html#rule
+group,4.4,Nested conditions,Android,index.html#group
+zero,4.4,No matching books,Android,index.html#zero
+saved,4.4,Saved filters,"Android, iOS",index.html#saved
+importcbl,4.5,CBL import,"Android, iOS",index.html#importcbl
+shelferror,4.5,Server write failure,"Android, iOS",index.html#shelferror
+switcher,5.1,Switch source,"Android, iOS",index.html#switcher
+order,5.1,Source order,Android,index.html#order
+files,5.3,Files on device,"Android, iOS",index.html#files
+checking,5.3,Checking server,"Android, iOS",index.html#checking
+offline,5.3,Offline library,iOS,index.html#offline
+synced,5.5,Up to date,Android,index.html#synced
+account,5.5,Server account,Android,index.html#account
+signIn,5.5,Not connected,Android,index.html#signIn
+credentials,5.5,Edit account,"Android, iOS",index.html#credentials
+refresh,5.5,Syncing library,Android,index.html#refresh
+cache,5.5,Cached covers,"Android, iOS",index.html#cache
+coverfail,5.5,Preload errors,Android,index.html#coverfail
+defaults,5.5,Reading defaults,Android,index.html#defaults
+opening,6.1,Opening,"Android, iOS",index.html#opening
+epub,6.2,EPUB · immersion,"Android, iOS",index.html#epub
+text,6.2,Typography,Android,index.html#text
+fonts,6.2,Font chooser,Android,index.html#fonts
+spacing,6.2,Spacing,Android,index.html#spacing
+paper,6.2,Page & colour,Android,index.html#paper
+layout,6.2,Layout,Android,index.html#layout
+scroll,6.2,Continuous text,"Android, iOS",index.html#scroll
+selection,6.3,Text selection,"Android, iOS",index.html#selection
+note,6.3,Footnote,Android,index.html#note
+endnote,6.3,Go to note,"Android, iOS",index.html#endnote
+translate,6.3,Translation,"Android, iOS",index.html#translate
+full,6.3,Full translation,"Android, iOS",index.html#full
+share,6.3,System handoff,"Android, iOS",index.html#share
+language,6.3,Languages,"Android, iOS",index.html#language
+model,6.3,Language download,"Android, iOS",index.html#model
+fallback,6.3,Device fallback,"Android, iOS",index.html#fallback
+transfail,6.3,Translation failure,"Android, iOS",index.html#transfail
+zoomed,6.4,Zoom & pan,iOS,index.html#zoomed
+rtl,6.5,Right to left,iOS,index.html#rtl
+picker,6.5,Page picker,Android,index.html#picker
+comicprefs,6.5,Comic preferences,Android,index.html#comicprefs
+end,6.6,Finished & next,Android,index.html#end
+orderend,6.6,Next in list,"Android, iOS",index.html#orderend
+listend,6.6,List finished,"Android, iOS",index.html#listend
+unsupported,6.6,Unsupported format,"Android, iOS",index.html#unsupported
+licenses,7.2,Licenses,"Android, iOS",index.html#licenses
+notice,7.2,Component notice,"Android, iOS",index.html#notice

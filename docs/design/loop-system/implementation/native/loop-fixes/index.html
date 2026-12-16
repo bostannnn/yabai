@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop · Native verification</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1130px;background:#101214;color:#e7eaee;font:16px/1.5 system-ui;padding:30px 18px 90px}
+h1,h2{letter-spacing:-.04em;line-height:1.12}h1{font-size:clamp(35px,5vw,57px);margin:18px 0}
+h2{font-size:30px;margin:6px 0 12px}a{color:#c9b6ff}p{color:#bfc3cc;max-width:78ch}
+nav{display:flex;flex-wrap:wrap;gap:14px}section{margin-top:40px;padding-top:24px;border-top:1px solid #393944}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:18px}
+figure{margin:0}figcaption{font-weight:650;margin-bottom:8px}img{width:100%;display:block;border-radius:20px;outline:1px solid #ffffff20}
+button{color:#211636;background:#c9b6ff;border:0;border-radius:30px;padding:12px 20px;font:inherit;font-weight:650;margin-bottom:18px}
+button:focus-visible,a:focus-visible{outline:2px solid #75e3c9;outline-offset:4px}small{color:#75e3c9}
+</style>
+<small>Yabai &nbsp; / &nbsp; 14 December 2026</small>
+<h1>Loop on native screens</h1>
+<p>Build 8 was installed on the iPhone before the Downloads, Filters and cover-size changes. The newer captures below come from local builds. Full app screens use an offline Android emulator or the iPhone simulator. The queue fixtures exercise the production UI with controlled data. Open any frame at full size or read the <a href="../../STATUS.md">acceptance log</a>.</p>
+<nav><a href="#downloads">Downloads</a><a href="#filters">Filters</a><a href="#order">Ordering</a><a href="#library">Library</a><a href="#wide">iPad</a><a href="#tablet-filters">Android tablet</a><a href="#detail">Book</a><a href="#theme">Appearance</a><a href="#settings">Settings</a><a href="#lists">Lists</a><a href="#journal">Journal</a><a href="#recovery">Recovery</a><a href="#formats">Readers</a><a href="#shell">More comparisons</a><a href="../build-7/index.html">Previous build</a></nav>
+<section id="library"><h2>Parallel Library</h2>
+<p>Toggle between two native captures to inspect the background behind the toolbar and book. The artwork and letters should hold position. The frames are separate captures. The sampled shelf areas were identical in both frames on each platform.</p>
+<button type="button" aria-pressed="false">Show later frame</button></section>
+<section id="wide"><h2>Landscape Library</h2><p>Loop's tablet reference uses a source rail. The first iPad run still had a phone dock. The next run shows the source rail, persistent reading pane and docked filters.</p></section>
+<section id="rail"><h2>iPad after the change</h2></section>
+<section id="tablet-filters"><h2>Landscape Android · docked Filters</h2><p>The first capture lost the reading pane. The next layout kept it, but split the final letter of the title onto a line of its own. The compact title now fits in two lines. Compare the selected Fantasy result with the 36-title catalog.</p></section>
+<section id="tablet-result"><h2>Android · after resizing the reading card</h2></section>
+<section id="detail"><h2>Book details</h2><p>The offline PDF has no series or last-session date. Compare the jacket, actions and sticky reading button with Loop.</p></section>
+<section id="theme"><h2>Appearance</h2><p>Check the switch, specimen contrast and selection. Android System Dynamic and iOS System keep their existing behavior.</p></section>
+<section id="settings"><h2>Settings</h2><p>The preview beside Theme uses the current palette. The available services determine which rows appear.</p></section>
+<section id="lists"><h2>Lists</h2><p>The new iPhone header opens the existing search route. No server accounts were used.</p></section>
+<section id="journal"><h2>Aurora Journal</h2><p>The chart and calendar share a tinted surface. Both apps show December with different reading histories. The reference shows a year.</p></section>
+<section id="recovery"><h2>Reader recovery</h2><p>Local file errors have a separate action from remote download failures.</p></section>
+<section id="formats"><h2>Reader checks on iPhone</h2><p>Offline files on the final simulator build. These frames document the interactions. Full design acceptance is still open.</p></section>
+<section id="epub"><h2>EPUB chapter navigation</h2></section>
+<section id="resumed"><h2>Reader · EPUB on the rebuilt iPhone app</h2><p>The first import reached an error after the chapter name appeared. A relaunch rendered the page. The Contents action then opened the last chapter and the app returned to Library. The visual test checks the area below the reader controls.</p></section>
+<section id="clean"><h2>Reader · local imports</h2><p>The same EPUB opened successfully from Files on a second clean install in the simulator. The PDF and CBZ show the second page of four.</p></section>
+<section id="shell"><h2>Library states</h2><p>The first Android preview hid the issue. The installed app exposed a second background over the reading field. Compare the thin strip at the very top with the corrected frames above.</p></section>
+<section id="downloads"><h2>Downloads · transfer in progress</h2><p>The stop control sits inside the ring. Android shows one of three files saved. SwiftUI shows 6.4 of 14 MB received. Finished includes cancellations, so it cannot promise every file is on the device. Clearing history keeps downloaded files.</p></section>
+<section id="queue-empty"><h2>Downloads · empty queue</h2><p>Installed apps using local data. Imported books and queue history are independent.</p></section>
+<section id="filters"><h2>Filters</h2><p>Live status totals, compact format choices and cover-backed genres. Language and available fields follow each source. The offline Android catalog has genre metadata. Local imports have fewer facets.</p></section>
+<section id="picked"><h2>Filter selections</h2><p>The emulator narrows 36 titles to eight. Save as list is available where the current selection can become a list. The SwiftUI fixture exercises the fallback for books without cover art.</p></section>
+<section id="order"><h2>Ordering</h2><p>The scale previews use a book from the current shelf or grid at all five sizes. The source determines the sort fields.</p></section>
+<section id="earlier-panels"><h2>Earlier Android panels</h2><p>Before the active transfer card, compact facets and scale preview changes.</p></section>
+<section id="sync"><h2>Sync recovery</h2><p>Android offers access to the existing library when a sync fails.</p></section>
+<script>
+const assets = {
+formats:[['Damaged archive','iphone-broken'],['CBR page picker','iphone-cbr-pages'],['CBZ after selection','iphone-cbz-second']],
+epub:[['First chapter','iphone-epub'],['Contents','iphone-epub-contents'],['Last chapter and finish sheet','iphone-epub-last']],
+wide:[['Loop tablet','../design/tablet'],['iPad before rail','ipad-prior']],
+rail:[['iPad','ipad-library'],['iPad with Filters','ipad-filters']],
+'tablet-filters':[['First run · missing pane','android-tablet-before'],['Intermediate · title breaks','android-tablet-break']],
+'tablet-result':[['All 36 titles','android-tablet-filters'],['Fantasy · eight titles','android-tablet-picked']],
+detail:[['Loop','loop-detail'],['Android','android-detail']],
+library:[['Loop','../build-7/library-reference'],['iPhone','iphone-library'],['Android','android-library']],
+theme:[['Loop','../build-7/theme-reference'],['iPhone','iphone-theme'],['Android','android-theme']],
+settings:[['Loop','../design/settings'],['iPhone','iphone-settings'],['Android','android-settings']],
+lists:[['Loop','../build-7/lists-reference'],['iPhone','iphone-lists'],['Android','android-lists']],
+journal:[['Loop','../design/journal'],['iPhone','iphone-journal'],['Android','android-journal']],
+recovery:[['iPhone','iphone-missing'],['iPhone after choosing the file','iphone-recovered'],['Android','android-missing']],
+resumed:[['First import · error','iphone-import-error'],['Resume · first chapter','iphone-resumed'],['Final chapter','iphone-resumed-last'],['Back in Library','iphone-panel-library']],
+clean:[['PDF','iphone-new-pdf'],['CBZ','iphone-new-cbz'],['EPUB · clean rerun','iphone-new-epub']],
+shell:[['Android before removing the opaque layer','android-covered'],['iPhone with shelves hidden','iphone-collapsed'],['Earlier iPhone light pass','iphone-paper']],
+downloads:[['Loop','../design/downloads'],['Android · Compose queue fixture','android-queue'],['SwiftUI · macOS queue fixture','swiftui-queue']],
+'queue-empty':[['Android · offline','android-panel-downloads'],['iPhone · Local','iphone-panel-downloads-empty']],
+filters:[['Loop','../design/filters'],['Android · installed app','android-panel-filters'],['iPhone · Local','iphone-panel-filters']],
+picked:[['Android · Fantasy','android-panel-selected'],['SwiftUI · macOS fixture','swiftui-facets'],['iPhone · PDF','iphone-panel-filters-picked']],
+order:[['Loop','../design/sort'],['Android · installed app','android-panel-scale'],['iPhone · Local','iphone-panel-order']],
+'earlier-panels':[['Downloads','android-downloads'],['Filters','android-filters'],['Ordering','android-order']],
+sync:[['Loop','../design/syncfailed'],['Android','android-syncfailed']]
+}
+for(const [id,items] of Object.entries(assets)){
+const row=document.createElement('div')
+row.className='row'
+for(const [label,src] of items){
+const figure=document.createElement('figure')
+figure.innerHTML='<figcaption>'+label+'</figcaption><a href="'+src+'.png"><img alt="'+label+' '+id+'" src="'+src+'.png"></a>'
+row.append(figure)
+}
+document.getElementById(id).append(row)
+}
+const toggle=document.querySelector('button')
+toggle.onclick=()=>{
+const later=toggle.getAttribute('aria-pressed')!=='true'
+for(const platform of ['iphone','android']){
+const image=document.querySelector('#library img[src^="'+platform+'"]')
+image.src=image.parentElement.href=platform+'-library'+(later?'-later':'')+'.png'
+}
+toggle.setAttribute('aria-pressed',String(later))
+toggle.textContent=later?'Show first frame':'Show later frame'
+}
+</script>
+</html>

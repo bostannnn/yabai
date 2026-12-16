@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yabai · Loop / Full study</title>
+<style>
+@font-face{font-family:Manrope;src:url(assets/manrope.ttf);font-weight:200 800}
+@font-face{font-family:Crimson;src:url(assets/CrimsonPro-Variable.ttf);font-weight:200 900}
+*{box-sizing:border-box}body{max-width:1480px;margin:auto;padding:0 5vw 76px;background:#101114;color:#f4f3fa;font:550 16px/1.48 Manrope,sans-serif;letter-spacing:-.02em;color-scheme:dark}
+a{color:inherit;text-decoration:none}a:hover{color:#d2baff}button,select,input{font:inherit;color:inherit;letter-spacing:inherit;background:#24252c;border:0;border-radius:10px;padding:10px 14px;cursor:pointer}input{cursor:text}
+header,.flex,nav,.controls,footer{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:24px 0;border-bottom:1px solid #34353b;font-size:14px}
+header b{font-size:21px;letter-spacing:-1px}header b span{font-weight:500;color:#afaeba;margin-left:10px}
+h1,h2,p{margin:0}h1{font-size:clamp(72px,8.6vw,137px);letter-spacing:-.078em;font-weight:800;line-height:1.04}
+h1 span{color:#bdabff}p{color:#c4c4d2;max-width:65ch}
+.hero{display:grid;grid-template-columns:1fr 1.16fr;align-items:center;gap:3vw;padding:55px 0 64px}
+.hero p{font:430 clamp(23px,2.1vw,32px)/1.16 Crimson;max-width:27ch;margin:22px 0 32px}
+.cta{display:inline-flex;gap:24px;align-items:center;font-weight:800;background:#c9b8ff;color:#160f25;border-radius:32px;padding:15px 23px}
+.cta:hover{background:#e5dbff;color:#0f0d15}
+.spread{display:flex;align-items:center;justify-content:center;gap:3%}
+.spread a{display:block;width:73%}.spread a:first-child{width:24%}
+img{width:100%;display:block;border-radius:3%;outline:1px solid #ffffff1a;box-shadow:0 16px 38px #0005}.spread a:first-child img{border-radius:11% / 5%}
+nav{padding:18px 0;border-block:1px solid #383941;justify-content:space-between;gap:12px;font-size:14px}
+nav a span{font-size:12px;margin-right:6px;color:#bbabff}
+.controls{position:sticky;top:0;z-index:5;gap:8px;padding:16px 0;background:#101114f5;backdrop-filter:blur(16px);font-size:14px}
+.controls input{flex:1;min-width:140px}#count{font-size:13px;color:#b9b8c5;margin-left:7px}
+.controls select,.controls input{background-color:#1f2026;border-radius:26px;height:44px;background-repeat:no-repeat;letter-spacing:-.01em}
+.controls select{appearance:none;padding:0 36px 0 16px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' width='16' height='16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23c9b8ff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-position:right 13px center}
+.controls input{padding-left:42px;background-position:15px center;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' width='18' height='18' fill='none' stroke='%23c9b8ff' stroke-width='1.7'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M12 12l6 6'/%3E%3C/svg%3E")}
+.controls input::placeholder{color:#b4b1bf}
+:focus-visible{outline:2px solid #c9b8ff;outline-offset:3px}
+section.group{padding:48px 0 50px;scroll-margin-top:64px;border-bottom:1px solid #383941}
+.groupTop{display:grid;grid-template-columns:.94fr 1.06fr;gap:4%;align-items:center;margin-bottom:32px}
+h2{font-size:clamp(32px,4.2vw,65px);letter-spacing:-.06em;line-height:1.04}
+.kicker{font-weight:760;font-size:14px;color:var(--tone);margin-bottom:13px}
+.groupTop p{font-size:17px;margin:14px 0 20px}.groupTop .flex{color:var(--tone);font-weight:750;font-size:14px}
+.groupTop .spread{flex-direction:row-reverse}.groupTop .spread a:first-child{width:24%}
+.matrix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:28px;align-items:start}
+.cell{display:flex;gap:10px;justify-content:space-between;padding:13px 0;border-top:1px solid #34353b;align-items:center;min-height:54px}
+.cell a{flex:1}.cell a:hover{color:var(--tone)}.cell input{appearance:none;flex:none;width:19px;height:19px;margin:0;padding:0;border:1px solid #626371;border-radius:50%;cursor:pointer}
+.cell input:checked{background:var(--tone);border:0}.cell input:checked:after{content:'✓';font-weight:800;color:#130f1b;display:block;text-align:center;line-height:19px}
+.cell:has(:checked) a{opacity:.68}.cell small{color:#afaebc;font-size:12px}
+#about{padding:52px 0}#about p{margin:14px 0 20px}
+footer{border-top:1px solid #34353b;border-bottom:0}small{color:#c4c4cd}
+@media(max-width:930px){.hero,.groupTop{grid-template-columns:1fr;gap:32px}.hero{padding-block:32px}.matrix{grid-template-columns:repeat(2,minmax(0,1fr))}.controls{position:static}.groupTop .spread{max-width:650px}section.group{scroll-margin-top:0}}
+@media(max-width:570px){.matrix{grid-template-columns:1fr}nav{justify-content:start}header a{font-size:13px}.controls>*{flex:1}.controls input{flex-basis:100%}.controls select{min-width:145px}#count{min-width:100%}.groupTop p{font-size:16px}}
+</style></head>
+<body id="top">
+<header><b>Yabai <span>/ Design</span></b><div class="flex"><a href="#about">Review guide</a><a href="README.md">Decisions ↗</a><a href="verification.html">Visual checks ↗</a></div></header>
+<main>
+<section class="hero"><div><h1>Loop<span>.</span></h1><p>A personal reading room, from the first import to the last page.</p>
+<div class="flex"><a class="cta" href="Yabai.html?view=book">Open book details <span>↗</span></a><a href="compare.html">Before &amp; after ↗</a></div></div>
+<div class="spread"><a href="Yabai.html?view=book"><img src="proofs/book-0-0.jpg" alt="Glass Meridian details on phone"></a><a href="Yabai.html?view=library&size=2"><img src="proofs/library-2-0.jpg" alt="Landscape Library with fixed reading pane"></a></div></section>
+<nav aria-label="Review groups"></nav>
+<div class="controls"><input id="query" type="search" aria-label="Find a screen" placeholder="Find a screen or flow">
+<select id="device" aria-label="Open on"><option value="0">Phone</option><option value="1">Portrait tablet</option><option value="2">Landscape tablet</option></select>
+<select id="palette" aria-label="Appearance"><option value="0">Graphite</option><option value="7">Paper</option><option value="2">High contrast</option></select>
+<select id="os" aria-label="Platform"><option value="">Auto platform</option><option>iOS</option><option>Android</option></select><span id="count" aria-live="polite"></span></div>
+<div id="groups"></div>
+<section id="about"><h2>Review guide</h2><p>Every title opens a live scene. <a href="compare.html" style="color:#cbb7fd">Compare 42 screens on phone and tablet ↗</a> The checkboxes track your own review in this browser when local storage is available. The stills pair a phone and landscape tablet. Choose Portrait tablet to open any title at 960 × 1280.</p>
+<p>Auto uses iOS for the phone and Android for tablets. Update scenes use Android. The controls above the device switch size, platform, theme and motion. Press Escape to step back. Reload to restore the sample data. Server calls, files, downloads, translations and installs are simulations. Use sample values only.</p>
+<div class="flex"><a class="cta" href="verification.html">View render results ↗</a><a href="README.md">Design guide</a><a href="#top">Back to top ↑</a></div></section>
+</main><footer><small>Loop 06 continuation · Offline HTML study</small><a href="Yabai.html?view=start">Start with an empty library ↗</a></footer>
+<script src="inventory.js"></script><script>
+const guides=[
+ ['book','series','Open a related title, step back, add the book to a list and continue reading. Compare a downloaded issue with the series that contains it.'],
+ ['filters','library','Switch shelves and resize the grid. Try a facet, narrow the page range, then save your selection as a smart list.'],
+ ['review','journal','Open a day or drag across the hours. Rate a book in half stars. Signal and Stacks remain independent alternatives.'],
+ ['text','comicprefs','Adjust type against an open chapter. Try a different page colour, switch to a comic and compare page layouts.'],
+ ['manual','smart','Build a queue by hand or match titles with rules. Try reordering, hiding a list and importing an incomplete reading order.'],
+ ['start','downloads','Use Fill example to try a server or import a local file. Retry an interrupted transfer and clear the history without losing downloaded books.'],
+ ['themes','settings','Choose a theme, change filter order and classify a tag. Compare Android update recovery with the iOS settings hub.']
+]
+const tones=['#cbb7fd','#b0d7fa','#72efd8','#f2ca99','#ffc7cc','#9be0fb','#ced3ac']
+const $=q=>document.querySelector(q),lookup=(k,s,t)=>'Yabai.html?view='+k+'&size='+s+'&theme='+t+($('#os').value?'&os='+$('#os').value:'')
+let marked={}
+try{marked=JSON.parse(localStorage.getItem('yabai-full-review')||'{}')}catch{}
+function totals(){$('#count').textContent=Object.keys(routes).filter(k=>marked[k]).length+' / '+Object.keys(routes).length+' reviewed'}
+function show(){
+ const q=$('#query').value.toLowerCase(),s=$('#device').value,t=$('#palette').value
+ $('#groups').innerHTML=Object.entries(groups).map(([name,a],i)=>{
+ const entries=Object.entries(a).filter(([k,v])=>(name+' '+v+' '+k).toLowerCase().includes(q))
+ if(!entries.length)return ''
+ const [phone,wide,p]=guides[i],shot=(k,s)=>'<a href="'+lookup(k,s,t)+'"><img loading="lazy" src="proofs/'+k+'-'+s+'-'+t+'.jpg" alt="'+routes[k]+(s?' on tablet':' on phone')+'"></a>'
+ return '<section class="group" id="g'+(i+1)+'" style="--tone:'+tones[i]+'"><div class="groupTop"><div><div class="kicker">'+name.slice(0,2)+'　/　'+entries.length+' scenes</div><h2>'+name.slice(4)+'</h2><p>'+p+'</p><div class="flex"><a href="'+lookup(entries[0][0],s,t)+'">Open '+entries[0][1]+' ↗</a><a href="#top">↑</a></div></div><div class="spread">'+shot(phone,0)+shot(wide,2)+'</div></div><div class="matrix">'+entries.map(([k,v])=>'<div class="cell"><input type="checkbox" aria-label="Reviewed '+v+'" data-mark="'+k+'" '+(marked[k]?'checked':'')+'><a href="'+lookup(k,s,t)+'">'+v+'</a><small>↗</small></div>').join('')+'</div></section>'
+ }).join('')||'<p>No scenes found. Try “book” or “sync”.</p>'
+ totals()
+}
+$('nav').innerHTML=Object.keys(groups).map((name,i)=>'<a href="#g'+(i+1)+'"><span>'+name.slice(0,2)+'</span>'+name.slice(4)+'</a>').join('')
+$('nav').onclick=()=>{$('#query').value='';show()}
+$('.controls').oninput=show
+$('#groups').onchange=e=>{marked[e.target.dataset.mark]=e.target.checked;try{localStorage.setItem('yabai-full-review',JSON.stringify(marked))}catch{}totals()}
+show()
+</script></body></html>

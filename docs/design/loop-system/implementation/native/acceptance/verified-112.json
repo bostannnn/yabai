@@ -1,0 +1,148 @@
+{
+  "date": "2026-12-16",
+  "release_upgrade": {
+    "date": "2026-12-16",
+    "platform": "Android 13 API 33 arm64-v8a emulator",
+    "apks": [
+      {
+        "version": "0.49.0",
+        "versionCode": "53",
+        "applicationId": "com.example.unifiedreader",
+        "signerSHA256": "b26aaf3bed6351e72b8bc6e6d7d4655848902e22eedc7d512bbb6680597a5baa",
+        "artifactSHA256": "fd73e568940b7fe0d55fb2f404cafaf5d549397634bbd65238af847f0c1b8c90",
+        "bytes": "82892963"
+      },
+      {
+        "version": "0.50.0",
+        "versionCode": "54",
+        "applicationId": "com.example.unifiedreader",
+        "signerSHA256": "b26aaf3bed6351e72b8bc6e6d7d4655848902e22eedc7d512bbb6680597a5baa",
+        "artifactSHA256": "2da2e9f4390fd435823d3d379975a64905013c11b4dca1612120d72579787ab0",
+        "bytes": "82598051"
+      }
+    ],
+    "after": {
+      "userId": "10174",
+      "firstInstallTime": "2026-12-16 22:17:43",
+      "lastUpdateTime": "2026-12-16 22:22:00",
+      "versionName": "0.50.0",
+      "versionCode": "54 minSdk=28 targetSdk=35"
+    },
+    "before": {
+      "userId": "10174",
+      "firstInstallTime": "2026-12-16 22:17:43",
+      "lastUpdateTime": "2026-12-16 22:17:43",
+      "versionName": "0.49.0",
+      "versionCode": "53 minSdk=28 targetSdk=35"
+    },
+    "installed_via": "Yabai public in-app GitHub updater",
+    "installerPackageName": "com.example.unifiedreader",
+    "both_installed_base_apks_byte_equal": true,
+    "fixture_sha256": "4560f4a17b4af593e98c37deb0c17f736a35904ba2ed402d6c536d46b7a288a3",
+    "permissions": "Allow from this source for Yabai only on a fresh isolated emulator. No further confirmation requested by Android.",
+    "retained": [
+      "Tidal Atlas.cbz",
+      "75%",
+      "page 3 of 4 after cold launch",
+      "Sepia Reading",
+      "Daily update checks disabled"
+    ],
+    "crash_log": "empty",
+    "gallery": {
+      "before-read.png": "d25b1e0eaf8a38260c30fbaeaf2eadbe0abd20b98416797a8c6026150072b225",
+      "before-back.png": "d1a2b5428a4cb5f7707ec3c4c16ba48beb77f02a0e8994b0235516feb4f87e61",
+      "before-theme.png": "e800460bdfaf5e40f25c24683c37a7c689964849f79d23f53f98e7ead28f0360",
+      "before-about.png": "66c33009e4bd848a81c107afe9290fe259405f0b905405d017edf376d4477181",
+      "check.png": "90352334c7dd78f8683de3538b0ca58257d8e5bad52f7e87e3c05caade9b7fcb",
+      "release.png": "ca5af38ba5054d40bb385c2acf1545d9b52544d6f35fb7f7a979fae5b07f7075",
+      "download-50.png": "b833373fefa653aa1b12b8da5acb68d9114867168e837630ce163a66ba9b54a5",
+      "download-next.png": "528fa608d77a1f92f19f9c5a29428dafb6833a616028677f7df39bad6273c34b",
+      "permission.png": "c4ec33a825bd41667204ec18c4a5e042f0793a8a863802feff92377bef12b5ee",
+      "os-permission.png": "df345ee11b5fb31987bcff08ab715f00a673c5265f8dc0f2409c7f8f09a397e8",
+      "os-enabled.png": "01cdcb16af8a32eb4d777e6168f35c16b389ecd02c315ce74d64cafc2f683736",
+      "after-notice.png": "d79ca7bea4ce9355ea783c4c5e561484f137c18c3fa1230919b44210b2cc2e0d",
+      "after-about.png": "a8eb6ca4199e08e00e4f3d271dfbb96d9c005090bf17914878061a9fc6ef3877",
+      "latest.png": "6eafba66e232d404bcaf35c61623ddf32e80fb940ee0444af5605b8a3c1148e7",
+      "cold-lib.png": "6b6ca7de947dee710eb67402ff0609ff45eb5404509e33392ca9d9b723d9fa6d",
+      "resumed.png": "d746261cecbd15c32243e409d1c432e2609df4c0ecbb9534e0b4643cc4be1681"
+    }
+  },
+  "iphone": {
+    "hardware": "iPhone 16 Pro Max",
+    "os": "27.2.1",
+    "build14": {
+      "trace_duration_seconds": 11.038682,
+      "frames": 273,
+      "hitches_ms": [
+        12.501,
+        8.334,
+        12.501,
+        8.334
+      ],
+      "potential_hangs": 0
+    },
+    "voiceover": {
+      "before": false,
+      "enabled": true,
+      "after": false,
+      "focus": "See all, shelf items",
+      "speech_confirmed": false
+    },
+    "installation": {
+      "from": 14,
+      "installed": 15,
+      "source_match": true,
+      "voiceover_after": false,
+      "post_install_visual": "locked"
+    }
+  },
+  "swift_tests": {
+    "targets": 28,
+    "passed": 3790,
+    "skipped": 34,
+    "known_issues": 9,
+    "unexpected_failures_serial": 0
+  },
+  "android_debug": {
+    "palette_tests": 7,
+    "runtime_tests": [
+      "LoopAmbientTest",
+      "LoopShelvesTest#fullHome",
+      "LoopShelvesTest#blackCoverReflectsNeutralLightAcrossTheHeader"
+    ],
+    "captures": {
+      "home.png": "5e8a6124b329e1569f004f20878fb791f39dbecf16cb93d88c8d7fe59f340495",
+      "home-later.png": "c6060662a5a2086698c00e50790a339038918cc313a4770371c671e3ec015415",
+      "black-cover-later.png": "8b7685d721c642614792d41da0b1c8a2ba80e6225566186085ce2ce88d2f925b",
+      "black-cover.png": "57d0645ba7f88eeb269716809ee0aa61346c3699a9bf6ad94a3a1edf645d03db"
+    }
+  },
+  "motion": {
+    "method": "For the specified vertical band, maximum absolute RGB channel change per pixel in 8-bit values",
+    "regular_6_39": "73.52% over 10/255, mean 53.50, peak 165",
+    "reduced_6_39": "0.00% over 10/255, mean 0.00, peak 0",
+    "silver_6_33": "68.22% over 10/255, mean 27.09, peak 97",
+    "journal_21_60": "46.89% over 10/255, mean 12.20, peak 214",
+    "android_6_33": "65.25% over 10/255, mean 29.94, peak 98",
+    "android_silver_6_33": "63.83% over 10/255, mean 30.27, peak 96"
+  },
+  "simulator": {
+    "iphone/walk112-1-banner-start.png": "61ab88b2e5bd9875b8d680c24cbf5aceb2f51921cb9e0d2eb86a556823971586",
+    "iphone/walk112-1-banner-partial.png": "16036802463e03715efd86e04a646d90f38a1e11c3be2489a4362b582ce9fcdd",
+    "iphone/walk112-1-banner-away.png": "c603b028973eb2eaeb36631de521351932e000e7727454fd0e8958151a005ee0",
+    "iphone/walk112-1-glass-search-1.png": "fefba00880a6520dc04905826a9c8f08042815684c236d46709c85d517b195aa",
+    "iphone/walk112-1-glass-search-2.png": "b40aeffcd01deb117b48168e174821d13cf381e0592bcf3e22982d2ea8f4ae0a",
+    "iphone/walk112-2-banner-start.png": "9abc466711b96cea9ad75b20abbae2f7c438d69fbb2971913378dee6ae045471",
+    "iphone/walk112-2-banner-later.png": "d817f7cff56fa752a25567833394f16beca80f5bb15a292dc857cffcd9ff0982",
+    "iphone/walk112-2-banner-partial.png": "3673a46e437a8d195e746f880a22511b2c5ab4d4c93ddba2163fd06878720cc0",
+    "iphone/walk112-2-banner-away.png": "0663d519e3e518fa33b36b6f64b6ed20945080729bbf532e6d3d9b72d6b66911",
+    "iphone/walk112-2-journal-start.png": "5c47130955ff3ab8f7bb9cfe82b4a5aa3115a795b0ce7b5b694501e436431ef8",
+    "iphone/walk112-2-journal-later.png": "46807df0a6ec669c69a6abe0095cdd666c59b483475bbe88a907f269bb2df1ea",
+    "iphone/walk112-2-journal-scrub.png": "f571ad25ab1e0933a419a20b42aa9aff652a947c9722f070f2238179891464c8",
+    "iphone/walk112-3-library-last-row.png": "43b366de21e0b0946ffe577398564838a68a2dd87c2cdffa67627b9affff0b74",
+    "iphone/walk112-3-motion-1.png": "1872e6a6f52ee41ccc6c955819a3d7111a6f67d0ca56d42ee7d738aaaace8215",
+    "iphone/walk112-3-motion-2.png": "eee3e71cbffb0f033ad317842544286bab27af52577b3d23ae6f350a2285b729",
+    "iphone/walk112-3-reduced-1.png": "5f8caa80defeb7e8d64ebb2bb239e3f0cf15dcac7870d1ac346aa2e0e47b728a",
+    "iphone/walk112-3-reduced-2.png": "5f8caa80defeb7e8d64ebb2bb239e3f0cf15dcac7870d1ac346aa2e0e47b728a"
+  }
+}

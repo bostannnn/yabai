@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop and Yabai 0.1.0 (7) · iPhone comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 12px 70px;background:#111216;color:#f5f3ff;font:16px/1.5 system-ui;max-width:820px}h1{font-size:clamp(24px,5vw,36px);line-height:1.15;letter-spacing:-.04em;margin:10px 0}h2{font-size:25px;margin:0}p{margin:8px 0 16px;color:#c9c8d1}small{color:#c4b4ff;letter-spacing:.04em}nav{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;background:#111216ed;padding:12px 0;z-index:1}a{color:inherit;text-decoration:none}nav a{font-size:14px;padding:7px 12px;background:#2c293a;border-radius:20px}nav a:hover,nav a:focus-visible{background:#52437a}section{border-top:1px solid #44414e;padding-top:20px;margin-top:24px;scroll-margin-top:96px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3%}figure{margin:0}figcaption{text-align:center;color:#ddd5ff;font-size:14px;margin:0 0 9px}.screen{overflow:hidden;position:relative;display:block;border-radius:12% / 5.55%;aspect-ratio:390/844;outline:1px solid #44414e;background:#111216}img{display:block;width:100%;height:100%;object-fit:cover}.ref img{position:absolute;width:225.8%;height:auto;max-width:none;left:-62.9%;top:-7.9%}
+</style>
+<main><small>Yabai 0.1.0 (7) · ab43e50b · 14 Dec 2026</small>
+<h1>Loop on iPhone</h1>
+<a href="review.html"><u>Review all 33 steps on both platforms</u></a>
+<p>Left shows the approved prototype. Right shows the iPhone 17 simulator running the same source revision as the installed build. The simulator used a local sample PDF and no server account. The prototype uses a populated library. Compare the layout and controls. Tap a capture to inspect the full image.</p>
+<nav><a href="#library">Library</a><a href="#lists">Lists</a><a href="#settings">Settings</a><a href="#theme">Theme</a></nav>
+<section id="library"><h2>Library · Graphite</h2><p>Both have one active book. The native source menu floats above a separate inset reading card. The prototype brings the toolbar and book together on one full-width background. The native filter and sort buttons still have separate outlines. Keeping the current book on its shelf was an explicit choice on main.</p></section>
+<section id="lists"><h2>Lists · Paper</h2><p>The native screen opens with a toolbar and chips. The large Lists heading, visible search field and underlined source tabs are missing. The number of books and connected sources varies with the library.</p></section>
+<section id="settings"><h2>Settings · Graphite</h2><p>The icon tint and section grouping changed. The native screen still starts with Appearance, without a Settings heading. The tab bar keeps its text labels.</p></section>
+<section id="theme"><h2>Theme · Graphite</h2><p>The native picker uses a System tile and small book illustrations. The prototype uses a separate device appearance switch and type and color previews.</p></section>
+<section id="motion"><h2>Motion · Graphite</h2><p>The prototype moves three color fields through the header in about seven seconds. The iPhone code moves one glow within the card over 22 seconds. The toolbar sits outside that animation.</p>
+<p>Two frames from the simulator about a second apart show how subtle this was. In the center of the toolbar, all 59,000 pixels stayed identical. In a clear patch of the reading card, the largest RGB channel change was 2 out of 255. This measures one interval on a simulator. It cannot establish whether the animation ran on the physical phone.</p>
+<p><a href="frame-a.png"><u>First frame</u></a> · <a href="frame-b.png"><u>Second frame</u></a></p></section>
+</main>
+<script>
+for(const section of document.querySelectorAll('section:not(#motion)')){
+ const key=section.id, pair=document.createElement('div')
+ pair.className='pair'
+ for(const reference of [true,false]){
+  const title=reference?'Loop reference':'iPhone simulator'
+  const src=reference?(key==='settings'?'../design/settings.png':key+'-reference.png'):key+'.png'
+  pair.insertAdjacentHTML('beforeend','<figure><figcaption>'+title+'</figcaption><a class="screen '+(reference&&key!=='settings'?'ref':'')+'" href="'+src+'"><img alt="'+title+' · '+key+'" src="'+src+'"></a></figure>')
+ }
+ section.append(pair)
+}
+</script></html>

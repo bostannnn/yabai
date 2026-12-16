@@ -1,0 +1,16 @@
+Test Case '-[YabaiUITests.LoopAcceptanceTests test0SetupAccessibility]' passed (15.809 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests test1FirstLaunchAndLocalLibrary]' passed (35.833 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests test2PickerCancellation]' passed (23.008 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests test3TabsAndSettings]' passed (50.601 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests test4ImportedPDF]' passed (32.543 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests test5ResumePDF]' passed (25.471 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests test6LargeLibrary]' passed (17.776 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests test7LibraryAccessibility]' passed (15.570 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests test7ReaderAccessibility]' passed (20.722 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests test7SettingsAccessibility]' passed (22.034 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests test8BrokenArchive]' passed (39.960 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests test8ComicCBR]' passed (43.868 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests test8ComicCBZ]' passed (43.811 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests test8ReflowableBook]' passed (49.268 seconds).
+Test Suite 'Selected tests' passed at 2026-12-14 01:19:05.542.
+** TEST EXECUTE SUCCEEDED **

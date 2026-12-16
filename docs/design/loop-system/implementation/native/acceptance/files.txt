@@ -1,0 +1,540 @@
+ M app/detekt-baseline.xml
+ M app/src/androidTest/java/com/example/unifiedreader/LoopBookHostTest.kt
+ M app/src/androidTest/java/com/example/unifiedreader/LoopCatalogTest.kt
+ M app/src/androidTest/java/com/example/unifiedreader/LoopImportTest.kt
+ M app/src/androidTest/java/com/example/unifiedreader/LoopJournalTest.kt
+ M app/src/androidTest/java/com/example/unifiedreader/LoopListEditorTest.kt
+ M app/src/androidTest/java/com/example/unifiedreader/LoopNavigationTest.kt
+ M app/src/androidTest/java/com/example/unifiedreader/LoopRecoveryTest.kt
+ M app/src/androidTest/java/com/example/unifiedreader/LoopShelvesTest.kt
+ M app/src/androidTest/java/com/example/unifiedreader/LoopSourceFlowTest.kt
+ M app/src/main/java/com/example/unifiedreader/AddToListHost.kt
+ M app/src/main/java/com/example/unifiedreader/AppCoverPreloadController.kt
+ M app/src/main/java/com/example/unifiedreader/AppLibraryRefreshState.kt
+ M app/src/main/java/com/example/unifiedreader/AppListLibraryModes.kt
+ M app/src/main/java/com/example/unifiedreader/AppModule.kt
+ M app/src/main/java/com/example/unifiedreader/AppReaderCoordinator.kt
+ M app/src/main/java/com/example/unifiedreader/AppToasts.kt
+ M app/src/main/java/com/example/unifiedreader/AppUiState.kt
+ M app/src/main/java/com/example/unifiedreader/AppViewModel.kt
+ M app/src/main/java/com/example/unifiedreader/ComicPageSourceCacheController.kt
+ M app/src/main/java/com/example/unifiedreader/LibraryDock.kt
+ M app/src/main/java/com/example/unifiedreader/LibraryRoute.kt
+ M app/src/main/java/com/example/unifiedreader/LibraryTopBar.kt
+ M app/src/main/java/com/example/unifiedreader/ListsRoute.kt
+ M app/src/main/java/com/example/unifiedreader/LocalBookImport.kt
+ M app/src/main/java/com/example/unifiedreader/LocalComicPageSource.kt
+ M app/src/main/java/com/example/unifiedreader/LocalDocumentRepository.kt
+ M app/src/main/java/com/example/unifiedreader/SourceStartRoute.kt
+ M app/src/main/java/com/example/unifiedreader/UnifiedReaderRoute.kt
+ M app/src/main/java/com/example/unifiedreader/UnifiedReaderScaffold.kt
+ M app/src/main/java/com/example/unifiedreader/ui/theme/UnifiedReaderDesignTokens.kt
+ M app/src/main/java/com/example/unifiedreader/ui/theme/UnifiedReaderTheme.kt
+ M app/src/test/java/com/example/unifiedreader/AppCoverPreloadControllerTest.kt
+ M app/src/test/java/com/example/unifiedreader/AppLibraryRefreshStateTest.kt
+ M app/src/test/java/com/example/unifiedreader/AppToastsTest.kt
+ M app/src/test/java/com/example/unifiedreader/AppViewModelRemoteDownloadsTest.kt
+ M app/src/test/java/com/example/unifiedreader/AppViewModelTest.kt
+ M core/network/src/main/kotlin/com/example/unifiedreader/core/network/NetworkFailureClassification.kt
+ M core/network/src/main/kotlin/com/example/unifiedreader/core/network/StreamingDownloadSupport.kt
+ M core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppBookRow.kt
+ M core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppChip.kt
+ M core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppFormRows.kt
+ M core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppLayout.kt
+ M core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppNavigationRail.kt
+ M core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppPanelHeader.kt
+ M core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSearchPanel.kt
+ M core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSheet.kt
+ M core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppStatusPill.kt
+ M core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppTabPill.kt
+ M core/ui-components/src/main/java/com/example/unifiedreader/ui/components/LoopAmbientField.kt
+ M core/ui-components/src/main/java/com/example/unifiedreader/ui/components/LoopBookControls.kt
+ M core/ui-components/src/main/java/com/example/unifiedreader/ui/components/LoopCatalogControls.kt
+ M core/ui-components/src/test/design-baselines/literal-corners.txt
+ M core/ui-components/src/test/design-baselines/literal-paddings.txt
+ M core/ui-theme/src/main/java/com/example/unifiedreader/ui/theme/LoopColors.kt
+ M data/grimmory/src/main/kotlin/com/example/unifiedreader/data/grimmory/GrimmoryApi.kt
+ M data/kavita/src/main/kotlin/com/example/unifiedreader/data/kavita/KavitaApi.kt
+ M feature/downloads/build.gradle.kts
+ M feature/downloads/src/main/java/com/example/unifiedreader/feature/downloads/DownloadEntry.kt
+ M feature/downloads/src/main/java/com/example/unifiedreader/feature/downloads/DownloadSubmissions.kt
+ M feature/downloads/src/main/java/com/example/unifiedreader/feature/downloads/DownloadsSheet.kt
+ M feature/downloads/src/main/java/com/example/unifiedreader/feature/downloads/DownloadsSheetModel.kt
+ M feature/downloads/src/main/java/com/example/unifiedreader/feature/downloads/RemoteDownloadQueueController.kt
+ M feature/downloads/src/main/java/com/example/unifiedreader/feature/downloads/RemoteDownloadWorkerRunner.kt
+ M feature/downloads/src/test/java/com/example/unifiedreader/feature/downloads/DownloadSchedulingTest.kt
+ M feature/downloads/src/test/java/com/example/unifiedreader/feature/downloads/DownloadsButtonStateTest.kt
+ M feature/downloads/src/test/java/com/example/unifiedreader/feature/downloads/DownloadsSheetModelTest.kt
+ M feature/downloads/src/test/java/com/example/unifiedreader/feature/downloads/RemoteDownloadQueueControllerTest.kt
+ M feature/journal/detekt-baseline.xml
+ M feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalAurora.kt
+ M feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalFinishedLists.kt
+ M feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalFinishedScreen.kt
+ M feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalFinishedShelves.kt
+ M feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalOverviewModel.kt
+ M feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalReviewState.kt
+ M feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalScreen.kt
+ M feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalSheet.kt
+ M feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalStatsCalendars.kt
+ M feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalStatsContent.kt
+ M feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalStatsDashboard.kt
+ M feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalStatsSections.kt
+ M feature/journal/src/test/java/com/example/unifiedreader/feature/journal/JournalOverviewModelTest.kt
+ M feature/journal/src/test/java/com/example/unifiedreader/feature/journal/JournalReadingModelTest.kt
+ M feature/library-shelves/src/main/java/com/example/unifiedreader/feature/library/shelves/LibraryShelfItemsSheet.kt
+ M feature/library-shelves/src/main/java/com/example/unifiedreader/feature/library/shelves/LibraryShelvesSections.kt
+ M feature/library-shelves/src/main/java/com/example/unifiedreader/feature/library/shelves/LibraryShelvesZone.kt
+ M feature/library-shelves/src/test/java/com/example/unifiedreader/feature/library/shelves/LibraryShelfTabCountsTest.kt
+ M feature/library/detekt-baseline.xml
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryBookPage.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryBookPageModel.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryBrowseControls.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryCover.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryCoverPalette.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryDeleteImportedItemDialog.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryDownloadSelection.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryEmptyState.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryFilterDock.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryFilterFacetPage.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryFilterOverviewSections.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryFilterRow.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryFilterSections.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryFilterSheet.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryFilterSheetModel.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryGridConfiguration.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryGridHeading.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryItemPageButton.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryLoadingPlaceholders.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryNavigationControls.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryPagesFilterSection.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryReadingCardModel.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryScreen.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibrarySearchPanel.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibrarySearchResults.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibrarySupport.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryTopBarControls.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/LoopReadingCard.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/ParallelLibraryBody.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/menu/LibraryItemMenuButton.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/tags/LibraryTagSortSheet.kt
+ M feature/library/src/main/java/com/example/unifiedreader/feature/library/tags/LibraryTagsSettingsContent.kt
+ M feature/library/src/test/java/com/example/unifiedreader/feature/library/LibraryBookPageModelTest.kt
+ M feature/library/src/test/java/com/example/unifiedreader/feature/library/LibraryDownloadSelectionTest.kt
+ M feature/library/src/test/java/com/example/unifiedreader/feature/library/LibraryFilterSheetModelTest.kt
+ M feature/library/src/test/java/com/example/unifiedreader/feature/library/LibraryGridConfigurationTest.kt
+ M feature/library/src/test/java/com/example/unifiedreader/feature/library/LibraryGridHeadingTest.kt
+ M feature/library/src/test/java/com/example/unifiedreader/feature/library/LibraryNavigationControlsTest.kt
+ M feature/library/src/test/java/com/example/unifiedreader/feature/library/LibraryReadingCardModelTest.kt
+ M feature/library/src/test/java/com/example/unifiedreader/feature/library/ParallelLibraryBodyTest.kt
+ M feature/lists/src/main/java/com/example/unifiedreader/feature/lists/AddToListSheet.kt
+ M feature/lists/src/main/java/com/example/unifiedreader/feature/lists/ListEditorChoice.kt
+ M feature/lists/src/main/java/com/example/unifiedreader/feature/lists/ListsParts.kt
+ M feature/lists/src/main/java/com/example/unifiedreader/feature/lists/ListsScreen.kt
+ M feature/lists/src/main/java/com/example/unifiedreader/feature/lists/NewListDialog.kt
+ M feature/lists/src/main/java/com/example/unifiedreader/feature/lists/SmartListEditor.kt
+ M feature/lists/src/main/java/com/example/unifiedreader/feature/lists/SmartListEditorParts.kt
+ M feature/lists/src/main/java/com/example/unifiedreader/feature/lists/SmartListRuleSheets.kt
+ M feature/lists/src/main/java/com/example/unifiedreader/feature/lists/SmartLists.kt
+ M feature/lists/src/main/java/com/example/unifiedreader/feature/lists/UserListEditor.kt
+ M feature/lists/src/main/java/com/example/unifiedreader/feature/lists/UserListPage.kt
+ M feature/lists/src/main/java/com/example/unifiedreader/feature/lists/WhatListsShowsSheet.kt
+ M feature/lists/src/test/java/com/example/unifiedreader/feature/lists/ListEditorSaveTest.kt
+ M feature/navigation/src/main/java/com/example/unifiedreader/feature/navigation/DrawerOrderSettingsGroup.kt
+ M feature/navigation/src/main/java/com/example/unifiedreader/feature/navigation/SourceNavigationDock.kt
+ M feature/reader-comics/src/main/java/com/example/unifiedreader/feature/reader/comics/ComicsReaderPreferencesSheet.kt
+ M feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ImmersiveReaderOverlay.kt
+ M feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderChrome.kt
+ M feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderHost.kt
+ M feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderOpening.kt
+ M feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderOpeningLayer.kt
+ M feature/reader-core/src/test/java/com/example/unifiedreader/feature/reader/core/ReaderOpeningTest.kt
+ M feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubFootnoteSheet.kt
+ M feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubReaderFactory.kt
+ M feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubReaderPreferencesControls.kt
+ M feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubReaderPreferencesPane.kt
+ M feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubTableOfContentsSheet.kt
+ M feature/reader-pdf/src/main/java/com/example/unifiedreader/feature/reader/pdf/PdfReaderEntry.kt
+ M feature/settings/detekt-baseline.xml
+ M feature/settings/src/main/java/com/example/unifiedreader/feature/settings/CoverPreloadUiState.kt
+ M feature/settings/src/main/java/com/example/unifiedreader/feature/settings/FilterChipsSettingsPage.kt
+ M feature/settings/src/main/java/com/example/unifiedreader/feature/settings/LicensesSettingsPage.kt
+ M feature/settings/src/main/java/com/example/unifiedreader/feature/settings/ReadingDefaultsGroup.kt
+ M feature/settings/src/main/java/com/example/unifiedreader/feature/settings/ServerConnectionForm.kt
+ M feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SettingsHub.kt
+ M feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SettingsPage.kt
+ M feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SettingsScreen.kt
+ M feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SourceLibraryGroup.kt
+ M feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SourceSettingsPage.kt
+ M feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SourceStartFlow.kt
+ M feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SourceStartModel.kt
+ M feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SyncStatusSettingsPage.kt
+ M feature/settings/src/main/java/com/example/unifiedreader/feature/settings/ThemeSettingsPage.kt
+ M feature/settings/src/test/java/com/example/unifiedreader/feature/settings/SettingsPageTest.kt
+ M feature/settings/src/test/java/com/example/unifiedreader/feature/settings/SourceStartModelTest.kt
+ M feature/translation/src/main/java/com/example/unifiedreader/feature/translation/DeepLKeyDialog.kt
+ M feature/translation/src/main/java/com/example/unifiedreader/feature/translation/ReaderTranslationOverlay.kt
+ M feature/translation/src/main/java/com/example/unifiedreader/feature/translation/TranslationCopy.kt
+ M feature/translation/src/main/java/com/example/unifiedreader/feature/translation/TranslationLanguageMenu.kt
+ M feature/translation/src/main/java/com/example/unifiedreader/feature/translation/TranslationPanelContent.kt
+ M feature/translation/src/main/java/com/example/unifiedreader/feature/translation/TranslationSettingsContent.kt
+ M feature/updates/build.gradle.kts
+ M feature/updates/src/main/java/com/example/unifiedreader/feature/updates/AppUpdateController.kt
+ M feature/updates/src/main/java/com/example/unifiedreader/feature/updates/AppUpdateCopy.kt
+ M feature/updates/src/main/java/com/example/unifiedreader/feature/updates/AppUpdateDialogs.kt
+ M feature/updates/src/main/java/com/example/unifiedreader/feature/updates/AppUpdateHost.kt
+ M feature/updates/src/main/java/com/example/unifiedreader/feature/updates/AppUpdateInstaller.kt
+ M feature/updates/src/main/java/com/example/unifiedreader/feature/updates/AppUpdateSettingsRows.kt
+ M feature/updates/src/test/java/com/example/unifiedreader/feature/updates/AppUpdateControllerTest.kt
+ M feature/updates/src/test/java/com/example/unifiedreader/feature/updates/AppUpdateCopyTest.kt
+ M ios/Yabai.xcodeproj/project.pbxproj
+ M ios/YabaiKit/Package.swift
+ M ios/YabaiKit/Sources/AppCore/AddToListHost.swift
+ M ios/YabaiKit/Sources/AppCore/AppCoverPreloadController.swift
+ M ios/YabaiKit/Sources/AppCore/AppListLibraryModes.swift
+ M ios/YabaiKit/Sources/AppCore/AppOwnerBooks.swift
+ M ios/YabaiKit/Sources/AppCore/AppReaderCoordinator.swift
+ M ios/YabaiKit/Sources/AppCore/AppReaderOpening.swift
+ M ios/YabaiKit/Sources/AppCore/AppStatePublication.swift
+ M ios/YabaiKit/Sources/AppCore/AppViewModel.swift
+ M ios/YabaiKit/Sources/AppCore/ComicPageSourceCacheController.swift
+ M ios/YabaiKit/Sources/CoreModel/DomainModels.swift
+ M ios/YabaiKit/Sources/CoreNetwork/StreamingDownloadSupport.swift
+ M ios/YabaiKit/Sources/DataGrimmory/GrimmoryApi.swift
+ M ios/YabaiKit/Sources/DataKavita/KavitaApi.swift
+ M ios/YabaiKit/Sources/FeatureDownloads/DownloadEntry.swift
+ M ios/YabaiKit/Sources/FeatureDownloads/DownloadsSheet.swift
+ M ios/YabaiKit/Sources/FeatureDownloads/DownloadsSheetModel.swift
+ M ios/YabaiKit/Sources/FeatureDownloads/RemoteDownloadQueueController.swift
+ M ios/YabaiKit/Sources/FeatureDownloads/RemoteDownloadWorkerRunner.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalAurora.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalFinishedLists+Views.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalFinishedScreen.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalFinishedShelves+Views.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalItemPage.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalOverviewModel.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalRatingEditor+Views.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalReviewState+Views.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalReviewState.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalScreen.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalSheet.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalStatsCalendars+Views.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalStatsContent.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalStatsDashboard.swift
+ M ios/YabaiKit/Sources/FeatureJournal/JournalStatsSections.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryBookPage+Views.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryBookPageAbout+Views.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryBookPageModel.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryCoverActionCard.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryDeleteImportedItemDialog.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryEmptyState+Views.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryFilterFacetPage+Views.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryFilterOverviewPresentation.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryFilterOverviewSections+Views.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryFilterRow.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryFilterSheet+Views.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryFilterSheet.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryFilterSheetHost.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryFilterSheetModel.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryGridConfiguration.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryGridCoverCard.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryGridHeading.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryLoadingPlaceholders.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryPagesFilterSection+Views.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryPagingRecovery.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryReadingCardModel.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryScreen.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryScreenState.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibrarySearchPanel+Views.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibrarySearchPanelState.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibrarySearchResults+Views.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LibraryTopBarControls+Views.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/LoopReadingCard.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/tags/LibraryTagSortSheet+Views.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/tags/LibraryTagsSettingsContent+Views.swift
+ M ios/YabaiKit/Sources/FeatureLibrary/tags/LibraryTagsSettingsContent.swift
+ M ios/YabaiKit/Sources/FeatureLibraryShelves/LibraryShelfBrowserOptions+Views.swift
+ M ios/YabaiKit/Sources/FeatureLibraryShelves/LibraryShelfBrowserTopBar.swift
+ M ios/YabaiKit/Sources/FeatureLibraryShelves/LibraryShelfItemsSheet+Views.swift
+ M ios/YabaiKit/Sources/FeatureLibraryShelves/LibraryShelvesCards.swift
+ M ios/YabaiKit/Sources/FeatureLibraryShelves/LibraryShelvesSections+Views.swift
+ M ios/YabaiKit/Sources/FeatureLists/AddToListSheet.swift
+ M ios/YabaiKit/Sources/FeatureLists/ListEditorChoice.swift
+ M ios/YabaiKit/Sources/FeatureLists/ListsParts+Views.swift
+ M ios/YabaiKit/Sources/FeatureLists/ListsScreen+Views.swift
+ M ios/YabaiKit/Sources/FeatureLists/ListsScreenState.swift
+ M ios/YabaiKit/Sources/FeatureLists/NewListDialog.swift
+ M ios/YabaiKit/Sources/FeatureLists/SmartListEditor+Views.swift
+ M ios/YabaiKit/Sources/FeatureLists/SmartListEditorParts+Views.swift
+ M ios/YabaiKit/Sources/FeatureLists/SmartListRuleSheetState.swift
+ M ios/YabaiKit/Sources/FeatureLists/SmartListRuleSheets+Views.swift
+ M ios/YabaiKit/Sources/FeatureLists/SmartListRuleSheets.swift
+ M ios/YabaiKit/Sources/FeatureLists/SmartLists.swift
+ M ios/YabaiKit/Sources/FeatureLists/UserListEditor+Views.swift
+ M ios/YabaiKit/Sources/FeatureLists/UserListEditor.swift
+ M ios/YabaiKit/Sources/FeatureLists/UserListPage+Views.swift
+ M ios/YabaiKit/Sources/FeatureLists/UserListPage.swift
+ M ios/YabaiKit/Sources/FeatureLists/UserListPageState.swift
+ M ios/YabaiKit/Sources/FeatureLists/WhatListsShowsSheet.swift
+ M ios/YabaiKit/Sources/FeatureNavigation/SourceNavigationMenu.swift
+ M ios/YabaiKit/Sources/FeatureNavigation/SourceOrderSettingsGroup.swift
+ M ios/YabaiKit/Sources/FeatureReaderComics/ArchiveComicPageSource.swift
+ M ios/YabaiKit/Sources/FeatureReaderComics/ComicsReaderPreferencesSheet+Views.swift
+ M ios/YabaiKit/Sources/FeatureReaderComics/ComicsReaderScreenState.swift
+ M ios/YabaiKit/Sources/FeatureReaderCore/ReaderChrome.swift
+ M ios/YabaiKit/Sources/FeatureReaderCore/ReaderHost+Views.swift
+ M ios/YabaiKit/Sources/FeatureReaderCore/ReaderHost.swift
+ M ios/YabaiKit/Sources/FeatureReaderCore/ReaderOpening.swift
+ M ios/YabaiKit/Sources/FeatureReaderCore/ReaderOpeningLayer.swift
+ M ios/YabaiKit/Sources/FeatureReaderEPUB/EpubFootnoteSheet+Views.swift
+ M ios/YabaiKit/Sources/FeatureReaderEPUB/EpubPagination.swift
+ M ios/YabaiKit/Sources/FeatureReaderEPUB/EpubReaderPreferencesControls+Views.swift
+ M ios/YabaiKit/Sources/FeatureReaderEPUB/EpubReaderPreferencesModel.swift
+ M ios/YabaiKit/Sources/FeatureReaderEPUB/EpubReaderPreferencesPane+Views.swift
+ M ios/YabaiKit/Sources/FeatureReaderEPUB/EpubReaderPreferencesPane.swift
+ M ios/YabaiKit/Sources/FeatureReaderEPUB/EpubTableOfContentsSheet+Views.swift
+ M ios/YabaiKit/Sources/FeatureSettings/CoverPreloadUiState.swift
+ M ios/YabaiKit/Sources/FeatureSettings/FilterChipsSettingsPage.swift
+ M ios/YabaiKit/Sources/FeatureSettings/LicensesSettingsPage+Views.swift
+ M ios/YabaiKit/Sources/FeatureSettings/ReadingDefaultsGroup+Views.swift
+ M ios/YabaiKit/Sources/FeatureSettings/ServerConnectionForm+Views.swift
+ M ios/YabaiKit/Sources/FeatureSettings/SettingsHub+Views.swift
+ M ios/YabaiKit/Sources/FeatureSettings/SettingsScreen.swift
+ M ios/YabaiKit/Sources/FeatureSettings/SourceLibraryGroup+Views.swift
+ M ios/YabaiKit/Sources/FeatureSettings/SourceLibraryGroup.swift
+ M ios/YabaiKit/Sources/FeatureSettings/SourceSettingsEntry.swift
+ M ios/YabaiKit/Sources/FeatureSettings/SourceSettingsPage+Views.swift
+ M ios/YabaiKit/Sources/FeatureSettings/SourceStartFlow+Views.swift
+ M ios/YabaiKit/Sources/FeatureSettings/SourceStartModel.swift
+ M ios/YabaiKit/Sources/FeatureSettings/SyncStatusSettingsPage+Views.swift
+ M ios/YabaiKit/Sources/FeatureSettings/ThemeSettingsPage+Views.swift
+ M ios/YabaiKit/Sources/FeatureTranslation/DeepLKeyDialog.swift
+ M ios/YabaiKit/Sources/FeatureTranslation/ReaderTranslationOverlay.swift
+ M ios/YabaiKit/Sources/FeatureTranslation/TranslationCopy.swift
+ M ios/YabaiKit/Sources/FeatureTranslation/TranslationLanguageMenu.swift
+ M ios/YabaiKit/Sources/FeatureTranslation/TranslationPanelContent.swift
+ M ios/YabaiKit/Sources/FeatureTranslation/TranslationSettingsContent.swift
+ M ios/YabaiKit/Sources/YabaiApp/AddToListHost.swift
+ M ios/YabaiKit/Sources/YabaiApp/AppJournalWarmup.swift
+ M ios/YabaiKit/Sources/YabaiApp/AppListFinished.swift
+ M ios/YabaiKit/Sources/YabaiApp/AppModule.swift
+ M ios/YabaiKit/Sources/YabaiApp/AppReaderModule.swift
+ M ios/YabaiKit/Sources/YabaiApp/AppSmartListSave.swift
+ M ios/YabaiKit/Sources/YabaiApp/AppTranslationModule.swift
+ M ios/YabaiKit/Sources/YabaiApp/DownloadsHost.swift
+ M ios/YabaiKit/Sources/YabaiApp/LibraryRoute.swift
+ M ios/YabaiKit/Sources/YabaiApp/LibrarySearchPanelHost.swift
+ M ios/YabaiKit/Sources/YabaiApp/LibraryTopBar.swift
+ M ios/YabaiKit/Sources/YabaiApp/ListDialogs.swift
+ M ios/YabaiKit/Sources/YabaiApp/ListsTab.swift
+ M ios/YabaiKit/Sources/YabaiApp/ReaderDestination.swift
+ M ios/YabaiKit/Sources/YabaiApp/ReaderFinishedHost.swift
+ M ios/YabaiKit/Sources/YabaiApp/SettingsRoute.swift
+ M ios/YabaiKit/Sources/YabaiApp/SourceStartRoute.swift
+ M ios/YabaiKit/Sources/YabaiApp/SyntheticLibrarySeeder.swift
+ M ios/YabaiKit/Sources/YabaiApp/SyntheticReaderBooks.swift
+ M ios/YabaiKit/Sources/YabaiApp/UnifiedReaderRoute.swift
+ M ios/YabaiKit/Sources/YabaiApp/UnifiedReaderScaffold.swift
+ M ios/YabaiKit/Sources/YabaiApp/YabaiAppConfiguration.swift
+ M ios/YabaiKit/Sources/YabaiApp/YabaiAppGraph.swift
+ M ios/YabaiKit/Sources/YabaiApp/YabaiRoot.swift
+ M ios/YabaiKit/Sources/YabaiUI/AppBookRow.swift
+ M ios/YabaiKit/Sources/YabaiUI/AppChip.swift
+ M ios/YabaiKit/Sources/YabaiUI/AppFloatingPanel.swift
+ M ios/YabaiKit/Sources/YabaiUI/AppFormRows.swift
+ M ios/YabaiKit/Sources/YabaiUI/AppJournalBarChart.swift
+ M ios/YabaiKit/Sources/YabaiUI/AppJournalCalendarCell.swift
+ M ios/YabaiKit/Sources/YabaiUI/AppPanelHeader.swift
+ M ios/YabaiKit/Sources/YabaiUI/AppProgress.swift
+ M ios/YabaiKit/Sources/YabaiUI/AppSearchPanel.swift
+ M ios/YabaiKit/Sources/YabaiUI/AppSheet.swift
+ M ios/YabaiKit/Sources/YabaiUI/AppSideSheet.swift
+ M ios/YabaiKit/Sources/YabaiUI/AppTabBar.swift
+ M ios/YabaiKit/Sources/YabaiUI/LoopBookControls.swift
+ M ios/YabaiKit/Sources/YabaiUI/LoopCatalogControls.swift
+ M ios/YabaiKit/Sources/YabaiUI/LoopColors.swift
+ M ios/YabaiKit/Sources/YabaiUI/LoopReading.swift
+ M ios/YabaiKit/Tests/AppCoreTests/AppCoverPreloadControllerTest.swift
+ M ios/YabaiKit/Tests/AppCoreTests/AppListHostsAddedTest.swift
+ M ios/YabaiKit/Tests/AppCoreTests/AppReaderCoordinatorAddedTest.swift
+ M ios/YabaiKit/Tests/AppCoreTests/AppStateOwnerAddedTest.swift
+ M ios/YabaiKit/Tests/AppCoreTests/CompositeComicPageSourceAddedTest.swift
+ M ios/YabaiKit/Tests/AppIntegrationTests/AppViewModelLibraryTest.swift
+ M ios/YabaiKit/Tests/AppIntegrationTests/AppViewModelRemoteDownloadsTest.swift
+ M ios/YabaiKit/Tests/AppIntegrationTests/AppViewModelTest.swift
+ M ios/YabaiKit/Tests/AppIntegrationTests/AppViewModelTestSupport.swift
+ M ios/YabaiKit/Tests/AppIntegrationTests/DownloadFakes.swift
+ M ios/YabaiKit/Tests/CoreNetworkTests/StreamingDownloadSupportTest.swift
+ M ios/YabaiKit/Tests/FeatureDownloadsTests/DownloadLogicAddedTest.swift
+ M ios/YabaiKit/Tests/FeatureDownloadsTests/DownloadsButtonStateTest.swift
+ M ios/YabaiKit/Tests/FeatureDownloadsTests/DownloadsSheetAddedTests.swift
+ M ios/YabaiKit/Tests/FeatureDownloadsTests/DownloadsSheetModelTest.swift
+ M ios/YabaiKit/Tests/FeatureDownloadsTests/RemoteDownloadQueueControllerTest.swift
+ M ios/YabaiKit/Tests/FeatureJournalTests/JournalLayoutTest.swift
+ M ios/YabaiKit/Tests/FeatureJournalTests/JournalOverviewModelTest.swift
+ M ios/YabaiKit/Tests/FeatureJournalTests/JournalScreenOwnersAddedTest.swift
+ M ios/YabaiKit/Tests/FeatureJournalTests/JournalScreenRendersAddedTest.swift
+ M ios/YabaiKit/Tests/FeatureLibraryShelvesTests/LibraryShelfBrowserRenderAddedTests.swift
+ M ios/YabaiKit/Tests/FeatureLibraryShelvesTests/LoopShelvesTests.swift
+ M ios/YabaiKit/Tests/FeatureLibraryTests/LibraryBookPageModelTest.swift
+ M ios/YabaiKit/Tests/FeatureLibraryTests/LibraryFilterSheetModelTest.swift
+ M ios/YabaiKit/Tests/FeatureLibraryTests/LibraryGridConfigurationTest.swift
+ M ios/YabaiKit/Tests/FeatureLibraryTests/LibraryGridHeadingTest.swift
+ M ios/YabaiKit/Tests/FeatureLibraryTests/LibraryHeadingRenderAddedTests.swift
+ M ios/YabaiKit/Tests/FeatureLibraryTests/LibraryReadingCardModelTest.swift
+ M ios/YabaiKit/Tests/FeatureLibraryTests/LibraryScreenFixTests.swift
+ M ios/YabaiKit/Tests/FeatureLibraryTests/LibraryScreenInstrumentationTests.swift
+ M ios/YabaiKit/Tests/FeatureLibraryTests/LibraryScreens2RenderAddedTests.swift
+ M ios/YabaiKit/Tests/FeatureLibraryTests/LibraryScreens2SearchTagsAddedTests.swift
+ M ios/YabaiKit/Tests/FeatureLibraryTests/LibraryScreens3RenderAddedTests.swift
+ M ios/YabaiKit/Tests/FeatureLibraryTests/LoopCatalogTests.swift
+ M ios/YabaiKit/Tests/FeatureListsTests/ListEditorSaveTest.swift
+ M ios/YabaiKit/Tests/FeatureListsTests/ListsPageAndSheetsAddedTest.swift
+ M ios/YabaiKit/Tests/FeatureReaderComicsTests/ComicSettingsHeaderTests.swift
+ M ios/YabaiKit/Tests/FeatureReaderComicsTests/ComicsReaderRestoreSmokeTest.swift
+ M ios/YabaiKit/Tests/FeatureReaderComicsTests/ComicsScreensTestSupport.swift
+ M ios/YabaiKit/Tests/FeatureReaderCoreTests/ReaderOpeningTest.swift
+ M ios/YabaiKit/Tests/FeatureReaderEPUBTests/EpubPaginationTests.swift
+ M ios/YabaiKit/Tests/FeatureReaderEPUBTests/EpubSettingsHeaderTests.swift
+ M ios/YabaiKit/Tests/FeatureSettingsTests/SettingsFixRound1Tests.swift
+ M ios/YabaiKit/Tests/FeatureSettingsTests/SettingsFlowAddedTests.swift
+ M ios/YabaiKit/Tests/FeatureSettingsTests/SettingsHubLabelsTest.swift
+ M ios/YabaiKit/Tests/FeatureSettingsTests/SettingsRendersAddedTests.swift
+ M ios/YabaiKit/Tests/FeatureSettingsTests/SourceStartModelTest.swift
+ M ios/YabaiKit/Tests/FeatureTranslationTests/AddedCopyTests.swift
+ M ios/YabaiKit/Tests/FeatureTranslationTests/TranslationScreensAddedTests.swift
+ M ios/YabaiKit/Tests/YabaiAppTests/AppFrameRoundOneTests.swift
+ M ios/YabaiKit/Tests/YabaiAppTests/AppFrameTests.swift
+ M ios/YabaiKit/Tests/YabaiAppTests/NavigationReliabilityTests.swift
+ M ios/YabaiKit/Tests/YabaiAppTests/YabaiAppTests.swift
+ M ios/YabaiKit/Tests/YabaiUITests/LoopReadingTests.swift
+ M ios/YabaiKit/Tests/YabaiUITests/PartTwoRenderTest.swift
+ M ios/YabaiUITests/LoopAcceptanceTests.swift
+ M ios/YabaiUITests/LoopFormatTests.swift
+?? app/src/androidTest/AndroidManifest.xml
+?? app/src/androidTest/java/com/example/unifiedreader/LoopAccountReviewTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopEmptyTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopFacetTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopGridPlacement.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopInstalledCatalogWalkthrough.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopInstalledLibraryTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopInstalledReaderWalkthrough.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopInstalledVersionTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopInstalledWalkthrough.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopIssuesTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopJournalListsWalkthrough.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopJournalReviewTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopLibraryReviewTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopListsOverviewTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopListsReviewTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopNoticesTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopOfflineDocuments.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopOfflineServerTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopPackageSessionTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopProcessTextTarget.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopReaderCompletionTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopReaderReviewTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopReaderTranslationWalkthrough.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopRejectedKeyWalkthrough.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopTagsTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopTransferRecovery.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopTranslationTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopUpdateTest.kt
+?? app/src/androidTest/java/com/example/unifiedreader/LoopUpdaterWalkthrough.kt
+?? app/src/androidTest/java/com/example/unifiedreader/OfflineUpdateFixture.kt
+?? app/src/debug/AndroidManifest.xml
+?? app/src/debug/java/com/example/unifiedreader/LoopDownloadScheduler.kt
+?? app/src/main/java/com/example/unifiedreader/DownloadSchedulerDecorator.kt
+?? app/src/main/java/com/example/unifiedreader/ReaderOpenIssue.kt
+?? core/network/src/main/kotlin/com/example/unifiedreader/core/network/BodyProgress.kt
+?? core/network/src/test/kotlin/com/example/unifiedreader/core/network/LoopbackTransferTest.kt
+?? core/ui-components/src/main/java/com/example/unifiedreader/ui/components/LoopChoiceControls.kt
+?? core/ui-components/src/main/java/com/example/unifiedreader/ui/components/LoopFacetButton.kt
+?? core/ui-components/src/test/java/com/example/unifiedreader/ui/components/LoopAmbientFieldTest.kt
+?? data/kavita/src/test/kotlin/com/example/unifiedreader/data/kavita/LoopKavitaInterruptionTest.kt
+?? feature/downloads/src/main/java/com/example/unifiedreader/feature/downloads/EmptyDownloads.kt
+?? feature/downloads/src/main/java/com/example/unifiedreader/feature/downloads/TransferProgress.kt
+?? feature/downloads/src/test/java/com/example/unifiedreader/feature/downloads/TransferProgressTest.kt
+?? feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalBreakdown.kt
+?? feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalDayPage.kt
+?? feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalExplore.kt
+?? feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalHourlyPlot.kt
+?? feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalReviewField.kt
+?? feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalTitleBrowser.kt
+?? feature/journal/src/test/java/com/example/unifiedreader/feature/journal/JournalBreakdownTest.kt
+?? feature/journal/src/test/java/com/example/unifiedreader/feature/journal/JournalReviewStateTest.kt
+?? feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryFacetButtons.kt
+?? feature/library/src/main/java/com/example/unifiedreader/feature/library/ReadingHeader.kt
+?? feature/library/src/main/java/com/example/unifiedreader/feature/library/RecentSearchCovers.kt
+?? feature/library/src/main/java/com/example/unifiedreader/feature/library/SavedFilterSummary.kt
+?? feature/lists/src/main/java/com/example/unifiedreader/feature/lists/ListDeleteActions.kt
+?? feature/lists/src/main/java/com/example/unifiedreader/feature/lists/ListEditorFrame.kt
+?? feature/lists/src/main/java/com/example/unifiedreader/feature/lists/ListJackets.kt
+?? feature/lists/src/main/java/com/example/unifiedreader/feature/lists/ListsOverviewControls.kt
+?? feature/lists/src/main/java/com/example/unifiedreader/feature/lists/UserListHeader.kt
+?? feature/navigation/src/main/java/com/example/unifiedreader/feature/navigation/LibrarySourcePicker.kt
+?? feature/navigation/src/main/java/com/example/unifiedreader/feature/navigation/SourceBookPreview.kt
+?? feature/reader-comics/src/debug/java/com/example/unifiedreader/feature/reader/comics/ComicsReviewHost.kt
+?? feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderFailureActions.kt
+?? feature/reader-epub/src/debug/java/com/example/unifiedreader/feature/reader/epub/EpubReviewHost.kt
+?? feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubMarginRow.kt
+?? feature/reader-epub/src/test/java/com/example/unifiedreader/feature/reader/epub/EpubContentsBookTest.kt
+?? feature/settings/src/main/java/com/example/unifiedreader/feature/settings/ConnectionStep.kt
+?? feature/settings/src/main/java/com/example/unifiedreader/feature/settings/CoverCacheSheet.kt
+?? feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SyncedBooks.kt
+?? feature/settings/src/main/java/com/example/unifiedreader/feature/settings/VersionSettingsPage.kt
+?? feature/settings/src/test/java/com/example/unifiedreader/feature/settings/CoverPreloadUiStateTest.kt
+?? feature/translation/src/debug/java/com/example/unifiedreader/feature/translation/OfflineTranslationReview.kt
+?? feature/translation/src/debug/java/com/example/unifiedreader/feature/translation/ReaderTranslationReviewHost.kt
+?? feature/translation/src/main/java/com/example/unifiedreader/feature/translation/DeviceLanguagesSheet.kt
+?? feature/updates/src/test/java/com/example/unifiedreader/feature/updates/AppUpdateInstallerTest.kt
+?? feature/updates/src/test/java/com/example/unifiedreader/feature/updates/AppUpdateTransferTest.kt
+?? ios/YabaiKit/Sources/FeatureDownloads/EmptyDownloads.swift
+?? ios/YabaiKit/Sources/FeatureDownloads/TransferProgress.swift
+?? ios/YabaiKit/Sources/FeatureJournal/JournalBreakdown.swift
+?? ios/YabaiKit/Sources/FeatureJournal/JournalExplore.swift
+?? ios/YabaiKit/Sources/FeatureJournal/JournalTitleBrowser.swift
+?? ios/YabaiKit/Sources/FeatureLibrary/LibraryFacetButtons.swift
+?? ios/YabaiKit/Sources/FeatureLibrary/LibraryQuickActions.swift
+?? ios/YabaiKit/Sources/FeatureLibrary/LibrarySavedListSummary.swift
+?? ios/YabaiKit/Sources/FeatureLibrary/ReadingHeader.swift
+?? ios/YabaiKit/Sources/FeatureLists/ListDeleteActions.swift
+?? ios/YabaiKit/Sources/FeatureLists/ListsOverviewControls.swift
+?? ios/YabaiKit/Sources/FeatureLists/UserListHeader.swift
+?? ios/YabaiKit/Sources/FeatureSettings/CoverCacheSheet.swift
+?? ios/YabaiKit/Sources/FeatureTranslation/DeviceLanguagesContent.swift
+?? ios/YabaiKit/Sources/YabaiApp/LibraryImportSheet.swift
+?? ios/YabaiKit/Sources/YabaiApp/LoopbackStopScheduler.swift
+?? ios/YabaiKit/Sources/YabaiApp/OfflineKeyProtocol.swift
+?? ios/YabaiKit/Sources/YabaiApp/OfflineTranslationFixture.swift
+?? ios/YabaiKit/Sources/YabaiUI/AppJournalLight.swift
+?? ios/YabaiKit/Sources/YabaiUI/LoopChoiceControls.swift
+?? ios/YabaiKit/Sources/YabaiUI/LoopDock.swift
+?? ios/YabaiKit/Tests/CoreNetworkTests/LoopbackTransferTest.swift
+?? ios/YabaiKit/Tests/DataKavitaTests/LoopKavitaInterruptionTest.swift
+?? ios/YabaiKit/Tests/FeatureJournalTests/LoopJournalReviewTests.swift
+?? ios/YabaiKit/Tests/FeatureJournalTests/LoopReaderCompletionTests.swift
+?? ios/YabaiKit/Tests/FeatureLibraryShelvesTests/LoopLibraryShelvesReviewTests.swift
+?? ios/YabaiKit/Tests/FeatureLibraryTests/LoopEmptyRenderTests.swift
+?? ios/YabaiKit/Tests/FeatureLibraryTests/LoopFacetRenderTests.swift
+?? ios/YabaiKit/Tests/FeatureLibraryTests/LoopLibraryReviewTests.swift
+?? ios/YabaiKit/Tests/FeatureLibraryTests/LoopTagsRenderTests.swift
+?? ios/YabaiKit/Tests/FeatureListsTests/LoopListRenderTests.swift
+?? ios/YabaiKit/Tests/FeatureListsTests/LoopListsOverviewRenderTests.swift
+?? ios/YabaiKit/Tests/FeatureListsTests/LoopListsReviewTests.swift
+?? ios/YabaiKit/Tests/FeatureReaderEPUBTests/LoopReaderRenderTests.swift
+?? ios/YabaiKit/Tests/FeatureSettingsTests/LoopNoticesTests.swift
+?? ios/YabaiKit/Tests/FeatureSettingsTests/LoopSettingsReviewTests.swift
+?? ios/YabaiKit/Tests/FeatureTranslationTests/LoopReaderTranslationRenderTests.swift
+?? ios/YabaiKit/Tests/FeatureTranslationTests/LoopTranslationTests.swift
+?? ios/YabaiKit/Tests/YabaiAppTests/LoopConnectivityReviewTests.swift
+?? ios/YabaiKit/Tests/YabaiUITests/AppJournalMotionTests.swift
+?? ios/YabaiUITests/LoopAccessibilityTests.swift
+?? ios/YabaiUITests/LoopCatalogWalkthroughTests.swift
+?? ios/YabaiUITests/LoopJournalListsWalkthrough.swift
+?? ios/YabaiUITests/LoopOfflineServerTests.swift
+?? ios/YabaiUITests/LoopRejectedKeyTests.swift
+?? ios/YabaiUITests/LoopTabletWalkthrough.swift
+?? ios/scripts/loop-catalog.sh
+?? ios/scripts/loop-downloads.swift
+?? ios/scripts/loop-isolated.py
+?? ios/scripts/loop-rotor.swift

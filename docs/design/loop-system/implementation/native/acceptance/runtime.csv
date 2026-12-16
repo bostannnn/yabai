@@ -1,0 +1,899 @@
+Scene,Platform,Caption,Image
+start,iOS,iPad first launch,ipad/ipad70-start.png
+connect,iOS,iPad Kavita,ipad/ipad70-connect-Kavita.png
+connect,iOS,iPad Grimmory,ipad/ipad70-connect-Grimmory.png
+empty,iOS,iPad empty library,ipad/ipad70-library.png
+library,iOS,iPad portrait,ipad/ipad70-audit-library.png
+library,iOS,iPad landscape,ipad/ipad82-wide-library.png
+filters,iOS,iPad docked,ipad/ipad82-wide-filters.png
+lists,iOS,iPad landscape,ipad/ipad70-wide-lists.png
+settings,iOS,iPad before audit fixes,ipad/ipad70-audit-settings.png
+pdf,iOS,iPad after reopening,ipad/ipad70-resumed.png
+pdf,iOS,iPad after rotation,ipad/ipad70-rotated.png
+settings,iOS,iPad verified version row,ipad/ipad73-audit-version.png
+zoomed,iOS,iPad PDF zoom,ipad/ipad73-pdf-zoom.png
+zoomed,iOS,iPad PDF pan,ipad/ipad73-pdf-pan.png
+zoomed,iOS,iPad PDF reset,ipad/ipad73-pdf-reset.png
+library,iOS,iPad enlarged text,ipad/ipad74-audit-library.png
+pdf,iOS,iPad enlarged text,ipad/ipad74-audit-reader.png
+settings,iOS,iPad enlarged text,ipad/ipad74-audit-settings.png
+settings,iOS,iPad enlarged version row,ipad/ipad74-audit-version.png
+library,Android,Before at 160%,android/android70lib-full.png
+library,Android,Tablet at 160%,android/android71lib-full.png
+library,Android,After scrolling,android/android71scroll-full.png
+settings,Android,Tablet at 160%,android/android71settings-full.png
+settings,Android,TalkBack on Grimmory,android/android71talk2-full.png
+settings,Android,TalkBack on Local,android/android71talk3-full.png
+empty,Android,After double-tap,android/android71talk4-full.png
+empty,Android,TalkBack on All books,android/android71talk6-full.png
+filters,Android,TalkBack on Filters,android/android71talk7-full.png
+lists,Android,Before at 160%,android/android70start-full.png
+filters,Android,After TalkBack double-tap,android/android71talk12-full.png
+filters,Android,Next swipe,android/android71talk13-full.png
+filters,Android,Tablet at 160%,android/android71panel-full.png
+filters,Android,After closing,android/android71return-full.png
+filters,iOS,Large type before,ipad/ipad75-audit-filters.png
+filters,iOS,Return to top before fix,ipad/live77after.png
+library,Android,Standard text while browsing,android/android71standard-full.png
+library,iOS,Large landscape before,ipad/ipad75-audit-landscape.png
+library,iOS,Large landscape after,ipad/ipad81-audit-landscape.png
+filters,iOS,Large type after,ipad/ipad81-audit-filters.png
+filters,iOS,After closing at large type,ipad/ipad81-after-filters.png
+filters,iOS,After closing at standard size,ipad/ipad82-after-filters.png
+themes,Android,Previous · Compose host,android/specimens.png
+library,Android,Previous · Compose host,android/home.png
+library,Android,Later frame with unchanged shelves,android/walk83-later.png
+library,Android,Before tightening the header,android/walk83-alib2.png
+library,Android,Shelves and two-column grid after scrolling,android/walk83-agrid.png
+focus,Android,Previous · Compose host,android/focus.png
+focus,Android,Before fixing Large,android/walk83-acollapsed.png
+book,Android,Previous · Compose host,android/detail.png
+membership,Android,Previous · Compose host,android/membership.png
+membership,Android,Before adding list jackets,android/walk83-amembership.png
+membership,Android,From a grid selection,android/walk83-amember2.png
+sort,Android,Previous · Compose host,android/order.png
+filters,Android,Previous · Compose host,android/filters.png
+select,Android,Previous · Compose host,android/picking.png
+bulk,Android,Previous · Compose host,android/review-bulk.png
+results,Android,Previous · Compose host,android/results.png
+lists,Android,Previous · Android app,android/android71lists-full.png
+lists,Android,Before resizing overview tiles,android/walk83-alistGraph.png
+want,Android,Previous · Compose host,android/list-want.png
+want,Android,Before resizing books inside the list,android/walk83-awantgrid.png
+want,Android,Two-column list after scrolling,android/walk83-awantgridnew.png
+newmenu,Android,Previous · Compose host,android/newmenu.png
+create,Android,Previous · Compose host,android/review-create.png
+create,Android,Before replacing the centered dialog,android/walk83-adraftbefore.png
+settings,Android,Previous · Compose host,android/hub7.png
+opening,Android,Previous · Compose host,android/review-opening.png
+chrome,Android,Previous · Earlier capture,../android/ax-epub-0.png
+epub,Android,Previous · Android app,android/review-epub.png
+chapters,Android,Previous · Earlier capture,../android/ax-toc-2.png
+text,Android,Previous · Android app,android/review-text.png
+spacing,Android,Previous · Compose host,android/review-spacing.png
+paper,Android,Previous · Compose host,android/review-paper.png
+layout,Android,Previous · Android app,android/review-layout.png
+downloads,Android,App with an empty queue,android/walk83-adown.png
+library,Android,Previous later frame,android/home-later.png
+start,iOS,Previous · iPhone simulator,iphone/start.png
+connect,iOS,Previous · iPhone simulator,iphone/connect-Kavita.png
+connect,iOS,Grimmory form without credentials,iphone/walk83-iphone1-connect-Grimmory.png
+options,iOS,Previous · iPhone simulator,iphone/review-options.png
+switcher,iOS,Previous · iPhone simulator,iphone/review-switcher.png
+empty,iOS,Previous · iPhone simulator,iphone/check-library.png
+library,iOS,Previous · iPhone simulator,iphone/panel-library.png
+library,iOS,PDF motion frame one,iphone/walk83-iphone1-header-start.png
+library,iOS,PDF motion frame two,iphone/walk83-iphone1-header-later.png
+focus,iOS,Previous · Earlier capture,../loop-fixes/iphone-collapsed.png
+local,iOS,Previous · SwiftUI on Mac,swiftui/state-local.png
+quick,iOS,Previous · iPhone simulator,iphone/review-quick.png
+settings,iOS,Previous · SwiftUI on Mac,swiftui/hub.png
+chips,iOS,Previous · SwiftUI on Mac,swiftui/chips-native.png
+sync,iOS,Local library with no pending uploads,iphone/walk83-iphone1-uploads.png
+downloads,iOS,Empty queue and Browse library,iphone/walk83-iphone2-downloads-empty.png
+sort,iOS,Previous · iPhone simulator,iphone/order.png
+filters,iOS,Previous · iPhone simulator,iphone/filters.png
+filters,iOS,PDF selected before clearing,iphone/walk83-iphone2-filters-picked.png
+pdf,iOS,Previous · iPhone simulator,iphone/pdf.png
+pdf,iOS,Landscape on the same page,iphone/walk83-iphone1-pdf-wide.png
+cbz,iOS,Previous · Earlier capture,../loop-fixes/iphone-new-cbz.png
+cbz,iOS,Page two after advancing,iphone/walk83-iphone2-cbz-second.png
+picker,iOS,Previous · Earlier capture,../loop-fixes/iphone-cbr-pages.png
+epub,iOS,Previous · iPhone simulator,iphone/review-epub.png
+chrome,iOS,Previous · iPhone simulator,iphone/check-epub.png
+chapters,iOS,Previous · iPhone simulator,iphone/check-epub-contents.png
+importcbl,iOS,Imported order with two unresolved issues,iphone/walk83-iphone2-importcbl.png
+journal,Android,Previous · Compose host,android/journal.png
+journal,Android,Before changing the total and background,android/walk83-alist2.png
+month,Android,Previous · Compose host,android/journal-month.png
+month,Android,Before changing the total and background,android/walk83-ajournal.png
+search,Android,Previous · Compose host,android/search-recent.png
+search,Android,From Lists before changing the panel,android/walk83-asearch.png
+hits,Android,Previous · Compose host,android/hits-recent.png
+hits,Android,Before changing the panel,android/walk83-atyped.png
+results,Android,Previously opened results,android/walk83-ares.png
+miss,Android,Previous · Compose host,android/miss.png
+applied,Android,Previous · Compose host,android/review-applied.png
+book,Android,Book opened via the overflow on a result,android/walk83-amenu3.png
+membership,iOS,Previous · Earlier capture,../ios/membership.png
+membership,iOS,Before adding list jackets,iphone/walk83-iphone1-membership.png
+lists,iOS,Previous · iPad simulator,ipad/lists.png
+newmenu,iOS,Previous · SwiftUI on Mac,swiftui/newmenu.png
+create,iOS,Previous · SwiftUI on Mac,swiftui/review-create.png
+create,iOS,Before replacing the centered dialog,iphone/walk83-iphone2-list-draft.png
+journal,iOS,Previous · SwiftUI on Mac,swiftui/year-overview.png
+month,iOS,Previous · Earlier capture,../loop-fixes/iphone-journal.png
+month,iOS,Before changing the total and background,iphone/walk83-iphone1-loop-journal.png
+search,iOS,Previous · iPhone simulator,iphone/check-search.png
+search,iOS,Reopened after clearing the result,iphone/walk83-iphone3-search-reopened.png
+hits,iOS,Previous · iPhone simulator,iphone/check-hits.png
+hits,iOS,Before pinning the action,iphone/walk83-iphone1-hits.png
+miss,iOS,Previous · iPhone simulator,iphone/check-miss.png
+results,iOS,Previous · iPhone simulator,iphone/check-results.png
+refined,Android,Previous · Compose host,android/filters-selected.png
+sync,Android,Previous · Compose host,android/sync7.png
+chips,Android,Previous · Compose host,android/filters7.png
+connect,Android,Kavita configuration from Settings,android/walk83-async.png
+select,Android,Single selection from results,android/walk83-aquick.png
+bulk,Android,Before adding previews,android/walk83-abulk.png
+bulk,Android,Intermediate build with a stretched jacket,android/walk83-b-actions.png
+applied,Android,Meridian without a search query,android/walk83-agrid4.png
+invalid,iOS,Previous · iPhone simulator,iphone/broken.png
+cbr,iOS,Previous · Earlier capture,../ios/ax4-cbr-second.png
+cbr,iOS,Advanced to page two,iphone/walk83-iphone4-cbr-second.png
+picker,iOS,CBR picker,iphone/walk83-iphone4-cbr-pages.png
+note,iOS,Previous · iPhone simulator,iphone/review-note.png
+endnote,iOS,Previous · iPhone simulator,iphone/review-endnote.png
+endnote,iOS,Returned to the originating link,iphone/walk83-iphone4-note-return.png
+layout,iOS,Previous · SwiftUI on Mac,swiftui/reader-layout.png
+scroll,iOS,Previous · iPhone simulator,iphone/review-scroll.png
+selection,iOS,Previous · iPhone simulator,iphone/review-selection.png
+language,iOS,Previous · iPhone simulator,iphone/review-language.png
+offline,Android,Previous · Earlier capture,../loop-fixes/android-library.png
+order,Android,Previous · Compose host,android/review-order.png
+tags,Android,Previous · Compose host,android/tags.png
+translation,Android,Previous · Compose host,android/translation.png
+account,Android,Previous · Compose host,android/review-account.png
+settings,Android,Scrolled to reading and About,android/walk83-atr5.png
+switcher,Android,Previous · Compose host,android/review-switcher.png
+comicprefs,iOS,Previous · iPhone simulator,iphone/review-comicprefs.png
+rtl,iOS,Previous · iPhone simulator,iphone/review-rtl.png
+zoomed,iOS,Zoom and pan on a CBZ,iphone/walk83-iphone5-comic-zoom.png
+zoomed,iOS,Reset on the same page,iphone/walk83-iphone5-comic-reset.png
+select,iOS,Previous · Earlier capture,../swiftui/picking.png
+bulk,iOS,Previous · SwiftUI on Mac,swiftui/review-bulk.png
+empty,Android,Previous · Compose host,android/library-empty.png
+files,Android,Previous · Android app,android/review-files.png
+local,Android,Previous · Compose host,android/local.png
+pdf,Android,Previous · Earlier capture,../android/android-page1.png
+pdf,Android,Initial page,android/walk83-alocalpdf.png
+pdf,Android,After reopening,android/walk83-alocalbook.png
+zoomed,Android,Previous · Earlier capture,../android/android-panned.png
+zoomed,Android,After dragging,android/walk83-realpan.png
+select,Android,Local PDF without a download action,android/walk83-alocalselect.png
+bulk,Android,Local PDF selected,android/walk83-alocalbulk.png
+membership,Android,Opened from local selection,android/walk83-alocalmember.png
+library,Android,Local PDF after returning from the reader,android/walk83-alocalread.png
+switcher,Android,Previous · Android app,android/walk83-asources.png
+switcher,Android,Light appearance with the same two sources,android/walk84-a84choose.png
+addsource,Android,Previous · Compose host,android/addsource.png
+addsource,Android,Returned to Library after cancelling,android/walk84-a84returned.png
+order,Android,Previous · Android app,android/walk83-aorder6.png
+order,Android,Grimmory moved below Kavita,android/walk84-a84moved.png
+order,Android,Restored the original order,android/walk84-a84restored.png
+order,Android,Before visible move controls,android/walk84-a84order.png
+account,Android,Previous · Android app,android/walk83-aorder4.png
+cache,Android,Previous · Compose host,android/review-cache.png
+signIn,Android,Previous · Compose host,android/review-signIn.png
+signIn,Android,Before changing the action and removing the outer card,android/walk84-a84ka.png
+options,Android,Previous · Android app,android/review-options.png
+options,Android,Before exposing shelf and display options,android/walk84-a84oldopts.png
+options,Android,Hide shelves from the new menu,android/walk84-a84opthide.png
+sort,Android,Previous · Android app,android/walk83-aorder2.png
+quick,Android,Previous · Compose host,android/review-quick.png
+quick,Android,Before row and heading changes,android/walk84-a84actions.png
+quick,Android,Details opened from Book actions,android/walk84-a84qbook.png
+translation,Android,Previous · Android app,android/walk83-aord5.png
+languages,Android,Previous · Compose host,android/languages.png
+key,Android,Previous · Compose host,android/key.png
+licenses,Android,Previous · Compose host,android/review-licenses.png
+notice,Android,Previous · Compose host,android/review-notice.png
+text,Android,Increase text size from 100% to 110%,android/walk84-a84larger.png
+text,Android,Decrease back to 100%,android/walk84-a84restoredtext.png
+fonts,Android,Previous · Compose host,android/review-fonts.png
+spacing,Android,Previous · Android app,android/walk83-aspacing.png
+chrome,Android,Newly imported Island Hours opened on Early ferry,android/walk84-a84chrome.png
+end,Android,Before the compact Finished sheet,android/walk84-a84prefs.png
+text,Android,Previous · Android app,android/walk83-areaderprefs.png
+text,Android,Before giving alignment a separate row,android/walk84-a84text.png
+options,Android,Local options exclude server refresh,android/walk84-a84localoptions.png
+cbz,Android,Previous · Earlier capture,../android/ax-comic-open2.png
+cbz,Android,First page after import,android/walk84-a84cbz.png
+comicprefs,Android,Previous · Compose host,android/review-comicprefs.png
+picker,Android,Previous · Compose host,android/review-picker.png
+switcher,iOS,Previous · iPhone simulator,iphone/walk83-iphone1-switcher.png
+switcher,iOS,Before resolving sheet header contrast,iphone/walk84-p84b-switcher.png
+switcher,iOS,Empty local library with fallback folder,iphone/walk84-p84a-switcher.png
+addsource,iOS,Previous · SwiftUI on Mac,swiftui/addsource.png
+order,iOS,Previous · Earlier capture,../swiftui/source-order.png
+order,iOS,Before direct controls and summaries,iphone/walk84-p84a-sourceOrder.png
+signIn,iOS,Previous · SwiftUI on Mac,swiftui/sign-in-native.png
+signIn,iOS,Before full-width action,iphone/walk84-p84b-signIn.png
+start,iOS,Fresh first launch before creating the offline library,iphone/walk84-p84a-start.png
+connect,iOS,First-launch Kavita form with disabled Connect,iphone/walk84-p84a-connect-Kavita.png
+connect,iOS,First-launch Grimmory form with disabled Connect,iphone/walk84-p84a-connect-Grimmory.png
+options,iOS,Previous · iPhone simulator,iphone/walk83-iphone1-options.png
+options,iOS,Before correcting inherited header ink,iphone/walk84-p84c-options.png
+sort,iOS,Previous · iPhone simulator,iphone/walk83-iphone2-order.png
+quick,iOS,Previous · iPhone simulator,iphone/walk83-iphone1-quick.png
+quick,iOS,Native long press with removal and status actions,iphone/walk84-p84c-quick.png
+book,iOS,Previous · SwiftUI on Mac,swiftui/loop-graphite.png
+book,iOS,Updated title grid with inline ellipses,iphone/walk84-p84c-browse-grid.png
+membership,iOS,Real Want to read destination from Signal Flags,iphone/walk84-p84c-membership.png
+newmenu,iOS,Available creation routes,iphone/walk84-p84c-list-choices.png
+select,iOS,Selected all three seeded local files,iphone/walk84-p84c-selected.png
+bulk,iOS,Current three-cover selection with progress actions,iphone/walk84-p84c-selected-actions.png
+clear,iOS,Empty queue and Browse library returned to the reading header,iphone/walk84-p84c-downloads-empty.png
+filters,iOS,Three in-progress books across three formats,iphone/walk84-p84c-filters.png
+refined,iOS,"PDF selected, one of three matches",iphone/walk84-p84c-filters-picked.png
+text,iOS,Previous · SwiftUI on Mac,swiftui/reader-text.png
+text,iOS,One 5% step on iPhone,iphone/walk84-p84f-larger.png
+text,iOS,Before fixing clipped Justify,iphone/walk84-p84e-text.png
+text,iOS,Before slider and adjustment buttons,iphone/walk84-p84d-text.png
+fonts,iOS,Previous · SwiftUI on Mac,swiftui/reader-fonts.png
+spacing,iOS,Previous · SwiftUI on Mac,swiftui/reader-spacing.png
+paper,iOS,Previous · SwiftUI on Mac,swiftui/reader-paper.png
+layout,iOS,Layout tab on the same book,iphone/walk84-p84f-reader-layout.png
+translation,iOS,Previous · SwiftUI on Mac,swiftui/translation.png
+languages,iOS,Previous · SwiftUI on Mac,swiftui/languages.png
+licenses,iOS,Previous · SwiftUI on Mac,swiftui/review-licenses.png
+notice,iOS,Previous · SwiftUI on Mac,swiftui/review-notice.png
+tags,iOS,Local empty state only. Tag suggestions still need a populated iPhone test.,iphone/walk84-p84e-tags.png
+cbz,iOS,Synthetic Signal Flags on page 12 with the thumbnail strip visible,iphone/walk84-p84f-comic-reader.png
+end,Android,Previous · Compose host,android/review-end.png
+end,Android,EPUB completion during the transition to the compact sheet,android/walk84-a84finish.png
+end,Android,Returned to Local with Island Hours marked finished,android/walk84-a84afterfinish.png
+end,iOS,Previous · iPhone simulator,iphone/check-epub-last.png
+end,iOS,Signal Flags appeared in Finished after relaunch,iphone/walk84-p84h-comic-shelf.png
+end,iOS,Last page and 100% reading position,iphone/walk84-p84h-comic-last.png
+inactive,Android,Previous · Compose host,android/inactive.png
+inactive,Android,Before keeping the source heading without a current book,android/walk84-a84returncomic.png
+switcher,Android,Previous · Android app,android/walk84-a84src.png
+switcher,Android,Returned to Grimmory through the selector,android/walk84-a84grimmory.png
+options,Android,Local library before adjusting the no-banner heading,android/walk84-a84localimport.png
+shelfSort,Android,Previous · Compose host,android/review-shelfSort.png
+rows,Android,Previous · Compose host,android/review-rows.png
+rows,Android,Display controls while viewing the list,android/walk84-a84rowmenu.png
+shelf,Android,Before matching the Library column calculation,android/walk84-a84seeall.png
+key,iOS,Previous · SwiftUI on Mac,swiftui/key.png
+shelf,Android,Previous · Compose host,android/review-shelf.png
+small,Android,Previous · Compose host,android/small.png
+small,Android,Small selected before Done,android/walk84-a84smallpicked.png
+small,Android,Three columns in All titles under the shelf,android/walk84-a84smallscroll.png
+shelf,iOS,Previous · SwiftUI on Mac,swiftui/shelf-grid.png
+shelf,iOS,Small covers before resizing,iphone/walk84-p84k-shelf-original.png
+shelfSort,iOS,Previous · SwiftUI on Mac,swiftui/review-shelfSort.png
+rows,iOS,Previous · SwiftUI on Mac,swiftui/shelf-list.png
+small,Android,Previous · Android app,android/walk84-a84small.png
+small,Android,After fixing repeated chapter text and before registering the extra bold weight,android/walk84-a84trim.png
+complete,Android,Previous · Compose host,android/palette-graphite.png
+remove,Android,Previous · Compose host,android/remove.png
+remove,Android,Before stacking the actions,android/walk84-a84remove.png
+remove,Android,Cancel returned to the completed comic,android/walk84-a84canceledFinal.png
+remove,Android,Both books remain in Local after canceling,android/walk84-a84localreturned.png
+small,iOS,Previous · SwiftUI on Mac,swiftui/review-small.png
+applied,iOS,Previous · SwiftUI on Mac,swiftui/applied-chips.png
+themes,iOS,Previous · SwiftUI on Mac,swiftui/theme-native.png
+remove,iOS,Previous · SwiftUI on Mac,swiftui/review-remove.png
+remove,iOS,Before stacking the actions,iphone/walk84-p84l-remove.png
+facet,Android,Previous · Compose host,android/filter-facet.png
+pages,Android,Previous · Compose host,android/filter-pages.png
+visible,Android,Previous · Compose host,android/visible.png
+smart,Android,Previous · Compose host,android/list-smart.png
+changeRule,Android,Previous · Compose host,android/review-changeRule.png
+rule,Android,Previous · Compose host,android/review-rule.png
+alpha,Android,Previous · Compose host,android/review-alpha.png
+several,Android,Previous · Compose host,android/several.png
+finished,Android,Previous · Compose host,android/review-finished.png
+smartLimit,Android,Previous · Compose host,android/list-limit.png
+smartOrder,Android,Previous · Compose host,android/review-smartOrder.png
+journal,Android,Previous · Android app,android/walk83-year3.png
+hours,Android,Previous · Compose host,android/hours.png
+readtime,Android,Previous · Compose host,android/review-readtime.png
+stacks,Android,Previous · Compose host,android/review-stacks.png
+taste,Android,Previous · Compose host,android/review-taste.png
+ratings,Android,Previous · Compose host,android/review-ratings.png
+review,Android,Previous · Compose host,android/journal-review.png
+unrated,Android,Previous · Compose host,android/review-unrated.png
+missing,Android,Previous · Compose host,android/detail.png
+about,Android,Previous · Compose host,android/related.png
+about,iOS,Previous · SwiftUI on Mac,swiftui/review-about.png
+add,iOS,Previous · SwiftUI on Mac,swiftui/review-add.png
+alpha,iOS,Previous · SwiftUI on Mac,swiftui/review-alpha.png
+blanklist,iOS,Previous · SwiftUI on Mac,swiftui/loop-list-blanklist.png
+changeRule,iOS,Previous · SwiftUI on Mac,swiftui/review-changeRule.png
+comic,iOS,Previous · SwiftUI on Mac,swiftui/state-comic.png
+complete,iOS,Previous · SwiftUI on Mac,swiftui/state-complete.png
+day,iOS,Previous · SwiftUI on Mac,swiftui/day-single.png
+deleteList,iOS,Previous · SwiftUI on Mac,swiftui/review-deleteList.png
+facet,iOS,Previous · SwiftUI on Mac,swiftui/filter-facet.png
+history,iOS,Previous · SwiftUI on Mac,swiftui/history.png
+inactive,iOS,Previous · SwiftUI on Mac,swiftui/review-inactive.png
+listSort,iOS,Previous · SwiftUI on Mac,swiftui/review-listSort.png
+long,iOS,Previous · SwiftUI on Mac,swiftui/state-long.png
+manage,iOS,Previous · SwiftUI on Mac,swiftui/review-manage.png
+missing,iOS,Previous · SwiftUI on Mac,swiftui/state-missing.png
+none,iOS,Previous · SwiftUI on Mac,swiftui/library-none.png
+pages,iOS,Previous · SwiftUI on Mac,swiftui/filter-pages.png
+placeSort,iOS,Previous · SwiftUI on Mac,swiftui/review-placeSort.png
+readtime,iOS,Previous · SwiftUI on Mac,swiftui/review-readtime.png
+related,iOS,Previous · SwiftUI on Mac,swiftui/review-related.png
+resetlog,iOS,Previous · SwiftUI on Mac,swiftui/review-resetlog.png
+rule,iOS,Previous · SwiftUI on Mac,swiftui/review-rule.png
+several,iOS,Previous · SwiftUI on Mac,swiftui/several.png
+smartLimit,iOS,Previous · SwiftUI on Mac,swiftui/review-smartLimit.png
+smartOrder,iOS,Previous · SwiftUI on Mac,swiftui/review-smartOrder.png
+sparse,iOS,Previous · SwiftUI on Mac,swiftui/journal.png
+stalled,iOS,Previous · SwiftUI on Mac,swiftui/loop-list-stalled.png
+tag,iOS,Previous · SwiftUI on Mac,swiftui/tag.png
+tags,iOS,Previous · SwiftUI on Mac,swiftui/tags.png
+unread,iOS,Previous · SwiftUI on Mac,swiftui/state-unread.png
+visible,iOS,Previous · SwiftUI on Mac,swiftui/visible.png
+want,iOS,Previous · SwiftUI on Mac,swiftui/loop-list-want.png
+start,Android,Previous · Compose host,android/start.png
+connect,Android,Previous · Compose host,android/connect.png
+failed,Android,Previous · Compose host,android/failed.png
+connecting,Android,Previous · Compose host,android/connecting.png
+syncfailed,Android,Previous · Compose host,android/syncfailed.png
+connected,Android,Previous · Compose host,android/connected.png
+about,iOS,Previous · iPhone simulator,iphone/walk85-about.png
+changeRule,iOS,Previous · iPhone simulator,iphone/walk85-changeRule.png
+day,iOS,Previous · iPhone simulator,iphone/walk85-day.png
+group,iOS,Previous · SwiftUI on Mac,swiftui/loop-list-group.png
+listsearch,iOS,Previous · SwiftUI on Mac,swiftui/listsearch.png
+none,iOS,Previous · iPhone simulator,iphone/walk85-none.png
+pages,iOS,Previous · iPhone simulator,iphone/walk85-pages.png
+rule,iOS,Previous · iPhone simulator,iphone/walk85-rule.png
+smart,iOS,Previous · SwiftUI on Mac,swiftui/loop-list-smart.png
+smartLimit,iOS,Previous · iPhone simulator,iphone/walk85-smartLimit.png
+smartOrder,iOS,Previous · iPhone simulator,iphone/walk85-smartOrder.png
+sparse,iOS,Previous · iPhone simulator,iphone/walk85-sparse.png
+taste,iOS,Previous · SwiftUI on Mac,swiftui/review-taste.png
+downloads,Android,Previous · Compose host,android/downloads.png
+canceled,Android,Previous · Compose host,android/canceled.png
+downloaded,Android,Previous · Compose host,android/downloaded.png
+account,Android,Previous · Android app,android/walk84-a84account.png
+credentials,Android,Previous · Compose host,android/review-credentials.png
+cache,Android,Previous · Android app,android/walk84-a84cache.png
+defaults,Android,Previous · Compose host,android/review-defaults.png
+start,iOS,Previous · iPhone simulator,iphone/walk83-iphone1-start.png
+connect,iOS,Previous · iPhone simulator,iphone/walk83-iphone1-connect-Kavita.png
+failed,iOS,Previous · SwiftUI on Mac,swiftui/flow-failed-native.png
+hours,iOS,Previous · SwiftUI on Mac,swiftui/hours.png
+monthly,iOS,Previous · SwiftUI on Mac,swiftui/monthly.png
+connecting,iOS,Previous · SwiftUI on Mac,swiftui/flow-connecting-native.png
+syncfailed,iOS,Previous · SwiftUI on Mac,swiftui/flow-syncfailed.png
+connected,iOS,Previous · SwiftUI on Mac,swiftui/flow-connected.png
+downloads,iOS,Previous · SwiftUI on Mac,swiftui/downloads-live.png
+canceled,iOS,Previous · SwiftUI on Mac,swiftui/canceled.png
+downloaded,iOS,Previous · SwiftUI on Mac,swiftui/downloaded.png
+account,iOS,Previous · SwiftUI on Mac,swiftui/server-native.png
+credentials,iOS,Previous · SwiftUI on Mac,swiftui/review-credentials.png
+cache,iOS,Previous · SwiftUI on Mac,swiftui/review-cache.png
+defaults,iOS,Previous · SwiftUI on Mac,swiftui/server-native.png
+comic,Android,Before · notice obscured Start reading,android/walk87-before-comic.png
+comic,iOS,Before · notice obscured Start reading,iphone/walk87-before-comic.png
+series,iOS,Before · notice obscured Show issues,iphone/walk87-before-series.png
+version,Android,Before · controls in About,android/walk87-before-version.png
+placeLists,Android,Previous · Compose host,android/review-placeLists.png
+placeSort,Android,Previous · Compose host,android/review-placeSort.png
+listsearch,Android,Previous · Compose host,android/listsearch.png
+manage,Android,Previous · Compose host,android/review-manage.png
+stalled,Android,Previous · Compose host,android/list-stalled.png
+blanklist,Android,Previous · Compose host,android/list-blanklist.png
+listSort,Android,Previous · Compose host,android/review-listSort.png
+deleteList,Android,Previous · Compose host,android/list-delete.png
+manual,Android,Previous · Compose host,android/list-manual.png
+edit,Android,Previous · Compose host,android/list-edit.png
+move,Android,Previous · Compose host,android/review-move.png
+add,Android,Previous · Compose host,android/review-add.png
+listpick,Android,Previous · Compose host,android/list-listpick.png
+finished,iOS,Previous · SwiftUI on Mac,swiftui/finished.png
+ratings,iOS,Previous · SwiftUI on Mac,swiftui/ratings.png
+review,iOS,Previous · SwiftUI on Mac,swiftui/review.png
+stacks,iOS,Previous · SwiftUI on Mac,swiftui/review-stacks.png
+unrated,iOS,Previous · SwiftUI on Mac,swiftui/unrated.png
+group,Android,Previous · Compose host,android/review-group.png
+zero,Android,Previous · Compose host,android/review-zero.png
+newlog,Android,Previous · Compose host,android/journal-empty.png
+clear,Android,Previous · Compose host,android/clear.png
+newlog,iOS,Previous · SwiftUI on Mac,swiftui/empty.png
+series,iOS,Previous · Earlier capture,../ios/series.png
+issues,iOS,Previous · SwiftUI on Mac,swiftui/series-header.png
+comic,iOS,Previous · iPhone simulator,iphone/walk85-comic.png
+series,Android,Previous · Compose host,android/series.png
+issues,Android,Previous · Compose host,android/review-issues.png
+comic,Android,Previous · Compose host,android/comic.png
+unread,Android,Previous · Compose host,android/second.png
+version,Android,Previous · Compose host,android/version.png
+edit,iOS,Previous · SwiftUI on Mac,swiftui/loop-list-edit.png
+listpick,iOS,Previous · SwiftUI on Mac,swiftui/loop-list-listpick.png
+manual,iOS,Previous · SwiftUI on Mac,swiftui/loop-list-manual.png
+move,iOS,Previous · SwiftUI on Mac,swiftui/review-move.png
+listpick,iOS,Before · selection covered jackets,iphone/walk87-listpick.png
+edit,iOS,Before · Done in the toolbar,iphone/walk87-edit.png
+series,iOS,Previous · iPhone simulator,iphone/walk87-series.png
+unreachable,iOS,Previous · SwiftUI on Mac,swiftui/library-unreachable.png
+loading,iOS,Previous · SwiftUI on Mac,swiftui/library-loading.png
+listend,iOS,Previous · SwiftUI on Mac,swiftui/review-listend.png
+listwin,iOS,Previous · SwiftUI on Mac,swiftui/review-listwin.png
+daily,Android,Previous · Compose host,android/review-daily.png
+day,Android,Previous · Compose host,android/journal-day.png
+monthly,Android,Previous · Compose host,android/review-monthly.png
+history,Android,Previous · Compose host,android/journal-review.png
+resetlog,Android,Previous · Compose host,android/review-resetlog.png
+sparse,Android,Previous · Compose host,android/journal-month.png
+quiet,Android,Previous · Compose host,android/review-quiet.png
+single,Android,Previous · Compose host,android/single.png
+next,Android,Previous · Compose host,android/review-next.png
+none,Android,Previous · Compose host,android/library-none.png
+magic,Android,Previous · Compose host,android/list-magic.png
+related,Android,Previous · Compose host,android/second.png
+update,Android,Previous · Compose host,android/update.png
+install,Android,Previous · Compose host,android/install.png
+permission,Android,Previous · Compose host,android/permission.png
+checksum,Android,Previous · Compose host,android/checksum.png
+updated,Android,Previous · Compose host,android/updated.png
+ready,Android,Previous · Compose host,android/ready.png
+installing,Android,Previous · Compose host,android/installing.png
+space,Android,Previous · Compose host,android/space.png
+interrupted,Android,Previous · Compose host,android/interrupted.png
+wrongkey,Android,Previous · Compose host,android/wrongkey.png
+notapp,Android,Previous · Compose host,android/notapp.png
+older,Android,Previous · Compose host,android/older.png
+checkfailed,Android,Previous · Compose host,android/checkfailed.png
+downloadfailed,Android,Previous · Compose host,android/downloadfailed.png
+installfailed,Android,Previous · Compose host,android/installfailed.png
+latest,Android,Previous · Compose host,android/latest.png
+era,iOS,Previous · SwiftUI on Mac,swiftui/filter-era.png
+invalid,iOS,Previous · iPhone simulator,iphone/walk83-iphone4-broken.png
+locked,iOS,Previous · SwiftUI on Mac,swiftui/reader-locked.png
+lost,iOS,Previous · SwiftUI on Mac,swiftui/reader-lost.png
+next,iOS,Previous · SwiftUI on Mac,swiftui/review-next.png
+partial,iOS,Previous · SwiftUI on Mac,swiftui/loop-list-partial.png
+place,iOS,Previous · SwiftUI on Mac,swiftui/filter-place.png
+daily,Android,Previous · Android app,android/walk89-daily.png
+day,Android,Previous · Android app,android/walk89-day.png
+monthly,Android,Previous · Android app,android/walk89-monthly.png
+single,Android,Previous · Android app,android/walk89-single.png
+next,Android,Previous · Android app,android/walk89-next.png
+partial,Android,Previous · Compose host,android/list-partial.png
+place,Android,Previous · Compose host,android/filter-place.png
+era,Android,Previous · Compose host,android/filter-era.png
+invalid,Android,Previous · Compose host,android/invalid.png
+nopages,Android,Previous · Compose host,android/reader-nopages.png
+importing,Android,Previous · Compose host,android/importing.png
+lost,Android,Previous · Compose host,android/missing-copy.png
+update,Android,Previous · Android app,android/walk89-update.png
+install,Android,Previous · Android app,android/walk89-install.png
+permission,Android,Previous · Android app,android/walk89-permission.png
+checksum,Android,Previous · Android app,android/walk89-checksum.png
+updated,Android,Previous · Android app,android/walk89-updated.png
+ready,Android,Previous · Android app,android/walk89-ready.png
+installing,Android,Previous · Android app,android/walk89-installing.png
+space,Android,Previous · Android app,android/walk89-space.png
+interrupted,Android,Previous · Android app,android/walk89-interrupted.png
+wrongkey,Android,Previous · Android app,android/walk89-wrongkey.png
+notapp,Android,Previous · Android app,android/walk89-notapp.png
+older,Android,Previous · Android app,android/walk89-older.png
+checkfailed,Android,Previous · Android app,android/walk89-checkfailed.png
+downloadfailed,Android,Previous · Android app,android/walk89-downloadfailed.png
+installfailed,Android,Previous · Android app,android/walk89-installfailed.png
+latest,Android,Previous · Android app,android/walk89-latest.png
+key,Android,Previous · Android app,android/walk84-a84key.png
+badkey,Android,Previous · Compose host,android/badkey.png
+key,iOS,Previous · iPhone simulator,iphone/walk84-p84i-key.png
+badkey,iOS,Previous · SwiftUI on Mac,swiftui/badkey.png
+loading,Android,Previous · Compose host,android/library-loading.png
+vacant,Android,Previous · Compose host,android/library-vacant.png
+synced,Android,Previous · Compose host,android/review-synced.png
+refresh,Android,Previous · Compose host,android/review-refresh.png
+coverfail,Android,Previous · Compose host,android/review-coverfail.png
+serverlist,Android,Previous · Compose host,android/list-serverlist.png
+shared,Android,Previous · Compose host,android/list-shared.png
+offline,Android,Previous · Android app,android/walk83-postbulk2.png
+checking,Android,Previous · Compose host,android/review-checking.png
+waiting,Android,Previous · Compose host,android/waiting.png
+nopages,Android,Previous · Android app,android/walk90-nopages.png
+disconnected,iOS,Previous · SwiftUI on Mac,swiftui/library-disconnected.png
+loading,iOS,Previous · iPhone simulator,iphone/walk89-loading.png
+vacant,iOS,Previous · SwiftUI on Mac,swiftui/library-vacant.png
+refresh,iOS,Previous · SwiftUI on Mac,swiftui/flow-refresh-native.png
+synced,iOS,Previous · SwiftUI on Mac,swiftui/synced.png
+coverfail,iOS,Previous · SwiftUI on Mac,swiftui/review-coverfail.png
+serverlist,iOS,Previous · SwiftUI on Mac,swiftui/loop-list-serverlist.png
+shared,iOS,Previous · SwiftUI on Mac,swiftui/loop-list-shared.png
+placeLists,iOS,Previous · SwiftUI on Mac,swiftui/review-placeLists.png
+waiting,iOS,Previous · SwiftUI on Mac,swiftui/waiting.png
+offline,iOS,Previous · SwiftUI on Mac,swiftui/review-offline.png
+nopages,iOS,Previous · SwiftUI on Mac,swiftui/reader-nopages.png
+magic,iOS,Previous · SwiftUI on Mac,swiftui/loop-list-magic.png
+importing,iOS,Previous · iPhone simulator,iphone/importing.png
+single,Android,Previous · Android app,android/walk90-single.png
+long,Android,Previous · Compose host,android/long.png
+partial,iOS,Previous · iPhone simulator,iphone/walk90-partial.png
+zero,iOS,Previous · SwiftUI on Mac,swiftui/loop-list-zero.png
+invalid,Android,Previous · Android app,android/walk90-invalid.png
+importing,Android,Previous · Android app,android/walk90-importing.png
+locked,Android,Previous · Compose host,android/reader-locked.png
+listwin,Android,Previous · Compose host,android/review-listwin.png
+saved,Android,Previous · Compose host,android/review-saved.png
+orderend,Android,Previous · Compose host,android/review-orderend.png
+listend,Android,Previous · Compose host,android/review-listend.png
+unsupported,Android,Previous · Compose host,android/review-unsupported.png
+cbr,Android,Previous · Earlier capture,../android/ax-rar-second.png
+rtl,Android,Previous · Compose host,android/reader7.png
+model,iOS,Previous · SwiftUI on Mac,swiftui/review-model.png
+transfail,iOS,Previous · SwiftUI on Mac,swiftui/review-transfail.png
+translate,Android,Previous · Compose host,android/review-translate.png
+full,Android,Previous · Compose host,android/review-full.png
+fallback,Android,Previous · Compose host,android/review-fallback.png
+model,Android,Previous · Compose host,android/review-model.png
+transfail,Android,Previous · Compose host,android/review-transfail.png
+language,Android,Previous · Android app,android/review-language.png
+broken,Android,Previous · Compose host,android/reader-broken.png
+tag,Android,Previous · Compose host,android/tag.png
+signedout,iOS,Previous · SwiftUI on Mac,swiftui/reader-signedout.png
+timeout,iOS,Previous · SwiftUI on Mac,swiftui/reader-timeout.png
+cbr,Android,Previous · Android app,android/walk94-cbr.png
+selection,Android,Previous · Android app,android/review-selection.png
+share,Android,Previous · Compose host,android/review-share.png
+shelferror,iOS,Previous · SwiftUI on Mac,swiftui/review-shelferror.png
+checking,iOS,Previous · SwiftUI on Mac,swiftui/review-checking.png
+signedout,Android,Previous · Compose host,android/reader-signedout.png
+timeout,Android,Previous · Compose host,android/reader-timeout.png
+stopping,Android,Previous · Compose host,android/stopping.png
+disconnected,Android,Previous · Compose host,android/library-disconnected.png
+unreachable,Android,Previous · Compose host,android/library-unreachable.png
+checking,Android,Previous · Android app,android/walk91-checking.png
+waiting,Android,Previous · Android app,android/walk91-waiting.png
+sync,iOS,Previous · SwiftUI on Mac,swiftui/uploads-native.png
+shelferror,Android,Previous · Compose host,android/review-shelferror.png
+daily,iOS,Previous · SwiftUI on Mac,swiftui/daily.png
+era,iOS,Previous · iPhone simulator,iphone/walk90-era.png
+orderend,iOS,Previous · SwiftUI on Mac,swiftui/review-orderend.png
+place,iOS,Previous · iPhone simulator,iphone/walk90-place.png
+quiet,iOS,Previous · SwiftUI on Mac,swiftui/quiet.png
+saved,iOS,Previous · SwiftUI on Mac,swiftui/review-saved.png
+unsupported,iOS,Previous · SwiftUI on Mac,swiftui/review-unsupported.png
+signedout,Android,Previous · Android app,android/walk97-signedout.png
+timeout,Android,Previous · Android app,android/walk97-timeout.png
+stopping,Android,Before · Active transfer ring,android/walk97-stopping.png
+sync,Android,Previous · Android app,android/walk83-async3.png
+pending,Android,Previous · Compose host,android/pending.png
+pending,iOS,Previous · SwiftUI on Mac,swiftui/flow-pending.png
+stopping,iOS,Previous · SwiftUI on Mac,swiftui/stopping.png
+broken,iOS,Previous · SwiftUI on Mac,swiftui/reader-broken.png
+coverfail,Android,Before · Internal image sizes,android/walk91-coverfail.png
+serverlist,Android,Previous · Android app,android/walk91-serverlist.png
+shared,Android,Previous · Android app,android/walk91-shared.png
+daily,iOS,Previous · iPhone simulator,iphone/walk98-daily.png
+orderend,iOS,Previous · iPhone simulator,iphone/walk98-orderend.png
+model,iOS,Previous · iPhone simulator,iphone/walk95-model.png
+transfail,iOS,Previous · iPhone simulator,iphone/walk95-transfail.png
+pending,Android,Previous · Android app,android/walk100-pending.png
+pending,iOS,Previous · iPhone simulator,iphone/walk100-pending.png
+account,Android,Previous · Android app,android/walk86-account.png
+defaults,Android,Previous · Android app,android/walk86-defaults.png
+account,iOS,Previous · iPhone simulator,iphone/walk86-account.png
+defaults,iOS,Previous · iPhone simulator,iphone/walk86-defaults.png
+sync,Android,Previous · Android app,android/walk99-sync.png
+unrated,Android,Previous · Android app,android/walk85-unrated.png
+translate,iOS,Previous · SwiftUI on Mac,swiftui/review-translate.png
+full,iOS,Previous · SwiftUI on Mac,swiftui/review-full.png
+fallback,iOS,Previous · SwiftUI on Mac,swiftui/review-fallback.png
+share,iOS,Previous · iPhone panel host,iphone/review-share.png
+end,Android,Previous · Android app,android/walk84-a84comiclast.png
+sync,iOS,Before · Full-width retry,iphone/walk97-sync.png
+shelferror,iOS,Before · Error covered Done,iphone/walk96-shelferror.png
+coverfail,iOS,Before · Internal image sizes,iphone/walk92-coverfail.png
+checking,iOS,Previous · iPhone simulator,iphone/walk96-checking.png
+timeout,iOS,Previous · iPhone simulator,iphone/walk95-timeout.png
+about,iOS,Previous · iPhone simulator,iphone/walk86-about.png
+end,iOS,Previous · iPhone simulator,iphone/walk84-p84h-finished.png
+language,Android,Before · Dropdown menu,android/walk95-language.png
+end,Android,Read next · Headlands,android/walk105-next-issue.png
+end,iOS,Read next · Headlands,iphone/walk105-next-issue.png
+about,iOS,Scrolled · Related titles,iphone/walk105-related.png
+timeout,Android,Try again · First chapter,android/walk105-reopened.png
+timeout,iOS,Try again · First chapter,iphone/walk105-reopened.png
+signedout,Android,Reconnect · Credentials,android/walk105-reader-reconnect.png
+pending,Android,Edit details · Credentials,android/walk105-pending-edit.png
+pending,iOS,Edit details · Credentials,iphone/walk105-pending-edit.png
+checking,Android,After the server responded,android/walk105-restored.png
+checking,iOS,After the server responded,iphone/walk105-restored.png
+library,Android,Phone · Standard text,android/walk106-library-standard.png
+library,Android,Phone · 160% text,android/walk106-library-large.png
+library,Android,Tablet · Landscape,android/walk106-library-landscape.png
+library,Android,Tablet · Portrait,android/walk106-library-portrait.png
+book,Android,After compact resize,android/walk106-book-phone.png
+book,Android,Tablet · Large text,android/walk106-book-landscape.png
+filters,Android,TalkBack 1 · Filters · No books yet,android/walk106-talkback-0.png
+filters,Android,Tablet · Docked filters before wording fix,android/walk106-filters-docked.png
+filters,Android,TalkBack · Panel focus before wording fix,android/walk106-filters-focused.png
+filters,Android,TalkBack · Search focus before wording fix,android/walk106-filters-search.png
+library,Android,Phone · 160% text with wrapping tabs,android/walk106-wrapped.png
+cbz,Android,Phone · 160% text after relaunch,android/walk106-last-read.png
+cbz,Android,Before relaunch · Page 3 of 4,android/walk106-page3.png
+cbz,Android,Cold launch · Page 3 of 4,android/walk106-restart.png
+cbz,Android,Second launch · Page 3 of 4,android/walk106-restart-again.png
+settings,iOS,Settings · Accessibility audit,iphone/walk106-audit-settings.png
+settings,iOS,Version · Accessibility audit,iphone/walk106-audit-version.png
+library,iOS,Library · Accessibility audit,iphone/walk106-audit-library.png
+lists,iOS,Lists · Accessibility audit,iphone/walk106-audit-lists.png
+month,iOS,Month · Accessibility audit,iphone/walk106-audit-journal.png
+filters,iOS,Filters · Accessibility audit,iphone/walk106-audit-filters.png
+end,Android,Read next · Issue 2,android/walk106-headlands.png
+orderend,iOS,Read next · Winter reading,iphone/walk106-following.png
+cbz,iOS,Cold launch · Before fix,iphone/walk106-restore-error.png
+cbz,iOS,Progress · Before cold launch,iphone/walk106-before-relaunch.png
+cbz,iOS,Progress · After cold launch,iphone/walk106-after-relaunch.png
+library,iOS,iPad · Portrait · Library,ipad/walk106-portrait-library.png
+library,iOS,iPad · Portrait · Later motion frame,ipad/walk106-portrait-later.png
+library,iOS,iPad · Landscape · Library,ipad/walk106-wide-library.png
+book,iOS,iPhone · Book Details after text fix,iphone/walk106-audit-book.png
+book,iOS,iPad · Portrait · Book details,ipad/walk106-portrait-book.png
+book,iOS,iPad · Landscape · Book details,ipad/walk106-wide-book.png
+filters,iOS,iPad · Landscape · Filters,ipad/walk106-wide-filters.png
+library,iOS,iPad · After closing Filters,ipad/walk106-returned.png
+lists,iOS,iPad · Portrait · Lists overview,ipad/walk106-portrait-lists.png
+lists,iOS,iPad · Landscape · Lists overview,ipad/walk106-wide-lists.png
+month,iOS,iPad · Portrait · Journal · Month,ipad/walk106-portrait-journal.png
+month,iOS,iPad · Landscape · Journal · Month,ipad/walk106-wide-journal.png
+journal,iOS,iPad · Landscape · Journal · Year,ipad/walk106-wide-year.png
+want,iOS,iPad · Want to read,ipad/walk106-want.png
+add,iOS,iPad · Choose books,ipad/walk106-add.png
+library,iOS,iPad · Portrait · Library · Large text,ipad/walk106-ax-portrait-library.png
+library,iOS,iPad · Portrait · Later motion frame · Large text,ipad/walk106-ax-portrait-later.png
+library,iOS,iPad · Landscape · Library · Large text,ipad/walk106-ax-wide-library.png
+book,iOS,iPad · Portrait · Book details · Large text,ipad/walk106-ax-portrait-book.png
+book,iOS,iPad · Landscape · Book details · Large text,ipad/walk106-ax-wide-book.png
+filters,iOS,iPad · Landscape · Filters · Large text,ipad/walk106-ax-wide-filters.png
+library,iOS,iPad · After closing Filters · Large text,ipad/walk106-ax-returned.png
+lists,iOS,iPad · Portrait · Lists overview · Large text,ipad/walk106-ax-portrait-lists.png
+lists,iOS,iPad · Landscape · Lists overview · Large text,ipad/walk106-ax-wide-lists.png
+month,iOS,iPad · Portrait · Journal · Month · Large text,ipad/walk106-ax-portrait-journal.png
+month,iOS,iPad · Landscape · Journal · Month · Large text,ipad/walk106-ax-wide-journal.png
+journal,iOS,iPad · Landscape · Journal · Year · Large text,ipad/walk106-ax-wide-year.png
+want,iOS,iPad · Want to read · Large text,ipad/walk106-ax-want.png
+add,iOS,iPad · Choose books · Large text,ipad/walk106-ax-add.png
+chapters,Android,Before · Text-only contents,android/walk83-atoc2.png
+coverfail,Android,Before · Incomplete count,android/walk101-coverfail.png
+end,Android,Before · Collapsed review,android/walk104-end.png
+issues,Android,Two columns · Last row at 440 dpi,android/walk106-grid-end.png
+issues,Android,One column · Last row at 510 dpi,android/walk106-grid-large.png
+issues,Android,Last row · Open Crossing,android/walk106-grid-book.png
+issues,Android,After Back to top,android/walk106-grid-return.png
+filters,Android,TalkBack 2 · Close,android/walk106-talkback-1.png
+filters,Android,TalkBack 3 · Search,android/walk106-talkback-2.png
+filters,Android,TalkBack 4 · Not started,android/walk106-talkback-3.png
+filters,Android,TalkBack 5 · In progress,android/walk106-talkback-4.png
+filters,Android,TalkBack 6 · Finished,android/walk106-talkback-5.png
+coverfail,Android,Before segmented meter,android/walk106-cache-prior.png
+orderend,Android,Before · Review behind an extra tap,android/walk94-orderend.png
+chapters,iOS,Before · Text-only contents,iphone/walk83-iphone2-epub-contents.png
+clear,iOS,Empty queue · Medium sheet,iphone/walk106-downloads-medium.png
+clear,iOS,Empty queue · Expanded sheet audit,iphone/walk106-audit-downloads.png
+library,iOS,Last row · Clear of both controls,iphone/walk106-last-row.png
+cbz,iOS,Comic reader · Accessibility audit,iphone/walk106-audit-reader.png
+end,iOS,Before · Collapsed review,iphone/walk105-end.png
+end,iOS,Read next · Issue 2,iphone/walk106-headlands.png
+about,iOS,Book Details · Downloaded issue,iphone/walk106-about.png
+about,iOS,After scrolling · Related titles,iphone/walk106-about-others.png
+coverfail,iOS,Before · Incomplete count,iphone/walk105-coverfail.png
+orderend,iOS,Before · Review behind an extra tap,iphone/walk102-orderend.png
+library,iOS,Ambient motion · First frame,iphone/walk106-motion-1.png
+library,iOS,Ambient motion · Two seconds later,iphone/walk106-motion-2.png
+library,iOS,Reduce Motion · First frame,iphone/walk106-reduced-1.png
+library,iOS,Reduce Motion · Two seconds later,iphone/walk106-reduced-2.png
+library,iOS,VoiceOver 1 · Local,iphone/walk106-voiceover-0.png
+library,iOS,VoiceOver 2 · Hide shelves,iphone/walk106-voiceover-1.png
+library,iOS,VoiceOver 3 · Downloads,iphone/walk106-voiceover-2.png
+library,iOS,VoiceOver 4 · More options,iphone/walk106-voiceover-3.png
+listend,Android,Previous · Android app,android/walk94-listend.png
+orderend,Android,First book · Headlands,android/walk106-order-a.png
+orderend,Android,After preload · Crossing is next,android/walk106-order-again.png
+orderend,Android,Read next · Crossing,android/walk106-order-b.png
+library,iOS,iPad · Ambient motion · First frame,ipad/walk106-pad-motion-1.png
+library,iOS,iPad · Ambient motion · Later frame,ipad/walk106-pad-motion-2.png
+library,iOS,iPad · Reduce Motion · First frame,ipad/walk106-pad-reduced-1.png
+library,iOS,iPad · Reduce Motion · Later frame,ipad/walk106-pad-reduced-2.png
+library,Android,Cold launch · Island Notes at 75%,android/walk107-launch.png
+settings,Android,Cold launch · Restored Settings,android/walk107-settings.png
+permission,Android,Permission prompt,android/walk107-settings-before.png
+permission,Android,Android settings · Permission off,android/walk107-settings-system.png
+permission,Android,After Back · Permission still off,android/walk107-settings-return.png
+downloads,Android,Transfer · 62% before interruption,android/walk107-transfer-active.png
+downloads,Android,Connection interrupted · Retry available,android/walk107-transfer-broken.png
+downloaded,Android,Retry · Full archive on device,android/walk107-transfer-ready.png
+cbz,Android,Offline · Page 3 of 4,android/walk107-transfer-read.png
+cbz,Android,Restored offline · Page 3 of 4,android/walk107-transfer-restored.png
+downloads,iOS,Transfer · 62% before interruption,iphone/walk107-transfer-running.png
+downloads,iOS,Connection interrupted · Retry available,iphone/walk107-transfer-broken.png
+downloaded,iOS,Retry · Full archive on device,iphone/walk107-transfer-ready.png
+cbz,iOS,Offline · Page 2 of 4,iphone/walk107-transfer-read.png
+cbz,iOS,Restored offline · Page 2 of 4,iphone/walk107-transfer-relaunch.png
+downloads,Android,Initial run · Technical error text,android/walk107-original-error.png
+downloads,iOS,Toolbar · Download in progress,iphone/walk107-toolbar.png
+library,iOS,Launch · Seeded Library,iphone/walk107-launch.png
+library,iOS,New sample library · 2 s capture,iphone/walk107-first.png
+library,iOS,Direct relaunch 1 · 1 s capture,iphone/walk107-second.png
+library,iOS,Direct relaunch 2 · 1 s capture,iphone/walk107-third.png
+loading,Android,First sync · Catalog held,android/walk108-loading.png
+focus,Android,First card · After two seconds,android/walk108-grid-settled.png
+focus,Android,First card · First display,android/walk108-grid-ready.png
+focus,Android,First card · After six seconds,android/walk108-grid-art.png
+focus,Android,Original · Covers went blank,android/walk108-blank.png
+quick,Android,Island Notes · Book actions,android/walk108-grid-actions.png
+loading,iOS,First sync · Catalog held,iphone/walk108-loading.png
+focus,iOS,First card · After two seconds,iphone/walk108-grid-settled.png
+focus,iOS,First card · First display,iphone/walk108-grid-ready.png
+quick,iOS,Island Notes · Book actions,iphone/walk108-grid-actions.png
+quick,iOS,Original · Cover against the edge,iphone/walk108-old-actions.png
+quick,Android,Original · Small cover and label,android/walk108-old-actions.png
+series,iOS,From Book actions · One issue,iphone/walk108-grid-details.png
+older,Android,Same version · Local app archive,android/walk108-archive-older.png
+notapp,Android,Different package · Test archive,android/walk108-archive-notapp.png
+clear,iOS,Fitted sheet,iphone/walk108-clear-medium.png
+clear,iOS,Expanded sheet,iphone/walk108-clear-full.png
+clear,iOS,Accessibility Large,iphone/walk108-clear-large.png
+book,iOS,Expanded · Signal Flags,iphone/walk108-audit-book.png
+filters,iOS,Expanded · Three local books,iphone/walk108-audit-filters.png
+library,iOS,Last row · Actions above the dock,iphone/walk108-last-row.png
+clear,iOS,VoiceOver 1 · Handle,iphone/walk108-voiceover-downloads-0.png
+clear,iOS,VoiceOver 2 · Downloads,iphone/walk108-voiceover-downloads-1.png
+clear,iOS,VoiceOver 3 · Close,iphone/walk108-voiceover-downloads-2.png
+clear,iOS,VoiceOver 4 · Empty queue,iphone/walk108-voiceover-downloads-3.png
+clear,iOS,VoiceOver 5 · Instructions,iphone/walk108-voiceover-downloads-4.png
+clear,iOS,VoiceOver 6 · Browse library,iphone/walk108-voiceover-downloads-5.png
+downloads,iOS,62% · Active download,iphone/walk108-transfer-running.png
+downloads,iOS,Interrupted · Retry,iphone/walk108-transfer-broken.png
+downloads,iOS,In progress · Library toolbar,iphone/walk108-transfer-toolbar.png
+downloaded,iOS,Saved issue · Fitted sheet,iphone/walk108-transfer-ready.png
+cbz,iOS,Offline · Page 2 of 4,iphone/walk108-transfer-read.png
+cbz,iOS,Relaunch · Page 2 of 4,iphone/walk108-transfer-relaunch.png
+library,iOS,After responsiveness check,iphone/walk108-library-launch.png
+library,iOS,After first-frame measurement,iphone/walk108-library-first-frame.png
+clear,Android,TalkBack 1 · Downloads,android/walk109-talkback-0.png
+clear,Android,TalkBack 2 · Close,android/walk109-talkback-1.png
+clear,Android,TalkBack 3 · Empty queue,android/walk109-talkback-2.png
+clear,Android,TalkBack 4 · Instructions,android/walk109-talkback-3.png
+clear,Android,TalkBack 5 · Browse library,android/walk109-talkback-4.png
+clear,Android,TalkBack · Returned to Library,android/walk109-talkback-browse.png
+focus,Android,180% · Filters and sort below heading,android/walk109-filters-large.png
+focus,Android,Before fix · Only sort fits,android/walk109-hidden.png
+focus,Android,TalkBack · Heading,android/walk109-heading.png
+focus,Android,TalkBack · Filters focused,android/walk109-focus-filters.png
+filters,Android,TalkBack · Opened Filters,android/walk109-filters.png
+clear,Android,180% · Empty queue,android/walk109-large.png
+quick,Android,180% · All actions visible,android/walk109-actions-large.png
+downloads,iOS,Interrupted at 62%,iphone/walk109-resume-running.png
+focus,iOS,Restart · Library retained,iphone/walk109-resume-launch.png
+waiting,iOS,Restart · One waiting item,iphone/walk109-resume-queue.png
+connect,iOS,Sign back into loopback,iphone/walk109-resume-reconnect.png
+downloaded,iOS,Resumed after sign-in · One complete issue,iphone/walk109-resume-ready.png
+cbz,iOS,Offline after recovery · Page 2 of 4,iphone/walk109-resume-read.png
+focus,Android,100% · Heading and controls in one row,android/walk109-filters-normal.png
+clear,Android,100% · Empty queue,android/walk109-normal.png
+quick,Android,100% · Book actions,android/walk109-actions-normal.png
+clear,iOS,Accessibility Large · Fitted message,iphone/walk109-large.png
+clear,iOS,Maximum text · Heading and button clear,iphone/walk109-maximum.png
+clear,iOS,Before fix · Maximum text,iphone/walk109-maximum-original.png
+clear,iOS,Maximum text · Reopened after Browse,iphone/walk109-maximum-return.png
+clear,iOS,Standard · Compact,iphone/walk109-compact.png
+clear,iOS,Standard · Expanded,iphone/walk109-expanded.png
+downloads,Android,Stopped at 62%,android/walk109-resume-running.png
+downloaded,Android,Relaunch · Download completed,android/walk109-resume-ready.png
+cbz,Android,Offline after recovery · Page 3 of 4,android/walk109-resume-read.png
+downloads,Android,Short response · Downloading at 62%,android/walk109-manual-active.png
+downloads,Android,Connection interrupted · Retry,android/walk109-manual-broken.png
+downloaded,Android,Manual retry · File saved,android/walk109-manual-ready.png
+cbz,Android,Manual retry · Offline page 3 of 4,android/walk109-manual-read.png
+clear,iOS,iPhone SE · Maximum text · Initial view,iphone/walk109-se-top.png
+clear,iOS,iPhone SE · Maximum text · Scrolled to Browse,iphone/walk109-se-browse.png
+clear,iOS,iPhone SE · Maximum text · After reopening,iphone/walk109-se-return.png
+focus,Android,Browse from Island Notes · Five-title catalog,android/walk110-browse.png
+focus,Android,TalkBack · All comics heading,android/walk110-heading.png
+focus,Android,TalkBack · Filters button,android/walk110-filter.png
+focus,Android,TalkBack · Last read button,android/walk110-sort.png
+filters,Android,TalkBack · Opened Filters,android/walk110-filters.png
+quick,Android,180% text · Book actions,android/walk110-actions.png
+clear,Android,Empty Downloads · 180% text,android/walk110-clear.png
+clear,Android,TalkBack · Downloads,android/walk110-queue-heading.png
+clear,Android,TalkBack · Close,android/walk110-queue-1.png
+clear,Android,TalkBack · Empty queue,android/walk110-queue-2.png
+clear,Android,TalkBack · Instructions,android/walk110-queue-3.png
+clear,Android,TalkBack · Browse library,android/walk110-queue-4.png
+clear,Android,TalkBack · Before fix · Returned to series,android/walk110-queue-browse.png
+clear,iOS,Browse from Tidal Atlas,iphone/walk110-series-queue.png
+issues,iOS,Close keeps the series open,iphone/walk110-series-close.png
+focus,iOS,Browse returns to five titles,iphone/walk110-browse-library.png
+clear,iOS,"Compact · Page sizing experiment, reverted",iphone/walk110-audit-downloads-compact.png
+clear,iOS,"Expanded · Page sizing experiment, reverted",iphone/walk110-audit-downloads.png
+library,iOS,VoiceOver · Headings selected,iphone/walk110-rotor5-rotor-headings.png
+library,iOS,VoiceOver · Next heading · Continue reading,iphone/walk110-rotor5-rotor-continue.png
+library,iOS,VoiceOver · Next heading · All titles,iphone/walk110-rotor5-rotor-next.png
+library,iOS,VoiceOver · Previous heading · Continue reading,iphone/walk110-rotor5-rotor-previous.png
+library,iOS,VoiceOver · Before fix · Skipped Continue reading,iphone/walk110-rotor4-rotor-next.png
+library,Android,Continue reading heading,android/walk110-home.png
+library,Android,Ambient field after 1.7 seconds,android/walk110-home-later.png
+downloads,Android,Debug 54 · Stopped at 62%,android/walk110-upgrade-running.png
+downloaded,Android,Debug 55 · Saved after upgrade,android/walk110-upgrade-ready.png
+cbz,Android,Debug 55 · Offline page 3 of 4,android/walk110-upgrade-read.png
+library,Android,TalkBack · Page 3 of 4 and one spoken title,android/walk110-continue.png
+clear,iOS,iPhone 17 · Compact · Three audit findings,iphone/walk111-compact.png
+clear,iOS,iPhone 17 · Expanded · Audit passed,iphone/walk111-expanded.png
+clear,iOS,iPhone 17 · Downloads · XS,iphone/walk111-17-size-0.png
+clear,iOS,iPhone 17 · Downloads · S,iphone/walk111-17-size-1.png
+clear,iOS,iPhone 17 · Downloads · M,iphone/walk111-17-size-2.png
+clear,iOS,iPhone 17 · Downloads · L,iphone/walk111-17-size-3.png
+clear,iOS,iPhone 17 · Downloads · XL,iphone/walk111-17-size-4.png
+clear,iOS,iPhone 17 · Downloads · XXL,iphone/walk111-17-size-5.png
+clear,iOS,iPhone 17 · Downloads · XXXL,iphone/walk111-17-size-6.png
+clear,iOS,iPhone 17 · Downloads · Accessibility M,iphone/walk111-17-size-7.png
+clear,iOS,iPhone 17 · Downloads · Accessibility L,iphone/walk111-17-size-8.png
+clear,iOS,iPhone 17 · Downloads · Accessibility XL,iphone/walk111-17-size-9.png
+clear,iOS,iPhone 17 · Downloads · Accessibility XXL,iphone/walk111-17-size-10.png
+clear,iOS,iPhone 17 · Downloads · Accessibility XXXL,iphone/walk111-17-size-11.png
+clear,iOS,iPhone 16 Pro Max · Downloads · XS,iphone/walk111-16-size-0.png
+clear,iOS,iPhone 16 Pro Max · Downloads · S,iphone/walk111-16-size-1.png
+clear,iOS,iPhone 16 Pro Max · Downloads · M,iphone/walk111-16-size-2.png
+clear,iOS,iPhone 16 Pro Max · Downloads · L,iphone/walk111-16-size-3.png
+clear,iOS,iPhone 16 Pro Max · Downloads · XL,iphone/walk111-16-size-4.png
+clear,iOS,iPhone 16 Pro Max · Downloads · XXL,iphone/walk111-16-size-5.png
+clear,iOS,iPhone 16 Pro Max · Downloads · XXXL,iphone/walk111-16-size-6.png
+clear,iOS,iPhone 16 Pro Max · Downloads · Accessibility M,iphone/walk111-16-size-7.png
+clear,iOS,iPhone 16 Pro Max · Downloads · Accessibility L,iphone/walk111-16-size-8.png
+clear,iOS,iPhone 16 Pro Max · Downloads · Accessibility XL,iphone/walk111-16-size-9.png
+clear,iOS,iPhone 16 Pro Max · Downloads · Accessibility XXL,iphone/walk111-16-size-10.png
+clear,iOS,iPhone 16 Pro Max · Downloads · Accessibility XXXL,iphone/walk111-16-size-11.png
+library,Android,Loop Debug · Black cover · First frame,android/walk112-debug-black-cover.png
+library,Android,Loop Debug · Black cover · Later frame,android/walk112-debug-black-cover-later.png
+library,iOS,Black cover · Silver and ivory,iphone/walk112-2-banner-start.png
+library,iOS,Black cover · Later frame,iphone/walk112-2-banner-later.png
+library,iOS,Black cover · Partially scrolled,iphone/walk112-2-banner-partial.png
+library,iOS,Black cover · Scrolled beyond banner,iphone/walk112-2-banner-away.png
+library,Android,Loop Debug · No image · First frame,android/walk112-debug-home.png
+library,Android,Loop Debug · No image · Later frame,android/walk112-debug-home-later.png
+cbz,Android,Published · 0.49.0 · Tidal Atlas page 3 of 4,android/walk112-release-before-read.png
+library,Android,Published · 0.49.0 · Local library at 75%,android/walk112-release-before-back.png
+themes,Android,Published · 0.49.0 · Sepia Reading selected,android/walk112-release-before-theme.png
+version,Android,Published · 0.49.0 · Daily checks off,android/walk112-release-before-about.png
+version,Android,Published · 0.49.0 · Live 0.50.0 offer,android/walk112-release-check.png
+update,Android,Published · 0.49.0 · Published release notes,android/walk112-release-release.png
+install,Android,Published · 0.49.0 · Downloaded 46 of 83 MB,android/walk112-release-download-50.png
+install,Android,Published · 0.49.0 · Downloaded 76 of 83 MB,android/walk112-release-download-next.png
+permission,Android,Published · 0.49.0 · App requests installation permission,android/walk112-release-permission.png
+permission,Android,Published · Android 13 · Permission off,android/walk112-release-os-permission.png
+permission,Android,Published · Android 13 · Yabai permission enabled,android/walk112-release-os-enabled.png
+updated,Android,Published · 0.50.0 · Updated notice and Sepia Reading,android/walk112-release-after-notice.png
+version,Android,Published · 0.50.0 · Daily checks still off,android/walk112-release-after-about.png
+latest,Android,Published · 0.50.0 · Latest version from GitHub,android/walk112-release-latest.png
+library,Android,"Published · 0.50.0 · Cold launch, 75% retained",android/walk112-release-cold-lib.png
+cbz,Android,Published · 0.50.0 · Resumed page 3 of 4,android/walk112-release-resumed.png
+library,iOS,Teal cover · Native glass dock,iphone/walk112-1-banner-start.png
+library,iOS,Teal cover · Partially scrolled,iphone/walk112-1-banner-partial.png
+library,iOS,Teal cover · Collapsed tabs,iphone/walk112-1-banner-away.png
+search,iOS,Search · First opening,iphone/walk112-1-glass-search-1.png
+search,iOS,Search · Reopened,iphone/walk112-1-glass-search-2.png
+month,iOS,By hour · First frame,iphone/walk112-2-journal-start.png
+month,iOS,By hour · Later frame,iphone/walk112-2-journal-later.png
+month,iOS,By hour · After scrubbing,iphone/walk112-2-journal-scrub.png
+library,iOS,Glass tabs · Last row and Back to top,iphone/walk112-3-library-last-row.png
+library,iOS,Motion on · First frame,iphone/walk112-3-motion-1.png
+library,iOS,Motion on · Second frame,iphone/walk112-3-motion-2.png
+library,iOS,Reduce Motion · First frame,iphone/walk112-3-reduced-1.png
+library,iOS,Reduce Motion · Second frame,iphone/walk112-3-reduced-2.png
+library,iOS,Glass tabs · Covers behind the expanded bar,iphone/walk113-banner-start.png
+library,iOS,Glass tabs · Covers behind the minimized bar,iphone/walk113-banner-partial.png
+library,iOS,Glass tabs · Last row clearance,iphone/walk113-library-last-row.png

@@ -1,0 +1,915 @@
+# Loop implementation log
+
+[Native comparison gallery](native/index.html) · [Roadmap](ROADMAP.md) · [Coverage](coverage.csv) · [Theme contract](../foundations/THEMES.md) · [Design evidence](../checks/README.md)
+
+## 16 December 2026 · Library behind the iPhone glass tabs
+
+[Expanded tabs](native/acceptance/iphone/walk113-banner-start.png) · [Partial scroll](native/acceptance/iphone/walk113-banner-partial.png) · [Last row](native/acceptance/iphone/walk113-library-last-row.png)
+
+Commit `12d4b5aa` includes the fix after build 15. The Library header clipped its entire content at the bottom safe area. Letting the scroll view handle clipping kept the title below the toolbar and exposed the covers under the native glass. The previous walk112 Library screenshots show the earlier clipping.
+
+On the iPhone 17 QA simulator, both the scrolling and accessibility sheet walkthroughs passed. A pixel check now looks for the burgundy jacket between the minimized buttons. The final row and Back to top remained reachable. All 25 focused layout, scroll and viewport tests passed. The paired iPhone still had build 15 at handoff.
+
+## 16 December 2026 · Build 15 installed and Android release upgrade verified
+
+[Native walkthrough](native/acceptance/index.html?show=walk112#library) · [Journal](native/acceptance/index.html?show=walk112#month) · [Published Android upgrade](native/acceptance/index.html?show=walk112#version) · [Test record and rollback](native/acceptance/checks.md) · [Measurements](native/acceptance/verified-112.json)
+
+- **iPhone** The paired iPhone 16 Pro Max updated in place from 14 to 15. CoreDevice reported 15, the installer inputs matched the current sources and VoiceOver was off. The development profile expires on 19 December at 20:03:52 MSK. The system Liquid Glass tabs are back by owner request. Journal has animated ribbons, calendar light and interactive hourly bars. The Library field spans the top of the screen until the book scrolls away. Both clients use cover swatches before theme fallback and animate a stronger highlight over neutral covers.
+- **Physical checks** Build 14 reproduced the blue-purple field over a black jacket. A ten-second Library trace recorded four short hitches and no potential hangs. VoiceOver focus moved across books after the introduction. The owner could not confirm the speech. VoiceOver was restored after both checks.
+- **Regression coverage** The simulator showed a silver and ivory field on a black cover, continuous color during scroll, tab minimization, repeated Search, Journal hour selection by tap and drag, and clearance at the bottom of Library. The banner changed between captures with motion enabled and stayed pixel-identical under Reduce Motion. YabaiKit finished with 3,790 passes, 34 skips and nine existing theme precision findings across 28 targets after a timing-sensitive test was rerun.
+- **Android development build** Seven palette tests, both module Detekt checks and three emulator tests passed. The black PNG rendered with silver light. The no-image fixture retained its theme fallback.
+- **Android release upgrade passed** A disposable API 33 emulator used the real in-app updater from published 0.49.0 to 0.50.0. The signed APKs matched the public assets. The install identity, library, 75% progress, theme and update preference survived. After a cold start Continue opened page 3 of 4. These releases predate the local Loop work.
+- **8.1 remains partially verified** The phone was locked after installation. The personal cover and frame performance on build 15 still need an unlocked run. Audible screen-reader feedback, physical Android checks and the three compact Downloads audit warnings remain open. No release was published.
+
+## 16 December 2026 · Release 14 installed on iPhone
+
+The owner lifted the iPhone installation hold. At 22:01 MSK the installer verified build 14 on the paired iPhone after an in-place update from build 13. The recorded build inputs match the reviewed iOS sources. The development profile expires on 19 December 2026 at 20:03:52 MSK. This verifies installation only. Physical accessibility and performance checks and the Android release upgrade remain separate.
+
+## 16 December 2026 · Acceptance with installation on hold
+
+[Downloads against Loop](native/acceptance/index.html?show=walk111#clear) · [Test record and rollback](native/acceptance/checks.md) · [Measurements and hashes](native/acceptance/verified-111.json)
+
+**No phone installation attempted.** This supersedes earlier instructions to retry Release 14. The last confirmed phone build is 13. Only the QA simulator, host tests and read-only device checks were used. The newest production changes in this pass are in the Android updater.
+
+- **Live Kavita interruption passed on both clients.** A disposable Kavita 0.9.1.4 server served a 211,689-byte chapter. After a disconnect at 65,536 bytes, both clients rejected the short response and recovered a byte-identical file on retry twice. This exercised the actual Android JVM and Swift networking code against a local provider.
+- **Android updater** Fixed a lost confirmation during activity recreation, a failed launch that left the app stuck installing and a late cancellation that could break a retry. All 50 updater cases passed. The published 0.49.0 and 0.50.0 APKs passed digest, signature, identity and forward eligibility checks. Android Debug assembly and instrumentation compilation passed.
+- **Downloads on iPhone** The title, explanation and Browse library action were fully visible at all 12 text sizes on both iPhone 17 and iPhone 16 Pro Max simulators. Apple Vision independently read all four labels in 24 screenshots. The supplemental compact XCTest audit still reports three warnings, including on a diagnostic sheet with plain system controls. The expanded and accessibility-size audits pass. The raw report remains reproducible. No experimental iOS layout change was retained.
+- **8.1 remains partially verified.** CoreDevice reported the iPhone unavailable and there was no connected physical Android device. Hardware speech, gestures and performance need reachable devices. System confirmation, signed Android release replacement and data retention need an actual upgrade after the installation hold ends.
+
+## 16 December 2026 · Headings, Browse library and Android upgrade
+
+[Native comparisons](native/acceptance/index.html?show=walk110#library) · [Browse result](native/acceptance/index.html?show=walk110#focus) · [Test record and rollback](native/acceptance/checks.md)
+
+**Release 14 is ready locally and remains uninstalled.** The in-place installer stopped before writing to the phone. CoreDevice returned 1011 repeatedly, including after the latest rebuild. The iPhone was paired with no USB or wireless connection. Release 13 remains the last confirmed installation. The refreshed Release 14 includes the Browse and heading fixes. Signature, version and paired-device profile checks passed. The input digest is `cc8208a4e08390417ca94030616ac5cf3cb4e23ed9bbb3acc05cc5cd3bd39a86`. Its profile expires on 19 December 2026 at 20:03:52 MSK. Retry the installer with the iPhone connected and unlocked and verify the installed version.
+
+- **Both platforms** Browse library from a series now opens the selected source's catalog. The two native walkthroughs returned to Kavita's five titles. Close preserved the series on iPhone. The Continue reading action now doubles as a heading when there is no separate pane heading.
+- **iPhone simulator** The Headings rotor originally skipped Continue reading. The corrected captures show Continue reading, All titles, then Continue reading again. VoiceOver was restored to its original state. The final YabaiKit run had 3,785 passes, 33 skips and no unexpected failures across 28 targets. Nine existing theme precision findings remain.
+- **Android emulator** TalkBack now speaks the title and Filters once each and gives explicit open actions for Filters and sort. The [before](native/acceptance/talkback-110-title-before.wav) and [after](native/acceptance/talkback-110-title.wav) recordings use the same resumed book. A real in-place Debug 54 to 55 package upgrade preserved the interrupted queue, recovered the exact archive and opened page 3 offline. The project version stayed at 54. The 236 Library tests, 34 updater tests, navigation regression, six fixture checks and affected Detekt checks passed.
+- **Open** The supplemental iPhone compact Downloads audit still reports three unidentified text-clipping warnings. Page sizing had no effect and was reverted. Physical VoiceOver speech and rotor use, device performance, live-provider interruption and the actual release update flow remain unverified. The gallery adds 29 manually inspected frames across nine scenarios and seven emulator audio clips. The wider inventory of 192 Android and 175 iPhone primary captures spans builds.
+
+## 16 December 2026 · Restarted downloads and large text
+
+[Compare the nine scenarios](native/acceptance/index.html?show=walk109#downloads) · [Large-text Library](native/acceptance/index.html?show=walk109#focus) · [Screen reader focus](native/acceptance/index.html?show=walk109#clear) · [Test record](native/acceptance/checks.md)
+
+**Release 14 remains uninstalled.** CoreDevice returned 1011 on repeated attempts. The paired iPhone had no available connection over USB or wireless. The cached Release 14 signature, version and device profile passed verification. Release 13 remains the last confirmed installation. The local fixes below came after Release 14 was built and are separate from that binary.
+
+- **Recovery on both platforms** Stopped each app at 62% of the same download, relaunched with retained data and verified the completed archive byte for byte. Android resumed automatically. The iPhone test account needed a fresh sign-in because its isolated credential store exists only in memory. Both opened the saved book offline.
+- **Android** Fixed the disappearing Filters button at 180% text size. Filters and Sort wrap together below the heading when space runs out. At 100% they still share the heading row. TalkBack reached Filters and opened it, then reached Browse library in the separate Downloads check. Both compact walkthroughs passed. The manual connection interruption, Retry and offline reading check passed again.
+- **iPhone simulator** Fixed a split Downloads heading and a Browse button overlapping the home indicator at maximum text size. The final strict checks passed at Accessibility Large and maximum text on the iPhone 17 simulator. The iPhone SE also passed at maximum size after scrolling to Browse on both visits. The standard sheet, Filters and Book details walkthrough passed.
+
+The [comparison gallery](native/acceptance/index.html?show=walk109#clear) adds 38 frames across nine scenarios. The inventory of 192 Android and 175 iPhone primary captures spans builds.
+
+**Remaining checks.** The extra clipping audit still reports three compact Downloads warnings without identifying the affected elements. Retain the finding despite the visible labels and passing geometry checks. Installation and readback, physical VoiceOver speech and rotor behavior, hardware performance, live-provider interruptions and the actual release upgrade remain open. The next phone check needs the paired iPhone connected and unlocked. The existing profile expires on 19 December 2026 at 20:03:52 MSK.
+
+## 16 December 2026 · Loading, Book actions and Downloads
+
+[Compare the 13 scenarios](native/acceptance/index.html?show=walk108#quick) · [Accessibility and recovery](native/acceptance/index.html?show=walk108#clear) · [Measurements and limitations](native/acceptance/checks.md)
+
+**Release 14 is built and verified locally.** CoreDevice returned error 1011 before the installer could query the installed apps. The phone is paired with an unavailable tunnel. Release 13 is the last verified installation. The refreshed Release 14 passed signature, bundle version, team and paired-device profile checks. Its inputs match the working tree. The profile expires on 19 December 2026 at 20:03:52 MSK. Retry the in-place installer with the iPhone unlocked and connected, then verify the installed version.
+
+- **Android** Fixed the brief blank covers during image loading. The first card stayed anchored as actual artwork arrived. The larger jacket and serif title now match the hierarchy in Book actions. The final Debug build, test APK, app and Library Detekt checks and 236 Library tests passed. Two local package tests verified refusal and staging without installing a package or granting permission.
+- **iPhone simulator** The first card starts at the same origin as the loading group and stays put. Book actions now aligns the larger cover with the header and uses the kit's disclosure rows. Short Downloads queues fit their contents. Large text and VoiceOver open fully. The interrupted download reached 62%, recovered and reopened offline at page 2 of 4. VoiceOver reached Browse library in six focus positions and the test restored the original setting.
+- **Launch** With the other builds and test devices stopped, the iPhone Debug simulator averaged 2.900 seconds to first frame and 4.591 seconds to responsiveness in separate three-run samples.
+- **Evidence** Added 35 supplementary frames, including before and after comparisons. All 1,404 image paths decoded. The primary inventory still covers 192 Android and 175 iPhone scenes across builds. This pass revisited 13 of those scenarios.
+
+**Remaining checks.** Expanded Downloads, Filters, Book details and the large-text geometry tests passed. XCTest's additional clipping audit still flags three labels at each of two sizes, even though the screenshots show complete text. Retain the finding. Physical iPhone performance, VoiceOver speech and rotor behavior, live-provider interruptions and a real release upgrade are still unverified.
+
+## 16 December 2026 · Release 14 and interrupted transfers
+
+[Compare the six scenarios](native/acceptance/index.html?show=walk107#downloads) · [Test record and limits](native/acceptance/checks.md)
+
+**Release 14 built and verified. Installation is blocked.** The paired iPhone reported an unavailable connection and CoreDevice error 1011 on repeated queries. The installer stopped before changing the device. Release 13 is the last verified installation. The local Release 14 binary passed signature, version, device coverage and source checks. Its profile expires on 19 December 2026 at 20:03:52 MSK. Retry the in-place installer when the iPhone is unlocked and connected, then read the installed version back.
+
+- **Android** Replaced a raw stream error with “Connection interrupted”. The emulator showed 62%, retried a truncated file and restored page 3 of 4 offline after a cold launch. The real Android permission screen opened and returned with permission still off. The test issued no installation request. All 68 Downloads tests passed. The Debug APKs built and Detekt passed.
+- **iOS** The Downloads button now owns its progress value. A single tap at 62% opened the sheet without an overlapping accessibility target. Retry completed and page 2 of 4 reopened offline after process termination. The Swift run covered 941 cases with four skips and nine expected theme differences. A separate run passed the opt-in launch benchmarks. The Library sort controls use the mounted theme at all three tested widths. The Search regression check now measures the header and field together.
+- **Launch and proof** Six Android cold starts restored the selected tab. On iPhone the direct simulator captures showed books within the first two seconds on relaunch. The XCTest responsiveness measurement averaged 10.078 seconds. Check responsiveness on hardware. The gallery adds 21 views to six existing scenarios. It still has 367 distinct app primary images across builds. The updated index covers 1,369 linked image paths.
+- **Still open** Physical installation and readback, spoken VoiceOver and rotor testing, phone performance, interruptions on actual provider infrastructure and release-only updater installation. The medium-height iPhone Downloads sheet still has extra space and the previously recorded raw clipping warning. Keep the existing rollback guidance and preserve user stores.
+
+## 16 December 2026 · Phone install and acceptance checks
+
+[Compare devices and motion](native/acceptance/index.html?show=walk106#library) · [Reader restoration](native/acceptance/index.html?show=walk106#cbz) · [Test record and limits](native/acceptance/checks.md)
+
+**Release 13 installed on the paired iPhone.** The installer read the version back after upgrading build 12 in place. The profile expires on 19 December 2026 at 20:03:52 MSK. The changes from the subsequent walkthroughs are local and are not in that installation.
+
+The full inventory still has **192 Android and 175 iPhone app captures**, including 175 shared scenarios. These counts span builds. The device menu contains supplementary views of the same scenes. The Loop menu provides the tablet designs for Library, Filters, Book Details, Lists and Journal Year.
+
+- **Android** Verified large-text shelf labels, tablet rotation, docked Filters, interrupted reading, the EPUB chapter panel, cover failure counts, series completion and a two-issue reading order. Both cold launches of the local comic returned to page 3 of 4. Debug and test APKs built. Seven Detekt tasks and 205 focused tests passed. A later grid run verified separate 48 dp targets for the last book menu and Back to top at 510 dpi. TalkBack announced the empty result and advanced through [six targets](native/acceptance/index.html?show=walk106#filters) without leaving Filters.
+- **iPhone simulator** Fixed a cold-launch race that could leave the restored reader on an error page. A new UI test resumed the exact page and artwork at 24 of 40. Finished now shows a review field alongside the rating. The manual list test followed Read next from a comic into the correct EPUB. The reader, Contents, expanded Downloads, Filters and Book Details passed the focused accessibility audits. VoiceOver moved through four controls in order and was restored to off. System Reduce Motion stopped the background animation. The Swift run passed 752 cases, with four skips documented in the test record.
+- **iPad simulator** Checked Library, Filters, a 540-point trailing Book Details panel, Want to read, the book chooser, Lists and Journal at standard and enlarged sizes. Fixed a split word in the reading card and a clipped portrait Journal after rotation. All six final flow and text-size combinations passed. A separate Accessibility Large test verified ambient motion and identical frames with system Reduce Motion enabled. The iPad gallery includes 32 reviewed frames.
+- **Both platforms** The [cover meter](native/acceptance/index.html?show=walk106#coverfail) uses actual image request counts, separates them from failed title counts and does not claim a cache size. Both catalog and series walkthroughs passed. [Read next](native/acceptance/index.html?show=walk106#end) opened issue 2 at page 1 of 4.
+
+The gallery links 96 frames from this pass across 18 scenarios. The offline checks verified all 367 distinct app primaries and decoded 1,348 image paths. The disposable simulators and emulator are shut down.
+
+**Limits and next checks.** XCTest still flags clipping at medium height in Downloads. The screenshots show complete labels, and all four frames passed the new size and visibility comparison against the expanded sheet. Physical iPhone speech, rotor behavior and performance, live server interruptions and release-only installation behavior remain unverified. The comparison gallery preserves observed visual differences, including synthetic cover art and the review sync warning. Keep the existing data stores and use the feature-level rollback notes in the [test record](native/acceptance/checks.md).
+
+## 15 December 2026 · Recovery and edge cases
+
+[Compare the installed screens](native/acceptance/index.html?show=walk89#shelferror) · [Before and after](native/acceptance/index.html?show=before#language) · [Per-screen findings](native/acceptance/review.csv) · [Checks and limitations](native/acceptance/checks.md)
+
+**Android 192/192 · iPhone simulator 175/175 · shared 175/175.** This closes the missing phone screenshots in the earlier reports. There are 192 design scenarios, including 17 Android-only updater states. The 367 primary app screenshots are distinct. Coverage records whether a screen was reached and compared with Loop. The findings still describe layout and behavior differences.
+
+- Both apps now distinguish loading from an empty library, keep primary actions reachable, open a separate Reading defaults sheet, group failed cover requests by title and show actionable download and sync recovery. Rejected list edits keep the draft and leave Done accessible. Reader failures distinguish lost connections from rejected sessions.
+- Android now has a searchable translation language sheet, a clearer stopping state and a usable first-sync recovery path. The walkthrough reached the populated rating queue and opened issue two from Finished.
+- iPhone changes include saved-list editing, Journal, translation controls and error placement. A follow-up series walk exposed a navigation freeze when starting a downloaded issue. The active Library or Series page now owns reader navigation. The retest reached Finished and opened Headlands on page 1 of 4.
+- Android Debug and instrumentation builds, focused Detekt checks and 380 focused unit tests passed. The unsigned iPhone simulator build passed. The final focused Swift run had 1,235 passes and seven skips. See the latest test record for reruns, skips and fixture details.
+- Remaining acceptance work includes real VoiceOver and TalkBack output, current tablet layouts, physical-device behavior and live service or installer behavior. These need separate validation. The new walkthroughs used disposable devices and local fixtures only. The working changes are local on main at `ab43e50b`. This pass did not update a physical phone, publish a build or change a real account.
+
+## 15 December 2026 · Parallel catalog and recovery walkthroughs
+
+[Before and after](native/acceptance/index.html?show=before#comic) · [Compare 69 scenarios from this pass](native/acceptance/index.html?show=walk85#rule) · [Both platforms](native/acceptance/index.html?show=both#readtime) · [Remaining routes](native/acceptance/remaining.csv) · [Results and rerun instructions](native/acceptance/checks.md)
+
+The gallery has installed-app primary images for 123 Android and 132 iPhone scenarios. Shared coverage rose from 62 to **118 of 175**. Another **57 shared scenarios** need at least one platform capture. Of the 57, 39 need both apps, 14 need Android only and four need iPhone only. The Android Version screen has been captured. The remaining 16 Android-only updater states still need app walkthroughs. The counts measure screen coverage. Visual acceptance remains open. This pass retained 137 frames, including intermediate images where another run replaced them. Work is local on main at `ab43e50b` plus working changes. No physical phone installation or publishing in this pass.
+
+- **Android** Restored two Large columns alongside the alphabet rail, fixed the truncated list selection title, isolated onboarding controls from the covered Library and verified login, sync and download recovery against the loopback fixture. The Version row now opens a dedicated settings screen with the installed version, existing update controls and available release notes.
+- **iPhone** Checked long metadata and the empty description state, narrowed the page-range presentation, repaired inline Lists search and stopped the floating dock covering Save list. The chart test now checks the total after a navigation-only test missed blank hourly and monthly sheets. Both chart bodies were verified in the rerun. Selection now sits above the manual list grid, Done spans the editor footer and series reading choices come before About.
+- **Both** Smart list drafts expose real rule choices and sample covers. Selection counts fit on compact screens. Journal aligns reading durations at right, adds hour guides and offers Open library on first visit. Partial series downloads now report the count of distinct local issues when the catalog is complete. Book details reserve space for active notices and clear an obsolete download shortcut after completion. Adding a source shows a labeled back bar, retry states, and a real cover preview and count when the catalog is available.
+- **Verification** Android passed 483 feature tests, six app toast tests and six Detekt checks. The combined Swift run recorded 855 passing tests and seven skips. Both Debug products built. The iPhone simulator also completed login and sync recovery, a held chapter download, Stop, Retry, On device, and account and cache navigation in one 70.7-second UI test. The first run reached the library API and could not establish the stored session. The successful unsigned Debug run used the in-memory fixture store. It does not establish that device Keychain persistence works. The first attempt to open the active queue missed Stop. The final rerun targeted the active download button after the count changed and reached Stop on the first tap.
+- **Next** Follow the per-platform queue for the remaining book states and library filters, Journal layouts and populated lists, multiple simultaneous transfers, offline and library recovery, translation, reader errors and Android updater states. Recheck larger sizes and assistive technology. Installation, spoken output and end-to-end account persistence require their own evidence.
+
+## 15 December 2026 · Sources, books and reader walkthrough
+
+[44 scenarios from this pass](native/acceptance/index.html?show=walk84#switcher) · [Installed apps side by side](native/acceptance/index.html?show=both#remove) · [Remaining routes](native/acceptance/remaining.csv) · [Verification](native/acceptance/checks.md)
+
+**Visual acceptance remains open.** On local main at `ab43e50b` with working changes, the gallery now has installed-app primary images for 70 Android scenarios and 70 iPhone scenarios. The overlap rose from 37 to 62 of 175 shared scenarios. Of the 192 total, 113 shared scenarios need another platform capture or both, and 17 Android-only scenarios still need app walkthroughs. Coverage tracks evidence, not visual approval.
+
+- **Android** Walked the cached Grimmory catalog and two imported books on an API 33 emulator. Checked source switching and reordering, signed-in and empty account pages, shelf size and layout, book actions, EPUB settings, local comic completion and cancellation of removal. Fixed the missing no-banner source control, the one-column Large shelf, repeated chapter text and the missing Manrope 800 weight.
+- **iPhone** Started with a clean iPhone 17 simulator, then used offline EPUB, PDF and CBZ fixtures. Verified the source sheet, settings, theme picker, options, filters, book page, lists, reader controls and cancellation. Fixed low contrast in sheet headings, added inline book actions alongside long press and matched shelf sizing to Library. Connected account artwork is still unverified here.
+- **Both** Updated source previews and controls, display options, typography sliders and step buttons, finished-book layout and removal actions. Preserved the native step sizes, confirmation and account behavior. No device build or release was installed on the user's phone during this pass.
+- **Next** Walk through the book edge cases, populated series, facets, Journal and smart lists. Exercise connected accounts, transfers and recovery on disposable services. Recheck the new layouts on larger screens, at large text sizes and with screen readers. The live-server, platform-only update and physical-device checks remain separate.
+
+## 15 December 2026 · Installed app walkthrough on both platforms
+
+**The redesign review remains open.** On local main at `ab43e50b`, this pass compared 58 distinct scenarios from installed Debug builds against Loop. 43 had new Android primary images, 41 had new iPhone primary images and 26 had both in this pass. Earlier app captures bring the gallery to **37 of 175 shared scenarios with an app image on both platforms**. The other 138 shared scenarios still need one or both app captures. All 17 Android-only scenarios also remain outside that count. These figures measure the source of the images. They do not certify visual parity.
+
+[This walkthrough](native/acceptance/index.html?show=walk#library) · [Both platforms in app](native/acceptance/index.html?show=both#bulk) · [Remaining routes](native/acceptance/remaining.csv) · [Verification and caveats](native/acceptance/checks.md)
+
+- **Android** Reached the offline Grimmory library, book page, lists, settings, Journal, search, EPUB reader and local PDF through the installed app. Fixed the oversized overview tiles and the one-column Large breakpoint in Library and list pages. Tightened the reading banner, kept Search available across phone tabs and expanded the phone search sheet. Confirmed ambient changes with paired frames. A two-title selection exposed a stretched preview during iteration. The final sheet shows both jackets and both actions.
+- **iPhone** Started without data on iPhone 17, imported real PDF, EPUB, CBZ, CBR and CBL fixtures, and recovered from an invalid archive. Checked the book menu, lists, Journal, Search, settings, reader controls, endnote return, right-to-left paging and text selection. The first Local selection run closed immediately because imported items were ineligible. The fixed run selected five books and showed the first four covers and both status actions. The physical phone still has Release 12 from before these changes.
+- **Both** Local selection now supports lists and status without offering downloads. Membership uses the real list jackets. New list uses a bottom sheet with destination choices and a fixed action. Search keeps its action above the keyboard where space permits. Journal emphasizes the time values and uses Graphite’s violet background. Imported content, preferences and account state stayed separate from the fixtures.
+- **Next** Prioritize the mismatched source switcher, account and book-action presentations, then walk through connected catalog, series, transfer and recovery states on disposable fixtures. Check the same layouts on larger screens, enlarged text, assistive technologies and reduced motion. The existing physical-device and network checks from 8.1 remain open. No signing, publishing or physical installation in this pass.
+
+## 14 December 2026 · Release 12 verified on iPhone
+
+The local installer updated the paired iPhone in place and read back **Release 12**. It includes the previous review fixes. The existing profile expires 19 December at 20:03 MSK. The changes from the following acceptance checks remain local and came after this install.
+
+[Screens and findings](native/acceptance/index.html#library) · [Test results](native/acceptance/checks.md) · [41 additional frames](native/acceptance/runtime.csv) · [Working files](native/acceptance/files.txt)
+
+- **iPad** Settings now uses a natural heading height and exposes Version as one labeled value. In wide landscape windows at enlarged text sizes, the reading card and shelves now scroll beside the catalog. Filters stays reachable on dismissal. Standard and enlarged app checks passed. The PDF test measured the rendered text through zoom, pan and reset. The reader retained page two across relaunch and rotation.
+- **Android** The tablet rail now fits Grimmory at 160% text size. TalkBack focus and activation worked from Settings into Local and Filters. The next swipe went to Last read. Panel entry needs more work. The emulator passed 12 recovery, update, import and motion tests and three overlapping navigation and motion tests with animations disabled. The rebuilt app passed Detekt and 78 focused unit tests.
+- **Both clients** canceled a local HTTP stream after data arrived and replaced the partial file with the exact expected bytes on retry. The network and Downloads runs passed 73 Kotlin and 161 Swift tests, with one optional skip per platform. This leaves real background queue recovery open.
+
+The gallery validated 192 Android and 175 applicable iOS records and decoded 671 distinct images. Android now has 12 primary app captures, 173 Compose hosts and seven earlier captures. The additional tablet images are linked alongside the original evidence. The 84-scene historical queue is unchanged.
+
+**8.1 remains open.** Verify spoken VoiceOver and TalkBack, Android panel focus, deeper catalog restoration in split windows, cold-open latency, saved-filter naming, all alternate Journal layouts, live reconnection and interrupted background work, provider recovery, remote list writes and ordered reader transitions. The PDF controls remain visible during zoom. No live accounts, signing settings, remote branches or published builds changed.
+
+## 14 December 2026 · Release 11 on the phone and the next 84 comparisons
+
+**Release 11 was installed in place and verified on the paired iPhone.** Its signing profile expires 19 December at 20:03 MSK. The changes from the subsequent comparison pass are in the local working copy on main. They have not been installed on the phone.
+
+[Compare screens](native/acceptance/index.html#options) · [84-scenario queue](native/acceptance/review-84.csv) · [Per-platform findings](native/acceptance/review.csv) · [Tests and open checks](native/acceptance/checks.md)
+
+- **Library and accounts** now use a Library options sheet and a cached-cover detail sheet with actual job progress, failure reasons and recovery actions. Android adds a shortcut by holding a book’s three-dot control. On iOS, the source badge remains legible over the reading header and shows Offline · Retry.
+- **Journal and Lists** correct the Android jump from an empty year, shorten iOS rating labels and keep server list sorting visible on both phones. Both platforms imported a local CBL reading order and retained missing entries.
+- **Readers and translation** now show graphical margins and more distinct translated results. Android trims unused space in translation sheets. iPhone tests exposed clipped comic choices and the system Copy menu covering the translation target. The reader now gives those controls more room.
+
+The gallery has an image for every applicable scene. **192 Android, 175 iOS, 175 pairs.** Android includes 11 app captures, 173 Compose host captures and eight earlier frames. iOS includes 34 iPhone app scenes, one iPad scene, one isolated simulator panel, 130 SwiftUI views mounted on the Mac and nine earlier captures. The 17 platform-specific scenes apply only to Android. The gallery’s **Latest 84 scenarios** filter selects the original gaps.
+
+Android assembled the debug app and test APK, passed Detekt and passed 885 focused unit tests. The initial focused Swift run passed 1,687 tests. The final Swift rerun passed 416 overlapping and new checks. All ten selected iPhone app tests passed across the initial run and targeted reruns.
+
+**8.1 remains open.** Captures document visible behavior. Outstanding checks include the full Stacks alternative, the saved-filter naming flow, large text, physical VoiceOver and TalkBack, live reconnect, interrupted transfers, server-write recovery, provider downloads, ordered reading transitions and more tablet coverage. Android hands the selected source text to its system text handler. iOS shares the translation. That difference is preserved.
+
+## 14 December 2026 · Release 10 on the phone and subsequent fixes
+
+**The paired iPhone reported Release 10** after the in-place update with the earlier Library, Search, Downloads and Tags changes. The signing profile expires 19 December at 20:03 MSK. The changes below are in the local working copy of main at `ab43e50b` and came after this installation.
+
+[Tablet Library](native/acceptance/index.html#library) · [Place](native/acceptance/index.html#place) · [Time](native/acceptance/index.html#era) · [Pages](native/acceptance/index.html#pages) · [iPad Lists](native/acceptance/index.html#lists) · [Lists search](native/acceptance/index.html#listsearch) · [New list](native/acceptance/index.html#newmenu) · [Translation](native/acceptance/index.html#translation) · [Key rejection](native/acceptance/index.html#badkey) · [Test details](native/acceptance/checks.md)
+
+- **Library** moves the tablet heading and Details above the art, with four covers across the reading pane. Android moves Hide shelves into the toolbar. The phone retains its scrolling strip. Native search and catalog controls still differ from the landscape reference.
+- **Filters** adds dedicated completion actions, cover and count rows and a range histogram using Loop colors. Short Android sheets shrink to fit. SwiftUI range labels have room above the fields.
+- **Lists** improves search result legibility and membership text, selection, visibility settings and the three New choices. The iPad grid now follows the saved cover size. The Android menu now handles each choice once on tap.
+- **Translation** separates language and service selection, groups available languages, and retains masked, editable key entry after a refusal. Local fixtures exercised rejection without contacting a provider.
+
+The [192-scene ledger](native/acceptance/review.csv) links 118 Android and 121 of 175 applicable iOS scenes. There are 91 pairs, up from 79. The iOS primary images comprise 19 iPhone simulator views, one iPad simulator view, 91 SwiftUI renders on Mac and 10 earlier captures. The 12 new comparisons use feature hosts, with separate tablet evidence. A paired image records a comparison and does not indicate acceptance.
+
+**Verification** covered 450 Android unit tests, Detekt, eight Compose phone tests and one tablet test, 834 Swift tests and a follow-up of 131 overlapping and new checks. Four iPad simulator tests passed across two builds. The separate motion checks showed a moving reading card and stable shelves on iPad and at Android 1×. Android 0× and the emulator’s unset scale stayed still. Recheck the default on hardware and investigate XCTest’s repeated waits for animations. The [offline gallery](native/acceptance/index.html) decoded 479 images.
+
+**8.1 remains open.** Continue with the remaining 74 Android and 54 applicable iOS scenes lacking captures. High-priority checks include bulk ordering, account and interrupted transfer recovery, additional reader formats, large type, VoiceOver and TalkBack. Revisit provider-backed persistence, actual jacket artwork, full app routing and keyboard behavior before release.
+
+## 14 December 2026 · Build 9 on the phone and subsequent fixes
+
+**The paired iPhone has Release 9.** The installer verified it after an in-place update. Its profile expires 19 December at 20:03 MSK. The changes below were made after that installation in the local working copy of main at `ab43e50b`. No later build was installed on the physical phone. No branch changes, commits, pushes or signing configuration edits were made.
+
+[Compare Search](native/acceptance/index.html#search) · [Results](native/acceptance/index.html#results) · [Filter reset](native/acceptance/index.html#none) · [Empty Library](native/acceptance/index.html#empty) · [Downloads](native/acceptance/index.html#clear) · [Tags](native/acceptance/index.html#tags) · [Test record](native/acceptance/checks.md)
+
+- **Android and iOS** now show recent covers with a scoped Show all action, use the catalog column count for loading, and separate import, connection, retry, sync and filter recovery. The Downloads sheet can reveal retained offline books after queue history is cleared. Tag classification keeps all supported regions, per-tag shortcuts and a fixed Done action.
+- **Android** keeps the search footer accessible with the keyboard open. The capture review exposed a low-contrast Suggestions heading, oversized loading placeholders and clipped applied filters. Follow-up captures show the revised states.
+- **iOS** computes the blank search preview from Settings and Journal as well as Library. The updated iPhone simulator run opened and cleared results, then reopened Search with recent books and the keyboard visible. It also read a PDF in both orientations and navigated an EPUB to the final chapter. One earlier EPUB opening exceeded 15 seconds. The repeat passed within that window. Cold-start timing remains open.
+
+The [192-scenario ledger](native/acceptance/review.csv) now links images for 106 Android and 110 of 175 applicable iOS scenarios. There are 79 pairs, up from 70. Of the iOS entries, 19 have simulator images, 80 use SwiftUI on Mac and 11 use earlier captures. Of the Android entries, 98 use Compose hosts and eight use earlier captures. The 17 APK updater scenes remain Android-only. Host images can show only part of a route.
+
+**Acceptance remains open.** Next, check the installed app on iPad and Android tablet, mixed search suggestions, long labels and large type, VoiceOver and TalkBack, startup under load, live transfer recovery and provider-backed persistence. There are 86 Android and 65 applicable iOS entries without captures. Keep the prior evidence below as a record of earlier builds.
+
+## 14 December 2026 · Review of all 192 scenarios on main
+
+[Compare the screens](native/acceptance/index.html#library) · [Platform findings](native/acceptance/review.csv) · [Builds, test counts and limitations](native/acceptance/checks.md) · [Native file list](native/acceptance/files.txt)
+
+**Acceptance remains open.** Each reference has an entry for both platforms. Android has linked imagery for 97 of 192 states, including 88 Compose host comparisons and nine earlier captures. iOS has linked imagery for 102 of 175 applicable states, including 18 installed simulator comparisons, 73 SwiftUI renders on Mac and 11 earlier captures. The 17 Android updater states do not apply on iOS. Only 70 scenarios have imagery for both platforms. Some comparisons cover part of the state or share an image. None of these counts is a sign-off.
+
+Both implementations now live in this checkout. The roadmap and generator resolve Swift owners under `ios/YabaiKit/Sources`. This is a local working copy of main at `ab43e50b`, with previous edits retained. The physical iPhone remains on the earlier build. No signing, commit, push or CI run was performed for this pass.
+
+### Changes compared with Loop
+
+- **Foundations and Library** — The [Appearance selector](native/acceptance/index.html#themes) compares all eleven fixed themes using native book sheets. [Library](native/acceptance/index.html#library) includes a second Android animation frame. A pixel check found movement across the toolbar and reading pane while the sampled shelf remained stationary. On both platforms [Search](native/acceptance/index.html#miss) has a scoped header, top field and prominent reset when there are no results. Recent results still use rows. The [filter order](native/acceptance/index.html#chips) screen separates source choice from hiding and moving a facet.
+- **Journal** — [Year](native/acceptance/index.html#journal), hour details, day and month links, ratings and finished books now have dedicated controls. Reading time for sessions spanning midnight is allocated to each day. Further work includes the category breakdown, score distribution and completed-list view.
+- **Lists** — The [list header](native/acceptance/index.html#manual) uses overlapping jackets, a contextual reading action and explicit selection. Tablet spacing, long captions, editor dialogs and end-to-end server writes need more review.
+- **Sources and downloads** — [First sync](native/acceptance/index.html#pending) explains the next action. Both apps show source badges. Failed connections remain editable in place. [Transfer captures](native/acceptance/index.html#downloads) cover waiting, stopping, cancelled and finished work. Native history still groups cancelled items with completed transfers. The reference uses Needs attention.
+- **Readers** — Chapter numbers, typography, spacing, comic settings, linked notes and [recovery](native/acceptance/index.html#lost) use native controls. An iPhone run exposed reader controls through an error cover. The revised host hides the controls behind the overlay, centers the opening cover and exposes Back during loading. Initial EPUB pagination allows 30 seconds for a first measurement. Previously the deadline was 10 seconds. [The simulator rerun](native/acceptance/index.html#chapters) reopened the same EPUB and selected the final chapter. Full-screen immersion and translated-text handoff still need review.
+- **Updates** — [Release and failure sheets](native/acceptance/index.html#update) use shared controls on Android. The test drives local states and checks Hide separately from Cancel. Version information is still inline. System installation and permission changes were excluded.
+
+### Validation and next work
+
+Android debug and test packages and detekt passed. The nine selected JVM reports have 818 passing tests. The main instrumented run passed 37 tests. The search rerun passed six. A separate three-test Journal run passed after two concurrent screenshot timeouts. Swift passed 1,552 selected macOS tests. The subsequent reader pass reran 336 checks including one new slow-open regression. The unsigned iOS test build succeeded. The installed iPhone rerun passed EPUB resume, local panels and search. A keyboard tutorial is visible in the search screenshots. A second clean installation passed onboarding, [first-time EPUB import](native/acceptance/iphone/fresh-epub.png), [chapter navigation](native/acceptance/iphone/fresh-contents.png) and return to Library. Both temporary runtimes were stopped.
+
+**Next on Android** — Capture the production routes for the new host-only cases, especially source recovery, selection, lists and the reader. Compare the outstanding 95 states, including unavailable-server routes, named filters, tags and translation.
+
+**Next on iOS** — Check the outstanding 73 states and move Mac-only comparisons to installed iPhone and iPad flows. Verify the active single-book row, keyboard dismissal, large text and the tablet layout. Compare live cover, sync and account data with the design before changing provider-dependent actions.
+
+**Both** — Repeat spoken feedback with TalkBack and VoiceOver, reduced motion, backgrounding, interrupted transfers, provider recovery, upgrade and restoration. Keep Signal and Stacks as alternatives. Review the remaining exceptions and local file inventory before integrating. The earlier acceptance logs below refer to their own binaries.
+
+## 14 December 2026 · Build 8 and the following local changes
+
+[Downloads](native/loop-fixes/index.html#downloads) · [Filters](native/loop-fixes/index.html#filters) · [Ordering](native/loop-fixes/index.html#order) · [Test record and reproduction](native/loop-fixes/checks.md)
+
+**Physical iPhone** — The installer built Release 8 from the previous local correction pass on main and verified build 8 on the paired iPhone. The profile expires on 19 December at 20:03:52 MSK. The newer changes below are in the working directory. They have not been installed on the physical phone or pushed.
+
+### 5.4 · Transfers
+
+- Both apps put Stop in the active ring and show the current file, transfer amount, queue, attention and history actions. Finished includes cancelled items. Clearing history remains separate from deleting files. A file with an unknown total has no invented percentage. The toolbar now includes the known fraction of the current file in the existing file-weighted run. Samples from a different item and files already counted are excluded.
+- **Android** — The installed emulator shows the empty queue. The production sheet in the Compose test host showed 33% for one of three files, Stop, Retry, Read and Clear history. A separate local HTTP check found the Ktor response scope lost the progress listener. Capturing it before execution in the shared Kavita and Grimmory path restored byte reporting. The bounded response, half-body disconnect, overwrite on retry and unknown length passed after the change.
+- **SwiftUI** — The mounted queue fixture shows 6.4 of 14 MB and 46%. The same test switches to an unknown total and verifies sample cleanup. The queue tests separately cover interruption during cancellation, reopening while offline, resuming only missing items and retry. A fixture cannot establish an end-to-end remote account result.
+
+### 2.4 and 2.3 · Filters and ordering
+
+- Both platforms use counted format and library choices and a two-column genre picker with covers from available catalog metadata. The large-type layout can use one column. Sort and display previews the same shelf or grid book at five sizes. Empty and missing-cover fallbacks remain available. No persisted filters or preferences were migrated.
+- **Android** — Compared the installed app with Loop. The offline catalog showed 36 titles. Choosing Fantasy reduced the result to eight, with counts of two unstarted, three in progress and three finished. Clear all restored the grid. The size selector used the first available jacket. Additional local and source-specific fields affect the order and number of visible controls.
+- **SwiftUI** — Compared the mounted facets and sort sheets with Loop. The fallback covers and selected states render. A heading render check caught a seven-point shift after joining the controls. Restored the original spacing around the central hairline.
+- **iPhone simulator** — The latest app opened an empty queue, showed the jacket fallback for Island Hours in the five-size preview, filtered three local books to one in-progress PDF and cleared the selection. Compared with Loop and the installed Android captures. The Save as list action appears when filters are applied. The available sections and the order of sort fields still follow the source.
+
+### 2.2 and 2.4 · Landscape Android
+
+[Compare the installed app before, during and after the tablet fix](native/loop-fixes/index.html#tablet-filters). Opening Filters had removed the entire reading pane. On a 2560 × 1600 emulator at 320 dpi the revised layout keeps the book beside the results and dock. It reserves 400 dp for the catalog before placing the reading pane beside it. Smaller windows and large type keep a stacked layout. An intermediate capture exposed an orphaned final letter in Glass Meridian. The revised narrow card fits the title on two lines. Choosing Fantasy showed eight titles beside the active book. The shelf strip disappears while filtering. Clearing restored all 36 titles and the strip. A new width test covers fit, insufficient width, portrait and large type. The toolbar position, density and source controls still differ from the tablet reference.
+
+### 6.2, 6.4 and 6.5 · Readers
+
+The clean iPhone simulator completed onboarding, PDF import and rotation, and CBZ page navigation. The initial EPUB run exposed a real error view despite a matching chapter title. When the saved book was restored, the first Back tap during loading did not leave the reader. A separate [resume check](native/loop-fixes/index.html#resumed) on the rebuilt app verified chapter pixels below the controls, Contents, the last chapter, completion and return to Library. Test setup now waits for page finding to settle before leaving a restored reader. A second [clean import from Files](native/loop-fixes/index.html#clean) passed, including chapter text and navigation. The reason for the earlier failure is still unknown. No reader timeout was changed.
+
+### Build and test totals
+
+The final Android debug and test packages built. Static analysis passed. Across the latest results for nine JVM suites, 688 tests passed and 11 optional exports were skipped. All 24 Android instrumentation tests passed again after the tablet layout changes. The final targeted Swift run passed 569 tests, including the same local HTTP disconnect, known-size retry and unknown-size stream as Android. See [test details](native/loop-fixes/checks.md) for reproduction and the distinction between mounted views and device captures.
+
+### Remaining checks
+
+Full visual acceptance and 8.1 remain open. Check the toolbar and sheet together during an authenticated download on each platform, stop and resume in the full app, check both tablet layouts at accessibility sizes, and verify spoken feedback with VoiceOver and TalkBack. Earlier remaining work on Journal, Lists, Settings, Android document recovery and theme coverage still applies. The following entries are historical snapshots.
+
+## 14 December 2026 · Local corrections after the independent review
+
+[Compare the native captures with Loop and switch between motion frames](native/loop-fixes/index.html) · [Local change and test record](native/loop-fixes/checks.md) · [Original review](native/build-7/review.html)
+
+These changes are in the main working directory after ab43e50b. Build 7 on the physical phone has not changed. This pass addresses the specific gaps in the review. The 33 roadmap steps and 192 prototype starts are still a checklist. No blanket visual acceptance is implied.
+
+### Library first
+
+- **Android** — The installed app exposed a second opaque background in LibraryRoute. The production components looked correct together in a test host, but only the status strip moved in the app. Removed that layer. The source, offline state, circular actions and system icons now use dark ink over the bright header. The field extends behind the toolbar to the bottom of the current book, and the in-progress strip, joined Filter and Sort controls and dock stay separate. The gallery shows the old strip and two new full-window captures from the offline app.
+- **iPhone** — A single field behind the top safe area, source controls and reading card replaces the detached banner. It uses three moving lights and keeps the jacket, typography and progress stationary. The shelf toggle, compact selection, joined controls and icon dock use the existing navigation and preferences. Kept the prior decision to include the active book in shelf order. The screenshot with one PDF therefore repeats the title below the header. Search and tab reselection use the existing routes.
+- **Measurement** — Two dark-appearance iPhone captures about two seconds apart changed 57,834 of 59,000 pixels in a toolbar sample and 308,020 of 340,200 in the reading pane. All 40,400 sampled shelf pixels were unchanged. In the installed Android app 48,925 of 48,925 toolbar pixels and 204,727 of 226,800 pane pixels changed. All 31,500 shelf pixels were unchanged. These are sample comparisons, not frame-rate or battery measurements. Android's automated inactive and high-contrast checks also passed.
+- **iPad** — Enabled the tablet device family. First launch, import, PDF rotation and page navigation passed. A landscape test opened and closed the docked filter panel while the reading card remained hittable. The first comparison showed a bottom dock where the wide design uses a rail. Added the rail on wide windows and verified the rebuilt app could switch to Lists and back to Local. The narrow and large-text layouts retain the dock. The gallery includes captures before and after the change.
+
+### Remaining reviewed routes
+
+| Roadmap | iOS | Android | Further comparison |
+|---|---|---|---|
+| 0.1 and 7.1 | Settings title, theme dot, device switch and named specimens. System resolved to Paper and Graphite in tests. | Settings title, theme dot, device switch and named specimens. System Dynamic remains available. | Check mixing of existing and Loop colors in secondary views, every palette, tag editing and temporary filters. Reader papers remain independent. |
+| 2.3 and 2.4 | Joined order controls and shared docked filter content. | Joined controls, tested ordering and filter selection. | Size previews, genre and format presentation still differ. Compare more real catalogs. |
+| 3.1 | New curved hourly chart and tinted calendar on real PDF session data. | Compared a real offline month and tested the year. | Check year and large-text layouts and palette intensity. |
+| 4.1 | Large heading, search affordance and underlined places. Search still opens the native search route. | Heading, inline search and places checked in installed app with offline lists. | Check hidden places and remote-list return paths. |
+| 5.4 | Streamed byte samples feed active transfers. The persistent queue still tracks completed files. | Matching transient byte feedback, with cancellation and file-count fallback tests. | The captured queue shows file counts. Verify a slow known-length and an unknown-length response in both apps and interrupt them. Active-row styling and the toolbar aggregate remain different from the reference. |
+| 6.6 | Removed only the test app's local PDF copy, chose the original in Files, and verified the reader reopened on page 2 of 4. | Verified the missing-copy prompt and the Choose file callback. | Exercise Android's external picker through reimport. Repeat the archive and EPUB pass on the current Android binary. |
+
+The final iPhone rebuild passed the Library audit, tab and shelf checks, a malformed CBZ with picker cancellation, CBR and CBZ page selection, and EPUB chapter navigation. [Reader evidence](native/loop-fixes/index.html#formats) includes the error action, thumbnails, second comic page, first chapter, contents and finish sheet.
+
+### Acceptance 8.1 remains open
+
+The iPhone automated audit covered descriptions, traits, hit regions and text clipping on Library. It cannot certify VoiceOver speech or rotor behavior. Repeat spoken navigation with VoiceOver and TalkBack, check Reduce Motion on installed builds, and complete interruption, remote account and format cases on controlled fixtures. No live account was connected. No commit, push, CI run, signing, release or physical phone installation was performed during this pass.
+
+## 14 December 2026 · Build 7 on iPhone
+
+[Independent feature review](native/build-7/review.html) · 33 steps with links to the native source and 192 design starts. Nine steps on iOS and six on Android have confirmed gaps. Android Lists is also partial. Wiring an interaction does not establish that its screen matches the reference. These findings supersede earlier visual completion claims.
+
+**Visual acceptance remains open.** [Four comparisons and motion evidence](native/build-7/index.html) show what the merged simulator build actually rendered. The in-place iPhone installation verified version 0.1.0 build 7 and its source fingerprint matches `ab43e50b`. GitHub main received the same commit.
+
+[Android CI](https://github.com/bostannnn/yabai/actions/runs/49274582815) passed both jobs. [iOS CI](https://github.com/bostannnn/yabai/actions/runs/49274582824) passed the unsigned iPhone build and simulator smoke test. The first Swift job could not acquire a runner. The [retry](https://github.com/bostannnn/yabai/actions/runs/49274582824/job/151610660365) ran 3,741 tests and failed at a single unexpected assertion in AppViewModelLibraryTest.swift line 665. The cache removal message was nil. This same test passed in the full local run and alone on a second local run. A timing issue between task completion and UI publication is plausible but unconfirmed. This differs from the local preferences synchronization failure. No assertion was weakened or skipped.
+
+The user reported that the Library banner stops below the top edge and the background appears static. The iOS implementation renders a rounded reading card within LibraryScreen's scroll padding and keeps LibraryPhoneTopBar separate. Its glow only covers the card. The intended full-width header, integrated controls and moving background are missing. Lists, Settings and Theme also retain earlier layouts. Successful interaction tests did not establish visual fidelity. The earlier component host check only established that some pixels changed.
+
+Two 1206 × 2622 iPhone simulator captures about a second apart were decoded in sRGB. In the toolbar rectangle [370,842) × [185,310) every pixel stayed fixed. In the card rectangle [160,682) × [918,968) 23,960 of 26,100 pixels changed by at most 2 levels per channel. These measurements do not establish the phone's motion settings. Check the full header at rest, while scrolling and with Reduce Motion enabled before accepting 2.1 or 2.2.
+
+## 14 December 2026 · Local main integration
+
+The iOS port was already in main through `a9fb2de6`. The native Loop changes were uncommitted in two checkouts. Local commit `ab43e50b` integrates them on top of `7eb0e2ff`. It includes 148 Android paths, 142 iOS paths and six small offline test documents with binary Git attributes. The iOS walkthrough checkout remains at `220f4a1b` with its edits intact. The design explorations, prototype and evidence archive stay local. No push, signing or release.
+
+- **Android** — The offline debug app, debug Android test APK, Detekt and debug unit test tasks succeeded. The 23 Gradle test tasks produced 304 XML reports with 1,793 tests, no failures, no errors and no skips. This pass did not repeat the emulator runs recorded below.
+- **iOS integration** — Resolved 28 overlapping Swift files against the current port. Keep the active book in shelf order, the pinned title after scrolling, native page and spread adjustments, the cancellable setup import, the late hydration refresh and the guarded download worker. In particular, a late successful response may not advance an entry paused for connectivity. The earlier Loop test expected that write. The merged regression checks verify the pause, cleared current item, unchanged progress and no second download.
+- **Swift package** — The first serial run exercised 3,741 tests across 28 targets. Four targets required attention. After rebuilding a stale macOS test bundle missing Crimson Pro, reconciling the two older Loop expectations and retaining the newer worker, the seven-target rerun exercised 1,014 tests. The only remaining unexpected failure was `LibraryPreferencesAdditionsTest.startupBatch` at line 86. A separate CoreCommon run under a temporary preferences home reproduced it. A standalone Foundation probe without Yabai read the UUID-scoped value back successfully but returned false from `UserDefaults.synchronize()`. This matches the environment limitation documented in `ios/AGENTS.md`. The nine known theme issues remain marked as known in the existing suite.
+- **iPhone 17, iOS 27.2** — Unsigned Debug simulator build with the repository's iPhone family setting. On a new disposable simulator, seven Loop cases passed together in 492.7 seconds. These covered the setup audit, both connection forms without submitting credentials, skipping setup and relaunching, picker cancellation, tabs and settings, PDF import and rotation, page restoration and the reader audit. The Graphite library showed Field Notes at page 2 of 4 and 50%. The final rebuild, with the original main download worker restored, passed the Library accessibility audit in 28.1 seconds. The package rerun separately verified the worker.
+
+
+**Next checks** — 8.1 remains open. Repeat the startup preferences test in a host session with working preferences synchronization. The earlier iPad, Android emulator and additional format runs below predate integration. Repeat those on the merged build for release acceptance, along with spoken VoiceOver and rotor verification. The iPhone tests checked the accessibility tree and interactions. They did not validate spoken output.
+
+## 14 December 2026 · Accessibility, recovery and local formats
+
+[TalkBack](native/index.html#talkback) · [Picker recovery](native/index.html#picker-focus) · [EPUB](native/index.html#talkback-book) · [Android comics](native/index.html#android-archives) · [iPhone audits](native/index.html#ios-audits) · [iPhone imports](native/index.html#ios-formats)
+
+**8.1 remains open.** [All 14 iPhone cases](native/iphone-acceptance.txt) passed together on a fresh install in 436 seconds. [Final captures](native/index.html#final-phone) include the PDF reader audit, damaged import, both comic formats and EPUB. Android passed 464 unit and 9 instrumentation tests. Swift passed 879 distinct package tests with 11 skips. These checks use a disposable iPhone 17e simulator on iOS 27.2 and a temporary read-only API 33 Android emulator at 390 × 844 dp. This pass did not repeat the preceding tablet runs. There were no real accounts, physical devices, live servers, signing changes or installs outside test runtimes.
+
+### Screen readers and recovery
+
+- **TalkBack 14.2.0.618048417.** Verified the bound service and touch exploration, then sent gestures through the emulator input device. The green focus ring moved through Kavita, Grimmory, Files and Not now. Double-tap reached Library. Focus moved from All books to Filters. Back from the picker returned to Import a file, then swipes reached Connect a server and navigation. The damaged CBZ offered Choose file. The first attempt timed out with the message. Activating the action in time brought back Files. The two-chapter EPUB reached Contents, Late crossing, completion and reading settings. Audio was off. The gallery shows observed focus and actions only.
+- **VoiceOver preparation.** XCTest checked descriptions, traits, hit regions and text clipping on the actual simulator UI. The available simctl accessibility controls did not provide spoken VoiceOver or rotor gestures. These checks cannot establish speech quality, rotor order or switch control behavior.
+- **Reading position.** The iOS audit flagged the small standalone percentage, then the page counter. Both remain visible. The track now exposes a single adjustable control with the position and the displayed percentage. A fixed 1% step could stay on the same PDF or comic page. VoiceOver adjustment now targets the adjacent page, with bounds, and retains 1% for EPUB. Android gives the slider the discrete seek range and the displayed percentage, avoiding a separate percentage announcement. Its input and drawing helpers are split, removing the old LongMethod exemption. Drag, tap and RTL mapping remain separate from accessibility adjustments. The TalkBack EPUB walkthrough predates this slider change. The final Android build passed the Compose SetProgress and mirrored tap checks.
+- **Interrupted downloads.** Both versions reproduced two failures. A late I/O error replaced a connectivity pause or cancellation with Failed. Both workers now record failure only while the entry is Running and consult the stored result otherwise. Finishing an in-flight file after a pause records that file and stops before requesting another. A canceled task whose provider wraps cancellation as an I/O error returns the entry to the queue. An ordinary failure still records the error and retains the first completed file.
+- **Durability.** Each platform stopped a three-book download during the second book, closed the database, reopened it offline and verified zero work scheduled, then reopened it online and verified one scheduled entry. Only books two and three were requested on resume. This uses Room or GRDB on disk with controlled providers and schedulers. It exercises file-level restart. It does not measure byte progress, retry a partially written network stream, or exercise OS background scheduling. The repository suites cover primary/backup address selection, the saved address and unauthorized request handling with test doubles.
+
+### Documents
+
+Use [Field Notes](native/fixtures/Field%20Notes.pdf), [Island Hours](native/fixtures/Island%20Hours.epub), [Tidal Atlas](native/fixtures/Tidal%20Atlas.cbz), [Moon Atlas](native/fixtures/Moon%20Atlas.cbr) and [Damaged](native/fixtures/Damaged.cbz) at the root of On My iPhone on a fresh simulator named `Loop QA …`. The two-chapter EPUB and four-page comics are synthetic. Damaged contains 14 bytes of plain text. Both readers rejected it and reopened Files on explicit retry.
+
+The Android reader opened CBZ and [Lunar Atlas](native/fixtures/Lunar%20Atlas.cbr). Its CBR entries run from page 4 down to 1 in the archive. The reader displayed 1 first, then 2 via the strip. After force-stop, the reading card showed 50% and reopened page 2. Moon Atlas has the same images and an end header without the skip flag. The iPhone accepted it. Android rejected it, and the project's junrar 7.5.5 reproduced Invalid End Archive Header independently. The standard end header in Lunar Atlas extracted all four entries. No validation was relaxed. Keep the two fixtures distinct for compatibility review.
+
+### iPhone findings
+
+The simulator build used the iOS checkout at 220f4a1b with the family override for testing only. Android remains at cbc663eb. Both have uncommitted changes. Setup, Library, Settings and the PDF reader use the native XCTest audit. The handler returns every issue to XCTest. The startup headline and reading-card title now use their fonts’ natural metrics. The source rows give the description the full available width. The reader heading can use two lines when there is no subtitle. A title and subtitle form one accessibility heading.
+
+The first comic test checked that Pages appeared. Strengthening it to choose page 2 revealed that the panel only contained the header and two Close buttons. SwiftUI’s ViewThatFits treated the header, grid and footer as separate alternatives. Reader content with its own header now supplies a single layout with space for its scroll view. The kit still provides the standard panel for callers that supply a title. The tests check one Close button, page 2 in both archives, and chapter selection in EPUB. The [before and after captures](native/index.html#ios-pages) show the four numbered thumbnails, the actual second page and its progress. The [Loop picker](../screens/Yabai.html?view=picker&size=0) and [chapter panel](../screens/Yabai.html?view=chapters&size=0) guide the comparison. Counts, page art, grouping and completion come from the native readers. No rating or note was submitted.
+
+The initial fresh run passed 9 of 14. It exposed three clipping findings and both missing grids. A targeted light appearance rerun after the panel changes passed 8 of 9, with only the reader title still flagged. Both comics rendered the second orange page and the final EPUB chapter reached completion. The gallery preserves light appearance examples from this rerun.
+
+After further work on the heading, the full Graphite sequence passed 13 of 14 cases in one fresh run. The PDF reader still reported Text clipped on Field Notes. The first EPUB screenshot in this sequence showed the toolbar before the text painted, although the app's accessibility tree already contained the chapter. The later chapter and completion screen rendered. The simulator test now waits for visible ink in the known first-chapter region before opening Contents. The light appearance run showed the first chapter.
+
+The taller reader title still failed the audit. The final change uses AppAutoSizedText with centered placement, the original type style and a 90% alternative before truncation. It retains the full accessible label. In a separate fresh setup and PDF import, both workflows passed before the title fix. With the saved PDF in place and the disposable simulator set to dark appearance, the rebuilt reader audit and the stronger EPUB case both passed. The [captures](native/index.html#ios-dark-reader) show the first text, contents and completion. The change to EPUB is test synchronization only. No claim is made about time to first paint. The same build then passed all 14 cases in one fresh run. The four accessibility audits passed with no exclusions in the selected categories.
+
+Run from the iOS checkout’s `ios` folder. Choose a new result path per run and an isolated simulator with the name prefix and fixtures above.
+
+```sh
+xcodebuild -project Yabai.xcodeproj -scheme YabaiUITests -configuration Debug -destination "platform=iOS Simulator,id=$SIM_ID" -derivedDataPath "$TMPDIR/loop-qa" -disableAutomaticPackageResolution -skipPackageUpdates -jobs 2 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO TARGETED_DEVICE_FAMILY=1,2 -only-testing:YabaiUITests/LoopAcceptanceTests -resultBundlePath "$RESULT" test
+```
+
+The focused invocation used the same build command with these two selectors in place of the class selector.
+
+```text
+-only-testing:YabaiUITests/LoopAcceptanceTests/test7ReaderAccessibility
+-only-testing:YabaiUITests/LoopAcceptanceTests/test8ReflowableBook
+Executed 2 tests, with 0 failures (0 unexpected) in 95.446 (95.454) seconds
+** TEST SUCCEEDED **
+```
+
+For the final run, the simulator returned to light appearance, the disposable debug install was removed, and the same built products ran with the class selector and `test-without-building`. The app selected Graphite through Settings during the test.
+
+```text
+Executed 14 tests, with 0 failures (0 unexpected) in 436.273 (436.288) seconds
+** TEST EXECUTE SUCCEEDED **
+```
+
+### Changes for review
+
+Android changes are in the main checkout. Swift changes are under `ios/` in the existing iOS checkout.
+
+| Area | Android | iOS |
+| --- | --- | --- |
+| Download workers | RemoteDownloadWorkerRunner.kt, DownloadRecoveryTest.kt, test helpers in RemoteDownloadQueueControllerTest.kt | RemoteDownloadWorkerRunner.swift and DownloadRecoveryTest.swift |
+| Reading position | ReaderDockProgress.kt and ReaderDockProgressTest.kt, PdfReaderChrome.kt, ComicsReaderChrome.kt, reader-core/detekt-baseline.xml | AppReaderProgressTrack.swift, ReaderDockProgress.swift, ReaderDockProgress+Views.swift, ReaderDockProgressTest.swift, PdfReaderChrome+Views.swift and ComicsReaderChrome+Views.swift |
+| iOS layout | No Compose change needed for the SwiftUI measurement and sheet issues | LoopBookControls.swift, SourceStartFlow+Views.swift, LoopReadingCard.swift, ReaderChrome.swift, AppAutoSizedText.swift and AppFloatingPanel.swift |
+| iOS simulator checks | The Android app uses TalkBack and existing instrumentation | LoopAcceptanceTests.swift and LoopFormatTests.swift |
+
+Six new download regressions on each platform cover the same outcomes. The Android download module has 55 unit tests. The six new cases use native coroutine cancellation and Room on Android, Swift task cancellation and GRDB on iOS. The new reader test on each platform covers the platform's seek contract. Existing platform-specific cases are retained. The SwiftUI kit owns the sheet and its accessibility traits. Compose keeps its own gestures. There is no new persistence or migration.
+
+**Port plan suggestion.** Mark file-level queue restart and failure precedence covered with controlled sources. Note native reader range differences and the two CBR fixtures. Keep assistive technology, background, server and tablet acceptance open. The port plan itself is unchanged.
+
+### Repeating the checks
+
+Android unit test XML reports **464 passes**, zero skipped or failed. These are the latest results per module, including overlapping Gradle reruns only once. Downloads 55, repository 9, app 119, reader core 4, EPUB 110, comics 133, PDF 3 and translation 31. The three instrumentation classes ran against the debug APK on the read-only emulator. The controlled import tests inject a lost grant and cancellation.
+
+```text
+./gradlew --offline --max-workers=1 :feature:downloads:testDebugUnitTest :feature:downloads:detekt :app:testDebugUnitTest --tests '*RemoteDownload*' --tests '*SourceConnectivity*' --tests '*RemoteSourceConnection*' --tests '*AppPendingRemoteSync*' :app:assembleDebug --continue
+BUILD SUCCESSFUL in 1m 46s
+./gradlew --offline --max-workers=1 :feature:downloads:testDebugUnitTest :feature:downloads:detekt :data:repository:testDebugUnitTest --tests '*RemoteServerAddressFailover*' --tests '*RemoteAccessSessionSupport*' --continue
+BUILD SUCCESSFUL in 26s
+./gradlew --offline --max-workers=1 :feature:reader-core:testDebugUnitTest --tests '*ReaderDockProgress*' :feature:reader-core:detekt :feature:reader-comics:detekt :feature:reader-pdf:detekt :app:assembleDebug :app:assembleDebugAndroidTest --continue
+BUILD SUCCESSFUL in 14s
+./gradlew --offline --max-workers=1 :feature:reader-epub:testDebugUnitTest :feature:reader-comics:testDebugUnitTest :feature:reader-pdf:testDebugUnitTest :feature:translation:testDebugUnitTest :app:testDebugUnitTest --tests '*RemoteDownload*' --tests '*SourceConnectivity*' --tests '*RemoteSourceConnection*' --tests '*AppPendingRemoteSync*' --tests '*ImportedComicArchiveRepositoryTest' --tests '*RarComicArchiveCodecSolidTest' --tests '*SolidRarExtractionTest' --tests '*ComicArchiveSupportTest' --tests '*LocalDocumentComicWriterTest' --tests '*AppReaderCompletionOrderTest' --tests '*AppProgressSyncStartupRetryCoordinatorTest' --tests '*AppPendingProgressFlushCoordinatorTest' --tests '*SourceStartRequestRestoreTest' --tests '*ReadableAccessResolverTest' --continue
+BUILD SUCCESSFUL in 1m 27s
+adb -s "$device" shell am instrument -w -e class "com.example.unifiedreader.LoopSourceFlowTest,com.example.unifiedreader.LoopImportTest,com.example.unifiedreader.LoopRecoveryTest" com.example.unifiedreader.test/androidx.test.runner.AndroidJUnitRunner
+OK (9 tests)
+```
+
+**Swift package checks.** 879 distinct passes and 11 skips. The first run passed 224 tests. The serial document and reader rerun passed 641 including the same nine architecture tests. The final panel, reader chrome and slider rerun passed 36, of which 23 were additional. An earlier concurrent run stalled inside a local import on the Mac and was stopped. The same selection completed serially. The skips cover Android activity restoration, URI caches, a summary mapped to AppCore, an actual scene stop and live Metal touch capture. The package logs below include skips in their reported totals.
+
+```text
+scripts/kit-test.sh --jobs 1 --filter 'FeatureDownloadsTests|SourceConnectivity|AppProgressSyncStartupRetryCoordinator|AppPendingRemoteSync|RemoteSourceConnection|AppPendingProgressFlushCoordinator|AppLayoutRuleTest|FeatureMaterialImportRuleTest|DesignSystemRuleTest|RemoteServerAddressFailoverTest|RemoteAccessSessionSupportTest|TokenRefreshTests|AccessFixRoundOneTests|ReaderDockProgressTest'
+✔ Test run with 9 tests in 3 suites passed after 0.761 seconds.
+✔ Test run with 4 tests in 1 suite passed after 0.001 seconds.
+✔ Test run with 94 tests in 14 suites passed after 0.843 seconds.
+✔ Test run with 47 tests in 5 suites passed after 0.021 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.004 seconds.
+✔ Test run with 69 tests in 10 suites passed after 0.099 seconds.
+scripts/kit-test.sh --jobs 1 --no-parallel --filter 'DataLocalTests|FeatureReaderComicsTests|FeatureReaderEPUBTests|FeatureReaderPDFTests|FeatureTranslationTests|AppReaderCompletionOrderTest|SourceStartRequestRestoreTest|ReadableAccessResolverTest|AppLayoutRuleTest|FeatureMaterialImportRuleTest|DesignSystemRuleTest'
+✔ Test run with 9 tests in 3 suites passed after 4.606 seconds.
+✔ Test run with 2 tests in 1 suite passed after 0.004 seconds.
+✔ Test run with 92 tests in 12 suites passed after 1.832 seconds.
+✔ Test run with 36 tests in 6 suites passed after 12.096 seconds.
+✔ Test run with 156 tests in 27 suites passed after 0.646 seconds.
+✔ Test run with 289 tests in 41 suites passed after 1.817 seconds.
+✔ Test run with 54 tests in 7 suites passed after 6.923 seconds.
+✔ Test run with 14 tests in 2 suites passed after 0.015 seconds.
+scripts/kit-test.sh --jobs 1 --no-parallel --filter 'AppFloatingPanelLayoutTest|EpubPanelExpansionAddedTest|PartTwoFixRoundOneTest|AppLayoutRuleTest|FeatureMaterialImportRuleTest|DesignSystemRuleTest|ReaderDockProgressTest|ReaderCoreScreensRenderTest|ReaderChromeDefaultsTest'
+✔ Test run with 23 tests in 6 suites passed after 2.510 seconds.
+✔ Test run with 13 tests in 3 suites passed after 0.659 seconds.
+```
+
+### Remaining acceptance and rollback
+
+| Scope | Still to check |
+| --- | --- |
+| iOS | Spoken VoiceOver, rotor and escape, keyboard, accessibility type beyond XXXL, interrupted Files access, scene suspension during a turn, Reduce Motion, resizable iPad windows, tablet versions of the new panel and archive checks. The target still specifies iPhone. |
+| Android | Listen to TalkBack announcements, test the revised slider with TalkBack itself, accessibility font extremes and multiwindow. Exercise process death during a picker read and actual provider grant revocation. Check RAR variants unsupported by the current codec without bypassing validation. |
+| Both | Run controlled slow streams and connectivity transitions through the real transport and OS schedulers, with isolated test servers and accounts. Verify partial writes and retry across process death. Repeat larger and encrypted documents, publisher styles, reflow and anchors, spread and continuous modes, offline translation models, sharing and the other open scenarios below. |
+
+**Rollback.** Keep the UI kit and reader callers together when reverting presentation changes. The worker changes can be reviewed and withdrawn independently of presentation. Retain the queue database, imports, reader progress and preferences. No migrations, distribution or release actions were performed.
+
+## 13 December 2026 · Runtime acceptance follow-up
+
+[Simulator walkthrough](native/index.html#runtime) · [PDF regression](native/index.html#runtime-pdf) · [Larger text](native/index.html#runtime-type) · [Android runtime](native/index.html#android-runtime) · [Tablet recovery](native/index.html#android-recovery) · [Four-page test document](native/fixtures/Field%20Notes.pdf)
+
+**8.1 remains in progress.** The current evidence includes 12 simulator UI case passes across successive builds, 1,022 distinct Swift package passes and 16 skips, 151 focused Android unit passes and the emulator runs below. This section supersedes the earlier simulator gap. The sections below are a history of earlier builds. The checks use disposable simulators, an ephemeral Android emulator and synthetic documents. No live credentials, device changes, release, signing changes or updater installation.
+
+### Findings and corrections
+
+- **PDF on iOS.** Both simulators initially showed a blank page behind a working counter and thumbnail strip until rotation. Geometry had arrived before the bitmap and an empty layout discarded the viewport size. PdfReaderScreenState now preserves it. AddedPdfPhoneTest exercises delayed rendering and resizing during a page turn. The UI test samples the actual paper behind the controls, in addition to checking page numbers.
+- **Restoring progress on both platforms.** A relaunch on iPhone showed the local book as unread even though a read-only check of the simulator's database showed page index 1, four pages and 50% progress. The catalog could publish before the reader loaded its persisted sessions. ObserveAppCatalogSnapshotsUseCase now samples again on reader hydration. Individual page turns still do not rebuild the catalog. Both tests cover delayed progress and session data using a four-page PDF.
+- **iOS layout.** The empty library stacks actions when titles would wrap. Settings uses the kit's reading width on the tablet. The translation description refers to this device and System describes Paper and Graphite. iPad supports rotation outside the reader. iPhone keeps its portrait library and allows reader rotation. The app target still specifies iPhone. The iPad run explicitly overrides the device family for this simulator build only.
+- **Android import and motion.** LocalBookImport checks cancellation after decrementing active reads, including when a provider wraps cancellation in an I/O failure. The opening indicator shares its geometry between reduced motion and animated states. The empty-state kit moves entire buttons to a new line when they do not fit. ReaderDock omits the thumbnail strip in compact-height windows while retaining its scrubber. PDF and comics still show previews at normal heights. The literal-padding baseline was lowered for the two setup views.
+
+### Apple runtime
+
+Fresh iPhone 17e and iPad Air 11-inch M4 simulators on 27.2. The simulator-only LoopAcceptanceTests require the name prefix `Loop QA `. For a repeat run, put the linked PDF in the root of On My iPhone or On My iPad before running tests in order. The initial attempt using an app folder in Files failed at selection. Using the local Files root exercised the system document picker successfully. The fixture stays outside both apps.
+
+| Run | iPhone | iPad |
+| --- | --- | --- |
+| First launch, both server forms with disabled Connect and backup URL, Not now, relaunch, cancel Files, tabs and Settings | phone1 · 1–3 passed | pad1 · 1–3 passed |
+| Recheck layout, upload status, filter move and reset, Graphite, orientation, Files import, page turn, rotate and return | phone4 · 3–4 passed | pad3 · 3–4 passed |
+| After the PDF and hydration fixes, reopen from Continue, verify paper, navigate both ways, rotate, return and relaunch with XXXL text | phone6 · 5–6 passed | pad4 · 5–6 passed |
+
+These are successive targeted runs. The first import tests checked the counter and missed the blank page. The gallery preserves that failure alongside the corrected app. The final reruns used the imported book already on each simulator.
+
+```sh
+# From the iOS checkout's ios directory. Set SIM_ID to a disposable simulator.
+xcodebuild -project Yabai.xcodeproj -scheme YabaiUITests -configuration Debug -destination "platform=iOS Simulator,id=$SIM_ID" -derivedDataPath "$TMPDIR/loop-qa" -disableAutomaticPackageResolution -skipPackageUpdates -jobs 2 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO TARGETED_DEVICE_FAMILY=1,2 -only-testing:YabaiUITests/LoopAcceptanceTests test
+```
+
+**Swift package results.** 1,020 passed, 16 skipped, zero failures in the final two commands. Swift Testing includes skips in the 1,036 total. The skips cover Android mappings, window behavior, backgrounding and Metal. The combined run initially stalled in LaunchServices on a file type lookup. The local document suite then completed separately with serial execution. Early regression fixtures lacked the page count that the summary builder needs. They now supply the same session count as the imported PDF.
+
+```text
+scripts/kit-test.sh --jobs 1 --no-parallel --filter 'DataLocalTests'
+✔ Test run with 54 tests in 7 suites passed after 2.661 seconds.
+scripts/kit-test.sh --jobs 1 --filter 'FeatureSettingsTests|FeatureTranslationTests|FeatureReaderPDFTests|FeatureReaderEPUBTests|FeatureReaderComicsTests|FeatureReaderCoreTests|FeatureReaderPreferencesTests|ObserveAppCatalogSnapshotsUseCaseTest|RoomReaderSessionStoreTest|FeatureDownloadsTests|AppLayoutRuleTest|FeatureMaterialImportRuleTest|DesignSystemRuleTest|AppFrameTests|SourceStart|LoopReadingTests|LoopColorsTest'
+✔ Test run with 12 tests in 5 suites passed after 1.353 seconds.
+✔ Test run with 21 tests in 4 suites passed after 2.338 seconds.
+✔ Test run with 92 tests in 12 suites passed after 3.252 seconds.
+✔ Test run with 117 tests in 23 suites passed after 3.579 seconds.
+✔ Test run with 37 tests in 9 suites passed after 0.029 seconds.
+✔ Test run with 36 tests in 6 suites passed after 8.885 seconds.
+✔ Test run with 156 tests in 27 suites passed after 0.903 seconds.
+✔ Test run with 114 tests in 21 suites passed after 1.373 seconds.
+✔ Test run with 289 tests in 41 suites passed after 0.648 seconds.
+✔ Test run with 88 tests in 13 suites passed after 0.821 seconds.
+✔ Test run with 20 tests in 2 suites passed after 0.196 seconds.
+```
+
+### Android checks
+
+**Build and host tests.** 151 passing tests across the reader core (52), PDF (3), UI components (36), theme (12), updater (29) and app startup/session tests (19), with zero skips, failures or errors in those reports. Debug app and instrumentation builds and the focused Detekt tasks passed. These checks overlap earlier reports.
+
+```sh
+./gradlew --offline --max-workers=1 :feature:reader-epub:assembleDebugAndroidTest :feature:reader-comics:assembleDebugAndroidTest :app:assembleDebug :app:assembleDebugAndroidTest :core:ui-theme:testDebugUnitTest :core:ui-components:testDebugUnitTest :app:detekt :feature:reader-core:testDebugUnitTest :feature:reader-core:detekt --continue
+./gradlew --offline --max-workers=1 :app:testDebugUnitTest --tests '*ObserveAppCatalogSnapshotsUseCaseTest' --tests '*RoomReaderSessionStoreTest' :app:detekt :app:assembleDebug :app:assembleDebugAndroidTest :feature:updates:testDebugUnitTest :feature:updates:detekt --continue
+./gradlew --offline --max-workers=1 :feature:reader-comics:assembleDebugAndroidTest :feature:reader-epub:assembleDebugAndroidTest :feature:reader-comics:detekt :feature:reader-epub:detekt --continue
+./gradlew --offline --max-workers=1 :core:ui-components:testDebugUnitTest :core:ui-components:detekt :app:assembleDebug :app:assembleDebugAndroidTest --continue
+./gradlew --offline --max-workers=1 :feature:reader-core:testDebugUnitTest :feature:reader-core:detekt :feature:reader-pdf:testDebugUnitTest :feature:reader-comics:assembleDebugAndroidTest :app:assembleDebug :app:assembleDebugAndroidTest --continue
+./gradlew --offline --max-workers=1 :app:assembleDebugAndroidTest :app:detekt --continue
+./gradlew --offline --max-workers=1 :core:ui-theme:testDebugUnitTest :core:ui-theme:detekt --continue
+```
+
+**Appearance.** `node docs/design/loop-system/implementation/native-palettes.cjs <iOS checkout>/ios` confirmed 11 palettes × 12 roles. The two native LoopColorsTest suites now check all 181 reference contrast pairs per platform. This covers seven foreground roles on two surfaces and both filled button pairs at 4.5 or better per fixed theme plus the five paper body pairs at 10 or better. The Swift rerun adds two distinct passes to the totals above. It repeats resolvesEveryFixedPalette. These measurements do not cover photo overlays, dynamic Android colors or physical displays.
+
+```text
+scripts/kit-test.sh --jobs 1 --filter LoopColorsTest
+✔ Test run with 3 tests in 1 suite passed after 0.703 seconds.
+```
+
+**Updater.** The controller fixture checks that returning without permission reopens the explanation and that a later unrelated resume cannot send the file to the installer. Existing fixtures cover a successful permission return and a cancelled attempt. The test uses FakeInstaller only.
+
+**Offline walkthrough.** The read-only API 33 emulator initially contained local QA data. Clearing the ephemeral app data retained Android's existing install timestamp, so onboarding correctly stayed closed for an upgrade. A fresh debug install in the same disposable emulator showed setup. With Wi-Fi and mobile data off, the password field and disabled Connect action were visible above the software keyboard. No credentials were typed or submitted. Back and Not now led to Local. Cancelling the system picker returned to an unchanged library. After correcting the wrapped second action, importing the same Field Notes PDF from Downloads opened page one. The second thumbnail opened page two. Rotating, returning and cold-launching into System dark retained 50% progress. Continue reopened page two. Double tap and drag zoomed and panned the actual document. Compact-height and tablet captures show the dock before and after the thumbnail change.
+
+At 1280 × 800 dp with font scale 1.3, Parallel showed the reading pane and grid side by side. Hiding shelves released the pane. This choice is scoped to the screen. High Contrast persisted on cold launch with the same document, position and cover. System animations were also disabled for the phone resume and tablet checks. These are geometry and state observations, not a timing benchmark.
+
+**Emulator suites.** The first phone run passed nine app cases, 29 of 30 comics cases and five of six Readium EPUB cases. One comics test expected a single-page label for a spread. It now checks both “2–3 / 4” and 75% before verifying that no resume anchor was written early. The compact EPUB fixture opens the Page tab and scrolls to Sepia before checking per-book and default persistence. Both targeted reruns passed. At 130% the first tablet pass was six of seven. The retry alignment test measured a merged row instead of its title. The revised test verifies both elements are displayed, compares the title's own rectangle with the button and preserves the exact action sequence. The second tablet run passed all seven tests in 15.06 seconds.
+
+**Final phone rerun.** The updated debug builds ran on the read-only emulator at 390 × 844 dp. All 46 tests passed in the full rerun. The seven tablet cases repeat phone scenarios at a wider size and larger font. The active ambient test compares pixels before and after motion and while inactive or in High Contrast. The reader suites exercise gesture direction, zoom, panning, spread restoration, background persistence, curl cancellation, the Readium viewport, the contents sheet, the layout default and paper preference storage.
+
+```sh
+pkg=com.example.unifiedreader
+runner=androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5586 shell am instrument -w -e class "$pkg.LoopImportTest,$pkg.LoopSourceFlowTest,$pkg.LoopRecoveryTest,$pkg.LoopAmbientTest" "$pkg.test/$runner"
+# Time: 21.365   OK (10 tests)
+adb -s emulator-5586 shell am instrument -w "$pkg.feature.reader.comics.test/$runner"
+# Time: 60.902   OK (30 tests)
+adb -s emulator-5586 shell am instrument -w "$pkg.feature.reader.epub.test/$runner"
+# Time: 31.966   OK (6 tests)
+# On the 1280 × 800 dp emulator with 1.3 font scale
+adb -s emulator-5586 shell am instrument -w -e capture true -e class "$pkg.LoopSourceFlowTest,$pkg.LoopRecoveryTest" "$pkg.test/$runner"
+# Time: 15.06   OK (7 tests)
+```
+
+The [gallery](native/index.html) adds 40 images in ten groups. The two disposable Apple simulators were deleted and the read-only emulator was stopped. Both worktrees remain uncommitted at their original revisions.
+
+### Review notes by file
+
+- **Swift** · AppEmptyState, SettingsLayout+Views, ThemeMode, TranslationCopy, YabaiOrientationDelegate, Info.plist, PdfReaderScreenState and ObserveAppCatalogSnapshotsUseCase. Added the simulator-only LoopAcceptanceTests. Added package regressions in AddedPdfPhoneTest, ObserveAppCatalogSnapshotsUseCaseTest and LoopColorsTest. Updated the matching wording assertions in AddedSettingsParityTests, AddedCopyTests, TranslationRoundOneTests and TranslationScreensAddedTests.
+- **Kotlin** · AppEmptyState, ReaderOpeningLayer, ReaderChrome, LocalBookImport and ObserveAppCatalogSnapshotsUseCase. Added LoopImportTest and extended LoopRecoveryTest, ObserveAppCatalogSnapshotsUseCaseTest, AppViewModelTestSupport, LoopColorsTest and AppUpdateControllerTest. Corrected the steps in ComicsReaderRestoreSmokeTest and EpubReaderEdgeTapSmokeTest. Reduced literal-paddings.txt counts.
+- **Port plan note** · This was runtime verification of existing modules. No new Kotlin module or wholesale test port was attempted. The iOS suite adds six UI cases and four package checks. The matching delayed hydration case, native contrast tests and PDF regression are included above. iOS uses Files, its own measured PDF viewport and a portrait phone library. Android uses its system picker and retains fit-page behavior. The Android installer has no iOS counterpart. Record the simulator evidence and outstanding acceptance gaps in the next port review. IOS_PORT_PLAN.md stays untouched.
+
+### Remaining acceptance and rollback
+
+| Scope | Pending |
+| --- | --- |
+| iOS | Repeat the complete sequence in one fresh run. Check interactive back, backgrounding mid-turn, keyboard, VoiceOver, Reduce Motion, accessibility text sizes beyond XXXL, multiwindow resizing and the other document formats in the app. The iPad test override does not enable iPad distribution. |
+| Android | Check TalkBack traversal and focus, larger accessibility sizes, multiwindow, interrupted activity and process recovery during picker reads, real grant revocation and the remaining reader layouts. The lost-grant case injects a provider failure. System permission UI and package installation remain outside the fixture checks. |
+| Both | Verify controlled remote failover, invalid credentials, network transitions, slow or interrupted transfers, queue recovery, pending edits, duplicates, damaged and moved books, completion, offline translation, secure settings and sharing. No live services were used. The existing queue does not provide byte progress for a single active book. The previous section's remaining work still applies where it has not been superseded. |
+| Review | Compare the other screen states, themes, papers, contrast over covers, motion and screen-reader behavior. The 192 design starts are a reference set. The gallery documents selected native runs. No launch, performance or accessibility certification is implied. |
+
+**Rollback.** No database migration or new preference key is required. Review the UI adjustments separately from the reader geometry and catalog startup fixes. If a layout must be withdrawn, restore only the associated component changes while keeping the saved keys, session store, reader data and regression coverage. Keep the existing iPhone device-family setting. No deployment was performed.
+
+## 13 December 2026 · Connect and sync through release review
+
+[Connect](native/index.html#connect) · [First sync](native/index.html#syncfailed) · [Downloads](native/index.html#transfers) · [Uploads](native/index.html#uploads) · [Reader](native/index.html#reader) · [Settings](native/index.html#settings) · [Filter order](native/index.html#filter-order) · [Android updater](native/index.html#updater)
+
+**Current position** — The implementation sequence has reached 8.1, the last of 33 groups. This is a partial acceptance pass. The 192 starting scenarios describe the design. Native coverage is more limited, particularly for document rendering, recovery, transfers and iPhone interactions. No release, live account, real device, signing change, data migration or updater installation was involved. Work remains local at Android cbc663eb and iOS 220f4a1b. Swift changes stay under the separate checkout’s ios directory.
+
+### Native changes and limits
+
+| Step | Android | iOS |
+| --- | --- | --- |
+| 5.2 · Connect and sync | SourceStartFlow and ServerConnectionForm use a full-width native form, optional backup address, explicit Cancel, provider accent and a separate first-sync result. Back from setup cancels the pending sign-in. Settings reconnect also offers Cancel. | SourceStartFlow, ServerConnectionForm and the native navigation binding handle Cancel and Back. The first-sync task checks the selected server, sign-in state and cancellation before it starts a refresh. |
+| 5.3 · Local import | LocalBookImport counts outstanding picker reads. UnifiedReaderRoute shows activity and AppToasts offers Choose file on a failed read without retaining a URI for retry. | AppOwnerBooks and AppStatePublication track active reads. UnifiedReaderRoute shows the activity and reopens the existing Files picker only on request. Cancellation avoids a spurious file error. |
+| 5.4 · Transfers | DownloadsSheet shows the running title, file progress and section counts. Clear history explicitly keeps downloaded files. AppBookRow now places unlabeled trailing lambdas after the cover and title. This also fixes Journal and search rows. | DownloadsSheet shows the same counts, file progress and history action using the native queue. No new queue persistence or worker semantics on either platform. |
+| 5.5 · Progress and accounts | SyncStatusSettingsPage distinguishes failed uploads from waiting items and retains the original Retry now action. SourceLibraryGroup names the separate library refresh. Cover preload is independent. | Same status and action split. Both keep the existing Keep on this device action for uploads whose books have left the server library. No general account removal or storage promise was added. |
+| 6.1 · Reader shell | ReaderChrome, ReaderDockProgress and ReaderOpeningLayer use Loop title and action roles. The 48 dp track exposes a set-progress accessibility action. Chapter ticks and reversed seeking remain available. A static opening line replaces movement when system animations are disabled. | ReaderChrome, ReaderDockProgress, AppReaderProgressTrack and ReaderOpeningLayer use the matching roles and a 48 pt touch area. The reader retains its independent page colours and has no library ambient light. |
+| 6.2–6.3 · EPUB and translation | EpubReaderPreferencesPane highlights the active paper. EpubTableOfContentsSheet, EpubFootnoteSheet and TranslationPanelContent use book typography. | AppReaderTextControls and the matching Swift views use the same roles. The five reader papers, text engine, anchor handling, note links and translation providers are unchanged. |
+| 6.4–6.6 · Fixed pages, comics and completion | PdfReaderChrome and ComicPagesPanel use Loop selection and page cues. JournalFinishedScreen uses a book title. | The corresponding Swift surfaces keep native gestures, ordering and book artwork. No changes to completion thresholds, next-book selection, recovery policy or storage. Recovery screens still need a separate comparison. |
+| 7.1 · Settings | SettingsHub uses group dividers and accessible headings. FilterChipsSettingsPage adds Move up and Move down to the existing drag and visibility controls, scoped to the current source. | SettingsHub and FilterChipsSettingsPage follow the same grouping. The menu rejects stale moves after a source or order change. Existing tag review and saved filters remain in place. |
+| 7.2 · Languages and notices | DeepLKeyDialog, TranslationSettingsContent and LicensesSettingsPage use Loop typography. | Corresponding Swift views use YabaiUI styles. Language downloads, secure storage, notices and key validation keep their existing platform implementations. |
+| 7.3 · Updater | AppUpdateDialogs and AppUpdateCopy use received bytes and an indeterminate bar when total size is unknown. An interrupted download also omits a missing total. Package checks, permissions and installer wiring are unchanged. | Android only. |
+
+**Sign-in lifecycle** — RemoteSourceConnectionController owns the job or task. Cancel clears transient password input during an active connection and does not cancel a library sync. Each provider checks cancellation before persisting a session. The controller checks again after the asynchronous connection and cache operations before publishing their results. Cancellation cannot reverse an already committed sign-in. The controller uses the stored session when available. Try again runs sync against the existing account. An already started sync can finish after leaving setup. No prototype credentials or server simulation enter production.
+
+**Files and boundaries** — The connection changes also touch AppRemoteSourcesCoordinator, AppViewModel, SourceSettingsEntry, SourceSettingsPage, AppKavitaCoordinator and AppGrimmoryCoordinator on both platforms. Android wires the callbacks in SourceStartRoute and Swift in SettingsRoute. Android reader-pdf and translation now use the existing core/ui-theme module. Settings removed obsolete detekt baseline entries. No new suppressions or third-party libraries were added. Swift centralizes type variants in YabaiUI/LoopBookControls.swift, including the existing JournalItemPage title. No new iOS-only framework API was needed. System, the eleven named themes and stored theme keys remain available. Signal and Stacks remain alternatives.
+
+### Checks for 5.2–8.1
+
+**Android** — The focused unit test reports contain 1,038 passing cases with zero skips, errors or failures. Counts by module are app 34 selected, Repository 14 selected, Kavita 100, Grimmory 50, Library 225, Lists 65, Settings 55, Downloads 49, reader core 52, EPUB 110, comics 133, PDF 3, translation 31, Journal 89 and updates 28. Repeated runs count once. The debug app and test APKs compiled. Detekt passed on the affected modules. Debug lint for Settings, Downloads and updates reported only existing baseline hints. There are build deprecation warnings, including the test rule API.
+
+```sh
+./gradlew --offline --max-workers=1 :app:testDebugUnitTest --tests '*RemoteSourceConnection*' --tests '*AppRemoteSources*' --tests '*AppToastsTest' --tests '*AppPendingRemoteSync*' --tests '*SourceConnectivity*' :feature:settings:testDebugUnitTest :feature:downloads:testDebugUnitTest :feature:downloads:detekt :source:grimmory:testDebugUnitTest :source:kavita:testDebugUnitTest :app:detekt :feature:settings:detekt :source:kavita:detekt :source:grimmory:detekt :app:assembleDebug :feature:reader-core:testDebugUnitTest :feature:reader-core:detekt :feature:reader-epub:testDebugUnitTest :feature:reader-epub:detekt :feature:reader-comics:testDebugUnitTest :feature:reader-comics:detekt :feature:reader-pdf:testDebugUnitTest :feature:reader-pdf:detekt :feature:translation:testDebugUnitTest :feature:translation:detekt :feature:journal:testDebugUnitTest :feature:journal:detekt :feature:updates:testDebugUnitTest :feature:updates:detekt :app:assembleDebugAndroidTest :feature:settings:lintDebug --continue
+# BUILD SUCCESSFUL in 2m 7s
+./gradlew --offline --max-workers=1 :app:assembleDebugAndroidTest :app:detekt :feature:settings:lintDebug :feature:downloads:lintDebug :feature:updates:lintDebug --continue
+# BUILD SUCCESSFUL in 2m 47s
+./gradlew --offline --max-workers=1 :app:assembleDebug :app:assembleDebugAndroidTest :feature:updates:testDebugUnitTest :feature:updates:detekt :feature:updates:lintDebug --continue
+# BUILD SUCCESSFUL in 1m 42s
+./gradlew --offline --max-workers=1 :app:assembleDebug :app:assembleDebugAndroidTest :app:detekt :core:ui-components:detekt :feature:journal:testDebugUnitTest :feature:library:testDebugUnitTest :feature:lists:testDebugUnitTest :feature:downloads:testDebugUnitTest --continue
+# BUILD SUCCESSFUL in 1m 53s
+```
+
+**Android runtime** — A disposable, read-only API 33 emulator ran the debug component tests at 390 × 844 dp. LoopSourceFlowTest exercises backup URL disclosure, Cancel, Back, one successful sign-in followed by a failed sync, retry without a new account, and the accessibility action for reading position. LoopRecoveryTest covers separate upload retry, per-source filter movement, Stop, retry and Clear history callbacks, row alignment, mirrored taps and updater dialogs. The updater used fixtures for notes, permission dismissal, unknown size, interruption, storage, package, signature, version and checksum errors. No updater download, settings launch or installation was performed. Both LoopListEditorTest cases also passed.
+
+The first full capture run took 238.252 s and returned 20 passes and one failure. LoopCatalogTest timed out on a five-second wall-clock wait for an animated search close. The test now checks the exact outcome on Compose idle. The second run used the same build with the corrected test and omitted screenshot capture. All 21 tests passed together in 241.818 s, including the corrected search, downloads layout assertion, book details, navigation, shelves, Journal and ambient motion. The emulator was stopped after verification.
+
+```sh
+./gradlew --offline --max-workers=1 :app:assembleDebugAndroidTest :app:detekt :data:repository:testDebugUnitTest --tests '*RemoteServerAddressFailoverTest' --tests '*RemoteAccessSessionSupportTest' --tests '*RemoteSourceConnectivityPolicyTest' --tests '*EncryptedSourceSessionStoreTest' --continue
+# BUILD SUCCESSFUL in 1m 37s
+adb -s emulator-5586 shell am instrument -w -e class "com.example.unifiedreader.LoopCatalogTest,com.example.unifiedreader.LoopRecoveryTest,com.example.unifiedreader.LoopSourceFlowTest,com.example.unifiedreader.LoopListEditorTest,com.example.unifiedreader.LoopJournalTest,com.example.unifiedreader.LoopNavigationTest,com.example.unifiedreader.LoopBookHostTest,com.example.unifiedreader.LoopAmbientTest,com.example.unifiedreader.LoopShelvesTest" "com.example.unifiedreader.test/androidx.test.runner.AndroidJUnitRunner"
+# OK (21 tests)
+```
+
+**Swift package** — 485 selected tests passed on macOS, including the UI architecture checks. The command ran in the worktree’s ios directory. The package runner reported the following final lines across its test products.
+
+```text
+scripts/kit-test.sh --jobs 1 --filter 'FeatureSettingsTests|SourceStart|RemoteSourceConnection|AppGrimmoryCoordinator|AppKavitaCoordinator|AppLayoutRuleTest|FeatureMaterialImportRuleTest|DesignSystemRuleTest|FeatureDownloadsTests|AppToastsTest|AppStateOwnerAddedTest|LocalDocument|SourceConnectivity|AppFrameTests|SourceSettings|AppPendingRemoteSync|ReaderDock|ReaderChrome|ReaderOpening|ReaderOverlay|ReaderPageNumbers|EpubReaderPreferences|EpubProgress|EpubTableOfContents|EpubFootnote|TranslationPanel|TranslationSession|TranslationSettings|PdfReaderChrome|PdfReaderScreen|ComicPages|ComicReaderCompletion|JournalFinished|ReaderCompletion|SourceOrder|DeepLKey|JournalItemPage'
+✔ Test run with 9 tests in 3 suites passed after 4.236 seconds.
+✔ Test run with 22 tests in 5 suites passed after 3.652 seconds.
+✔ Test run with 11 tests in 2 suites passed after 0.069 seconds.
+✔ Test run with 117 tests in 23 suites passed after 20.465 seconds.
+✔ Test run with 33 tests in 5 suites passed after 0.064 seconds.
+✔ Test run with 22 tests in 5 suites passed after 0.011 seconds.
+✔ Test run with 3 tests in 2 suites passed after 0.031 seconds.
+✔ Test run with 3 tests in 2 suites passed after 3.394 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.007 seconds.
+✔ Test run with 5 tests in 2 suites passed after 0.008 seconds.
+✔ Test run with 88 tests in 13 suites passed after 1.291 seconds.
+✔ Test run with 6 tests in 1 suite passed after 0.006 seconds.
+✔ Test run with 23 tests in 3 suites passed after 0.766 seconds.
+✔ Test run with 2 tests in 1 suite passed after 0.002 seconds.
+✔ Test run with 5 tests in 2 suites passed after 0.037 seconds.
+✔ Test run with 16 tests in 2 suites passed after 0.021 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.006 seconds.
+✔ Test run with 9 tests in 2 suites passed after 0.009 seconds.
+✔ Test run with 68 tests in 11 suites passed after 0.736 seconds.
+scripts/kit-test.sh --jobs 1 --filter 'RemoteAccessSessionSupportTest|RemoteServerAddressFailoverTest|RemoteSourceConnectivityPolicyTest|KeychainSourceSessionStoreTests'
+✔ Test run with 41 tests in 4 suites passed after 0.037 seconds.
+```
+
+Both repository test selections use fixtures for address failover, connectivity, session handling and storage. The Swift storage tests inject MemorySecureStorage. They do not exercise a live Keychain.
+
+**Test parity** — RemoteSourceConnectionLifecycleTest and RemoteSourceConnectionControllerTest cover cancellation with both providers, surviving stored sessions and independent sync. AppToastsTest checks file retry on each platform. These are two paired additions to existing suites. Swift SettingsFlowAddedTests adds cancellation before a late first sync and stale menu checks. DownloadsSheetAddedTests adds section-count assertions. Android AppUpdateCopyTest covers unknown download lengths. The APK updater is intentionally excluded from Swift. The new Android Compose cases have no iPhone UI test equivalents in this pass. This was an extension of existing modules, with no wholesale test port or skipped module migration.
+
+**Visual iteration** — Compared the offline references with Graphite renders of real components and synthetic test data. Removed the extra panel inset from sign-in on both platforms, corrected the dark Android Back icon, separated Settings groups with hairlines, and corrected the misplaced download actions. The gallery includes 117 valid image entries across 37 groups after adding nine groups and 26 images, including eight Android and nine macOS captures. The SwiftUI images are 390 pt NSHostingView renders on macOS. They omit the iPhone system chrome, keyboard and navigation stack. The Android images come from component tests on the temporary emulator. They do not prove a live account, document engine or installer flow.
+
+### Remaining acceptance work
+
+| Scope | Next verification |
+| --- | --- |
+| Android | Recheck connection and import with a keyboard, TalkBack, large text, activity recreation and tablet layouts. Test picker cancellation, lost document grants and offline local titles. Exercise Android-specific reader gestures and restoration. Updater fixture coverage still needs interrupted lifecycle and permission return checks without installing software. |
+| iOS | The local port rules assign simulator builds to the reviewer. Run the iPhone and iPad app scheme, test interactive Back and cancellation with VoiceOver, Dynamic Type, keyboard, Files, swipe navigation, restored selection and rotation. No simulator result is claimed here. |
+| Both · sources and transfers | Use controlled services to check primary/backup failover, invalid credentials, network loss and reconnection, slow sync, late persistence races, duplicates, partial uploads, per-series precedence and queue recovery after relaunch. DownloadEntry exposes completed files and no byte stream. One active file has indeterminate progress. Byte reporting needs transfer-service support. Stop-after-file and Undo remain unverified. No synthetic percentages or undo timer were added. |
+| Both · readers and settings | Check EPUB reflow, continuous/spread layouts, notes and return, language download and offline translation, secure key lifecycle, OS sharing, PDF gestures, archive formats, RTL spreads, completion, damaged or moved files and timeouts with disposable content. Verify tag changes against temporary and saved filters and compare the real notices. |
+| Both · release review | Finish visual comparisons at phone and tablet sizes, launch and resume, light/dark System changes, all theme and paper combinations, reduced motion and accessibility checks. Earlier outstanding checks below still apply unless superseded here. |
+
+**Rollback** — Retain all original stores, reader engines, routes and provider contracts. Before any rollout, preserve a scoped diff of these files and the added files in each checkout. Revert presentation changes together with their callers and revert the connection actions together with their controllers if needed. Re-run the focused tests and check existing preferences and offline titles. Avoid reverting other worktree edits or clearing app storage. No schema rollback is required.
+
+**Suggested IOS_PORT_PLAN note** — Loop now covers connection cancellation, import feedback, transfers, sync status, reader controls and Settings. Swift package checks passed. iPhone and iPad interaction and document acceptance remain open. The plan was left for the reviewer.
+
+## 13 December 2026 · List editors and source setup
+
+### Native changes
+
+| Step | Android | iOS |
+| --- | --- | --- |
+| 4.3 · Manual lists | NewListDialog and UserListEditor use LoopNameField. Tap a title or its options button to move or remove. Drag still uses AppReorderState. Order changes stay in the draft. | NewListDialog and UserListEditor use the same type treatment. Tapping the title opens an action sheet with its position. The sheet resolves the row by identifier. Drag and the native toolbar remain available. |
+| 4.4 · Smart lists | ListEditorChoice opens sort and limit sheets. The rule picker and value pages use Loop sheets. Save rule has a full row. Compact previews show two covers at once, with the original horizontal scroll and cap. | The order and limit controls open AppSideSheet. Rule editing keeps the original state owner, asynchronous counts and filter conversion. The same two-cover preview follows the order controls. |
+| 4.5 · Import and failed writes | The existing Android document picker and CBL parser keep missing issues in sequence. The header counts unresolved CBL entries. ListsRouteState and the save callbacks keep the editor open for retry. | The existing iOS picker and CBL import are available. UserListPageState uses the updated summary. AppListDrafts acknowledges server completion and ListsTopBar keeps failed drafts. |
+| 5.1 · Choose a source | SourceStartFlow uses the actual eligible servers plus Files on this device. DrawerOrderSettingsGroup adds Move up and Move down to the drag handles. | SourceStartChoices keeps the native navigation stack, initial-server deep link, file picker and cancellation. SourceOrderSettingsGroup adds native menu alternatives to drag. |
+
+**Behavior** — The manual list editor preserves name, description, order and removals until Done. The delete dialog names the list and explains that books stay in the library. Existing list membership, add-books selection, store deletion and library-file operations remain separate. The smart editor retains local limits and uses the existing rule evaluator. Server shelves still have their server-specific restrictions.
+
+A save request belongs to one open editor or Lists creation dialog. A second tap cannot submit the same pending draft. A failed manual or smart server edit leaves the same draft available for another explicit save. Dismissing or replacing a draft stops a late reply from closing a new editor. An error can still trigger a notification. A missing server can no longer silently redirect a selected destination to this device. This is in-memory recovery for the Lists routes. It cannot undo a write already accepted by a remote service. No automatic replay, extra persistence, server API or schema was added. The separate Add to list and Save filters dialogs retain their own creation callbacks.
+
+First launch offers Not now. Adding a source uses Back. Both use the current source order and omit connected servers. The existing switcher, saved startup source and independent reader papers are unchanged.
+
+### Checks and remaining work for 4.3–5.1
+
+[Manual lists](native/index.html#editing) · [Smart lists](native/index.html#rules) · [Partial import](native/index.html#import) · [Choose a source](native/index.html#sources) · [Order sources](native/index.html#source-order)
+
+**Android** — All 133 unit tests passed with no skips (65 Lists, 13 Navigation, 55 Settings). Debug app and instrumentation APKs compiled. Detekt passed for the app, UI components, Lists, Settings and Navigation. Removed two obsolete line-length entries from the Settings baseline. Debug lint reported no new warnings or errors in those three feature modules. The existing lint baselines filter two warnings in Settings and one in Navigation. The two LoopListEditorTest cases later passed in the Android run above.
+
+```sh
+./gradlew --offline --max-workers=1 :core:ui-components:detekt :feature:lists:detekt :app:detekt :feature:lists:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --continue
+# BUILD SUCCESSFUL in 1m 14s
+./gradlew --offline --max-workers=1 :feature:settings:detekt :feature:settings:testDebugUnitTest :feature:navigation:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --continue
+# BUILD SUCCESSFUL in 1m 9s
+./gradlew --offline --max-workers=1 :feature:navigation:detekt :feature:navigation:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :feature:lists:lintDebug :feature:settings:lintDebug :feature:navigation:lintDebug --continue
+# BUILD SUCCESSFUL in 5m 59s
+./gradlew --offline --max-workers=1 :feature:lists:testDebugUnitTest :feature:lists:detekt
+# BUILD SUCCESSFUL in 19s
+```
+
+**Swift package** — All 297 selected tests passed on macOS, including 9 UI architecture checks, 24 app tests, 115 Settings tests, 23 Navigation tests, 111 Lists tests, 3 Journal source-order tests and 12 source-order and list-rule tests. This run includes the four draft acknowledgement cases, nested rule evaluation and menu moves at both ends of the source list. An earlier incremental build mixed module versions. The final package run rebuilt the affected targets. Both checkouts passed `git diff --check` at cbc663eb and 220f4a1b.
+
+From the iOS checkout's ios directory, the command and per-run final lines were
+
+```text
+scripts/kit-test.sh --jobs 1 --filter 'FeatureListsTests|AppListsHostsTests|AppLayoutRuleTest|FeatureMaterialImportRuleTest|DesignSystemRuleTest|AppListsViewModel|ListRulesTest|FeatureSettingsTests|SourceStart|SourceNavigation|SourceOrder'
+✔ Test run with 9 tests in 3 suites passed after 0.905 seconds.
+✔ Test run with 24 tests in 3 suites passed after 5.324 seconds.
+✔ Test run with 115 tests in 23 suites passed after 2.749 seconds.
+✔ Test run with 23 tests in 6 suites passed after 0.371 seconds.
+✔ Test run with 111 tests in 22 suites passed after 1.407 seconds.
+✔ Test run with 3 tests in 1 suite passed after 0.015 seconds.
+✔ Test run with 12 tests in 3 suites passed after 0.027 seconds.
+```
+
+**SwiftUI evidence** — Rendered seven isolated components with NSHostingView at 390 pt on macOS, using in-memory fixtures. Compared them with six offline Loop references. Changed the editable name to a large serif title with a persistent label and moved long choices below the control title to avoid clipping. The CBL preview uses the parser and preserves the missing second position between two readable entries. The source chooser shows only the unconnected server and local files after one fixture connection. These images omit the iPhone app shell, navigation, keyboard and document picker. The gallery check found 91 valid image entries across 28 groups.
+
+**Visual follow-up** — The native smart editor uses taller grouped rows than Loop. At 390 pt the preview shows only the upper part of the jackets before scrolling. The design fits two full jackets. Recheck that density on phones with the real toolbar and at large text sizes before tightening it.
+
+**Scope and parity** — The new shared pieces are LoopNameField in each UI kit and ListEditorChoice in each Lists feature. The editor changes cover NewListDialog, UserListEditor, SmartListEditor, its parts and rule sheets, UserListBooks, UserListPage and ListsRouteState. Android wires ListEditorSave through AppListsModule and ListsRoute. Swift wires completion through AppListDrafts, AppListsModule, AppServerLists, ListsRoute, ListsTopBar and ListsTab. SourceStartFlow and the two platform order groups retain the existing actions. Android offers row options and iOS uses native sheets and menus. No new iOS-only framework API is required.
+
+Four ListEditorSaveTest cases and a nested-rule test were added on both platforms. Swift adds a menu test for source order and edge moves. Android's two Compose cases exercise draft moves, removal, delete confirmation and changing or clearing the smart limit. Their UI checks still need a native iPhone equivalent. This pass extends existing ported suites. The suggested IOS_PORT_PLAN entry is “Loop list editing and first source chooser implemented, device acceptance pending.”
+
+**Runtime limits** — The host was under severe memory pressure with about 21 GB of swap in use. No new emulator, iPhone simulator or real-account runs for this group. Earlier device captures cover earlier steps only.
+
+| Platform | Remaining checks |
+| --- | --- |
+| Android | Check the keyboard and drag handles, enlarged text, TalkBack, Add Books and return, cancel, list-only deletion in a disposable store, and saved source order after relaunch. |
+| iOS | Build the iPhone scheme and compare compact and expanded layouts. Check the toolbar, keyboard, VoiceOver, drag and menu alternatives, Add Books and return, cancellation, list-only deletion and restored source choice. |
+| Both | Exercise picker cancellation and import with a disposable CBL. Verify offline, failed and partly accepted writes with controlled providers. Check retry and dismissal through the app and repeat theme, text scale and motion checks. |
+
+**Follow-up** — The subsequent 5.2 pass above added connection cancellation and retried the list editor tests on Android.
+
+## 13 December 2026 · Catalog, Aurora and Lists
+
+[Order](native/index.html#ordering) · [Pick books](native/index.html#selection) · [Filters](native/index.html#filters) · [Search](native/index.html#search) · [Journal](native/index.html#hours)
+
+### Catalog implementation
+
+| Step | Android | iOS |
+| --- | --- | --- |
+| 2.3 · Sort and display | LibraryBrowseControls opens the shared sheet. Five accessible stops change the existing grid size. AlphabetNavigationRail uses the Loop accent. | LibraryBrowseControlsState continues to own ordering and sizing. LoopCoverScale includes an adjustable action. AppLetterStrip uses the accent. |
+| 2.3 · Selection | Long press, More → Select and Space on a focused cover use the existing eligibility rules. The lower bar exposes list, download and status callbacks. Ctrl+A selects all and Escape cancels during selection. | LibraryGridCoverCard handles Space and touch. LibrarySelectionTopBar has Command+A and Escape. LibrarySelectionBottomBar uses the screen’s existing selection actions. |
+| 2.4 · Filters | LibraryFilterSheet and its dock use the same overview controls and state. Applied filters have separate edit and remove targets. Exact page fields precede the histogram. | LibraryFilterSheet keeps native page navigation. AppRemovableChip gets independent full-height actions. Exact fields, range drag and unknown-length handling retain their owners. |
+| 2.5 · Search | LibrarySearchPanelHost now supplies the visible catalog for blank queries. The field, grid and empty search state can clear the query. | LibrarySearchPanelState derives recent rows on catalog updates and keeps the blank-query submit action inert. The grid and panel can clear a miss. |
+
+Choosing a sort commits immediately. Cover size, fade and shape stay open until dismissal. Selecting hides the home shelf. Selection for adding books to a named list keeps its separate Done flow. The reading status bands show actual contextual counts, including zero. A missing count displays a dash. Each tap uses the existing multi-value filter toggle. The prototype’s numeric data was not used for production. The search panel shows up to six recently read titles from the visible catalog, ordered by positive last-read timestamp. With no history it retains the hint. No search terms or new preferences are persisted. Tag suggestions, opening a result, showing all and canceling use the existing host outcomes.
+
+### Journal and Lists implementation
+
+| Step | Android | iOS |
+| --- | --- | --- |
+| 3.1 · Aurora | JournalWhenYouReadPanel leads the Time group. The calendar follows and the summary retains pages, days, finishes and media split. | JournalAurora uses the same ordering. The existing derived-state cache includes the selected period’s hours and time zone. |
+| 3.2 · Detail | The hour, page and monthly duration panels open a Loop sheet with every bucket, including zeros. | JournalDetailsButton uses AppSideSheet for the corresponding values. The native day and item routes remain available. |
+| 3.3 · Review | JournalItemRating exposes a Clear rating button alongside the half-star control. The journal sheet uses Loop chrome. | JournalItemPage clears via the editor owner. The star accent changes only in the review layout. |
+| 4.1 · Place | ListsPlaceOrderSheet exposes the current place’s actual sorts. List tiles use the Loop selection color. | The place control in ListsScreen opens a Loop sheet with the current choices. Visibility remains device-local. |
+| 4.2 · Reading order | UserListHeader gives Read or Continue a full-width row below the mosaic and metadata. | UserListPage places the same full-width action outside the wrapping rule chips. |
+
+The year uses the same local-clock splitting as a month across the full selected year. The original monthly totals are still available. Detail durations show hours, minutes and seconds without wrapping at 24 hours. Charts are static, including under Reduce Motion, and run no offscreen clock. High Contrast omits the gradient. Signal and Stacks remain design alternatives. Ratings still use the existing save path with the current note. History shows session counts and durations. Removal retains the native confirmation and data scope. List pages still use nextToRead, preserve list-local narrowing, and leave series collections without a book action. Rule chips on read-only lists are disabled.
+
+### Checks for this pass
+
+The gallery compares local prototype references with native components and isolated fixtures. The 390 pt SwiftUI captures used a Mac NSHostingView. The initial ImageRenderer pass could not draw the native text field and switch. Replaced it with an offscreen hosting view. Mac typography can differ from iPhone, including a Core Text fallback for New York. The host renders component content without the surrounding iPhone sheet, keyboard or tab controller.
+
+**SwiftUI** — The first two package builds picked up mixed object versions while the library callback and hourly calculation were being edited. The next complete build passed 780 tests in six reports (9 + 19 + 370 + 70 + 138 + 174). LoopCatalogTests covers cancellation, bulk completion without opening, multiple statuses and reset, scoped recent reads, the six-title cap and empty submission. JournalStateComputerTest verifies that the hourly buckets sum to the year’s monthly buckets for a midnight crossing and a session clipped at New Year. The same test checks a duration longer than 24 hours.
+
+After the final rating, segment and Lists edits, a new single-worker build of the YabaiApp package target completed in 376 seconds. Refreshed the Mac captures with those objects. The follow-up run used previously compiled tests for list logic and host actions (106 + 21) plus nine repeated source rules. It did not rebuild all test binaries. The commands below ran inside the iOS checkout with the same local SwiftPM cache, module, security and configuration paths as the kit script.
+
+```sh
+scripts/kit-test.sh --jobs 1 --filter 'FeatureLibraryTests|FeatureLibraryShelvesTests|RuleTest|AppFrameTests|LetterStrip|LoopCatalog|LibraryRouteTests|FeatureJournalTests|CoreModelTests'
+cd YabaiKit
+swift build --disable-sandbox --cache-path .build/spm-cache --config-path .build/spm-config --security-path .build/spm-security --jobs 1 --target YabaiApp
+../scripts/kit-test.sh --jobs 1 --skip-build --filter 'FeatureListsTests|AppListsHostsTests|AppLayoutRuleTest|FeatureMaterialImportRuleTest|DesignSystemRuleTest'
+```
+
+**Android** — The debug app, app instrumentation, library instrumentation and journal instrumentation APKs compiled offline. XML reports total 503 unit tests with zero failures, errors or skips (93 model, 36 components, 225 library, 89 journal and 60 Lists). The range suite includes crossed typed bounds, snapping and open ends. The model tests include within-facet alternatives, cross-facet intersections and contextual counts. Lint passed for the app, shared components, library and journal in 12 min 5 s. Lists lint and tests passed in the subsequent run. Detekt flagged one extra function in ListsParts. Moved the sheet to ListsPlaceOrderSheet.kt. The two existing LibraryScreen method entries now match the added callback signature. No new suppressions were introduced. Lowered the literal-padding inventory and removed an obsolete journal line-length entry.
+
+```sh
+./gradlew --offline --max-workers=1 :app:assembleDebug :app:assembleDebugAndroidTest :feature:library:assembleDebugAndroidTest :feature:journal:assembleDebugAndroidTest
+./gradlew --offline --max-workers=1 :core:model:test :core:ui-components:testDebugUnitTest :feature:library:testDebugUnitTest :feature:journal:testDebugUnitTest :feature:lists:testDebugUnitTest
+./gradlew --offline --max-workers=1 :app:detekt :core:ui-components:detekt :feature:library:detekt :feature:journal:detekt :feature:lists:detekt
+./gradlew --offline --max-workers=1 :app:lintDebug :core:ui-components:lintDebug :feature:library:lintDebug :feature:journal:lintDebug :feature:lists:lintDebug
+```
+
+On the read-only API 33 emulator at 390 × 844 dp, LibraryBrowseOptionsSelectorTest returned `OK (5 tests)`. The first combined instrumentation run passed resizing, filter counts and reset, clearing a miss to open a recent title, and the annual chart with hourly values. Long press and Cancel worked, then Space failed to select. A focused retry found the test node never gained keyboard focus after touch. The test now explicitly requests keyboard input mode and asserts focus before sending Space. The first journal render also showed dark text on a dark background. The card now supplies its own foreground, and the title and arrows use theme roles. The first filter fixture used title-case count keys, so genre counts appeared as zero. Fixed the fixtures to use the model’s lowercase keys.
+
+### Final checks and remaining work for 2.3–4.2
+
+After extracting the place sheet, `./gradlew --offline --max-workers=1 :feature:lists:detekt :feature:lists:testDebugUnitTest :app:assembleDebug` passed in 3 min 38 s. Lists lint predates that file split.
+
+On a fresh read-only API 33 AVD, LoopCatalogTest and LoopJournalTest passed four of five cases together. Long press entered selection, Cancel left it, Space selected a focused cover and a tap added a second. Select all followed by More → Mark finished delivered the 12 expected IDs without opening a title. Resize and multi-status reset passed. The journal opened Year and its hourly detail, including 01:00–02:00. Search missed the five-second wait for its close callback during this run. The same search case passed alone in 16.504 s with no timeout or source change. All five have passed individually or in groups. A clean combined run remains outstanding. The emulator showed intermittent System UI hangs during heavy host load.
+
+JournalRatingEditorComposeTest initially failed two assertions. Compose exposes the rating and clear hint as one description. The two assertions now check the full announcement verbatim. Rebuilt the journal instrumentation APK offline and reran the class. All five passed in 21.904 s, including the accessibility click, half-star actions, drag and tap to clear.
+
+Reviewed [Android selection](native/android/picking.png), [Android journal](native/android/journal.png) and [SwiftUI rating](native/swiftui/rating.png) alongside the gallery references. The updated captures show readable Graphite text and genre counts of 3, 2, 1 and 1. Validated the links and image files across 23 gallery groups and 78 image entries. Both working trees passed `git diff --check`. The two temporary Android emulators are closed. No signed builds, real account writes or real-device changes were made.
+
+| Platform | Remaining checks |
+| --- | --- |
+| Android | Repeat the combined instrumentation on an unloaded host. Exercise physical keyboard shortcuts and letter jumps through the app shell, check the expanded dock and larger fonts, and verify preferences after relaunch. Check list visibility, search and place restoration, queue order and read-only actions across a book round trip. |
+| iOS | High host load and memory pressure prevented a fresh iPhone run this pass. Build the unsigned simulator app and compare the sheets and dock at phone and expanded widths with Dynamic Type, VoiceOver and hardware shortcuts. Verify relaunch, list search, place, visibility and queue recovery in the app host. The new SwiftUI gallery images are Mac component captures only. |
+| Both | Verify sparse and empty periods, drill down to actual sessions, reopen a saved review and exercise history removal on disposable data. Verify list ownership variants without touching live servers. |
+
+The list editor work that followed this checkpoint is recorded above under [List editors and source setup](#13-december-2026--list-editors-and-source-setup).
+
+## 13 December 2026 · Navigation, Parallel shelves and ambient motion
+
+[Phone navigation](native/index.html#home) · [Reading pane](native/index.html#parallel) · [Light and contrast](native/index.html#light) · [Browse only](native/index.html#browse)
+
+| Step | Android | iOS |
+| --- | --- | --- |
+| 2.1 · Shell | LibraryDock, SourceNavigationDock and AppNavigationRailItem use the existing destinations. Phones keep the drawer and a compact dock with accessible labels. Medium windows can show text. Expanded windows get the rail. The dock steps aside for the keyboard, search, shelf browser, selection and editing. | AppTabBar uses the Loop action colour. The four NavigationStacks, native Search tab and search origin stay intact. Reduce Motion keeps the tab bar expanded. High Contrast or Reduce Transparency requests a visible bar background. iOS still tints its floating material with content beneath it. SourceNavigationMenu keeps the whole source name. |
+| 2.2 · Parallel | ParallelLibraryBody gives landscape windows with at least 840 dp available a 350–420 dp reading pane. Portrait, narrower widths and larger type stack. LibraryShelfBrowserViewState holds the home tab separately from browser sort and list mode. | LibraryScreen retains its catalog scroll owner and uses a separate scrolling pane at 680 pt or wider in landscape. Larger Dynamic Type stacks. The iPhone target retains its native tab bar. LibraryShelvesZoneState owns the active tab and browser actions. |
+| 2.2 · Motion | LoopAmbientField draws the gradient behind the card. Visibility, window focus, shell state and OS animations gate the transition. | The kit runs a SwiftUI timeline at up to 24 frames per second only for the light. Scroll visibility, active scene, library presentation and Reduce Motion gate it. |
+
+Both apps use LoopReadingCard on the library home. Real cover palettes drive the light when available. Missing art uses the theme accent. The light moves over 11 seconds each way, with stationary cover, progress and type. Reduced motion keeps a static gradient. High Contrast removes the glow. The selected reading-order entry supplies its own time estimate. The current book appears once above the strip. A lone active title needs no redundant tab. Finished and Up next remain available when populated. No shelves means no reserved pane after loading. Hiding shelves is a view choice for this screen, with no new persistent preference. Signal and Stacks remain alternatives.
+
+### Android evidence
+
+The API 33 read-only emulator ran an isolated Compose host with the native top bar, LibraryScreen, real shelf slot, dock or rail and twelve test books. No server, personal files or production account were used. At 320 dpi the [390 × 844 phone](native/android/home.png) stacks the shelves, the [960 × 1280 tablet](native/android/stacked.png) adds the rail, and the [1280 × 800 tablet](native/android/parallel.png) separates the reading pane. The [smaller grid](native/android/dense.png) changes three columns to six without shrinking the shelf. [Hiding it](native/android/all.png) gives the catalog ten columns. Compared against the local Loop phone and landscape studies. The first phone render exposed a dark drawer glyph and a partly visible hide action. Retinted the glyph, tightened vertical spacing and used the icon dock. The new captures show both controls in full.
+
+The debug application, app instrumentation APK and library-shelves instrumentation APK built offline. The group below printed `BUILD SUCCESSFUL`. Detekt passed with the existing baselines. Lint for the same five owners printed `BUILD SUCCESSFUL in 2m 45s`. XML totals were 304 Android unit tests with no errors, failures or skips. Components 36, library 225, shelves 30 and navigation 13. LibraryShelfBrowserTabsTest now checks restoration of both the old triples and the current home selection.
+
+```sh
+./gradlew --offline --max-workers=2 :app:assembleDebug :app:assembleDebugAndroidTest :feature:library-shelves:assembleDebugAndroidTest
+./gradlew --offline --max-workers=2 :app:detekt :core:ui-components:detekt :feature:library:detekt :feature:library-shelves:detekt :feature:navigation:detekt
+./gradlew --offline --max-workers=2 :core:ui-components:testDebugUnitTest :feature:library:testDebugUnitTest :feature:library-shelves:testDebugUnitTest :feature:navigation:testDebugUnitTest
+./gradlew --offline --max-workers=2 :app:lintDebug :feature:library-shelves:lintDebug :feature:library:lintDebug :feature:navigation:lintDebug :core:ui-components:lintDebug
+```
+
+AndroidJUnitRunner with explicit class filters reported `OK (8 tests)` for LoopAmbientTest, LoopNavigationTest, LoopBookHostTest and LibraryTopBarSearchTest. The shelf slot and action classes reported `OK (10 tests)`. LoopShelvesTest passed separately for Graphite and Paper phone, single active title with High Contrast, no shelves, portrait tablet and landscape tablet. The populated cases exercised Continue, Details, tab selection, hide and restore, See all and rail selection where applicable. LoopAmbientTest advanced the Compose clock and compared actual pixels with motion active, inactive and High Contrast. A second run with the disposable emulator animator duration scale set to zero also passed. The setting was restored before shutdown.
+
+After moving home selection to the existing shelf view state, the first full-resolution retry ran into an Android System UI freeze. Its error dialog held focus. Both capture requests timed out and the active motion assertion and some host interactions failed. Discarded that run. Rebooted a disposable read-only AVD with a smaller framebuffer, dismissed the System UI error and repeated the functional checks without optional gallery capture. At 160 dpi, the 1280 × 800 rail flow returned `OK (1 test)`, 390 × 844 phone shelf, light and navigation returned `OK (4 tests)`, book and search returned `OK (5 tests)` and the shelf action and slot suites returned `OK (10 tests)`. The gallery retains the successful 320 dpi images from before the state-only change. The temporary emulators were stopped.
+
+### iOS evidence
+
+The unsigned Yabai application built with the existing shared YabaiUITests scheme and opened [source setup](native/ios/start.png) on a fresh iPhone 17e simulator running iOS 27.2. The library captures use a separate simulator review host linked to those Swift modules. It supplies test books to AppTabBar, SourceNavigationMenu, LibraryPhoneTopBar, LibraryScreen and LibraryShelvesTopSlot. No fixture logic is in the app. At 390 × 844 pt [Graphite](native/ios/home.png) and [Paper](native/ios/home-paper.png) match the stacked order. At 844 × 390 pt the [regular](native/ios/side.png) and [small](native/ios/dense.png) settings leave the reading pane in place as two catalog columns become three. The native floating bar overlays the lower edge of both scroll views. The contrast theme stops card motion even though the OS bar still picks up cover colour.
+
+Compared decoded RGBA pixels on [two Graphite frames](native/index.html#motion) five seconds apart. Between 10% and 50% of screen height, 574,580 pixels changed. Between 50% and 90% none changed. The same 10–90% region had zero differences across both the inactive and the High Contrast frame pairs. Status and bottom system areas were excluded. The inactive run supplied the kit environment flag directly. The Reduce Motion setting is covered by the 16-combination gate test. The on-device accessibility switch and offscreen energy usage still need profiling.
+
+```sh
+scripts/kit-test.sh --jobs 1 --filter 'LoopReadingTests|FeatureLibraryShelvesTests|FeatureNavigationTests|RuleTest|AppFrameTests|LibraryScreenTests|AppTabBarTintTests'
+xcodebuild -project Yabai.xcodeproj -scheme YabaiUITests -configuration Debug \
+  -destination 'platform=iOS Simulator,id=11BB9EA2-8B00-4F76-B34D-3551363A6760' \
+  -derivedDataPath /private/tmp/loop-dd2 -disableAutomaticPackageResolution \
+  -skipPackageUpdates -jobs 1 CODE_SIGNING_ALLOWED=NO build
+```
+
+The focused kit run reported 13, 19, 23, 70 and 2 tests across five passing groups. 125 ran, two Android syntax scanner cases were skipped. The narrow source button and component boundary failed initially. Restoring intrinsic label width and using the themed hairline fixed both. Re-enabled three older Swift shelf assertions with current comic metadata and headline semantics. The book details action, issue and page rendering and loading transition all passed. AppFrameTests covered tab ownership, library scene restoration and search. Shelf tests exercised See all and back, separate shelf options, empty states and reloading. The initial preview launch failed with a nonstandard linker option. Using the simulator toolchain defaults fixed it. The temporary simulator was deleted after review. The final simulator build printed `** BUILD SUCCEEDED **`. This was a build and simulator render check. No full XCUITest walkthrough ran.
+
+### Remaining verification
+
+Initial concurrent builds exhausted temporary disk space. Reran the builds serially, kept the source trees intact and removed temporary simulator build output. The gallery was checked in headless Chrome at desktop width and inside a 390 px frame. All 61 displayed image links resolved, including references and repeats.
+
+- Android needs a full app walkthrough of predictive back and rotation with an open sheet, exact scroll offsets after process recreation, and TalkBack at large scale. The emulator captures used separate window configurations.
+- iOS needs gesture dismissal with a sheet across rotation, real touch interaction with the hide action and scroll restoration with VoiceOver. Validate the system tab material over bright artwork. Both platforms still need real cached artwork, account-backed recovery, physical device energy and accessibility checks. No live credentials or devices were used.
+- Shared code stays in ui-components and YabaiUI. Screen composition stays in library and library-shelves with existing navigation and app routing. No new module port. Suggested IOS_PORT_PLAN note for the reviewer — Loop home and navigation implemented for iPhone, with simulator layout and motion evidence. Android-only Compose clock and rail instrumentation stay on Android. Swift uses environment, state, renderer and simulator checks.
+
+Next roadmap group is 2.3, ordering and selection. Keep the current cover gestures, startup choice, theme IDs, reader papers, progress and sync owners. No app data migrations or new dependencies. No release, signing changes, publication or commits.
+
+## 13 December 2026 · First book flow
+
+Android started at `cbc663eb` in the main checkout. The untracked Loop 06, full study and migrated system were already present. iOS started at `220f4a1b` in `.claude/worktrees/ios-phone-walkthrough-e77ecf`. Native changes there are confined to `ios/`. Both worktrees had clean tracked sources at handoff. No branch changes, commits, publication, release configuration or signing changes.
+
+| Step | Android | iOS | Scope and remaining work |
+| --- | --- | --- | --- |
+| 0.1 · Appearance | Implemented for this flow | Implemented for this flow | Eleven fixed palettes, 12 solid roles each, derived separators and selection, Crimson Pro and existing sans. System still follows Android's resolved scheme or the iOS app theme. Preference owners, aliases, startup choice and five EPUB papers are unchanged. Test a live OS change with an open sheet, bars, upgrade and relaunch. |
+| 0.2 · Shared controls | Implemented for this flow | Implemented for this flow | Opt-in sheet styling, upright book heading, pill action, circular secondary keys, progress, section titles and membership checks. The rest of the kit, including switches and fields, follows its owning flows. Check focus, screen readers and reduced motion on hardware. |
+| 1.1 · Book details | Implemented, emulator tested | Implemented, simulator rendered | Bound to the existing book page, progress and reader callbacks. Start, Continue, Read again, missing art, long title and larger type captured. Recheck a real artwork load, reader locator and shelf return across relaunch. |
+| 1.2 · Item actions | Implemented, host tested | Implemented, kit tested | Retained native menus, permissions, tag filters, related history and confirmation. Tested Android host callbacks for a related title, back, close, downloading and local PDF cancel/confirm. Test actual file retention, server recovery and iPhone gestures end to end. |
+| 1.3 · Lists and series | Implemented, component tested | Implemented, kit tested | Check rows use the existing membership owner. Partial series retain both file actions. The issue browser counts on-device issues independently of read totals. Check persisted membership after process death, server-backed lists and real partial transfers. |
+
+### Native comparisons
+
+The first review included 33 native images. Checked the desktop layout and a 390 px viewport in headless Chrome. All 40 original image links resolved, including repeated captures and references.
+
+- [Android before](native/android/before.png) and [app host after](native/android/host.png) use an isolated test book. The earlier capture uses a light test theme. [SwiftUI before](native/ios/before.png) is the existing 393 × 700 Mac render of header and footer. [iPhone after](native/ios/graphite.png) is a full simulator sheet. These baselines show hierarchy changes with different test environments.
+- The [design](../checks/screenshots/book-0-0.jpg) uses an illustrated EPUB. Both native hosts use the same synthetic PDF with missing art. The title and byline sit beside a 40% jacket with a 21-unit gap. The next action stays outside the scrolling metadata, with a 52-unit minimum. At larger sizes the [Android](native/android/large.png) and [iPhone](native/ios/large.png) text stacks and the action wraps. The iPhone placeholder originally clipped a line. Matching its drawn and measured typeface fixed the [long title](native/ios/long.png).
+- Android API 33, temporary read-only emulator, 320 dpi. Phone 780 × 1688, [portrait](native/android/portrait.png) 1920 × 2560 and [landscape](native/android/landscape.png) 2560 × 1600. Dialog captures exclude the underlying library and may omit system insets. The 540 dp trailing panel remains anchored at the end. Palette renders use LibraryBookPage with a test Material theme. The Graphite host and series captures use UnifiedReaderTheme and LibraryBookPageHost.
+- iPhone 17e simulator, iOS 27.2, 1170 × 2532. The [first launch](native/ios/launch.png) is the unsigned Debug app on an empty simulator. Detail, membership and series screenshots use a separate temporary SwiftUI preview app linked to the Debug kit with test inputs. The kit tests also render all eleven themes on macOS. No fixture data or preview route was added to the shipping app.
+- Current native cover gestures, ratings, download rules and confirmation behavior remain in their owners. No new continuous motion runs in detail. Cover-derived ambient motion belongs to Continue reading in 2.2. Stop it offscreen and provide a still reduced-motion presentation. No new account, sync, import, persistence or reader logic.
+
+### Verification
+
+Run the following from the main checkout with JDK 21 and the local Android SDK. The dedicated palette check verifies both generated tables against the migrated source without writing files.
+
+```sh
+IOS=.claude/worktrees/ios-phone-walkthrough-e77ecf/ios
+node docs/design/loop-system/implementation/native-palettes.cjs "$IOS"
+./gradlew --offline --max-workers=5 :app:assembleDebug :app:assembleDebugAndroidTest :feature:library:assembleDebugAndroidTest
+./gradlew --offline --max-workers=5 :core:ui-theme:testDebugUnitTest :core:ui-components:testDebugUnitTest :feature:library:testDebugUnitTest :feature:lists:testDebugUnitTest :feature:navigation:testDebugUnitTest
+./gradlew --offline --max-workers=5 :app:detekt :core:ui-theme:detekt :core:ui-components:detekt :feature:library:detekt :feature:lists:detekt :feature:navigation:detekt
+./gradlew --offline --max-workers=5 :app:lintDebug :core:ui-theme:lintDebug :core:ui-components:lintDebug :feature:library:lintDebug :feature:lists:lintDebug :feature:navigation:lintDebug
+```
+
+- Palette check printed `11 palettes × 12 roles on both platforms`. Android unit XML reports 344 tests, zero failures, errors or skips. Theme 11, components 36, library 224, lists 60 and navigation 13. Debug, unit and Detekt group printed `BUILD SUCCESSFUL in 1m 58s`. Lint group printed `BUILD SUCCESSFUL in 4m 58s`. Existing lint baselines stayed intact. The literal-padding allowance for LibraryBookPage decreased from 11 to 8.
+- Emulator instrumentation used AndroidJUnitRunner with explicit class filters. LibraryBookPageTest printed `OK (2 tests)` for starting, marking read, downloading and genre filtering. LoopBookRenderTest ran with the palette, reading and title arguments and checked the open callback. Each saved state printed `OK (1 test)`. Rechecked phone and landscape after the shared sheet change.
+- App instrumentation exercised LoopBookHostTest, LoopNavigationTest and LibraryTopBarSearchTest. After reviewing excess blank space in a short list, the compact membership sheet now fits its contents. The tablet footer remains anchored. Rebuilt both APKs and reran Lists unit tests, Detekt and Lists/app lint with `BUILD SUCCESSFUL in 3m 50s`. The combined emulator rerun returned `OK (7 tests)`. See [related covers](native/android/related.png), [queued title](native/android/second.png), [membership](native/android/membership.png) and the [dock](native/android/dock.png). The old search fixture called removed parameters. It now mounts the current panel and tests typing, clear, close and series context. Membership reopens from supplied list state. The PDF test asserts the deletion callback and never touches a real file. The related test scrolls the vertical list to the author section before tapping the nested cover.
+- The iOS kit and simulator commands were run from the separate checkout's `ios/` folder.
+
+```sh
+scripts/kit-test.sh --filter AppListsHostsTests
+scripts/kit-test.sh
+xcodebuild -project Yabai.xcodeproj -scheme YabaiUITests -configuration Debug \
+  -destination 'platform=iOS Simulator,id=11BB9EA2-8B00-4F76-B34D-3551363A6760' \
+  -derivedDataPath /private/tmp/loop-dd -disableAutomaticPackageResolution \
+  -skipPackageUpdates -jobs 4 CODE_SIGNING_ALLOWED=NO build
+```
+
+- One run timed out in mountedEffectsTrackTheStoreWithoutAnotherAppStateUpdate. The isolated rerun ended with `Test run with 21 tests in 1 suite passed after 4.208 seconds.` The subsequent full run passed all 28 test groups, 3,453 tests across 568 suites. Its final group ended with `Test run with 520 tests in 82 suites passed after 2.473 seconds.` AppThemeAddedTests still reports nine declared known issues in pre-existing surface aliases and alpha comparisons. The unsigned build ended with `** BUILD SUCCEEDED **`. This was a build of the shared scheme. XCUITest was not run.
+- Existing Swift checks include book actions, related stack/back/close, add/remove membership, list hosts, series rendering and drawing rules. New Swift tests cover palette resolution, font availability and rendering all fixed themes with progress. Both header suites now check partial availability and ignore unrelated IDs.
+
+### Change inventory and handoff
+
+| Group | Android files by owner | Swift files by owner |
+| --- | --- | --- |
+| Appearance | ui-theme · LoopColors, LoopPalettes, LoopType, font/loop_crimson.ttf, LoopColorsTest. App · UnifiedReaderTheme | YabaiUI · LoopColors, LoopPalettes, UnifiedReaderThemeTokens, AppTextMeasurement, Resources/CrimsonPro-Variable.ttf and license. YabaiUITests · LoopColorsTest |
+| Controls | ui-components · LoopBookControls, AppPanelHeader, AppSheet, AppSideSheet, literal-paddings.txt | YabaiUI · LoopBookControls, AppSheet, AppSideSheet |
+| Book and series | library · LibraryBookPage, LibraryBookPageAbout, LibraryExpandableText, LibraryHeader, LibraryHeaderTest, LoopBookRenderTest. Lists · AddToListSheet. App · LibraryRoute, LoopBookHostTest | FeatureLibrary · LibraryBookPage+Views, LibraryBookPageAbout+Views, LibraryCoverPlaceholder+Views, LibraryExpandableText, LibraryHeader, LibraryHeader+Views, LibrarySeriesPage. FeatureLists · AddToListSheet. YabaiApp · LibraryRoute. FeatureLibraryTests · LibraryHeaderTest, LibraryScreens3RenderAddedTests |
+| Shell | ui-components · AppNavigationRail. Navigation · DockTab, SourceNavigationDock. App · UnifiedReaderScaffold, LibraryDock, LibraryTopBarSearchTest, LoopNavigationTest | Native iPhone navigation unchanged |
+
+This pass restyles existing features. There was no new module port. Both original Kotlin LibraryBookPageTest cases already have Swift equivalents and remain covered. New Android-only Compose gesture, dynamic scheme and dock instrumentation stays on Android. Swift uses environment, state and render tests. No new iOS-only API, third-party library or manual edits to generated Swift tokens. Suggested IOS_PORT_PLAN entry for the reviewer — Loop first book flow implemented in YabaiUI, FeatureLibrary, FeatureLists and YabaiApp. Finish device verification and shell parity next.
+
+No live accounts, physical devices or real libraries were used. The later shell and reading pane work is logged above. The 192 browser fixtures remain design references.

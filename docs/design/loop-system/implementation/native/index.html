@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yabai · Loop native comparisons</title>
+<style>
+@font-face{font-family:Book;src:url(../../screens/base/fonts/CrimsonPro-Variable.ttf)}
+@font-face{font-family:Manrope;src:url(../../screens/base/fonts/manrope.ttf)}
+*{box-sizing:border-box}
+body{background:#101113;color:#faf9ff;font:500 16px/1.6 Manrope,system-ui,sans-serif;margin:0 auto;max-width:1180px;padding:4vw}
+header{margin-bottom:2em}
+a{color:#c9b6ff;text-underline-offset:.25em}
+h1,h2{font:550 clamp(46px,6vw,80px)/1 Book,serif;letter-spacing:-.03em;margin:.22em 0}
+h2{font-size:clamp(34px,4vw,48px)}
+p{color:#c6c6d0;max-width:70ch;margin:1em 0 1.55em}
+section{padding:2em 0;border-top:1px solid #37383e}
+nav,div{display:flex;flex-wrap:wrap;gap:14px}
+nav a{font-size:.875em;text-decoration:none;padding:.55em 1em;background:#25242c;border-radius:32px}
+nav a:hover,nav a:focus-visible{color:#211636;background:#c9b6ff}
+figure{margin:0;flex:1 1 190px;max-width:340px}
+figcaption{font-size:14px;margin-bottom:12px;font-weight:700}
+img{width:100%;display:block;border-radius:14px;outline:1px solid #363640;background:#24242b}
+#home figure:first-child a{display:block;aspect-ratio:390/844;overflow:hidden;border-radius:14px}
+#home figure:first-child img{height:111%;object-fit:cover;transform:translateY(-7%)}
+.wide figure{flex:1 1 380px;max-width:none}
+small{font-size:12px;letter-spacing:.13em;color:#c9b6ff;font-weight:800}
+@media(max-width:530px){figure{flex-basis:100%;max-width:none}div{gap:26px}header{margin-top:24px}}
+</style>
+<header>
+<small>YABAI　 /　 NATIVE REVIEW　 /　 15 DEC 2026</small>
+<h1>Loop in Yabai</h1>
+<p>Compare the offline design with Compose and SwiftUI. The runtime checks use offline PDF, EPUB, CBZ and CBR files. Component previews use test books with generated jackets. Open any capture at full resolution.</p>
+<nav><a href="acceptance/index.html?show=walk85">Parallel walkthroughs</a><a href="acceptance/index.html?show=walk84#switcher">Sources, books and reader</a><a href="acceptance/index.html?show=walk#library">Library and lists</a><a href="acceptance/index.html?show=both#bulk">App captures on both platforms</a><a href="acceptance/index.html?show=todo">Remaining walkthroughs</a><a href="#talkback">TalkBack</a><a href="#picker-focus">Picker recovery</a><a href="#talkback-book">EPUB</a><a href="#android-archives">Comics</a><a href="#final-phone">Final iPhone run</a><a href="#ios-audits">iPhone audits</a><a href="#ios-dark-reader">Dark appearance</a><a href="#ios-formats">iPhone imports</a><a href="#ios-pages">Page picker</a><a href="#runtime">iOS Simulator</a><a href="#android-runtime">Android</a><a href="#android-offline">Offline PDF</a><a href="#android-landscape">Reader dock</a><a href="#android-tablet">Android tablet</a><a href="#runtime-settings">Tablet settings</a><a href="#runtime-pdf">PDF rendering</a><a href="#runtime-wide">Rotation</a><a href="#runtime-type">Larger text</a><a href="#android-recovery">Tablet recovery</a><a href="#connect">Connect</a><a href="#syncfailed">First sync</a><a href="#transfers">Downloads</a><a href="#uploads">Uploads</a><a href="#reader">Reader</a><a href="#settings">Settings</a><a href="#filter-order">Filter order</a><a href="#updater">Android updates</a><a href="#editing">Edit lists</a><a href="#rules">Smart lists</a><a href="#import">Import</a><a href="#sources">Sources</a><a href="#source-order">Source order</a><a href="#ordering">Ordering</a><a href="#selection">Selection</a><a href="#filters">Filters</a><a href="#search">Search</a><a href="#hours">Journal</a><a href="#rating">Rating</a><a href="#home">Library</a><a href="#parallel">Parallel shelves</a><a href="#light">Reading light</a><a href="#book">Book details</a><a href="#reading">Reading states</a><a href="#actions">Actions</a><a href="#size">Larger type</a><a href="#tablet">Tablet</a><a href="#palette">Themes</a><a href="#start">Baseline</a></nav>
+</header>
+<main></main>
+<footer><a href="../../screens/Yabai.html?view=book">Open the prototype</a>　·　<a href="../STATUS.md">Implementation log</a></footer>
+<script>
+const main=document.querySelector("main")
+function group(id,title,info,items,wide=false){
+ const section=document.createElement('section')
+ section.id=id
+ const heading=document.createElement('h2')
+ heading.textContent=title
+ const note=document.createElement('p')
+ note.textContent=info
+ const row=document.createElement('div')
+ if(wide)row.className='wide'
+ section.append(heading,note,row)
+ main.append(section)
+ for(const [name,label] of items){
+  const fig=document.createElement('figure'),cap=document.createElement('figcaption')
+  const link=document.createElement('a'),img=document.createElement('img')
+  link.href=name.startsWith('ref')?'../../checks/screenshots/book-'+name.slice(3)+'.jpg':name+'.png'
+  cap.textContent=label
+  img.src=link.href
+  img.alt=title+' · '+label
+  if(id!=='home')img.loading='lazy'
+  link.append(img)
+  fig.append(cap,link)
+  row.append(fig)
+ }
+}
+group('talkback','TalkBack on Android','Green outlines show native accessibility focus. Forward swipes move through the four setup choices. Activating Not now reaches the empty library. The emulator ran with touch exploration enabled and audio off.',[
+ ['android/ax-real-0','Kavita'],['android/ax-real-1','Grimmory'],['android/ax-real-2','Files'],['android/ax-open-0','Not now'],['android/ax-open-1','All books'],['android/ax-open-2','Filters']])
+group('picker-focus','Return to the file picker','Back restores focus to Import a file. Swipes reach the server action and navigation. The damaged comic offers an explicit retry. Activating Choose file opens the system picker again.',[
+ ['android/ax-cancel-0','Return from Files'],['android/ax-cancel-1','Connect a server'],['android/ax-cancel-2','Navigation'],['android/ax-try-1','Choose file'],['android/ax-try-2','Files reopens']])
+group('talkback-book','Island Hours with TalkBack','The two chapters are part of a synthetic EPUB. Opening its last chapter triggers completion. Returning to the reader shows 100%. These captures precede the change to how the slider announces progress.',[
+ ['android/ax-epub-0','Back'],['android/ax-epub-2','Preferences'],['android/ax-toc-1','Contents'],['android/ax-toc-2','Chapters'],['android/ax-chapter-0','Completion'],['android/ax-chapter-1','Last chapter'],['android/ax-chapter-2','Reader settings']])
+group('android-archives','Android comic archives','TalkBack is off for these checks. The CBR stores the pages in reverse order. The reader starts with 1 and the strip shows 1 to 4. After a force stop the reading card and the reopened comic both restore page 2.',[
+ ['android/ax-comic-open2','CBZ · Tidal Atlas'],['android/ax-rar-open','CBR · Lunar Atlas'],['android/ax-rar-second','Select page 2'],['android/ax-rar-relaunch','Cold launch'],['android/ax-rar-resumed2','Resume at 50%']])
+group('final-phone','Final iPhone walkthrough','All 14 cases passed together on a fresh install. These captures come from that single run. The separate light appearance examples below are from earlier checks.',[
+ ['ios/ax8-audit-reader','PDF · reader audit'],['ios/ax8-broken','Invalid CBZ'],['ios/ax8-cbr-pages','CBR · Pages'],['ios/ax8-cbz-second','CBZ · page 2'],['ios/ax8-epub','EPUB · first paint'],['ios/ax8-epub-last','EPUB · completion']])
+group('ios-audits','iPhone accessibility checks','XCTest checks labels, traits, touch targets and text clipping. The saved PDF is on page 2. Its position and percentage share one adjustable element. The screens show the tested layouts. Spoken VoiceOver and rotor behavior remain unverified.',[
+ ['ios/ax4-audit-setup','Source choices'],['ios/ax4-audit-library','Reading card'],['ios/ax7-audit-reader','Reading position'],['ios/ax4-audit-settings','Settings'],['ios/ax5-audit-library','Graphite · Library'],['ios/ax5-audit-settings','Graphite · Settings']])
+group('ios-dark-reader','Dark appearance and first paint','The first capture had a chapter title in the toolbar before text was visible on paper. The revised test waits for visible text below the controls. Both runs reach the last chapter.',[
+ ['ios/ax5-epub','Early capture'],['ios/ax7-epub','First chapter painted'],['ios/ax7-epub-contents','Chapter picker'],['ios/ax7-epub-last','Completion'],['ios/ax5-cbz-pages','Graphite · Pages']])
+group('ios-formats','Import and read on iPhone','Damaged.cbz triggers a retry. The other files open from Files. Selecting Late crossing in the EPUB leads to the final chapter. The book, chapters and cover artwork are synthetic.',[
+ ['ios/ax3-broken','Damaged archive'],['ios/ax4-epub','Early ferry'],['ios/ax4-epub-contents','Contents'],['ios/ax4-epub-last','Late crossing']])
+group('ios-pages','Comic page selection on iPhone','The first panel only showed a header and two Close buttons. The fixed panel keeps a single header above a scrollable thumbnail grid and a footer. The simulator tests tap page 2 and verify the adjusted reading position.',[
+ ['ios/axpage3','Before · missing grid'],['ios/ax4-cbr','CBR · Moon Atlas'],['ios/ax4-cbr-pages','CBR · Pages'],['ios/ax4-cbr-second','CBR · page 2'],['ios/ax4-cbz-pages','CBZ · Pages'],['ios/ax4-cbz-second','CBZ · page 2']])
+group('runtime','First launch and local books','The app runs on disposable iOS 27.2 simulators. The iPad uses a debug-only device family override. Both forms reject an empty connection and offer a backup address. Opening the local library survives a relaunch.',[
+ ['ios/phone1-start','iPhone 17e · first launch'],['ios/pad1-start','iPad Air 11″ · first launch'],['ios/phone1-library','iPhone · previous button layout'],['ios/phone4-portrait-library','iPhone · revised buttons']])
+group('runtime-settings','Settings and filters','Graphite persists across launches. The iPad settings column now follows the reading width. The filter menu moves a row and Reset restores the default order.',[
+ ['ios/phone1-filters','iPhone · original order'],['ios/phone-check4','iPhone · moved row'],['ios/pad1-dark-settings','iPad · before'],['ios/pad3-dark-settings','iPad · after']])
+group('runtime-pdf','PDF rendering and restoration','Field Notes is a four-page test document imported from local Files. Previously the page counter could advance while the page stayed blank. The corrected reader preserves its size while rendering and opens on page two after relaunch.',[
+ ['ios/pad3-pdf','iPad · before the layout fix'],['ios/pad4-resumed','iPad · restored page'],['ios/phone6-resumed','iPhone · restored page'],['ios/phone6-first','iPhone · previous page']])
+group('runtime-wide','Reading in landscape','The page stays at two of four when the reader rotates. The phone returns to a portrait library. The tablet retains landscape and shows the reading pane alongside the local shelf.',[
+ ['ios/phone6-rotated','iPhone · page two'],['ios/pad4-rotated','iPad · page two'],['ios/phone6-saved','iPhone · library'],['ios/pad4-saved','iPad · library']],true)
+group('runtime-type','Larger text','The app launches with the XXXL text size requested. The reading card stacks the jacket and text, keeping its action reachable.',[
+ ['ios/phone6-large-library','iPhone · library'],['ios/phone6-large-settings','iPhone · settings'],['ios/pad4-large-library','iPad · library'],['ios/pad4-large-settings','iPad · settings']])
+group('android-runtime','Android first run','A fresh install shows setup. Selecting Not now opens the local library. At 390 dp the second action previously wrapped within its button. The kit now moves the whole button onto a new row when needed.',[
+ ['android/android-first','Fresh install · System'],['android/android-local','Before · local library'],['android/android-fixed','After · same width']])
+group('android-offline','Local Files and progress','Offline on API 33. The same four-page PDF opens from the system picker. A thumbnail tap advances to page two. The library and the reopened reader restore progress after a cold launch in dark mode.',[
+ ['android/android-page1','Page one'],['android/android-second','Page two'],['android/android-restored','Cold launch · System dark'],['android/android-resume','Continue · page two']])
+group('android-landscape','A shorter dock in landscape','On a phone the thumbnail row took up most of the lower half. At compact heights the dock now keeps only the seek controls. Double-tap zoom and panning work on the same page. Tablet windows retain their thumbnails.',[
+ ['android/android-wide','Before · landscape phone'],['android/android-compact','After · landscape phone'],['android/android-panned','Zoomed and panned'],['android/android-pad-reader','1280 × 800 dp · 130% text']],true)
+group('android-tablet','The reading pane at 130%','The pane and grid share the landscape library. Hiding the pane is local to this screen. Selecting High Contrast persists on cold launch, removes the glow and retains the current page.',[
+ ['android/android-pad','System · dark'],['android/android-hidden','Shelves hidden'],['android/android-pad-settings','Settings and theme picker'],['android/android-pad-relaunch','Cold launch · High Contrast']],true)
+group('android-recovery','Connect and recover at 130%','These are isolated Android component fixtures. They use a reserved address, fake actions and test records. On a wide screen the server form remains centered and the downloads panel opens at the end edge.',[
+ ['android/large-connect','Connection form'],['android/large-syncfailed','Retry first sync'],['android/large-downloads','Transfers'],['android/large-sync7','Upload failures'],['android/large-filters7','Reorder filters']],true)
+group('connect','Connect to a server','The Android fixture has a masked password. The SwiftUI fixture leaves it empty so Connect stays disabled. Both retain native inputs and offer a backup address. All these examples use isolated test data. SwiftUI captures use a 390 pt macOS host without the iPhone navigation stack.',[
+ ['design/connect','Loop · design'],['android/connect','Android · API 33'],['swiftui/connect','SwiftUI · macOS'],['swiftui/signing','SwiftUI · signing in']])
+group('syncfailed','Retry the first sync','Try again asks the current account to sync. Open library remains available after an error. A second eligible provider adds Connect another.',[
+ ['design/syncfailed','Loop · design'],['android/syncfailed','Android · API 33'],['swiftui/syncfailed','SwiftUI · macOS']])
+group('connected','After the first sync','Open library follows the selected provider. The SwiftUI example uses a successful sync timestamp from the fixture.',[
+ ['design/connected','Loop · design'],['swiftui/connected','SwiftUI · macOS']])
+group('transfers','Downloads','The native queue reports files completed. The design shows bytes, which the current book transfer services do not expose. Clearing history keeps finished files on the device.',[
+ ['design/downloads','Loop · design'],['android/downloads','Android · API 33'],['swiftui/downloads','SwiftUI · macOS']])
+group('uploads','Reading progress sync','These fixtures have one failed journal entry and one waiting progress upload. Retrying uses the upload queue. Library refresh and cover preload have separate actions.',[
+ ['design/sync','Loop · design'],['android/sync7','Android · API 33'],['swiftui/sync7','SwiftUI · macOS']])
+group('reader','Reading in both directions','The two native tracks show the same position in opposite reading directions. These are isolated reader controls. The document engines and reflow still need device checks.',[
+ ['design/chrome','Loop · design'],['android/reader7','Android · API 33'],['swiftui/reader7','SwiftUI · macOS']])
+group('settings','Settings','Hairlines separate groups. Rows show the current configuration. The Android example omits accounts and tag support. The SwiftUI example includes a server and tag suggestions.',[
+ ['design/settings','Loop · design'],['android/hub7','Android · API 33'],['swiftui/hub7','SwiftUI · macOS']])
+group('filter-order','Filter order','Each source has its own order. A row menu offers Move up and Move down alongside the drag handle and visibility switch.',[
+ ['design/chips','Loop · design'],['android/filters7','Android · API 33'],['swiftui/filters7','SwiftUI · macOS']])
+group('updater','Android updates','The version row opens the native update flow. The dialog here shows an unknown total size. The test supplied the received byte count locally and used no installer or network.',[
+ ['design/version','Loop · version entry'],['android/update7','Android · download dialog']])
+group('editing','Create and edit a list','The name stays in the draft. Tap a title to move it or remove it from this list. Each new SwiftUI capture uses the real component in a 390 pt offscreen Mac host. The fixture omits the surrounding iPhone toolbar, keyboard and tab bar.',[
+ ['design/list-create','Loop · new list'],['swiftui/list-create','SwiftUI · name and destination'],['design/list-edit','Loop · edit list'],['swiftui/list-edit','SwiftUI · reading order']])
+group('rules','A smart list','Sort and limit appear before the matched covers. The native example uses the Format rule against six fixture books. The controls edit only the current draft.',[
+ ['design/list-smart','Loop · design'],['swiftui/list-smart','SwiftUI · local rules']])
+group('import','An incomplete reading order','The SwiftUI host parses a three-issue CBL and matches issues 1 and 3. Issue 2 keeps its number and reports that it is missing. The file picker and a store write are outside this preview.',[
+ ['design/list-partial','Loop · design'],['swiftui/list-partial','SwiftUI · one issue missing']])
+group('sources','Connect a library or open a file','The initial chooser offers Not now. Adding a source omits existing connections and retains native Back. The Mac preview shows the content area, with the surrounding navigation supplied by the app.',[
+ ['design/source-start','Loop · first launch'],['swiftui/source-start','SwiftUI · first launch'],['design/source-addsource','Loop · add a source'],['swiftui/source-addsource','SwiftUI · one connected server']])
+group('source-order','Source order','Each available direction is also a menu action on the row. The same preference receives moves from the menu and the drag handle.',[
+ ['swiftui/source-order','SwiftUI · order controls']])
+group('ordering','Sort and display','The size stops adjust the grid while the sheet stays open. Each source supplies its own sort options. SwiftUI component captures in this section use a 390 pt Mac host with the native kit. The iPhone captures below are from the earlier simulator pass.',[
+ ['design/sort','Loop · design'],['android/order','Android · Graphite'],['swiftui/order','SwiftUI · Mac host']])
+group('selection','Select books','The selection bar holds the count and Select all. The lower bar acts on the selection. This fixture allows list membership and downloads.',[
+ ['design/select','Loop · design'],['android/picking','Android · two selected'],['swiftui/picking','SwiftUI · Mac host']])
+group('filters','Reading status','Two independent status choices leave six of twelve titles. The total and remaining genres are supplied by test fixtures. The SwiftUI capture shows the content area without the outer sheet footer.',[
+ ['design/filters','Loop · design'],['android/filters','Android · two statuses'],['swiftui/filters','SwiftUI · Mac host']])
+group('search','Recently read and matches','Recent titles come from the current view and have recorded reading times. With a query, the first match is highlighted and the full result set can open in the grid.',[
+ ['design/hits','Loop · design'],['swiftui/recent','SwiftUI · recent titles'],['swiftui/search','SwiftUI · results']])
+group('hours','Reading time','Each hour is a local clock hour. The peak is marked with a separate colour and a text value. Details includes zero hours. Independent test collections give different totals.',[
+ ['design/journal','Loop · design'],['android/journal','Android · Year'],['swiftui/hours','SwiftUI · Mac host'],['android/hours','Android · Details']])
+group('rating','Half stars','The same review control can select and clear ratings in half-star increments. This component render shows a rating of four and a half.',[
+ ['swiftui/rating','SwiftUI · Mac host']])
+group('home','Library and navigation','Compare the Loop study with the same test collection in Compose and SwiftUI. Android keeps its source drawer and search field. iPhone uses the system tab bar and source menu.',[
+ ['design/phone','Loop · design'],['android/home','Android · Graphite'],['ios/home','iPhone · Graphite']])
+group('parallel','Parallel shelves','The reading pane keeps its own cover sizes when the catalog changes. Hiding it gives the catalog the full width beside the source rail.',[
+ ['design/tablet','Loop · design'],['android/parallel','Android · 176 dp grid setting'],['android/dense','Android · 96 dp grid setting'],['android/all','Android · shelves hidden']],true)
+group('posture','One library, two layouts','Portrait keeps a single scrolling page. In a wide landscape window the reading pane and catalog scroll independently.',[
+ ['android/stacked','Android · portrait'],['android/home','Android · phone']])
+group('side','iPhone in landscape','The catalog goes from two to three columns. The pane keeps its width. The native tab bar floats over the bottom of both scroll views.',[
+ ['ios/side','iPhone · Graphite'],['ios/dense','iPhone · Paper with smaller covers']],true)
+group('light','Reading light','The accent drifts behind the jacket. The title, controls and cover stay in place. High Contrast removes the glow. With reduced motion, the gradient stays still.',[
+ ['android/home-paper','Android · Paper'],['ios/home-paper','iPhone · Paper'],['android/one','Android · one active title'],['ios/one','iPhone · one active title']])
+group('motion','Five seconds apart','Two simulator frames and the static state. Compare the light beside the spine and below the cover. The text, progress and shelf keep their positions.',[
+ ['ios/home','Graphite · first frame'],['ios/later','Graphite · five seconds later'],['ios/paused','Graphite · motion inactive']])
+group('browse','Back to the catalog','When there are no shelves, the catalog starts at the top. Hiding existing shelves keeps a way to restore them.',[
+ ['android/none','Android · no shelves'],['ios/none','iPhone · no shelves'],['android/browse','Android · hidden by the reader']])
+group('book','Book details','The reference uses an illustrated EPUB. Both native views show the same PDF at page 66 of 200. Android uses the app theme and book host. The iPhone preview presents the production sheet on a simulator.',[
+ ['ref0-0','Loop · design'],['android/host','Android · Graphite'],['ios/graphite','iPhone · Graphite']])
+group('reading','Start and read again','The primary action stays below the scrollable details. Completed books offer Mark unread.',[
+ ['android/unread','Android · Paper'],['ios/unread','iPhone · Paper'],['android/finished','Android · High Contrast'],['ios/finished','iPhone · High Contrast']])
+group('actions','Membership and series','A series with some issues on this device offers both file actions. Individual issues keep their own progress.',[
+ ['android/membership','Android · membership'],['ios/membership','iPhone · membership'],['android/series','Android · partial series'],['ios/series','iPhone · partial series']])
+group('history','Related books','The main action stays in place while the description scrolls. A related book opens with a back arrow and its own download state.',[
+ ['android/related','Android · author row'],['android/second','Android · related title'],['android/host','Android · first title']])
+group('dock','The compact dock','The source drawer remains available. Search opens the Library search panel. This capture isolates the control.',[['android/dock','Android · Library selected']])
+group('size','When text needs space','At larger accessibility sizes the title moves under the jacket and the reading action wraps. The long title scrolls with the book details.',[
+ ['ios/long','iPhone · default'],['android/large','Android · 150%'],['ios/large','iPhone · Accessibility Medium']])
+group('tablet','The trailing sheet','Isolated Compose dialog captures omit the shelf behind the panel. The sheet uses up to 540 dp.',[
+ ['ref1-0','Loop · portrait'],['android/portrait','Android · 960 × 1280 dp'],['ref2-7','Loop · landscape'],['android/landscape','Android · 1280 × 800 dp']],true)
+group('palette','Eleven palettes','These Android component captures use the shared Loop roles in a test theme. Paper shows the unread state. The independent EPUB page colours are unchanged.',[
+ ['android/graphite','Graphite'],['android/unread','Paper'],['android/high-contrast','High Contrast'],['android/oled-reader','OLED Reader'],['android/crimson-court','Crimson Court'],['android/terminal-95','Terminal 95'],['android/vhs-night','VHS Night'],['android/blueprint','Blueprint'],['android/sepia-reading','Sepia Reading'],['android/panel-pop','Panel Pop'],['android/detective-file','Detective File']])
+group('iphone','iPhone surfaces','The first launch capture is the unsigned application on an empty simulator. The detail captures use a separate preview host.',[
+ ['ios/paper','Paper'],['ios/high-contrast','High Contrast'],['ios/start','First launch · before step 5.1']])
+group('start','Earlier components','The earlier Android sample uses a light test theme. The SwiftUI baseline is a macOS render of the heading and footer only.',[
+ ['android/before','Android · before'],['android/host','Android · now'],['ios/before','SwiftUI · before'],['ios/graphite','iPhone · now']])
+</script>
+</html>

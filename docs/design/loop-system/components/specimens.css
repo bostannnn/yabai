@@ -1,0 +1,7 @@
+.embedded, .embedded main{padding:0!important;margin:0!important;overflow:hidden;height:100dvh;background:transparent}
+.embedded main aside{display:none!important}
+.embedded main .holder{box-shadow:none}
+.iconsKit{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 4px;margin-top:12px}
+.iconsKit button{display:flex;align-items:center;flex-direction:column;justify-content:start;gap:4px;min-height:60px}
+.iconsKit small{font-size:11px}
+.flow[data-view=inputsKit] .field textarea{height:74px}

@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Loop · Parallel and Aurora 06</title><style>STYLES_HERE</style><body><main>
+<aside>
+<strong>Loop</strong>
+<div class="set screens"><button onclick="go(0)">Library</button><button onclick="go(2)">Journal</button></div>
+<div class="set sizes"><button onclick="size(0)">Phone</button><button onclick="size(1)">Portrait</button><button onclick="size(2)">Landscape</button></div>
+<div class="set" id="views"><button onclick="density(0)">Tiny</button><button onclick="density(1)">Small</button><button onclick="density(2)">Medium</button><button onclick="density(3)">Large</button><button onclick="density(4)">Huge</button></div><div class="set" id="jstyle"><button onclick="ratings(0)">Signal</button><button onclick="ratings(1)">Stacks</button></div><button id="replay" onclick="replay()">Overview</button><select title="Theme" aria-label="Theme" id="theme" onchange="pickTheme(+this.value)"></select>
+<select title="Current book" aria-label="Current book" id="current" onchange="changeBook(this.value)"></select>
+<button id="pause" onclick="pause()">Pause motion</button>
+<div hidden><div id="themes"></div><div id="books"></div><output></output><input id="blank" type="checkbox"><button id="tour"></button></div>
+</aside>
+</main><script>JOURNAL_AND_LIBRARY_HERE</script></body></html>

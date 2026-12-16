@@ -1,0 +1,1236 @@
+{
+ "books": [
+  {
+   "id": 1,
+   "cover": "covers/1.jpg",
+   "title": "The Lantern Keepers",
+   "author": "Oona Fitch",
+   "format": "EPUB",
+   "genres": [
+    "Fantasy",
+    "Adventure"
+   ],
+   "moods": [
+    "Adventurous",
+    "Hopeful",
+    "Medium-paced"
+   ],
+   "tags": [
+    "Signed copy",
+    "Award winner"
+   ],
+   "series": "The Lantern Keepers",
+   "seriesNumber": 1,
+   "pages": 412,
+   "year": 2021,
+   "language": "en",
+   "status": "READ",
+   "percent": 100,
+   "rating": 5.0,
+   "colours": {
+    "cloth": "#132954",
+    "foil": "#ffebbc",
+    "accent": "#88b5ff"
+   }
+  },
+  {
+   "id": 2,
+   "cover": "covers/2.jpg",
+   "title": "Moths of Lisbon",
+   "author": "Paulo Serra",
+   "format": "EPUB",
+   "genres": [
+    "Mystery",
+    "Crime"
+   ],
+   "moods": [
+    "Mysterious",
+    "Tense",
+    "Fast-paced"
+   ],
+   "tags": [
+    "Signed copy",
+    "Award winner"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 318,
+   "year": 2019,
+   "language": "en",
+   "status": "READ",
+   "percent": 100,
+   "rating": 4.0,
+   "colours": {
+    "cloth": "#282025",
+    "foil": "#ffdb95",
+    "accent": "#f8c662"
+   }
+  },
+  {
+   "id": 3,
+   "cover": "covers/3.jpg",
+   "title": "The Salt Orchard",
+   "author": "Ines Marlow",
+   "format": "EPUB",
+   "genres": [
+    "Literary Fiction"
+   ],
+   "moods": [
+    "Reflective",
+    "Emotional",
+    "Slow-paced"
+   ],
+   "tags": [
+    "Short",
+    "Translated"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 276,
+   "year": 2023,
+   "language": "en",
+   "status": "READING",
+   "percent": 71,
+   "rating": null,
+   "colours": {
+    "cloth": "#154637",
+    "foil": "#fcf1c0",
+    "accent": "#71dcac"
+   }
+  },
+  {
+   "id": 4,
+   "cover": "covers/4.jpg",
+   "title": "Дом у реки",
+   "author": "Илья Горский",
+   "format": "EPUB",
+   "genres": [
+    "Literary Fiction",
+    "Historical"
+   ],
+   "moods": [
+    "Reflective",
+    "Sad",
+    "Slow-paced"
+   ],
+   "tags": [
+    "Debut",
+    "Translated"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 344,
+   "year": 2018,
+   "language": "ru",
+   "status": "READING",
+   "percent": 62,
+   "rating": null,
+   "colours": {
+    "cloth": "#802930",
+    "foil": "#ffead6",
+    "accent": "#ff8276"
+   }
+  },
+  {
+   "id": 5,
+   "cover": "covers/5.jpg",
+   "title": "Glass Meridian",
+   "author": "J. R. Okafor",
+   "format": "EPUB",
+   "genres": [
+    "Fantasy",
+    "Science Fiction"
+   ],
+   "moods": [
+    "Adventurous",
+    "Dark",
+    "Medium-paced"
+   ],
+   "tags": [
+    "Illustrated",
+    "Long read"
+   ],
+   "series": "Meridian",
+   "seriesNumber": 1,
+   "pages": 684,
+   "year": 2024,
+   "language": "en",
+   "status": "READING",
+   "percent": 33,
+   "rating": null,
+   "colours": {
+    "cloth": "#37215d",
+    "foil": "#ffe2d4",
+    "accent": "#bf9cff"
+   }
+  },
+  {
+   "id": 6,
+   "cover": "covers/6.jpg",
+   "title": "Star Courier #2",
+   "author": "M. Aster",
+   "format": "CBZ",
+   "genres": [
+    "Comics",
+    "Science Fiction"
+   ],
+   "moods": [
+    "Adventurous",
+    "Funny",
+    "Fast-paced"
+   ],
+   "tags": [
+    "Long read",
+    "Short"
+   ],
+   "series": "Star Courier",
+   "seriesNumber": 2,
+   "pages": 148,
+   "year": 2025,
+   "language": "en",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#0b3e50",
+    "foil": "#ffedb6",
+    "accent": "#58d9ee"
+   }
+  },
+  {
+   "id": 7,
+   "cover": "covers/7.jpg",
+   "title": "Paper Cranes",
+   "author": "Hana Moriya",
+   "format": "PDF",
+   "genres": [
+    "Art",
+    "Nonfiction"
+   ],
+   "moods": [
+    "Reflective",
+    "Informative"
+   ],
+   "tags": [
+    "Translated",
+    "Short"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 196,
+   "year": 2020,
+   "language": "en",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#f5e5ce",
+    "foil": "#8a2528",
+    "accent": "#ffab89"
+   }
+  },
+  {
+   "id": 8,
+   "cover": "covers/8.jpg",
+   "title": "Quiet Engines",
+   "author": "Neil Voss",
+   "format": "PDF",
+   "genres": [
+    "Science",
+    "Nonfiction"
+   ],
+   "moods": [
+    "Informative",
+    "Challenging",
+    "Slow-paced"
+   ],
+   "tags": [
+    "Translated",
+    "Debut"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 388,
+   "year": 2022,
+   "language": "en",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#e5b343",
+    "foil": "#202032",
+    "accent": "#ffe184"
+   }
+  },
+  {
+   "id": 9,
+   "cover": "covers/9.jpg",
+   "title": "A Field Guide to Fog",
+   "author": "Mae Blake",
+   "format": "EPUB",
+   "genres": [
+    "Nature",
+    "Essays"
+   ],
+   "moods": [
+    "Reflective",
+    "Relaxing",
+    "Slow-paced"
+   ],
+   "tags": [
+    "Debut",
+    "Award winner"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 232,
+   "year": 2021,
+   "language": "en",
+   "status": "READING",
+   "percent": 45,
+   "rating": null,
+   "colours": {
+    "cloth": "#b6c4ca",
+    "foil": "#132a40",
+    "accent": "#b5d8f6"
+   }
+  },
+  {
+   "id": 10,
+   "cover": "covers/10.jpg",
+   "title": "Северный ветер",
+   "author": "Елена Мир",
+   "format": "EPUB",
+   "genres": [
+    "Fiction",
+    "Historical"
+   ],
+   "moods": [
+    "Emotional",
+    "Sad",
+    "Medium-paced"
+   ],
+   "tags": [
+    "Short",
+    "Award winner"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 402,
+   "year": 2017,
+   "language": "ru",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#182851",
+    "foil": "#dbf3ee",
+    "accent": "#a7d6ef"
+   }
+  },
+  {
+   "id": 11,
+   "cover": "covers/11.jpg",
+   "title": "The Glass Hours",
+   "author": "Jacinta Hill",
+   "format": "EPUB",
+   "genres": [
+    "Mystery",
+    "Historical"
+   ],
+   "moods": [
+    "Mysterious",
+    "Dark",
+    "Medium-paced"
+   ],
+   "tags": [
+    "Signed copy",
+    "Translated"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 356,
+   "year": 2022,
+   "language": "en",
+   "status": "READ",
+   "percent": 100,
+   "rating": 4.0,
+   "colours": {
+    "cloth": "#a34b29",
+    "foil": "#fff1ce",
+    "accent": "#ffbd77"
+   }
+  },
+  {
+   "id": 12,
+   "cover": "covers/12.jpg",
+   "title": "Night Ferry",
+   "author": "Ken Lowe",
+   "format": "CBZ",
+   "genres": [
+    "Comics",
+    "Crime"
+   ],
+   "moods": [
+    "Dark",
+    "Tense",
+    "Fast-paced"
+   ],
+   "tags": [
+    "Award winner",
+    "Short"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 164,
+   "year": 2023,
+   "language": "en",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#111a2e",
+    "foil": "#ffd9a8",
+    "accent": "#fead66"
+   }
+  },
+  {
+   "id": 13,
+   "cover": "covers/13.jpg",
+   "title": "Saltwater Psalms",
+   "author": "Rae Moore",
+   "format": "EPUB",
+   "genres": [
+    "Poetry"
+   ],
+   "moods": [
+    "Reflective",
+    "Emotional"
+   ],
+   "tags": [
+    "Translated",
+    "Short"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 112,
+   "year": 2024,
+   "language": "en",
+   "status": "READ",
+   "percent": 100,
+   "rating": 3.0,
+   "colours": {
+    "cloth": "#215664",
+    "foil": "#fff0e2",
+    "accent": "#87e7ed"
+   }
+  },
+  {
+   "id": 14,
+   "cover": "covers/14.jpg",
+   "title": "Orchard of Bones",
+   "author": "Liv Reed",
+   "format": "EPUB",
+   "genres": [
+    "Horror",
+    "Fantasy"
+   ],
+   "moods": [
+    "Dark",
+    "Tense",
+    "Fast-paced"
+   ],
+   "tags": [
+    "Illustrated",
+    "Signed copy"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 298,
+   "year": 2020,
+   "language": "en",
+   "status": "READ",
+   "percent": 100,
+   "rating": 2.0,
+   "colours": {
+    "cloth": "#421931",
+    "foil": "#ffe1b9",
+    "accent": "#ffaac1"
+   }
+  },
+  {
+   "id": 15,
+   "cover": "covers/15.jpg",
+   "title": "The Lantern Road",
+   "author": "Oona Fitch",
+   "format": "EPUB",
+   "genres": [
+    "Fantasy",
+    "Adventure"
+   ],
+   "moods": [
+    "Adventurous",
+    "Hopeful",
+    "Medium-paced"
+   ],
+   "tags": [
+    "Translated",
+    "Debut"
+   ],
+   "series": "The Lantern Keepers",
+   "seriesNumber": 2,
+   "pages": 448,
+   "year": 2022,
+   "language": "en",
+   "status": "READ",
+   "percent": 100,
+   "rating": 5.0,
+   "colours": {
+    "cloth": "#0f3a4a",
+    "foil": "#ffe9b8",
+    "accent": "#7fd6e6"
+   }
+  },
+  {
+   "id": 16,
+   "cover": "covers/16.jpg",
+   "title": "The Last Lantern",
+   "author": "Oona Fitch",
+   "format": "EPUB",
+   "genres": [
+    "Fantasy",
+    "Adventure"
+   ],
+   "moods": [
+    "Adventurous",
+    "Emotional",
+    "Medium-paced"
+   ],
+   "tags": [
+    "Short",
+    "Long read"
+   ],
+   "series": "The Lantern Keepers",
+   "seriesNumber": 3,
+   "pages": 502,
+   "year": 2024,
+   "language": "en",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#3a1f4d",
+    "foil": "#ffe6c4",
+    "accent": "#d8a6ff"
+   }
+  },
+  {
+   "id": 17,
+   "cover": "covers/17.jpg",
+   "title": "Brass Equator",
+   "author": "J. R. Okafor",
+   "format": "EPUB",
+   "genres": [
+    "Fantasy",
+    "Science Fiction"
+   ],
+   "moods": [
+    "Adventurous",
+    "Dark",
+    "Medium-paced"
+   ],
+   "tags": [
+    "Short",
+    "Long read"
+   ],
+   "series": "Meridian",
+   "seriesNumber": 2,
+   "pages": 712,
+   "year": 2025,
+   "language": "en",
+   "status": "READING",
+   "percent": 12,
+   "rating": null,
+   "colours": {
+    "cloth": "#5a2a16",
+    "foil": "#ffe8c9",
+    "accent": "#ffb37a"
+   }
+  },
+  {
+   "id": 18,
+   "cover": "covers/18.jpg",
+   "title": "Small Weather",
+   "author": "Tomas Reyes",
+   "format": "EPUB",
+   "genres": [
+    "Literary Fiction"
+   ],
+   "moods": [
+    "Funny",
+    "Lighthearted",
+    "Fast-paced"
+   ],
+   "tags": [
+    "Short",
+    "Translated"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 244,
+   "year": 2023,
+   "language": "en",
+   "status": "READ",
+   "percent": 100,
+   "rating": 4.0,
+   "colours": {
+    "cloth": "#2c4a2e",
+    "foil": "#f6f0c9",
+    "accent": "#a8e08c"
+   }
+  },
+  {
+   "id": 19,
+   "cover": "covers/19.jpg",
+   "title": "The Mapmaker’s Daughter",
+   "author": "Wren Ashby",
+   "format": "EPUB",
+   "genres": [
+    "Historical",
+    "Adventure"
+   ],
+   "moods": [
+    "Adventurous",
+    "Emotional",
+    "Medium-paced"
+   ],
+   "tags": [
+    "Signed copy",
+    "Short"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 432,
+   "year": 2016,
+   "language": "en",
+   "status": "READ",
+   "percent": 100,
+   "rating": 5.0,
+   "colours": {
+    "cloth": "#1d3557",
+    "foil": "#f9e3c4",
+    "accent": "#f4a261"
+   }
+  },
+  {
+   "id": 20,
+   "cover": "covers/20.jpg",
+   "title": "How to Lose a Moon",
+   "author": "Dee Calloway",
+   "format": "EPUB",
+   "genres": [
+    "Science Fiction",
+    "Romance"
+   ],
+   "moods": [
+    "Funny",
+    "Hopeful",
+    "Fast-paced"
+   ],
+   "tags": [
+    "Translated",
+    "Award winner"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 308,
+   "year": 2025,
+   "language": "en",
+   "status": "READING",
+   "percent": 88,
+   "rating": null,
+   "colours": {
+    "cloth": "#161a3a",
+    "foil": "#ffeebd",
+    "accent": "#ffd166"
+   }
+  },
+  {
+   "id": 21,
+   "cover": "covers/21.jpg",
+   "title": "Bread and Static",
+   "author": "Noor Halabi",
+   "format": "EPUB",
+   "genres": [
+    "Essays",
+    "Nonfiction"
+   ],
+   "moods": [
+    "Reflective",
+    "Informative",
+    "Medium-paced"
+   ],
+   "tags": [
+    "Short",
+    "Signed copy"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 208,
+   "year": 2024,
+   "language": "en",
+   "status": "READ",
+   "percent": 100,
+   "rating": 3.0,
+   "colours": {
+    "cloth": "#6b2737",
+    "foil": "#ffe9dc",
+    "accent": "#ff9aa2"
+   }
+  },
+  {
+   "id": 22,
+   "cover": "covers/22.jpg",
+   "title": "Тихий сад",
+   "author": "Анна Левицкая",
+   "format": "EPUB",
+   "genres": [
+    "Poetry"
+   ],
+   "moods": [
+    "Reflective",
+    "Relaxing"
+   ],
+   "tags": [
+    "Translated",
+    "Long read"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 96,
+   "year": 2022,
+   "language": "ru",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#31442b",
+    "foil": "#f3ecd2",
+    "accent": "#c5e39a"
+   }
+  },
+  {
+   "id": 23,
+   "cover": "covers/23.jpg",
+   "title": "A Parliament of Ravens",
+   "author": "Pip Hallow",
+   "format": "EPUB",
+   "genres": [
+    "Fantasy",
+    "Mystery"
+   ],
+   "moods": [
+    "Mysterious",
+    "Dark",
+    "Slow-paced"
+   ],
+   "tags": [
+    "Long read",
+    "Debut"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 376,
+   "year": 2021,
+   "language": "en",
+   "status": "PAUSED",
+   "percent": 24,
+   "rating": null,
+   "colours": {
+    "cloth": "#1b1b1f",
+    "foil": "#e9e2d0",
+    "accent": "#b9c0ff"
+   }
+  },
+  {
+   "id": 24,
+   "cover": "covers/24.jpg",
+   "title": "Low Tide Kitchen",
+   "author": "Marguerite Sol",
+   "format": "PDF",
+   "genres": [
+    "Cooking",
+    "Nonfiction"
+   ],
+   "moods": [
+    "Relaxing",
+    "Informative"
+   ],
+   "tags": [
+    "Short",
+    "Signed copy"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 264,
+   "year": 2023,
+   "language": "en",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#e8d8b8",
+    "foil": "#234a55",
+    "accent": "#7cc6c0"
+   }
+  },
+  {
+   "id": 25,
+   "cover": "covers/25.jpg",
+   "title": "Star Courier #1",
+   "author": "M. Aster",
+   "format": "CBZ",
+   "genres": [
+    "Comics",
+    "Science Fiction"
+   ],
+   "moods": [
+    "Adventurous",
+    "Funny",
+    "Fast-paced"
+   ],
+   "tags": [
+    "Signed copy",
+    "Short"
+   ],
+   "series": "Star Courier",
+   "seriesNumber": 1,
+   "pages": 144,
+   "year": 2024,
+   "language": "en",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#3b1c56",
+    "foil": "#ffedb6",
+    "accent": "#ff9de2"
+   }
+  },
+  {
+   "id": 26,
+   "cover": "covers/26.jpg",
+   "title": "Star Courier #3",
+   "author": "M. Aster",
+   "format": "CBZ",
+   "genres": [
+    "Comics",
+    "Science Fiction"
+   ],
+   "moods": [
+    "Adventurous",
+    "Tense",
+    "Fast-paced"
+   ],
+   "tags": [
+    "Award winner",
+    "Translated"
+   ],
+   "series": "Star Courier",
+   "seriesNumber": 3,
+   "pages": 152,
+   "year": 2026,
+   "language": "en",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#4a1d1d",
+    "foil": "#ffedb6",
+    "accent": "#ffa36c"
+   }
+  },
+  {
+   "id": 27,
+   "cover": "covers/27.jpg",
+   "title": "A Short History of Doors",
+   "author": "Felix Arden",
+   "format": "EPUB",
+   "genres": [
+    "History",
+    "Nonfiction"
+   ],
+   "moods": [
+    "Informative",
+    "Lighthearted",
+    "Medium-paced"
+   ],
+   "tags": [
+    "Debut",
+    "Short"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 324,
+   "year": 2019,
+   "language": "en",
+   "status": "READ",
+   "percent": 100,
+   "rating": 4.0,
+   "colours": {
+    "cloth": "#40312a",
+    "foil": "#f7e7c8",
+    "accent": "#e9b872"
+   }
+  },
+  {
+   "id": 28,
+   "cover": "covers/28.jpg",
+   "title": "Winter Arithmetic",
+   "author": "Sabine Kroll",
+   "format": "EPUB",
+   "genres": [
+    "Literary Fiction",
+    "Romance"
+   ],
+   "moods": [
+    "Emotional",
+    "Sad",
+    "Slow-paced"
+   ],
+   "tags": [
+    "Award winner",
+    "Long read"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 288,
+   "year": 2020,
+   "language": "en",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#22303f",
+    "foil": "#e6eef5",
+    "accent": "#9bc4e2"
+   }
+  },
+  {
+   "id": 29,
+   "cover": "covers/29.jpg",
+   "title": "The Honey Thieves",
+   "author": "Abel Quist",
+   "format": "EPUB",
+   "genres": [
+    "Crime",
+    "Mystery"
+   ],
+   "moods": [
+    "Funny",
+    "Tense",
+    "Fast-paced"
+   ],
+   "tags": [
+    "Short",
+    "Illustrated"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 302,
+   "year": 2024,
+   "language": "en",
+   "status": "READ",
+   "percent": 100,
+   "rating": 5.0,
+   "colours": {
+    "cloth": "#7a4b00",
+    "foil": "#fff2c7",
+    "accent": "#ffd04a"
+   }
+  },
+  {
+   "id": 30,
+   "cover": "covers/30.jpg",
+   "title": "Nine Rooms in the Dark",
+   "author": "Liv Reed",
+   "format": "EPUB",
+   "genres": [
+    "Horror"
+   ],
+   "moods": [
+    "Dark",
+    "Tense",
+    "Fast-paced"
+   ],
+   "tags": [
+    "Illustrated",
+    "Long read"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 266,
+   "year": 2023,
+   "language": "en",
+   "status": "ABANDONED",
+   "percent": 18,
+   "rating": 2.0,
+   "colours": {
+    "cloth": "#101820",
+    "foil": "#f2d9c0",
+    "accent": "#ff7f6b"
+   }
+  },
+  {
+   "id": 31,
+   "cover": "covers/31.jpg",
+   "title": "Letters to a Lighthouse",
+   "author": "Rae Moore",
+   "format": "EPUB",
+   "genres": [
+    "Romance",
+    "Historical"
+   ],
+   "moods": [
+    "Emotional",
+    "Hopeful",
+    "Slow-paced"
+   ],
+   "tags": [
+    "Signed copy",
+    "Long read"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 318,
+   "year": 2018,
+   "language": "en",
+   "status": "READ",
+   "percent": 100,
+   "rating": 4.0,
+   "colours": {
+    "cloth": "#274060",
+    "foil": "#fdf0d5",
+    "accent": "#f6bd60"
+   }
+  },
+  {
+   "id": 32,
+   "cover": "covers/32.jpg",
+   "title": "The Slow Machine",
+   "author": "Neil Voss",
+   "format": "EPUB",
+   "genres": [
+    "Science",
+    "Essays"
+   ],
+   "moods": [
+    "Informative",
+    "Reflective",
+    "Slow-paced"
+   ],
+   "tags": [
+    "Long read",
+    "Award winner"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 252,
+   "year": 2025,
+   "language": "en",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#263238",
+    "foil": "#eceff1",
+    "accent": "#80cbc4"
+   }
+  },
+  {
+   "id": 33,
+   "cover": "covers/33.jpg",
+   "title": "Hollow Mountain",
+   "author": "Wren Ashby",
+   "format": "EPUB",
+   "genres": [
+    "Adventure",
+    "Fantasy"
+   ],
+   "moods": [
+    "Adventurous",
+    "Tense",
+    "Fast-paced"
+   ],
+   "tags": [
+    "Long read",
+    "Short"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 468,
+   "year": 2022,
+   "language": "en",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#3e2723",
+    "foil": "#ffe0b2",
+    "accent": "#ffab40"
+   }
+  },
+  {
+   "id": 34,
+   "cover": "covers/34.jpg",
+   "title": "Птицы над морем",
+   "author": "Илья Горский",
+   "format": "EPUB",
+   "genres": [
+    "Fiction"
+   ],
+   "moods": [
+    "Hopeful",
+    "Reflective",
+    "Medium-paced"
+   ],
+   "tags": [
+    "Illustrated",
+    "Debut"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 280,
+   "year": 2021,
+   "language": "ru",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#12404a",
+    "foil": "#fbeed3",
+    "accent": "#8fd3c8"
+   }
+  },
+  {
+   "id": 35,
+   "cover": "covers/35.jpg",
+   "title": "The Thursday Orchestra",
+   "author": "Tomas Reyes",
+   "format": "EPUB",
+   "genres": [
+    "Literary Fiction"
+   ],
+   "moods": [
+    "Funny",
+    "Emotional",
+    "Medium-paced"
+   ],
+   "tags": [
+    "Award winner",
+    "Signed copy"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 336,
+   "year": 2025,
+   "language": "en",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#4a148c",
+    "foil": "#fff3e0",
+    "accent": "#ffcc80"
+   }
+  },
+  {
+   "id": 36,
+   "cover": "covers/36.jpg",
+   "title": "Ink & Anchor",
+   "author": "Hana Moriya",
+   "format": "PDF",
+   "genres": [
+    "Art",
+    "History"
+   ],
+   "moods": [
+    "Informative",
+    "Relaxing"
+   ],
+   "tags": [
+    "Signed copy",
+    "Short"
+   ],
+   "series": null,
+   "seriesNumber": null,
+   "pages": 180,
+   "year": 2021,
+   "language": "en",
+   "status": "UNREAD",
+   "percent": 0,
+   "rating": null,
+   "colours": {
+    "cloth": "#0d2b3e",
+    "foil": "#f8ead8",
+    "accent": "#ef8354"
+   }
+  }
+ ],
+ "lists": [
+  {
+   "name": "Want to read",
+   "bookIds": [
+    16,
+    17,
+    10,
+    22,
+    24,
+    28,
+    33,
+    35,
+    36,
+    8
+   ]
+  },
+  {
+   "name": "Favourites",
+   "bookIds": [
+    1,
+    15,
+    29,
+    19,
+    3
+   ]
+  },
+  {
+   "name": "Cosy autumn",
+   "bookIds": [
+    9,
+    13,
+    18,
+    31,
+    28,
+    22
+   ]
+  },
+  {
+   "name": "Book club 2026",
+   "bookIds": [
+    2,
+    11,
+    29,
+    35
+   ]
+  },
+  {
+   "name": "Comics",
+   "bookIds": [
+    6,
+    12,
+    25,
+    26
+   ]
+  }
+ ]
+}
