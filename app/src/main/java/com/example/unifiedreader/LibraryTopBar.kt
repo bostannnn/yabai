@@ -234,7 +234,7 @@ private fun SourceConnectivityBadge(
         tone = AppStatusTone.Neutral,
         ink = ink,
         modifier = Modifier
-            .padding(start = if (ink == null) 0.dp else AppLayout.headingGap, end = 8.dp)
+            .padding(start = if (ink == null) 0.dp else AppLayout.headingGap, end = AppLayout.headingGap)
             .then(if (offline) Modifier.clickable(onClickLabel = "Retry connection", onClick = onClick) else Modifier)
             .semantics {
                 contentDescription = if (offline) {

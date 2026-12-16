@@ -26,6 +26,7 @@ import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSheetDivider
 import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.LoopLayout
 import com.example.unifiedreader.ui.theme.LoopType
 
 /** Tap for details. Holding the inline button exposes actions without changing long-press selection on the cover. */
@@ -55,7 +56,8 @@ fun LibraryItemPageButton(
                     title = itemPrimaryText(item),
                     titleStyle = LoopType.title.copy(fontSize = 28.sp, lineHeight = 30.sp, letterSpacing = (-0.7).sp),
                     contentPadding = PaddingValues(
-                        start = AppLayout.inset, end = AppLayout.inset, top = 12.dp, bottom = AppLayout.inset,
+                        start = AppLayout.inset, end = AppLayout.inset,
+                        top = LoopLayout.bookActionTopInset, bottom = AppLayout.inset,
                     ),
                     cover = {
                         ResolvedLibraryCover(
