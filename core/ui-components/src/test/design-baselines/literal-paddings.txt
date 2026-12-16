@@ -46,7 +46,7 @@
 2 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/ReadingDefaultsGroup.kt
 2 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/ServerConnectionForm.kt
 1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SourceLibraryGroup.kt
-9 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SourceStartFlow.kt
+6 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SourceStartFlow.kt
 1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SyncStatusSettingsPage.kt
 8 feature/updates/src/main/java/com/example/unifiedreader/feature/updates/AppUpdateDialogs.kt
 1 feature/updates/src/main/java/com/example/unifiedreader/feature/updates/AppUpdateHost.kt
