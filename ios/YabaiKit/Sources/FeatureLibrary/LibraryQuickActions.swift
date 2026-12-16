@@ -5,11 +5,13 @@ import YabaiUI
 /// The inline control complements the native context menu. Removal stays on the
 /// native menu and the details page with their existing confirmation paths.
 struct LibraryQuickActions: ViewModifier {
+  @Namespace private var grid
+  @Environment(\.bookOrigin) private var origin
   let state: LibraryScreenState
   @State private var pending: (() -> Void)?
 
   func body(content: Content) -> some View {
-    content.modifier(AppSideSheet(
+    content.environment(\.gridNamespace, grid).modifier(AppSideSheet(
       isPresented: Binding(get: { state.quickBook != nil }, set: { if !$0 { state.quickBook = nil } }),
       title: "Book actions", height: .content, onDismiss: {
         let action = pending
@@ -26,7 +28,10 @@ struct LibraryQuickActions: ViewModifier {
         }
         .appDynamicType()
         .padding(.horizontal, AppLayout.inset)
-        row("Book details", .MenuBook) { state.perform(.bookPage, item: item) }
+        row("Book details", .MenuBook) {
+          origin?.wrappedValue = LoopSheetOrigin(namespace: grid, key: textKey(item.id))
+          state.perform(.bookPage, item: item)
+        }
         row(item.isSeriesContainer ? "Show issues" : "Read", .ArrowForward) { state.tap(item) }
         ForEach(Array(state.menuEntries(for: item).enumerated()), id: \.offset) { _, entry in
           if let icon = icon(entry.action) {

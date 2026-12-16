@@ -1,6 +1,8 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -84,12 +86,14 @@ fun LoopReadingCard(
         val day = libraryLastReadDay(lastReadAt, System.currentTimeMillis(), ZoneId.systemDefault())
         listOfNotNull(overline, day?.text).joinToString(" · ")
     }
+    val interaction = remember { MutableInteractionSource() }
+    val source = remember(item.id) { BookJacket(item.id) }
+    val openDetails = rememberBookDetails(source) { actionContext.onOpenItemPage(item) }
     Column(modifier) {
-        if (pane) {
-            ReadingPaneHeading(headline) { actionContext.onOpenItemPage(item) }
-        }
+        if (pane) ReadingPaneHeading(headline, openDetails)
         // The tablet pane has its own heading above the resume action.
         Box(Modifier.then(anchor).testTag("library-reading-card").semantics { if (!pane) heading() }.clickable(
+            interactionSource = interaction, indication = LocalIndication.current,
             onClickLabel = continueLabel, role = Role.Button, onClick = onContinue,
         )) {
             if (header == null) LoopAmbientField(cover, Modifier.matchParentSize(), LocalLibraryAmbientActive.current)
@@ -101,16 +105,18 @@ fun LoopReadingCard(
                 val compactSummary = !stack && maxWidth < 300.dp
                 val jacket = Modifier.width((maxWidth * 0.36f).coerceAtMost(164.dp)).aspectRatio(LibraryCoverAspectRatio)
                 val art = @Composable {
-                    VisibleResolvedLibraryCover(
-                        item = item, coverImageUrlProvider = coverImageUrlProvider, onCoverVisible = onCoverVisible,
-                        // The adjacent summary already speaks the title for this button.
-                        imageVariant = imageVariant, modifier = jacket.clearAndSetSemantics {},
-                    )
+                    ReadingJacket(interaction, jacket) { artModifier ->
+                        VisibleResolvedLibraryCover(
+                            item = item, coverImageUrlProvider = coverImageUrlProvider, onCoverVisible = onCoverVisible,
+                            // The adjacent summary already speaks the title for this button.
+                            imageVariant = imageVariant, modifier = artModifier.then(source.modifier).clearAndSetSemantics {},
+                        )
+                    }
                 }
                 val details = @Composable { slot: Modifier ->
-                    ReadingSummary(item, if (pane) null else headline, progress, timeLeftMillis, footnote, ink, compactSummary, slot) {
-                        actionContext.onOpenItemPage(item)
-                    }
+                    ReadingSummary(
+                        item, if (pane) null else headline, progress, timeLeftMillis, footnote, ink, compactSummary, slot, openDetails,
+                    )
                 }
                 if (stack) {
                     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {

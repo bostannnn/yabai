@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -49,11 +50,14 @@ internal val LocalLoopDetail = staticCompositionLocalOf { false }
 fun LoopDetailSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    origin: (() -> Rect?)? = null,
     content: @Composable AppSideSheetScope.() -> Unit,
 ) {
-    CompositionLocalProvider(LocalLoopDetail provides true) {
-        AppSideSheet(onDismissRequest, modifier.width(540.dp)) {
-            CompositionLocalProvider(LocalLoopDetail provides false) { content() }
+    SheetZoomHost(origin) {
+        CompositionLocalProvider(LocalLoopDetail provides true) {
+            AppSideSheet(onDismissRequest, modifier.width(540.dp)) {
+                CompositionLocalProvider(LocalLoopDetail provides false) { content() }
+            }
         }
     }
 }
@@ -73,7 +77,7 @@ fun LoopBookHeading(
         val wide = maxWidth >= 450.dp
         val stack = maxWidth < 310.dp || LocalDensity.current.fontScale > 1.3f
         val jacket = Modifier.width(maxWidth * 0.4f).aspectRatio(2f / 3)
-        val art = @Composable { cover(jacket) }
+        val art = @Composable { cover(jacket.then(LocalSheetZoom.current?.target ?: Modifier)) }
         val details = @Composable {
             Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
                 Text(metadata, color = colors.action, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)

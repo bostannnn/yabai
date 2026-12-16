@@ -4,6 +4,8 @@ import YabaiUI
 
 /// Mount once beside the library content. The owner's openingContext wires all details actions.
 public struct LibraryBookPage: View {
+  @Environment(\.bookOrigin) private var origin
+  @State private var dismissing = false
   let state: LibraryBookPageState
   private var nestedSheet: AnyView?
   public init(state: LibraryBookPageState) { self.state = state }
@@ -14,16 +16,23 @@ public struct LibraryBookPage: View {
   public var body: some View {
     Rectangle().opacity(0).frame(width: .zero, height: .zero)
       .modifier(AppSideSheet(
-        isPresented: Binding(get: { state.isPresented }, set: { if !$0 { state.close() } }),
+        // SwiftUI writes false before it snapshots the reverse transition.
+        // Keep the displayed book until onDismiss so the sheet never collapses empty.
+        isPresented: Binding(get: { state.isPresented && !dismissing }, set: { dismissing = !$0 }),
         title: nil, height: .full, scrollsContent: false,
         headerContent: AnyView(LibraryBookPageHeader(state: state)),
-        onDismiss: state.close, loop: true, trailingOnTablet: true) {
+        onDismiss: {
+          origin?.wrappedValue = nil
+          state.close()
+          dismissing = false
+        }, loop: true, trailingOnTablet: true) {
           LibraryBookPageContent(state: state)
             .background { nestedSheet }
             .appInternalBackAction(enabled: state.canGoBack, action: state.back)
         } primaryAction: {
           LibraryBookPagePrimaryAction(state: state)
         })
+      .environment(\.loopSheetOrigin, origin?.wrappedValue)
       .task { await state.observeOpenRequests() }
   }
 }
@@ -212,6 +221,7 @@ private struct LibraryBookPageRow: View {
 }
 
 struct LibraryBookPageHeader: View {
+  @Environment(\.dismiss) private var dismiss
   @Environment(\.loopColors) private var colors
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let state: LibraryBookPageState
@@ -219,7 +229,7 @@ struct LibraryBookPageHeader: View {
   var body: some View {
     // Retain the source until the book title scrolls out of view, then pin the title.
     AppPanelHeader(state.headerTitle ?? state.item?.sourceType.displayName(),
-      onBack: onBack, onClose: { state.close() },
+      onBack: onBack, onClose: { dismiss() },
       backContentDescription: "Previous book", closeContentDescription: "Close book page",
       contentColor: colors.onBackground)
       .animation(reduceMotion ? nil : AppMotion.effects, value: state.heroTitleAboveViewport)

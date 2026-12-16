@@ -23,15 +23,20 @@ public struct AppCoverShape: Shape {
     public static let pileDepth = AppLayout.coverPileStep * 2
 }
 private struct CoverSpine: ViewModifier {
+    let comic: Bool
+    @Environment(\.jacketPressed) private var pressed
     func body(content: Content) -> some View {
         content.overlay(alignment: .leading) {
             GeometryReader { proxy in
                 LinearGradient(stops: [
-                    .init(color: AppBookType.coverShadow.opacity(0.22), location: 0),
-                    .init(color: AppBookType.coverHighlight.opacity(0.08), location: 0.28),
-                    .init(color: AppBookType.coverShadow.opacity(0.06), location: 0.67),
-                    .init(color: AppBookType.coverShadow.opacity(0), location: 1)
-                ], startPoint: .leading, endPoint: .trailing).frame(width: proxy.size.width * AppLayout.coverSpineReach)
+                    .init(color: AppBookType.coverShadow.opacity(0.34), location: 0),
+                    .init(color: AppBookType.coverHighlight.opacity(pressed ? 0.1 : 0.2), location: 0.23),
+                    .init(color: AppBookType.coverHighlight.opacity(0.04), location: 0.47),
+                    .init(color: AppBookType.coverShadow.opacity(0.21), location: 0.60),
+                    .init(color: AppBookType.coverHighlight.opacity(0.08), location: 0.70),
+                    .init(color: AppBookType.coverHighlight.opacity(0), location: 1)
+                ], startPoint: .leading, endPoint: .trailing)
+                .frame(width: min(14, proxy.size.width * AppLayout.coverSpineReach) * (comic ? 0.62 : 1))
             }.allowsHitTesting(false)
         }
     }
@@ -52,7 +57,7 @@ private struct ComicPile: ViewModifier {
     }
 }
 public extension View {
-    func coverSpine() -> some View { modifier(CoverSpine()) }
+    func coverSpine(comic: Bool = false) -> some View { modifier(CoverSpine(comic: comic)) }
     func comicPile(gap: AppColorToken = .background) -> some View { modifier(ComicPile(gap: gap)) }
 }
 #Preview { KitPreview { Text("The Lantern Keepers").appTextStyle(AppBookType.title(AppTypography.displayTitle)); Text("Neon Ronin").appTextStyle(AppBookType.title(AppTypography.displayTitle, comic: true)) } }

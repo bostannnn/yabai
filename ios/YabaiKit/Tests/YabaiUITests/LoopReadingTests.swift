@@ -3,6 +3,25 @@ import Testing
 @testable import YabaiUI
 
 @MainActor struct LoopReadingTests {
+    @Test func jacketTravelIsBoundedAndStopsWithReducedMotion() {
+        for top in stride(from: CGFloat(-1000), through: 1000, by: 10) {
+            #expect(LoopJacketDepth.drift(top: top, reduced: true) == 0)
+            let travel = LoopJacketDepth.drift(top: top, reduced: false)
+            #expect((-5...12).contains(travel))
+            #expect(abs(travel) <= abs(top) * 0.11)
+            #expect(top * travel <= 0)
+        }
+    }
+
+    @Test func pressedJacketsSettleOnTheSameSurface() {
+        let home = LoopJacketDepth.lift(featured: true, pressed: false)
+        let shelf = LoopJacketDepth.lift(featured: false, pressed: false)
+        let contact = LoopJacketDepth.lift(featured: true, pressed: true)
+        #expect(home > shelf)
+        #expect(shelf > contact)
+        #expect(contact == LoopJacketDepth.lift(featured: false, pressed: true))
+    }
+
     @Test func landscapeAndAccessibility() {
         #expect(LoopReadingLayout.paneWidth(.init(width: 390, height: 844), largeType: false) == nil)
         #expect(LoopReadingLayout.paneWidth(.init(width: 750, height: 300), largeType: false) == 320)

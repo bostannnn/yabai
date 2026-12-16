@@ -11,6 +11,9 @@ public struct LoopReadingCard: View {
   @Environment(\.loopReadingPane) private var pane
   @State private var palette = LibraryCoverColorsState()
   @State private var paneVisible = false
+  @Environment(\.bookOrigin) private var origin
+  @Namespace private var jacketID
+  private var source: LoopSheetOrigin { .init(namespace: jacketID, key: textKey(card.item.id)) }
   let card: LibraryReadingCard
   public init(_ card: LibraryReadingCard) { self.card = card }
   private var cover: AppCoverSwatches? { colors.highContrast ? nil : palette.swatches }
@@ -20,6 +23,8 @@ public struct LoopReadingCard: View {
     VisibleResolvedLibraryCover(item: card.item, coverImageUrlProvider: card.provider,
       onCoverVisible: card.visible, imageVariant: card.variant)
       .frame(width: width, height: width / CGFloat(LibraryCoverAspectRatio))
+      .modifier(LoopReadingJacket())
+      .modifier(LoopSheetSource(origin: source))
   }
   private var summary: some View {
     VStack(alignment: .leading, spacing: AppLayout.headingGap) {
@@ -65,7 +70,10 @@ public struct LoopReadingCard: View {
   }
   private var details: some View {
     AppIconButton(.MoreHoriz, label: "Details", iconSize: AppLayout.fieldIcon,
-                  contentColor: pane ? colors.muted : ink, action: card.openDetails)
+                  contentColor: pane ? colors.muted : ink) {
+      origin?.wrappedValue = source
+      card.openDetails()
+    }
   }
 
   public var body: some View {
@@ -84,7 +92,7 @@ public struct LoopReadingCard: View {
   private var readingAction: some View {
     let url = colors.highContrast ? nil : card.provider(card.item, card.variant) ?? card.provider(card.item, .Grid)
     let stack = type >= .xxxLarge
-    return AppCoverButton(card.label + ", " + card.item.libraryPrimaryText() + ", " + card.barLabel, action: card.action) {
+    return AppCoverButton(card.label + ", " + card.item.libraryPrimaryText() + ", " + card.barLabel, feedback: .reading, action: card.action) {
       Group {
         if stack {
           VStack(alignment: .leading, spacing: AppLayout.headingGap) { jacket; summary }

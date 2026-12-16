@@ -3,13 +3,12 @@ package com.example.unifiedreader
 import androidx.compose.animation.AnimatedContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
+import com.example.unifiedreader.feature.navigation.sourceNavigationUsesDock
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,7 +22,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -101,7 +99,6 @@ import com.example.unifiedreader.ui.components.AppTopBarDefaults
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.LocalAppGlassState
 import com.example.unifiedreader.ui.components.appGlassSource
-import com.example.unifiedreader.ui.components.appSystemBars
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.components.rememberAppGlassState
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
@@ -428,14 +425,13 @@ fun UnifiedReaderScaffold(
             }
         },
     ) {
+        val browsing = !isLibraryDownloadSelectionMode && !librarySearchPanel.isOpen && activeLibraryShelfBrowser == null
+        val editingLists = listsState.isEditing || listsState.selection != null || listsState.bookSelection != null
+        val showDock = browsing && !editingLists && listMode == null && sourceNavigationUsesDock()
         ReadingHeaderHost {
-        Scaffold(
-            // See-through: the root AppBackground under it is the ground, with the theme's pattern.
-            containerColor = Color.Transparent,
-            contentWindowInsets = WindowInsets.appSystemBars,
+        LibraryViewport(
+            floating = showDock && uiState.topLevel == TopLevelDestination.Library,
             bottomBar = {
-                val browsing = !isLibraryDownloadSelectionMode && !librarySearchPanel.isOpen && activeLibraryShelfBrowser == null
-                val editingLists = listsState.isEditing || listsState.selection != null || listsState.bookSelection != null
                 if (isLibraryDownloadSelectionMode && uiState.topLevel == TopLevelDestination.Library && listMode == null) {
                     LibrarySelectionBottomBar(
                         selectedCount = selectedDownloadItemIdSet.size,
@@ -457,7 +453,7 @@ fun UnifiedReaderScaffold(
                             }
                         },
                     )
-                } else if (browsing && !editingLists && listMode == null) {
+                } else if (showDock) {
                     LibraryDock(
                         destination = uiState.topLevel,
                         onSelect = { destination ->
@@ -470,14 +466,14 @@ fun UnifiedReaderScaffold(
                     )
                 }
             },
-        ) { innerPadding ->
+        ) { viewport, dockHeight ->
             // Content fills the screen and scrolls under the floating glass top bar; each
             // screen keeps AppTopBarDefaults.contentInset of top padding so its first row
             // starts below the bar.
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
+                    .padding(viewport)
                     .onPreviewKeyEvent { event ->
                         if (!isLibraryDownloadSelectionMode || uiState.topLevel != TopLevelDestination.Library) {
                             return@onPreviewKeyEvent false
@@ -492,7 +488,7 @@ fun UnifiedReaderScaffold(
                     },
             ) {
                 // Toasts float over the content (beside the rail), blurring it like the bars.
-                AppToastHost(modifier = Modifier.zIndex(1f), aboveNavigationBar = false)
+                AppToastHost(modifier = Modifier.padding(bottom = dockHeight).zIndex(1f), aboveNavigationBar = false)
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

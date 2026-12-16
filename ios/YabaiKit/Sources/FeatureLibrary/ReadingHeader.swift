@@ -18,11 +18,9 @@ struct ReadingHeaderKey: PreferenceKey {
 }
 
 struct ReadingAction: ViewModifier {
-  @Environment(\.loopColors) private var colors
   func body(content: Content) -> some View {
     content.frame(width: AppLayout.iconTouchSize, height: AppLayout.iconTouchSize)
-      .background(colors.highContrast ? .clear : LoopLight.controlHighlight, in: Circle())
-      .overlay { Circle().stroke(colors.hair).allowsHitTesting(false) }
+      .modifier(LoopReadingControl())
   }
 }
 
@@ -39,14 +37,23 @@ struct ReadingHeaderBar<Controls: View>: ViewModifier {
     let bright = overCard && !selecting && !colors.highContrast
     VStack(spacing: .zero) {
       HStack(spacing: AppLayout.headingGap) { controls() }
+        .environment(\.loopOverReadingArt, bright)
         .appContentColor(bright ? LoopLight.ink : colors.onBackground)
         .padding(.horizontal, AppLayout.gutter)
         .padding(.vertical, AppLayout.headingGap)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
-      // The scroll view clips at the header and extends under the floating tab bar.
-      // Clipping this entire container would cut the books off at the bottom safe area.
-      content
+      // A full-height safe-area overlay lets the moving resume button intercept
+      // toolbar taps. Keep distinct hit regions and feather only the leading edge.
+      content.mask(alignment: .top) {
+        GeometryReader { proxy in
+          LinearGradient(colors: [.clear, colors.onBackground],
+                         startPoint: .top, endPoint: .init(x: 0.5,
+                           y: AppLayout.gutter / max(1, proxy.size.height + proxy.safeAreaInsets.bottom)))
+            // Continue the mask under the native tab bar, including its safe area.
+            .padding(.bottom, -proxy.safeAreaInsets.bottom)
+        }
+      }
     }
     #if os(iOS)
     .toolbar(.hidden, for: .navigationBar)

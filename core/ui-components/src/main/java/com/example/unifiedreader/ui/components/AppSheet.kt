@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -69,7 +73,9 @@ fun AppSheetLayout(
         }
     }
 
+    val zoom = LocalSheetZoom.current.takeIf { LocalLoopDetail.current }
     ModalBottomSheet(
+        modifier = zoom?.motion(sheetState) ?: Modifier,
         onDismissRequest = { if (canDismiss.value) onDismissRequest() },
         sheetState = sheetState,
         containerColor = containerColor.takeOrElse { semanticColors.surfaceBase },
@@ -78,11 +84,11 @@ fun AppSheetLayout(
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         // The sheet is its own window, so toasts raised from it show inside it.
-        Box {
+        Box(zoom?.body ?: Modifier) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(BottomSheetDefaults.windowInsets),
+                    .sheetInsets(zoom != null),
             ) {
                 AppSheetHandle(sheetState, dismissEnabled, hide)
                 content(hide)
@@ -90,6 +96,17 @@ fun AppSheetLayout(
             AppToastHost(modifier = Modifier.matchParentSize())
         }
     }
+}
+
+// Material consumes the status inset as the sheet slides down. The zoom
+// cancels that slide, so its header needs the expanded top inset throughout.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Modifier.sheetInsets(zoom: Boolean): Modifier {
+    val insets = BottomSheetDefaults.windowInsets
+    if (!zoom) return windowInsetsPadding(insets)
+    val top = insets.only(WindowInsetsSides.Top)
+    return padding(top.asPaddingValues()).consumeWindowInsets(top).windowInsetsPadding(insets)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

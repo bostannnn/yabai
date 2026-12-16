@@ -2,6 +2,10 @@ package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.ui.components.LoopLayout
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.runtime.derivedStateOf
+import com.example.unifiedreader.ui.components.appSystemBars
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.LoopAmbientField
 import com.example.unifiedreader.ui.theme.AppCoverSwatches
 
+/** Height measured by the scaffold. Insets only the end of the scroll range and floating actions. */
+val LocalLibraryDockInset = staticCompositionLocalOf { 0.dp }
+
 internal class ReadingAnchor(val cover: AppCoverSwatches?) {
     var bottom by mutableFloatStateOf(0f)
 }
@@ -31,6 +38,7 @@ internal class ReadingAnchor(val cover: AppCoverSwatches?) {
 internal class HeaderAction(val label: String, val open: () -> Unit)
 
 internal class HeaderState {
+    var bookOrigin: BookJacket? = null
     var shelfToggle by mutableStateOf<HeaderAction?>(null)
     var sort by mutableStateOf<HeaderAction?>(null)
     var hideShelves by mutableStateOf<(() -> Unit)?>(null)
@@ -41,6 +49,16 @@ internal val LocalHeader = staticCompositionLocalOf<HeaderState?> { null }
 
 @Composable
 fun hasReadingHeader(): Boolean = LocalHeader.current?.book != null
+
+/** Keep dark system icons until the field’s rounded edge approaches the status bar. */
+@Composable
+fun brightReadingHeader(): Boolean {
+    val book = LocalHeader.current?.book
+    if (book == null || LocalLoopColors.current.highContrast) return false
+    val density = LocalDensity.current
+    val clearance = WindowInsets.appSystemBars.getTop(density) + with(density) { LoopLayout.readingRadius.toPx() }
+    return remember(book, clearance) { derivedStateOf { book.bottom > clearance } }.value
+}
 
 @Composable
 fun readingShelfAction(): (() -> Unit)? = LocalHeader.current?.hideShelves

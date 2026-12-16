@@ -202,8 +202,9 @@ public struct LibraryCoverActionCard: View {
 
   public var body: some View {
     VStack(alignment: .leading, spacing: LibraryCardLayout.metadataGap) {
-      AppCoverButton(title, action: action) {
+      AppCoverButton(title, feedback: .jacket, action: action) {
         cover.aspectRatio(CGFloat(LibraryCoverAspectRatio), contentMode: .fit)
+          .modifier(GridJacketOrigin(id: reserveAction ? item.id : nil))
           .scaleEffect(selection == true ? 0.94 : 1)
           .animation(reduceMotion ? nil : AppMotion.spatial, value: selection)
 

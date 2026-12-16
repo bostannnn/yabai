@@ -74,11 +74,15 @@ class LoopBookHostTest {
         )
         rule.onNodeWithText("Continue", substring = true).assertIsDisplayed()
         rule.onNode(isDialog()).captureLoop("detail")
+        // A wide panel has a taller heading. Bring the lazy rows into composition
+        // before waiting for the asynchronously computed author shelf.
+        val page = rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText("About")), useUnmergedTree = true)
+        page.performScrollToKey("about")
         rule.waitUntil(10_000) {
             rule.onAllNodes(hasContentDescription(second.title, substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
         // Scroll the outer list. The immediate scroll parent of a jacket is horizontal.
-        rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText("About"))).performScrollToKey("author")
+        page.performScrollToKey("author")
         rule.onNode(isDialog()).captureLoop("related")
         rule.onNodeWithContentDescription(second.title, substring = true).assertIsDisplayed().performTouchInput { click() }
         rule.runOnIdle { assertEquals(listOf(book.id, second.id), stack.value) }

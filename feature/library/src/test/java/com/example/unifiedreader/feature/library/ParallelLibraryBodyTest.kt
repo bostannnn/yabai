@@ -9,6 +9,14 @@ import org.junit.Test
 
 class ParallelLibraryBodyTest {
     @Test
+    fun jacketMovesOnlyWithinTheReservedGap() {
+        assertEquals(0f, jacketDrift(-1, 14f), 0f)
+        assertEquals(0f, jacketDrift(0, 14f), 0f)
+        assertEquals(7.5f, jacketDrift(100, 14f), 0.001f)
+        assertEquals(14f, jacketDrift(500, 14f), 0f)
+    }
+
+    @Test
     fun largeTypeStillFitsBesideTheJacketOnWideCards() {
         assertTrue(stackReadingJacket(245.dp, 1f))
         assertFalse(stackReadingJacket(360.dp, 1f))

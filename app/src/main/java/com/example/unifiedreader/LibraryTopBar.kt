@@ -6,17 +6,17 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import com.example.unifiedreader.ui.theme.AppMotion
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
+import com.example.unifiedreader.ui.components.loopReadingGlass
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.feature.library.hasReadingHeader
 import com.example.unifiedreader.feature.library.readingShelfAction
+import com.example.unifiedreader.feature.library.brightReadingHeader
 import com.example.unifiedreader.ui.components.LoopReadingInk
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.layout.Row
@@ -95,7 +95,7 @@ fun LibraryTopBar(
     onSourceClick: (() -> Unit)? = null,
 ) {
     val selecting = downloadSelectionState.isSelectionMode
-    LibrarySearchBack(searchQuery, selecting, onSearchQueryChanged)
+    LibraryTopBarEffects(searchQuery, selecting, onSearchQueryChanged)
     ThemedTopBarContainer(
         surfaceVisible = scrolled || selecting,
         containerColor = if (selecting) UnifiedReaderThemeTokens.colors.surfaceSelected else null,
@@ -180,7 +180,7 @@ private fun BrowseBarActions(
 ) {
     val tint = ink ?: MaterialTheme.colorScheme.onSurfaceVariant
     val circle = if (ink == null || LocalLoopColors.current.highContrast) Modifier
-        else Modifier.background(Color.White.copy(alpha = 0.24f), CircleShape)
+        else Modifier.loopReadingGlass()
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (ink != null || !hasReadingHeader()) readingShelfAction()?.let { hide ->
             AppIconButton(onClick = hide, modifier = circle) {
@@ -299,11 +299,6 @@ private fun ReadingControls(
     val colors = LocalLoopColors.current
     val bright = hasReadingHeader() && !colors.highContrast
     val ink = if (bright) LoopReadingInk else colors.onBackground
-    val brightHeader = LocalBrightHeader.current
-    DisposableEffect(brightHeader, bright) {
-        brightHeader?.value = bright
-        onDispose { brightHeader?.value = false }
-    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         ReadingSource(source, ink, open)
         SourceConnectivityBadge(source, connectivity, retry, ink)
@@ -313,7 +308,13 @@ private fun ReadingControls(
 }
 
 @Composable
-private fun LibrarySearchBack(searchQuery: String, selecting: Boolean, onSearchQueryChanged: (String) -> Unit) {
+private fun LibraryTopBarEffects(searchQuery: String, selecting: Boolean, onSearchQueryChanged: (String) -> Unit) {
+    val bright = !selecting && brightReadingHeader()
+    val brightHeader = LocalBrightHeader.current
+    DisposableEffect(brightHeader, bright) {
+        brightHeader?.value = bright
+        onDispose { brightHeader?.value = false }
+    }
     val focusManager = LocalFocusManager.current
     // Back clears a query before it leaves the screen.
     BackHandler(enabled = searchQuery.isNotBlank() && !selecting) {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +72,7 @@ fun LibraryCoverActionCard(
 ) {
     // Pressing the cover shrinks it a little.
     val coverInteractionSource = remember { MutableInteractionSource() }
+    val jacket = remember(item.id) { BookJacket(item.id) }
     Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
@@ -90,7 +92,7 @@ fun LibraryCoverActionCard(
                 isRead = isRead,
                 fadeRead = fadeRead,
                 imageVariant = imageVariant,
-                modifier = coverModifier,
+                modifier = coverModifier.then(jacket.modifier),
                 showReadBadge = showReadBadge,
                 pile = coverPile,
                 emptyCoverContent = emptyCoverContent,
@@ -148,7 +150,7 @@ fun LibraryCoverActionCard(
             }
             Box(modifier = Modifier.offset(y = (titleLineHeight - LibraryCardMenuSize) / 2)) {
                 if (menuContent != null) {
-                    menuContent()
+                    CompositionLocalProvider(LocalBookJacket provides jacket) { menuContent() }
                 } else {
                     Spacer(modifier = Modifier.size(LibraryCardMenuSize))
                 }

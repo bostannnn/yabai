@@ -356,6 +356,24 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(readerElement("reader-back").waitForExistence(timeout: 10))
   }
 
+  @MainActor func testReadingDetailsReturn() throws {
+    try startAccessibilityCatalog()
+    let details = button("Details")
+    XCTAssertTrue(details.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    let start = details.frame
+    attachScreen("origin")
+    details.tap()
+    let close = button("Close book page")
+    XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertTrue(element("Signal Flags").waitForExistence(timeout: 10))
+    attachScreen("expanded")
+    close.tap()
+    XCTAssertTrue(close.waitForNonExistence(timeout: 10))
+    XCTAssertTrue(details.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertEqual(details.frame.midY, start.midY, accuracy: 1)
+    attachScreen("returned")
+  }
+
   @MainActor func testReadingHeaderWalk() throws {
     try startAccessibilityCatalog(monochrome: true)
     let resume = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Continue, Signal Flags'")).firstMatch

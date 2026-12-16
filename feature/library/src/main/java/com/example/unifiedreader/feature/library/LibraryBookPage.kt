@@ -102,7 +102,8 @@ fun LibraryBookPage(
     var confirmRemove by remember(item.id) { mutableStateOf(false) }
     // A cover in the rows swaps the page's book; the new one starts at its top.
     val listState = remember(item.id) { LazyListState() }
-    LoopDetailSheet(onDismissRequest = onDismiss) {
+    val origin = rememberBookOrigin(item.id)
+    LoopDetailSheet(onDismissRequest = onDismiss, origin = origin?.let { it::bounds }) {
         // Back steps to the previous book before it closes the sheet. Not the screen host's
         // gesture: the library under the sheet stays put.
         CompositionLocalProvider(LocalAppScreenBackGesture provides null) {

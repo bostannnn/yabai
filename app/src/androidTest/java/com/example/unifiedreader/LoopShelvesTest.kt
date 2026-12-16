@@ -6,10 +6,14 @@ import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import com.example.unifiedreader.ui.components.AppTopBarDefaults
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import com.example.unifiedreader.feature.navigation.sourceNavigationUsesDock
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -17,7 +21,19 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
+import com.example.unifiedreader.ui.components.LocalAppGlassState
+import com.example.unifiedreader.ui.components.appGlassSource
+import com.example.unifiedreader.ui.components.rememberAppGlassState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -97,6 +113,67 @@ class LoopShelvesTest {
         showHome(mode, shelves)
         rule.mainClock.advanceTimeBy(500)
         checkHome(count)
+    }
+
+    @Test
+    fun dockClearsLastBookAfterScroll() {
+        val config = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
+        org.junit.Assume.assumeTrue(config.screenWidthDp < 600 && config.screenHeightDp >= 480)
+        val shelf = books.take(4).map { ContinueReadingShelfItem(it, ItemProgressSummary("Resume", 0.33f, 66, 200)) }
+        showHome(ThemeMode.Graphite, LibraryShelvesState(continueReading = shelf))
+        val card = rule.onNodeWithTag("library-reading-card")
+        val grid = rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasTestTag("library-reading-card")))
+        rule.onRoot().captureLoop("depth-start")
+        card.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(250)
+        rule.onRoot().captureLoop("depth-press")
+        card.performTouchInput { cancel() }
+        card.performTouchInput { swipe(center, center - Offset(0f, height * 0.39f), 800) }
+        rule.onRoot().captureLoop("depth-partial")
+        grid.performScrollToIndex(1)
+        rule.onRoot().captureLoop("depth-grid")
+        rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasTestTag("library-grid-card-book-0")))
+            .performScrollToIndex(books.size)
+        rule.onRoot().captureLoop("depth-end")
+        val last = rule.onNodeWithTag("library-grid-card-book-11").assertIsDisplayed()
+        val dock = rule.onNodeWithContentDescription("Library").assertIsDisplayed().fetchSemanticsNode()
+        check(last.fetchSemanticsNode().boundsInRoot.bottom <= dock.boundsInRoot.top)
+        val back = rule.onNodeWithTag("library-back-to-top").assertIsDisplayed().fetchSemanticsNode()
+        check(last.fetchSemanticsNode().boundsInRoot.bottom <= back.boundsInRoot.top)
+        rule.onNodeWithText("Homecoming").assertIsDisplayed()
+        last.performClick()
+        rule.runOnIdle { assertEquals(books.last(), opened) }
+    }
+
+    @Test
+    fun bookDetailsReturnToBannerAndScrolledGridOnBack() {
+        val config = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
+        org.junit.Assume.assumeTrue(config.screenWidthDp < 600 && config.screenHeightDp >= 480)
+        val shelf = books.take(4).map { ContinueReadingShelfItem(it, ItemProgressSummary("Resume", 0.33f, 66, 200)) }
+        showHome(ThemeMode.Graphite, LibraryShelvesState(continueReading = shelf), showDetails = true)
+        val banner = rule.onNodeWithTag("library-reading-card")
+        val original = banner.fetchSemanticsNode().boundsInRoot
+        rule.onNodeWithContentDescription("Details").performClick()
+        backFromBook(books.first())
+        assertEquals(original, banner.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
+        rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasTestTag("library-reading-card")))
+            .performScrollToIndex(1)
+        val tag = "library-grid-card-book-0"
+        val tile = rule.onNodeWithTag(tag)
+        val position = tile.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        rule.onNode(hasAnyAncestor(hasTestTag(tag)) and hasContentDescription("More actions")).performClick()
+        backFromBook(books.first())
+        assertEquals(position, tile.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
+        tile.performClick()
+        rule.runOnIdle { assertEquals(books.first(), opened) }
+    }
+
+    private fun backFromBook(book: ReadableItem) {
+        rule.onNodeWithContentDescription("Close book page").assertIsDisplayed()
+        rule.runOnIdle { assertEquals(book, details) }
+        androidx.test.espresso.Espresso.pressBack()
+        rule.waitUntil(5_000) { details == null }
+        rule.onNodeWithContentDescription("Close book page").assertDoesNotExist()
     }
 
     @Test
@@ -187,19 +264,29 @@ class LoopShelvesTest {
     }
 
     private var opened: ReadableItem? = null
-    private var details: ReadableItem? = null
+    private var details by mutableStateOf<ReadableItem?>(null)
     private var browse: LibraryShelfBrowserKind? = null
     private val size = mutableIntStateOf(176)
     private val connectivity = mutableStateOf(SourceConnectivityState.Unknown)
     private val active = mutableStateOf(true)
     private val rail = mutableStateOf<SourceNavigationDestination>(SourceNavigationDestination.Source(SourceType.GRIMMORY))
 
-    private fun showHome(mode: ThemeMode, shelves: LibraryShelvesState, catalog: List<ReadableItem> = books) {
+    private fun showHome(
+        mode: ThemeMode,
+        shelves: LibraryShelvesState,
+        catalog: List<ReadableItem> = books,
+        showDetails: Boolean = false,
+    ) {
         val progress = shelves.continueReading.associate { it.item.id to it.progress }
+        val actions = LibraryItemActionContext(progressByItemId = progress, onOpenItemPage = { details = it })
         rule.setContent {
             UnifiedReaderTheme(mode) {
                 val selection = rememberLibraryShelfBrowserViewState("home")
-                CompositionLocalProvider(LocalLibraryAmbientActive provides active.value) {
+                val scrolled = androidx.compose.runtime.remember { mutableStateOf(false) }
+                CompositionLocalProvider(
+                    LocalLibraryAmbientActive provides active.value,
+                    LocalAppGlassState provides rememberAppGlassState(),
+                ) {
                     Row(Modifier.fillMaxSize().background(LocalLoopColors.current.background)) {
                         if (sourceNavigationUsesRail()) {
                             SourceNavigationRail(
@@ -207,20 +294,24 @@ class LoopShelvesTest {
                             )
                         }
                         ReadingHeaderHost(Modifier.weight(1f)) {
-                            Column {
-                                Box(Modifier.weight(1f)) {
+                            LibraryViewport(
+                                floating = sourceNavigationUsesDock(),
+                                bottomBar = { LibraryDock(TopLevelDestination.Library, {}, {}, true, null) },
+                            ) { viewport, _ ->
+                                Box(Modifier.fillMaxSize().padding(viewport).appGlassSource()) {
                                     LibraryScreen(
-                                        contentTopInset = AppTopBarDefaults.contentInset,
+                                        contentTopInset = AppTopBarDefaults.contentInset, onScrolledChanged = { scrolled.value = it },
                                         selectedSource = SourceType.GRIMMORY, browseContextKey = "sample", items = catalog,
                                         viewMode = LibraryViewMode.Grid, catalogKind = LibraryCatalogKind.Books,
                                         totalItemCount = catalog.size, onItemSelected = { opened = it },
                                         filterPanels = listOf(LibraryFilterPanel.Format),
                                         filterFacets = LibraryFilterFacets(formats = listOf(FormatType.PDF, FormatType.EPUB)),
                                         progressByItemId = progress, gridCellSizeDp = size.intValue,
+                                        onOpenItemPage = actions.onOpenItemPage,
                                         topContent = if (!shelves.hasContent) null else { metrics ->
                                             LibraryShelvesTopSlot(
                                                 "sample", true, shelves, metrics,
-                                                itemActionContext = LibraryItemActionContext(onOpenItemPage = { details = it }),
+                                                itemActionContext = actions,
                                                 coverImageUrlProvider = { item, _ -> item.coverUrl }, onCoverVisible = { _, _ -> },
                                                 onItemSelected = { opened = it }, onBrowseShelf = { browse = it },
                                                 selection = selection, readingTimeLeftMillis = { _, _ -> 3_600_000L },
@@ -228,20 +319,31 @@ class LoopShelvesTest {
                                         },
                                     )
                                 }
-                                LibraryDock(TopLevelDestination.Library, {}, {}, true, null)
                             }
                             LibraryTopBar(
-                                selectedSource = SourceType.GRIMMORY, sourceConnectivity = connectivity.value,
+                                selectedSource = SourceType.GRIMMORY, sourceConnectivity = connectivity.value, scrolled = scrolled.value,
                                 searchQuery = "", contextTitle = null, onSourceConnectivityClick = {},
                                 onDrawerClick = if (sourceNavigationUsesRail()) null else ({}), onSearchQueryChanged = {},
                                 downloadsButtonState = DownloadsButtonState(), onDownloadsClick = {},
                                 onImportLocalFileClick = {}, onLeaveSeries = {},
                             )
+                            if (showDetails) BookPage(catalog, actions)
                         }
                     }
                 }
             }
         }
+    }
+
+    @Composable
+    private fun BookPage(catalog: List<ReadableItem>, actions: LibraryItemActionContext) {
+        val book = details ?: return
+        LibraryBookPageHost(
+            uiState = AppUiState(selectedSource = book.sourceType, items = catalog, sourceItems = catalog),
+            itemId = book.id, actionContext = actions, coverImageUrlProvider = { item, _ -> item.coverUrl },
+            onItemSelected = { opened = it }, onShowItem = { details = it }, onBack = null,
+            onDeleteImportedItem = {}, onFilterStateChanged = {}, onFilterByTag = {}, onDismiss = { details = null },
+        )
     }
 
     private fun checkHome(count: Int) {

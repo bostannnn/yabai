@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -592,6 +593,7 @@ fun LibraryScreen(
         )
     }
 
+    val dockInset = LocalLibraryDockInset.current
     val gutter = appGutter()
     val dockWidth = if (filtersDocked) AppLayout.sheetWidth + gutter else 0.dp
     ParallelLibraryBody(catalogKind != null, contentTopInset, dockWidth, shownTopContent) { gridTop ->
@@ -691,6 +693,9 @@ fun LibraryScreen(
                     )
                 }
             }
+            // A jump can land on the last row before the Back button enters. Reserve its
+            // footprint up front for scrollable catalogs so it never covers the last menu.
+            val reserveBack = showBackToTop || gridState.canScrollForward || gridState.canScrollBackward
             LazyVerticalGrid(
                 columns = if (gridPresentation.fixedColumns) {
                     GridCells.Fixed(gridPresentation.selectedGridSize.columnCount)
@@ -707,7 +712,7 @@ fun LibraryScreen(
                     start = gutter,
                     top = contentTopInset + AppLayout.contentTop,
                     end = gridEndPadding,
-                    bottom = libraryGridBottomPadding(showBackToTop),
+                    bottom = libraryGridBottomPadding(reserveBack) + dockInset,
                 ),
                 verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
                 horizontalArrangement = Arrangement.spacedBy(libraryGridHorizontalSpacingDp),
@@ -729,7 +734,7 @@ fun LibraryScreen(
                     ) {
                         // The default size whatever the cover size: the slider sizes All books only, so its row, which the
                         // sort menu hangs from, stays put (Huge stacked the reading card and pushed the row off screen).
-                        gridTop(LibraryGridMetrics())
+                        CompositionLocalProvider(LocalReadingScroll provides gridState) { gridTop(LibraryGridMetrics()) }
                     }
                 }
 
@@ -888,7 +893,7 @@ fun LibraryScreen(
                         }
                     },
                     modifier = Modifier
-                        .padding(end = 8.dp, top = contentTopInset + AppLayout.contentTop, bottom = 8.dp),
+                        .padding(end = 8.dp, top = contentTopInset + AppLayout.contentTop, bottom = 8.dp + dockInset),
                 )
             }
             // Plain, not the Row's: the button sits in the grid's box beside the docked filters.
@@ -904,7 +909,7 @@ fun LibraryScreen(
                         } else {
                             gutter
                         },
-                        bottom = AppLayout.contentBottom,
+                        bottom = AppLayout.contentBottom + dockInset,
                     ),
             ) {
                 LibraryBackToTopButton(

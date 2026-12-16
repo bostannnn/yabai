@@ -251,6 +251,7 @@ struct UnifiedReaderScaffold: View {
     .background { SaveFiltersDialog(lists: lists, inFilters: false) }
     .modifier(LibrarySceneStorage(route: library))
     .background { LibraryBookPageHost(route: library, page: library.book) }
+    .modifier(LibraryBookZoom())
     .modifier(DownloadsHost(route: library))
     .task(id: shelfItems) {
       do { try await library.resolveShelfBadges(shelfItems) } catch { frame.showFailure(error) }

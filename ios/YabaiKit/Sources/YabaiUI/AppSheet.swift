@@ -32,7 +32,7 @@ public struct AppSheet<Body: View, PrimaryAction: View>: ViewModifier {
             if height == .contentToFull { compactLimit = limit }
         }
         .sheet(isPresented: $isPresented, onDismiss: onDismiss) {
-            layout().overlay { AppToastHost() }
+            layout().overlay { AppToastHost() }.modifier(LoopSheetZoom())
         }
     }
 }

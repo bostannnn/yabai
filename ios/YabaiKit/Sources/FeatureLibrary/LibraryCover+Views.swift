@@ -73,7 +73,7 @@ public struct LibraryCover: View {
     ZStack {
       theme.colors[.surfaceRaised].color
       Group {
-        if item.isComic { artwork } else { artwork.coverSpine() }
+        artwork.coverSpine(comic: item.isComic)
       }.opacity(fadeRead && isRead ? 0.42 : 1)
       VStack {
         HStack {
@@ -102,17 +102,13 @@ public struct LibraryCover: View {
           LibraryCoverProgressBar(fraction: progress)
         }
       }
-    }.clipShape(AppCoverShape(comic: item.isComic))
-      .overlay {
-        AppCoverShape(comic: item.isComic).strokeBorderFallback(theme.colors[.outlineVariant].color)
-      }
+    }.modifier(LoopJacket(comic: item.isComic))
       .overlay {
         if selection == true {
           AppCoverShape(comic: item.isComic).stroke(
             theme.colors[.primary].color, lineWidth: LibraryCoverSelectedRingWidth)
         }
       }
-      .shadow(color: AppBookType.coverShadow.opacity(0.18), radius: AppLayout.coverElevation)
   }
   @ViewBuilder private var artwork: some View {
     if let image = state.image {
@@ -134,11 +130,6 @@ private let LibraryCoverSelectedRingWidth: CGFloat = 3
 private struct CoverLoadKey: Hashable {
   let identity: [UInt16]
   let request: LibraryCoverImageRequest?
-}
-extension AppCoverShape {
-  fileprivate func strokeBorderFallback(_ color: Color) -> some View {
-    stroke(color, lineWidth: AppLayout.hairline).allowsHitTesting(false)
-  }
 }
 public struct ResolvedLibraryCover: View {
   let item: ReadableItem

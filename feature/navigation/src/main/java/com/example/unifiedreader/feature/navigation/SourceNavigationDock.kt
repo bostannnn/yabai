@@ -1,7 +1,9 @@
 package com.example.unifiedreader.feature.navigation
 
+import com.example.unifiedreader.ui.components.loopDockGlass
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -28,10 +29,13 @@ import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.components.appSystemBars
 import com.example.unifiedreader.ui.components.currentAppWindowHeight
-import com.example.unifiedreader.ui.theme.LocalLoopColors
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun sourceNavigationUsesDock(): Boolean =
+    !sourceNavigationUsesRail() && currentAppWindowHeight() != AppWindowHeight.Compact && !WindowInsets.isImeVisible
 
 /** Compact phones and medium windows keep the drawer for switching sources. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SourceNavigationDock(
     selected: DockTab,
@@ -41,19 +45,19 @@ fun SourceNavigationDock(
     hasLists: Boolean = true,
     settingsBadge: String? = null,
 ) {
-    if (sourceNavigationUsesRail() || currentAppWindowHeight() == AppWindowHeight.Compact || WindowInsets.isImeVisible) return
+    if (!sourceNavigationUsesDock()) return
     val showLabels = LocalDensity.current.fontScale <= 1.15f && currentAppWindowWidth() == AppWindowWidth.Medium
-    val colors = LocalLoopColors.current
+    val ground = LocalLoopColors.current.background
+    val shade = Brush.verticalGradient(listOf(ground.copy(alpha = 0f), ground.copy(alpha = 0.56f)))
     Box(
-        modifier.fillMaxWidth()
+        modifier.fillMaxWidth().background(shade)
             .windowInsetsPadding(WindowInsets.appSystemBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
             .padding(AppLayout.headingGap),
         contentAlignment = Alignment.Center,
     ) {
         Row(
             Modifier.widthIn(max = 420.dp).fillMaxWidth()
-                .background(colors.raised, CircleShape)
-                .border(1.dp, colors.hair, CircleShape)
+                .loopDockGlass()
                 .padding(horizontal = AppLayout.headingGap)
                 .selectableGroup(),
         ) {

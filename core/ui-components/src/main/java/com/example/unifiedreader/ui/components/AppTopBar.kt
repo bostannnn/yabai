@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -46,6 +47,7 @@ import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 fun AppTopBar(
     modifier: Modifier = Modifier,
     surfaceVisible: Boolean = true,
+    showStatusScrim: Boolean = true,
     containerColor: Color? = null,
     content: @Composable BoxWithConstraintsScope.() -> Unit,
 ) {
@@ -70,25 +72,7 @@ fun AppTopBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .drawBehind {
-                if (surfaceAlpha > 0f) {
-                    val gapBottom = AppTopBarDefaults.topMargin.toPx()
-                    val top = -statusBarTop
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            0f to background,
-                            // Solid through the status bar and half the gap, then fading out.
-                            ((statusBarTop + gapBottom / 2f) / (statusBarTop + gapBottom)).coerceIn(0f, 1f) to background,
-                            1f to background.copy(alpha = 0f),
-                            startY = top,
-                            endY = gapBottom,
-                        ),
-                        topLeft = Offset(0f, top),
-                        size = Size(size.width, gapBottom - top),
-                        alpha = surfaceAlpha,
-                    )
-                }
-            }
+            .then(if (showStatusScrim) Modifier.statusScrim(background, statusBarTop) { surfaceAlpha } else Modifier)
             .padding(
                 start = sideMargin,
                 end = sideMargin,
@@ -101,13 +85,7 @@ fun AppTopBar(
                 modifier = Modifier
                     .matchParentSize()
                     .graphicsLayer { alpha = surfaceAlpha }
-                    .shadow(
-                        elevation = AppTopBarDefaults.shadowElevation,
-                        shape = shape,
-                        clip = false,
-                        ambientColor = Color.Black.copy(alpha = 0.35f),
-                        spotColor = Color.Black.copy(alpha = 0.35f),
-                    )
+                    .barShadow(shape)
                     .then(
                         if (solidAlpha < 1f) {
                             Modifier.appGlass(shape = shape, edgeColor = UnifiedReaderThemeTokens.character.barEdgeColor)
@@ -125,6 +103,38 @@ fun AppTopBar(
                 .padding(horizontal = AppTopBarDefaults.contentPadding),
             contentAlignment = Alignment.Center,
             content = content,
+        )
+    }
+}
+
+private fun Modifier.barShadow(shape: Shape): Modifier = shadow(
+    elevation = AppTopBarDefaults.shadowElevation,
+    shape = shape,
+    clip = false,
+    ambientColor = Color.Black.copy(alpha = 0.35f),
+    spotColor = Color.Black.copy(alpha = 0.35f),
+)
+
+private fun Modifier.statusScrim(
+    background: Color,
+    statusBarTop: Float,
+    surfaceAlpha: () -> Float,
+): Modifier = drawBehind {
+    if (surfaceAlpha() > 0f) {
+        val gapBottom = AppTopBarDefaults.topMargin.toPx()
+        val top = -statusBarTop
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to background,
+                // Solid through the status bar and half the gap, then fading out.
+                ((statusBarTop + gapBottom / 2f) / (statusBarTop + gapBottom)).coerceIn(0f, 1f) to background,
+                1f to background.copy(alpha = 0f),
+                startY = top,
+                endY = gapBottom,
+            ),
+            topLeft = Offset(0f, top),
+            size = Size(size.width, gapBottom - top),
+            alpha = surfaceAlpha(),
         )
     }
 }

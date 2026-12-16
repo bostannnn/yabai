@@ -19,7 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import com.example.unifiedreader.ui.components.loopCoverDepth
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -82,7 +82,7 @@ fun LibraryCover(
                     },
                 )
                 .then(if (piled) Modifier.comicPile(gap = semanticColors.appBackground) else Modifier)
-                .shadow(elevation = AppCoverShape.elevation, shape = coverShape, clip = false)
+                .loopCoverDepth(coverShape, LocalJacketPressure.current)
                 .clip(coverShape)
                 .background(semanticColors.surfaceRaised),
             contentAlignment = Alignment.Center,

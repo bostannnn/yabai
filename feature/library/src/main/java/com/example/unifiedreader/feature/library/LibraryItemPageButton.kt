@@ -41,7 +41,7 @@ fun LibraryItemPageButton(
     onSelect: (() -> Unit)? = null,
 ) {
     var showActions by remember(item.id) { mutableStateOf(false) }
-    val details = { actionContext.onOpenItemPage(item) }
+    val details = rememberBookDetails(LocalBookJacket.current) { actionContext.onOpenItemPage(item) }
     LibraryItemMenuButton(
         onClick = details,
         onInlineLongClick = if (onRead != null) ({ showActions = true }) else null,

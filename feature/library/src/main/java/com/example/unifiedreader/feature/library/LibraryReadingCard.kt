@@ -84,6 +84,7 @@ fun LibraryReadingCard(
     val lines = remember(author, progress, footnote, tall) { libraryReadingCardLines(author, progress, footnote, tall) }
 
     val interactionSource = remember { MutableInteractionSource() }
+    val source = remember(item.id) { BookJacket(item.id) }
     Box(
         modifier = modifier
             .appPressScale(interactionSource)
@@ -113,7 +114,7 @@ fun LibraryReadingCard(
                     coverImageUrlProvider = coverImageUrlProvider,
                     onCoverVisible = onCoverVisible,
                     imageVariant = imageVariant,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().then(source.modifier),
                     emptyCoverContent = {
                         LibraryCoverPlaceholder(item = item, reserveTopBadge = false, reserveBottomBadge = false)
                     },
@@ -135,7 +136,7 @@ fun LibraryReadingCard(
         }
         // In the card's top end corner: the 40 dp button draws the icon about 10 dp from both edges.
         AppIconButton(
-            onClick = { actionContext.onOpenItemPage(item) },
+            onClick = rememberBookDetails(source) { actionContext.onOpenItemPage(item) },
             modifier = Modifier.align(Alignment.TopEnd),
         ) {
             Icon(

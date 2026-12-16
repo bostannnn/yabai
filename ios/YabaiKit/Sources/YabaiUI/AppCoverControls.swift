@@ -5,15 +5,22 @@ public struct AppCoverButton<Content: View>: View {
   let label: String
   let action: () -> Void
   let content: Content
-  public init(_ label: String, action: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+  public enum Feedback { case standard, jacket, reading }
+  let feedback: Feedback
+  public init(_ label: String, feedback: Feedback = .standard, action: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+    self.feedback = feedback
     self.label = label
     self.action = action
     self.content = content()
   }
   public var body: some View {
-    Button(action: action) { content.contentShape(Rectangle()) }
-      .buttonStyle(AppPress(container: nil, foreground: nil, morphPill: false))
+    let button = Button(action: action) { content.contentShape(Rectangle()) }
       .accessibilityLabel(label)
+    if feedback != .standard {
+      button.buttonStyle(JacketPress(reading: feedback == .reading))
+    } else {
+      button.buttonStyle(AppPress())
+    }
   }
 }
 /// Native context menus require native Button labels and separators rather than popover rows.
