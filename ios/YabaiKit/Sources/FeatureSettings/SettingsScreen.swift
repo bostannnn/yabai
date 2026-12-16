@@ -24,6 +24,8 @@ public struct SettingsScreen: View {
   private let versionName: String
   private let contentTopInset: CGFloat
   private let onScrolledChanged: (Bool) -> Void
+  private let catalog: [ReadableItem]
+  private let cover: (@MainActor (ReadableItem) -> AnyView)?
   private let tagsPage: SettingsTagsPage?
   private let translationService: TranslationService?
 
@@ -40,6 +42,7 @@ public struct SettingsScreen: View {
     onLibraryReaderModeSelected: @escaping (String, ComicReaderMode) -> Void,
     versionName: String, contentTopInset: CGFloat = 0,
     onScrolledChanged: @escaping (Bool) -> Void = { _ in },
+    catalog: [ReadableItem] = [], cover: (@MainActor (ReadableItem) -> AnyView)? = nil,
     tagsPage: SettingsTagsPage? = nil, translationService: TranslationService? = nil,
     state: SettingsScreenState = SettingsScreenState()
   ) {
@@ -61,6 +64,8 @@ public struct SettingsScreen: View {
     self.versionName = versionName
     self.contentTopInset = contentTopInset
     self.onScrolledChanged = onScrolledChanged
+    self.catalog = catalog
+    self.cover = cover
     self.tagsPage = tagsPage
     self.translationService = translationService
   }
@@ -93,6 +98,18 @@ public struct SettingsScreen: View {
     }
   }
 
+  private var sourceSummaries: [SourceType: String] {
+    var labels: [SourceType: String] = [:]
+    for source in sourceOrder {
+      if source == .LOCAL || sources.contains(where: { $0.sourceType == source && $0.connection.hasStoredSession }) {
+        labels[source] = SourceBookPreview(source: source, items: catalog).label
+      } else {
+        labels[source] = "Not connected"
+      }
+    }
+    return labels
+  }
+
   @ViewBuilder private func content(_ page: SettingsPage) -> some View {
     switch page {
     case .theme:
@@ -100,7 +117,7 @@ public struct SettingsScreen: View {
     case .source(let source):
       if let entry = sources.first(where: { $0.sourceType == source }) {
         SourceSettingsPage(
-          entry: entry, onDirection: onLibraryDirectionSelected,
+          entry: entry, catalog: catalog, cover: cover, onDirection: onLibraryDirectionSelected,
           onMode: onLibraryReaderModeSelected)
       }
     case .filterChips:
@@ -109,7 +126,8 @@ public struct SettingsScreen: View {
         onChange: onLibraryFilterPanelsChanged)
     case .tags: tagsPage?.content()
     case .drawerOrder:
-      SourceOrderSettingsGroup(sourceOrder: sourceOrder, onSourceOrderChanged: onSourceOrderChanged)
+      SourceOrderSettingsGroup(
+        sourceOrder: sourceOrder, summaries: sourceSummaries, onSourceOrderChanged: onSourceOrderChanged)
     case .syncStatus:
       SyncStatusSettingsPage(state: syncSettings, retry: onRetrySync, keep: onKeepUploadsOnDevice)
     case .translation:

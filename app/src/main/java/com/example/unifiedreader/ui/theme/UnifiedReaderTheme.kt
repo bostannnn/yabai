@@ -14,6 +14,11 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import com.example.unifiedreader.ui.components.LocalRailStatusColor
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -498,6 +503,8 @@ fun UnifiedReaderTheme(
         systemDarkTheme = systemDarkTheme,
     )
     val activity = context.findActivity()
+    val brightHeader = remember { mutableStateOf(false) }
+    val darkStatusIcons = !resolvedTheme.isDark || brightHeader.value
     val windowBackground = resolvedTheme.colorScheme.background.toArgb()
 
     if (!view.isInEditMode && activity != null) {
@@ -511,7 +518,7 @@ fun UnifiedReaderTheme(
                 window.setBackgroundDrawable(ColorDrawable(windowBackground))
             }
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !resolvedTheme.isDark
+                isAppearanceLightStatusBars = darkStatusIcons
                 isAppearanceLightNavigationBars = !resolvedTheme.isDark
             }
         }
@@ -520,6 +527,10 @@ fun UnifiedReaderTheme(
     // Themes are palettes: typography, shapes, and presentation sizes are the same for every
     // theme. A character theme adds a ground pattern and a few accents (unifiedReaderThemeCharacter).
     CompositionLocalProvider(
+        LocalBrightHeader provides brightHeader,
+        LocalRailStatusColor provides if (brightHeader.value && resolvedTheme.isDark) {
+            resolvedTheme.colorScheme.primary
+        } else Color.Unspecified,
         LocalLoopColors provides loopColors(themeMode.storageValue, resolvedTheme.colorScheme),
         LocalUnifiedReaderSemanticColors provides resolvedTheme.semanticColors,
         LocalUnifiedReaderPresentationTokens provides UnifiedReaderDefaultPresentationTokens,
@@ -652,3 +663,7 @@ private fun Context.findActivity(): Activity? = when (this) {
     is ContextWrapper -> baseContext.findActivity()
     else -> null
 }
+
+
+// The reading field can be light even when the rest of the window uses a dark palette.
+internal val LocalBrightHeader = staticCompositionLocalOf<MutableState<Boolean>?> { null }

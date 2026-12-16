@@ -21,7 +21,7 @@ extension LibraryRoute {
   var downloadsButton: AnyView {
     let owner = graph.owner
     return AnyView(
-      DownloadsButton(state: owner.downloadsSnapshot.buttonState, open: owner.showDownloadsSheet))
+      DownloadsButton(state: owner.downloadsSnapshot.liveButtonState, open: owner.showDownloadsSheet))
   }
 
   var clearSearch: (() -> Void)? {
@@ -33,6 +33,20 @@ extension LibraryRoute {
 struct LibraryConnectionBadge: View {
   let name: String
   let retry: (() -> Void)?
+  @Environment(\.appContentColor) private var ink
+  @Environment(\.dynamicTypeSize) private var type
+
+  private var label: some View {
+    Text(retry == nil ? "Checking…" : "Offline · Retry")
+      .appTextStyle(DesignTokens.Typography.button)
+      .foregroundStyle(ink)
+      .fixedSize(horizontal: type <= .large, vertical: true)
+      .padding(.horizontal, AppLayout.actionGap)
+      .padding(.vertical, AppLayout.smallGap)
+      .frame(minHeight: AppLayout.statusHeight)
+      .background(LoopLight.controlHighlight, in: Capsule())
+      .frame(minHeight: AppLayout.iconTouchSize)
+  }
 
   var body: some View {
     if let retry {
@@ -40,10 +54,22 @@ struct LibraryConnectionBadge: View {
         "\(name) connection is offline. Downloaded and cached content only. Retry connection.",
         action: retry
       ) {
-        AppStatusPill("Offline", tone: .neutral)
+        label
       }
     } else {
-      AppStatusPill("Checking", tone: .neutral).accessibilityLabel("\(name) connection is checking")
+      label.accessibilityLabel("\(name) connection is checking")
+    }
+  }
+}
+
+struct LibrarySourceHeading: View {
+  let badge: LibraryConnectionBadge?
+  let menu: SourceNavigationMenu
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .zero) {
+      menu.alignmentGuide(VerticalAlignment.center) { $0[VerticalAlignment.center] }
+      badge
     }
   }
 }
@@ -51,6 +77,8 @@ struct LibraryConnectionBadge: View {
 struct LibraryTopBar: ViewModifier {
   let route: LibraryRoute
   let screen: LibraryScreenState
+  let showAddSource: Bool
+  let onSourceOrder: () -> Void
 
   func body(content: Content) -> some View {
     let owner = route.graph.owner
@@ -63,18 +91,20 @@ struct LibraryTopBar: ViewModifier {
         if let clear = route.clearSearch {
           AppIconButton(.Close, label: "Clear search", action: clear)
         }
-        SourceNavigationMenu(
-          sourceOrder: navigationSources(sourceOrder: ui.sourceOrder, connectedServers: servers),
-          currentSource: ui.selectedSource,
-          showAddSource: canAddNavigationSource(connectedServers: servers)
-        ) { destination in
-          switch destination {
-          case .source(let source): owner.openLibrarySource(source)
-          case .addSource: route.start.request = .init(mode: .addSource)
-          case .settings, .journal, .lists: break
-          }
-        }
-        route.connectionBadge
+        LibrarySourceHeading(
+          badge: route.connectionBadge,
+          menu: SourceNavigationMenu(
+            sourceOrder: navigationSources(sourceOrder: ui.sourceOrder, connectedServers: servers),
+            currentSource: ui.selectedSource,
+            showAddSource: showAddSource,
+            items: ui.items, cover: route.lists.cover, onOrder: onSourceOrder
+          ) { destination in
+            switch destination {
+            case .source(let source): owner.openLibrarySource(source)
+            case .addSource: route.start.request = .init(mode: .addSource)
+            case .settings, .journal, .lists: break
+            }
+          })
       })
   }
 }
@@ -90,6 +120,7 @@ struct DownloadsButton: View {
     let button = AppIconButton(.Download, label: label, action: open)
     if state.activeCount > 0 {
       button.appProgressRing(progress: state.progress.map(Double.init))
+        .accessibilityValue(state.progress?.formatted(.percent.precision(.fractionLength(0))) ?? "In progress")
     } else {
       button.overlay(alignment: .topTrailing) {
         if state.hasFailed { AppStatusDot(tone: .problem).allowsHitTesting(false) }
@@ -110,7 +141,6 @@ struct SelectionBar: ViewModifier {
       }
     }
     #if os(iOS)
-      .toolbar(screen.hideTabBar ? .hidden : .automatic, for: .tabBar)
       .navigationBarBackButtonHidden(screen.selectionMode || clearSearch != nil)
       .appInternalBackAction(enabled: screen.selectionMode || clearSearch != nil) {
         if screen.selectionMode { route.cancelAdding(screen) } else { clearSearch?() }

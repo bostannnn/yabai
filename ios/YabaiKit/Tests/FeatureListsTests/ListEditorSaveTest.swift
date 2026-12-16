@@ -47,6 +47,25 @@ import Testing
     #expect(!state.saving)
   }
 
+  @Test func closingLocalRuleBuilderIgnoresLateSaveAndKeepsSearch() throws {
+    let state = ListsRouteState(searchQuery: "Travel")
+    state.smartDraft = SmartListDraft()
+    #expect(state.smartDraft?.canSave == false)
+    let short = ListRule(field: .Pages, operator: .Under, high: 200)
+    let draft = SmartListDraft(name: "Short trips", rules: ListRules(rules: [short]), limit: 10)
+    state.smartDraft = draft
+    #expect(draft.canSave)
+    #expect(draft.spec.limit == 10)
+    #expect(draft.spec.filter == nil)
+    let request = try #require(state.beginSave())
+    #expect(state.back())
+    state.smartDraft = SmartListDraft()
+    state.finishSave(request, succeeded: true, createdId: "late")
+    #expect(state.openListId == nil)
+    #expect(state.smartDraft == SmartListDraft())
+    #expect(state.searchQuery == "Travel")
+  }
+
   @Test func onlySuccessfulSmartCreationOpensNewList() throws {
     let state = ListsRouteState()
     let smart = SmartListDraft(name: "New shelf", onServer: .GRIMMORY)

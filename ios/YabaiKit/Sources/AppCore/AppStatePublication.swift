@@ -3,6 +3,7 @@ import CoreModel
 import FeatureDownloads
 import Observation
 import OSLog
+import YabaiUI
 
 /// A pending library computation may be ahead of the visible screen. Only a commit
 /// changes the observation streams and saves the route, including the early shelf seed.
@@ -20,6 +21,7 @@ import OSLog
   }
   private(set) var downloadsSnapshot = DownloadEntriesSnapshot(entries: [])
   var isDownloadsSheetVisible = false
+  @ObservationIgnored private var downloadNotice: (message: AppToastMessage, entryId: String?, host: AppToastState)?
   var importCount = 0
   let states: CurrentValueFlow<AppUiState>
   let items: CurrentValueFlow<[ReadableItem]>
@@ -84,8 +86,33 @@ import OSLog
     }
   }
 
+  func showDownloadNotice(_ message: AppToastMessage, entryId: String?, host: AppToastState) {
+    guard !isDownloadsSheetVisible else { return }
+    // A fast download can finish before the enqueue callback reaches the main actor.
+    if let entryId, downloadsSnapshot.entries.contains(where: { $0.id == entryId }),
+      !downloadsSnapshot.activeEntries.contains(where: { $0.id == entryId }) { return }
+    downloadNotice = (message, entryId, host)
+    host.show(message)
+  }
+
+  func clearDownloadNotice() {
+    guard let notice = downloadNotice else { return }
+    downloadNotice = nil
+    notice.host.dismiss(notice.message)
+  }
+
   func receive(_ snapshot: DownloadEntriesSnapshot, refresh: ([ReadableItem]) -> Void) {
     guard !scope.isCancelled, !Task.isCancelled else { return }
+    if let notice = downloadNotice {
+      // Ignore older snapshots until the new entry appears. An already-queued notice
+      // can represent several overlapping entries and has no single queue ID.
+      if let id = notice.entryId {
+        if (snapshot.entries.contains { $0.id == id } || downloadsSnapshot.entries.contains { $0.id == id }),
+          !snapshot.activeEntries.contains(where: { $0.id == id }) { clearDownloadNotice() }
+      } else if snapshot.activeEntries.isEmpty {
+        clearDownloadNotice()
+      }
+    }
     downloadsSnapshot = snapshot
     change { $0.downloadingRemoteItemIds = snapshot.activeTrackedItemIds }
     let signature = snapshot.completionSignature

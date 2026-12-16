@@ -272,6 +272,7 @@ internal func libraryShownItemCount(
 }
 internal func libraryFilterShowingLabel(shownCount: Int, totalCount: Int?) -> String {
   guard let totalCount else { return "Showing \(appCount(Int32(clamping: shownCount)))" }
+  if totalCount == 0 { return "No books yet" }
   if shownCount >= totalCount { return "Showing all \(appCount(Int32(clamping: totalCount)))" }
   return
     "Showing \(appCount(Int32(clamping: shownCount))) of \(appCount(Int32(clamping: totalCount)))"

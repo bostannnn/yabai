@@ -1,6 +1,9 @@
 // Port of DomainModels.kt. Keep behavior aligned with Android.
 import Foundation
 
+/// A server rejected its stored credentials after the normal renewal path.
+public protocol RemoteAuthorizationFailure: Error {}
+
 public enum SourceType: String, CaseIterable, Sendable, Hashable {
   case KAVITA, GRIMMORY, LOCAL
 }

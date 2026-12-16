@@ -106,6 +106,33 @@ import YabaiUI
   public func onLibraryFilterPanelsChanged(_ source: SourceType, panels: [LibraryFilterPanel]) {
     library.filterPanels(source, panels)
   }
+  package var remoteReaderIssue: RemoteReaderIssue? { services.reader.remoteReaderIssue }
+
+  package func dismissReaderIssue(_ issue: RemoteReaderIssue) {
+    guard remoteReaderIssue?.id == issue.id else { return }
+    services.reader.opening.invalidateSelection()
+  }
+
+  package func retryReaderIssue(_ issue: RemoteReaderIssue) async throws {
+    guard remoteReaderIssue?.id == issue.id else { return }
+    let source = issue.item.sourceType
+    let result = try await services.checks.retrySource(sourceType: source)
+    try Task.checkCancellation()
+    guard remoteReaderIssue?.id == issue.id, !scope.isCancelled else { return }
+    switch result {
+    case .online:
+      services.reader.onItemSelected(
+        item: issue.item, updateState: state.update, scope: scope,
+        refreshProgress: sync.refresh, onSyncFailures: sync.failures,
+        selectedReaderItem: issue.retained, openMode: issue.mode)
+    case .failed(let error) where error is RemoteAuthorizationFailure:
+      services.reader.opening.issue = RemoteReaderIssue(
+        id: issue.id, item: issue.item, failure: .ServerNotConnected(source),
+        retained: issue.retained, mode: issue.mode)
+    default: break
+    }
+  }
+
   public func onItemSelected(_ item: ReadableItem) { reader.selection(item, nil) }
   public func onListItemSelected(_ item: ReadableItem, listContext: AppReaderListContext?) {
     reader.selection(item, listContext)
@@ -176,6 +203,12 @@ import YabaiUI
   public func importPickedBook(_ uri: URL, chooseAgain: @escaping @MainActor @Sendable () -> Void) {
     books.imported(uri, chooseAgain: chooseAgain)
   }
+  package func importFromLibrary(
+    _ uri: URL, unreadable: @escaping @MainActor @Sendable () -> Void,
+    finished: @escaping @MainActor @Sendable (Bool) -> Void
+  ) {
+    books.imported(uri, unreadable: unreadable, finished: finished)
+  }
   func importDocument(_ uri: URL) async throws -> ReadableItem? { try await books.importDocument(uri) }
   func deleteImportedItem(_ item: ReadableItem) async throws -> Bool { try await books.deleteImportedItem(item) }
   public func onDownloadRemoteItem(_ item: ReadableItem) { books.download(item) }
@@ -186,7 +219,10 @@ import YabaiUI
   public func onDeleteRemoteLocalFile(_ item: ReadableItem) { books.deleteLocalFile(item) }
   public func onSetReadStatus(_ item: ReadableItem, markAsRead: Bool) { books.mark([item], read: markAsRead) }
   public func onSetReadStatus(_ items: [ReadableItem], markAsRead: Bool) { books.mark(items, read: markAsRead) }
-  public func showDownloadsSheet() { state.isDownloadsSheetVisible = true }
+  public func showDownloadsSheet() {
+    state.clearDownloadNotice()
+    state.isDownloadsSheetVisible = true
+  }
   public func hideDownloadsSheet() { state.isDownloadsSheetVisible = false }
   public func cancelDownload(_ id: String) { services.downloads.cancelDownload(scope: scope, entryId: id) }
   public func retryDownload(_ id: String) {

@@ -41,6 +41,9 @@ import YabaiUI
     setup.session.follow(selection: selection("one two three four", follows: true))
     try await waitForScreen { owner.panel?.follows == true }
     #expect(owner.panel?.asCard == true && owner.panel?.headword == false)
+    let protected = try #require(owner.panel?.anchor(CGPoint(x: 10, y: 20)))
+    #expect(protected.minY == 185 - AppLayout.rowHeight)
+    #expect(protected.maxY == 205 + AppLayout.rowHeight)
     owner.pageTapped()
     #expect(setup.session.current.value == nil && owner.panel == nil)
   }
@@ -110,7 +113,7 @@ import YabaiUI
     #expect(
       model(.NeedsDownload(["fr"])).phase
         == .prompt(
-          "Translate \(french) on this device?",
+          "Download \(french)?",
           "A one-time download. After that it works with no internet."))
     #expect(model(.Downloading(["fr"])).phase == .downloading("Getting \(french) ready"))
     let translating = model(.Translating)
@@ -229,6 +232,9 @@ import YabaiUI
       appFloatingPanelFrame(container: landscape, contentHeight: 393)
         == CGRect(x: 492, y: 0, width: 360, height: 393))
     #expect(TranslationPanelModel.sheetBodyHeight(landscape) == 393 - AppLayout.rowHeight)
+    let safeArea = CGSize(width: 402, height: 778)
+    #expect(TranslationPanelModel.sheetBodyHeight(safeArea, windowHeight: 874)
+      == 874 * 0.7 - AppLayout.rowHeight - AppLayout.gridGap)
     #expect(
       TranslationPanelModel.sheetBodyHeight(portrait) == 852 * 0.7 - AppLayout.rowHeight
         - AppLayout.gridGap)

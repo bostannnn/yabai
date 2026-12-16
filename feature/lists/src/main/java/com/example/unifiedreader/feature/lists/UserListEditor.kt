@@ -31,13 +31,11 @@ import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
 import com.example.unifiedreader.ui.components.AppDialogCard
-import com.example.unifiedreader.ui.components.AppDialogConfirmButton
-import com.example.unifiedreader.ui.components.AppDialogDismissButton
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppMenu
-import com.example.unifiedreader.ui.components.AppMenuItem
+import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
@@ -122,10 +120,8 @@ fun UserListEditor(
     val order: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
             if (orders.size > 1) {
-                AppPanel(modifier = Modifier.fillMaxWidth()) {
-                    ListEditorChoice("Order", orders, draft.order, UserListOrder::label) { order ->
-                        update { it.copy(order = order) }
-                    }
+                ListEditorChoice("Order", orders, draft.order, UserListOrder::label) { order ->
+                    update { it.copy(order = order) }
                 }
             }
             Text(
@@ -232,11 +228,9 @@ fun UserListEditor(
                 "The books will stay in your library."
             },
             actions = {
-                AppDialogDismissButton(text = "Cancel", onClick = { confirmDelete = false })
-                AppDialogConfirmButton(
-                    text = "Delete",
-                    destructive = true,
-                    onClick = {
+                ListDeleteActions(
+                    onDismiss = { confirmDelete = false },
+                    onDelete = {
                         confirmDelete = false
                         onDelete()
                     },
@@ -289,21 +283,27 @@ private fun EditorBookRow(
                 AppIconButton(onClick = { menuOpen = true }) {
                     Icon(imageVector = AppIcons.MoreVert, contentDescription = "Options for $title")
                 }
-                AppMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    if (canMove && !isFirst) {
-                        AppMenuItem(text = { Text("Move up") }, onClick = { menuOpen = false; onMoveUp() })
-                        AppMenuItem(text = { Text("Move to the top") }, onClick = { menuOpen = false; onMoveToTop() })
+                if (menuOpen) {
+                    LoopDetailSheet(onDismissRequest = { menuOpen = false }) {
+                        AppPanelHeader(title, onClose = { dismiss() })
+                        if (canMove && !isFirst) {
+                            MoveChoice("Move up") { menuOpen = false; onMoveUp() }
+                            MoveChoice("Move to the top") { menuOpen = false; onMoveToTop() }
+                        }
+                        if (canMove && !isLast) MoveChoice("Move down") { menuOpen = false; onMoveDown() }
+                        AppSettingsRow(
+                            title = "Remove from list", icon = AppIcons.Remove, showChevron = false,
+                            onClick = { menuOpen = false; onRemove() },
+                        )
                     }
-                    if (canMove && !isLast) {
-                        AppMenuItem(text = { Text("Move down") }, onClick = { menuOpen = false; onMoveDown() })
-                    }
-                    AppMenuItem(
-                        text = { Text("Remove from list", color = MaterialTheme.colorScheme.error) },
-                        onClick = { menuOpen = false; onRemove() },
-                    )
                 }
             }
             if (canMove && !(isFirst && isLast)) handle(title)
         },
     )
+}
+
+@Composable
+private fun MoveChoice(title: String, onClick: () -> Unit) {
+    AppSettingsRow(title = title, icon = AppIcons.SwapVert, onClick = onClick, showChevron = false)
 }

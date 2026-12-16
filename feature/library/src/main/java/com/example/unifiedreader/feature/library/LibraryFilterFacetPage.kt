@@ -4,9 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -35,15 +36,13 @@ import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppRoundCheck
 import com.example.unifiedreader.ui.components.AppSearchField
-import com.example.unifiedreader.ui.components.AppSheetDivider
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.components.AppSheetLabel
 import com.example.unifiedreader.ui.components.AppTextButton
 
 /**
  * One long facet (Author, Series, ...) as a page inside the filter sheet: a search field, the
- * picks pinned under "Selected", then every other value under its letter with its count. Set in and
- * When keep their own forms until you search: the places by most books, a picked country's cities
- * under it; the piles in time order with their spines, then the named periods.
+ * picks pinned under "Selected", then the remaining values with book counts and available covers.
  */
 @Composable
 internal fun LibraryFilterFacetPage(
@@ -55,6 +54,7 @@ internal fun LibraryFilterFacetPage(
     onBack: () -> Unit,
     // A letter grid's letter: the page opens scrolled to that letter's group.
     initialLetter: String? = null,
+    covers: LibraryFilterSeriesCovers? = null,
 ) {
     var query by rememberSaveable(panel) { mutableStateOf("") }
     val groups = remember(panel, filterState, filterFacets, libraryTitlesById, query) {
@@ -63,7 +63,67 @@ internal fun LibraryFilterFacetPage(
     val valueCount = remember(panel, filterState, filterFacets) {
         libraryFacetValueCount(panel, filterState, filterFacets)
     }
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        FacetHeader(
+            panel, filterState, valueCount, query, onQueryChange = { query = it },
+            onFilterStateChanged = onFilterStateChanged, onBack = onBack,
+        )
+        val listState = rememberLazyListState()
+        LaunchedEffect(panel, initialLetter) {
+            val letter = initialLetter ?: return@LaunchedEffect
+            val index = libraryFacetPageLetterIndex(groups, letter) ?: return@LaunchedEffect
+            listState.scrollToItem(index)
+        }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.weight(1f, fill = false),
+        ) {
+            // A lazy list keeps its first visible item in place when items arrive above it. At the
+            // top that item is this spacer, so a value picked there shows up under "Selected"
+            // instead of landing above the screen.
+            item(key = "top") { Spacer(modifier = Modifier.height(4.dp)) }
+            if (groups.isEmpty()) {
+                item(key = "empty") {
+                    Text(
+                        text = "No matches",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                    )
+                }
+            }
+            groups.forEach { group ->
+                item(key = "group:${group.title}") {
+                    if (group.title == "Selected" || valueCount > 20) AppSheetLabel(
+                        text = group.title,
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+                items(group.values, key = { value -> "value:${value.value}" }) { value ->
+                    FacetValueRow(
+                        value = value,
+                        panel = panel,
+                        covers = covers,
+                        onToggle = { onFilterStateChanged(filterState.toggling(panel, value.value)) },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FacetHeader(
+    panel: LibraryFilterPanel,
+    filterState: LibraryFilterState,
+    valueCount: Int,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onFilterStateChanged: (LibraryFilterState) -> Unit,
+    onBack: () -> Unit,
+) {
+    Column {
         AppPanelHeader(
             title = panel.label,
             onBack = onBack,
@@ -77,74 +137,13 @@ internal fun LibraryFilterFacetPage(
         }
         AppSearchField(
             query = query,
-            onQueryChange = { query = it },
+            onQueryChange = onQueryChange,
             placeholder = "Search $valueCount ${panel.pluralLabel}",
             height = FacetSearchFieldHeight,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = AppLayout.inset, vertical = 6.dp),
         )
-        val listState = rememberLazyListState()
-        LaunchedEffect(panel, initialLetter) {
-            val letter = initialLetter ?: return@LaunchedEffect
-            val index = libraryFacetPageLetterIndex(groups, letter) ?: return@LaunchedEffect
-            listState.scrollToItem(index)
-        }
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.weight(1f),
-        ) {
-            // A lazy list keeps its first visible item in place when items arrive above it. At the
-            // top that item is this spacer, so a value picked there shows up under "Selected"
-            // instead of landing above the screen.
-            item(key = "top") { Spacer(modifier = Modifier.height(4.dp)) }
-            if (query.isBlank() && panel in PanelsWithOwnPage) {
-                item(key = "own") {
-                    if (panel == LibraryFilterPanel.SetIn) {
-                        LibraryFilterPlacesChecksSection(
-                            state = filterState,
-                            facets = filterFacets,
-                            onFilterStateChanged = onFilterStateChanged,
-                            limit = Int.MAX_VALUE,
-                            showLabel = false,
-                        )
-                    } else {
-                        LibraryFilterTimelineSection(
-                            state = filterState,
-                            facets = filterFacets,
-                            onFilterStateChanged = onFilterStateChanged,
-                            showLabel = false,
-                        )
-                    }
-                }
-                return@LazyColumn
-            }
-            if (groups.isEmpty()) {
-                item(key = "empty") {
-                    Text(
-                        text = "No matches",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                    )
-                }
-            }
-            groups.forEach { group ->
-                item(key = "group:${group.title}") {
-                    AppSheetLabel(
-                        text = group.title,
-                        modifier = Modifier.animateItem(),
-                    )
-                }
-                items(group.values, key = { value -> "value:${value.value}" }) { value ->
-                    FacetValueRow(
-                        value = value,
-                        onToggle = { onFilterStateChanged(filterState.toggling(panel, value.value)) },
-                        modifier = Modifier.animateItem(),
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -152,6 +151,8 @@ internal fun LibraryFilterFacetPage(
 @Composable
 private fun FacetValueRow(
     value: LibraryFacetPageValue,
+    panel: LibraryFilterPanel,
+    covers: LibraryFilterSeriesCovers?,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -159,14 +160,25 @@ private fun FacetValueRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(LibraryFilterSheetRowHeight)
+                .heightIn(min = LibraryFilterSheetRowHeight)
                 .toggleable(value = value.selected, role = Role.Checkbox, onValueChange = { onToggle() })
                 .padding(start = 20.dp, end = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (covers != null) {
+                val item = when (panel) {
+                    LibraryFilterPanel.Genre -> covers.genreCover(value.label)
+                    LibraryFilterPanel.Series -> covers.booksOf(value.label).firstOrNull()
+                    LibraryFilterPanel.SetIn, LibraryFilterPanel.When, LibraryFilterPanel.Tag -> covers.tagCover(value.label)
+                    else -> null
+                }
+                if (item != null) covers.cover(item, Modifier.width(28.dp).height(42.dp))
+            }
             Text(
                 text = value.label,
+                color = if (value.selected) LocalLoopColors.current.action else LocalLoopColors.current.onBackground,
+                fontWeight = FontWeight.SemiBold,
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -174,7 +186,7 @@ private fun FacetValueRow(
             )
             value.count?.let { count ->
                 Text(
-                    text = count.toString(),
+                    text = if (count == 1) "1 book" else "$count books",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
@@ -185,13 +197,11 @@ private fun FacetValueRow(
             }
             AppRoundCheck(checked = value.selected)
         }
-        AppSheetDivider()
     }
 }
 
 private val FacetSearchFieldHeight = 42.dp
 
-private val PanelsWithOwnPage = setOf(LibraryFilterPanel.SetIn, LibraryFilterPanel.When)
 
 /**
  * The lazy list index of [letter]'s group label on a facet page: the top spacer, then each group's label

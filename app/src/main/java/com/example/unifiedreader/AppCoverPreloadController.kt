@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.buildLibraryCoverPreloadTargets
 import com.example.unifiedreader.feature.settings.CoverPreloadFailureUiItem
 import com.example.unifiedreader.feature.settings.CoverPreloadUiState
+import com.example.unifiedreader.feature.settings.CoverPreloadSummary
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -197,6 +198,7 @@ class AppCoverPreloadController @Inject constructor(
                         message = result.message,
                         isError = result.failedCount > 0,
                         failedItems = result.failures.toFailureUiItems(),
+                        result = result.toPreloadSummary(),
                     )
                 }
             }.onFailure { throwable ->
@@ -268,6 +270,15 @@ class AppCoverPreloadController @Inject constructor(
             )
         }
     }
+}
+
+internal fun RemoteCoverPreloadResult.toPreloadSummary(): CoverPreloadSummary? {
+    if (succeededCount == 0 && failedCount == 0) return null
+    return CoverPreloadSummary(
+        loaded = succeededCount,
+        total = totalCount,
+        failedTitles = failures.distinctBy { it.item.id }.size,
+    )
 }
 
 internal fun List<RemoteCoverPreloadFailure>.toFailureUiItems(): List<CoverPreloadFailureUiItem> =

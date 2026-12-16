@@ -13,4 +13,3 @@
 2 feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderOpeningLayer.kt
 3 feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubFootnoteSheet.kt
 2 feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubReaderPreferencesPane.kt
-1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SettingsHub.kt

@@ -113,7 +113,9 @@ class DownloadSchedulingTest {
         assertTrue(failed.canRetry)
         assertEquals(entry.completedItemIds, failed.completedItemIds)
         queue.retry(entry.id) { false }
-        assertEquals(DownloadEntryStatus.Queued, store.getEntry(entry.id)?.status)
+        val waiting = checkNotNull(store.getEntry(entry.id))
+        assertEquals(DownloadEntryStatus.PausedConnectivity, waiting.status)
+        assertEquals(entry.completedItemIds, waiting.completedItemIds)
         onSchedule = {}
         assertEquals(1, queue.ensureScheduled())
         assertEquals(listOf(entry.id, entry.id), scheduled)

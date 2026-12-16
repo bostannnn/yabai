@@ -20,6 +20,7 @@ import com.example.unifiedreader.feature.settings.SourceStartFlow
 import com.example.unifiedreader.feature.settings.SourceStartMode
 import com.example.unifiedreader.feature.settings.direction.ReadingDirectionLibraryUiState
 import com.example.unifiedreader.feature.settings.mode.ReaderModeLibraryUiState
+import com.example.unifiedreader.feature.settings.showSourceChoice
 
 /**
  * What opened the start flow: the first launch, "Add a server", or Connect on an empty library,
@@ -59,7 +60,9 @@ internal fun SourceStartHost(
     SourceStartFlow(
         mode = request.mode,
         initialServer = request.server,
-        servers = rememberSourceSettingsEntries(uiState = uiState, viewModel = viewModel),
+        catalog = uiState.items,
+        cover = rememberListCover(viewModel),
+        servers = rememberSourceSettingsEntries(uiState = uiState, viewModel = viewModel).map { it.forRequest(request) },
         onImportFile = {
             finish()
             viewModel.openLibrarySource(SourceType.LOCAL)
@@ -81,6 +84,16 @@ internal fun SourceStartHost(
             if (request.mode == SourceStartMode.FirstLaunch) viewModel.openLibrarySource(SourceType.LOCAL)
         },
     )
+}
+
+/** A previous sync's success message is stale when this server just rejected a session. */
+private fun SourceSettingsEntry.forRequest(request: SourceStartRequest): SourceSettingsEntry {
+    val reconnecting = request.mode == SourceStartMode.Reconnect && sourceType == request.server
+    if (!reconnecting || connection.isConnecting || connection.isError) return this
+    val warning = listOf(connection.baseUrl, connection.backupBaseUrl).firstNotNullOfOrNull { address ->
+        (validateServerBaseUrl(address) as? ServerBaseUrlValidation.Valid)?.cleartextWarningMessage
+    }
+    return copy(connection = connection.copy(message = warning))
 }
 
 /** Each server as Settings and the start flow see it: its connection, its actions, its last sync. */
@@ -153,3 +166,13 @@ private fun firstLaunchPreferences(context: Context): SharedPreferences =
 
 private const val FirstLaunchPreferences = "first_launch"
 private const val KeyFirstLaunchDone = "done"
+
+/** Keep Add a source reachable if every server is connected but one still needs its first sync. */
+@Composable
+internal fun hasUnfinishedSource(uiState: AppUiState): Boolean {
+    val syncTimes = rememberSourceSyncTimes()
+    return uiState.navigationConnectedServers.any { source ->
+        val session = uiState.connection(source)
+        session.hasStoredSession && session.showSourceChoice(SourceStartMode.AddSource, syncTimes[source])
+    }
+}

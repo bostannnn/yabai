@@ -3,12 +3,16 @@ package com.example.unifiedreader.feature.lists
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.feature.library.LibraryCover
 import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
@@ -40,6 +44,8 @@ fun AddToListSheet(
     serverLists: List<UserList> = emptyList(),
     // Said under Want to read when ticking it also changes a server's Want to read.
     wantToReadNote: String? = null,
+    itemsById: Map<String, ReadableItem> = emptyMap(),
+    cover: ListCover = { item, modifier -> LibraryCover(item, modifier = modifier) },
 ) {
     val ownServerLists = serverLists.filter(UserList::isEditable)
     val serverSections = ownServerLists
@@ -61,13 +67,16 @@ fun AddToListSheet(
             if (own.isNotEmpty()) {
                 LoopSectionTitle("Your lists")
                 own.forEach { list ->
-                    ListCheckRow(list, items, onSetInList, note = wantToReadNote.takeIf { list.kind == UserListKind.WantToRead })
+                    ListCheckRow(
+                        list, items, onSetInList, itemsById, cover,
+                        note = wantToReadNote.takeIf { list.kind == UserListKind.WantToRead },
+                    )
                 }
             }
             serverSections.forEach { (title, lists) ->
                 AppSheetDivider()
                 LoopSectionTitle(title)
-                lists.forEach { list -> ListCheckRow(list, items, onSetInList) }
+                lists.forEach { list -> ListCheckRow(list, items, onSetInList, itemsById, cover) }
             }
             AppSheetDivider()
             AppSettingsRow(
@@ -88,12 +97,16 @@ private fun ListCheckRow(
     list: UserList,
     items: List<ReadableItem>,
     onSetInList: (UserList, Boolean) -> Unit,
+    itemsById: Map<String, ReadableItem>,
+    cover: ListCover,
     note: String? = null,
 ) {
     val inList = items.isNotEmpty() && items.all { item -> list.contains(item.id) }
-    LoopMembershipRow(list.name, note ?: list.checkRowLine(items), inList, onChange = { checked ->
-        onSetInList(list, checked)
-    })
+    LoopMembershipRow(
+        list.name, note ?: list.checkRowLine(items), inList,
+        onChange = { checked -> onSetInList(list, checked) },
+        leading = { ListCoverOf(list, itemsById, cover, Modifier.width(36.dp).clearAndSetSemantics {}) },
+    )
 }
 
 /** "Number 7 of 14" for the one book in a list in Your order, else the list's size. */

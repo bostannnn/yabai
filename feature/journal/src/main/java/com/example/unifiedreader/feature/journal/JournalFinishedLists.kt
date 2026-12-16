@@ -1,28 +1,37 @@
 package com.example.unifiedreader.feature.journal
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.ui.components.AppDialogCard
-import com.example.unifiedreader.ui.components.AppDialogConfirmButton
+import com.example.unifiedreader.ui.components.AppDivider
+import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopType
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppListCover
-import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppTextButton
 import java.time.Instant
 import java.time.ZoneId
@@ -53,6 +62,11 @@ internal fun JournalFinishedListsPanel(
     modifier: Modifier = Modifier,
 ) {
     if (lists.isEmpty()) return
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    // A journal record outlives its list. Reopening its summary never mutates the source.
+    lists.firstOrNull { it.id == selectedId }?.let { selected ->
+        JournalListFinishedDialog(selected, cover, onDeleteList = null, onDone = { selectedId = null })
+    }
     JournalPanel(modifier = modifier) {
         JournalSectionHeader(
             title = "Lists finished",
@@ -63,7 +77,11 @@ internal fun JournalFinishedListsPanel(
             verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
         ) {
             lists.forEach { list ->
-                Row(horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.clickable { selectedId = list.id },
+                    horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Box(modifier = Modifier.width(56.dp)) {
                         AppListCover(count = list.books.size.coerceAtMost(4)) { index, cellModifier -> cover(list.books[index], cellModifier) }
                     }
@@ -94,7 +112,7 @@ internal fun JournalFinishedListsPanel(
 
 /**
  * The card over Finished when a list is read to the end: its mosaic and name, when it was started
- * and finished, four figures, its covers, and where the journal keeps it. [onDeleteList] is null
+ * and finished, four figures and where the journal keeps it. [onDeleteList] is null
  * once the list is gone.
  */
 @Composable
@@ -104,58 +122,42 @@ fun JournalListFinishedDialog(
     onDeleteList: (() -> Unit)?,
     onDone: () -> Unit,
 ) {
-    val now = System.currentTimeMillis()
-    AppDialogCard(
-        onDismissRequest = onDone,
-        title = list.name,
-        subtitle = "List finished · ${list.datesLine(now)}",
-        leading = {
-            Box(modifier = Modifier.width(52.dp)) {
-                AppListCover(count = list.books.size.coerceAtMost(4)) { index, cellModifier -> cover(list.books[index], cellModifier) }
-            }
-        },
-        actions = {
-            if (onDeleteList != null) {
-                AppTextButton(onClick = onDeleteList) {
-                    Text(text = "Delete the list", color = MaterialTheme.colorScheme.error)
-                }
-                Spacer(modifier = Modifier.weight(1f))
-            }
-            AppDialogConfirmButton(text = "Done", onClick = onDone)
-        },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                list.figures().forEach { (value, label) ->
-                    AppPanel(modifier = Modifier.weight(1f)) {
-                        Column(modifier = Modifier.padding(AppLayout.headingGap)) {
-                            Text(text = value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            Text(text = label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
+    val colors = LocalLoopColors.current
+    LoopDetailSheet(onDismissRequest = onDone) {
+        AppPanelHeader("List finished", prominent = true, onClose = { dismiss() })
+        Column(
+            Modifier.fillMaxWidth().weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()).padding(horizontal = AppLayout.inset),
+            verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
+        ) {
             if (list.books.isNotEmpty()) {
-                // Room for fourteen covers, so a short list's covers stay cover-sized.
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    repeat(FinishedListCoverSlots) { index ->
-                        val book = list.books.getOrNull(index)
-                        Box(modifier = Modifier.weight(1f).aspectRatio(2f / 3f)) {
-                            if (book != null) cover(book, Modifier.fillMaxWidth().aspectRatio(2f / 3f))
-                        }
-                    }
+                Box(Modifier.width(116.dp).align(Alignment.CenterHorizontally)) {
+                    AppListCover(count = list.books.size.coerceAtMost(4)) { index, cell -> cover(list.books[index], cell) }
+                }
+            }
+            Text(list.name, style = LoopType.title)
+            Text(list.datesLine(System.currentTimeMillis()), color = colors.muted)
+            list.figures().forEach { (value, label) ->
+                AppDivider(color = colors.hair)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (label == "read") "Reading time" else label.replaceFirstChar(Char::uppercase), Modifier.weight(1f))
+                    Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 }
             }
             Text(
-                text = "It goes in your journal for ${monthName(list.finishedAtEpochMillis)}.",
+                text = "Saved in your journal for ${monthName(list.finishedAtEpochMillis)}.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (onDeleteList != null) {
+                AppTextButton(onClick = onDeleteList) {
+                    Text("Delete the list", color = colors.danger)
+                }
+            }
         }
+        LoopPrimaryAction("Done", AppIcons.Check, { dismiss() }, Modifier.padding(AppLayout.inset))
     }
 }
-
-private const val FinishedListCoverSlots = 14
 
 /** "14 books · 4 series · 9 h 20 min read". */
 internal fun JournalFinishedList.figuresLine(): String = listOfNotNull(

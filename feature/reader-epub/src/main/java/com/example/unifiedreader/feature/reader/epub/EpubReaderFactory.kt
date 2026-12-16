@@ -8,6 +8,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderScreenFactory
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.feature.reader.core.formatReaderFactory
 import com.example.unifiedreader.feature.reader.preferences.ReaderDisplayPreferences
+import com.example.unifiedreader.feature.translation.LocalTranslationService
 import com.example.unifiedreader.feature.translation.TranslationService
 import com.example.unifiedreader.journal.JournalReadingSessionRecorder
 
@@ -29,6 +30,7 @@ fun epubReaderFactory(
             displayPreferences = displayPreferences,
             onBack = onBack,
             onCompletionRequested = navigationActions.onRequestCompletion,
-            translation = translation,
+            // Match the service selected by this app composition in Settings.
+            translation = LocalTranslationService.current ?: translation,
         )
 }

@@ -62,12 +62,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.librarySecondaryText
-import com.example.unifiedreader.ui.components.AppButton
-import com.example.unifiedreader.ui.components.AppButtonDefaults
-import com.example.unifiedreader.ui.components.AppEmptyState
-import com.example.unifiedreader.ui.components.AppEmptyStateBooks
 import com.example.unifiedreader.ui.components.AppToastHost
-import com.example.unifiedreader.ui.components.AppTonalButton
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
@@ -88,6 +83,7 @@ internal fun BoxScope.ReaderOpeningLayer(
     cover: (@Composable (ReadableItem, Modifier) -> Unit)?,
     downloadAgain: ReaderDownloadAgain?,
     onBack: () -> Unit,
+    onChooseFile: (() -> Unit)? = null,
 ) {
     val colors = state.colors ?: appReaderPageColors()
     val scope = rememberCoroutineScope()
@@ -125,29 +121,14 @@ internal fun BoxScope.ReaderOpeningLayer(
                         wordsAtOnce = awaitingDownload,
                     )
                 } else {
-                    ReaderErrorContent(
-                        colors = colors,
-                        failure = failed.failure,
-                        actions = readerErrorActions(
-                            failure = failed.failure,
-                            canRetry = state.retry != null,
-                            canDownloadAgain = downloadAgain?.canStart(item, failed.failure) == true,
-                        ),
-                        onAction = { action ->
-                            when (action) {
-                                ReaderErrorAction.TryAgain -> state.retry?.invoke()
-                                ReaderErrorAction.DownloadAgain -> if (downloadAgain != null) {
-                                    replacement.start(scope, { downloadAgain.start(item) }) { state.retry?.invoke() }
-                                }
-                            }
-                        },
-                        onBack = back,
+                    ReaderFailureActions(
+                        state, item, colors, failed.failure, downloadAgain, replacement, back, onChooseFile, scope, cover,
                     )
                 }
             }
             if (awaitingDownload || status is ReaderOpenStatus.Failed) {
                 ReaderTopBar(
-                    title = item.libraryDisplayLabel(),
+                    title = if (awaitingDownload) item.libraryDisplayLabel() else "Reader",
                     subtitle = null,
                     onBack = back,
                     modifier = Modifier
@@ -174,8 +155,6 @@ private fun ReaderOpeningContent(
         delay(ReaderOpeningWordsDelayMillis)
         showWords = true
     }
-    val compact = currentAppWindowWidth() == AppWindowWidth.Compact
-    val coverShape = RoundedCornerShape(6.dp)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -184,13 +163,7 @@ private fun ReaderOpeningContent(
     ) {
         // A little above the middle, where the eye goes first.
         Spacer(modifier = Modifier.weight(0.82f))
-        cover?.invoke(
-            item,
-            Modifier
-                .size(width = if (compact) 112.dp else 132.dp, height = if (compact) 168.dp else 198.dp)
-                .shadow(10.dp, coverShape)
-                .clip(coverShape),
-        )
+        if (cover != null) ReaderOpeningCover(item, cover)
         Text(
             text = item.libraryPrimaryText(),
             style = LoopType.title,
@@ -270,56 +243,9 @@ private fun ReaderOpeningLine(
     )
 }
 
-@Composable
-private fun ReaderErrorContent(
-    colors: ReaderPageColors,
-    failure: ReaderOpenFailure,
-    actions: List<ReaderErrorAction>,
-    onAction: (ReaderErrorAction) -> Unit,
-    onBack: () -> Unit,
-) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        // The kit's empty state, in the page's colours.
-        MaterialTheme(
-            colorScheme = MaterialTheme.colorScheme.copy(
-                background = colors.page,
-                onSurface = colors.text,
-                onSurfaceVariant = colors.text.copy(alpha = 0.72f),
-            ),
-            typography = MaterialTheme.typography,
-            shapes = MaterialTheme.shapes,
-        ) {
-            AppEmptyState(
-                title = failure.title(),
-                body = failure.reason(),
-                drawing = { AppEmptyStateBooks(background = colors.page) },
-                actions = {
-                    actions.forEach { action ->
-                        AppButton(
-                            onClick = { onAction(action) },
-                            colors = AppButtonDefaults.filledColors(containerColor = colors.text, contentColor = colors.page),
-                        ) {
-                            Text(text = if (action == ReaderErrorAction.TryAgain) "Try again" else "Download again")
-                        }
-                    }
-                    AppTonalButton(
-                        onClick = onBack,
-                        colors = AppButtonDefaults.tonalColors(containerColor = colors.text.copy(alpha = 0.1f), contentColor = colors.text),
-                    ) {
-                        Text(text = "Back to library")
-                    }
-                },
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .testTag(ReaderErrorTag),
-            )
-        }
-    }
-}
-
 /** The app's own background and text, for a reader that hasn't said its colours. */
 @Composable
-private fun appReaderPageColors(): ReaderPageColors {
+internal fun appReaderPageColors(): ReaderPageColors {
     val scheme = MaterialTheme.colorScheme
     return remember(scheme) {
         ReaderPageColors(page = scheme.background, text = scheme.onBackground, number = scheme.outline, raised = scheme.surfaceContainerHigh)
@@ -331,3 +257,17 @@ private const val ReaderOpeningLineSegment = 0.34f
 
 const val ReaderOpeningLayerTag = "reader-opening"
 const val ReaderErrorTag = "reader-error"
+
+
+@Composable
+internal fun ReaderOpeningCover(item: ReadableItem, cover: @Composable (ReadableItem, Modifier) -> Unit) {
+    val compact = currentAppWindowWidth() == AppWindowWidth.Compact
+    val coverShape = RoundedCornerShape(6.dp)
+    cover(
+        item,
+        Modifier
+            .size(width = if (compact) 112.dp else 132.dp, height = if (compact) 168.dp else 198.dp)
+            .shadow(10.dp, coverShape)
+            .clip(coverShape),
+    )
+}

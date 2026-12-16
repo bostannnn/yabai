@@ -34,18 +34,16 @@ struct LicensesSettingsPage: View {
   let open: (String) -> Void
   @State private var owner = NoticesOwner()
   var body: some View {
-    SettingsPageLine("yabai is built with these. Tap one to read its license.")
-      .task { await owner.load() }
-    if let notices = owner.notices {
-      AppSettingsGroup {
+    VStack(spacing: .zero) {
+      if let notices = owner.notices {
         ForEach(Array(notices.components.enumerated()), id: \.offset) { index, component in
-          if index > 0 { AppSettingsRowDivider() }
-          AppSettingsRow(
-            component.name, supporting: component.about, icon: .Description,
-            onClick: { open(component.name) })
+          if index > 0 { AppDivider() }
+          let title = [component.name, component.about.map { "(\($0))" }].compactMap { $0 }.joined(separator: " ")
+          AppSettingsRow(title, onClick: { open(component.name) })
         }
+        if notices.components.isEmpty { SettingsPageLine("No notices bundled in this build.") }
       }
-    }
+    }.task { await owner.load() }
   }
 }
 
@@ -55,17 +53,15 @@ struct LicenseNoticePage: View {
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.controlInset) {
       if owner.notices != nil {
-        AppPanel {
-          LazyVStack(alignment: .leading, spacing: AppLayout.controlInset) {
-            ForEach(Array(owner.blocks.enumerated()), id: \.offset) { _, block in
-              switch block {
-              case .heading(let text): Text(text).loopText(LoopType.synopsis).accessibilityAddTraits(.isHeader)
-              case .paragraph(let text): SettingsPageLine(text)
-              case .rule: AppDivider().padding(.vertical, AppLayout.smallGap)
-              }
+        LazyVStack(alignment: .leading, spacing: AppLayout.controlInset) {
+          ForEach(Array(owner.blocks.enumerated()), id: \.offset) { _, block in
+            switch block {
+            case .heading(let text): Text(text).loopText(LoopType.synopsis).accessibilityAddTraits(.isHeader)
+            case .paragraph(let text): Text(text).loopText(LoopType.body).fixedSize(horizontal: false, vertical: true)
+            case .rule: AppDivider().padding(.vertical, AppLayout.smallGap)
             }
-          }.padding(AppLayout.inset)
-        }
+          }
+        }.padding(.horizontal, AppLayout.headingGap).textSelection(.enabled)
       }
     }.task(id: textKey(name)) { await owner.load(name: name) }
   }

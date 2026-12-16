@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -160,6 +162,7 @@ fun AppSliderRow(
     enabled: Boolean = true,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
+    onStep: ((Int) -> Unit)? = null,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
     Column(
@@ -187,14 +190,27 @@ fun AppSliderRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        AppSlider(
-            value = value,
-            onValueChange = onValueChange,
-            enabled = enabled,
-            valueRange = valueRange,
-            steps = steps,
-            onValueChangeFinished = onValueChangeFinished,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onStep != null) {
+                AppIconButton(enabled = enabled && value > valueRange.start, onClick = { onStep(-1) }) {
+                    Icon(AppIcons.Remove, contentDescription = "Decrease $label")
+                }
+            }
+            AppSlider(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.weight(1f).semantics { contentDescription = label },
+                enabled = enabled,
+                valueRange = valueRange,
+                steps = steps,
+                onValueChangeFinished = onValueChangeFinished,
+            )
+            if (onStep != null) {
+                AppIconButton(enabled = enabled && value < valueRange.endInclusive, onClick = { onStep(1) }) {
+                    Icon(AppIcons.Add, contentDescription = "Increase $label")
+                }
+            }
+        }
     }
 }
 

@@ -115,41 +115,6 @@ final class TestDownloadQueueStore: DownloadQueueStore {
   }
 }
 
-final class ImmediateDownloadWorkScheduler: DownloadWorkScheduler {
-  private struct Job: Sendable {
-    let generation: UUID
-    let task: Task<Void, Error>
-  }
-  private let jobs = Mutex<[[UInt16]: Job]>([:])
-  private let scope: TaskScope
-  private let runner: RemoteDownloadWorkerRunner
-  init(scope: TaskScope, runner: RemoteDownloadWorkerRunner) {
-    self.scope = scope
-    self.runner = runner
-  }
-  func scheduleEntry(entryId: String) {
-    let key = textKey(entryId)
-    let generation = UUID()
-    let old = jobs.withLock { jobs in
-      let task = scope.launch { [weak self, runner] in
-        defer { self?.finish(key, generation) }
-        _ = try await runner.runEntry(entryId: entryId)
-      }
-      return jobs.updateValue(Job(generation: generation, task: task), forKey: key)
-    }
-    old?.task.cancel()
-  }
-  private func finish(_ key: [UInt16], _ generation: UUID) {
-    jobs.withLock { jobs in
-      if jobs[key]?.generation == generation { jobs[key] = nil }
-    }
-  }
-  func cancelEntry(entryId: String) {
-    let old = jobs.withLock { $0.removeValue(forKey: textKey(entryId)) }
-    old?.task.cancel()
-  }
-}
-
 private func downloadURL(_ item: ReadableItem) -> URL {
   URL(fileURLWithPath: "/downloads/\(item.id).\(rootLower(item.format.rawValue))")
 }

@@ -37,7 +37,7 @@ public struct SmartListFilter: Hashable, Sendable, ModelCopying {
   }
 }
 
-public let SmartListLimits: [Int?] = [nil, 10, 25, 50]
+public let SmartListLimits: [Int?] = [10, 25, 50, nil]
 private let FilterLinePrefix = "filter."
 extension SmartListSpec {
   public func encode() -> String {

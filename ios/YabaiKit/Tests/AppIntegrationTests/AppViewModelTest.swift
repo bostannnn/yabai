@@ -338,7 +338,7 @@ import Testing
     #expect(model.uiState.progressSyncNotice == nil)
   }
 
-  @Test("remote item open waits while source probe is checking")
+  @Test("remote item open offers recovery without starting sync while the source probe is checking")
   func checkingSource() async throws {
     defer { graph.clearViewModel() }
     let remote = kavitaComic("Remote Comic")
@@ -348,12 +348,13 @@ import Testing
     let model = try graph.createViewModel(
       sampleItems: [remote], sourceProgressSyncs: [sync], remoteSourceConnectivityPolicy: policy)
     model.onItemSelected(remote)
-    try await waitForUiState { model.uiState.progressSyncNotice != nil }
+    try await waitForUiState { model.remoteReaderIssue != nil }
     #expect(model.uiState.selectedItemId == nil)
     #expect(model.uiState.activeReader == nil)
     #expect(sync.syncItemCalls == 0)
-    #expect(model.uiState.progressSyncNotice?.message ==
-      "Kavita local network cannot be accessed. Only downloaded or cached items can be opened.")
+    #expect(model.remoteReaderIssue?.failure == .ServerUnreachable(.KAVITA))
+    #expect(model.remoteReaderIssue?.item == remote)
+    #expect(model.uiState.progressSyncNotice == nil)
   }
 
   @Test("retry selected source connection checks offline source again")
@@ -585,10 +586,12 @@ import Testing
       sampleItems: [remoteBook], sourceProgressSyncs: [NetworkFailingSourceProgressSync(sourceType: .GRIMMORY)],
       remoteSourceConnectivityPolicy: policy)
     model.onItemSelected(remoteBook)
-    try await waitForUiState { model.uiState.progressSyncNotice != nil }
+    try await waitForUiState { model.remoteReaderIssue != nil }
     #expect(model.uiState.selectedItemId == nil)
     #expect(model.uiState.activeReader == nil)
-    #expect(model.uiState.progressSyncNotice?.message == "Couldn't send your progress to Grimmory")
+    #expect(model.remoteReaderIssue?.failure == .ServerUnreachable(.GRIMMORY))
+    #expect(model.remoteReaderIssue?.item == remoteBook)
+    #expect(model.uiState.progressSyncNotice == nil)
     #expect(policy.reachabilityFor(.GRIMMORY) == .Offline)
   }
 
@@ -606,11 +609,13 @@ import Testing
       sampleItems: [pdf], remoteDownloadDataSources: [FakeGrimmoryContentRepository(), files],
       sourceProgressSyncs: [NetworkFailingSourceProgressSync(sourceType: .KAVITA)], remoteSourceConnectivityPolicy: policy)
     model.onItemSelected(pdf)
-    try await waitForUiState { model.uiState.progressSyncNotice != nil }
+    try await waitForUiState { model.remoteReaderIssue != nil }
     #expect(model.uiState.selectedItemId == nil)
     #expect(model.uiState.activeReader == nil)
     #expect(files.downloadToLocalStorageCalls == 0)
-    #expect(model.uiState.progressSyncNotice?.message == "Couldn't send your progress to Kavita")
+    #expect(model.remoteReaderIssue?.failure == .ServerUnreachable(.KAVITA))
+    #expect(model.remoteReaderIssue?.item == pdf)
+    #expect(model.uiState.progressSyncNotice == nil)
     #expect(policy.reachabilityFor(.KAVITA) == .Offline)
   }
 

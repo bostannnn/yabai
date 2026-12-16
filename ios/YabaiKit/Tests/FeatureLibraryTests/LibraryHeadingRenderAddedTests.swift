@@ -55,7 +55,7 @@ import YabaiUI
     #expect(heading.count == (filtered ? "1,234 of 2,190" : "2,190"))
     let browse = LibraryBrowseControlsState(sortMode: mode)
     browse.label = label
-    let actions = label == "Issues" ? AnyView(LibraryFilterRow(state: state).chips(browse))
+    let actions = label == "Issues" ? AnyView(LibraryFilterChips(state: state, browse: browse))
       : LibraryScreenSlots().headingActions?(state)
     let filters = LibraryFiltersChip(appliedCount: filtered ? 1 : 0, enabled: true) {}.fixedSize()
     let sort = LibraryBrowseOptionsSelector(state: browse).fixedSize()
@@ -76,13 +76,21 @@ import YabaiUI
     let height = max(size.height, AppLayout.chipHeight)
     let context = "\(width) \(heading.title) \(label)"
     // The reference uses unconstrained controls. Only clip Filters when the stacked row runs out of space.
+    var environment = EnvironmentValues()
+    environment.appTheme = DesignTokens.paper
+    let colors = environment.loopColors
     let pair = VStack(spacing: 0) {
       HStack { libraryHeadingContent(heading, actions: actions) }.frame(height: height)
       HStack(spacing: 0) {
         title
         Spacer(minLength: AppLayout.controlInset)
-        filters.frame(width: min(chipWidth, right - left), alignment: .leading).clipped()
-        sort.padding(.leading, AppLayout.headingGap)
+        HStack(spacing: 0) {
+          filters.frame(width: min(chipWidth, right - left), alignment: .leading).clipped()
+          Rectangle().fill(colors.hair)
+            .frame(width: AppLayout.hairline, height: AppLayout.smallIcon).frame(width: AppLayout.headingGap)
+          sort
+        }.environment(\.joinedChips, true)
+          .background(colors.raised, in: Capsule())
       }.frame(height: height)
     }.padding(.horizontal, AppLayout.gutter).frame(width: width)
       .appTheme(DesignTokens.paper).background(DesignTokens.paper.colors[.surface].color)

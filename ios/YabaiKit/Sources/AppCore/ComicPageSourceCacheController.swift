@@ -1,5 +1,6 @@
 import CoreCommon
 import CoreModel
+import DataLocal
 import FeatureReaderComics
 
 /// The non-generic contribution is the actual class instance, including any server overrides.
@@ -11,6 +12,7 @@ extension RemoteComicPageSource: SourceComicPages {}
 
 public final class CompositeComicPageSource: ComicPageSource, ComicPageSourceCacheController {
   private let local: ArchiveComicPageSource<LocalComicPageSource>
+  private let localDocuments: (any LocalDocumentDataSource & LocalDocumentHydrator)?
   private let downloaded: DownloadedRemoteComicPageSource
   private let remote: [SourceType: any SourceComicPages]
   private let invalidations: DownloadedRemoteComicCacheInvalidationDispatcher
@@ -19,9 +21,11 @@ public final class CompositeComicPageSource: ComicPageSource, ComicPageSourceCac
     localComicPageSource: ArchiveComicPageSource<LocalComicPageSource>,
     downloadedRemoteComicPageSource: DownloadedRemoteComicPageSource,
     remotePageSources: [SourceType: any SourceComicPages],
-    cacheInvalidationDispatcher: DownloadedRemoteComicCacheInvalidationDispatcher
+    cacheInvalidationDispatcher: DownloadedRemoteComicCacheInvalidationDispatcher,
+    localDocuments: (any LocalDocumentDataSource & LocalDocumentHydrator)? = nil
   ) {
     local = localComicPageSource
+    self.localDocuments = localDocuments
     downloaded = downloadedRemoteComicPageSource
     remote = remotePageSources
     invalidations = cacheInvalidationDispatcher
@@ -38,12 +42,36 @@ public final class CompositeComicPageSource: ComicPageSource, ComicPageSourceCac
   }
 
   public func observePages(item: ReadableItem) -> ModelFlow<[ComicPageSpec]> {
-    latest(
+    if item.sourceType == .LOCAL, let localDocuments, !localDocuments.isHydratedFlow.value {
+      // The archive emits a single index. A restored route can predate the catalog.
+      return comicFlow(scope: downloaded.scope) { [local] output in
+        do {
+          try await localDocuments.hydrate()
+        } catch {
+          // A concurrent startup retry can still supply the index. The diagnostic
+          // collector reports a failed read and exposes Retry in the meantime.
+          try Task.checkCancellation()
+          for try await ready in localDocuments.isHydratedFlow where ready { break }
+        }
+        try Task.checkCancellation()
+        output.yield(local.getPages(item: item))
+      }
+    }
+    return latest(
       item, collectDownloaded: { [downloaded] in try await downloaded.collectPages(item: item, emit: $0) },
       observe: { $0?.observePages(item: item) ?? singleComicValue([]) }, transform: { $0 })
   }
 
   public func pagesUnavailableDiagnostic(item: ReadableItem) -> ComicPagesUnavailableDiagnostic {
+    if item.sourceType == .LOCAL, let localDocuments {
+      let hasPages = local.hasRecordedEntries(item: item)
+      if !localDocuments.isHydratedFlow.value || hasPages == true {
+        return .init(title: "Opening local comic", detail: "Loading imported pages", kind: .Loading)
+      }
+      if hasPages == false {
+        return .init(title: "No readable pages", detail: "Empty local comic index", kind: .NoPages)
+      }
+    }
     guard let source = pageSourceFor(item) else {
       return .init(
         title: "No comic page source selected",
@@ -64,7 +92,19 @@ public final class CompositeComicPageSource: ComicPageSource, ComicPageSourceCac
   public func observePagesUnavailableDiagnostic(item: ReadableItem) -> ModelFlow<
     ComicPagesUnavailableDiagnostic
   > {
-    latest(
+    if item.sourceType == .LOCAL, let localDocuments, !localDocuments.isHydratedFlow.value {
+      return comicFlow(scope: downloaded.scope) { [self] output in
+        do {
+          try await localDocuments.hydrate()
+          try Task.checkCancellation()
+          output.yield(pagesUnavailableDiagnostic(item: item))
+        } catch {
+          try Task.checkCancellation()
+          output.yield(local.pagesUnavailableDiagnostic(item: item))
+        }
+      }
+    }
+    return latest(
       item,
       collectDownloaded: { [downloaded] in try await downloaded.collectDiagnostics(item: item, emit: $0) },
       observe: { [self] source in

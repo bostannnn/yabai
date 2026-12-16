@@ -55,6 +55,16 @@ struct LibraryReadingCardModelTest {
       libraryReadingCardLines(author: "Issue 12", progress: comic(), footnote: then, tall: true))
   }
 
+  @Test("a repeated chapter label is removed only for the current chapter")
+  func chapterPrefix() {
+    for (title, name) in [("Chapter 4 · Ledger", "Ledger"), ("Chapter 40 · Ledger", "Chapter 40 · Ledger")] {
+      libraryAssertEqual(
+        ["Chapter 4 of 6 · \(name)"],
+        libraryReadingCardLines(
+          author: nil, progress: epub(chapterTitle: title), footnote: nil, tall: true))
+    }
+  }
+
   @Test("a chapter name that only numbers the chapter is left out") func test3() throws {
     ["Chapter 4", "chapter 4.", "Part II", "IV", "4", "Глава 4"].forEach { (title: String) in
       libraryAssertEqual(

@@ -19,7 +19,7 @@ public struct SmartListEditor: View {
   }
   public var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
+      VStack(alignment: .leading, spacing: AppLayout.gridGap) {
         LoopNameField(
           "Name",
           value: Binding(
@@ -27,7 +27,7 @@ public struct SmartListEditor: View {
           focusRequest: state.nameFocus, onFocusChanged: state.setNameFocus)
         keepIt
         VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-          AppGroupLabel("Rules")
+          if state.draft.rules.isEmpty { AppGroupLabel("Rules") }
           SmartListRulesPanel(state: state)
           if let server = state.draft.onServer, !state.draft.rules.fitsMagicShelf {
             Text(
@@ -56,7 +56,7 @@ public struct SmartListEditor: View {
           onDismiss: { try? state.closeRule() }, loop: true,
           content: {
             if let sheet = state.ruleSheet {
-              ListRuleValueSheetContent(state: sheet)
+              ListRuleValueSheetContent(state: sheet, cover: cover)
             } else {
               ListRulePickerSheetContent(
                 onServer: state.draft.onServer, showShelf: !state.shelfNames.isEmpty,
@@ -77,8 +77,7 @@ public struct SmartListEditor: View {
           } ?? "The list goes; its books stay in your library."
         ) {
         } actions: {
-          AppDialogDismissButton("Cancel") { state.confirmDelete = false }
-          AppDialogConfirmButton("Delete", destructive: true) {
+          ListDeleteActions(cancel: { state.confirmDelete = false }) {
             state.confirmDelete = false
             onDelete()
           }
@@ -86,21 +85,19 @@ public struct SmartListEditor: View {
       }
   }
   private var orderSection: some View {
-    VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-      AppGroupLabel("Order")
-      AppPanel {
+    VStack(spacing: .zero) {
+      AppSettingsRowDivider(inset: .zero)
+      if state.draft.onServer == nil {
         ListEditorChoice(
-          title: "Sort by", options: [.DateAdded, .Title, .Published], selected: state.draft.order,
-          label: { $0.sortLabel() }
-        ) { order in try? state.change { $0.order = order } }
-        if state.draft.onServer == nil {
-          AppSettingsRowDivider()
-          ListEditorChoice(
-            title: "Limit", options: SmartListLimits, selected: state.draft.limit,
-            label: { $0.map(String.init) ?? "Every match" }, icon: .FilterList
-          ) { limit in try? state.change { $0.limit = limit } }
-        }
+          title: "Limit", options: SmartListLimits, selected: state.draft.limit,
+          label: { $0.map(String.init) ?? "Every match" }
+        ) { limit in try? state.change { $0.limit = limit } }
       }
+      ListEditorChoice(
+        title: "Sort by", options: [.DateAdded, .Title, .Published], selected: state.draft.order,
+        label: { $0.sortLabel() }, summary: state.draft.order.label
+      ) { order in try? state.change { $0.order = order } }
+      AppSettingsRowDivider(inset: .zero)
     }
   }
   @ViewBuilder private var keepIt: some View {
@@ -111,7 +108,7 @@ public struct SmartListEditor: View {
           KeepItRow(
             title: "On this device",
             line: "Books from every source, by what this device knows about them.",
-            selected: state.draft.onServer == nil
+            selected: state.draft.onServer == nil, local: true
           ) { try? state.keep(on: nil) }
           ForEach(state.servers, id: \.self) { server in
             AppSettingsRowDivider()
@@ -131,19 +128,27 @@ public struct SmartListEditor: View {
     }
   }
 }
-public struct SmartListEditorToolbarItems: View {
+public struct SmartListSaveAction: View {
+  @Environment(\.loopColors) private var colors
   let state: SmartListEditorState
-  let onCancel: () -> Void, onSave: (SmartListDraft) -> Void
-  public init(
-    state: SmartListEditorState, onCancel: @escaping () -> Void,
-    onSave: @escaping (SmartListDraft) -> Void
-  ) {
+  let onSave: () -> Void
+  public init(state: SmartListEditorState, onSave: @escaping () -> Void) {
     self.state = state
-    self.onCancel = onCancel
     self.onSave = onSave
   }
   public var body: some View {
-    AppTextButton("Cancel", action: onCancel)
-    AppButton(state.draft.isNew ? "Create" : "Done", enabled: state.canSave) { onSave(state.draft) }
+    AppButton(
+      enabled: state.canSave, height: AppLayout.iconTouchSize, containerColor: colors.action,
+      contentColor: colors.onAction, action: onSave
+    ) {
+      HStack(spacing: AppLayout.headingGap) {
+        Text(state.draft.onServer == nil ? "Save list" : "Save shelf").loopText(LoopType.action)
+        AppIcon(.Check, size: AppLayout.fieldIcon)
+      }
+    }
+    .environment(\.appButtonFullWidth, true)
+    .padding(.horizontal, appGutter())
+    .padding(.vertical, AppLayout.headingGap)
+    .background(colors.background)
   }
 }

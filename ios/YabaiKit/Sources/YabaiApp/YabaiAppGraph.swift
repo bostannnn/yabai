@@ -27,6 +27,7 @@ import YabaiUI
   public var startupTheme: ThemeMode { stores.preferences.startupTheme }
 
   private let caches: URL
+  let firstLaunchSuite: String
   private let seed: SyntheticLibrarySeeder?
   private var preparation: Task<Void, Error>?
   private var started = false
@@ -37,6 +38,7 @@ import YabaiUI
     applicationScope = scope
     self.ownerScope = ownerScope
     caches = config.caches
+    firstLaunchSuite = config.suiteName("first_launch")
     seed = config.syntheticLibraryCount.map {
       SyntheticLibrarySeeder(count: $0, firstLaunchSuite: config.suiteName("first_launch"),
         startOnKavita: config.syntheticStartOnKavita)

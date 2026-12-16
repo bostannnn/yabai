@@ -133,6 +133,8 @@ public struct LibraryScrollCommand: Equatable {
   public private(set) var alphabetSections: [LibraryAlphabetSection] = []
   public private(set) var revision = 0
   var sortSheetOpen = false
+  weak var activeSort: LibraryBrowseControlsState?
+  var quickBook: ReadableItem?
   public var deleteImportedItem: ReadableItem?
   @ObservationIgnored public var callbacks: LibraryScreenCallbacks
   @ObservationIgnored public var coverURL: LibraryCoverURLProvider = { item, _ in item.coverUrl }
@@ -251,7 +253,9 @@ public struct LibraryScrollCommand: Equatable {
     badges.value.displayRatingByItemId.overlaidBy(input.ratings)
   }
   func isSelectable(_ item: ReadableItem) -> Bool {
-    input.selectAnyItem || (input.actionContext.downloadableItemIds.contains(item.id)
+    // Imported books can join lists and have a reading status, even with no download action.
+    input.selectAnyItem || (input.source == .LOCAL && item.isLocalImport)
+      || (input.actionContext.downloadableItemIds.contains(item.id)
       && !input.actionContext.downloadingItemIds.contains(item.id))
   }
   public var selectableItems: [ReadableItem] { renderedItems.filter { isSelectable($0) } }
@@ -444,7 +448,9 @@ public struct LibraryScrollCommand: Equatable {
     guard !selectedIds.isEmpty else { return }
     let ids = selectedIds
     switch action {
-    case .download: callbacks.onDownloadSelection(ids)
+    case .download:
+      guard input.source != .LOCAL else { return }
+      callbacks.onDownloadSelection(ids)
     case .addToList: callbacks.onAddSelectionToList?(ids)
     case .markRead(let read):
       callbacks.onMarkSelectionRead?(ids, read)

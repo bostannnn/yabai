@@ -43,7 +43,7 @@ class LocalDocumentRepository private constructor(
         scope = scope,
         previewStore = previewStore,
         readerWorkCoordinator = readerWorkCoordinator,
-        findRecord = { itemId -> store.findRecord(itemId) },
+        documents = this,
     )
 
     constructor(
@@ -68,6 +68,8 @@ class LocalDocumentRepository private constructor(
 
     override val isHydratedFlow = store.isHydratedFlow
     override val importedItemsFlow = store.importedItemsFlow
+
+    internal fun findRecord(itemId: String): LocalDocumentRecord? = store.findRecord(itemId)
 
     override fun getImportedItems(): List<ReadableItem> = store.getImportedItems()
 

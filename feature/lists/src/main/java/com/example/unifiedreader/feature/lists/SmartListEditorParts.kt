@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +36,7 @@ import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanel
+import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSegment
 import com.example.unifiedreader.ui.components.AppSegmentedRow
@@ -55,6 +59,7 @@ internal fun SmartListKeepItPanel(
             title = "On this device",
             line = "Books from every source, by what this device knows about them.",
             selected = onServer == null,
+            local = true,
             onClick = { onChange(null) },
         )
         servers.forEach { server ->
@@ -141,24 +146,32 @@ internal fun SmartListRulesPanel(
                 horizontalInset = GroupRuleInset,
             )
         }
-        val none = rules.isEmpty
         if (hasRow) AppSettingsRowDivider()
-        AppSettingsRow(
-            title = "Add rule",
-            supporting = if (none) "Author, genre, tag, mood, pages, status and more" else null,
-            icon = AppIcons.Add,
-            onClick = { onEditRule(RuleSlot(group = null, index = null)) },
-            showChevron = false,
-        )
-        if (!none) {
-            AppSettingsRowDivider()
+        if (rules.isEmpty) {
             AppSettingsRow(
-                title = "Add a group",
-                supporting = "Rules where any one is enough",
+                title = "Add rule",
+                supporting = "Author, genre, tag, mood, pages, status and more",
                 icon = AppIcons.Add,
-                onClick = onAddGroup,
+                onClick = { onEditRule(RuleSlot(group = null, index = null)) },
                 showChevron = false,
             )
+        } else {
+            RuleCommands(onAddRule = { onEditRule(RuleSlot(group = null, index = null)) }, onAddGroup = onAddGroup)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RuleCommands(onAddRule: () -> Unit, onAddGroup: () -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        AppTextButton(onClick = onAddRule) {
+            Icon(AppIcons.Add, null)
+            Text("Add rule", Modifier.padding(start = AppLayout.headingGap))
+        }
+        AppTextButton(onClick = onAddGroup) {
+            Icon(AppIcons.Folder, null)
+            Text("Add group", Modifier.padding(start = AppLayout.headingGap))
         }
     }
 }

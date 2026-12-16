@@ -8,6 +8,22 @@ import org.junit.Test
 
 class AppLibraryRefreshStateTest {
     @Test
+    fun emptyCatalogShowsLoadingOnlyDuringRemoteSync() {
+        val source = SourceType.KAVITA
+        val syncing = AppUiState(selectedSource = source).withConnection(
+            source,
+            RemoteSourceConnectionUiState(
+                source = source, hasStoredSession = true,
+                isConnecting = true, activeAction = ServerConnectionAction.Sync,
+            ),
+        )
+        assertEquals(true, syncing.isEmptyCatalogSyncing())
+        assertEquals(false, syncing.copy(librarySearchQueriesBySource = mapOf(source to "music")).isEmptyCatalogSyncing())
+        assertEquals(false, syncing.copy(selectedSource = SourceType.LOCAL).isEmptyCatalogSyncing())
+        assertEquals(false, AppUiState(selectedSource = source).isEmptyCatalogSyncing())
+    }
+
+    @Test
     fun `refresh library shows on every connected server and not on local`() {
         val connected = AppUiState(
             connections = mapOf(

@@ -29,6 +29,10 @@ internal fun DownloadEntry.sheetSection(): DownloadsSheetSection = when (status)
     DownloadEntryStatus.Canceled -> DownloadsSheetSection.Finished
 }
 
+/** A requested stop still counts as active until the worker finishes, but has no further action. */
+internal fun DownloadEntry.rowSection(): DownloadsSheetSection =
+    if (status == DownloadEntryStatus.Canceling) DownloadsSheetSection.Waiting else sheetSection()
+
 /** The line under the sheet's title: "1 downloading · 2 waiting". Null while there is nothing. */
 internal fun downloadsSheetSummary(snapshot: DownloadEntriesSnapshot): String? {
     if (snapshot.entries.isEmpty()) return null
@@ -110,6 +114,7 @@ internal fun DownloadEntry.activityLabel(): String = when (status) {
 
 /** A waiting row's line: what it is, or which server it waits for. */
 internal fun DownloadEntry.waitingLabel(item: ReadableItem?): String = when (status) {
+    DownloadEntryStatus.Canceling -> activityLabel()
     DownloadEntryStatus.PausedConnectivity -> "Waiting for ${sourceType.displayName()}"
     // Several files say how many: the item's own line would name only the first of them.
     else -> fileCountLabel() ?: downloadItemDetail(item) ?: "Waiting"
@@ -122,7 +127,12 @@ internal fun DownloadEntry.failureLabel(): String {
     } else {
         null
     }
-    val reason = errorMessage?.trim()?.takeIf(String::isNotEmpty)?.removeSuffix(".") ?: "The download stopped"
+    val message = errorMessage?.trim()?.removeSuffix(".")
+    val reason = when {
+        message.isNullOrBlank() -> "The download stopped"
+        message.equals("unexpected end of stream", ignoreCase = true) -> "Connection interrupted"
+        else -> message
+    }
     return listOfNotNull(got, reason).joinToString(". ")
 }
 

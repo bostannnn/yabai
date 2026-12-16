@@ -31,7 +31,7 @@ data class SmartListSpec(
 )
 
 /** How many matches a smart list can keep, for its editor's How many. */
-val SmartListLimits: List<Int?> = listOf(null, 10, 25, 50)
+val SmartListLimits: List<Int?> = listOf(10, 25, 50, null)
 
 /** A smart list's filters as lists saved them before rules: one library's ([sourceType]) filters, as the Filters sheet held them. */
 data class SmartListFilter(

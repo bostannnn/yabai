@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,8 +40,8 @@ import com.example.unifiedreader.feature.library.ResolvedLibraryCover
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
-import com.example.unifiedreader.ui.components.AppEmptyState
-import com.example.unifiedreader.ui.components.LoopProgress
+import com.example.unifiedreader.ui.components.AppDivider
+import com.example.unifiedreader.ui.components.LoopLayout
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.LoopType
 import com.example.unifiedreader.ui.components.AppIconButton
@@ -50,14 +49,13 @@ import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppPanelHeader
-import com.example.unifiedreader.ui.components.AppProgressBar
+import com.example.unifiedreader.ui.components.appProgressRing
 import com.example.unifiedreader.ui.components.AppSheetLabel
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppTextButton
-import com.example.unifiedreader.ui.components.AppTonalButton
 
 /**
- * The Downloads sheet: what is downloading now (a raised block with the file it is on and a bar),
+ * The Downloads sheet: what is downloading now (a raised block with the file it is on and a progress ring),
  * what waits, what couldn't download and why, and what finished, by day. A finished row opens the
  * book's page; Read on a single book opens it straight away.
  */
@@ -74,6 +72,8 @@ fun DownloadsSheet(
     onClearCompleted: () -> Unit,
     onReadEntry: (String) -> Unit,
     onOpenBookPage: (itemId: String, source: SourceType) -> Unit,
+    downloadedItems: List<ReadableItem> = emptyList(),
+    onBrowseLibrary: (() -> Unit)? = null,
 ) {
     // A finished row's book page opens once the sheet has slid away, instead of the sheet vanishing under it.
     val afterClose = remember { arrayOfNulls<() -> Unit>(1) }
@@ -92,104 +92,143 @@ fun DownloadsSheet(
         }
         AppPanelHeader(
             title = "Downloads",
-            subtitle = downloadsSheetSummary(snapshot),
+            prominent = true,
             onClose = closeSheet,
         )
-        if (snapshot.entries.isEmpty()) {
-            AppEmptyState(
-                title = "Nothing downloaded",
-                body = "Downloaded books open without the server. Use Download on a book's page, or long-press covers to pick several.",
-            )
-            return@LoopDetailSheet
-        }
-        // The clock for "Today" and the times, read again whenever the entries change.
-        val now = remember(snapshot) { System.currentTimeMillis() }
-        val bySection = remember(snapshot) { snapshot.entries.groupBy(DownloadEntry::sheetSection) }
-        val finishedDays = remember(snapshot, now) { finishedDownloadsByDay(snapshot.entries, now) }
         val rowContext = DownloadRowContext(itemResolver, coverImageUrlProvider, onCoverVisible)
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = 24.dp),
-        ) {
-            bySection[DownloadsSheetSection.Downloading]?.let { entries ->
-                sectionHeading(DownloadsSheetSection.Downloading, entries.size)
-                items(entries, key = DownloadEntry::id) { entry ->
-                    DownloadRunningBlock(entry = entry, context = rowContext, onCancel = onCancel, modifier = Modifier.downloadRowMotion(this))
+        if (snapshot.entries.isEmpty()) {
+            val browse = onBrowseLibrary?.let { navigate ->
+                { afterClose[0] = { onDismiss(); navigate() }; closeSheet() }
+            }
+            EmptyDownloads(downloadedItems, rowContext, openBookPage, closeSheet, browse)
+        } else {
+            TransferQueue(snapshot, rowContext, onCancel, onRemove, onRetry, onClearCompleted, onReadEntry, openBookPage)
+        }
+    }
+}
+
+@Composable
+private fun TransferQueue(
+    snapshot: DownloadEntriesSnapshot,
+    rowContext: DownloadRowContext,
+    onCancel: (String) -> Unit,
+    onRemove: (String) -> Unit,
+    onRetry: (String) -> Unit,
+    onClearCompleted: () -> Unit,
+    onReadEntry: (String) -> Unit,
+    openBookPage: (String, SourceType) -> Unit,
+) {
+    // The clock for "Today" and the times, read again whenever the entries change.
+    val now = remember(snapshot) { System.currentTimeMillis() }
+    val bySection = remember(snapshot) { snapshot.entries.groupBy(DownloadEntry::rowSection) }
+    val completed = bySection[DownloadsSheetSection.Finished].orEmpty()
+    val finishedDays = remember(snapshot, now) { finishedDownloadsByDay(completed, now) }
+    val commands = DownloadHistoryActions(onRetry, onRemove, onReadEntry, openBookPage, onClearCompleted)
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(bottom = 24.dp),
+    ) {
+        bySection[DownloadsSheetSection.Downloading]?.let { entries ->
+            items(entries, key = DownloadEntry::id) { entry ->
+                DownloadRunningBlock(
+                    entry = entry, context = rowContext, onCancel = onCancel, modifier = Modifier.downloadRowMotion(this),
+                )
+            }
+        }
+        bySection[DownloadsSheetSection.Waiting]?.let { entries ->
+            sectionHeading(DownloadsSheetSection.Waiting, entries.size)
+            items(entries, key = DownloadEntry::id) { entry ->
+                val item = rowContext.displayItem(entry)
+                DownloadRow(
+                    entry = entry, item = item, line = entry.waitingLabel(item), context = rowContext,
+                    modifier = Modifier.downloadRowMotion(this),
+                ) {
+                    if (entry.canCancel) AppIconButton(onClick = { onCancel(entry.id) }) {
+                        Icon(
+                            imageVector = AppIcons.Close,
+                            contentDescription = "Cancel download",
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
-            bySection[DownloadsSheetSection.Waiting]?.let { entries ->
-                sectionHeading(DownloadsSheetSection.Waiting, entries.size)
-                items(entries, key = DownloadEntry::id) { entry ->
-                    val item = rowContext.displayItem(entry)
-                    DownloadRow(entry = entry, item = item, line = entry.waitingLabel(item), context = rowContext, modifier = Modifier.downloadRowMotion(this)) {
-                        AppIconButton(onClick = { onCancel(entry.id) }) {
-                            Icon(
-                                imageVector = AppIcons.Close,
-                                contentDescription = "Cancel download",
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
+        }
+        bySection[DownloadsSheetSection.Failed]?.let { entries ->
+            sectionHeading(DownloadsSheetSection.Failed, entries.size)
+            items(entries, key = DownloadEntry::id) { entry ->
+                DownloadRow(
+                    entry = entry,
+                    item = rowContext.displayItem(entry),
+                    line = entry.failureLabel(),
+                    lineIsError = true,
+                    context = rowContext,
+                    modifier = Modifier.downloadRowMotion(this),
+                ) {
+                    RetryAndRemove(entry = entry, onRetry = onRetry, onRemove = onRemove)
                 }
             }
-            bySection[DownloadsSheetSection.Failed]?.let { entries ->
-                sectionHeading(DownloadsSheetSection.Failed, entries.size)
-                items(entries, key = DownloadEntry::id) { entry ->
-                    DownloadRow(
-                        entry = entry,
-                        item = rowContext.displayItem(entry),
-                        line = entry.failureLabel(),
-                        lineIsError = true,
-                        context = rowContext,
-                        modifier = Modifier.downloadRowMotion(this),
-                    ) {
-                        RetryAndRemove(entry = entry, onRetry = onRetry, onRemove = onRemove)
+        }
+        if (completed.isNotEmpty()) downloadHistory(finishedDays, now, rowContext, commands)
+    }
+}
+
+private data class DownloadHistoryActions(
+    val retry: (String) -> Unit,
+    val remove: (String) -> Unit,
+    val read: (String) -> Unit,
+    val open: (String, SourceType) -> Unit,
+    val clear: () -> Unit,
+)
+
+private fun LazyListScope.downloadHistory(
+    days: List<DownloadsDayGroup>,
+    now: Long,
+    context: DownloadRowContext,
+    actions: DownloadHistoryActions,
+) {
+    val entries = days.flatMap { it.entries }
+    val attention = entries.filter { it.status == DownloadEntryStatus.Canceled }
+    if (attention.isNotEmpty()) {
+        sectionHeading(DownloadsSheetSection.Finished, attention.size, "Stopped")
+        items(attention, key = DownloadEntry::id) { entry ->
+            val book = context.displayItem(entry)
+            DownloadRow(
+                entry, book, entry.finishedLabel(book, now), context,
+                onClick = { actions.open(entry.selectedItemId, entry.sourceType) },
+                modifier = Modifier.downloadRowMotion(this),
+            ) { RetryAndRemove(entry, actions.retry, actions.remove) }
+        }
+    }
+    val ready = entries.size - attention.size
+    if (ready > 0) sectionHeading(DownloadsSheetSection.Finished, ready, "On device")
+    days.forEach { day ->
+        val books = day.entries.filter { it.status == DownloadEntryStatus.Completed }
+        if (books.isNotEmpty() && days.size > 1) item(key = "day-${day.label}") { AppSheetLabel(text = day.label) }
+        items(books, key = DownloadEntry::id) { entry ->
+            val item = context.displayItem(entry)
+            DownloadRow(
+                entry, item, "Available offline · ${entry.finishedLabel(item, now)}", context,
+                onClick = { actions.open(entry.selectedItemId, entry.sourceType) },
+                modifier = Modifier.downloadRowMotion(this),
+            ) {
+                if (entry.opensDirectly) {
+                    AppTextButton(onClick = { actions.read(entry.id) }) {
+                        Icon(AppIcons.MenuBook, null, Modifier.size(18.dp))
+                        Text("Read", Modifier.padding(start = AppLayout.headingGap))
                     }
+                } else {
+                    Icon(AppIcons.NavigateNext, null)
                 }
             }
-            if (finishedDays.isNotEmpty()) {
-                sectionHeading(DownloadsSheetSection.Finished, finishedDays.sumOf { it.entries.size }) {
-                    // Clears the list; the files stay on the device.
-                    AppTextButton(onClick = onClearCompleted) {
-                        Text(text = "Clear history", fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                item(key = "history-note") {
-                    Text(
-                        "Clearing history keeps the files on this device.",
-                        style = MaterialTheme.typography.bodySmall, color = LocalLoopColors.current.muted,
-                        modifier = Modifier.padding(horizontal = AppLayout.inset),
-                    )
-                }
-                finishedDays.forEach { day ->
-                    item(key = "day-${day.label}") {
-                        AppSheetLabel(text = day.label)
-                    }
-                    items(day.entries, key = DownloadEntry::id) { entry ->
-                        val item = rowContext.displayItem(entry)
-                        DownloadRow(
-                            entry = entry,
-                            item = item,
-                            line = entry.finishedLabel(item, now),
-                            context = rowContext,
-                            onClick = { openBookPage(entry.selectedItemId, entry.sourceType) },
-                            modifier = Modifier.downloadRowMotion(this),
-                        ) {
-                            when {
-                                entry.status == DownloadEntryStatus.Canceled ->
-                                    RetryAndRemove(entry = entry, onRetry = onRetry, onRemove = onRemove)
-                                entry.opensDirectly ->
-                                    DownloadRowButton(label = "Read", onClick = { onReadEntry(entry.id) })
-                                else -> Icon(
-                                    imageVector = AppIcons.NavigateNext,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 8.dp),
-                                )
-                            }
-                        }
-                    }
-                }
+        }
+    }
+    item(key = "history-note") {
+        Column(Modifier.fillMaxWidth().padding(horizontal = AppLayout.inset, vertical = AppLayout.headingGap)) {
+            AppDivider(color = LocalLoopColors.current.hair)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Files stay on this device.", Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall, color = LocalLoopColors.current.muted)
+                AppTextButton(onClick = actions.clear) { Text("Clear history", fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -207,7 +246,7 @@ private fun Modifier.downloadRowMotion(scope: LazyItemScope): Modifier = with(sc
 private val RunningPanelMargin = 12.dp
 
 /** What every row needs to draw its cover and title. */
-private class DownloadRowContext(
+internal class DownloadRowContext(
     private val itemResolver: (String) -> ReadableItem?,
     val coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     val onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
@@ -218,9 +257,9 @@ private class DownloadRowContext(
 private fun LazyListScope.sectionHeading(
     section: DownloadsSheetSection,
     count: Int,
-    action: (@Composable RowScope.() -> Unit)? = null,
+    label: String? = null,
 ) {
-    item(key = "section-${section.name}") {
+    item(key = "section-${section.name}-$label") {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -228,14 +267,18 @@ private fun LazyListScope.sectionHeading(
                 .padding(start = AppLayout.inset, end = 8.dp, top = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val title = label ?: when (section) {
+                DownloadsSheetSection.Waiting -> "In queue"
+                DownloadsSheetSection.Failed -> "Needs attention"
+                else -> section.title
+            }
             // Two levels in this sheet: a section over its days, so the section takes the page's
             // group label and a day the sheet's label.
             Text(
-                text = "${section.title}  $count",
+                text = "$title  $count",
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                 color = LocalLoopColors.current.onBackground, modifier = Modifier.weight(1f),
             )
-            action?.invoke(this)
         }
     }
 }
@@ -248,71 +291,53 @@ private fun DownloadRunningBlock(
     modifier: Modifier = Modifier,
 ) {
     val item = context.displayItem(entry)
-    AppPanel(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = RunningPanelMargin, vertical = 4.dp),
-    ) {
+    val sample = liveTransfers.collectAsState().value[entry.id]?.takeIf { it.itemId == entry.currentItemId }
+    val progress = if (sample == null) entry.fileProgressFraction() else sample.fraction
+    val detail = listOfNotNull(sample?.label, entry.fileProgressLabel()).joinToString(" · ")
+    val colors = LocalLoopColors.current
+    AppPanel(modifier.fillMaxWidth().padding(horizontal = RunningPanelMargin, vertical = LoopLayout.segmentInset)) {
         Row(
-            // The cover lines up with the covers of the rows under it, on the sheet's inset.
-            modifier = Modifier.padding(AppLayout.inset - RunningPanelMargin),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(AppBookRowDefaults.coverGap),
+            horizontalArrangement = Arrangement.spacedBy(AppBookRowDefaults.coverGap),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             DownloadCover(item = item, entry = entry, context = context, width = 64.dp)
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.Top) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = item?.libraryPrimaryText() ?: entry.selectedItemTitle,
-                            style = LoopType.synopsis,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        (downloadItemDetail(item) ?: entry.fileCountLabel())?.let { detail ->
-                            Text(
-                                text = detail,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    if (entry.canCancel) {
-                        DownloadRowButton(label = "Stop", onClick = { onCancel(entry.id) })
-                    }
-                }
-                Spacer(modifier = Modifier.height(14.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
                 Text(
-                    text = entry.activityLabel(),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                    color = LocalLoopColors.current.action,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    "Downloading",
+                    color = colors.action, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                 )
-                Row(
-                    modifier = Modifier.padding(top = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    // One file: the app counts files, not bytes, so the bar moves on its own.
-                    val progress = entry.fileProgressFraction()
-                    if (progress != null) {
-                        LoopProgress(progress, Modifier.weight(1f))
-                    } else {
-                        AppProgressBar(fraction = null, modifier = Modifier.weight(1f), progressColor = LocalLoopColors.current.action)
-                    }
-                    entry.fileProgressLabel()?.let { label ->
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                Text(
+                    entry.currentItemTitle?.takeIf(String::isNotBlank) ?: item?.libraryPrimaryText() ?: entry.selectedItemTitle,
+                    style = LoopType.title.copy(fontSize = 26.sp, lineHeight = 29.sp), color = colors.onBackground,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis,
+                )
+                (detail.takeIf(String::isNotBlank) ?: downloadItemDetail(item))?.let {
+                    Text(it, color = colors.muted, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"))
                 }
             }
+            TransferControl(entry, progress, onCancel)
+        }
+    }
+}
+
+@Composable
+private fun TransferControl(entry: DownloadEntry, progress: Float?, onCancel: (String) -> Unit) {
+    val ink = LocalLoopColors.current.action
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(LoopLayout.segmentInset)) {
+        val ring = Modifier.size(48.dp).appProgressRing(progress, diameter = 44.dp)
+        if (entry.canCancel) {
+            AppIconButton(onClick = { onCancel(entry.id) }, modifier = ring) {
+                Icon(AppIcons.Stop, contentDescription = "Stop", tint = ink)
+            }
+        } else {
+            Box(ring)
+        }
+        progress?.let {
+            Text(
+                text = java.text.NumberFormat.getPercentInstance().format(it),
+                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = ink,
+            )
         }
     }
 }
@@ -331,6 +356,7 @@ private fun DownloadRow(
     // A flat row on the sheet: its text on the sheet's inset, the ripple a little wider.
     AppBookRow(
         title = item?.libraryPrimaryText() ?: entry.selectedItemTitle,
+        titleStyle = LoopType.title.copy(fontSize = 22.sp, lineHeight = 26.sp),
         modifier = modifier.padding(horizontal = 8.dp),
         onClick = onClick,
         contentPadding = PaddingValues(start = AppLayout.inset - 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
@@ -338,11 +364,15 @@ private fun DownloadRow(
         supporting = {
             AppBookRowLine(
                 text = line,
-                color = if (lineIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = when {
+                    lineIsError || entry.status == DownloadEntryStatus.Canceled -> LocalLoopColors.current.danger
+                    entry.status == DownloadEntryStatus.Completed -> LocalLoopColors.current.positive
+                    else -> LocalLoopColors.current.muted
+                },
                 // An error, or a stopped download beside its two buttons, wraps instead of losing its end.
                 maxLines = when {
                     lineIsError -> 3
-                    entry.status == DownloadEntryStatus.Canceled -> 2
+                    entry.status == DownloadEntryStatus.Canceled || entry.status == DownloadEntryStatus.Canceling -> 2
                     else -> 1
                 },
             )
@@ -389,7 +419,9 @@ private fun RetryAndRemove(
     onRemove: (String) -> Unit,
 ) {
     if (entry.canRetry) {
-        DownloadRowButton(label = "Try again", onClick = { onRetry(entry.id) })
+        AppTextButton(onClick = { onRetry(entry.id) }) {
+            Text("Retry", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        }
     }
     if (entry.canRemove) {
         // Deletes the files this download got.
@@ -400,17 +432,5 @@ private fun RetryAndRemove(
                 modifier = Modifier.size(20.dp),
             )
         }
-    }
-}
-
-/** A 36 dp tonal pill: Stop, Try again, Read. */
-@Composable
-private fun DownloadRowButton(label: String, onClick: () -> Unit) {
-    AppTonalButton(
-        onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 14.dp),
-        modifier = Modifier.height(36.dp),
-    ) {
-        Text(text = label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
     }
 }

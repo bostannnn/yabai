@@ -31,11 +31,13 @@ import YabaiUI
 }
 public struct SourceOrderSettingsGroup: View {
   let sourceOrder: [SourceType]
+  let summaries: [SourceType: String]
   let onSourceOrderChanged: ([SourceType]) -> Void
   @Environment(\.loopColors) private var colors
   @State private var state: SourceOrderSettingsState
   @State private var reorder: AppReorderState
-  public init(sourceOrder: [SourceType], onSourceOrderChanged: @escaping ([SourceType]) -> Void) {
+  public init(sourceOrder: [SourceType], summaries: [SourceType: String] = [:], onSourceOrderChanged: @escaping ([SourceType]) -> Void) {
+    self.summaries = summaries
     self.sourceOrder = sourceOrder
     self.onSourceOrderChanged = onSourceOrderChanged
     let state = SourceOrderSettingsState(
@@ -56,13 +58,19 @@ public struct SourceOrderSettingsGroup: View {
             VStack(spacing: ReaderNavigationDefaults.noGap) {
               if index > 0 { AppSettingsRowDivider() }
               AppSettingsRow(
-                source.displayName(), icon: source.navigationIcon(), iconTint: colors.action,
+                source.displayName(), supporting: summaries[source], icon: source.navigationIcon(), iconTint: colors.action,
                 trailing: {
                   if state.order.count > 1 {
                     HStack(spacing: .zero) {
-                      AppNativeMenu(
-                        "Move \(source.displayName())",
-                        sections: [.init(id: "order", title: "", actions: state.moves(for: source))])
+                      let moves = state.moves(for: source)
+                      ForEach([-1, 1], id: \.self) { delta in
+                        let move = moves.first { $0.id == String(delta) }
+                        let direction = delta < 0 ? "up" : "down"
+                        AppIconButton(
+                          delta < 0 ? .ArrowUpward : .ArrowDownward,
+                          label: "Move \(source.displayName()) \(direction)", enabled: move != nil
+                        ) { move?.action() }
+                      }
                       AppReorderHandleIcon(state: reorder, index: index, label: source.displayName(), count: state.order.count)
                     }
                   }

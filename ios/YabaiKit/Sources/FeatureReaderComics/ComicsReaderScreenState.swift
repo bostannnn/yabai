@@ -126,8 +126,10 @@ import Observation
   private func restoreProgress() throws {
     progressRestoreCompleted = false
     guard progressHydrated, let reader else { return }
-    if shouldRestoreComicReaderPosition(openMode: openMode), let savedPage {
-      try reader.restorePageIfUnchanged(pageIndex: clamped(savedPage, 0, max(0, pages.count - 1)))
+    // Hydration and the saved-pages projection are collected independently. The
+    // session store already holds the restored page when the first save is armed.
+    if shouldRestoreComicReaderPosition(openMode: openMode), let page = progress.loadPage(item: item) ?? savedPage {
+      try reader.restorePageIfUnchanged(pageIndex: clamped(page, 0, max(0, pages.count - 1)))
     }
     progressRestoreCompleted = true
   }

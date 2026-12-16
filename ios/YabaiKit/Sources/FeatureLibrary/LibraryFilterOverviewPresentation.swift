@@ -33,20 +33,39 @@ extension LibraryFilterSheetState {
 }
 
 public struct LibraryFilterSeriesCovers: Sendable {
+    private let byTag: ModelStringMap<ReadableItem>
+    private let byGenre: ModelStringMap<ReadableItem>
     private let bySeries: ModelStringMap<[ReadableItem]>
     private let progress: ModelStringMap<ItemProgressSummary>
     public let coverImageUrlProvider: LibraryCoverURLProvider
     public init(pool: [ReadableItem], progressByItemId: ModelStringMap<ItemProgressSummary>, coverImageUrlProvider: @escaping LibraryCoverURLProvider) {
         var groups = ModelStringMap<[ReadableItem]>()
+        var jackets = ModelStringMap<ReadableItem>()
+        var tags = ModelStringMap<ReadableItem>()
         for item in pool {
-            if let series = item.facetMetadata().series.first { groups[rootLower(series), default: []].append(item) }
+            let metadata = item.facetMetadata()
+            for tag in metadata.tags + metadata.locations {
+                if tags[rootLower(tag)] == nil { tags[rootLower(tag)] = item }
+                if let country = libraryPlaceCountry(tag), tags[rootLower(country)] == nil {
+                    tags[rootLower(country)] = item
+                }
+            }
+            for genre in metadata.genres {
+                let key = rootLower(genre)
+                if jackets[key] == nil { jackets[key] = item }
+            }
+            if let series = metadata.series.first { groups[rootLower(series), default: []].append(item) }
         }
         for key in groups.keys { groups[key] = (groups[key] ?? []).sorted {
             let a = $0.publishedYear ?? Int(Int32.max), b = $1.publishedYear ?? Int(Int32.max)
             return a == b ? textLess(rootLower($0.title), rootLower($1.title)) : a < b
         } }
+        byTag = tags
+        byGenre = jackets
         bySeries = groups; progress = progressByItemId; self.coverImageUrlProvider = coverImageUrlProvider
     }
+    func tagCover(_ name: String) -> ReadableItem? { byTag[rootLower(name)] }
+    func genreCover(_ name: String) -> ReadableItem? { byGenre[rootLower(name)] }
     public func booksOf(_ series: String) -> [ReadableItem] { bySeries[rootLower(series)] ?? [] }
     public func readCountOf(_ series: String) -> Int { booksOf(series).filter { progress[$0.id]?.isComplete == true }.count }
 }

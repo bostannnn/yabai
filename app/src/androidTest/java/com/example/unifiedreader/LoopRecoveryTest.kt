@@ -5,7 +5,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.reader.core.ReaderChrome
+import com.example.unifiedreader.feature.reader.core.ReaderDownloadAgain
+import com.example.unifiedreader.feature.reader.core.ReaderHost
+import com.example.unifiedreader.feature.reader.core.ReaderNavigationActions
+import com.example.unifiedreader.feature.reader.core.ReaderOpenFailure
+import com.example.unifiedreader.feature.reader.core.ReaderOpenStatus
+import com.example.unifiedreader.feature.reader.core.ReaderScreenFactory
+import com.example.unifiedreader.feature.reader.core.ReportReaderOpening
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -79,6 +90,11 @@ class LoopRecoveryTest {
             }
         }
         rule.onRoot().captureLoop("hub7")
+        rule.onNodeWithText("Theme").performClick()
+        rule.onNodeWithText("Follow device appearance").assertIsDisplayed()
+        rule.onNodeWithText("Graphite").assertIsDisplayed()
+        rule.onRoot().captureLoop("specimens")
+        rule.runOnIdle { page.value = null }
         rule.onNodeWithText("Reading progress sync").performClick()
         rule.onNodeWithText("Retry now").assertIsDisplayed()
         rule.onRoot().captureLoop("sync7")
@@ -133,10 +149,12 @@ class LoopRecoveryTest {
                 )
             }
         }
-        rule.onNodeWithText("Stop").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Stop").assertIsDisplayed()
+        rule.onNodeWithText("1 of 3 files").assertIsDisplayed()
+        rule.onNodeWithText("33%").assertIsDisplayed()
         rule.onNode(isDialog()).captureLoop("downloads")
-        rule.onNodeWithText("Stop").performClick()
-        val retry = rule.onNodeWithText("Try again").performScrollTo()
+        rule.onNodeWithContentDescription("Stop").performClick()
+        val retry = rule.onNodeWithText("Retry").performScrollTo()
         // Measure the title itself. A clickable row merges its children into the full row bounds.
         val title = rule.onNodeWithText("Golden Leaves", useUnmergedTree = true)
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
@@ -145,6 +163,64 @@ class LoopRecoveryTest {
         retry.performClick()
         rule.onNodeWithText("Clear history").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(listOf("cancel Sunrise", "retry Golden Leaves", "clear"), events) }
+    }
+
+    @Test
+    fun emptyQueueListsRetainedCopiesAndOpensTheBook() {
+        val books = listOf("Moonrise", "Nightfall", "Northern Lights").map { title ->
+            ReadableItem(title, SourceType.KAVITA, "books", title = title, format = FormatType.EPUB)
+        }
+        val events = mutableListOf<String>()
+        val snapshot = mutableStateOf(DownloadEntriesSnapshot(listOf(entry("Moonrise", DownloadEntryStatus.Completed))))
+        rule.setContent {
+            UnifiedReaderTheme(ThemeMode.Graphite) {
+                DownloadsSheet(
+                    snapshot.value, itemResolver = { null }, coverImageUrlProvider = { _, _ -> null },
+                    onCoverVisible = { _, _ -> }, onDismiss = {}, onCancel = {}, onRemove = {}, onRetry = {},
+                    onClearCompleted = { snapshot.value = DownloadEntriesSnapshot(emptyList()) }, onReadEntry = {},
+                    onOpenBookPage = { id, _ -> events += id }, downloadedItems = books, onBrowseLibrary = {},
+                )
+            }
+        }
+        rule.onNodeWithText("Clear history").performClick()
+        rule.onNodeWithText("Nothing in the queue").assertIsDisplayed()
+        rule.onNodeWithText("Browse library").assertIsDisplayed()
+        rule.onNode(isDialog()).captureLoop("clear")
+        rule.onNodeWithText("Show downloaded books").performClick()
+        rule.onNodeWithText("Moonrise").performScrollTo().assertIsDisplayed()
+        rule.onNode(isDialog()).captureLoop("clear-offline")
+        rule.onNodeWithText("Moonrise").performClick()
+        rule.waitForIdle()
+        rule.runOnIdle { assertEquals(listOf("Moonrise"), events) }
+    }
+
+    @Test
+    fun transferStatesExposeTheRemainingActions() {
+        val current = mutableStateOf(DownloadEntryStatus.PausedConnectivity)
+        rule.setContent {
+            UnifiedReaderTheme(ThemeMode.Graphite) {
+                val status = current.value
+                val count = if (status == DownloadEntryStatus.Canceling || status == DownloadEntryStatus.Canceled) 3 else 1
+                DownloadsSheet(
+                    DownloadEntriesSnapshot(listOf(entry("Moonrise", status, count))),
+                    itemResolver = { null }, coverImageUrlProvider = { _, _ -> null },
+                    onCoverVisible = { _, _ -> }, onDismiss = {}, onCancel = {}, onRemove = {}, onRetry = {},
+                    onClearCompleted = {}, onReadEntry = {}, onOpenBookPage = { _, _ -> },
+                )
+            }
+        }
+        rule.onNodeWithText("Waiting for Kavita").assertIsDisplayed()
+        rule.onNode(isDialog()).captureLoop("waiting")
+        rule.runOnIdle { current.value = DownloadEntryStatus.Canceling }
+        rule.onNodeWithText("Stopping after this file").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Stop").assertDoesNotExist()
+        rule.onNode(isDialog()).captureLoop("stopping")
+        rule.runOnIdle { current.value = DownloadEntryStatus.Canceled }
+        rule.onNodeWithText("Retry").assertIsDisplayed()
+        rule.onNode(isDialog()).captureLoop("canceled")
+        rule.runOnIdle { current.value = DownloadEntryStatus.Completed }
+        rule.onNodeWithText("Retry").assertDoesNotExist()
+        rule.onNode(isDialog()).captureLoop("downloaded")
     }
 
     private fun entry(title: String, status: DownloadEntryStatus, count: Int = 1): DownloadEntry {
@@ -160,6 +236,89 @@ class LoopRecoveryTest {
             completedAtEpochMillis = now.takeIf { status == DownloadEntryStatus.Completed },
         )
     }
+
+    @Test
+    fun missingLocalCopyOffersThePickerAfterClosingTheReader() {
+        val events = mutableListOf<String>()
+        val item = ReadableItem(
+            id = "missing", sourceType = SourceType.LOCAL, libraryId = "test", remoteId = null,
+            title = "Field Notes", format = FormatType.PDF,
+        )
+        val factory = object : ReaderScreenFactory {
+            override val chrome = ReaderChrome.Immersive
+            override fun supports(item: ReadableItem) = true
+
+            @Composable
+            override fun Content(item: ReadableItem, onBack: () -> Unit, navigationActions: ReaderNavigationActions) {
+                ReportReaderOpening(ReaderOpenStatus.Failed(ReaderOpenFailure.LocalFileGone))
+            }
+        }
+        rule.setContent {
+            UnifiedReaderTheme(ThemeMode.Graphite) {
+                ReaderHost(
+                    item, listOf(factory), onBack = { events += "close" },
+                    navigationActions = ReaderNavigationActions(onChooseFile = { events += "pick" }),
+                )
+            }
+        }
+        rule.onNodeWithText("Import again").assertIsDisplayed()
+        rule.onRoot().captureLoop("missing-copy")
+        rule.onNodeWithText("Import again").performClick()
+        rule.runOnIdle { assertEquals(listOf("close", "pick"), events) }
+    }
+
+    @Test
+    fun readerFailuresOfferSourceSpecificActions() {
+        val fixtures = listOf(
+            FailureScene("locked", SourceType.LOCAL, FormatType.PDF, ReaderOpenFailure.PdfUnreadable),
+            FailureScene("nopages", SourceType.LOCAL, FormatType.CBZ, ReaderOpenFailure.NoComicPages),
+            FailureScene("signedout", SourceType.GRIMMORY, FormatType.EPUB, ReaderOpenFailure.ServerNotConnected(SourceType.GRIMMORY)),
+            FailureScene("timeout", SourceType.KAVITA, FormatType.EPUB, ReaderOpenFailure.ServerUnreachable(SourceType.KAVITA)),
+            FailureScene("broken", SourceType.KAVITA, FormatType.EPUB, ReaderOpenFailure.DownloadGone),
+        )
+        val scene = mutableStateOf(fixtures.first())
+        val factory = object : ReaderScreenFactory {
+            override val chrome = ReaderChrome.Immersive
+            override fun supports(item: ReadableItem) = true
+
+            @Composable
+            override fun Content(item: ReadableItem, onBack: () -> Unit, navigationActions: ReaderNavigationActions) {
+                ReportReaderOpening(ReaderOpenStatus.Failed(scene.value.failure), retry = {})
+            }
+        }
+        rule.setContent {
+            UnifiedReaderTheme(ThemeMode.Graphite) {
+                val current = scene.value
+                ReaderHost(
+                    item = ReadableItem(
+                        id = current.name, sourceType = current.source, libraryId = "test", remoteId = null,
+                        title = "Field Notes", format = current.format,
+                    ),
+                    factories = listOf(factory), onBack = {},
+                    navigationActions = ReaderNavigationActions(onChooseFile = {}),
+                    downloadAgain = ReaderDownloadAgain(isDownloaded = { current.name == "broken" }, start = { false }),
+                )
+            }
+        }
+        fixtures.forEach { fixture ->
+            rule.runOnIdle { scene.value = fixture }
+            val action = when {
+                fixture.source == SourceType.LOCAL -> "Choose another file"
+                fixture.name == "broken" -> "Download again"
+                else -> "Try again"
+            }
+            rule.onNodeWithText(action).assertIsDisplayed()
+            if (fixture.source != SourceType.LOCAL) rule.onNodeWithText("Choose another file").assertDoesNotExist()
+            rule.onRoot().captureLoop("reader-${fixture.name}")
+        }
+    }
+
+    private data class FailureScene(
+        val name: String,
+        val source: SourceType,
+        val format: FormatType,
+        val failure: ReaderOpenFailure,
+    )
 
     @Test
     fun tapsMirrorForRightToLeftBooks() {
@@ -195,7 +354,8 @@ class LoopRecoveryTest {
             onInstall = { error("Unexpected install") }, onOpenInstallSettings = { error("Unexpected settings") },
         )
         rule.setContent { UnifiedReaderTheme(ThemeMode.Graphite) { AppUpdateDialogs(state.value, actions) } }
-        rule.onNodeWithText("What's new in 1.2").assertIsDisplayed()
+        rule.onNodeWithText("What's new").assertIsDisplayed()
+        rule.onNodeWithText("Yabai 1.2").assertIsDisplayed()
         rule.runOnIdle { state.value = state.value.copy(dialog = AppUpdateDialog.InstallPermission) }
         rule.onNodeWithText("Not now").performClick()
         rule.runOnIdle {
@@ -206,13 +366,13 @@ class LoopRecoveryTest {
         rule.onNodeWithText("512 KB").assertIsDisplayed()
         rule.onNode(isDialog()).captureLoop("update7")
         mapOf(
-            AppUpdateFailure.DownloadFailed(512_000, 0) to "Couldn't download the update",
+            AppUpdateFailure.DownloadFailed(512_000, 0) to "Download stopped",
             AppUpdateFailure.NotEnoughSpace(24_000_000, 10_000_000) to "Not enough space",
-            AppUpdateFailure.DifferentKey to "This copy can't update itself",
-            AppUpdateFailure.NotNewer to "Not a newer version",
-            AppUpdateFailure.NotThisApp to "This release isn't yabai",
-            AppUpdateFailure.Damaged to "The download was damaged",
-            AppUpdateFailure.InstallCancelled to "Update not installed",
+            AppUpdateFailure.DifferentKey to "Different signing key",
+            AppUpdateFailure.NotNewer to "Version mismatch",
+            AppUpdateFailure.NotThisApp to "Package mismatch",
+            AppUpdateFailure.Damaged to "Download damaged",
+            AppUpdateFailure.InstallCancelled to "Installation cancelled",
         ).forEach { (failure, title) ->
             rule.runOnIdle { state.value = state.value.copy(status = AppUpdateStatus.Failed(failure, release)) }
             rule.onNodeWithText(title).assertIsDisplayed()

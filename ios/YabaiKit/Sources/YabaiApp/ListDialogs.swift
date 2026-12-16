@@ -4,44 +4,53 @@ import FeatureLists
 import SwiftUI
 import YabaiUI
 
-struct ListNameDialog: View {
+struct ListNameSheet: View {
+  @Binding var isPresented: Bool
   let servers: [NewListServer]
   var subtitle: String?
   var title = "New list"
   var deviceLine = OnThisDeviceLine
   let create: (String, NewListServer?) -> Void
-  let dismiss: () -> Void
   @State private var draft = NewListDialogState()
   @SceneStorage("lists_name_draft") private var saved: Data?
 
   var body: some View {
-    NewListDialog(
-      state: draft, subtitle: subtitle, title: title, onDeviceLine: deviceLine,
-      onCreate: create, onDismiss: dismiss
-    )
-    .onAppear {
-      if let saved,
-        let snapshot = try? JSONDecoder().decode(NewListDialogState.Snapshot.self, from: saved)
-      {
-        draft = NewListDialogState(servers: servers, saved: snapshot)
-        draft.appear()
-      }
-    }
-    .onChange(of: [textKey(draft.name), draft.chosen.map(textKey)]) {
-      saved = try? JSONEncoder().encode(draft.save())
-    }
-    .onDisappear { saved = nil }
-    .onChange(of: servers, initial: true) { draft.update(servers: servers) }
+    EmptyPresenter().modifier(
+      AppSideSheet(
+        isPresented: $isPresented, title: title, subtitle: subtitle, height: .content,
+        onDismiss: {
+          saved = nil
+          draft = NewListDialogState()
+        }, loop: true
+      ) {
+        NewListForm(state: draft, onDeviceLine: deviceLine)
+          .onAppear {
+            if let saved,
+              let snapshot = try? JSONDecoder().decode(NewListDialogState.Snapshot.self, from: saved) {
+              draft = NewListDialogState(servers: servers, saved: snapshot)
+              draft.appear()
+            }
+          }
+          .onChange(of: [textKey(draft.name), draft.chosen.map(textKey)]) {
+            saved = try? JSONEncoder().encode(draft.save())
+          }
+          .onChange(of: servers, initial: true) { draft.update(servers: servers) }
+      } primaryAction: {
+        LoopPrimaryAction("Create list", icon: .Add, enabled: draft.canCreate) { draft.create(create) }
+      })
   }
 }
 
 struct SmartSourceDialog: View {
   let sources: [SourceType]
   let pick: (SourceType) -> Void
+  let buildRules: () -> Void
   let dismiss: () -> Void
   @State private var choice: SmartListSourceChoice
   @SceneStorage("lists_smart_source") private var picked: String?
-  init(sources: [SourceType], pick: @escaping (SourceType) -> Void, dismiss: @escaping () -> Void) {
+  init(sources: [SourceType], pick: @escaping (SourceType) -> Void,
+       buildRules: @escaping () -> Void, dismiss: @escaping () -> Void) {
+    self.buildRules = buildRules
     self.sources = sources
     self.pick = pick
     self.dismiss = dismiss
@@ -63,6 +72,9 @@ struct SmartSourceDialog: View {
           )
           .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusControl))
         }
+        AppSettingsRow(
+          "Build with rules", supporting: "Combine conditions across libraries",
+          onClick: buildRules, horizontalInset: AppLayout.inset)
       }
     } actions: {
       AppDialogDismissButton("Cancel", onClick: dismiss)

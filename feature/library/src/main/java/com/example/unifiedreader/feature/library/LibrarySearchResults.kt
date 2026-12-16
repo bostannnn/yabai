@@ -40,7 +40,9 @@ import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
 import com.example.unifiedreader.ui.components.AppChip
+import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopType
 
 /**
  * The tags a search names, above its results: "Set in Japan 96". Picking one filters the library by
@@ -114,6 +116,7 @@ internal fun LibrarySearchResultRow(
     val colors = LocalLoopColors.current
     AppBookRow(
         title = title,
+        titleStyle = LoopType.title.copy(fontSize = 20.sp, lineHeight = 24.sp),
         modifier = modifier.then(
             if (highlighted) {
                 Modifier.background(colors.wash, RoundedCornerShape(AppBookRowDefaults.cornerRadius))

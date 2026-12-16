@@ -135,6 +135,10 @@ final class ScreensProgress: ComicReaderProgressStore, Sendable {
   var saveCalls: Int { storage.withLock { $0.saves } }
   var flushes: Int { storage.withLock { $0.flushes } }
   func enable() { storage.withLock { $0.enabled = true } }
+  func hydrateBeforeProjection(page: Int) {
+    storage.withLock { $0.persisted["smoke-comic"] = page }
+    isHydratedFlow.set(true)
+  }
   func loadPage(item: ReadableItem) -> Int? { storage.withLock { $0.persisted[item.id] } ?? initial[item.id] }
   func savePage(item: ReadableItem, pageIndex: Int, pageCount: Int, isFinished: Bool) {
     storage.withLock {

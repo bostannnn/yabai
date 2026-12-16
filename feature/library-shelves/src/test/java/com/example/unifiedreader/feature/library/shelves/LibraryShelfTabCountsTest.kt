@@ -14,15 +14,15 @@ class LibraryShelfTabCountsTest {
 
         assertEquals(
             listOf(LibraryShelfTab.InProgress to 3),
-            libraryShelfTabCounts(state, readingCardItemId = "a"),
+            libraryShelfTabCounts(state),
         )
     }
 
     @Test
-    fun `In progress hides when the reading card holds its only book`() {
+    fun `In progress stays available when the reading card holds its only book`() {
         val state = LibraryShelvesState(continueReading = listOf(reading("a")))
 
-        assertEquals(emptyList<Pair<LibraryShelfTab, Int>>(), libraryShelfTabCounts(state, readingCardItemId = "a"))
+        assertEquals(listOf(LibraryShelfTab.InProgress to 1), libraryShelfTabCounts(state))
     }
 
     private fun reading(id: String) = ContinueReadingShelfItem(

@@ -1,5 +1,7 @@
 import AppCore
+import CoreDatabase
 import CoreModel
+import DataLocal
 import FeatureReaderComics
 import Foundation
 import Testing
@@ -46,6 +48,31 @@ struct CompositeComicPageSourceAddedTest {
         comicArchiveCodecs: defaultComicArchiveCodecs(cacheDirectory: f.root), scope: f.scope),
       downloadedRemoteComicPageSource: f.source, remotePageSources: sources,
       cacheInvalidationDispatcher: f.dispatcher)
+  }
+
+  @Test func coldLocalComicWaitsForArchiveIndexBeforeFirstObservation() async throws {
+    let f = try ComicFixture("restored", 2)
+    defer { f.clean() }
+    let page = try comicTestPNG()
+    try await f.zip([("1.png", page), ("2.png", page)])
+    let dao = ImportedComicArchiveDao(database: try UnifiedReaderDatabaseFactory.inMemory())
+    func repository() -> LocalDocumentRepository {
+      LocalDocumentRepository(
+        importsDirectory: f.root.appendingPathComponent("Documents"), cacheDirectory: f.root,
+        filesDirectory: f.root, importedComicArchiveDao: dao, scope: f.scope)
+    }
+    let original = repository()
+    let item = try #require(try await original.import(url: f.file))
+    let reopened = repository()
+    let source = CompositeComicPageSource(
+      localComicPageSource: reopened.comicPages, downloadedRemoteComicPageSource: f.source,
+      remotePageSources: [:], cacheInvalidationDispatcher: f.dispatcher, localDocuments: reopened)
+    #expect(source.getPages(item: item).isEmpty)
+    #expect(source.pagesUnavailableDiagnostic(item: item).kind == .Loading)
+    var iterator = source.observePages(item: item).makeAsyncIterator()
+    let first = try await iterator.next()
+    #expect(first?.map(\.id) == ["1.png", "2.png"])
+    #expect(reopened.isHydratedFlow.value)
   }
 
   @Test func addedLocalImportDownloadedKavitaAndMissingFileFallback() async throws {

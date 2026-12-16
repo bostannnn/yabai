@@ -20,7 +20,7 @@ public enum ReaderChromeDefaults {
   public static let dockEnd: CGFloat = 18
   public static let noGap: CGFloat = 0
   public static let titleStyle = DesignTokens.Typography.labelMedium.adjusted(
-    size: 15, lineHeight: 20, weight: 600)
+    size: 15, lineHeight: 24, weight: 800)
   public static let subtitleStyle = DesignTokens.Typography.labelMedium.adjusted(
     size: 12, lineHeight: 16, weight: 600)
   public static func stripThumbnailHeight(screenWidthDp: Int, screenHeightDp: Int) -> CGFloat {
@@ -55,7 +55,10 @@ public struct ReaderTopBar<Actions: View>: View {
       }
       let detail = subtitle.flatMap { nonblank($0) }
       VStack(spacing: ReaderChromeDefaults.titleGap) {
-        let style = LoopType.scaled(LoopType.readerTitle, by: textScale)
+        let detailHeight = detail == nil ? 0 : ReaderChromeDefaults.subtitleStyle.lineHeight + ReaderChromeDefaults.titleGap
+        let available = ReaderChromeDefaults.barHeight - detailHeight
+        let scale = min(textScale, available / ReaderChromeDefaults.titleStyle.lineHeight)
+        let style = LoopType.scaled(ReaderChromeDefaults.titleStyle, by: scale)
         let lines = detail == nil && style.lineHeight * 2 <= ReaderChromeDefaults.barHeight ? 2 : 1
         AppAutoSizedText(title, styles: [style, LoopType.scaled(style, by: 0.9)],
           maxLines: lines, centered: true)
@@ -66,7 +69,11 @@ public struct ReaderTopBar<Actions: View>: View {
         }
       }.multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
+        // Give the heading the whole slot and read both unabridged strings,
+        // including when a long title has to use the smaller visual style.
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([title, detail].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(.isHeader)
         .padding(.horizontal, ReaderChromeDefaults.titleClearance).allowsHitTesting(false)
         .accessibilityIdentifier(titleIdentifier)
@@ -125,12 +132,23 @@ public struct ReaderBarButton: View {
   }
   public var body: some View {
     let tokens = readerOverlayTokens(theme: theme)
-    AppIconButton(
-      control.icon, label: control.label, enabled: enabled, size: ReaderChromeDefaults.buttonSize,
-      containerColor: active ? colors.action : nil,
-      contentColor: active
-        ? colors.onAction : tokens.colors.primaryText.color, action: onClick
-    )
+    Group {
+      if control.icon == .FormatSize {
+        AppCoverButton(control.label, action: onClick) {
+          Text("Aa").loopText(LoopType.openingTitle).lineLimit(1).minimumScaleFactor(0.7)
+            .foregroundStyle(active ? colors.onAction : tokens.colors.accent.color)
+            .frame(width: ReaderChromeDefaults.buttonSize, height: ReaderChromeDefaults.buttonSize)
+            .background { if active { Circle().fill(colors.action) } }
+        }.disabled(!enabled)
+      } else {
+        AppIconButton(
+          control.icon, label: control.label, enabled: enabled, size: ReaderChromeDefaults.buttonSize,
+          containerColor: active ? colors.action : nil,
+          contentColor: active
+            ? colors.onAction : tokens.colors.primaryText.color, action: onClick
+        )
+      }
+    }
     .accessibilityIdentifier(control.identifier)
     .accessibilityAddTraits(active ? .isSelected : [])
   }
@@ -224,8 +242,12 @@ public struct ReaderChromeFrame<TopBar: View, Dock: View, Panels: View>: View {
         // after rotation, leaving the trailing action outside its parent. Refresh
         // just that group when its width changes. Panels and the page keep their state.
         ZStack(alignment: .top) {
-          topBar.padding(.horizontal, ReaderChromeDefaults.compactInset).padding(
-            .top, ReaderChromeDefaults.compactInset)
+          // A modal panel owns dismissal. Keep Back and preferences out of
+          // the focus order and the hit-test tree until it closes.
+          if !panelOpen {
+            topBar.padding(.horizontal, ReaderChromeDefaults.compactInset).padding(
+              .top, ReaderChromeDefaults.compactInset)
+          }
           VStack(spacing: ReaderChromeDefaults.noGap) {
             Spacer()
             if geometry.dockVisible {
@@ -243,6 +265,8 @@ public struct ReaderChromeFrame<TopBar: View, Dock: View, Panels: View>: View {
         }
         .frame(width: safeProxy.size.width, height: safeProxy.size.height)
         .accessibilityElement(children: .contain)
+        .accessibilityHidden(panelOpen)
+        .allowsHitTesting(!panelOpen)
         .id(geometry.topBar.width)
         panels(geometry.slot)
       }.onChange(of: geometry.dockReach, initial: true) { _, value in dockReach?.value = value }

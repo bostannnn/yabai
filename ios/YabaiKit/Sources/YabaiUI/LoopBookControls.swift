@@ -28,7 +28,12 @@ public enum LoopType {
 private struct LoopText: ViewModifier {
     let style: AppTextStyle
     let naturalHeight: Bool
-    @ScaledMetric private var scale: CGFloat = 1
+    @ScaledMetric private var scale: CGFloat
+    init(style: AppTextStyle, naturalHeight: Bool, relativeTo: Font.TextStyle) {
+        self.style = style
+        self.naturalHeight = naturalHeight
+        _scale = ScaledMetric(wrappedValue: 1, relativeTo: relativeTo)
+    }
     func body(content: Content) -> some View {
         let scaled = LoopType.scaled(style, by: scale)
         Group {
@@ -42,8 +47,8 @@ private struct LoopText: ViewModifier {
 }
 
 public extension View {
-    func loopText(_ style: AppTextStyle, naturalHeight: Bool = false) -> some View {
-        modifier(LoopText(style: style, naturalHeight: naturalHeight))
+    func loopText(_ style: AppTextStyle, naturalHeight: Bool = false, relativeTo: Font.TextStyle = .body) -> some View {
+        modifier(LoopText(style: style, naturalHeight: naturalHeight, relativeTo: relativeTo))
     }
 }
 
@@ -92,14 +97,20 @@ public struct LoopBookHeading<Cover: View>: View {
         self.onTitleVisibilityChange = onTitleVisibilityChange
         self.cover = cover()
     }
+    // Estimate wrapping at the regular phone title width before applying Dynamic Type.
+    // Keep the entire name scrollable, even at accessibility sizes.
+    private var phoneTitle: AppTextStyle {
+        let lines = appMeasuredTextLines(title, style: titleStyle, width: titleStyle.size * 5)
+        return lines.count > 10 ? LoopType.compactTitle : titleStyle
+    }
     public var body: some View {
         JacketLayout(largeText: type >= .xxxLarge) {
             ZStack { cover }.frame(maxWidth: .infinity, maxHeight: .infinity)
             VStack(alignment: .leading, spacing: AppLayout.headingGap) {
                 Text(metadata).loopText(LoopType.caption).foregroundStyle(colors.action)
                 ViewThatFits(in: .horizontal) {
-                    Text(title).loopText(LoopType.wideTitle).frame(minWidth: 250)
-                    Text(title).loopText(titleStyle)
+                    Text(title).loopText(LoopType.wideTitle, naturalHeight: true).frame(minWidth: 250)
+                    Text(title).loopText(phoneTitle, naturalHeight: true)
                 }.accessibilityAddTraits(.isHeader)
                 .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).maxY <= 0 } action: { above in
                     onTitleVisibilityChange?(above)
@@ -125,21 +136,24 @@ public struct LoopPrimaryAction: View {
     let label: String
     let icon: AppIcons
     let enabled: Bool
+    let bookAction: Bool
     let action: () -> Void
-    public init(_ label: String, icon: AppIcons, enabled: Bool = true, action: @escaping () -> Void) {
+    public init(_ label: String, icon: AppIcons, enabled: Bool = true, bookAction: Bool = false, action: @escaping () -> Void) {
         self.label = label
         self.icon = icon
         self.enabled = enabled
+        self.bookAction = bookAction
         self.action = action
     }
     public var body: some View {
         Button(action: action) {
             HStack(spacing: AppLayout.actionGap) {
-                AppIcon(icon, size: 21)
-                Text(label).loopText(LoopType.action).multilineTextAlignment(.leading)
-                Spacer(minLength: .zero)
-                AppIcon(.ArrowForward, size: AppLayout.fieldIcon)
-            }.padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.headingGap).frame(minHeight: 52)
+                if bookAction { AppIcon(icon, size: 21).accessibilityHidden(true) }
+                Text(label).loopText(LoopType.action).multilineTextAlignment(bookAction ? .leading : .center)
+                if bookAction { Spacer(minLength: .zero) }
+                AppIcon(icon == .Check ? .Check : .ArrowForward, size: AppLayout.fieldIcon).accessibilityHidden(true)
+            }.padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.headingGap)
+             .frame(maxWidth: .infinity, minHeight: 52)
         }.buttonStyle(AppPress(morphPill: true, containerColor: colors.action, contentColor: colors.onAction))
             .disabled(!enabled)
     }
@@ -181,26 +195,35 @@ public struct LoopSectionTitle: View {
 public struct LoopProgress: View {
     @Environment(\.loopColors) private var colors
     let fraction: Double
-    public init(fraction: Double) { self.fraction = min(1, max(0, fraction)) }
+    let ink: Color?
+    public init(fraction: Double, ink: Color? = nil) {
+        self.fraction = min(1, max(0, fraction))
+        self.ink = ink
+    }
     public var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(colors.hair).frame(height: 5)
-                Capsule().fill(colors.action).frame(width: proxy.size.width * fraction, height: 5)
-                Capsule().fill(colors.action).frame(width: 4, height: 11)
-                    .overlay { Capsule().stroke(colors.background, lineWidth: 2) }
+                Capsule().fill(ink?.opacity(0.2) ?? colors.hair).frame(height: 5)
+                Capsule().fill(ink ?? colors.action).frame(width: proxy.size.width * fraction, height: 5)
+                Capsule().fill(ink ?? colors.action).frame(width: 4, height: 11)
+                    .overlay { Capsule().stroke(ink == nil ? colors.background : .white, lineWidth: 2) }
                     .offset(x: max(0, proxy.size.width - 4) * fraction)
             }.frame(maxHeight: .infinity)
         }.frame(height: 12).accessibilityHidden(true)
     }
 }
 
-public struct LoopMembershipRow: View {
+public struct LoopMembershipRow<Leading: View>: View {
     @Environment(\.loopColors) private var colors
     let label, supporting: String
     let checked: Bool
     let action: () -> Void
-    public init(_ label: String, supporting: String, checked: Bool, action: @escaping () -> Void) {
+    let leading: Leading
+    public init(
+        _ label: String, supporting: String, checked: Bool,
+        @ViewBuilder leading: () -> Leading = { EmptyView() }, action: @escaping () -> Void
+    ) {
+        self.leading = leading()
         self.label = label
         self.supporting = supporting
         self.checked = checked
@@ -209,14 +232,12 @@ public struct LoopMembershipRow: View {
     public var body: some View {
         Button(action: action) {
             HStack(spacing: AppLayout.actionGap) {
+                leading.accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
                     Text(label).loopText(LoopType.body.adjusted(weight: 700))
                     Text(supporting).loopText(LoopType.caption).foregroundStyle(colors.muted)
                 }.frame(maxWidth: .infinity, alignment: .leading)
-                Circle().fill(checked ? colors.action : colors.raised).frame(width: 24, height: 24)
-                    .overlay { Circle().stroke(colors.edge) }
-                    .overlay { if checked { AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(colors.onAction) } }
-                    .accessibilityHidden(true)
+                LoopCheckMark(checked: checked)
             }.padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.headingGap)
                 .frame(minHeight: 57).contentShape(Rectangle())
         }.buttonStyle(AppPress(contentColor: colors.onBackground))

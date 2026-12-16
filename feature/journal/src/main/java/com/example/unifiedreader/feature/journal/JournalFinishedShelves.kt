@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +19,8 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -94,13 +95,12 @@ private fun JournalCoverShelfPanel(
 ) {
     // An empty shelf folds away rather than saying so.
     if (items.isEmpty()) return
-    val seeAll: (@Composable RowScope.() -> Unit)? = if (items.size > CoverShelfCount) {
-        { AppTextButton(onClick = onSeeAll) { Text(text = "See all") } }
-    } else {
-        null
-    }
     JournalPanel(modifier = modifier) {
-        JournalSectionHeader(title = title, summary = summary, trailing = seeAll)
+        JournalSectionHeader(title, summary) {
+            AppTextButton(onClick = onSeeAll, modifier = Modifier.semantics { contentDescription = "See all $title" }) {
+                Text("See all")
+            }
+        }
         // A plain scrolling row (a dozen covers at most), so the panel can be measured for its row's height.
         Row(
             modifier = Modifier.padding(top = 14.dp).horizontalScroll(rememberScrollState()).padding(end = 4.dp),

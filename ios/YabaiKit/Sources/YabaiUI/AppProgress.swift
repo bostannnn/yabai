@@ -29,22 +29,30 @@ public struct AppLinearProgress: View {
     public var body: some View { AppProgressBar(fraction: progress) }
 }
 public struct AppCircularProgress: View {
-    @Environment(\.appTheme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let progress: Double?; let size: CGFloat; let strokeWidth: CGFloat; let color: AppColorToken?
     public init(progress: Double? = nil, size: CGFloat = AppLayout.buttonHeight,
                 strokeWidth: CGFloat = AppLayout.progressHeight, color: AppColorToken? = .primary) {
         self.progress = progress; self.size = size; self.strokeWidth = strokeWidth; self.color = color
     }
     public var body: some View {
+        AppProgressArc(progress: progress, size: size, strokeWidth: strokeWidth, color: color)
+            .accessibilityElement().accessibilityLabel("Progress")
+            .accessibilityValue(progress.map { min(1, max(0, $0)).formatted(.percent) } ?? "In progress")
+    }
+}
+// Only standalone indicators get a separate accessibility element. A button
+// with a ring owns its own progress description and the entire touch target.
+private struct AppProgressArc: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let progress: Double?; let size: CGFloat; let strokeWidth: CGFloat; let color: AppColorToken?
+    var body: some View {
         TimelineView(.animation(paused: progress != nil || reduceMotion)) { clock in
             let turn = reduceMotion ? 0 : clock.date.timeIntervalSince1970.truncatingRemainder(dividingBy: 1.2) / 1.2
             Circle().inset(by: strokeWidth / 2).trim(from: 0, to: min(1, max(0, progress ?? 0.25)))
                 .stroke(style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90 + (progress == nil ? 360 * turn : 0)))
                 .animation(reduceMotion ? nil : AppMotion.effects, value: progress)
-        }.modifier(AppProgressColor(color: color)).frame(width: size, height: size).accessibilityElement().accessibilityLabel("Progress")
-            .accessibilityValue(progress.map { min(1, max(0, $0)).formatted(.percent) } ?? "In progress")
+        }.modifier(AppProgressColor(color: color)).frame(width: size, height: size)
     }
 }
 private struct AppProgressFill: ViewModifier {
@@ -68,9 +76,13 @@ private struct AppProgressRing: ViewModifier {
                 let outerDiameter = max(0, min(diameter, proxy.size.width, proxy.size.height))
                 Circle().strokeBorder(theme.colors[.surfaceContainerHighest].color, lineWidth: AppLayout.progressRingWidth)
                     .frame(width: outerDiameter, height: outerDiameter)
-                    .overlay { AppCircularProgress(progress: progress, size: outerDiameter, strokeWidth: AppLayout.progressRingWidth) }
+                    .overlay {
+                        AppProgressArc(progress: progress, size: outerDiameter,
+                                       strokeWidth: AppLayout.progressRingWidth, color: .primary)
+                    }
                     .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
             }
+            .allowsHitTesting(false)
         }
     }
 }

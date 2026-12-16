@@ -1,0 +1,83 @@
+package com.example.unifiedreader.feature.library
+
+import com.example.unifiedreader.ui.components.LoopLayout
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.components.LoopAmbientField
+import com.example.unifiedreader.ui.theme.AppCoverSwatches
+
+internal class ReadingAnchor(val cover: AppCoverSwatches?) {
+    var bottom by mutableFloatStateOf(0f)
+}
+
+internal class HeaderAction(val label: String, val open: () -> Unit)
+
+internal class HeaderState {
+    var shelfToggle by mutableStateOf<HeaderAction?>(null)
+    var sort by mutableStateOf<HeaderAction?>(null)
+    var hideShelves by mutableStateOf<(() -> Unit)?>(null)
+    var book by mutableStateOf<ReadingAnchor?>(null)
+}
+
+internal val LocalHeader = staticCompositionLocalOf<HeaderState?> { null }
+
+@Composable
+fun hasReadingHeader(): Boolean = LocalHeader.current?.book != null
+
+@Composable
+fun readingShelfAction(): (() -> Unit)? = LocalHeader.current?.hideShelves
+
+/** Outside the grid clip and status inset, but inside the navigation rail. */
+@Composable
+fun ReadingHeaderHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val state = remember { HeaderState() }
+    CompositionLocalProvider(LocalHeader provides state) {
+        Box(modifier.fillMaxSize()) {
+            ReadingBackdrop(state)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun ReadingBackdrop(state: HeaderState) {
+    var top by remember { mutableFloatStateOf(0f) }
+    val book = state.book ?: return
+    val height = with(LocalDensity.current) { (book.bottom - top).toDp() }
+    if (height > 0.dp) {
+        LoopAmbientField(
+            book.cover, Modifier.fillMaxWidth().height(height)
+                .onGloballyPositioned { top = it.positionInRoot().y }
+                .clip(RoundedCornerShape(bottomStart = LoopLayout.readingRadius, bottomEnd = LoopLayout.readingRadius)),
+            LocalLibraryAmbientActive.current,
+        )
+    }
+}
+
+@Composable
+internal fun readingAnchor(state: HeaderState, cover: AppCoverSwatches?): Modifier {
+    val anchor = remember(cover) { ReadingAnchor(cover) }
+    DisposableEffect(state, anchor) {
+        state.book = anchor
+        onDispose { if (state.book === anchor) state.book = null }
+    }
+    return Modifier.onGloballyPositioned { anchor.bottom = it.positionInRoot().y + it.size.height }
+}

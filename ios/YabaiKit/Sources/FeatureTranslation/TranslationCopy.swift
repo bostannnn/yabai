@@ -30,7 +30,7 @@ public enum TranslationCopy {
   public static let Hide = "Hide"
   public static let KeepReading = "You can keep reading; the translation follows."
   public static let PickTo = "Pick a language to translate into."
-  public static let CouldntTranslate = "Couldn't translate this"
+  public static let CouldntTranslate = "Translation unavailable"
   public static let DownloadFailed =
     "The download didn't finish. Check the connection and try again."
   public static let TranslateFailed =
@@ -100,7 +100,7 @@ public enum TranslationCopy {
     }
   }
   public static func downloadTitle(names: [String]) -> String {
-    "Translate \(names.joined(separator: " and ")) on this device?"
+    "Download \(names.joined(separator: " and "))?"
   }
   public static func downloadBody(count: Int) -> String {
     "A one-time download. After that it works with no internet."

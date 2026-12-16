@@ -16,6 +16,7 @@ struct JournalItemPage: View {
   var body: some View {
     @Bindable var review = owner.review.state
     VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
+      Text("Reading journal").loopText(LoopType.section).accessibilityAddTraits(.isHeader)
       HStack(alignment: .top, spacing: AppLayout.smallIcon) {
         JournalCoverArt(item: summary.item, catalogItem: summary.catalogItem, imageVariant: .Grid)
           .frame(width: JournalSheetDefaults.cover, height: JournalSheetDefaults.cover * 1.5)
@@ -38,7 +39,9 @@ struct JournalItemPage: View {
         }
         JournalRatingEditor(state: owner.rating)
       }
-      AppTextField("Review", value: $review.reviewText, placeholder: "Only you can see this", onFocusChanged: { focused in if !focused { owner.saveNote() } }, minLines: 3)
+      AppTextField("Review", value: $review.reviewText, placeholder: "Write a review",
+        supportingText: journalReviewHint(summary.item.sourceType),
+        onFocusChanged: { focused in if !focused { owner.saveNote() } }, minLines: 3)
       if !summary.sessions.isEmpty {
         VStack(alignment: .leading, spacing: AppLayout.smallGap) {
           AppSheetLabel("Sessions", value: formatJournalCount(summary.sessions.count))
@@ -77,10 +80,12 @@ struct JournalItemPage: View {
   }
   func selectRating(_ value: Int?) {
     review.state.selectedRating = value
+    review.markSubmitted()
     onSave(summary.item, value, trimmed(review.state.reviewText))
   }
   func saveNote() {
     if textKey(trimmed(review.state.reviewText)) != textKey(trimmed(summary.entry?.reviewText ?? "")) {
+      review.markSubmitted()
       onSave(summary.item, review.state.selectedRating, trimmed(review.state.reviewText))
     }
   }

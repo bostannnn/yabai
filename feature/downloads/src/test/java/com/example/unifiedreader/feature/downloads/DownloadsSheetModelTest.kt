@@ -40,7 +40,11 @@ class DownloadsSheetModelTest {
 
     @Test
     fun `stopping counts as downloading and a stopped download as finished`() {
-        assertEquals(DownloadsSheetSection.Downloading, entry("a", DownloadEntryStatus.Canceling).sheetSection())
+        val stopping = entry("a", DownloadEntryStatus.Canceling)
+        assertEquals(DownloadsSheetSection.Downloading, stopping.sheetSection())
+        assertEquals(DownloadsSheetSection.Waiting, stopping.rowSection())
+        assertEquals("Stopping after this file", stopping.waitingLabel(null))
+        assertEquals(false, stopping.canCancel)
         assertEquals(DownloadsSheetSection.Finished, entry("a", DownloadEntryStatus.Canceled).sheetSection())
     }
 
@@ -102,6 +106,17 @@ class DownloadsSheetModelTest {
 
         assertEquals("Got 2 of 4 files. HTTP 500", failed.failureLabel())
         assertEquals("The download stopped", entry("b", DownloadEntryStatus.Failed).failureLabel())
+    }
+
+    @Test
+    fun `a truncated transfer shows an interruption and keeps completed file counts`() {
+        val failed = entry("a", DownloadEntryStatus.Failed).copy(errorMessage = "unexpected end of stream")
+        val partial = entry("b", DownloadEntryStatus.Failed, files = 3, done = 1)
+            .copy(errorMessage = "Unexpected end of stream.")
+
+        assertEquals("Connection interrupted", failed.failureLabel())
+        assertEquals("Got 1 of 3 files. Connection interrupted", partial.failureLabel())
+        assertEquals("unexpected end of stream", failed.errorMessage)
     }
 
     @Test

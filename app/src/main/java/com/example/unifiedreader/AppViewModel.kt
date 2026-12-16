@@ -38,6 +38,7 @@ import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirectio
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
 import com.example.unifiedreader.feature.settings.ThemeMode
+import com.example.unifiedreader.ui.components.AppToastIcon
 import com.example.unifiedreader.ui.components.AppToastState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -89,6 +90,7 @@ class AppViewModel @Inject constructor(
         private set
     /** The app's toasts; every screen and sheet shows them through `LocalAppToastState`. */
     val toasts = AppToastState()
+    private var downloadNotice: DownloadNotice? = null
     private var lastDownloadedAvailabilitySignature: Set<String>? = null
 
     init {
@@ -418,8 +420,26 @@ class AppViewModel @Inject constructor(
         libraryActionsCoordinator.onLibraryViewportScrollingChanged(isScrolling)
     }
 
+    fun retryReaderOpen() = readerCoordinator.retryOpen(
+        issue = uiState.readerOpenIssue,
+        updateState = ::updateUiState,
+        scope = viewModelScope,
+        probe = remoteSourceConnectivityStartupCoordinator::retrySource,
+    ) { request ->
+        readerCoordinator.onItemSelected(
+            item = request.item,
+            selectedReaderItem = request.retainedItem,
+            openMode = request.openMode,
+            skipProgressSyncBeforeOpen = request.skipProgressSync,
+            updateState = ::updateUiState,
+            scope = viewModelScope,
+            refreshProgress = ::refreshProgress,
+            onSyncFailures = ::reportProgressSyncFailures,
+        )
+    }
+
     fun onBackPressed() {
-        trimReaderCachesBeforeLeavingReader()
+        if (uiState.readerOpenIssue == null) trimReaderCachesBeforeLeavingReader()
         readerCoordinator.onBackPressed(
             stateProvider = { uiState },
             updateState = ::updateUiState,
@@ -630,7 +650,14 @@ class AppViewModel @Inject constructor(
     )
 
     private fun showDownloadResult(result: DownloadQueueActionResult) {
-        toasts.show(AppToasts.download(result, onView = ::showDownloadsSheet))
+        val notice = AppToasts.download(result, onView = ::showDownloadsSheet)
+        if (notice.icon == AppToastIcon.Download) {
+            if (isDownloadsSheetVisible) return
+            val shortcut = DownloadNotice(notice, result.entryId)
+            if (shortcut.hasEnded(downloadsSnapshot)) return
+            downloadNotice = shortcut
+        }
+        toasts.show(notice)
     }
 
     fun onDeleteRemoteLocalFile(item: ReadableItem) {
@@ -663,6 +690,9 @@ class AppViewModel @Inject constructor(
     }
 
     fun showDownloadsSheet() {
+        // The queue is visible. Its View shortcut would cover Stop or Retry.
+        downloadNotice?.let { toasts.dismiss(it.message) }
+        downloadNotice = null
         isDownloadsSheetVisible = true
     }
 
@@ -951,6 +981,10 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch {
             remoteDownloadController.observeEntries().collect { snapshot ->
                 downloadsSnapshot = snapshot
+                downloadNotice?.takeIf { it.hasEnded(snapshot) }?.let {
+                    toasts.dismiss(it.message)
+                    downloadNotice = null
+                }
                 updateUiState { state ->
                     state.copy(
                         downloadingRemoteItemIds = snapshot.activeTrackedItemIds,

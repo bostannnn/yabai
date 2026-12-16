@@ -40,8 +40,18 @@ fun AppUpdateVersionRow(
         state = state,
         lastCheckedLabel = lastCheckedLabel,
     )
+    // The page header already identifies the installed version. Keep the idle action to a single row.
+    if (state.status == AppUpdateStatus.Idle && copy.button != null) {
+        AppSettingsRow(
+            title = copy.button.label,
+            supporting = lastCheckedLabel?.let { "Last checked $it" },
+            onClick = { actions.perform(copy.button.action, state) },
+            modifier = modifier,
+        )
+        return
+    }
     AppSettingsRow(
-        title = "Version",
+        title = "Update status",
         icon = AppIcons.Info,
         supporting = copy.supporting,
         supportingColor = when (copy.tone) {
@@ -84,9 +94,8 @@ fun AppUpdateAutoCheckRow(
 ) {
     AppSettingsRow(
         title = "Check for updates daily",
-        icon = AppIcons.History,
         supporting = if (state.isDebugBuild) {
-            "Off on debug builds; the button above still checks"
+            "Off on debug builds. You can still check manually."
         } else {
             "When yabai opens"
         },

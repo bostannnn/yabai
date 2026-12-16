@@ -20,6 +20,18 @@ class ReaderOpeningTest {
     private val localBook = kavitaBook.copy(id = "local:1", sourceType = SourceType.LOCAL)
 
     @Test
+    fun onlyLocalDocumentFailuresOfferFileSelection() {
+        for (failure in listOf(
+            ReaderOpenFailure.LocalFileGone, ReaderOpenFailure.PdfUnreadable, ReaderOpenFailure.NotReadable,
+            ReaderOpenFailure.NoComicPages, ReaderOpenFailure.NoPdfPages, ReaderOpenFailure.Unsupported(FormatType.CBR),
+        )) {
+            assertEquals(true, failure.canChooseFile(SourceType.LOCAL))
+            assertFalse(failure.canChooseFile(SourceType.KAVITA))
+        }
+        assertFalse(ReaderOpenFailure.Unknown.canChooseFile(SourceType.LOCAL))
+    }
+
+    @Test
     fun `a slow open says what it is doing in plain words`() {
         assertEquals("Getting it from Grimmory…", readerOpeningWords(ReaderOpeningStep.Fetching, SourceType.GRIMMORY))
         assertEquals("Opening…", readerOpeningWords(ReaderOpeningStep.Opening, SourceType.LOCAL))
@@ -33,13 +45,24 @@ class ReaderOpeningTest {
     }
 
     @Test
+    fun `a damaged downloaded copy has its own recovery message`() {
+        val unreadable = ReaderOpenFailure.NotReadable
+        assertEquals("Download damaged", unreadable.title(downloaded = true))
+        assertEquals("The download is damaged or missing.", unreadable.reason(downloaded = true))
+        assertEquals("Unreadable file", unreadable.title())
+        assertEquals("Download missing", ReaderOpenFailure.DownloadGone.title(downloaded = true))
+    }
+
+    @Test
     fun `reasons name the server and say what to do, without developer words`() {
         assertEquals(
             "Kavita didn’t answer. Check that you’re on the same network as your server, then try again.",
             ReaderOpenFailure.ServerUnreachable(SourceType.KAVITA).reason(),
         )
-        assertEquals("yabai can’t open CBR files", ReaderOpenFailure.Unsupported(FormatType.CBR).title())
-        assertEquals("Couldn’t open this book", ReaderOpenFailure.LocalFileGone.title())
+        assertEquals("Unsupported format", ReaderOpenFailure.Unsupported(FormatType.CBR).title())
+        assertEquals("File moved or deleted", ReaderOpenFailure.LocalFileGone.title())
+        assertEquals("Can’t open this PDF", ReaderOpenFailure.PdfUnreadable.title())
+        assertEquals("No readable pages", ReaderOpenFailure.NoComicPages.title())
         val everyFailure = listOf(
             ReaderOpenFailure.ServerUnreachable(SourceType.GRIMMORY),
             ReaderOpenFailure.ServerNotConnected(SourceType.KAVITA),

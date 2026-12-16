@@ -13,3 +13,9 @@ fun Throwable.isRetryableNetworkFailure(): Boolean = generateSequence(this) { er
             "UnresolvedAddressException",
         )
 }
+
+/** A server rejected the current credentials. Sources still own renewal before this reaches the UI. */
+interface RemoteAuthorizationFailure
+
+fun Throwable.isRemoteAuthorizationFailure(): Boolean =
+    generateSequence(this) { it.cause }.any { it is RemoteAuthorizationFailure }

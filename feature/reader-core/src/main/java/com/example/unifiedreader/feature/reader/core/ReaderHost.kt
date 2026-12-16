@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowInsetsCompat
@@ -24,11 +25,22 @@ enum class ReaderChrome {
     Standard,
 }
 
+/** Reader panels reuse the current book's artwork without depending on the library module. */
+val LocalReaderCover = staticCompositionLocalOf<(@Composable (Modifier) -> Unit)?> { null }
+
+private fun readerCover(
+    item: ReadableItem,
+    cover: (@Composable (ReadableItem, Modifier) -> Unit)?,
+): (@Composable (Modifier) -> Unit)? = if (cover == null) null else {
+    { modifier -> cover(item, modifier) }
+}
+
 data class ReaderNavigationActions(
     val onRequestNextInSeries: () -> Unit = {},
     val onRequestCompletion: () -> Unit = {},
     val currentOpenMode: ReaderOpenMode = ReaderOpenMode.Default,
     val readerWorkCoordinator: ReaderWorkCoordinator? = null,
+    val onChooseFile: (() -> Unit)? = null,
 )
 
 interface ReaderScreenFactory {
@@ -81,7 +93,8 @@ fun ReaderHost(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalReaderOpening provides opening) {
+        val currentCover = remember(item, cover) { readerCover(item, cover) }
+        CompositionLocalProvider(LocalReaderOpening provides opening, LocalReaderCover provides currentCover) {
             when {
                 factory == null -> Unit
                 chrome == ReaderChrome.Immersive -> factory.Content(
@@ -112,6 +125,7 @@ fun ReaderHost(
             item = item,
             cover = cover,
             downloadAgain = downloadAgain,
+            onChooseFile = navigationActions.onChooseFile,
             onBack = onBack,
         )
     }

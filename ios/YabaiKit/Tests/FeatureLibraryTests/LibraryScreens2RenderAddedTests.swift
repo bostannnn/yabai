@@ -9,14 +9,26 @@ import YabaiUI
 
 @MainActor struct LibraryScreens2RenderAddedTests {
   @Test func added_filter_overview_render() throws {
-    let state = LibraryFilterSheetState(panels: [.ReadingStatus, .Format, .Genre, .Author, .Pages],
+    let genres = ["Drama", "Mystery", "Adventure", "Historical", "Science fiction", "Nonfiction"]
+    let pool = genres.map { name in
+      ReadableItem(id: name, sourceType: .GRIMMORY, libraryId: "library", title: name,
+                   format: .EPUB, bookMetadata: .init(genres: [name]))
+    }
+    let covers = LibraryFilterSeriesCovers(pool: pool, progressByItemId: [:], coverImageUrlProvider: { _, _ in nil })
+    #expect(covers.genreCover("mYSTERY")?.id == "Mystery")
+    #expect(covers.genreCover("Missing") == nil)
+    let counts = LibraryFilterFacetCounts(formats: [.EPUB: 4, .CBZ: 2],
+                                          readingStatuses: [.NOT_STARTED: 6, .IN_PROGRESS: 4, .FINISHED: 2],
+                                          genres: ["mystery": 3, "drama": 2])
+    let state = LibraryFilterSheetState(panels: [.ReadingStatus, .Genre, .Format, .Author, .Pages],
       filters: .init(formats: [.EPUB], genres: ["Mystery"]),
-      facets: .init(formats: [.EPUB, .CBZ], authors: ["Ruth Amari", "Lena Aster"], genres: ["Drama", "Mystery", "Adventure"]), shownCount: 72, totalCount: 1474)
+      facets: .init(formats: [.EPUB, .CBZ], authors: ["Ruth Amari", "Lena Aster"], genres: genres,
+                    counts: counts), shownCount: 3, totalCount: 12)
     let sheet = LibraryFilterSheet(state: state)
     try render55(VStack(spacing: 0) {
       AppPanelHeader(state.title, subtitle: state.subtitle, onClose: state.dismiss) { sheet.headerActions }
       AppSearchField(query: .constant(""), placeholder: "Find a place, tag, mood or author")
-      LibraryFilterOverview(state: state, covers: nil).sections
+      LibraryFilterOverview(state: state, covers: covers).sections
       sheet.footer.padding(AppLayout.inset)
     }, "filters-overview", minHeight: 450)
   }
@@ -44,18 +56,38 @@ import YabaiUI
   @Test func added_sort_and_view_render() throws {
     let state = LibraryBrowseControlsState(sortMode: .LAST_READ, availableSortModes: [.LAST_READ, .TITLE, .ISSUE_COUNT], onCoverAsPrintedChanged: { _ in })
     try render55(VStack(spacing: 0) {
-      AppPanelHeader("Sort and view", onClose: state.dismiss)
+      AppPanelHeader("Sort and display", onClose: state.dismiss)
       LibraryBrowseOptionsContent(state: state)
+        .environment(\.loopScaleJacket, AnyView(ResolvedLibraryCover(
+          item: slice55Book(), coverImageUrlProvider: { _, _ in nil }, imageVariant: .ShelfRow, showReadBadge: false)))
     }, "sort-and-view", minHeight: 400)
   }
-  @Test func added_search_screen_results_and_bottom_field_render() async throws {
+  @Test func added_search_screen_results_and_scope_header_render() async throws {
     let book = slice55Book(tags: ["Japan"])
     let state = LibrarySearchPanelState(query: "Book", source: .GRIMMORY, sourceItems: [book], results: [book])
     try await state.resolveSuggestions()
     try render55(VStack(spacing: 0) {
-      LibrarySearchPanelResults(state: state)
       AppSearchPanelFieldRow(query: .constant(state.query), placeholder: state.model.placeholder, autoFocus: false, onClose: {})
+      LibrarySearchPanelResults(state: state)
     }, "search-results", minHeight: 200)
+    let books = ["Low Tide", "Night Crossing", "Juniper", "A Summer Atlas", "Ochre", "The Salt Orchard"].map {
+      ReadableItem(id: $0, sourceType: .GRIMMORY, libraryId: "library", title: $0, format: .EPUB,
+                   bookMetadata: .init(author: "Mira Kalden"))
+    }
+    var progress: ModelStringMap<ItemProgressSummary> = [:]
+    for (index, item) in books.enumerated() {
+      progress[item.id] = .init(label: "33%", fraction: 0.33, lastReadAtEpochMillis: Int64(index + 1))
+    }
+    for query in ["absent", ""] {
+      let panel = LibrarySearchPanelState(
+        query: query, source: book.sourceType, sourceItems: books, results: query.isEmpty ? books : [],
+        progress: progress)
+      try await panel.resolveSuggestions()
+      try render55(VStack(spacing: 0) {
+        AppSearchPanelFieldRow(query: .constant(panel.query), placeholder: panel.model.placeholder, autoFocus: false, onClose: {})
+        LibrarySearchPanelResults(state: panel)
+      }, query.isEmpty ? "search" : "miss", minHeight: 120)
+    }
   }
   @Test func added_applied_chips_row_render_and_empty_has_zero_height() throws {
     var input = LibraryScreenInput(source: .GRIMMORY, browseContextKey: "render", items: [])
@@ -71,7 +103,8 @@ import YabaiUI
 }
 @MainActor private func render55<V: View>(_ view: V, _ name: String, minHeight: Int) throws {
   // ImageRenderer cannot rasterize native scroll containers: render their actual child views.
-  let content = view.frame(width: 393).appTheme(DesignTokens.graphite).background(DesignTokens.graphite.colors[.surfaceContainer].color)
+  let content = view.frame(width: 393).appTheme(DesignTokens.graphite)
+    .environment(\.loopSheet, true).background(DesignTokens.graphite.colors.background.color)
   let renderer = ImageRenderer(content: content)
   let image = try #require(renderer.cgImage)
   #expect(image.width == 393 && image.height >= minHeight)
@@ -79,7 +112,20 @@ import YabaiUI
   #expect(screenPixelDifference(a, b) <= 1)
   let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent(".build/slice55-renders")
   try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+  #if os(macOS)
+  // ImageRenderer draws placeholders for platform text fields and switches. Capture the mounted
+  // controls for visual comparison while keeping the deterministic drawing checks above.
+  let mount = ScreenTestMount(content)
+  defer { mount.close() }
+  mount.window.setContentSize(mount.host.fittingSize)
+  _ = try mount.pixels()
+  let bitmap = try #require(mount.host.bitmapImageRepForCachingDisplay(in: mount.host.bounds))
+  mount.host.cacheDisplay(in: mount.host.bounds, to: bitmap)
+  let capture = try #require(bitmap.cgImage)
+  #else
+  let capture = image
+  #endif
   let destination = try #require(CGImageDestinationCreateWithURL(root.appendingPathComponent(name + ".png") as CFURL, UTType.png.identifier as CFString, 1, nil))
-  CGImageDestinationAddImage(destination, image, nil)
+  CGImageDestinationAddImage(destination, capture, nil)
   #expect(CGImageDestinationFinalize(destination))
 }

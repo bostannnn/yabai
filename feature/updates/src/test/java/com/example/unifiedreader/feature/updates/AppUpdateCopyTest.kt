@@ -49,6 +49,7 @@ class AppUpdateCopyTest {
         assertEquals(0.39f, downloading.progress!!, 0.01f)
 
         assertEquals("Install", row(AppUpdateStatus.Downloaded(release)).button?.label)
+        assertTrue(row(AppUpdateStatus.Installing(release)).button!!.busy)
         val checkFailed = row(AppUpdateStatus.Failed(AppUpdateFailure.CheckFailed, null))
         assertEquals(AppUpdateTone.Error, checkFailed.tone)
         assertEquals("Try again", checkFailed.button?.label)
@@ -61,7 +62,7 @@ class AppUpdateCopyTest {
     @Test
     fun `failures say what happened and offer the next step`() {
         val dropped = failureCopy(AppUpdateFailure.DownloadFailed(24_000_000, 61_179_881), "0.12.0")
-        assertEquals("Couldn't download the update", dropped.title)
+        assertEquals("Download stopped", dropped.title)
         assertTrue(dropped.body.contains("24 MB of 61 MB"))
         assertEquals(AppUpdateAction.Retry, dropped.confirm?.action)
 
@@ -70,7 +71,8 @@ class AppUpdateCopyTest {
 
         val cancelled = failureCopy(AppUpdateFailure.InstallCancelled, "0.12.0")
         assertEquals("Later", cancelled.dismiss.label)
-        assertEquals("Install", cancelled.confirm?.label)
+        assertEquals("Resume", cancelled.confirm?.label)
+        assertEquals(AppUpdateAction.Retry, cancelled.confirm?.action)
 
         assertEquals("Open on GitHub", failureCopy(AppUpdateFailure.DifferentKey, "0.12.0").confirm?.label)
     }

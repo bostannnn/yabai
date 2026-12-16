@@ -36,6 +36,8 @@ struct LibraryGridConfigurationTest {
       #expect(columns(.Huge, width) == 1)
     }
     #expect(columns(.Large, 360) == 1)
+    #expect(columns(.Large, 393) == 2)
+    #expect(columns(.Huge, 393) == 1)
     #expect(columns(.Large, 411) == 2)
   }
   @Test("only Tiny tiles leave the title out") func titles() {

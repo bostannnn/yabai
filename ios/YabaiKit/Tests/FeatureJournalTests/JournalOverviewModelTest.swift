@@ -4,6 +4,35 @@ import Testing
 @testable import FeatureJournal
 
 struct JournalOverviewModelTest {
+  @Test func hourlyChartHitTestingIncludesEmptyHoursAndClampsAtTheEdges() {
+    #expect(journalHourIndex(x: -1, width: 240, count: 24) == 0)
+    #expect(journalHourIndex(x: 9.99, width: 240, count: 24) == 0)
+    #expect(journalHourIndex(x: 10, width: 240, count: 24) == 1)
+    #expect(journalHourIndex(x: 120, width: 240, count: 24) == 12)
+    #expect(journalHourIndex(x: 240, width: 240, count: 24) == 23)
+    #expect(journalHourIndex(x: 400, width: 240, count: 24) == 23)
+    #expect(journalHourIndex(x: .nan, width: 240, count: 24) == nil)
+    #expect(journalHourIndex(x: 100, width: 0, count: 24) == nil)
+    #expect(journalHourIndex(x: 100, width: 240, count: 0) == nil)
+  }
+
+  @Test func hourlyScaleUsesOneUnitAcrossThePlot() {
+    #expect(journalHourTicks(999).isEmpty)
+    #expect(journalHourTicks(37_000) == ["37s", "18.5s", "0"])
+    #expect(journalHourTicks(540_000) == ["9m", "4.5m", "0"])
+    #expect(journalHourTicks(14_400_000) == ["4h", "2h", "0"])
+  }
+
+  @Test func overviewUsesSecondsForShortSessionsAndKeepsDetailPrecision() {
+    #expect(journalOverviewDuration(0) == "0 sec")
+    #expect(journalOverviewDuration(999) == "<1 sec")
+    #expect(journalOverviewDuration(37_000) == "37 sec")
+    #expect(journalOverviewDuration(60_000) == "1 min")
+    #expect(journalOverviewDuration(7_200_000) == "2 h")
+    #expect(journalOverviewDuration(13_263_000) == "3 h 41 min")
+    #expect(exactJournalTime(13_263_000) == "3:41:03")
+  }
+
   @Test("heat levels step by quarters of the busiest day") func test0() throws {
     for (v, m, want) in [(0, 25, 0), (2, 25, 1), (12, 25, 2), (18, 25, 3), (25, 25, 4), (3, 0, 1)] {
       #expect(journalHeatLevel(v, m) == want)
@@ -55,6 +84,18 @@ struct JournalOverviewModelTest {
       journalDaySummary(jDay(17, pages: 24, finished: 5), entries)
         == "24 pages · 5 finished · 4 min")
   }
+  @Test func crossingMidnightReconcilesEachTitleWithCalendar() throws {
+    let session = jSession(item: localBook("night"), start: jDate(10, 17, 23, 50), end: jDate(10, 18, 0, 5), from: 1, to: 11)
+    let journal = jOverview(active: [jSummary("night", sessions: [session])])
+    let first = try #require(journal.dayEntries(jDay(17), timeZone: journalTestZone).first)
+    let second = try #require(journal.dayEntries(jDay(18), timeZone: journalTestZone).first)
+    #expect(first.readingMillis == 600_000)
+    #expect(second.readingMillis == 300_000)
+    #expect(first.pages + second.pages == 10)
+    #expect(first.window == JournalSessionWindow(start: "23:50", end: "24:00"))
+    #expect(second.window == JournalSessionWindow(start: "00:00", end: "00:05"))
+  }
+
   @Test("ratings group half stars toward the star below") func test6() throws {
     #expect([10, 9, 8, 1].map(journalRatingStarRow) == [5, 4, 4, 1])
     let summary = try #require(journalRatingSummary([10: 2, 9: 1, 7: 1]))

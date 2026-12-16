@@ -10,6 +10,8 @@ struct LibraryFilterOverviewSection: View {
         switch panel.sectionStyle {
         case .Tiles: LibraryFilterTilesSection(panel: panel, state: state)
         case .Checks: LibraryFilterChecksSection(panel: panel, state: state)
+        case .TopChips where panel == .Genre:
+            LibraryGenreGrid(state: state, covers: covers)
         case .TopChips:
             AppSheetLabel(panel.label)
             LibraryFilterTopChipsSection(panel: panel, state: state)
@@ -20,7 +22,9 @@ struct LibraryFilterOverviewSection: View {
                 AppSettingsRow(panel.label, supporting: state.topValues(panel), value: state.summary(panel) ?? "Any", onClick: { state.push(panel) }, sheetValue: true)
             }
         case .Places: LibraryFilterPlacesChecksSection(state: state)
-        case .Timeline: LibraryFilterTimelineSection(state: state)
+        case .Timeline:
+            LibraryFilterTimelineSection(state: state)
+            LibraryFilterShowAllButton(label: "All periods") { state.push(.When) }
         case .Length: LibraryFilterLengthSection(state: state)
         }
     }
@@ -34,6 +38,12 @@ struct LibraryFilterTilesSection: View {
             LoopCountBands(options: content.tiles.map {
                 LoopCountOption(label: $0.label, count: $0.count, selected: $0.selected)
             }) { state.apply(content.tiles[$0].toggled) }.padding(.horizontal, AppLayout.inset)
+        } else if panel == .Library {
+            AppSheetLabel(panel.label)
+            LibraryFacetButtons(options: content.tiles, state: state)
+            if content.moreCount > 0 {
+                LibraryFilterShowAllButton(label: state.allLabel(panel)) { state.push(panel) }
+            }
         } else {
             AppSheetLabel(panel.label)
             AppTileGrid(tiles: content.tiles.map { .init(key: $0.key, label: $0.label, supporting: $0.count.map { appCount(Int32(clamping: $0)) }, selected: $0.selected) }, onTileClick: { tile in
@@ -49,11 +59,15 @@ struct LibraryFilterChecksSection: View {
     var body: some View {
         let options = state.options(panel, limit: panel.topChipLimit)
         AppSheetLabel(panel.label)
-        VStack(spacing: .zero) {
-            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
-                AppCheckRow(option.label, checked: option.selected, count: option.count.map { Int32(clamping: $0) }) { state.apply(option.toggled) }
-            }
-        }.padding(.horizontal, AppLayout.inset)
+        if panel == .Format {
+            LibraryFacetButtons(options: options, state: state)
+        } else {
+            VStack(spacing: .zero) {
+                ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+                    AppCheckRow(option.label, checked: option.selected, count: option.count.map { Int32(clamping: $0) }) { state.apply(option.toggled) }
+                }
+            }.padding(.horizontal, AppLayout.inset)
+        }
         if panel.opensAsPage && state.valueCount(panel) > options.count {
             LibraryFilterShowAllButton(label: state.allLabel(panel)) { state.push(panel) }
         }
@@ -107,7 +121,7 @@ struct LibraryFilterPlacesChecksSection: View {
                 }
             }
         }.padding(.horizontal, AppLayout.inset)
-        if showLabel && state.valueCount(.SetIn) > rows.count { LibraryFilterShowAllButton(label: state.allLabel(.SetIn)) { state.push(.SetIn) } }
+        if showLabel && state.valueCount(.SetIn) > 0 { LibraryFilterShowAllButton(label: state.allLabel(.SetIn)) { state.push(.SetIn) } }
     }
 }
 struct LibraryFilterTimelineSection: View {

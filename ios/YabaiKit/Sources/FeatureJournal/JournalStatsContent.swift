@@ -14,6 +14,7 @@ public struct JournalScreenSavedState: Codable, Hashable, Sendable {
 }
 public enum JournalSheetPage: Hashable, Sendable {
   case day(JournalActivityDay), item(String), name(JournalMostReadGroup, JournalFacetRow), allNames(JournalMostReadGroup), finished(waitingOnly: Bool)
+  case ratings, readingTime, stacks
   public static func == (lhs: Self, rhs: Self) -> Bool {
     switch (lhs, rhs) {
     case let (.day(a), .day(b)): a == b
@@ -21,6 +22,7 @@ public enum JournalSheetPage: Hashable, Sendable {
     case let (.name(a, ar), .name(b, br)): a == b && ar == br
     case let (.allNames(a), .allNames(b)): a == b
     case let (.finished(a), .finished(b)): a == b
+    case (.ratings, .ratings), (.readingTime, .readingTime), (.stacks, .stacks): true
     default: false
     }
   }
@@ -31,6 +33,9 @@ public enum JournalSheetPage: Hashable, Sendable {
     case .name(let group, let row): hasher.combine(2); hasher.combine(group); hasher.combine(row)
     case .allNames(let group): hasher.combine(3); hasher.combine(group)
     case .finished(let waiting): hasher.combine(4); hasher.combine(waiting)
+    case .ratings: hasher.combine(5)
+    case .readingTime: hasher.combine(6)
+    case .stacks: hasher.combine(7)
     }
   }
 
@@ -96,7 +101,7 @@ public enum JournalSheetPage: Hashable, Sendable {
     guard let last = snapshot.lastReadAtEpochMillis(), last < overview.periodStartEpochMillis || last >= overview.periodEndEpochMillis else { return nil }
     return last
   }
-  public func groups(hasLists: Bool) -> [JournalGroupLayout] {
+  public func groups(hasLists: Bool, wide: Bool = false) -> [JournalGroupLayout] {
     let overview = overview, reading = reading
     var present: Set<JournalSlot> = [.Summary, .ReadingDays]
     if snapshot.booksLoading || !reading.read.isEmpty || !reading.opened.isEmpty { present.insert(.WhatYouRead) }
@@ -110,7 +115,7 @@ public enum JournalSheetPage: Hashable, Sendable {
     if hasLists { present.insert(.Lists) }
     if overview.allRatingsSummary() != nil { present.insert(.Ratings) }
     if overview.showsMostRead && !journalMostReadGroups(overview.topFacets, overview.mediaByItemId()).isEmpty { present.insert(.MostRead) }
-    return journalLayout(month: period == .MONTH, wide: false, present: present)
+    return journalLayout(month: period == .MONTH, wide: wide, present: present)
   }
   public func selectYear(_ year: Bool) {
     guard saved.yearSelected != year else { return }

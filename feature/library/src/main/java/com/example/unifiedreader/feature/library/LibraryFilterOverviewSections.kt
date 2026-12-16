@@ -16,14 +16,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,6 +56,8 @@ class LibraryFilterSeriesCovers(
     val booksOf: (series: String) -> List<ReadableItem>,
     val readCountOf: (series: String) -> Int,
     val cover: @Composable (item: ReadableItem, modifier: Modifier) -> Unit,
+    val genreCover: (String) -> ReadableItem? = { null },
+    val tagCover: (String) -> ReadableItem? = { null },
 )
 
 /**
@@ -73,11 +70,20 @@ internal fun libraryFilterSeriesCovers(
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
 ): LibraryFilterSeriesCovers? {
     if (pool.isEmpty()) return null
+    val jackets = mutableMapOf<String, ReadableItem>()
+    val tags = mutableMapOf<String, ReadableItem>()
     val bySeries: Map<String, List<ReadableItem>> = pool
-        .mapNotNull { item -> item.facetMetadata().series.firstOrNull()?.let { series -> series.lowercase() to item } }
+        .mapNotNull { item ->
+            val metadata = item.facetMetadata()
+            metadata.tags.forEach { tags.putIfAbsent(it.lowercase(), item) }
+            metadata.genres.forEach { jackets.putIfAbsent(it.lowercase(), item) }
+            metadata.series.firstOrNull()?.let { series -> series.lowercase() to item }
+        }
         .groupBy(keySelector = { it.first }, valueTransform = { it.second })
         .mapValues { (_, books) -> books.sortedWith(compareBy<ReadableItem> { it.publishedYear ?: Int.MAX_VALUE }.thenBy { it.title.lowercase() }) }
     return LibraryFilterSeriesCovers(
+        genreCover = { jackets[it.lowercase()] },
+        tagCover = { tags[it.lowercase()] },
         booksOf = { series -> bySeries[series.lowercase()].orEmpty() },
         readCountOf = { series -> bySeries[series.lowercase()].orEmpty().count { book -> progressByItemId[book.id]?.isComplete == true } },
         cover = { item, modifier ->
@@ -112,6 +118,13 @@ internal fun LibraryFilterTilesSection(
         )
         return
     }
+    if (panel == LibraryFilterPanel.Library) {
+        LibraryFacetButtons(panel, content.tiles, onFilterStateChanged)
+        if (content.moreCount > 0) {
+            LibraryFilterShowAllButton("All ${appCount(content.tiles.size + content.moreCount)} libraries", onShowAll)
+        }
+        return
+    }
     val byKey = remember(content) { content.tiles.associateBy(LibraryFilterChipOption::key) }
     Column(modifier = Modifier.fillMaxWidth()) {
         AppSheetLabel(text = panel.label)
@@ -141,6 +154,10 @@ internal fun LibraryFilterChecksSection(
 ) {
     val options = remember(panel, state, facets, libraryTitlesById) {
         libraryFilterSectionOptions(panel, state, facets, libraryTitlesById, panel.topChipLimit)
+    }
+    if (panel == LibraryFilterPanel.Format) {
+        LibraryFacetButtons(panel, options, onFilterStateChanged)
+        return
     }
     val allCount = remember(panel, state, facets) { libraryFacetValueCount(panel, state, facets) }
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -275,7 +292,7 @@ internal fun LibraryFilterPlacesChecksSection(
                 )
             }
         }
-        if (onShowAll != null && allCount > rows.size) {
+        if (onShowAll != null && allCount > 0) {
             LibraryFilterShowAllButton(label = "All ${appCount(allCount)} places", onClick = onShowAll)
         }
     }
@@ -311,10 +328,9 @@ internal fun LibraryFilterLengthSection(
     range: LibraryPageRange?,
     histogram: LibraryPageHistogram,
     onRangeChanged: (LibraryPageRange?) -> Unit,
+    onExact: () -> Unit,
 ) {
     val picked = remember(range) { libraryLengthBuckets(range) }
-    var exact by rememberSaveable { mutableStateOf(false) }
-    val showSlider = exact || picked == null
     Column(modifier = Modifier.fillMaxWidth()) {
         AppSheetLabel(text = "Length")
         AppTileGrid(
@@ -335,7 +351,7 @@ internal fun LibraryFilterLengthSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = { exact = !showSlider })
+                .clickable(role = Role.Button, onClick = onExact)
                 .padding(horizontal = AppLayout.inset)
                 .height(ExactRowHeight),
             verticalAlignment = Alignment.CenterVertically,
@@ -351,11 +367,8 @@ internal fun LibraryFilterLengthSection(
                 imageVector = AppIcons.NavigateNext,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(ExactIconSize).rotate(if (showSlider) -90f else 90f),
+                modifier = Modifier.size(ExactIconSize),
             )
-        }
-        if (showSlider) {
-            LibraryPagesFilterSection(range = range, histogram = histogram, onRangeChanged = onRangeChanged)
         }
     }
 }

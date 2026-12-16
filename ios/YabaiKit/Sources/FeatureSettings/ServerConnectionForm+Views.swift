@@ -63,7 +63,7 @@ import YabaiUI
     init(_ connection: RemoteSourceConnectionUiState, firstLaunch: Bool = false) {
       state = connection.toFormState()
       fields = Field.allCases.filter { !firstLaunch || $0 != .name }
-      fullWidth = firstLaunch
+      fullWidth = firstLaunch || !state.hasStoredSession
       status =
         state.message
         ?? (state.hasStoredSession
@@ -113,7 +113,8 @@ struct ServerConnectionForm: View {
             field.rawValue, value: field.binding(model.state, actions),
             placeholder: field.placeholder(model.state), enabled: !model.state.isConnecting,
             secure: field == .password && !owner.passwordVisible,
-            labelBackground: theme.colors.surfaceRaised.color, contentType: field.contentType,
+            labelBackground: model.fullWidth ? theme.colors[.background].color : theme.colors.surfaceRaised.color,
+            contentType: field.contentType,
             singleLine: true,
             onSubmit: { if field == .password { model.submitPassword(connect) } },
             trailing: {

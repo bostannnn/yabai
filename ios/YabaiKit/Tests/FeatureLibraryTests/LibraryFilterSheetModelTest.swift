@@ -119,6 +119,8 @@ struct LibraryFilterSheetModelTest {
     libraryAssertEqual(
       "Showing 14 of 21", libraryFilterShowingLabel(shownCount: 14, totalCount: 21))
     libraryAssertEqual("Showing all 21", libraryFilterShowingLabel(shownCount: 21, totalCount: 21))
+    libraryAssertEqual("No books yet", libraryFilterShowingLabel(shownCount: 0, totalCount: 0))
+    libraryAssertEqual("Showing 0 of 21", libraryFilterShowingLabel(shownCount: 0, totalCount: 21))
     libraryAssertEqual("Showing 3", libraryFilterShowingLabel(shownCount: 3, totalCount: nil))
     libraryAssertEqual(
       "Showing 96 of 2,094", libraryFilterShowingLabel(shownCount: 96, totalCount: 2094))

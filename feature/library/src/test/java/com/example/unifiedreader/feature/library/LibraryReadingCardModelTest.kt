@@ -33,6 +33,16 @@ class LibraryReadingCardModelTest {
     }
 
     @Test
+    fun `a repeated chapter label is removed only for the current chapter`() {
+        listOf("Chapter 4 · Ledger" to "Ledger", "Chapter 40 · Ledger" to "Chapter 40 · Ledger").forEach { (title, name) ->
+            assertEquals(
+                listOf("Chapter 4 of 6 · $name"),
+                libraryReadingCardLines(null, epub(chapterTitle = title), null, tall = true),
+            )
+        }
+    }
+
+    @Test
     fun `a chapter name that only numbers the chapter is left out`() {
         listOf("Chapter 4", "chapter 4.", "Part II", "IV", "4", "Глава 4").forEach { title ->
             assertEquals(title, listOf("Chapter 4 of 6"), libraryReadingCardLines(null, epub(chapterTitle = title), null, tall = true))

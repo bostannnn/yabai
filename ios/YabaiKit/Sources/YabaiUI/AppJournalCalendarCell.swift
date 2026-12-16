@@ -5,13 +5,12 @@ public enum AppJournalCalendarDefaults {
   public static let yearGap: CGFloat = 3
   public static let monthSpacing: CGFloat = 22
   public static let yearRowSpacing: CGFloat = 18
-  public static func cellHeight(width: CGFloat, numbers: Bool) -> CGFloat { min(max(0, width), numbers ? 64 : 22) }
+  static let yearCellHeight: CGFloat = 22
+  public static func cellHeight(width: CGFloat, numbers: Bool) -> CGFloat { min(max(0, width), numbers ? 64 : yearCellHeight) }
   public static func heatColor(_ level: Int, theme: AppTheme) -> Color {
-    let base = theme.colors.surfaceRaised, accent = theme.colors.primary
+    let accent = LoopColors.palettes[theme.id]?.positive ?? theme.colors.primary.color
     let fraction: Double = switch level { case ...0: 0; case 1: 0.2; case 2: 0.4; case 3: 0.66; default: 1 }
-    return AppRGBA(red: base.red + (accent.red - base.red) * fraction,
-                   green: base.green + (accent.green - base.green) * fraction,
-                   blue: base.blue + (accent.blue - base.blue) * fraction, alpha: 1).color
+    return theme.colors.surfaceRaised.color.mix(with: accent, by: fraction)
   }
 }
 
@@ -50,10 +49,11 @@ public struct AppJournalCalendarCell: View {
   public init(number: Int?, level: Int, today: Bool, future: Bool, finished: Bool, label: String?, action: (() -> Void)?) {
     self.number = number; self.level = level; self.today = today; self.future = future; self.finished = finished; self.label = label; self.action = action
   }
-  private var corner: CGFloat { number == nil ? 4 : 10 }
+  private var corner: CGFloat { number == nil ? AppJournalCalendarDefaults.yearCellHeight : 10 }
   private var cell: some View {
     ZStack {
       if level > 0 { RoundedRectangle(cornerRadius: corner).fill(AppJournalCalendarDefaults.heatColor(level, theme: theme)) }
+      else if number == nil { Circle().fill(theme.colors.onSurface.color.opacity(future ? 0.04 : 0.10)) }
       else { RoundedRectangle(cornerRadius: corner).strokeBorder(theme.colors.onSurface.color.opacity(future ? 0.04 : 0.10), lineWidth: 1) }
       if let number {
         Text(String(number)).appTextStyle(DesignTokens.Typography.labelMedium.adjusted(size: 13, lineHeight: 15.5, weight: 600))

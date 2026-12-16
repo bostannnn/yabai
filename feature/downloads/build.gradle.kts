@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":core:ui-theme"))
     implementation(project(":core:ui-components"))
     implementation(project(":core:model"))
+    implementation(project(":core:network"))
     implementation(project(":core:database"))
     implementation(project(":data:repository"))
     implementation(project(":feature:library"))

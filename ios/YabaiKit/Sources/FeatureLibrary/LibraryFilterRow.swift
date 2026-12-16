@@ -91,22 +91,18 @@ public struct LibraryFilterRow: View {
             onCoverAsPrintedChanged: state.callbacks.onCoverAsPrintedChanged))
     }
     public var body: some View {
-        chips(browse)
+        LibraryFilterChips(state: state, browse: browse)
             .onChange(of: state.revision, initial: true) { _, _ in synchronize() }
             .onChange(of: state.paging?.revision ?? 0) { _, _ in synchronize() }
             .onChange(of: browse.saved.expanded, initial: true) { _, open in state.sortSheetOpen = open }
-            .onDisappear { state.sortSheetOpen = false }
-            .onChange(of: printed) { _, _ in synchronize() }
-    }
-    func chips(_ browse: LibraryBrowseControlsState) -> some View {
-        HStack(spacing: AppLayout.headingGap) {
-            ScrollView(.horizontal) {
-                LibraryFiltersChip(appliedCount: state.appliedFilterCount, enabled: state.filtersEnabled) { state.openFilters(nil) }
-                    .fixedSize(horizontal: true, vertical: false)
+            .onAppear { state.activeSort = browse }
+            .onDisappear {
+                if state.activeSort === browse {
+                    state.activeSort = nil
+                    state.sortSheetOpen = false
+                }
             }
-            .scrollIndicators(.never)
-            LibraryBrowseOptionsSelector(state: browse).fixedSize(horizontal: true, vertical: false)
-        }
+            .onChange(of: printed) { _, _ in synchronize() }
     }
     private func synchronize() {
         let input = state.input
@@ -135,5 +131,29 @@ public struct LibraryAppliedFiltersRow: View {
                         AppRemovableChip(filter.label, onClick: { state.tapAppliedFilter(at: index) }, onRemove: { state.removeAppliedFilter(at: index) })
                     }
                 }
+    }
+}
+
+struct LibraryFilterChips: View {
+    @Environment(\.loopColors) private var colors
+    let state: LibraryScreenState
+    let browse: LibraryBrowseControlsState
+
+    var body: some View {
+        HStack(spacing: .zero) {
+            ScrollView(.horizontal) {
+                LibraryFiltersChip(appliedCount: state.appliedFilterCount, enabled: state.filtersEnabled) { state.openFilters(nil) }
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            .scrollIndicators(.never)
+            Rectangle().fill(colors.hair).frame(width: AppLayout.hairline, height: AppLayout.smallIcon)
+                .frame(width: AppLayout.headingGap)
+            LibraryBrowseOptionsSelector(state: browse).fixedSize(horizontal: true, vertical: false)
+                .environment(\.loopScaleJacket, state.renderedItems.first.map { item in
+                    AnyView(ResolvedLibraryCover(item: item, coverImageUrlProvider: state.coverURL,
+                                                 imageVariant: .ShelfRow, showReadBadge: false))
+                })
+        }.environment(\.joinedChips, true)
+            .background(colors.raised, in: Capsule())
     }
 }

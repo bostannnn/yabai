@@ -104,7 +104,10 @@ final class Sandbox: Sendable {
     let graph = try await YabaiAppGraph(configuration: box.config)
     let stores = graph.stores
     #expect(FileManager.default.fileExists(atPath: box.config.applicationSupport.appendingPathComponent("yabai.sqlite").path))
-    #expect(box.suites.withLock { $0.count } == 15)
+    let suites = box.suites.withLock { $0 }
+    #expect(graph.firstLaunchSuite == box.directory.lastPathComponent + ".first_launch")
+    #expect(suites.contains(graph.firstLaunchSuite))
+    #expect(suites.subtracting([graph.firstLaunchSuite]).count == 15)
     #expect(stores.http.configuration.timeoutIntervalForRequest == 5)
     #expect(stores.deepLHTTP.configuration.timeoutIntervalForRequest == 15)
     #expect(stores.http.configuration.httpCookieStorage == nil)

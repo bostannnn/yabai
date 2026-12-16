@@ -5,6 +5,11 @@ import Testing
 @testable import FeatureDownloads
 
 struct DownloadsSheetModelTest {
+  @Test func byteProgressWithAndWithoutLength() {
+    #expect(TransferProgress(item: "one", received: 5, total: 20).fraction == 0.25)
+    #expect(TransferProgress(item: "one", received: 5, total: nil).fraction == nil)
+    #expect(TransferProgress(item: "one", received: 5, total: 0).fraction == nil)
+  }
   let zone = TimeZone.gmt
   var now: Int64 { at(2026, 10, 23, 15, 0) }
   @Test("the summary counts what runs, waits and failed")

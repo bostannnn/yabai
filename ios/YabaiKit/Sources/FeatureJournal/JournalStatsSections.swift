@@ -25,10 +25,11 @@ extension JournalPeriodOverview {
 struct JournalRatingsPanel: View {
   @Environment(\.appTheme) private var theme
   let overview: JournalPeriodOverview
+  let onSeeAll: () -> Void
   var body: some View {
     let kinds = overview.ratingKinds
     if let heading = overview.ratingsHeading {
-      JournalPanel("Ratings", summary: heading) {
+      JournalPanel("Ratings", summary: heading, onSeeAll: onSeeAll) {
         if kinds.count != 1 || (kinds.first?.1.count ?? 0) >= 3 {
           VStack(alignment: .leading, spacing: AppLayout.sheetLabelTop) {
             ForEach(kinds, id: \.0) { title, summary in

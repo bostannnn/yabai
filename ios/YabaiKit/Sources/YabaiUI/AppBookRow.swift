@@ -10,20 +10,27 @@ public enum AppBookRowDefaults {
     public static let lineStyle = DesignTokens.Typography.bodySmall.adjusted(size: 13, lineHeight: 18)
 }
 public struct AppBookRow<Cover: View, Supporting: View, Trailing: View, Leading: View>: View {
+    let titleStyle: AppTextStyle
+    let coverWidth: CGFloat
+    let titleLineLimit: Int?
     let title: String; let onClick: (() -> Void)?; let contentPadding: EdgeInsets
     let cover: Cover; let supporting: Supporting; let trailing: Trailing; let leading: Leading
-    public init(_ title: String, onClick: (() -> Void)? = nil, contentPadding: EdgeInsets = AppBookRowDefaults.contentPadding,
+    public init(_ title: String, titleStyle: AppTextStyle = AppBookRowDefaults.titleStyle, onClick: (() -> Void)? = nil, contentPadding: EdgeInsets = AppBookRowDefaults.contentPadding,
+                coverWidth: CGFloat = AppBookRowDefaults.coverWidth, titleLineLimit: Int? = 1,
                 @ViewBuilder cover: () -> Cover, @ViewBuilder supporting: () -> Supporting = { EmptyView() },
                 @ViewBuilder trailing: () -> Trailing = { EmptyView() }, @ViewBuilder leading: () -> Leading = { EmptyView() }) {
+        self.titleStyle = titleStyle
+        self.coverWidth = coverWidth
+        self.titleLineLimit = titleLineLimit
         self.title = title; self.onClick = onClick; self.contentPadding = contentPadding
         self.cover = cover(); self.supporting = supporting(); self.trailing = trailing(); self.leading = leading()
     }
     public var body: some View {
         HStack(spacing: AppBookRowDefaults.coverGap) {
             leading
-            cover.frame(width: AppBookRowDefaults.coverWidth, height: AppBookRowDefaults.coverWidth * 1.5).clipped()
+            cover.frame(width: coverWidth, height: coverWidth * 1.5).clipped()
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).appTextStyle(AppBookRowDefaults.titleStyle).lineLimit(1)
+                Text(title).appTextStyle(titleStyle).lineLimit(titleLineLimit)
                 supporting
             }.frame(maxWidth: .infinity, alignment: .leading)
             trailing

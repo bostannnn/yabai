@@ -76,15 +76,20 @@ struct SourceSettingsPage: View {
   private var page: ServerPageInput
   private var owner: ServerPageOwner { page.owner }
   private var entry: SourceSettingsEntry { page.entry }
+  private let catalog: [ReadableItem]
+  private let cover: (@MainActor (ReadableItem) -> AnyView)?
   private let onDirection: (String, ComicReadingDirection) -> Void
   private let onMode: (String, ComicReaderMode) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   init(
-    entry: SourceSettingsEntry, onDirection: @escaping (String, ComicReadingDirection) -> Void,
+    entry: SourceSettingsEntry, catalog: [ReadableItem] = [],
+    cover: (@MainActor (ReadableItem) -> AnyView)? = nil, onDirection: @escaping (String, ComicReadingDirection) -> Void,
     onMode: @escaping (String, ComicReaderMode) -> Void
   ) {
     page = ServerPageInput(entry: entry)
+    self.catalog = catalog
+    self.cover = cover
     self.onDirection = onDirection
     self.onMode = onMode
   }
@@ -110,13 +115,25 @@ struct SourceSettingsPage: View {
           })
         if owner.editing { form.transition(.opacity.combined(with: .move(edge: .top))) }
       }.animation(reduceMotion ? nil : AppMotion.spatial, value: owner.editing)
-      SourceLibraryGroup(model: library, actions: entry.actions)
+      let preview = SourceBookPreview(source: entry.sourceType, items: catalog)
+      VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+        AppGroupLabel("Library", count: preview.label)
+        if let cover, !preview.sample.isEmpty {
+          HStack(spacing: AppLayout.headingGap) {
+            ForEach(preview.sample, id: \.id) { item in
+              Rectangle().fill(.clear).aspectRatio(2.0 / 3.0, contentMode: .fit).overlay { cover(item) }
+                .frame(maxWidth: 84)
+            }
+          }.accessibilityHidden(true)
+        }
+        SourceLibraryGroup(model: library, actions: entry.actions)
+      }
       if !model.defaults.isEmpty {
         ReadingDefaultsGroup(rows: model.defaults, onDirection: onDirection, onMode: onMode)
       }
     } else {
       SettingsPageLine("Sign in to read your \(entry.sourceType.displayName()) libraries here.")
-      AppSettingsGroup { form }.onAppear { owner.endEditing() }
+      form.onAppear { owner.endEditing() }
       SettingsPageLine("Sync, cached covers and reading defaults appear once you are connected.")
     }
   }

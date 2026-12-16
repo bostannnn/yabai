@@ -16,6 +16,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryBookPageModelTest {
+    @Test
+    fun partialDownloadsRequireAllDistinctMembersOfThisSeries() {
+        val first = kavitaIssue("1")
+        val second = kavitaIssue("2")
+        val series = buildSeriesContainer(SourceType.KAVITA, "kavita:library:k::7", listOf(first, second))
+        val other = kavitaIssue("3").copy(remoteFileType = "8")
+        val available = setOf(first.id, other.id, series.id)
+        val rows = libraryBookPageRelated(series, listOf(first, first, second, other, series))
+        assertEquals("1 of 2 issues on device", rows.partialDownloadLabel(available))
+        assertNull(rows.partialDownloadLabel(emptySet()))
+        assertNull(rows.partialDownloadLabel(available + second.id))
+        assertNull(libraryBookPageRelated(series, listOf(first, other)).partialDownloadLabel(available))
+    }
+
     private val zone = ZoneOffset.UTC
     private val now = LocalDateTime.of(2026, 10, 23, 15, 0).toInstant(zone).toEpochMilli()
     private val yesterday = LocalDateTime.of(2026, 10, 22, 21, 0).toInstant(zone).toEpochMilli()

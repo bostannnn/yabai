@@ -33,26 +33,29 @@ public struct LibraryShelfItemsBrowser: View {
   public init(state: LibraryShelfItemsBrowserState) { self.state = state }
   public var body: some View {
     AppBackground {
-      ScrollView {
-        LazyVStack(alignment: .leading, spacing: AppLayout.gridGap) {
-          ShelfBrowserHeader(state: state).padding(.horizontal, AppLayout.gutter)
-            .modifier(ShelfBrowserMeasure(index: 0))
-          if state.entries.isEmpty { ShelfBrowserEmptyState(state: state).padding(.horizontal, AppLayout.gutter) }
-          else if state.showsList { ShelfBrowserList(state: state) }
-          else { ShelfBrowserGrid(state: state).padding(.horizontal, AppLayout.gutter) }
-        }.coordinateSpace(name: "shelf-browser-content")
-          .padding(.top, AppLayout.contentTop)
-          .padding(.bottom, AppLayout.contentBottom)
-      }.scrollPosition($scroll)
-        .onPreferenceChange(ShelfBrowserFrames.self) { frames = $0; report() }
-        .onScrollGeometryChange(for: ShelfBrowserViewport.self) {
-          .init(offset: $0.contentOffset.y + $0.contentInsets.top, height: $0.containerSize.height)
-        } action: { _, value in offset = value.offset; viewport = value.height; report() }
-        .onScrollPhaseChange { _, phase in moving = phase == .interacting || phase == .decelerating; report() }
-        .onChange(of: state.scrollReset) { _, _ in
-          Logger(subsystem: "com.example.unifiedreader", category: "library").debug("Shelf handling scroll to top")
-          withTransaction(Transaction(animation: nil)) { scroll.scrollTo(edge: .top) }
-        }
+      GeometryReader { proxy in
+        ScrollView {
+          LazyVStack(alignment: .leading, spacing: AppLayout.gridGap) {
+            ShelfBrowserHeader(state: state).padding(.horizontal, AppLayout.gutter)
+              .modifier(ShelfBrowserMeasure(index: 0))
+            if state.entries.isEmpty { ShelfBrowserEmptyState(state: state).padding(.horizontal, AppLayout.gutter) }
+            else if state.showsList { ShelfBrowserList(state: state) }
+            else { ShelfBrowserGrid(state: state, availableWidth: proxy.size.width - AppLayout.gutter * 2)
+              .padding(.horizontal, AppLayout.gutter) }
+          }.coordinateSpace(name: "shelf-browser-content")
+            .padding(.top, AppLayout.contentTop)
+            .padding(.bottom, AppLayout.contentBottom)
+        }.scrollPosition($scroll)
+          .onPreferenceChange(ShelfBrowserFrames.self) { frames = $0; report() }
+          .onScrollGeometryChange(for: ShelfBrowserViewport.self) {
+            .init(offset: $0.contentOffset.y + $0.contentInsets.top, height: $0.containerSize.height)
+          } action: { _, value in offset = value.offset; viewport = value.height; report() }
+          .onScrollPhaseChange { _, phase in moving = phase == .interacting || phase == .decelerating; report() }
+          .onChange(of: state.scrollReset) { _, _ in
+            Logger(subsystem: "com.example.unifiedreader", category: "library").debug("Shelf handling scroll to top")
+            withTransaction(Transaction(animation: nil)) { scroll.scrollTo(edge: .top) }
+          }
+      }
     }.environment(\.libraryMarqueesEnabled, marqueeEnabled && state.marqueesEnabled)
       .modifier(LibraryShelfBrowserTopBar(state: state))
       .onAppear { state.opened() }
@@ -84,28 +87,51 @@ public struct ShelfBrowserHeader: View {
   let state: LibraryShelfItemsBrowserState
   public init(state: LibraryShelfItemsBrowserState) { self.state = state }
   public var body: some View {
-    ScrollView(.horizontal) {
-      ShelfBrowserTabs(state: state)
-    }.scrollIndicators(.hidden).frame(height: AppTabPillDefaults.height)
+    VStack(alignment: .leading, spacing: AppLayout.gridGap) {
+      ScrollView(.horizontal) {
+        ShelfBrowserTabs(state: state)
+      }.scrollIndicators(.hidden)
+      AppSearchField(query: Binding(get: { state.search.query }, set: state.setSearchQuery),
+        placeholder: "Title or author", contentDescription: state.search.placeholder)
+      HStack {
+        Text("\(state.kind.title) · \(state.entries.count)")
+          .loopText(LoopType.section).accessibilityAddTraits(.isHeader)
+        Spacer(minLength: AppLayout.headingGap)
+        if state.usesOptionsSheet {
+          AppTextButton(state.options.label, action: state.options.open)
+        }
+      }
+    }
   }
 }
 struct ShelfBrowserTabs: View {
   let state: LibraryShelfItemsBrowserState
   var body: some View {
-    HStack(spacing: AppLayout.smallGap) {
+    HStack(spacing: AppLayout.inset) {
         ForEach(state.tabs, id: \.0) { kind, count in
-          AppTabPill(kind.title, selected: kind == state.kind, count: Int32(clamping: count)) {
+          LoopViewTab(kind.title, selected: kind == state.kind) {
             // Valid progress inputs are guaranteed by the coherent shelf snapshot.
             try? state.selectKind(kind)
-          }
+          }.accessibilityValue(Text(appCount(Int32(clamping: count))))
         }
     }
   }
 }
 struct ShelfBrowserGrid: View {
+  @Environment(\.displayScale) private var displayScale
   let state: LibraryShelfItemsBrowserState
+  var availableWidth: CGFloat? = nil
+
+  private var columns: [GridItem] {
+    guard let availableWidth, let metrics = try? libraryGridColumns(
+      availableWidth: Float(max(.zero, availableWidth)), metrics: .init(cellSizeDp: state.gridCellSizeDp),
+      pixelsPerPoint: Float(displayScale))
+    else { return [GridItem(.adaptive(minimum: CGFloat(state.gridCellSizeDp)), spacing: AppLayout.gridGap)] }
+    return Array(repeating: GridItem(.flexible(), spacing: AppLayout.gridGap), count: metrics.count)
+  }
+
   var body: some View {
-    LazyVGrid(columns: [GridItem(.adaptive(minimum: CGFloat(state.gridCellSizeDp)), spacing: AppLayout.gridGap)],
+    LazyVGrid(columns: columns,
               spacing: state.gridCellSizeDp <= LibraryCoverSize.Medium.cellSizeDp ? AppLayout.controlInset : AppLayout.gridGap) {
       ForEach(Array(state.entries.enumerated()), id: \.element.item.id) { index, entry in
         ShelfBrowserGridCard(entry: entry, state: state)

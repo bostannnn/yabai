@@ -1,11 +1,20 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.components.AppLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryNavigationControlsTest {
+    @Test
+    fun `last grid menu clears the back to top target and keeps its touch margin`() {
+        assertEquals(AppLayout.contentBottom, libraryGridBottomPadding(showBackToTop = false))
+        val clearance = libraryGridBottomPadding(showBackToTop = true) - AppLayout.contentBottom
+        assertTrue(clearance >= 48.dp + 8.dp)
+    }
+
     @Test
     fun `alphabet sections group numeric and symbolic titles under hash`() {
         val sections = alphabetNavigationSections(

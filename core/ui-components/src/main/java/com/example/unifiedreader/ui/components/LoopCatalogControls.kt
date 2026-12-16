@@ -75,6 +75,9 @@ fun LoopChoice(
 }
 
 /** Real discrete stops. Keep SetProgress available to adjustable accessibility services. */
+/** The caller supplies one jacket from its loaded window. The kit owns the scale and fallback. */
+val LocalScaleJacket = androidx.compose.runtime.staticCompositionLocalOf<(@Composable (Modifier) -> Unit)?> { null }
+
 @Composable
 fun LoopCoverScale(
     labels: List<String>,
@@ -119,9 +122,15 @@ private fun CoverStop(index: Int, label: String, selected: Boolean, onClick: () 
         verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
     ) {
         Box(Modifier.size(52.dp), contentAlignment = Alignment.BottomCenter) {
-            Box(Modifier.size(width, width * 1.5f).clip(RoundedCornerShape(3.dp)).background(colors.action)) {
-                Box(Modifier.width(3.dp).fillMaxHeight().background(colors.onAction.copy(alpha = 0.26f)))
-                Box(Modifier.align(Alignment.Center).size(width * 0.42f).border(1.dp, colors.onAction, CircleShape))
+            val jacket = LocalScaleJacket.current
+            val bounds = Modifier.size(width, width * 1.5f).clip(RoundedCornerShape(3.dp)).clearAndSetSemantics {}
+            if (jacket != null) {
+                jacket(bounds)
+            } else {
+                Box(bounds.background(colors.action)) {
+                    Box(Modifier.width(3.dp).fillMaxHeight().background(colors.onAction.copy(alpha = 0.26f)))
+                    Box(Modifier.align(Alignment.Center).size(width * 0.42f).border(1.dp, colors.onAction, CircleShape))
+                }
             }
         }
         Text(label, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = if (selected) colors.action else colors.muted)

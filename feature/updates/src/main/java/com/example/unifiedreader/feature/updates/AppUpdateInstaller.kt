@@ -51,7 +51,18 @@ object AppUpdateInstallEvents {
     )
     val events: SharedFlow<AppUpdateInstallEvent> = mutableEvents.asSharedFlow()
 
-    internal fun emit(event: AppUpdateInstallEvent) {
+    // A previous session can still report cancellation after the user retries.
+    private var activeSession: Int? = null
+
+    @Synchronized
+    internal fun track(sessionId: Int?) {
+        activeSession = sessionId
+    }
+
+    @Synchronized
+    internal fun emit(sessionId: Int, event: AppUpdateInstallEvent) {
+        if (sessionId != activeSession) return
+        if (event !is AppUpdateInstallEvent.NeedsConfirmation) activeSession = null
         mutableEvents.tryEmit(event)
     }
 }
@@ -76,6 +87,7 @@ class PackageInstallerAppUpdateInstaller(context: Context) : AppUpdateInstaller 
             }
         }
         val sessionId = packageInstaller.createSession(params)
+        AppUpdateInstallEvents.track(sessionId)
         try {
             packageInstaller.openSession(sessionId).use { session ->
                 file.inputStream().use { input ->
@@ -86,6 +98,7 @@ class PackageInstallerAppUpdateInstaller(context: Context) : AppUpdateInstaller 
                 }
                 val statusIntent = Intent(appContext, AppUpdateInstallReceiver::class.java)
                     .setPackage(appContext.packageName)
+                    .putExtra(PackageInstaller.EXTRA_SESSION_ID, sessionId)
                 val pendingIntent = PendingIntent.getBroadcast(
                     appContext,
                     sessionId,
@@ -96,6 +109,7 @@ class PackageInstallerAppUpdateInstaller(context: Context) : AppUpdateInstaller 
                 session.commit(pendingIntent.intentSender)
             }
         } catch (error: Throwable) {
+            AppUpdateInstallEvents.track(null)
             runCatching { packageInstaller.abandonSession(sessionId) }
             throw error
         }
@@ -119,6 +133,6 @@ class AppUpdateInstallReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_FAILURE_ABORTED -> AppUpdateInstallEvent.Cancelled
             else -> AppUpdateInstallEvent.Failed(intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
         }
-        AppUpdateInstallEvents.emit(event)
+        AppUpdateInstallEvents.emit(intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1), event)
     }
 }

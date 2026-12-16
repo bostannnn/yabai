@@ -79,9 +79,13 @@ class LoopNavigationTest {
         rule.onRoot().captureLoop("dock")
         for (tab in listOf("Journal", "Settings", "Lists", "Library")) {
             rule.onNode(hasText(tab) or hasContentDescription(tab)).performClick().assertIsSelected()
+            rule.onNode(hasText("Search") or hasContentDescription("Search")).performClick()
+            rule.runOnIdle {
+                assertTrue(searched)
+                assertTrue(destination.value == TopLevelDestination.Library)
+                searched = false
+            }
         }
-        rule.onNode(hasText("Search") or hasContentDescription("Search")).performClick()
-        rule.runOnIdle { assertTrue(searched) }
     }
 }
 

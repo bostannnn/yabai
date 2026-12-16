@@ -1,12 +1,23 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
@@ -15,7 +26,7 @@ import com.example.unifiedreader.ui.components.AppEmptyState
 import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.components.AppTonalButton
+import com.example.unifiedreader.ui.components.AppLayout
 
 /** Why the grid is empty, which decides what the empty state says and offers. */
 internal enum class LibraryEmptyReason {
@@ -48,10 +59,7 @@ internal fun libraryEmptyReason(
     else -> LibraryEmptyReason.Empty
 }
 
-/**
- * The empty grid: a drawing, a sentence, and the action that fixes it (clear the filters,
- * try the server again, import a file or connect a server). Actions without a handler are left out.
- */
+/** Recovery actions appear only when their owner can perform them. */
 @Composable
 internal fun LibraryEmptyState(
     reason: LibraryEmptyReason,
@@ -62,83 +70,83 @@ internal fun LibraryEmptyState(
     onImportFile: (() -> Unit)? = null,
     onConnectServer: (() -> Unit)? = null,
     onRetry: (() -> Unit)? = null,
+    onSyncLibrary: (() -> Unit)? = null,
 ) {
-    val sourceName = selectedSource.displayName()
-    val isLocal = selectedSource == SourceType.LOCAL
-    when (reason) {
-        LibraryEmptyReason.NoSearchMatches -> AppEmptyState(
-            title = "No books match this search",
-            body = "Try fewer words, or search for an author or a series.",
+    val source = selectedSource.displayName()
+    val local = selectedSource == SourceType.LOCAL
+    val (title, body) = reason.copyFor(source, local)
+    if (reason == LibraryEmptyReason.NoSearchMatches) {
+        AppEmptyState(
+            title = title, body = body,
             actions = clearSearchAction(onClearSearch),
             modifier = modifier,
         )
-        LibraryEmptyReason.NoFilterMatches -> AppEmptyState(
-            title = "No books match these filters",
-            body = "Remove a filter, or clear them all to see the whole library.",
-            modifier = modifier,
-            actions = { LibraryEmptyAction("Clear filters", onClearFilters, filled = true) },
-        )
-        LibraryEmptyReason.SourceUnreachable -> AppEmptyState(
-            title = "Can't reach $sourceName",
-            body = "Check that the server is running and that this device can reach it, then try again.",
-            modifier = modifier,
-            actions = onRetry?.let { retry -> { LibraryEmptyAction("Try again", retry, filled = true) } },
-        )
-        LibraryEmptyReason.SourceNotConnected -> AppEmptyState(
-            title = "$sourceName isn't connected",
-            body = "Add your $sourceName server in Settings, and its books show up here after the first sync.",
-            modifier = modifier,
-            actions = onConnectServer?.let { connect -> { LibraryEmptyAction("Connect $sourceName", connect, filled = true) } },
-        )
-        LibraryEmptyReason.Empty -> AppEmptyState(
-            title = "Nothing here yet",
-            body = if (isLocal) {
-                "Import an EPUB, PDF or comic from this device, or connect a Kavita or Grimmory server."
-            } else {
-                "Books added to $sourceName show up here after the next sync."
-            },
-            modifier = modifier,
-            actions = if (isLocal && (onImportFile != null || onConnectServer != null)) {
-                {
-                    onImportFile?.let { LibraryEmptyAction("Import a file", it, filled = true, withAddIcon = true) }
-                    onConnectServer?.let { LibraryEmptyAction("Connect a server", it, filled = onImportFile == null) }
+        return
+    }
+    val colors = LocalLoopColors.current
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()
+                .padding(horizontal = AppLayout.headingGap, vertical = AppLayout.sectionGap * 3),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+        ) {
+            Text(
+                title, Modifier.semantics { heading() }, color = colors.onBackground, textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+            )
+            Text(body, color = colors.muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
+            when (reason) {
+                LibraryEmptyReason.NoFilterMatches -> RecoveryAction("Show all titles", onClearFilters)
+                LibraryEmptyReason.SourceUnreachable -> onRetry?.let { RecoveryAction("Try again", it) }
+                LibraryEmptyReason.SourceNotConnected -> onConnectServer?.let { RecoveryAction("Connect", it) }
+                LibraryEmptyReason.Empty -> if (local) {
+                    onImportFile?.let { RecoveryAction("Import a file", it) }
+                    onConnectServer?.let { RecoveryAction("Connect a server", it, secondary = onImportFile != null) }
+                } else {
+                    onSyncLibrary?.let { RecoveryAction("Sync now", it) }
                 }
-            } else {
-                null
-            },
-        )
+                LibraryEmptyReason.NoSearchMatches -> Unit
+            }
+        }
+    }
+}
+
+private fun LibraryEmptyReason.copyFor(source: String, local: Boolean): Pair<String, String> = when (this) {
+    LibraryEmptyReason.NoSearchMatches -> "No books match this search" to "Try fewer words, or search for an author or a series."
+    LibraryEmptyReason.NoFilterMatches -> "No books match" to "Try a broader search or remove a filter."
+    LibraryEmptyReason.SourceUnreachable -> "Can't reach $source" to "Check the address or your connection."
+    LibraryEmptyReason.SourceNotConnected -> "$source isn't connected" to "Sign in to browse this library."
+    LibraryEmptyReason.Empty -> if (local) {
+        "Nothing here yet" to "Open an EPUB, PDF, CBZ or CBR file from this device."
+    } else {
+        "No books yet" to "Books added to $source will appear after the next sync."
+    }
+}
+
+@Composable
+private fun RecoveryAction(label: String, onClick: () -> Unit, secondary: Boolean = false) {
+    val colors = LocalLoopColors.current
+    AppButton(
+        modifier = Modifier.padding(top = AppLayout.headingGap).fillMaxWidth().heightIn(min = 52.dp),
+        onClick = onClick,
+        colors = AppButtonDefaults.filledColors(
+            containerColor = if (secondary) colors.raised else colors.action,
+            contentColor = if (secondary) colors.onBackground else colors.onAction,
+        ),
+    ) {
+        Text(label, fontWeight = FontWeight.Bold)
+        if (!secondary) Icon(AppIcons.ArrowForward, null, Modifier.padding(start = AppLayout.headingGap).size(20.dp))
     }
 }
 
 private fun clearSearchAction(onClear: (() -> Unit)?): (@Composable RowScope.() -> Unit)? =
-    onClear?.let { { LibraryEmptyAction("Clear search", it, filled = true) } }
-
-@Composable
-private fun RowScope.LibraryEmptyAction(
-    label: String,
-    onClick: () -> Unit,
-    filled: Boolean,
-    withAddIcon: Boolean = false,
-) {
-    val content: @Composable RowScope.() -> Unit = {
-        if (withAddIcon) {
-            Icon(
-                imageVector = AppIcons.Add,
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(end = 8.dp)
-                    .size(18.dp),
-            )
+    onClear?.let {
+        {
+            val colors = LocalLoopColors.current
+            AppButton(
+                onClick = it,
+                colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
+            ) { Text("Clear search") }
         }
-        Text(text = label)
     }
-    if (filled) {
-        val colors = LocalLoopColors.current
-        AppButton(
-            onClick = onClick, content = content,
-            colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
-        )
-    } else {
-        AppTonalButton(onClick = onClick, content = content)
-    }
-}

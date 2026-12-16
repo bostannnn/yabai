@@ -49,7 +49,9 @@ internal fun SourceLibraryGroup(
 ) {
     val actionState = buildServerConnectionActionState(formState)
     val syncRunning = actionState.activeAction != null && actionState.activeAction != ServerConnectionAction.Connect
-    AppSettingsGroup(label = "Library", modifier = modifier) {
+    var showCache by rememberSaveable { mutableStateOf(false) }
+    if (showCache && formState.hasStoredSession) CoverCacheSheet(coverPreload, actions) { showCache = false }
+    AppSettingsGroup(modifier = modifier) {
         AppSettingsRow(
             title = "Refresh library",
             supporting = when {
@@ -88,9 +90,12 @@ internal fun SourceLibraryGroup(
         AppSettingsRowDivider(inset = AppSettingsDefaults.dividerInsetNoIcon)
         AppSettingsRow(
             title = "Cached covers",
-            supporting = coverPreload.progressLabel.takeIf { coverPreload.isRunning }
+            icon = AppIcons.Download,
+            onClick = if (formState.hasStoredSession) ({ showCache = true }) else null,
+            showChevron = false,
+            supporting = coverPreload.runningLabel
                 ?: coverPreload.message?.takeUnless { coverPreload.isError }
-                ?: "Cover images kept on this device for browsing offline",
+                ?: "For offline browsing",
             supportingContent = if (coverPreload.isRunning) {
                 { RowProgressBar(fraction = coverPreload.progressFraction) }
             } else {
@@ -124,9 +129,8 @@ internal fun SourceLibraryGroup(
         if (coverPreload.failedItems.isNotEmpty() || coverProblem != null) {
             AppSettingsRowDivider()
             FailedCoversRow(
-                failedItems = coverPreload.failedItems,
+                covers = coverPreload,
                 problem = coverProblem,
-                canRetry = coverPreload.canRetryFailed,
                 onRetry = actions.onRetryFailedCovers,
             )
         }
@@ -139,18 +143,18 @@ internal fun SourceLibraryGroup(
  */
 @Composable
 private fun FailedCoversRow(
-    failedItems: List<CoverPreloadFailureUiItem>,
+    covers: CoverPreloadUiState,
     problem: String?,
-    canRetry: Boolean,
     onRetry: () -> Unit,
 ) {
+    val failedItems = covers.failedItems
     var expanded by rememberSaveable { mutableStateOf(false) }
     val hasItems = failedItems.isNotEmpty()
     AppSettingsRow(
-        title = if (hasItems) failedCoversTitle(failedItems.size) else "Covers didn't download",
+        title = if (hasItems) failedCoversTitle(covers.failedTitleCount) else "Covers didn't download",
         icon = AppIcons.ErrorOutline,
         iconTint = MaterialTheme.colorScheme.error,
-        supporting = if (hasItems) failedCoversLine(failedItems.map { it.title }) else problem,
+        supporting = if (hasItems) failedCoversLine(failedItems.map { it.title }, covers.failedTitleCount) else problem,
         onClick = if (hasItems) ({ expanded = !expanded }) else null,
         showChevron = false,
         supportingContent = if (expanded && hasItems) {
@@ -161,7 +165,7 @@ private fun FailedCoversRow(
                 ) {
                     failedItems.forEach { failure ->
                         Text(
-                            text = "${failure.title} (${failure.variant}): ${failure.reason}",
+                            text = "${failure.title}: ${failure.reason}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -173,7 +177,7 @@ private fun FailedCoversRow(
         },
         trailing = if (hasItems) {
             {
-                AppTextButton(onClick = onRetry, enabled = canRetry) {
+                AppTextButton(onClick = onRetry, enabled = covers.canRetryFailed) {
                     Text("Retry")
                 }
             }
@@ -188,10 +192,10 @@ internal fun failedCoversTitle(count: Int): String =
     if (count == 1) "1 cover didn't download" else "$count covers didn't download"
 
 /** The first two titles, then how many more: "Star Courier #2, Iron Garden #3 and 1 more". */
-internal fun failedCoversLine(titles: List<String>): String {
+internal fun failedCoversLine(titles: List<String>, total: Int? = null): String {
     val distinct = titles.distinct()
     val shown = distinct.take(2).joinToString(", ")
-    val rest = distinct.size - 2
+    val rest = (total ?: distinct.size) - distinct.take(2).size
     return if (rest > 0) "$shown and $rest more" else shown
 }
 

@@ -5,6 +5,25 @@ import Testing
 @testable import FeatureReaderCore
 
 struct ReaderOpeningTest {
+  @Test func damagedDownloadsUseTheReplacementMessageOnlyForStoredFiles() {
+    let failure = ReaderOpenFailure.NotReadable
+    #expect(failure.title(downloaded: true) == "Download damaged")
+    #expect(failure.reason(downloaded: true) == "The download is damaged or missing.")
+    #expect(failure.title() == "Unreadable file")
+    #expect(ReaderOpenFailure.DownloadGone.title(downloaded: true) == "Download missing")
+  }
+
+  @Test func onlyLocalDocumentFailuresOfferFileSelection() {
+    let failures: [ReaderOpenFailure] = [
+      .LocalFileGone, .PdfUnreadable, .NotReadable, .NoComicPages, .NoPdfPages, .Unsupported(.CBR),
+    ]
+    for failure in failures {
+      #expect(failure.canChooseFile(.LOCAL))
+      #expect(!failure.canChooseFile(.KAVITA))
+    }
+    #expect(!ReaderOpenFailure.Unknown.canChooseFile(.LOCAL))
+  }
+
   @Test("a slow open says what it is doing in plain words") func words() {
     #expect(readerOpeningWords(step: .Fetching, source: .GRIMMORY) == "Getting it from Grimmory…")
     #expect(readerOpeningWords(step: .Opening, source: .LOCAL) == "Opening…")
@@ -20,8 +39,10 @@ struct ReaderOpeningTest {
       ReaderOpenFailure.ServerUnreachable(.KAVITA).reason()
         == "Kavita didn’t answer. Check that you’re on the same network as your server, then try again."
     )
-    #expect(ReaderOpenFailure.Unsupported(.CBR).title() == "yabai can’t open CBR files")
-    #expect(ReaderOpenFailure.LocalFileGone.title() == "Couldn’t open this book")
+    #expect(ReaderOpenFailure.Unsupported(.CBR).title() == "Unsupported format")
+    #expect(ReaderOpenFailure.LocalFileGone.title() == "File moved or deleted")
+    #expect(ReaderOpenFailure.PdfUnreadable.title() == "Can’t open this PDF")
+    #expect(ReaderOpenFailure.NoComicPages.title() == "No readable pages")
     let everyFailure: [ReaderOpenFailure] = [
       .ServerUnreachable(.GRIMMORY), .ServerNotConnected(.KAVITA), .LocalFileGone,
       .DownloadGone, .NotReadable, .NoComicPages, .NoPdfPages, .PdfUnreadable, .Unsupported(.PDF),

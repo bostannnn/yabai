@@ -15,6 +15,7 @@ import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.feature.lists.AddToListSheet
+import com.example.unifiedreader.feature.lists.ListCover
 import com.example.unifiedreader.feature.lists.NewListDialog
 import com.example.unifiedreader.feature.lists.UserListKind
 import com.example.unifiedreader.feature.lists.toUserList
@@ -32,6 +33,7 @@ import com.example.unifiedreader.ui.components.LocalAppToastState
 internal fun AddToListHost(
     items: List<ReadableItem>,
     libraryItems: List<ReadableItem>,
+    cover: ListCover,
     connectedSources: Set<SourceType>,
     listsViewModel: AppListsViewModel,
     onDismiss: () -> Unit,
@@ -59,6 +61,8 @@ internal fun AddToListHost(
         items = items,
         lists = lists,
         serverLists = shelves,
+        itemsById = itemsById,
+        cover = cover,
         wantToReadNote = "Also on Kavita's Want to read".takeIf {
             items.any { item ->
                 item.sourceType in connectedSources && SourceCapability.WANT_TO_READ in item.sourceType.profile.capabilities

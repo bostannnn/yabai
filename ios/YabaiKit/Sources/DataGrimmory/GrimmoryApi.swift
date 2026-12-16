@@ -389,7 +389,7 @@ public struct GrimmoryArgumentError: Error, LocalizedError {
   public init(_ message: String) { self.message = message }
   public var errorDescription: String? { message }
 }
-public struct GrimmoryUnauthorizedException: Error, LocalizedError {
+public struct GrimmoryUnauthorizedException: RemoteAuthorizationFailure, LocalizedError {
   public init() {}
   public var errorDescription: String? { "Grimmory access token expired." }
 }

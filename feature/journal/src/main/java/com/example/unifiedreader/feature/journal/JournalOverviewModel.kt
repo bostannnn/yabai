@@ -91,18 +91,31 @@ internal data class JournalDayEntry(
     val lastReadAtEpochMillis: Long,
     val pages: Int,
     val readingMillis: Long,
+    val window: JournalSessionWindow?,
 )
 
-/** Everything read on [day], the books finished then first, latest first within each. */
+internal data class JournalSessionWindow(val start: String, val end: String)
+
+/** Use the heatmap's allocation of active minutes and page deltas, including midnight crossings. */
 internal fun JournalPeriodOverview.dayEntries(day: JournalActivityDay): List<JournalDayEntry> {
+    val start = day.startEpochMillis()
+    val end = Calendar.getInstance(Locale.US).apply {
+        timeInMillis = start
+        add(Calendar.DAY_OF_MONTH, 1)
+    }.timeInMillis
     val summaries = (finishedItems + activeItems).distinctBy { summary -> summary.item.itemId }
     return summaries.mapNotNull { summary ->
-        val events = summary.events.filter { event -> event.localDayKey() == day.localDayKey }
-        val sessions = summary.sessions.filter { session ->
-            localDateKey(session.startedAtEpochMillis) == day.localDayKey ||
-                localDateKey(session.endedAtEpochMillis) == day.localDayKey
-        }
+        val events = summary.events.inPeriod(start, end)
+        val sessions = summary.sessions.overlappingPeriod(start, end)
         if (events.isEmpty() && sessions.isEmpty()) return@mapNotNull null
+        val totals = computeActivityDays(events, sessions, periodStartEpochMillis, periodEndEpochMillis)
+            .firstOrNull { it.localDayKey == day.localDayKey } ?: return@mapNotNull null
+        val window = sessions.singleOrNull()?.let { session ->
+            JournalSessionWindow(
+                formatJournalTime(maxOf(start, session.startedAtEpochMillis)),
+                if (session.endedAtEpochMillis >= end) "24:00" else formatJournalTime(session.endedAtEpochMillis),
+            )
+        }
         JournalDayEntry(
             summary = summary,
             finishedAtEpochMillis = events
@@ -111,9 +124,10 @@ internal fun JournalPeriodOverview.dayEntries(day: JournalActivityDay): List<Jou
             lastReadAtEpochMillis = (
                 events.map(JournalReadingEvent::occurredAtEpochMillis) +
                     sessions.map(JournalReadingSession::endedAtEpochMillis)
-                ).max(),
-            pages = journalItemPages(events, sessions),
-            readingMillis = sessions.sumOf { session -> session.durationMillis.coerceAtLeast(0L) },
+                ).max().coerceAtMost(end - 1),
+            pages = totals.pagesRead,
+            readingMillis = totals.readingMillis,
+            window = window,
         )
     }.sortedWith(
         compareBy<JournalDayEntry> { entry -> entry.finishedAtEpochMillis == null }

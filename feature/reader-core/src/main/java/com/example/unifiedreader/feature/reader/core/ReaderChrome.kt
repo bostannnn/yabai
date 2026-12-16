@@ -44,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -108,8 +110,8 @@ fun ReaderTopBar(
         ) {
             Text(
                 text = title,
-                style = LoopType.synopsis.copy(fontSize = 18.sp, lineHeight = 21.sp),
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                fontWeight = FontWeight.ExtraBold,
                 color = tokens.colors.primaryText,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -187,11 +189,22 @@ fun ReaderBarButton(
             .size(ReaderChromeDefaults.buttonSize)
             .background(if (active) LocalLoopColors.current.action else Color.Transparent, CircleShape),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = if (active) LocalLoopColors.current.onAction else tokens.colors.primaryText,
-        )
+        if (icon == AppIcons.FormatSize) {
+            Text(
+                text = "Aa",
+                style = LoopType.synopsis,
+                fontWeight = FontWeight.Bold,
+                color = if (active) LocalLoopColors.current.onAction else tokens.colors.accent,
+                maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics { this.contentDescription = contentDescription },
+            )
+        } else {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (active) LocalLoopColors.current.onAction else tokens.colors.primaryText,
+            )
+        }
     }
 }
 

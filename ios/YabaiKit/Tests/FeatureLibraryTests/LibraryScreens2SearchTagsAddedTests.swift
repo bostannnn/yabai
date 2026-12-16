@@ -30,7 +30,7 @@ func slice55Book(_ id: String = "1", tags: [String] = ["Japan"], source: SourceT
     let series = LibrarySearchPanelState(query: "Japan", source: .GRIMMORY, sourceItems: books, results: books, isSeriesBrowseActive: true)
     try await series.resolveSuggestions(); #expect(series.suggestions.isEmpty && series.sections == [.books, .showAll])
     state.setQuery(" ")
-    try await state.resolveSuggestions(); #expect(state.sections == [.hint] && state.shown.isEmpty)
+    try await state.resolveSuggestions(); #expect(state.sections == [.hint, .showAll] && state.shown.isEmpty)
   }
   @Test func changingQueryImmediatelyRetiresTagsAndPreviousRowActions() async throws {
     let book = slice55Book()

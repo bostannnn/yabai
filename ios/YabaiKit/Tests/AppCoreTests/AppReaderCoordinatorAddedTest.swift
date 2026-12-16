@@ -127,9 +127,9 @@ private struct ReaderPull: SourceProgressSync {
   @Test func addedUnavailableRemoteIsBlockedBeforeReturn() throws {
     let r = ReaderActions(grimmoryBook, connection: .Offline)
     #expect(r.select(grimmoryBook) == nil)
-    #expect(r.effects == ["refresh", "report"])
-    let failure = try persistenceSingle(persistenceSingle(r.reports))
-    #expect(failure.sourceType == .GRIMMORY && failure.throwable is RemoteSourceUnavailableException)
+    #expect(r.effects == ["refresh"] && r.reports.isEmpty)
+    #expect(r.coordinator.remoteReaderIssue?.failure == .ServerUnreachable(.GRIMMORY))
+    #expect(r.coordinator.remoteReaderIssue?.item == grimmoryBook)
     #expect(r.state.activeReader == nil && !r.h.reader.isReaderOpeningOrActive)
   }
 
@@ -149,6 +149,31 @@ private struct ReaderPull: SourceProgressSync {
     #expect(r.reports == [[]] && data.calls.value == 1)
     #expect(r.state.selectedItem == book && r.state.activeReader == .PDF)
     #expect(r.h.reader.isReaderOpeningOrActive)
+  }
+
+  @Test func preparationRejectionKeepsTheFailedBookUntilNavigation() async throws {
+    struct Rejected: RemoteAuthorizationFailure {}
+    let book = readerRemoteItem(.KAVITA, .EPUB)
+    let r = ReaderActions(book, downloads: [ReaderPreparationDownloads(error: Rejected())])
+    let job = try #require(r.select(book))
+    try await job.value
+    #expect(r.reports.isEmpty)
+    #expect(r.coordinator.remoteReaderIssue?.failure == .ServerNotConnected(.KAVITA))
+    #expect(r.coordinator.remoteReaderIssue?.item == book)
+    #expect(r.state.activeReader == nil)
+    r.coordinator.onTopLevelSelected(destination: .Settings, updateState: r.update)
+    #expect(r.coordinator.remoteReaderIssue == nil)
+  }
+
+  @Test func timeoutDuringRemoteOpenDoesNotClaimProgressUploadFailed() async throws {
+    let book = readerRemoteItem(.KAVITA, .EPUB)
+    let r = ReaderActions(
+      book, pull: ReaderPull(sourceType: .KAVITA) { throw URLError(.timedOut) })
+    let job = try #require(r.select(book))
+    try await job.value
+    #expect(r.reports.isEmpty)
+    #expect(r.coordinator.remoteReaderIssue?.failure == .ServerUnreachable(.KAVITA))
+    #expect(r.state.activeReader == nil)
   }
 
   @Test func addedUnsupportedPreparationReportsBeforeReturn() throws {
@@ -320,9 +345,10 @@ private struct ReaderPull: SourceProgressSync {
     let stream = ReaderActions(grimmoryBook, pull: pull)
     let streamJob = try #require(stream.select(grimmoryBook))
     try await streamJob.value
-    #expect(stream.effects == ["refresh", "report", "refresh"])
+    #expect(stream.effects == ["refresh", "refresh"])
     #expect(stream.state.activeReader == nil && stream.h.connectivity.isUnavailable(.GRIMMORY))
-    #expect(try persistenceSingle(persistenceSingle(stream.reports)).sourceType == .GRIMMORY)
+    #expect(stream.reports.isEmpty)
+    #expect(stream.coordinator.remoteReaderIssue?.failure == .ServerUnreachable(.GRIMMORY))
 
     let stored = ReaderActions(
       grimmoryBook,

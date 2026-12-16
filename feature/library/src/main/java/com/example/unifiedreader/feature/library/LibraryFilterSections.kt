@@ -105,11 +105,17 @@ internal fun LibraryFilterTopChipsSection(
     libraryTitlesById: Map<String, String>,
     onFilterStateChanged: (LibraryFilterState) -> Unit,
     onShowAll: () -> Unit,
+    covers: LibraryFilterSeriesCovers?,
 ) {
     val chips = remember(panel, state, facets, libraryTitlesById) {
         libraryFilterTopChips(panel, state, facets, panel.topChipLimit, libraryTitlesById)
     }
     val allCount = remember(panel, state, facets) { libraryFacetValueCount(panel, state, facets) }
+    if (panel == LibraryFilterPanel.Genre) {
+        LibraryGenreGrid(chips, allCount, covers, onFilterStateChanged, onShowAll)
+        return
+    }
+    AppSheetLabel(text = panel.label)
     Column(modifier = Modifier.fillMaxWidth()) {
         FlowRow(
             modifier = Modifier

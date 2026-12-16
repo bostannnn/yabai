@@ -3,7 +3,14 @@ package com.example.unifiedreader.feature.journal
 import com.example.unifiedreader.ui.theme.LoopType
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import com.example.unifiedreader.ui.components.AppSheetLayout
+import com.example.unifiedreader.ui.components.AppBookRow
+import com.example.unifiedreader.ui.components.AppBookRowLine
+import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.AppSheetDivider
+import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
+import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.primaryAuthor
 import com.example.unifiedreader.feature.library.LibraryCoverAspectRatio
 import com.example.unifiedreader.feature.library.coverTint
 import com.example.unifiedreader.ui.components.AppButton
@@ -64,7 +73,6 @@ import com.example.unifiedreader.ui.components.AppDialogCardDefaults
 import com.example.unifiedreader.ui.components.AppDialogHost
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppTextField
 import com.example.unifiedreader.ui.components.AppTonalIconButton
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
@@ -85,8 +93,8 @@ class JournalFinishedNext(
 
 /**
  * The screen at the end of a book: one surface in the cover's [colors] with the cover, "Finished",
- * the title and [subtitle], the journal's stars (a tap saves through [onRatingSelected]), a private
- * note kept in [reviewState] for the host to save when the screen closes, the [next] item, and Back
+ * the title and [subtitle], the journal's stars (a tap saves through [onRatingSelected]), a
+ * review kept in [reviewState] for the host to save when the screen closes, the [next] item, and Back
  * to library. On tablets a 640 dp card over the last page with the cover on a band beside the rest;
  * on phones a sheet, and on windows too narrow for that card a 440 dp one, with everything centred.
  * ×, a tap outside or Back calls [onDismiss], which leaves the reader on its last page.
@@ -128,18 +136,17 @@ fun JournalFinishedScreen(
     if (currentAppWindowWidth() == AppWindowWidth.Compact) {
         // What the sheet does once it has slid away; a swipe or a tap outside just closes it.
         val afterHide = remember { arrayOfNulls<() -> Unit>(1) }
-        AppSheetLayout(
+        LoopDetailSheet(
             onDismissRequest = {
                 val action = afterHide[0] ?: onDismiss
                 afterHide[0] = null
                 action()
             },
-            containerColor = colors.tintStart,
-            skipPartiallyExpanded = true,
-        ) { hide ->
-            content(JournalFinishedLayout.Sheet, Modifier.coverTint(colors)) { action ->
+        ) {
+            AppPanelHeader("Finished", prominent = true, onClose = { dismiss() })
+            content(JournalFinishedLayout.Sheet, Modifier.weight(1f, fill = false)) { action ->
                 afterHide[0] = action
-                hide()
+                dismiss()
             }
         }
     } else {
@@ -244,6 +251,49 @@ private fun JournalFinishedContent(
             modifier = actionsModifier,
         )
     }
+    if (layout == JournalFinishedLayout.Sheet) {
+        val loop = LocalLoopColors.current
+        CompositionLocalProvider(LocalContentColor provides loop.onBackground) {
+            Column(
+                modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = AppLayout.inset),
+                verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+            ) {
+                AppBookRow(
+                    title = title,
+                    titleStyle = LoopType.title.copy(fontSize = 23.sp, lineHeight = 28.sp),
+                    cover = { JournalFinishedCover(item, JournalFinishedDefaults.sheetCoverWidth, coverContent) },
+                    supporting = { subtitle?.let { AppBookRowLine(it) } },
+                )
+                AppSheetDivider()
+                stars(false, Modifier.fillMaxWidth())
+                JournalReviewField(reviewState, item.sourceType)
+                if (next != null) {
+                    AppSheetDivider()
+                    Text(next.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    AppBookRow(
+                        title = next.title,
+                        titleStyle = LoopType.title.copy(fontSize = 19.sp, lineHeight = 24.sp),
+                        cover = { JournalFinishedCover(next.item, JournalFinishedDefaults.nextCoverWidth, coverContent) },
+                        supporting = { next.item.bookMetadata?.primaryAuthor()?.let { AppBookRowLine(it) } },
+                        onClick = next.onRead,
+                    ) {
+                        Icon(AppIcons.KeyboardArrowRight, contentDescription = null, tint = loop.muted)
+                    }
+                    LoopPrimaryAction("Read next", AppIcons.MenuBook, next.onRead)
+                    AppTextButton(onClick = onBackToLibrary, modifier = Modifier.fillMaxWidth()) {
+                        Text(backLabel, color = loop.onBackground)
+                    }
+                } else {
+                    AppButton(
+                        onClick = onBackToLibrary,
+                        modifier = Modifier.fillMaxWidth().height(JournalFinishedDefaults.buttonHeight),
+                        colors = AppButtonDefaults.filledColors(containerColor = loop.action, contentColor = loop.onAction),
+                    ) { Text(backLabel) }
+                }
+            }
+        }
+        return
+    }
     AppCoverAccentTheme(colors) {
         CompositionLocalProvider(LocalContentColor provides colors.content) {
             Box(modifier = modifier) {
@@ -283,34 +333,20 @@ private fun JournalFinishedContent(
                                 modifier = Modifier.padding(end = JournalFinishedDefaults.closeClearance),
                             )
                             stars(false, Modifier.padding(top = AppLayout.sectionGap))
-                            JournalFinishedNote(reviewState = reviewState, fill = quiet, centred = false)
+                            JournalFinishedNote(reviewState, item.sourceType, fill = quiet, centred = false)
                             nextStrip(Modifier.padding(top = JournalFinishedDefaults.nextGap))
                             actions(Modifier.padding(top = AppLayout.sectionGap))
                         }
                     }
                 } else {
-                    val sheet = layout == JournalFinishedLayout.Sheet
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .padding(
-                                if (sheet) {
-                                    PaddingValues(
-                                        start = AppLayout.inset,
-                                        end = AppLayout.inset,
-                                        top = JournalFinishedDefaults.sheetTop,
-                                        bottom = AppLayout.inset,
-                                    )
-                                } else {
-                                    PaddingValues(AppDialogCardDefaults.padding)
-                                },
-                            ),
+                        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                            .padding(AppDialogCardDefaults.padding),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         JournalFinishedCover(
                             item = item,
-                            coverWidth = if (sheet) JournalFinishedDefaults.sheetCoverWidth else JournalFinishedDefaults.cardCoverWidth,
+                            coverWidth = JournalFinishedDefaults.cardCoverWidth,
                             coverContent = coverContent,
                         )
                         JournalFinishedHeading(
@@ -321,22 +357,20 @@ private fun JournalFinishedContent(
                             modifier = Modifier.padding(top = JournalFinishedDefaults.coverGap),
                         )
                         stars(true, Modifier.padding(top = JournalFinishedDefaults.coverGap))
-                        JournalFinishedNote(reviewState = reviewState, fill = quiet, centred = true)
+                        JournalFinishedNote(reviewState, item.sourceType, fill = quiet, centred = true)
                         nextStrip(Modifier.padding(top = AppLayout.sectionGap))
                         actions(Modifier.padding(top = AppLayout.sectionGap))
                     }
                 }
-                if (layout != JournalFinishedLayout.Sheet) {
-                    AppTonalIconButton(
-                        onClick = onDismiss,
-                        colors = AppButtonDefaults.tonalIconColors(containerColor = quiet, contentColor = colors.content),
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(JournalFinishedDefaults.closeMargin)
-                            .size(JournalFinishedDefaults.closeSize),
-                    ) {
-                        Icon(imageVector = AppIcons.Close, contentDescription = "Close", modifier = Modifier.size(22.dp))
-                    }
+                AppTonalIconButton(
+                    onClick = onDismiss,
+                    colors = AppButtonDefaults.tonalIconColors(containerColor = quiet, contentColor = colors.content),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(JournalFinishedDefaults.closeMargin)
+                        .size(JournalFinishedDefaults.closeSize),
+                ) {
+                    Icon(imageVector = AppIcons.Close, contentDescription = "Close", modifier = Modifier.size(22.dp))
                 }
             }
         }
@@ -423,33 +457,28 @@ private fun JournalFinishedHeading(
 }
 
 /**
- * "Add a private note" as a pill that hugs its label until it is tapped, then the field across
- * the column (open from the start when a note was written before). The host saves it when the
- * screen closes.
+ * The review starts as a button unless a previous review exists. The host saves it on close.
  */
 @Composable
 private fun JournalFinishedNote(
     reviewState: JournalReviewState,
+    source: SourceType,
     fill: Color,
     centred: Boolean,
 ) {
-    var open by rememberSaveable { mutableStateOf(reviewState.reviewText.isNotBlank()) }
+    var open by rememberSaveable { mutableStateOf(false) }
     var focusOnOpen by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
-    if (open) {
-        AppTextField(
-            value = reviewState.reviewText,
-            onValueChange = { reviewState.reviewText = it },
-            label = { Text(text = "Private note") },
-            placeholder = { Text(text = "Only you can see this") },
-            minLines = 3,
-            shape = RoundedCornerShape(UnifiedReaderDefaultPresentationTokens.controlCornerRadius),
+    if (open || reviewState.reviewText.isNotBlank()) {
+        JournalReviewField(
+            state = reviewState,
+            source = source,
             modifier = Modifier
                 .padding(top = JournalFinishedDefaults.noteGap)
-                .fillMaxWidth()
                 .focusRequester(focusRequester),
         )
         LaunchedEffect(focusOnOpen) {
+            open = true
             if (focusOnOpen) {
                 focusRequester.requestFocus()
                 focusOnOpen = false
@@ -478,7 +507,7 @@ private fun JournalFinishedNote(
                         .padding(end = JournalFinishedDefaults.iconGap)
                         .size(18.dp),
                 )
-                Text(text = "Add a private note", style = AppDialogCardDefaults.buttonTextStyle, maxLines = 1)
+                Text(text = "Write a review", style = AppDialogCardDefaults.buttonTextStyle, maxLines = 1)
             }
         }
     }
@@ -594,14 +623,13 @@ object JournalFinishedDefaults {
     val bandCoverMargin: Dp = 36.dp
 
     val cardCoverWidth: Dp = 120.dp
-    val sheetCoverWidth: Dp = 96.dp
+    val sheetCoverWidth: Dp = 76.dp
     val coverCornerRadius: Dp = UnifiedReaderDefaultPresentationTokens.coverCornerRadius
 
     /** The cover rises this far into place as the screen opens. */
     val coverRise: Dp = 12.dp
 
     /** Under the sheet's handle, and between the cover, the heading and the stars when centred. */
-    val sheetTop: Dp = 4.dp
     val coverGap: Dp = 20.dp
 
     /** × at the top end, and what the heading keeps clear of it. */

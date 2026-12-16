@@ -36,7 +36,10 @@ class LoopSourceFlowTest {
     )
     private val events = mutableListOf<String>()
 
-    private fun showForm() {
+    private val syncedAt = mutableStateOf<Long?>(null)
+    private val mode = mutableStateOf(SourceStartMode.AddSource)
+
+    private fun showForm(direct: Boolean = true) {
         val actions = RemoteSourceSettingsActions(
             onDisplayNameChanged = {}, onUsernameChanged = {}, onPasswordChanged = {},
             onBaseUrlChanged = {}, onBackupBaseUrlChanged = {},
@@ -56,13 +59,44 @@ class LoopSourceFlowTest {
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 SourceStartFlow(
-                    mode = SourceStartMode.AddSource, initialServer = source,
-                    servers = listOf(SourceSettingsEntry(source, state.value, actions)),
+                    mode = mode.value, initialServer = source.takeIf { direct },
+                    servers = listOf(SourceSettingsEntry(source, state.value, actions, lastSyncedAtEpochMillis = syncedAt.value)),
                     onImportFile = {}, onServerConnected = { events += "connected" },
                     onOpenLibrary = { events += "open" }, onClose = { events += "back" },
                 )
             }
         }
+    }
+
+    @Test
+    fun setupAndFirstSyncStates() {
+        mode.value = SourceStartMode.FirstLaunch
+        showForm(direct = false)
+        rule.onNodeWithText("Not now").assertIsDisplayed()
+        rule.onRoot().captureLoop("start")
+        rule.runOnIdle { mode.value = SourceStartMode.AddSource }
+        rule.onRoot().captureLoop("addsource")
+        rule.onNodeWithText("Kavita").performClick()
+        rule.runOnIdle { state.value = state.value.copy(isError = true, message = "Check your server address.") }
+        rule.onNodeWithText("Try again").assertIsDisplayed()
+        rule.onRoot().captureLoop("failed")
+        rule.runOnIdle {
+            state.value = state.value.copy(isError = false, message = null, password = "", hasStoredSession = true)
+        }
+        rule.onNodeWithText("Sync now").assertIsDisplayed()
+        rule.onRoot().captureLoop("pending")
+        rule.runOnIdle {
+            state.value = state.value.copy(isConnecting = true, activeAction = ServerConnectionAction.Sync,
+                syncProgressFraction = 0.5f, syncProgressLabel = "Syncing titles")
+        }
+        rule.onNodeWithText("Getting your library").assertIsDisplayed()
+        rule.onRoot().captureLoop("first-sync")
+        rule.runOnIdle {
+            state.value = state.value.copy(isConnecting = false, activeAction = null)
+            syncedAt.value = System.currentTimeMillis()
+        }
+        rule.onNodeWithText("Your library is here").assertIsDisplayed()
+        rule.onRoot().captureLoop("connected")
     }
 
     @Test
@@ -72,6 +106,7 @@ class LoopSourceFlowTest {
         rule.onNodeWithText("Add backup URL").performClick()
         rule.onNodeWithText("Backup URL").assertIsDisplayed()
         rule.onNodeWithText("Connect").performScrollTo().performClick()
+        rule.onRoot().captureLoop("connecting")
         rule.onNodeWithText("Cancel").performScrollTo().performClick()
         rule.onNodeWithText("Connect").performScrollTo().performClick()
         rule.onNodeWithContentDescription("Back").performClick()

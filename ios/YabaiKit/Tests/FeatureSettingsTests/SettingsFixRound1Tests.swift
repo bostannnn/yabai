@@ -79,28 +79,35 @@ import YabaiUI
     }
   #endif
 
-  @Test func systemPreviewFollowsEnclosingScheme() throws {
-    func pixel<V: View>(_ view: V) throws -> [UInt8] {
-      let renderer = ImageRenderer(content: view)
+  @Test func deviceSwitchFollowsEnclosingSchemeOnlyInSystemMode() throws {
+    // Loop replaces the System cover thumbnail with a switch. Check the actual
+    // Settings surface under both device appearances, including pinned themes.
+    func background(_ mode: ThemeMode, _ scheme: ColorScheme) throws -> [UInt8] {
+      let page = VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
+        ThemeSettingsPage(mode: mode, onSelected: { _ in })
+      }
+      .padding(AppLayout.sectionGap)
+      .frame(width: 361).fixedSize(horizontal: false, vertical: true)
+      .unifiedReaderTheme(mode)
+      .environment(\.colorScheme, scheme)
+      let renderer = ImageRenderer(content: page)
       renderer.scale = 1
       let image = try #require(renderer.cgImage)
       let data = try #require(image.dataProvider?.data)
       let bytes = try #require(CFDataGetBytePtr(data))
-      // Inside the System thumbnail, left of its cover art.
-      let offset = 125 * image.bytesPerRow + 20 * 4
+      let offset = 4 * image.bytesPerRow + 4 * 4
       try #require(image.bitsPerPixel == 32 && offset + 4 <= CFDataGetLength(data))
       return Array(UnsafeBufferPointer(start: bytes + offset, count: 4))
     }
-    for mode in [ThemeMode.paper, .graphite] {
-      let page = VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
-        ThemeSettingsPage(mode: mode, onSelected: { _ in })
-      }.frame(width: 361).fixedSize(horizontal: false, vertical: true)
-      let light = try pixel(page.environment(\.colorScheme, .light))
-      let dark = try pixel(page.environment(\.colorScheme, .dark))
-      #expect(light != dark)
-      let rooted = page.unifiedReaderTheme(mode)
-      #expect(try pixel(rooted.environment(\.colorScheme, .light)) == light)
-      #expect(try pixel(rooted.environment(\.colorScheme, .dark)) == dark)
+    let light = try background(.system, .light)
+    let dark = try background(.system, .dark)
+    #expect(light != dark)
+    for scheme in [ColorScheme.light, .dark] {
+      #expect(try background(.paper, scheme) == light)
+      #expect(try background(.graphite, scheme) == dark)
+      let groups = ThemeTileGroup.groups(selected: .paper, systemIsDark: scheme == .dark)
+      let system = try #require(groups.flatMap(\.tiles).first { $0.mode == .system })
+      #expect(system.preview.isDark == (scheme == .dark))
     }
   }
 

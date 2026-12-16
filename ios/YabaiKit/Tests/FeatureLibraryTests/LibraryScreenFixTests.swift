@@ -187,6 +187,23 @@ private final class FixPagingSource: LibraryGridRootsPagingSource, Sendable {
     _ = await observer.result
   }
 
+  @Test func localImportsCanBeSelectedWithoutOfferingDownloads() {
+    var book = screenItem(source: .LOCAL)
+    book.isLocalImport = true
+    let screen = LibraryScreenState(input: .init(source: .LOCAL, browseContextKey: "local", items: [book]))
+    var added: [String] = []
+    screen.callbacks.onAddSelectionToList = { added = $0 }
+    screen.callbacks.onDownloadSelection = { _ in Issue.record("Local selection requested a download") }
+    screen.startSelection()
+    #expect(screen.selectionMode)
+    screen.selectAll()
+    #expect(screen.selectedIds == [book.id])
+    screen.performSelection(.download)
+    screen.performSelection(.addToList)
+    #expect(added == [book.id])
+    #expect(!screen.selectionMode)
+  }
+
   @Test func fix_select_without_selectable_items_exits_only_nonpaged_mode() {
     let input = LibraryScreenInput(source: .LOCAL, browseContextKey: "root",
                                    items: [screenItem(source: .LOCAL)])

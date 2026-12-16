@@ -288,7 +288,7 @@ private struct ScreenTestGenerationHost: View {
     let input = LibraryScreenInput(source: .KAVITA, browseContextKey: "window")
     let screen = LibraryScreenState(input: input, paging: window)
     #expect(!screen.availableSortModes.contains(.ISSUE_COUNT))
-    #expect(screen.gridHeading()?.count == "0")
+    #expect(screen.gridHeading() == LibraryGridHeading(title: "All titles", count: nil))
     try await window.refresh()
     #expect(screen.availableSortModes.contains(.ISSUE_COUNT))
     #expect(screen.gridHeading()?.count == "1")

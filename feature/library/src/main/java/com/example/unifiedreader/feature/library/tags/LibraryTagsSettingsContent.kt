@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -29,30 +30,28 @@ import com.example.unifiedreader.core.model.LibraryTagEntry
 import com.example.unifiedreader.core.model.LibraryTagField
 import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppChip
 import com.example.unifiedreader.ui.components.AppChipDefaults
+import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppGroupLabel
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppSearchField
-import com.example.unifiedreader.ui.components.AppSegment
-import com.example.unifiedreader.ui.components.AppSegmentedRow
-import com.example.unifiedreader.ui.components.AppSettingsDefaults
 import com.example.unifiedreader.ui.components.AppSettingsRow
-import com.example.unifiedreader.ui.components.AppSettingsRowDivider
 import com.example.unifiedreader.ui.components.AppTabPill
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LoopViewTab
 import com.example.unifiedreader.ui.components.appCount
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Settings › Tags, inside the settings page's column: the sources as a segmented row; New, the tags
+ * Settings › Tags, inside the settings page's column: the sources as tabs; New, the tags
  * nobody has sorted (rows with the app's guess, or grouped by it with Accept all when there are many,
  * as the first time); then the sorted tags under Set in, When and About. A tap opens the tag's sheet.
  */
@@ -66,17 +65,19 @@ fun LibraryTagsSettingsContent(
     val sorting = context.sortingFor(source)
     var target by remember { mutableStateOf<LibraryTagSortTarget?>(null) }
     val open = { entry: LibraryTagEntry -> target = LibraryTagSortTarget(source, entry.field, entry.name) }
-    AppSegmentedRow(modifier = Modifier.fillMaxWidth()) {
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(AppLayout.inset),
+    ) {
         SourceType.entries.inRailOrder(sourceOrder).forEach { sourceType ->
-            AppSegment(
-                selected = sourceType == source,
-                onClick = { onSourceChanged(sourceType) },
-                label = { Text(text = sourceType.displayName()) },
-            )
+            LoopViewTab(sourceType.displayName(), sourceType == source, { onSourceChanged(sourceType) })
         }
     }
-    val model by produceState<LibraryTagsPageModel?>(null, context.items, source, sorting) {
-        value = sorting?.let { known -> withContext(Dispatchers.Default) { libraryTagsPageModel(context.items, source, known) } }
+    // Never submit the previous source's pending suggestions while another catalogue loads.
+    val model by key(source) {
+        produceState<LibraryTagsPageModel?>(null, context.items, sorting) {
+            value = sorting?.let { known -> withContext(Dispatchers.Default) { libraryTagsPageModel(context.items, source, known) } }
+        }
     }
     val shown = model ?: return
     if (shown.entries.isEmpty()) {
@@ -88,16 +89,18 @@ fun LibraryTagsSettingsContent(
         return
     }
     if (shown.new.isNotEmpty()) {
+        val acceptAll = { context.onSort(source, shown.new.map(LibraryTagEntry::acceptChange)) }
         if (shown.reviewsGuesses) {
             LibraryTagsGuessReview(
                 source = source,
                 entries = shown.new,
-                onAcceptAll = { context.onSort(source, shown.new.map(LibraryTagEntry::acceptChange)) },
+                onAcceptAll = acceptAll,
                 onOpen = open,
             )
         } else {
             LibraryTagsNewRows(
                 entries = shown.new,
+                onAcceptAll = acceptAll,
                 onAccept = { entry -> context.onSort(source, listOf(entry.acceptChange())) },
                 onOpen = open,
             )
@@ -164,30 +167,35 @@ private fun LibraryTagsGuessReview(
 @Composable
 private fun LibraryTagsNewRows(
     entries: List<LibraryTagEntry>,
+    onAcceptAll: () -> Unit,
     onAccept: (LibraryTagEntry) -> Unit,
     onOpen: (LibraryTagEntry) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        LibraryTagsLabel(label = "New", count = tagCountLabel(entries.size))
-        AppPanel(modifier = Modifier.fillMaxWidth()) {
-            entries.forEachIndexed { index, entry ->
-                if (index > 0) AppSettingsRowDivider(inset = AppSettingsDefaults.horizontalPadding)
-                AppSettingsRow(
-                    title = entry.name,
-                    supporting = libraryTagNewRowLine(entry),
-                    onClick = { onOpen(entry) },
-                    showChevron = false,
-                    trailing = {
-                        AppTextButton(
-                            onClick = {
-                                if (entry.guess == null && entry.field == LibraryTagField.LOCATION) onOpen(entry) else onAccept(entry)
-                            },
-                        ) {
-                            Text(text = libraryTagNewRowAction(entry), fontWeight = FontWeight.SemiBold)
-                        }
-                    },
-                )
-            }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Suggestions", style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
+            )
+            AppTextButton(onClick = onAcceptAll) { Text("Accept all") }
+        }
+        entries.forEach { entry ->
+            AppDivider()
+            AppSettingsRow(
+                title = entry.name,
+                supporting = if (entry.field == LibraryTagField.TAG) {
+                    "Suggested · ${entry.proposed.kind.browseRow.label} · ${bookCountLabel(entry.count)}"
+                } else libraryTagNewRowLine(entry),
+                onClick = { onOpen(entry) },
+                showChevron = false,
+                trailing = {
+                    AppTextButton(onClick = {
+                        if (entry.guess == null && entry.field == LibraryTagField.LOCATION) onOpen(entry) else onAccept(entry)
+                    }) {
+                        Text(text = libraryTagNewRowAction(entry), fontWeight = FontWeight.SemiBold)
+                    }
+                },
+            )
         }
     }
 }
@@ -198,7 +206,7 @@ private fun LibraryTagsSorted(
     entries: List<LibraryTagEntry>,
     onOpen: (LibraryTagEntry) -> Unit,
 ) {
-    var tabName by rememberSaveable { mutableStateOf(LibraryTagKind.PLACE.name) }
+    var tabName by rememberSaveable { mutableStateOf(entries.first().shownAs.kind.name) }
     var query by rememberSaveable { mutableStateOf("") }
     val tab = LibraryTagKind.entries.firstOrNull { it.name == tabName } ?: LibraryTagKind.PLACE
     val compact = currentAppWindowWidth() == AppWindowWidth.Compact

@@ -56,6 +56,7 @@ internal fun libraryGridHeading(
                 if (totalCount != null && totalCount > shown) "${formatCount(shown)} of ${formatCount(totalCount)}" else formatCount(shown)
             },
         )
+        (totalCount ?: shownCount) == 0 -> LibraryGridHeading(title = "All titles", count = null)
         else -> LibraryGridHeading(title = "All $noun", count = (totalCount ?: shownCount)?.let(::formatCount))
     }
 }

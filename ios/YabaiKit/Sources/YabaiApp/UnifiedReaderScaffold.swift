@@ -67,6 +67,13 @@ extension TopLevelDestination {
       ? .search : graph.owner.routeState.topLevel.tab
   }
 
+  var showAddSource: Bool {
+    let ui = graph.owner.routeState
+    let servers = ui.navigationConnectedServers
+    return canAddNavigationSource(connectedServers: servers)
+      || servers.contains { ui.connection($0).needsFirstSync(lastSyncedAt: syncTimes[$0]) }
+  }
+
   var libraryPage: LibraryScreenState? {
     library.browser == nil ? (library.series?.screen ?? library.pendingSeries ?? library.home) : nil
   }
@@ -167,6 +174,30 @@ struct UnifiedReaderScaffold: View {
   @SceneStorage("settings_page") private var pageKey: String?
   @SceneStorage("tags_source") private var tagKey: String?
 
+  private var railSources: [AppRailSource] {
+    let owner = frame.graph.owner
+    let ui = owner.routeState
+    let servers = ui.navigationConnectedServers
+    return sourceNavigationMenuItems(
+      sourceOrder: navigationSources(sourceOrder: ui.sourceOrder, connectedServers: servers),
+      currentSource: ui.selectedSource, showAddSource: frame.showAddSource
+    ).map { item in
+      AppRailSource(item.label, icon: item.icon, selected: item.selected) {
+        switch item.destination {
+        case .source(let source):
+          if frame.tab == .library && item.selected {
+            frame.reselectLibrary()
+          } else {
+            frame.select(.library)
+            if !item.selected { owner.openLibrarySource(source) }
+          }
+        case .addSource: frame.start.request = .init(mode: .addSource)
+        case .settings, .lists, .journal: break
+        }
+      }
+    }
+  }
+
   var body: some View {
     let library = frame.library
     let lists = library.lists
@@ -176,9 +207,14 @@ struct UnifiedReaderScaffold: View {
       query: frame.nativeSearchQuery,
       searchPrompt: lists.searching ? "Search lists" : library.browser?.search.placeholder ?? "Search library",
       usesNativeSearchField: frame.searchingShelves || lists.searching,
-      onLibraryReselected: frame.reselectLibrary
+      dockVisible: !library.ui.isReading && frame.search == nil && !(frame.tab == .library && frame.libraryPage?.hideTabBar == true)
+        && !(frame.tab == .lists && (lists.editing || lists.state.selection != nil || lists.state.bookSelection != nil)),
+      railSources: railSources, onLibraryReselected: frame.reselectLibrary
     ) {
-      LibraryHost(route: library)
+      LibraryHost(frame: frame, showAddSource: frame.showAddSource) {
+        frame.select(.settings)
+        frame.page = .drawerOrder
+      }
         .environment(\.libraryMarqueesEnabled, frame.libraryMarqueesEnabled)
         .environment(\.libraryFrontScreen,
           library.browser.map(ObjectIdentifier.init) ?? frame.libraryPage.map(ObjectIdentifier.init))
@@ -203,6 +239,12 @@ struct UnifiedReaderScaffold: View {
           .environment(\.libraryMarqueesEnabled, frame.shelfSearchMarqueesEnabled)
       } else if lists.searching, let screen = lists.screen {
         ListsSearchResults(state: screen, contentTopInset: .zero, cover: lists.cover)
+      }
+    }
+    .accessibilityHidden(frame.graph.owner.remoteReaderIssue != nil)
+    .overlay {
+      if let issue = frame.graph.owner.remoteReaderIssue {
+        ReaderRecoveryPage(frame: frame, issue: issue).id(issue.id)
       }
     }
     .background { AddToListPresenter(lists: lists) }

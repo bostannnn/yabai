@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 extension AppTheme {
     // A native tab sits on the bar surface. Use the same ink as the active source.
@@ -10,14 +13,20 @@ public enum AppTab: String, CaseIterable, Sendable {
     case library, lists, journal, settings, search
     public static let initial = AppTab.library
 }
-/// Four independent navigation stacks and a native search-role tab. The caller supplies the
+/// Four independent navigation stacks and a scoped Search destination. The caller supplies the
 /// source/series-specific search scope; `searchFrom` preserves the tab that invoked search.
 public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: View, Search: View>: View {
     @Binding var selection: AppTab
     @Binding var query: String
+    private var dockVisible: Bool
+    private var railSources: [AppRailSource]
     #if os(iOS)
     @State private var libraryTap = LibraryTabTap()
+    private var phone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+    #else
+    private var phone: Bool { false }
     #endif
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var searchFrom = AppTab.library
     @Environment(\.appTheme) private var theme
     let onLibraryReselected: (() -> Void)?
@@ -27,10 +36,12 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
     let library: Library; let lists: Lists; let journal: Journal; let settings: Settings
     let search: (AppTab) -> Search; let searchPrompt: String; let usesNativeSearchField: Bool
     public init(selection: Binding<AppTab>, query: Binding<String>, searchPrompt: String = "Search library", usesNativeSearchField: Bool = true,
-                onLibraryReselected: (() -> Void)? = nil,
+                dockVisible: Bool = true, railSources: [AppRailSource] = [], onLibraryReselected: (() -> Void)? = nil,
                 @ViewBuilder library: () -> Library, @ViewBuilder lists: () -> Lists,
                 @ViewBuilder journal: () -> Journal, @ViewBuilder settings: () -> Settings,
                 @ViewBuilder search: @escaping (AppTab) -> Search) {
+        self.dockVisible = dockVisible
+        self.railSources = railSources
         self.onLibraryReselected = onLibraryReselected
         _selection = selection; _query = query; self.searchPrompt = searchPrompt; self.usesNativeSearchField = usesNativeSearchField
         self.library = library(); self.lists = lists(); self.journal = journal(); self.settings = settings(); self.search = search
@@ -50,7 +61,7 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
         NavigationStack {
             #if os(iOS)
             content()
-                .toolbarBackground(colors.raised, for: .tabBar)
+                .toolbar(phone && dockVisible ? .automatic : .hidden, for: .tabBar)
                 .toolbarBackground(reduceTransparency || colors.highContrast ? .visible : .automatic, for: .tabBar)
             #else
             content()
@@ -63,26 +74,46 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
                 destination { library }
                     #if os(iOS)
                     .background {
-                        if onLibraryReselected != nil {
+                        if phone && dockVisible && onLibraryReselected != nil {
                             LibraryTabReselection(selection: tabSelection, interaction: libraryTap)
                         }
                     }
                     #endif
             } label: { Label { Text("Library") } icon: { AppIcons.CollectionsBookmark.templateImage() } }
+            .accessibilityIdentifier("loop-dock-library")
             Tab(value: AppTab.lists) { destination { lists } } label: { Label { Text("Lists") } icon: { AppIcons.Checklist.templateImage() } }
+                .accessibilityIdentifier("loop-dock-lists")
             Tab(value: AppTab.journal) { destination { journal } } label: { Label { Text("Journal") } icon: { AppIcons.History.templateImage() } }
+                .accessibilityIdentifier("loop-dock-journal")
             Tab(value: AppTab.settings) { destination { settings } } label: { Label { Text("Settings") } icon: { AppIcons.Settings.templateImage() } }
-            Tab(value: AppTab.search, role: .search) {
+                .accessibilityIdentifier("loop-dock-settings")
+            // On iPhone the search role puts the round button beside the glass bar.
+            // The tablet rail still owns selection and uses a regular destination.
+            Tab(value: AppTab.search, role: phone ? .search : nil) {
                 destination {
                     if usesNativeSearchField { search(searchFrom).searchable(text: $query, prompt: searchPrompt) }
                     else { search(searchFrom) }
                 }
             } label: { Label { Text("Search") } icon: { AppIcons.Search.templateImage() } }
+            .accessibilityIdentifier("loop-dock-search")
         }.tint(theme.loopTabTint)
     }
     public var body: some View {
         #if os(iOS)
-        tabs.tabBarMinimizeBehavior(reduceMotion ? .never : .onScrollDown)
+        if phone {
+            tabs.tabBarMinimizeBehavior(reduceMotion ? .never : .onScrollDown)
+        } else {
+            GeometryReader { proxy in
+                let wide = proxy.size.width >= 840 && typeSize < .xxxLarge
+                HStack(spacing: .zero) {
+                    if dockVisible && wide { LoopRail(selection: tabSelection, sources: railSources) }
+                    tabs.toolbar(.hidden, for: .tabBar)
+                        .safeAreaInset(edge: .bottom, spacing: .zero) {
+                            if dockVisible && !wide { LoopDock(selection: tabSelection) }
+                        }
+                }
+            }
+        }
         #else
         tabs
         #endif

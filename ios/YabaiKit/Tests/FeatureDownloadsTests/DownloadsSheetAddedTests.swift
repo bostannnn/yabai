@@ -1,4 +1,5 @@
 import CoreModel
+import CoreNetwork
 import ImageIO
 import SwiftUI
 import Testing
@@ -70,7 +71,9 @@ import YabaiUI
     #expect(rows.first { $0.entry.id == "failed" }?.line == "Disk full")
     let stopping = DownloadRowModel(
       testEntry(status: .Canceling), now: now, itemResolver: { _ in nil })
+    #expect(stopping.section == .Waiting)
     #expect(stopping.buttons.isEmpty && stopping.line == "Stopping after this file")
+    #expect(stopping.spokenStatus == stopping.line)
     sheet.update(.init(entries: []))
     #expect(sheet.elements.isEmpty && sheet.summary == nil)
   }
@@ -85,6 +88,19 @@ import YabaiUI
     #expect(try status("failed") == "Couldn't download, Disk full")
     #expect(try status("single").hasPrefix("Finished, "))
     #expect(try status("stopped").hasPrefix("Stopped"))
+  }
+
+  @Test func browseLibraryRunsOnlyAfterTheRequestedDismissal() {
+    let sheet = DownloadsSheetState()
+    var events: [String] = []
+    let callbacks = actions { events.append($0) }
+    sheet.dismissed(callbacks)
+    #expect(events == ["dismiss"])
+    sheet.browse(callbacks, onBrowseLibrary: { events.append("browse") }) { events.append("close") }
+    #expect(events == ["dismiss", "close"])
+    sheet.dismissed(callbacks)
+    sheet.dismissed(callbacks)
+    #expect(events == ["dismiss", "close", "dismiss", "browse", "dismiss"])
   }
 
   @Test func addedCallbacksUseEntryOrSelectionAndCloseFirstIsOneShot() throws {
@@ -128,6 +144,37 @@ import YabaiUI
     #expect(row.title == "From the Library" && row.buttons == [.read])
   }
 
+  @Test func visibleBytesBelongToActiveTransfer() async throws {
+    try await LiveTransfers.track(entry: "progress", item: "Moonrise") {
+      let report = try #require(BodyProgress.report)
+      await report(6_400_000, 14_000_000)
+      try await Self.renderLiveTransfer()
+      await report(7_000_000, nil)
+      let unknown = await LiveTransfers.shared.current["progress"]
+      #expect(unknown?.received == 7_000_000 && unknown?.fraction == nil)
+    }
+    #expect(LiveTransfers.shared.current["progress"] == nil)
+  }
+
+  private static func renderLiveTransfer() async throws {
+    let suite = DownloadsSheetAddedTests()
+    let active = testEntry("progress", status: .Running, items: ["Moonrise"]).copy {
+      $0.currentItemId = "Moonrise"
+      $0.currentItemTitle = "Moonrise"
+    }
+    let sheet = DownloadsSheetState()
+    let run = DownloadEntriesSnapshot(entries: [active])
+    #expect(run.liveButtonState.progress == Float(6.4 / 14.0))
+    let entries = [active] + suite.snapshot.entries.filter { ["paused", "failed", "single"].contains($0.id) }
+    sheet.update(.init(entries: entries), now: suite.now, zone: .gmt)
+    let context = DownloadRowContext(itemResolver: { _ in nil }, coverImageUrlProvider: { _, _ in nil },
+                                     onCoverVisible: { _, _ in })
+    try await suite.render(AppSheetLayout(title: "Downloads",
+                                          height: .halfToFull, scrollsContent: false) {
+      DownloadsList(state: sheet, context: context, actions: suite.actions { _ in })
+    }, name: "downloads-live")
+  }
+
   @Test func addedDownloadsSheetRender393() async throws {
     let sheet = DownloadsSheetState()
     sheet.update(snapshot, now: now, zone: .gmt)
@@ -136,16 +183,50 @@ import YabaiUI
       onCoverVisible: { _, _ in })
     try await render(
       AppSheetLayout(
-        title: "Downloads", subtitle: sheet.summary, height: .halfToFull, scrollsContent: false
+        title: "Downloads", height: .halfToFull, scrollsContent: false
       ) {
         DownloadsList(state: sheet, context: context, actions: actions { _ in })
       }, name: "downloads")
   }
+  @Test func emptyQueueKeepsOfflineTitlesAfterClear() async throws {
+    let sheet = DownloadsSheetState()
+    sheet.update(snapshot, now: now, zone: .gmt)
+    sheet.update(.init(entries: []), now: now, zone: .gmt)
+    #expect(sheet.elements.isEmpty && sheet.stopped == 0)
+    let books = ["Moonrise", "Nightfall", "Northern Lights"].map { testReadableItem($0) }
+    let context = DownloadRowContext(itemResolver: { _ in nil }, coverImageUrlProvider: { _, _ in nil },
+                                     onCoverVisible: { _, _ in })
+    for name in ["clear", "clear-first"] {
+      try await render(AppSheetLayout(title: "Downloads", height: .halfToFull, scrollsContent: false) {
+        DownloadsList(state: sheet, context: context, actions: actions { _ in }, downloadedItems: name == "clear" ? books : [])
+      }, name: name)
+    }
+  }
+
+  @Test func loopTransferLifecycle() async throws {
+    for (name, status) in [("waiting", DownloadEntryStatus.PausedConnectivity), ("stopping", .Canceling),
+                           ("canceled", .Canceled), ("downloaded", .Completed)] {
+      let entry = testEntry("batch", status: status, items: ["Moonrise", "Nightfall"],
+                            done: ["Moonrise"], completedAt: (status == .Canceled || status == .Completed) ? now : nil)
+        .copy {
+          $0.currentItemTitle = "Nightfall"
+          if status == .Completed { $0.completedItemIds = ["Moonrise", "Nightfall"] }
+        }
+      let sheet = DownloadsSheetState()
+      sheet.update(.init(entries: [entry]), now: now, zone: .gmt)
+      let context = DownloadRowContext(itemResolver: { _ in nil }, coverImageUrlProvider: { _, _ in nil },
+                                       onCoverVisible: { _, _ in })
+      try await render(AppSheetLayout(title: "Downloads", height: .halfToFull, scrollsContent: false) {
+        DownloadsList(state: sheet, context: context, actions: actions { _ in })
+      }, name: name)
+    }
+  }
+
   private func render<V: View>(_ view: V, name: String) async throws {
     let renderer = ImageRenderer(
       content: view.frame(width: 393, height: 960, alignment: .top)
         .background(DesignTokens.graphite.colors.surface.color)
-        .appTheme(DesignTokens.graphite).transaction { $0.disablesAnimations = true })
+        .appTheme(DesignTokens.graphite).environment(\.loopSheet, true).transaction { $0.disablesAnimations = true })
     renderer.scale = 1
     _ = renderer.cgImage
     for _ in 0..<4 { await Task.yield() }

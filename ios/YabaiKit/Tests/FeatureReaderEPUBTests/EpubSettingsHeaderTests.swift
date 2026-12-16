@@ -7,17 +7,19 @@ import YabaiUI
 @testable import FeatureReaderEPUB
 
 @MainActor struct EpubSettingsHeaderTests {
-    @Test func readingSettingsStaysAboveScrollingLayoutTab() throws {
+    @Test func readingSettingsStaysAboveScrollingTextTab() throws {
         let harness = try EpubScreenHarness()
         defer { harness.close() }
         let screen = harness.screen
         screen.panels.toggle(.preferences)
-        screen.panels.selectedTab = .Layout
+        // Layout no longer overflows after the spacing controls moved to their own tab.
+        screen.panels.selectedTab = .Text
         let sheet = EpubPreferencesSheet(screen: screen, slot: .init(sheetMaxHeight: 350, topBarInset: 64))
         // In landscape the panel begins below the bar. Put the reference in that space.
         let content = sheet.environment(\.readerGlassEnabled, false)
             .overlay(alignment: .topTrailing) {
-                AppPanelHeader("Reading settings", onClose: {}).frame(width: 360)
+                AppPanelHeader("Reading settings", onClose: {})
+                    .environment(\.loopSheet, true).frame(width: 360)
                     .background(readerOverlayTokens(theme: DesignTokens.graphite).colors.container.color)
             }.frame(width: 852, height: 393).appTheme(DesignTokens.graphite)
         let host = NSHostingView(rootView: content)
@@ -28,7 +30,8 @@ import YabaiUI
         defer { window.orderOut(nil); window.contentView = nil }
         host.layoutSubtreeIfNeeded()
         func scrollView(_ view: NSView) -> NSScrollView? {
-            if let scroll = view as? NSScrollView { return scroll }
+            if let scroll = view as? NSScrollView,
+               let rows = scroll.documentView, rows.bounds.height > scroll.documentVisibleRect.height { return scroll }
             return view.subviews.lazy.compactMap { scrollView($0) }.first
         }
         let scroll = try #require(scrollView(host))

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.grid.GridCells
+import com.example.unifiedreader.feature.library.LibraryGridMetrics
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -318,7 +318,7 @@ private fun ShelfBrowserGrid(
 ) {
     val compactGrid = gridCellSizeDp <= LibraryCoverSize.Medium.cellSizeDp
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(gridCellSizeDp.dp),
+        columns = LibraryGridMetrics(gridCellSizeDp),
         state = gridState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(

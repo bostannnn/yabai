@@ -3,9 +3,17 @@ package com.example.unifiedreader.feature.library
 import androidx.compose.animation.animateContentSize
 import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.components.AppLayout
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.unifiedreader.ui.components.LocalJoinedChips
+import com.example.unifiedreader.ui.components.LocalScaleJacket
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -22,8 +30,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick as describeClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -40,15 +52,11 @@ import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppChipDefaults
 import com.example.unifiedreader.ui.components.AppIcons
 
-/**
- * The row above the grid: on a source's home the [heading] ("All books 1,474"), then the Filters
- * chip with the number of applied values, one chip per applied value naming it (its × removes
- * just that value), and the sort chip at the end. With a heading the chips sit at the end with
- * the sort chip; they scroll when they don't fit.
- */
+/** Keep Filters and Sort together, wrapping below the heading when both controls no longer fit. */
 @Composable
 internal fun LibraryFilterRow(
     heading: LibraryGridHeading? = null,
+    scaleJacket: (@Composable (Modifier) -> Unit)? = null,
     filterPanels: List<LibraryFilterPanel>,
     filterState: LibraryFilterState,
     filterFacets: LibraryFilterFacets,
@@ -78,52 +86,43 @@ internal fun LibraryFilterRow(
             panel.isEnabled(filterState = filterState, filterFacets = filterFacets, libraryTitlesById = libraryTitlesById)
         }
     }
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (heading != null) {
-            AppSectionHeading(text = heading.title, count = heading.count, modifier = Modifier.padding(end = 12.dp))
-        }
-        Box(
-            modifier = Modifier.weight(1f),
-            contentAlignment = if (heading != null) Alignment.CenterEnd else Alignment.CenterStart,
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .animateContentSize(AppMotion.spatial()),
-                horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            if (heading != null) {
+                AppSectionHeading(text = heading.title, count = heading.count, modifier = Modifier.padding(end = 12.dp))
+            }
+            val joined = heading != null
+            FilterAndSortGroup(joined, scaleJacket) {
                 LibraryFiltersChip(
                     appliedCount = appliedFilters.size,
                     enabled = filtersEnabled,
                     selected = filtersOpen,
                     onClick = { onOpenFilterPanel(null) },
                 )
-                appliedFilters.forEach { filter ->
-                    LibraryAppliedFilterChip(
-                        filter = filter,
-                        onClick = { onOpenFilterPanel(filter.panel) },
-                        onRemove = { onFilterStateChanged(filter.without) },
-                    )
-                }
+                if (!joined) Spacer(Modifier.weight(1f))
+                FilterAndSortSeparator(joined)
+                LibraryBrowseOptionsSelector(
+                    sortMode = sortMode,
+                    gridCellSizeDp = gridCellSizeDp,
+                    fadeReadItems = fadeReadItems,
+                    showSortOptions = showSortControl,
+                    availableSortModes = availableSortModes,
+                    lockedSortLabel = lockedSortLabel,
+                    onSortModeChanged = onSortModeChanged,
+                    onGridCellSizeDpChanged = onGridCellSizeDpChanged,
+                    onFadeReadItemsChanged = onFadeReadItemsChanged,
+                    onCoverAsPrintedChanged = onCoverAsPrintedChanged,
+                )
             }
         }
-        Spacer(modifier = Modifier.width(AppLayout.headingGap))
-        LibraryBrowseOptionsSelector(
-            sortMode = sortMode,
-            gridCellSizeDp = gridCellSizeDp,
-            fadeReadItems = fadeReadItems,
-            showSortOptions = showSortControl,
-            availableSortModes = availableSortModes,
-            lockedSortLabel = lockedSortLabel,
-            onSortModeChanged = onSortModeChanged,
-            onGridCellSizeDpChanged = onGridCellSizeDpChanged,
-            onFadeReadItemsChanged = onFadeReadItemsChanged,
-            onCoverAsPrintedChanged = onCoverAsPrintedChanged,
-        )
+        if (appliedFilters.isNotEmpty()) {
+            AppliedFilterChips(appliedFilters, onOpenFilterPanel, onFilterStateChanged)
+        }
     }
 }
 
@@ -141,6 +140,8 @@ fun LibraryFiltersChip(
         enabled = enabled,
         onClick = onClick,
         modifier = Modifier.semantics {
+            role = Role.Button
+            describeClick(label = if (selected) "Close filters" else "Open filters", action = null)
             contentDescription = if (appliedCount > 0) "Filters, $appliedCount applied" else "Filters"
         },
         leadingIcon = {
@@ -152,7 +153,8 @@ fun LibraryFiltersChip(
         },
         label = {
             Row(
-                modifier = Modifier.animateContentSize(AppMotion.spatial()),
+                // The chip already announces its label and applied count as one phrase.
+                modifier = Modifier.animateContentSize(AppMotion.spatial()).clearAndSetSemantics {},
                 horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -185,10 +187,47 @@ fun LibraryFiltersChip(
 }
 
 @Composable
-private fun LibraryAppliedFilterChip(
-    filter: LibraryAppliedFilter,
-    onClick: () -> Unit,
-    onRemove: () -> Unit,
+private fun AppliedFilterChips(
+    filters: List<LibraryAppliedFilter>,
+    onOpenFilterPanel: (LibraryFilterPanel?) -> Unit,
+    onFilterStateChanged: (LibraryFilterState) -> Unit,
 ) {
-    LoopAppliedFilter(filter.label, onClick, onRemove)
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+    ) {
+        filters.forEach { filter ->
+            LoopAppliedFilter(
+                filter.label,
+                onEdit = { onOpenFilterPanel(filter.panel) },
+                onRemove = { onFilterStateChanged(filter.without) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FilterAndSortGroup(
+    joined: Boolean,
+    scaleJacket: (@Composable (Modifier) -> Unit)?,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    // Scroll both controls together for exceptionally long labels. A weighted Filters chip can shrink to zero.
+    val surface = if (joined) {
+        Modifier.background(LocalLoopColors.current.raised, CircleShape).horizontalScroll(rememberScrollState())
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    CompositionLocalProvider(LocalJoinedChips provides joined, LocalScaleJacket provides scaleJacket) {
+        Row(surface, verticalAlignment = Alignment.CenterVertically, content = content)
+    }
+}
+
+@Composable
+private fun FilterAndSortSeparator(joined: Boolean) {
+    if (joined) {
+        Spacer(Modifier.width(1.dp).height(18.dp).background(LocalLoopColors.current.hair))
+    } else {
+        Spacer(modifier = Modifier.width(AppLayout.headingGap))
+    }
 }

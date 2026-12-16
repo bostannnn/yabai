@@ -94,8 +94,15 @@ public struct AppStores: Sendable {
         DownloadedRemoteCoverCacheBackfillSideEffect(backfiller: backfiller),
         SourceProgressSyncDownloadCompletionSideEffect(sourceProgressSyncs: sources.progressSyncs.inSourceOrder),
       ], canRunSource: policy.canScheduleDownload, timeProvider: now)
+    let worker = TaskDownloadWorkScheduler(scope: scope, runner: runner, monitor: config.network)
+    #if DEBUG && targetEnvironment(simulator)
+      let scheduler: any DownloadWorkScheduler
+      if config.holdLoopbackStop { scheduler = LoopbackStopScheduler(worker: worker) } else { scheduler = worker }
+    #else
+      let scheduler = worker
+    #endif
     let queue = RemoteDownloadQueueController(
-      store: downloads, scheduler: TaskDownloadWorkScheduler(scope: scope, runner: runner, monitor: config.network),
+      store: downloads, scheduler: scheduler,
       remoteDownloadDataSources: data, timeProvider: now)
     let startup = AppStartupInitializer(remoteDownloadQueueController: queue, remoteSourceConnectivityPolicy: policy)
     await readerStartup.bind(startup)
@@ -111,7 +118,8 @@ public struct AppStores: Sendable {
       readerWorkCoordinator: work, applicationScope: scope)
     let pages = CompositeComicPageSource(
       localComicPageSource: documents.comicPages, downloadedRemoteComicPageSource: downloaded,
-      remotePageSources: sources.comicPages, cacheInvalidationDispatcher: invalidations)
+      remotePageSources: sources.comicPages, cacheInvalidationDispatcher: invalidations,
+      localDocuments: documents)
     return Self(
       preferences: preferences, remoteCatalog: remote,
       catalog: .init(sampleCatalogRepository: .init(), remoteCatalogRepository: remote),

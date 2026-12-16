@@ -1,5 +1,7 @@
 package com.example.unifiedreader.feature.library.shelves
 
+import com.example.unifiedreader.ui.components.LoopLayout
+import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -52,20 +54,59 @@ internal enum class LibraryShelfTab(
     Finished("Finished", LibraryShelfBrowserKind.RecentlyFinished),
 }
 
-/**
- * The tabs that have something to show, with their counts. The counts are the whole shelf, as the
- * header and See all say; In progress's strip leaves out the book the reading card already shows
- * ([readingCardItemId]), so that tab only shows when there is another one.
- */
-internal fun libraryShelfTabCounts(
-    state: LibraryShelvesState,
-    readingCardItemId: String?,
-): List<Pair<LibraryShelfTab, Int>> = listOfNotNull(
-    (LibraryShelfTab.InProgress to state.continueReading.size)
-        .takeIf { state.continueReading.any { it.item.id != readingCardItemId } },
+/** Counts include the banner book, just like See all. The strip avoids repeating its jacket. */
+internal fun libraryShelfTabCounts(state: LibraryShelvesState): List<Pair<LibraryShelfTab, Int>> = listOf(
+    LibraryShelfTab.InProgress to state.continueReading.size,
     LibraryShelfTab.UpNext to state.nextInSeries.size,
     LibraryShelfTab.Finished to state.recentlyFinished.size,
 ).filter { (_, count) -> count > 0 }
+
+@Composable
+private fun LibraryShelfTabs(
+    tabs: List<Pair<LibraryShelfTab, Int>>,
+    selectedTab: LibraryShelfTab,
+    onTabSelected: (LibraryShelfTab) -> Unit,
+    onSeeAll: (LibraryShelfBrowserKind) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val tabOverflow = if (LocalDensity.current.fontScale > 1f) {
+            Modifier
+        } else {
+            Modifier.horizontalScroll(rememberScrollState())
+        }
+        FlowRow(
+            modifier = Modifier
+                .weight(1f)
+                .then(tabOverflow)
+                .selectableGroup()
+                .background(
+                    LocalLoopColors.current.raised,
+                    androidx.compose.foundation.shape.RoundedCornerShape(LoopLayout.controlRadius),
+                )
+                .padding(LoopLayout.segmentInset),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            tabs.forEach { (tab, count) ->
+                AppTabPill(
+                    label = tab.label, segmented = true,
+                    count = count,
+                    selected = tab == selectedTab,
+                    onClick = { onTabSelected(tab) },
+                )
+            }
+        }
+        AppTextButton(onClick = { onSeeAll(selectedTab.browserKind) }) {
+            Text(
+                text = "See all",
+                color = LocalLoopColors.current.action,
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+            )
+        }
+    }
+}
 
 /** The shelf uses its own cover size, independent of the catalog density below or beside it. */
 @Composable
@@ -84,35 +125,7 @@ internal fun LibraryShelfTabsBand(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .horizontalScroll(rememberScrollState())
-                    .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                tabs.forEach { (tab, count) ->
-                    AppTabPill(
-                        label = tab.label,
-                        count = count,
-                        selected = tab == selectedTab,
-                        onClick = { onTabSelected(tab) },
-                    )
-                }
-            }
-            AppTextButton(onClick = { onSeeAll(selectedTab.browserKind) }) {
-                Text(
-                    text = "See all",
-                    color = LocalLoopColors.current.action,
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                )
-            }
-        }
+        LibraryShelfTabs(tabs, selectedTab, onTabSelected, onSeeAll)
         val slide = with(LocalDensity.current) { 12.dp.roundToPx() }
         AnimatedContent(
             targetState = selectedTab,
@@ -124,6 +137,16 @@ internal fun LibraryShelfTabsBand(
             label = "libraryShelfStrip",
             modifier = Modifier.padding(top = 14.dp),
         ) { tab ->
+            if (tab == LibraryShelfTab.InProgress && state.continueReading.singleOrNull()?.item?.id == readingCardItemId &&
+                readingCardItemId != null
+            ) {
+                Text(
+                    text = "Only one book in progress.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                return@AnimatedContent
+            }
             val pane = LocalLibraryReadingPane.current
             FlowRow(
                 modifier = if (pane) Modifier.fillMaxWidth() else Modifier.horizontalScroll(rememberScrollState()),

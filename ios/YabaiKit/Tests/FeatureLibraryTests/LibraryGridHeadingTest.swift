@@ -32,6 +32,11 @@ struct LibraryGridHeadingTest {
       heading(.Comics, shown: nil, total: nil)
         == LibraryGridHeading(title: "All comics", count: nil))
   }
+  @Test("An empty catalog avoids guessing the kind but preserves empty search counts") func empty() {
+    #expect(heading(.Books, shown: 0, total: 0) == LibraryGridHeading(title: "All titles", count: nil))
+    #expect(heading(.Books, search: true, shown: 0, total: 0).count == "0")
+    #expect(heading(.Comics, filters: true, shown: 0, total: 3).count == "0 of 3")
+  }
   private func heading(
     _ kind: LibraryCatalogKind, search: Bool = false, filters: Bool = false, shown: Int?,
     total: Int?

@@ -74,7 +74,8 @@ extension LibraryTagKind {
   }
 }
 public func ruleValueCounts(
-  _ field: ListRuleField, _ pool: [ReadableItem], _ context: ListRuleContext
+  _ field: ListRuleField, _ pool: [ReadableItem], _ context: ListRuleContext,
+  sample: (String, ReadableItem) -> Void = { _, _ in }
 ) -> [ListsPair<String, Int>] {
   if field == .Status {
     return LibraryReadingStatus.allCases.map { status in
@@ -87,7 +88,10 @@ public func ruleValueCounts(
     for value in field.namesOf(item) {
       let key = rootLower(trimmed(value))
       if key.isEmpty { continue }
-      if spelling[key] == nil { spelling[key] = trimmed(value) }
+      if spelling[key] == nil {
+        spelling[key] = trimmed(value)
+        sample(key, item)
+      }
       counts[key, default: 0] += 1
     }
   }

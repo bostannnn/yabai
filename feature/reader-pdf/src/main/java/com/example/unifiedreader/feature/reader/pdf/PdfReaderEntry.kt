@@ -535,8 +535,15 @@ private suspend fun inspectPdfDocument(
     documentUri: Uri,
 ): PdfDocumentInfoState = runSuspendCatching {
     context.contentResolver.openFileDescriptor(documentUri, "r")?.use { descriptor ->
-        PdfRenderer(descriptor).use { renderer ->
-            val pageCount = renderer.pageCount
+        // The resolver already granted access. A password rejection here is a locked PDF,
+        // unlike a SecurityException while acquiring the descriptor for a revoked URI.
+        val renderer = try {
+            PdfRenderer(descriptor)
+        } catch (_: SecurityException) {
+            return@use PdfDocumentInfoState.Error(ReaderOpenFailure.PdfUnreadable)
+        }
+        renderer.use {
+            val pageCount = it.pageCount
             if (pageCount <= 0) {
                 PdfDocumentInfoState.Error(ReaderOpenFailure.NoPdfPages)
             } else {

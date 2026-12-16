@@ -26,6 +26,9 @@ public final class ArchiveComicPageSource<Provider: ArchiveComicRecordProvider>:
       previewStore: previewStore, readerWorkCoordinator: readerWorkCoordinator)
   }
   public func getPages(item: ReadableItem) -> [ComicPageSpec] { provider.getPages(item: item) }
+  package func hasRecordedEntries(item: ReadableItem) -> Bool? {
+    provider.knownRecordFor(item: item).map { !$0.pageEntryNames.isEmpty }
+  }
   private func entryFor(_ record: LocalDocumentRecord?, _ page: ComicPageSpec) -> ArchiveEntry? {
     guard let record, let name = provider.entryNameFor(record: record, page: page) else { return nil }
     return ArchiveEntry(record: record, name: name)

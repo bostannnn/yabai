@@ -9,6 +9,16 @@ extension LibraryScreenState {
       && input.filters.isEmpty && trimmed(input.searchQuery).isEmpty
   }
 
+  var emptyCatalogSync: (@MainActor @Sendable () -> Void)? {
+    guard showsEmptyCatalog, let action = refresh.action, action.enabled, !action.refreshing else { return nil }
+    return { [weak self, viewportID, source = input.source] in
+      guard let self, self.viewportID == viewportID, self.input.source == source,
+        self.showsEmptyCatalog, let current = self.refresh.action, current.enabled, !current.refreshing
+      else { return }
+      current.onRefresh()
+    }
+  }
+
   var catalogRetry: (@MainActor @Sendable () -> Void)? {
     guard input.catalogRefreshFailed, showsEmptyCatalog,
       let action = refresh.action, action.enabled, !action.refreshing
@@ -51,7 +61,8 @@ extension LibraryScreen {
         source: state.input.source, searchActive: !trimmed(state.input.searchQuery).isEmpty,
         filtersActive: !state.input.filters.isEmpty,
         sourceUnreachable: state.input.sourceUnreachable,
-        sourceNotConnected: state.input.sourceNotConnected, callbacks: state.callbacks)
+        sourceNotConnected: state.input.sourceNotConnected, callbacks: state.callbacks,
+        onSyncLibrary: state.emptyCatalogSync)
     }
   }
 }

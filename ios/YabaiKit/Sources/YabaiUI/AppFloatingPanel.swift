@@ -81,7 +81,8 @@ public struct AppFloatingPanel<Content: View>: View {
                             .transition(reduceMotion ? .opacity : appFloatingPanelTransition(bottom: bottom))
                             .accessibilityElement(children: .contain)
                             .accessibilityIdentifier(testTag ?? "AppFloatingPanel")
-                            .accessibilityAddTraits(showsScrim ? .isModal : [])
+                            // Reader panels share a scrim with the chrome. They still own focus.
+                            .accessibilityAddTraits(.isModal)
                             .onKeyPress(.escape) { onDismissRequest(); return .handled }
                     }
                 }
@@ -103,7 +104,11 @@ public struct AppFloatingPanel<Content: View>: View {
                     .frame(width: AppFloatingPanelDefaults.handleWidth, height: AppFloatingPanelDefaults.handleHeight)
                     .padding(.top, 10).padding(.bottom, 2)
                 if expandable {
-                    handle.frame(maxWidth: .infinity).contentShape(Rectangle())
+                    handle.frame(maxWidth: .infinity, minHeight: AppLayout.menuItemHeight)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            withAnimation(reduceMotion ? nil : AppMotion.spatial) { expanded.toggle() }
+                        }
                         .gesture(DragGesture().onEnded { value in
                             withAnimation(reduceMotion ? nil : AppMotion.spatial) {
                                 expanded = appFloatingPanelExpanded(current: expanded, translation: value.translation.height)

@@ -32,6 +32,7 @@ internal val UnifiedReaderFontFamily = FontFamily(
     manropeFont(FontWeight.Medium),
     manropeFont(FontWeight.SemiBold),
     manropeFont(FontWeight.Bold),
+    manropeFont(FontWeight.ExtraBold),
 )
 
 @OptIn(ExperimentalTextApi::class)

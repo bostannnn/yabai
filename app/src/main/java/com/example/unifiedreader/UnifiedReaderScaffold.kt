@@ -44,6 +44,7 @@ import com.example.unifiedreader.core.model.shortDayLabel
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
 import com.example.unifiedreader.feature.lists.ListLibraryMode
 import com.example.unifiedreader.feature.downloads.DownloadsSheet
+import com.example.unifiedreader.feature.downloads.liveButtonState
 import com.example.unifiedreader.feature.journal.JournalScreen
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -51,10 +52,12 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import com.example.unifiedreader.feature.library.ReadingHeaderHost
 import com.example.unifiedreader.feature.library.LibrarySelectionBottomBar
 import com.example.unifiedreader.feature.library.LocalLibraryAmbientActive
 import com.example.unifiedreader.feature.library.LocalLibraryCoverAsPrinted
 import com.example.unifiedreader.feature.library.LibraryViewMode
+import com.example.unifiedreader.feature.library.canSelectInLibrary
 import com.example.unifiedreader.feature.library.libraryDownloadSelectableItems
 import com.example.unifiedreader.feature.library.rememberLibrarySelectionTip
 import com.example.unifiedreader.feature.library.shelves.LibraryShelfBrowserKind
@@ -68,6 +71,7 @@ import com.example.unifiedreader.feature.navigation.SourceNavigationDestination
 import com.example.unifiedreader.feature.navigation.SourceNavigationFrame
 import com.example.unifiedreader.feature.navigation.canAddNavigationSource
 import com.example.unifiedreader.feature.navigation.knownConnectedServers
+import com.example.unifiedreader.feature.navigation.LibrarySourcePicker
 import com.example.unifiedreader.feature.navigation.navigationSources
 import com.example.unifiedreader.feature.navigation.sourceNavigationUsesRail
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
@@ -214,16 +218,20 @@ fun UnifiedReaderScaffold(
     } else {
         null
     }
-    // The whole view's downloadable roots, once the recompute has landed: the fallback before the
+    // The whole view's selectable roots, once the recompute has landed: the fallback before the
     // screen reports, and the rest of a paged view beyond its loaded window.
     val visibleDownloadableItems = remember(
         uiState.visibleItems,
+        uiState.selectedSource,
         uiState.remoteDownloadActionAvailability.downloadableItemIds,
         uiState.remoteDownloadActionAvailability.activeDownloadingItemIds,
     ) {
         uiState.visibleItems.filter { item ->
-            item.id in uiState.remoteDownloadActionAvailability.downloadableItemIds &&
-                item.id !in uiState.remoteDownloadActionAvailability.activeDownloadingItemIds
+            item.canSelectInLibrary(
+                uiState.selectedSource,
+                uiState.remoteDownloadActionAvailability.downloadableItemIds,
+                uiState.remoteDownloadActionAvailability.activeDownloadingItemIds,
+            )
         }
     }
     val isPagedLibrary = LibraryPagingFeature.isPageable(uiState)
@@ -356,11 +364,12 @@ fun UnifiedReaderScaffold(
     }
 
     // One glass state for the whole shell: the drawer and the top bar both blur the content.
+    var choosingSource by remember { mutableStateOf(false) }
     val glassState = rememberAppGlassState()
     CompositionLocalProvider(
         LocalAppGlassState provides glassState,
         LocalLibraryAmbientActive provides (uiState.topLevel == TopLevelDestination.Library &&
-            !librarySearchPanel.isOpen && drawerState.isClosed && activeLibraryShelfBrowser == null),
+            !choosingSource && !librarySearchPanel.isOpen && drawerState.isClosed && activeLibraryShelfBrowser == null),
         LocalLibraryTagSorting provides tagSorting,
         LocalLibraryListSelection provides adding?.selection,
         LocalLibraryCoverAsPrinted provides uiState.libraryCoverAsPrinted,
@@ -368,15 +377,33 @@ fun UnifiedReaderScaffold(
     val waitingUpdateVersion = updateState.newerRelease?.version?.toString()
     // The rail and the drawer list the connected servers; the set is kept for the next launch.
     val connectedServers = uiState.navigationConnectedServers
+    val canAddSource = canAddNavigationSource(connectedServers) || hasUnfinishedSource(uiState)
     val knownConnectedServers = knownConnectedServers(uiState.serverSessions)
     LaunchedEffect(knownConnectedServers) {
         knownConnectedServers?.let(viewModel::recordConnectedSources)
     }
     val warmJournalSnapshot = rememberWarmJournalSnapshot(viewModel, uiState)
+    if (choosingSource) {
+        LibrarySourcePicker(
+            sources = navigationSources(uiState.sourceOrder, connectedServers),
+            selected = uiState.selectedSource,
+            items = uiState.items,
+            cover = rememberListCover(viewModel),
+            onSelect = viewModel::openLibrarySource,
+            onOrder = {
+                settingsPage = SettingsPage.DrawerOrder
+                viewModel.onTopLevelSelected(TopLevelDestination.Settings)
+            },
+            onAdd = if (canAddSource) {
+                { onStartSource(SourceStartRequest(SourceStartMode.AddSource)) }
+            } else null,
+            onDismiss = { choosingSource = false },
+        )
+    }
     SourceNavigationFrame(
         drawerState = drawerState,
         sourceOrder = navigationSources(uiState.sourceOrder, connectedServers),
-        showAddSource = canAddNavigationSource(connectedServers),
+        showAddSource = canAddSource,
         settingsBadge = waitingUpdateVersion,
         selectedDestination = when (uiState.topLevel) {
             TopLevelDestination.Library -> SourceNavigationDestination.Source(uiState.selectedSource)
@@ -401,6 +428,7 @@ fun UnifiedReaderScaffold(
             }
         },
     ) {
+        ReadingHeaderHost {
         Scaffold(
             // See-through: the root AppBackground under it is the ground, with the theme's pattern.
             containerColor = Color.Transparent,
@@ -411,7 +439,11 @@ fun UnifiedReaderScaffold(
                 if (isLibraryDownloadSelectionMode && uiState.topLevel == TopLevelDestination.Library && listMode == null) {
                     LibrarySelectionBottomBar(
                         selectedCount = selectedDownloadItemIdSet.size,
-                        onDownload = ::downloadSelectedLibraryItems,
+                        selectedItems = {
+                            effectiveSelectableDownloadItems.asSequence().filter { it.id in selectedDownloadItemIdSet }
+                        },
+                        cover = rememberListCover(viewModel),
+                        onDownload = if (uiState.selectedSource == SourceType.LOCAL) null else ::downloadSelectedLibraryItems,
                         onMarkRead = ::markSelectedLibraryItemsRead,
                         onAddToList = listsViewModel?.let {
                             {
@@ -532,6 +564,7 @@ fun UnifiedReaderScaffold(
                                 onImportLocalFile = onImportLocalFileClick,
                                 onConnectSource = { server -> onStartSource(SourceStartRequest(SourceStartMode.AddSource, server)) },
                                 onRetrySourceConnection = viewModel::retrySelectedSourceConnection,
+                                onSyncLibrary = viewModel::refreshSelectedRemoteLibrary,
                                 onSortModeChanged = viewModel::onLibrarySortModeChanged,
                                 onViewModeChanged = onLibraryViewModeChanged,
                                 onGridCellSizeDpChanged = viewModel::onLibraryGridCellSizeChanged,
@@ -612,10 +645,12 @@ fun UnifiedReaderScaffold(
                                     modifier = Modifier.fillMaxSize(),
                                     finishedLists = listsViewModel?.let { rememberJournalFinishedLists(it, uiState) }.orEmpty(),
                                     listCover = rememberJournalListCover(viewModel),
+                                    onOpenLibrary = { viewModel.openLibrarySource(uiState.selectedSource) },
                                 )
                             }
 
                             TopLevelDestination.Settings -> SettingsRoute(
+                                cover = rememberListCover(viewModel),
                                 uiState = uiState,
                                 sources = rememberSourceSettingsEntries(
                                     uiState, viewModel, readingDirectionLibrariesBySource, readerModeLibrariesBySource,
@@ -698,11 +733,12 @@ fun UnifiedReaderScaffold(
                                             refreshState = uiState.libraryRefreshTopBarState(),
                                             onSourceConnectivityClick = viewModel::retrySelectedSourceConnection,
                                             onDrawerClick = openDrawer,
+                                            onSourceClick = if (openDrawer == null) null else { { choosingSource = true } },
                                             onSearchQueryChanged = viewModel::onLibrarySearchQueryChanged,
                                             onSearchFieldClick = { librarySearchPanel.open(uiState.selectedLibrarySearchQuery) },
                                             onSearchFieldBounds = { bounds -> librarySearchPanel.anchor = bounds },
                                             onRefreshClick = viewModel::refreshSelectedRemoteLibrary,
-                                            downloadsButtonState = viewModel.downloadsSnapshot.buttonState,
+                                            downloadsButtonState = viewModel.downloadsSnapshot.liveButtonState(),
                                             onDownloadsClick = viewModel::showDownloadsSheet,
                                             onDownloadSelectionModeChanged = ::updateLibraryDownloadSelectionMode,
                                             onSelectAllDownloadItems = ::selectAllLibraryDownloadItems,
@@ -780,6 +816,7 @@ fun UnifiedReaderScaffold(
                 if (addToList != null && listsViewModel != null) {
                     AddToListHost(
                         items = addToList,
+                        cover = rememberListCover(viewModel),
                         libraryItems = uiState.items,
                         connectedSources = connectedListServers(uiState),
                         listsViewModel = listsViewModel,
@@ -794,6 +831,10 @@ fun UnifiedReaderScaffold(
                 if (viewModel.isDownloadsSheetVisible) {
                     DownloadsSheet(
                         snapshot = viewModel.downloadsSnapshot,
+                        downloadedItems = remember(uiState.items, uiState.locallyAvailableRemoteItemIds) {
+                            uiState.items.filter { it.id in uiState.locallyAvailableRemoteItemIds }
+                        },
+                        onBrowseLibrary = { viewModel.openLibrarySource(uiState.selectedSource) },
                         itemResolver = { itemId ->
                             uiState.items.firstOrNull { item -> item.id == itemId }
                         },
@@ -814,12 +855,14 @@ fun UnifiedReaderScaffold(
                 }
             }
         }
+        }
     }
     }
 }
 
 @Composable
 private fun SettingsRoute(
+    cover: @Composable (ReadableItem, Modifier) -> Unit,
     uiState: AppUiState,
     sources: List<SourceSettingsEntry>,
     onThemeModeSelected: (ThemeMode) -> Unit,
@@ -849,6 +892,8 @@ private fun SettingsRoute(
         color = MaterialTheme.colorScheme.background,
     ) {
         SettingsScreen(
+            catalog = uiState.items,
+            cover = cover,
             page = page,
             onPageChanged = onPageChanged,
             themeMode = uiState.themeMode,

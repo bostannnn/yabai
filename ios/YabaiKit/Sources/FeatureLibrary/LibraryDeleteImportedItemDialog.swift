@@ -29,8 +29,11 @@ public struct LibraryDeleteImportedItemDialog: View {
         ).aspectRatio(CGFloat(LibraryCoverAspectRatio), contentMode: .fit)
       }
     } actions: {
-      AppDialogDismissButton("Cancel", onClick: dismiss)
-      AppDialogConfirmButton("Remove", destructive: true) { confirm(item) }
+      VStack(spacing: AppLayout.gridGap) {
+        AppDialogDismissButton("Cancel", onClick: dismiss)
+        AppDialogConfirmButton("Remove", destructive: true) { confirm(item) }
+      }
+      .environment(\.appButtonFullWidth, true)
     }
   }
 }

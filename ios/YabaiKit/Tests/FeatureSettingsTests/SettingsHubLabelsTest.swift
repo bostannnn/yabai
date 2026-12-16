@@ -6,6 +6,19 @@ import YabaiUI
 @testable import FeatureSettings
 
 struct SettingsHubLabelsTest {
+  @Test func limitedCoverFailurePreviewKeepsTotal() {
+    let rows = (0..<8).map { CoverPreloadFailureUiItem(title: "Title \($0)", variant: "Grid", reason: "Offline") }
+    let state = CoverPreloadUiState(failedItems: rows, result: .init(loaded: 12, total: 60, failedTitles: 10))
+    #expect(state.failedTitleCount == 10)
+    #expect(state.runningLabel == nil)
+    let cancelling = CoverPreloadUiState(isRunning: true, message: "Cancelling cover preload...")
+    #expect(cancelling.runningLabel == cancelling.message)
+    #expect(CoverPreloadUiState(isRunning: true).runningLabel == "Preloading covers")
+    #expect(failedCoversLine(rows.map(\.title), total: state.failedTitleCount) == "Title 0, Title 1 and 8 more")
+    #expect(state.result?.fraction == 0.2)
+    #expect(CoverPreloadSummary(loaded: 0, total: 0, failedTitles: 0).fraction == 0)
+  }
+
   @Test("source status follows the stored session and connectivity")
   func test1() {
     let connected = RemoteSourceConnectionUiState(source: .KAVITA, hasStoredSession: true)

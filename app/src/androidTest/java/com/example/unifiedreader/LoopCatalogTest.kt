@@ -27,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -42,6 +43,8 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryCatalogKind
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryFilterSheet
+import com.example.unifiedreader.feature.library.LibraryFilterSeriesCovers
+import com.example.unifiedreader.feature.library.ResolvedLibraryCover
 import com.example.unifiedreader.feature.library.LibrarySearchPanel
 import com.example.unifiedreader.feature.library.LibrarySearchPanelOutcome
 import com.example.unifiedreader.feature.library.LibraryScreen
@@ -88,6 +91,7 @@ class LoopCatalogTest {
                             selectedSource = SourceType.GRIMMORY, browseContextKey = "sample", items = books,
                             viewMode = LibraryViewMode.Grid, catalogKind = LibraryCatalogKind.Books,
                             totalItemCount = books.size, onItemSelected = { opened++ }, onOpenItemPage = { opened++ },
+                            onAddToList = { opened++ },
                             gridCellSizeDp = size.intValue, onGridCellSizeDpChanged = { size.intValue = it },
                             onCoverAsPrintedChanged = {}, selectAnyItem = true,
                             isDownloadSelectionMode = selecting.value, selectedDownloadItemIds = selected.value,
@@ -120,6 +124,20 @@ class LoopCatalogTest {
     }
 
     @Test
+    fun holdMenuForQuickActions() {
+        catalog()
+        val more = hasAnyAncestor(hasTestTag("library-grid-card-book-0")) and
+            androidx.compose.ui.test.hasContentDescription("More actions")
+        rule.onNode(more, useUnmergedTree = true).performTouchInput { longClick() }
+        rule.onNodeWithText("Book details").assertIsDisplayed()
+        rule.onNodeWithText("Add to list").assertIsDisplayed()
+        rule.onNode(isDialog()).captureLoop("quick")
+        rule.onNodeWithText("Select").performClick()
+        rule.onNodeWithText("1 selected").assertIsDisplayed()
+        rule.runOnIdle { assertEquals(0, opened) }
+    }
+
+    @Test
     fun selectCancelAndCommit() {
         catalog()
         val tag = "library-grid-card-book-0"
@@ -137,6 +155,7 @@ class LoopCatalogTest {
         rule.onRoot().captureLoop("picking")
         rule.onNodeWithText("Select all").performClick()
         rule.onNodeWithContentDescription("More for the selected books").performClick()
+        rule.onNode(isDialog()).captureLoop("bulk")
         rule.onNodeWithText("Mark finished").performClick()
         rule.runOnIdle {
             assertEquals(books.map { it.id }, marked)
@@ -147,6 +166,14 @@ class LoopCatalogTest {
     @Test
     fun multiSelectCountsAndReset() {
         val filters = mutableStateOf(LibraryFilterState())
+        val genres = listOf("Fantasy", "Science fiction", "Adventure", "Historical", "Literary fiction", "Nonfiction")
+        val jackets = genres.zip(books).toMap()
+        val covers = LibraryFilterSeriesCovers(
+            booksOf = { emptyList() }, readCountOf = { 0 }, genreCover = jackets::get,
+            cover = { item, modifier ->
+                ResolvedLibraryCover(item, coverImageUrlProvider = { _, _ -> null }, modifier = modifier, showReadBadge = false)
+            },
+        )
         val counts = mapOf(
             LibraryReadingStatus.NOT_STARTED to 6, LibraryReadingStatus.IN_PROGRESS to 4, LibraryReadingStatus.FINISHED to 2,
         )
@@ -155,9 +182,9 @@ class LoopCatalogTest {
                 val picked = filters.value.readingStatuses
                 LibraryFilterSheet(
                     filterPanels = listOf(LibraryFilterPanel.ReadingStatus, LibraryFilterPanel.Genre, LibraryFilterPanel.Format),
-                    filterState = filters.value,
+                    filterState = filters.value, seriesCovers = covers,
                     filterFacets = LibraryFilterFacets(
-                        genres = listOf("Fantasy", "Science fiction", "Adventure", "Historical", "Literary fiction", "Nonfiction"),
+                        genres = genres,
                         formats = listOf(FormatType.PDF, FormatType.EPUB),
                         counts = LibraryFilterFacetCounts(
                             readingStatuses = counts,
@@ -178,27 +205,92 @@ class LoopCatalogTest {
         rule.onNodeWithText("Finished").performClick()
         rule.runOnIdle { assertEquals(2, filters.value.readingStatuses.size) }
         rule.onNode(isDialog()).captureLoop("filters")
+        rule.onNodeWithText("Fantasy").performClick()
+        rule.onNodeWithText("PDF").performClick()
+        rule.runOnIdle {
+            assertEquals(setOf("Fantasy"), filters.value.genres)
+            assertEquals(setOf(FormatType.PDF), filters.value.formats)
+            assertEquals(2, filters.value.readingStatuses.size)
+        }
+        rule.onNode(isDialog()).captureLoop("filters-selected")
         rule.onNodeWithText("In progress").performClick()
         rule.runOnIdle { assertEquals(setOf(LibraryReadingStatus.FINISHED), filters.value.readingStatuses.toSet()) }
         rule.onNodeWithText("Clear all").performClick()
         rule.runOnIdle { assertEquals(LibraryFilterState(), filters.value) }
     }
 
-    @Test
-    fun searchClearsBackToRecent() {
-        val query = mutableStateOf("absent")
-        var outcome: LibrarySearchPanelOutcome? = null
+    private var outcome: LibrarySearchPanelOutcome? = null
+
+    private fun search(query: androidx.compose.runtime.MutableState<String>) {
+        val progress = books.take(6).mapIndexed { index, book ->
+            book.id to ItemProgressSummary("33%", 0.33f, lastReadAtEpochMillis = 6L - index)
+        }.toMap()
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 LibrarySearchPanel(
                     query.value, { query.value = it }, "Search Grimmory",
-                    if (query.value.isEmpty()) books else emptyList(), SourceType.GRIMMORY, books,
-                    mapOf(books[2].id to ItemProgressSummary("33%", 0.33f, lastReadAtEpochMillis = 3)),
+                    books.filter { it.title.contains(query.value, ignoreCase = true) }, SourceType.GRIMMORY, books,
+                    progress,
                     emptySet(), { _, _ -> null }, { outcome = it },
                 )
             }
         }
+    }
+
+    @Test
+    fun showAllFromRecentUsesFullCountAndCloses() {
+        search(mutableStateOf(""))
+        rule.onNodeWithText("Show all 12 in All books").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(LibrarySearchPanelOutcome.ShowAll, outcome) }
+    }
+
+    @Test
+    fun showAllKeepsTheQueryOnTheResultsGrid() {
+        val query = mutableStateOf("or")
+        val controller = LibrarySearchPanelController().apply { open("") }
+        val source = SourceType.GRIMMORY
+        val shown = books.filter { it.title.contains(query.value, ignoreCase = true) }
+        rule.setContent {
+            UnifiedReaderTheme(ThemeMode.Graphite) {
+                Box(Modifier.fillMaxSize().background(LocalLoopColors.current.background)) {
+                    LibraryScreen(
+                        selectedSource = source, browseContextKey = "sample", items = shown,
+                        viewMode = LibraryViewMode.Grid, catalogKind = LibraryCatalogKind.Books,
+                        searchQuery = query.value, totalItemCount = books.size, onItemSelected = {},
+                        gridCellSizeDp = 140,
+                    )
+                    LibrarySearchPanelHost(
+                        controller, AppUiState(
+                            selectedSource = source, sourceItems = books, visibleItems = shown,
+                            librarySearchQueriesBySource = mapOf(source to query.value),
+                        ),
+                        coverImageUrlProvider = { _, _ -> null }, onSearchQueryChanged = { query.value = it },
+                        onFiltersChanged = {}, onOpenItem = {},
+                    )
+                }
+            }
+        }
+        rule.onNodeWithText("Show all 2 in All books").performScrollTo().performClick()
+        rule.runOnIdle {
+            assertEquals(false, controller.isOpen)
+            assertEquals("or", query.value)
+        }
+        rule.onNodeWithText("Results").assertIsDisplayed()
+        shown.forEach { rule.onNodeWithText(it.title).assertIsDisplayed() }
+        rule.onRoot().captureLoop("results")
+    }
+
+    @Test
+    fun searchClearsBackToRecent() {
+        val query = mutableStateOf("absent")
+        search(query)
+        rule.onNodeWithText("No matches").assertIsDisplayed()
+        rule.onNode(isDialog()).captureLoop("miss")
         rule.onNodeWithText("Clear search").performClick()
+        rule.onNode(isDialog()).captureLoop("search")
+        rule.runOnIdle { query.value = "a" }
+        rule.onNode(isDialog()).captureLoop("hits")
+        rule.runOnIdle { query.value = "" }
         rule.onNodeWithText("Recently read").assertIsDisplayed()
         rule.onNodeWithText(books[2].title).performClick()
         // The panel publishes its outcome after AnimatedVisibility completes its exit.

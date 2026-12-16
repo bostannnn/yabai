@@ -6,13 +6,27 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import com.example.unifiedreader.ui.theme.AppMotion
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.feature.library.hasReadingHeader
+import com.example.unifiedreader.feature.library.readingShelfAction
+import com.example.unifiedreader.ui.components.LoopReadingInk
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import com.example.unifiedreader.ui.theme.LocalBrightHeader
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -32,6 +46,7 @@ import com.example.unifiedreader.feature.library.LibrarySelectionTopBar
 import com.example.unifiedreader.feature.library.LibraryTopBarMoreMenu
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppStatusPill
 import com.example.unifiedreader.ui.components.AppStatusTone
 import com.example.unifiedreader.ui.components.AppTopBarCentredRow
@@ -77,14 +92,10 @@ fun LibraryTopBar(
     scrolled: Boolean = false,
     // The "•••" menu's long-press tip, until the first selection; only server sources select.
     showSelectionTip: Boolean = false,
+    onSourceClick: (() -> Unit)? = null,
 ) {
     val selecting = downloadSelectionState.isSelectionMode
-    val focusManager = LocalFocusManager.current
-    // Back clears a query before it leaves the screen.
-    BackHandler(enabled = searchQuery.isNotBlank() && !selecting) {
-        onSearchQueryChanged("")
-        focusManager.clearFocus()
-    }
+    LibrarySearchBack(searchQuery, selecting, onSearchQueryChanged)
     ThemedTopBarContainer(
         surfaceVisible = scrolled || selecting,
         containerColor = if (selecting) UnifiedReaderThemeTokens.colors.surfaceSelected else null,
@@ -108,17 +119,26 @@ fun LibraryTopBar(
                 )
                 return@AnimatedContent
             }
+            val actions = @Composable { ink: Color? ->
+                BrowseBarActions(
+                    downloadsButtonState, onDownloadsClick, onImportLocalFileClick, refreshState.action(onRefreshClick),
+                    showSelectionTip && selectedSource != SourceType.LOCAL, downloadSelectionState.selectableCount,
+                    onDownloadSelectionModeChanged, ink,
+                )
+            }
+            val home = contextTitle == null && searchQuery.isBlank()
+            // The compact home keeps source switching above an empty library or a
+            // finished shelf, too. Search stays in the dock and the scrolled bar.
+            val showSource = onSourceClick != null || hasReadingHeader()
+            if (home && !scrolled && showSource) {
+                ReadingControls(selectedSource, sourceConnectivity, onSourceConnectivityClick, onSourceClick ?: onDrawerClick, actions)
+                return@AnimatedContent
+            }
             // The field is centred on the bar, so it shares one centre with the page under it.
             AppTopBarCentredRow(
                 modifier = Modifier.fillMaxWidth(),
                 leading = { LibraryLeadingAction(contextTitle, onLeaveSeries, onDrawerClick) },
-                trailing = {
-                    BrowseBarActions(
-                        downloadsButtonState, onDownloadsClick, onImportLocalFileClick, refreshState.action(onRefreshClick),
-                        showSelectionTip && selectedSource != SourceType.LOCAL, downloadSelectionState.selectableCount,
-                        onDownloadSelectionModeChanged,
-                    )
-                },
+                trailing = { actions(null) },
             ) {
                 LibraryBrowseTopBarSearchField(
                     query = searchQuery,
@@ -156,11 +176,20 @@ private fun BrowseBarActions(
     showTip: Boolean,
     selectable: Int,
     select: (Boolean) -> Unit,
+    ink: Color? = null,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        DownloadsButton(state = downloads, onClick = onDownloads)
+    val tint = ink ?: MaterialTheme.colorScheme.onSurfaceVariant
+    val circle = if (ink == null || LocalLoopColors.current.highContrast) Modifier
+        else Modifier.background(Color.White.copy(alpha = 0.24f), CircleShape)
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (ink != null || !hasReadingHeader()) readingShelfAction()?.let { hide ->
+            AppIconButton(onClick = hide, modifier = circle) {
+                Icon(AppIcons.VisibilityOff, "Hide shelves", tint = tint)
+            }
+        }
+        DownloadsButton(state = downloads, onClick = onDownloads, ink = tint, modifier = circle)
         LibraryTopBarMoreMenu(
-            onImportFile = onImport, refresh = refresh, showSelectionTip = showTip,
+            onImportFile = onImport, refresh = refresh, showSelectionTip = showTip, ink = tint, modifier = circle,
             onSelect = if (selectable > 0) ({ select(true) }) else null,
         )
     }
@@ -190,6 +219,7 @@ private fun SourceConnectivityBadge(
     sourceType: SourceType,
     state: SourceConnectivityState,
     onClick: () -> Unit,
+    ink: Color? = null,
 ) {
     if (sourceType == SourceType.LOCAL) return
     val offline = when (state) {
@@ -202,8 +232,9 @@ private fun SourceConnectivityBadge(
     AppStatusPill(
         label = if (offline) "Offline" else "Checking",
         tone = AppStatusTone.Neutral,
+        ink = ink,
         modifier = Modifier
-            .padding(end = 8.dp)
+            .padding(start = if (ink == null) 0.dp else AppLayout.headingGap, end = 8.dp)
             .then(if (offline) Modifier.clickable(onClickLabel = "Retry connection", onClick = onClick) else Modifier)
             .semantics {
                 contentDescription = if (offline) {
@@ -219,11 +250,13 @@ private fun SourceConnectivityBadge(
 private fun DownloadsButton(
     state: DownloadsButtonState,
     onClick: () -> Unit,
+    ink: Color,
+    modifier: Modifier = Modifier,
 ) {
     val downloading = state.activeCount > 0
     AppIconButton(
         onClick = onClick,
-        modifier = if (downloading) Modifier.appProgressRing(state.progress) else Modifier,
+        modifier = if (downloading) modifier.appProgressRing(state.progress) else modifier,
     ) {
         Icon(
             imageVector = AppIcons.Download,
@@ -232,7 +265,7 @@ private fun DownloadsButton(
                 state.hasFailed -> "Downloads, a download failed"
                 else -> "Downloads"
             },
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = ink,
             modifier = Modifier.appBadgeDot(
                 visible = !downloading && state.hasFailed,
                 color = MaterialTheme.colorScheme.error,
@@ -241,3 +274,50 @@ private fun DownloadsButton(
     }
 }
 
+
+@Composable
+private fun ReadingSource(source: SourceType, ink: Color, open: (() -> Unit)?) {
+    val button = if (open == null) Modifier else Modifier.clickable(onClick = open).semantics {
+        contentDescription = "Choose library source"
+    }
+    Row(button.padding(vertical = AppLayout.headingGap), verticalAlignment = Alignment.CenterVertically) {
+        Text(source.displayName(), color = ink, fontWeight = FontWeight.ExtraBold, fontSize = 23.sp)
+        if (open != null) {
+            Icon(AppIcons.KeyboardArrowDown, null, tint = ink)
+        }
+    }
+}
+
+@Composable
+private fun ReadingControls(
+    source: SourceType,
+    connectivity: SourceConnectivityState,
+    retry: () -> Unit,
+    open: (() -> Unit)?,
+    actions: @Composable (Color?) -> Unit,
+) {
+    val colors = LocalLoopColors.current
+    val bright = hasReadingHeader() && !colors.highContrast
+    val ink = if (bright) LoopReadingInk else colors.onBackground
+    val brightHeader = LocalBrightHeader.current
+    DisposableEffect(brightHeader, bright) {
+        brightHeader?.value = bright
+        onDispose { brightHeader?.value = false }
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        ReadingSource(source, ink, open)
+        SourceConnectivityBadge(source, connectivity, retry, ink)
+        Spacer(Modifier.weight(1f))
+        actions(if (hasReadingHeader()) ink else null)
+    }
+}
+
+@Composable
+private fun LibrarySearchBack(searchQuery: String, selecting: Boolean, onSearchQueryChanged: (String) -> Unit) {
+    val focusManager = LocalFocusManager.current
+    // Back clears a query before it leaves the screen.
+    BackHandler(enabled = searchQuery.isNotBlank() && !selecting) {
+        onSearchQueryChanged("")
+        focusManager.clearFocus()
+    }
+}

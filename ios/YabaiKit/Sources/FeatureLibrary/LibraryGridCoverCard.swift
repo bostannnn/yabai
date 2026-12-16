@@ -2,6 +2,13 @@ import CoreModel
 import SwiftUI
 import YabaiUI
 
+/// Center the full-size target on the existing glyph. Its outside half fits
+/// inside the grid spacing, while the metadata leaves its inside half clear.
+enum LibraryGridActionLayout {
+  static let offset = min(AppLayout.gridGap, (AppLayout.iconTouchSize - AppLayout.smallIcon) / 2)
+  static let reservedWidth = AppLayout.iconTouchSize - offset
+}
+
 /// The jacket also draws a generated placeholder while the image loads. Keep its
 /// inputs in the comparison, even when the title below the cover is hidden.
 struct LibraryGridCellModel: Equatable {
@@ -141,7 +148,8 @@ public struct LibraryGridCoverCard: View, Equatable {
         fadeRead: model.fadeRead, showReadBadge: model.selection == nil,
         showTitle: model.showTitle, trailingText: metaLabel, reserveTrailingLine: true,
         coverPile: model.series && model.comic, progress: model.progress, rating: model.rating,
-        selection: model.selection, contextActions: libraryContextActions(model.menu) { action in
+        selection: model.selection, reserveAction: model.showTitle && !model.menu.isEmpty,
+        contextActions: libraryContextActions(model.menu) { action in
           if let item = currentItem() { state.perform(action, item: item) }
         }
       ) {
@@ -156,6 +164,14 @@ public struct LibraryGridCoverCard: View, Equatable {
         return .handled
       }
       .accessibilityIdentifier("library-grid-card-\(model.id)")
+      .overlay(alignment: .bottomTrailing) {
+        if model.showTitle && !model.menu.isEmpty {
+          AppIconButton(.MoreHoriz, label: "Book actions, \(title)",
+            size: AppLayout.iconTouchSize, iconSize: AppLayout.smallIcon
+          ) { state.quickBook = currentItem() }
+            .offset(x: LibraryGridActionLayout.offset, y: LibraryGridActionLayout.offset)
+        }
+      }
     }
   }
 }

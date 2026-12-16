@@ -50,11 +50,12 @@ public struct JournalFinishedSavedState: Codable, Hashable, Sendable {
   public func selectRating(_ value: Int?) { review.selectedRating = value; rating.updateSelected(value); onSave(value, review.reviewText) }
   public func openNote() { noteOpen = true; focusNote = true }
   public func noteFocusChanged(_ focused: Bool) { if focused { focusNote = false } }
-  /// Repository changes are the rememberSaveable inputs. A host forwards them for this item.
   public func updateEntry(rating: Int?, reviewText: String) {
     guard initialRating != rating || textKey(initialReviewText) != textKey(reviewText) else { return }
+    review.mergeSnapshot(previousRating: initialRating, previousText: initialReviewText,
+                         rating: rating, text: reviewText)
     initialRating = rating; initialReviewText = reviewText
-    review.selectedRating = rating; review.reviewText = reviewText; self.rating.updateSelected(rating)
+    self.rating.updateSelected(review.selectedRating)
   }
   public func requestClose(_ outcome: JournalFinishedCloseOutcome) {
     guard presented else { return }
@@ -76,7 +77,7 @@ public struct JournalFinishedSavedState: Codable, Hashable, Sendable {
   }
 }
 public enum JournalFinishedDefaults {
-  public static let sheetCoverWidth: CGFloat = 96
+  public static let sheetCoverWidth: CGFloat = 76
   public static let nextCoverWidth: CGFloat = 48
   public static let coverRise: CGFloat = 12
   public static let buttonHeight: CGFloat = 48
@@ -94,7 +95,7 @@ public func journalFinishedCardLayout(windowWidth: CGFloat) -> JournalFinishedLa
 
 public struct JournalFinishedScreen: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.appTheme) private var theme
+  @Environment(\.loopColors) private var loop
   @Bindable private var review: JournalReviewState
   public let state: JournalFinishedState
   let item: ReadableItem; let title: String; let subtitle: String?; let colors: AppCoverColors
@@ -109,64 +110,61 @@ public struct JournalFinishedScreen: View {
     provider = coverImageUrlProvider; visible = onCoverVisible
   }
   public var body: some View {
-    AppCoverAccentTheme(colors: colors) {
-      VStack(spacing: .zero) {
-        cover(item, variant: .Grid).frame(width: JournalFinishedDefaults.sheetCoverWidth, height: JournalFinishedDefaults.sheetCoverWidth * 1.5)
+    VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+      HStack(spacing: AppBookRowDefaults.coverGap) {
+        cover(item, variant: .Grid)
+          .frame(width: JournalFinishedDefaults.sheetCoverWidth, height: JournalFinishedDefaults.sheetCoverWidth * 1.5)
           .shadow(color: AppBookType.coverShadow, radius: JournalFinishedDefaults.coverShadow)
           .offset(y: state.coverShown || reduceMotion ? 0 : JournalFinishedDefaults.coverRise)
           .opacity(state.coverShown || reduceMotion ? 1 : 0)
           .animation(reduceMotion ? nil : AppMotion.spatial, value: state.coverShown)
-        VStack(spacing: AppLayout.smallGap) {
-          Text("Finished").appTextStyle(AppJournalTypography.caption).foregroundStyle(colors.accent.color)
-          Text(title).loopText(LoopType.compactTitle).lineLimit(3)
-          if let subtitle { Text(subtitle).appTextStyle(AppJournalTypography.author).lineLimit(2).foregroundStyle(colors.content.color.opacity(0.74)) }
-        }.frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.top, JournalFinishedDefaults.coverGap)
-        JournalRatingEditor(state: rating, layout: .Stacked, animateIn: true, sleep: sleep).padding(.top, JournalFinishedDefaults.coverGap)
-        note.padding(.top, JournalFinishedDefaults.noteGap)
-        if let next = state.next { nextStrip(next).padding(.top, AppLayout.sectionGap) }
-        actions.padding(.top, AppLayout.sectionGap)
-      }.padding(.horizontal, AppLayout.inset).padding(.top, JournalFinishedDefaults.sheetTop).padding(.bottom, AppLayout.inset)
-        .frame(maxWidth: .infinity).foregroundStyle(colors.content.color).libraryCoverTint(colors: colors)
-    }.task(id: reduceMotion) { do { try await state.appear(reduceMotion: reduceMotion, sleep: sleep) } catch { } }
+        VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
+          Text(title).loopText(LoopType.compactTitle).lineLimit(2)
+          if let subtitle { AppBookRowLine(subtitle) }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+      }
+      AppSheetDivider()
+      JournalRatingEditor(state: rating, layout: .Spread, animateIn: true, sleep: sleep)
+        .frame(maxWidth: .infinity)
+      AppTextField("Review", value: $review.reviewText, placeholder: "Write a review",
+        supportingText: journalReviewHint(item.sourceType),
+        focusRequest: state.focusNote, contentColor: loop.onBackground, labelBackground: loop.background,
+        onFocusChanged: state.noteFocusChanged, minLines: 3)
+      if let next = state.next { nextStrip(next).padding(.top, AppLayout.headingGap) }
+      actions.padding(.top, state.next == nil ? .zero : AppLayout.headingGap)
+    }.padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.inset)
+      .appContentColor(loop.onBackground)
+      .task(id: reduceMotion) { do { try await state.appear(reduceMotion: reduceMotion, sleep: sleep) } catch { } }
       .onChange(of: state.review.selectedRating) { _, value in rating.updateSelected(value) }
   }
-  @ViewBuilder private var note: some View {
-    if state.noteOpen {
-      AppTextField("Private note", value: $review.reviewText, placeholder: "Only you can see this", focusRequest: state.focusNote,
-        contentColor: colors.content.color, labelBackground: colors.tintStart.color,
-        onFocusChanged: state.noteFocusChanged, minLines: 3)
-    } else {
-      AppButton(height: JournalFinishedDefaults.noteButtonHeight, horizontalPadding: AppLayout.gridGap,
-        containerColor: colors.content.color.opacity(isAppThemeDark(theme) ? 0.10 : 0.08), contentColor: colors.content.color,
-        textStyle: AppTypography.dialogAction, action: state.openNote) {
-          HStack(spacing: AppLayout.headingGap) { AppIcon(.Edit, size: AppLayout.smallIcon); Text("Add a private note").lineLimit(1) }
+  private func nextStrip(_ next: JournalFinishedNext) -> some View {
+    let author = nonblank(next.item.bookMetadata?.primaryAuthor())
+    return VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+      AppSheetDivider()
+      Text(next.label).loopText(LoopType.section).accessibilityAddTraits(.isHeader)
+      AppCoverButton("Read next, \(next.title)", action: { state.requestClose(.readNext) }) {
+        HStack(spacing: AppBookRowDefaults.coverGap) {
+          cover(next.item, variant: .ShelfRow)
+            .frame(width: JournalFinishedDefaults.nextCoverWidth, height: JournalFinishedDefaults.nextCoverWidth * 1.5)
+          VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
+            Text(next.title).loopText(LoopType.openingTitle).lineLimit(2)
+            if let author { AppBookRowLine(author) }
+          }.frame(maxWidth: .infinity, alignment: .leading)
+          AppIcon(.KeyboardArrowRight).foregroundStyle(loop.muted)
+        }
       }
     }
   }
-  private func nextStrip(_ next: JournalFinishedNext) -> some View {
-    HStack(spacing: AppBookRowDefaults.coverGap) {
-      cover(next.item, variant: .ShelfRow).frame(width: JournalFinishedDefaults.nextCoverWidth, height: JournalFinishedDefaults.nextCoverWidth * 1.5)
-      VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
-        Text(next.label).appTextStyle(AppJournalTypography.smallLine).foregroundStyle(colors.content.color.opacity(0.74)).lineLimit(1)
-        Text(next.title).appTextStyle(AppBookRowDefaults.titleStyle).lineLimit(2)
-      }.frame(maxWidth: .infinity, alignment: .leading)
-    }.padding(JournalFinishedDefaults.nextPadding)
-      .background(theme.colors.surfaceContainerLowest.color.opacity(isAppThemeDark(theme) ? 0.30 : 0.55), in: RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusContainer))
-  }
-  private var actions: some View {
-    HStack(spacing: AppLayout.actionGap) {
-      AppButton(state.backLabel, height: JournalFinishedDefaults.buttonHeight, horizontalPadding: JournalFinishedDefaults.buttonPadding,
-        containerColor: state.next == nil ? colors.accent.color : colors.content.color.opacity(isAppThemeDark(theme) ? 0.12 : 0.10),
-        contentColor: state.next == nil ? colors.onAccent.color : colors.content.color, textStyle: AppTypography.dialogAction) { state.back() }
-        .lineLimit(1).frame(maxWidth: .infinity)
-      if state.next != nil {
-        AppButton(height: JournalFinishedDefaults.buttonHeight, horizontalPadding: JournalFinishedDefaults.buttonPadding,
-          containerColor: colors.accent.color, contentColor: colors.onAccent.color, textStyle: AppTypography.dialogAction,
-          action: { state.requestClose(.readNext) }) {
-            HStack(spacing: AppLayout.headingGap) { AppIcon(.MenuBook, size: AppLayout.smallIcon); Text("Read next").lineLimit(1) }
-        }.frame(maxWidth: .infinity)
-      }
-    }.environment(\.appButtonFullWidth, true)
+  @ViewBuilder private var actions: some View {
+    if state.next != nil {
+      LoopPrimaryAction("Read next", icon: .ArrowForward) { state.requestClose(.readNext) }
+      AppTextButton(state.backLabel, contentColor: loop.onBackground, action: state.back)
+        .environment(\.appButtonFullWidth, true)
+    } else {
+      AppButton(state.backLabel, height: JournalFinishedDefaults.buttonHeight,
+        containerColor: loop.action, contentColor: loop.onAction, action: state.back)
+        .environment(\.appButtonFullWidth, true)
+    }
   }
   private func cover(_ item: ReadableItem, variant: LibraryCoverImageVariant) -> some View { VisibleResolvedLibraryCover(item: item, coverImageUrlProvider: provider, onCoverVisible: visible, imageVariant: variant) }
 }
@@ -176,9 +174,12 @@ public extension View {
   func journalFinishedSheet(state: JournalFinishedState, item: ReadableItem, title: String, subtitle: String?, colors: AppCoverColors,
     coverImageUrlProvider: @escaping LibraryCoverURLProvider = { item, _ in item.coverUrl }, onCoverVisible: @escaping LibraryCoverVisibleAction = { _, _ in },
     dialog: AnyView? = nil) -> some View {
-    AppCoverAccentTheme(colors: colors) { appSheet(isPresented: Binding(get: { state.presented }, set: { if !$0 { state.requestClose(.dismiss) } }), title: nil, height: .content, onDismiss: state.didDismiss) {
+    modifier(AppSideSheet(
+      isPresented: Binding(get: { state.presented }, set: { if !$0 { state.requestClose(.dismiss) } }),
+      title: "Finished", height: .content, onDismiss: state.didDismiss, loop: true
+    ) {
       JournalFinishedScreen(item: item, title: title, subtitle: subtitle, colors: colors, state: state, coverImageUrlProvider: coverImageUrlProvider, onCoverVisible: onCoverVisible)
         .background { dialog }
-    } }
+    })
   }
 }

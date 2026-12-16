@@ -10,7 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -18,6 +24,11 @@ import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.feature.settings.direction.ReadingDirectionLibraryUiState
 import com.example.unifiedreader.feature.settings.mode.ReaderModeLibraryUiState
+import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.AppSettingsRow
+import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppSegment
 import com.example.unifiedreader.ui.components.AppSegmentedRow
 import com.example.unifiedreader.ui.components.AppSettingsDefaults
@@ -71,28 +82,38 @@ internal fun ReadingDefaultsGroup(
     modifier: Modifier = Modifier,
 ) {
     if (rows.isEmpty()) return
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        AppSettingsGroup(label = "Reading defaults") {
-            BoxWithConstraints {
-                val layout = resolveSettingsAdaptiveLayout(maxWidth.value.toInt())
-                Column {
-                    rows.forEachIndexed { index, row ->
-                        if (index > 0) AppSettingsRowDivider(inset = AppSettingsDefaults.dividerInsetNoIcon)
-                        ReadingDefaultsLibraryRow(
-                            row = row,
-                            inline = layout.useInlineChoiceControls,
-                            onLibraryDirectionSelected = onLibraryDirectionSelected,
-                            onLibraryModeSelected = onLibraryModeSelected,
-                        )
+    var presented by rememberSaveable { mutableStateOf(false) }
+    AppSettingsGroup(modifier = modifier) {
+        AppSettingsRow(
+            "Reading defaults", supporting = "Layout and direction by library", icon = AppIcons.CollectionsBookmark,
+            onClick = { presented = true },
+        )
+    }
+    if (presented) {
+        LoopDetailSheet(onDismissRequest = { presented = false }) {
+            AppPanelHeader("Reading defaults", prominent = true, onClose = { dismiss() })
+            Column(
+                modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(AppLayout.inset),
+                verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+            ) {
+                SettingsPageLine(ReadingDefaultsNote)
+                AppSettingsGroup {
+                    BoxWithConstraints {
+                        val layout = resolveSettingsAdaptiveLayout(maxWidth.value.toInt())
+                        Column {
+                            rows.forEachIndexed { index, row ->
+                                if (index > 0) AppSettingsRowDivider(inset = AppSettingsDefaults.dividerInsetNoIcon)
+                                ReadingDefaultsLibraryRow(
+                                    row = row, inline = layout.useInlineChoiceControls,
+                                    onLibraryDirectionSelected = onLibraryDirectionSelected,
+                                    onLibraryModeSelected = onLibraryModeSelected,
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
-        // Flush with the panel's edge, like the group label: a line of the page, not of a row.
-        SettingsPageLine(ReadingDefaultsNote)
     }
 }
 
@@ -106,6 +127,7 @@ private fun ReadingDefaultsLibraryRow(
     // The direction in words needs more room than Paged / Scroll.
     val controls: @Composable (directionModifier: Modifier, modeModifier: Modifier) -> Unit = { directionModifier, modeModifier ->
         row.direction?.let { direction ->
+            if (!inline) Text("Direction", style = MaterialTheme.typography.labelLarge)
             AppSegmentedRow(modifier = directionModifier) {
                 ComicReadingDirection.entries.forEach { option ->
                     AppSegment(
@@ -117,6 +139,7 @@ private fun ReadingDefaultsLibraryRow(
             }
         }
         row.mode?.let { mode ->
+            if (!inline) Text("Open as", style = MaterialTheme.typography.labelLarge)
             AppSegmentedRow(modifier = modeModifier) {
                 ComicReaderMode.entries.forEach { option ->
                     AppSegment(

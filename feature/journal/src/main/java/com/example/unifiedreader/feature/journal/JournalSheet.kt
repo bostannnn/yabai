@@ -7,12 +7,16 @@ import com.example.unifiedreader.ui.components.AppScreenHost
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.Dp
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,11 +50,11 @@ import com.example.unifiedreader.ui.components.AppBookRowLine
 import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.theme.LoopType
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppTextButton
-import com.example.unifiedreader.ui.components.AppTextField
 import com.example.unifiedreader.ui.components.AppTonalButton
 
 /** What the journal's side sheet shows. Pages stack: Back returns to the one before, × closes. */
@@ -67,6 +71,9 @@ internal sealed interface JournalSheetPage {
 
     /** The period's finished books, or only the ones waiting for a rating. */
     data class Finished(val waitingOnly: Boolean) : JournalSheetPage
+    data object Ratings : JournalSheetPage
+    data object Stacks : JournalSheetPage
+    data object ReadingTime : JournalSheetPage
 }
 
 /**
@@ -82,11 +89,78 @@ internal fun JournalSheet(
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onOpenPage: (JournalSheetPage) -> Unit,
+    onFinishedTab: (Boolean) -> Unit,
     onBack: () -> Unit,
     onSaveJournalEntry: (JournalItemRef, Int?, String) -> Unit,
     onRemoveItem: (String) -> Unit,
     onOpenInLibrary: ((ReadableItem) -> Unit)?,
     onDismiss: () -> Unit,
+) {
+    val closeMissing = if (pages.size > 1) onBack else onDismiss
+    val openItem = { id: String -> onOpenPage(JournalSheetPage.Item(id)) }
+    JournalSheetFrame(pages, overview, onBack, onDismiss) { page, dismiss ->
+        val browser = remember(overview, page) { overview.titleBrowser(page) }
+        // Each page starts at its top.
+        val listState = remember(page) { LazyListState() }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = AppLayout.inset, end = AppLayout.inset, bottom = 28.dp),
+        ) {
+            when (page) {
+                is JournalSheetPage.Day -> dayPage(
+                    day = page.day,
+                    entries = overview.dayEntries(page.day),
+                    coverImageUrlProvider = coverImageUrlProvider,
+                    onCoverVisible = onCoverVisible,
+                    onOpenItem = openItem,
+                )
+                is JournalSheetPage.Name -> namePage(
+                    page = page,
+                    summaries = overview.facetSummaries(page.row),
+                    coverImageUrlProvider = coverImageUrlProvider,
+                    onCoverVisible = onCoverVisible,
+                    onOpenItem = openItem,
+                )
+                is JournalSheetPage.AllNames -> allNamesPage(overview, page.group, onOpenPage)
+                JournalSheetPage.ReadingTime -> readingTimeRows(overview, coverImageUrlProvider, onCoverVisible, openItem)
+                JournalSheetPage.Stacks -> ratingStacks(overview, coverImageUrlProvider, onCoverVisible, openItem)
+                is JournalSheetPage.Finished, JournalSheetPage.Ratings -> journalTitleBrowser(
+                    browser, onFinishedTab, coverImageUrlProvider, onCoverVisible, openItem,
+                )
+                is JournalSheetPage.Item -> item(key = "item:${page.itemId}") {
+                    val summary = itemSummaries.firstOrNull { it.item.itemId == page.itemId }
+                    if (summary == null) {
+                        // Removed while open: step back, or close when it was the first page.
+                        LaunchedEffect(page.itemId) { closeMissing() }
+                    } else {
+                        JournalItemPage(
+                            summary = summary,
+                            coverImageUrlProvider = coverImageUrlProvider,
+                            onCoverVisible = onCoverVisible,
+                            onSaveJournalEntry = onSaveJournalEntry,
+                            onOpenInLibrary = onOpenInLibrary?.let { open ->
+                                summary.catalogItem?.let { catalogItem -> { open(catalogItem); dismiss() } }
+                            },
+                            onRemove = {
+                                dismiss()
+                                onRemoveItem(summary.item.itemId)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun JournalSheetFrame(
+    pages: List<JournalSheetPage>,
+    overview: JournalPeriodOverview,
+    onBack: () -> Unit,
+    onDismiss: () -> Unit,
+    content: @Composable (JournalSheetPage, () -> Unit) -> Unit,
 ) {
     if (pages.isEmpty()) return
     LoopDetailSheet(onDismissRequest = onDismiss) {
@@ -94,7 +168,16 @@ internal fun JournalSheet(
         val dismiss = { dismiss() }
         // Back and Close where every sheet has them; each page's title is its first content.
         AppPanelHeader(
-            title = null,
+            title = when (val current = pages.last()) {
+                is JournalSheetPage.Day -> "${current.day.dayOfMonth} ${longMonthName(current.day.month)} ${current.day.year}"
+                is JournalSheetPage.Finished -> "Finished"
+                is JournalSheetPage.Item -> "Reading journal"
+                JournalSheetPage.Ratings, JournalSheetPage.Stacks -> "Ratings"
+                JournalSheetPage.ReadingTime -> "Reading time"
+                is JournalSheetPage.AllNames -> "Most read"
+                else -> null
+            },
+            prominent = true,
             onBack = if (pages.size > 1) onBack else null,
             onClose = { dismiss() },
         )
@@ -102,70 +185,31 @@ internal fun JournalSheet(
         // the back gesture scrubs to the page before, and the journal under the sheet stays put.
         AppScreenHost(
             screen = pages,
-            modifier = Modifier.weight(1f),
+            modifier = journalPageSize(pages.singleOrNull(), overview),
             back = if (pages.size > 1) AppScreenBack(target = pages.dropLast(1), onBack = onBack) else null,
             transitionFor = { from, to -> if (to.size > from.size) AppScreenTransition.Forward else AppScreenTransition.Backward },
         ) { shown ->
-            val page = shown.last()
-            // Each page starts at its top.
-            val listState = remember(page) { LazyListState() }
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = AppLayout.inset, end = AppLayout.inset, bottom = 28.dp),
-            ) {
-                when (page) {
-                    is JournalSheetPage.Day -> dayPage(
-                        day = page.day,
-                        entries = overview.dayEntries(page.day),
-                        coverImageUrlProvider = coverImageUrlProvider,
-                        onCoverVisible = onCoverVisible,
-                        onOpenItem = { itemId -> onOpenPage(JournalSheetPage.Item(itemId)) },
-                    )
-                    is JournalSheetPage.Name -> namePage(
-                        page = page,
-                        summaries = overview.facetSummaries(page.row),
-                        coverImageUrlProvider = coverImageUrlProvider,
-                        onCoverVisible = onCoverVisible,
-                        onOpenItem = { itemId -> onOpenPage(JournalSheetPage.Item(itemId)) },
-                    )
-                    is JournalSheetPage.AllNames -> allNamesPage(
-                        group = page.group,
-                        onOpenName = { row -> onOpenPage(JournalSheetPage.Name(page.group, row)) },
-                    )
-                    is JournalSheetPage.Finished -> finishedPage(
-                        title = if (page.waitingOnly) "Waiting for a rating" else "Finished in ${overview.periodName()}",
-                        summaries = if (page.waitingOnly) finishedItemsNeedingRating(overview) else overview.finishedItems,
-                        coverImageUrlProvider = coverImageUrlProvider,
-                        onCoverVisible = onCoverVisible,
-                        onOpenItem = { itemId -> onOpenPage(JournalSheetPage.Item(itemId)) },
-                    )
-                    is JournalSheetPage.Item -> item(key = "item:${page.itemId}") {
-                        val summary = itemSummaries.firstOrNull { it.item.itemId == page.itemId }
-                        if (summary == null) {
-                            // Removed while open: step back, or close when it was the first page.
-                            LaunchedEffect(page.itemId) { if (pages.size > 1) onBack() else onDismiss() }
-                        } else {
-                            JournalItemPage(
-                                summary = summary,
-                                coverImageUrlProvider = coverImageUrlProvider,
-                                onCoverVisible = onCoverVisible,
-                                onSaveJournalEntry = onSaveJournalEntry,
-                                onOpenInLibrary = onOpenInLibrary?.let { open ->
-                                    summary.catalogItem?.let { catalogItem -> { open(catalogItem); dismiss() } }
-                                },
-                                onRemove = {
-                                    dismiss()
-                                    onRemoveItem(summary.item.itemId)
-                                },
-                            )
-                        }
-                    }
-                }
-            }
+            content(shown.last(), dismiss)
+        }
+        if (pages.last() is JournalSheetPage.Item) {
+            LoopPrimaryAction("Done", AppIcons.Check, dismiss, Modifier.padding(AppLayout.inset))
         }
     }
 }
+
+private const val MaxVisibleFinishedBooks = 8
+
+// The animated host fills its constraints. Keep short shelves compact while leaving
+// longer titles and larger text scrollable inside the same LazyColumn.
+private fun ColumnScope.journalPageSize(page: JournalSheetPage?, overview: JournalPeriodOverview): Modifier =
+    when (page) {
+        is JournalSheetPage.Day -> Modifier.weight(1f, fill = false).heightIn(max = 310.dp)
+        is JournalSheetPage.Finished -> {
+            val count = if (page.waitingOnly) finishedItemsNeedingRating(overview).size else overview.finishedItems.size
+            Modifier.weight(1f, fill = false).heightIn(max = 104.dp + 84.dp * count.coerceAtMost(MaxVisibleFinishedBooks))
+        }
+        else -> Modifier.weight(1f)
+    }
 
 private fun LazyListScope.pageTitle(title: String, summary: String?) {
     item(key = "title") {
@@ -175,26 +219,6 @@ private fun LazyListScope.pageTitle(title: String, summary: String?) {
                 Text(text = line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-    }
-}
-
-private fun LazyListScope.dayPage(
-    day: JournalActivityDay,
-    entries: List<JournalDayEntry>,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
-    onOpenItem: (String) -> Unit,
-) {
-    pageTitle(title = day.longLabel(), summary = journalDaySummary(day, entries))
-    items(entries, key = { entry -> entry.summary.item.itemId }) { entry ->
-        JournalSheetBookRow(
-            summary = entry.summary,
-            line = entry.line(),
-            showRate = entry.finishedAtEpochMillis != null,
-            coverImageUrlProvider = coverImageUrlProvider,
-            onCoverVisible = onCoverVisible,
-            onClick = { onOpenItem(entry.summary.item.itemId) },
-        )
     }
 }
 
@@ -219,50 +243,36 @@ private fun LazyListScope.namePage(
     }
 }
 
-private fun LazyListScope.finishedPage(
-    title: String,
-    summaries: List<JournalItemSummary>,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
-    onOpenItem: (String) -> Unit,
-) {
-    pageTitle(title = title, summary = "${summaries.size}, newest first")
-    items(summaries, key = { summary -> summary.item.itemId }) { summary ->
-        JournalSheetBookRow(
-            summary = summary,
-            line = summary.finishedAtEpochMillis?.let { "Finished ${formatShortDate(it)}" }.orEmpty(),
-            showRate = true,
-            coverImageUrlProvider = coverImageUrlProvider,
-            onCoverVisible = onCoverVisible,
-            onClick = { onOpenItem(summary.item.itemId) },
-        )
-    }
-}
-
 private fun LazyListScope.allNamesPage(
+    overview: JournalPeriodOverview,
     group: JournalMostReadGroup,
-    onOpenName: (JournalFacetRow) -> Unit,
+    open: (JournalSheetPage) -> Unit,
 ) {
-    val noun = group.title.lowercase().let { plural -> if (group.rows.size == 1) plural.removeSuffix("s") else plural }
-    pageTitle(title = group.title, summary = "${group.rows.size} $noun")
+    item {
+        val groups = remember(overview) { journalMostReadGroups(overview.topFacets, overview.mediaByItemId()) }
+        JournalCategoryTabs(groups, group) { open(JournalSheetPage.AllNames(it)) }
+    }
     val maxCount = group.rows.maxOfOrNull { it.row.count }?.coerceAtLeast(1) ?: 1
     items(group.rows, key = { row -> row.row.label }) { row ->
-        JournalMostReadRowItem(row = row, maxCount = maxCount, onClick = { onOpenName(row.row) })
+        JournalMostReadRowItem(row = row, maxCount = maxCount, onClick = { open(JournalSheetPage.Name(group, row.row)) })
     }
 }
 
 /** A book in a sheet's list: its cover, title, one line, and its stars or Rate. */
 @Composable
-private fun JournalSheetBookRow(
+internal fun JournalSheetBookRow(
     summary: JournalItemSummary,
     line: String,
     showRate: Boolean,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
+    duration: String? = null,
+    coverWidth: Dp = AppBookRowDefaults.coverWidth,
     onClick: () -> Unit,
 ) {
     AppBookRow(
         title = summary.item.displayTitle,
+        titleStyle = LoopType.title.copy(fontSize = 22.sp, lineHeight = 26.sp),
         onClick = onClick,
         cover = {
             JournalCoverArt(
@@ -271,7 +281,7 @@ private fun JournalSheetBookRow(
                 coverImageUrlProvider = coverImageUrlProvider,
                 onCoverVisible = onCoverVisible,
                 modifier = Modifier
-                    .width(AppBookRowDefaults.coverWidth)
+                    .width(coverWidth)
                     .aspectRatio(2f / 3f)
                     .clip(RoundedCornerShape(4.dp)),
             )
@@ -282,7 +292,16 @@ private fun JournalSheetBookRow(
     ) {
         val rating = summary.entry?.rating
         when {
-            rating != null -> JournalStars(rating = rating)
+            duration != null -> Text(
+                text = duration,
+                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Bold,
+            )
+            rating != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                val tint = LocalLoopColors.current.highlight
+                Text(journalRatingValueLabel(rating), color = tint, style = MaterialTheme.typography.titleMedium)
+                Icon(AppIcons.Star, contentDescription = "stars", tint = tint, modifier = Modifier.size(AppLayout.gridGap))
+            }
             showRate -> Text(
                 text = "Rate",
                 style = MaterialTheme.typography.labelLarge,
@@ -334,7 +353,7 @@ private fun JournalItemPage(
         initialReviewText = entry?.reviewText.orEmpty(),
     )
     val latestSave by rememberUpdatedState {
-        if (reviewState.reviewText.trim() != entry?.reviewText.orEmpty().trim()) {
+        if (reviewState.editedText && reviewState.reviewText.trim() != entry?.reviewText.orEmpty().trim()) {
             onSaveJournalEntry(item, reviewState.selectedRating, reviewState.reviewText.trim())
         }
     }
@@ -381,14 +400,11 @@ private fun JournalItemPage(
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ItemPageLabel("Review")
-            AppTextField(
-                value = reviewState.reviewText,
-                onValueChange = { reviewState.reviewText = it },
-                placeholder = { Text(text = "Only you can see this") },
-                minLines = 3,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { focus -> if (!focus.hasFocus) latestSave() },
+            JournalReviewField(
+                state = reviewState,
+                source = item.sourceType,
+                showLabel = false,
+                modifier = Modifier.onFocusChanged { focus -> if (!focus.hasFocus) latestSave() },
             )
         }
         val sessions = summary.sessions.sortedByDescending(JournalReadingSession::startedAtEpochMillis)

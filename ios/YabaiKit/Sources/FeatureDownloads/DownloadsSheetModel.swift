@@ -25,6 +25,10 @@ extension DownloadEntry {
     case .Completed, .Canceled: .Finished
     }
   }
+  /// A requested stop still counts as active until the worker finishes, but has no further action.
+  internal func rowSection() -> DownloadsSheetSection {
+    status == .Canceling ? .Waiting : sheetSection()
+  }
   internal var finishedAtEpochMillis: Int64 { completedAtEpochMillis ?? updatedAtEpochMillis }
   internal func fileCountLabel() -> String? { totalItemCount > 1 ? "\(totalItemCount) files" : nil }
   internal func fileProgressLabel() -> String? {
@@ -40,6 +44,7 @@ extension DownloadEntry {
     return nonblank(currentItemTitle).map { "Downloading \($0)" } ?? "Downloading"
   }
   internal func waitingLabel(item: ReadableItem?) -> String {
+    if status == .Canceling { return activityLabel() }
     if status == .PausedConnectivity { return "Waiting for \(sourceType.displayName())" }
     return fileCountLabel() ?? downloadItemDetail(item: item) ?? "Waiting"
   }

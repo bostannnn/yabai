@@ -3,7 +3,8 @@ package com.example.unifiedreader.data.grimmory
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.network.LenientJson
-import com.example.unifiedreader.core.network.writeBodyTo
+import com.example.unifiedreader.core.network.RemoteAuthorizationFailure
+import com.example.unifiedreader.core.network.downloadTo
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ClientRequestException
@@ -241,7 +242,7 @@ data class GrimmoryBookCatalogEntry(
     val lastReadTime: String? = null,
 )
 
-class GrimmoryUnauthorizedException : RuntimeException("Grimmory access token expired.")
+class GrimmoryUnauthorizedException : RuntimeException("Grimmory access token expired."), RemoteAuthorizationFailure
 
 class KtorGrimmoryApi(
     private val httpClient: HttpClient,
@@ -601,9 +602,8 @@ class KtorGrimmoryApi(
             httpClient.prepareGet {
                 url.takeFrom(bookContentUrl(bookId = bookId, bookType = bookType))
                 bearerAuth(accessToken)
-            }.execute { response ->
+            }.downloadTo(destination) { response ->
                 response.throwIfGrimmoryError()
-                response.writeBodyTo(destination)
             }
         }
     }

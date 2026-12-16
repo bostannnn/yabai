@@ -22,7 +22,8 @@ struct EpubFootnoteCard: View {
                         if drag.release(velocity: Float(velocity)) { onDismiss() }
                         withAnimation(AppMotion.spatial) { offset = 0 }
                     }) {
-                    EpubFootnoteCardBody(note: note, pageColor: pageColor, type: type, fontsDirectory: fontsDirectory, onGoToNote: onGoToNote)
+                    EpubFootnoteCardBody(note: note, pageColor: pageColor, type: type, fontsDirectory: fontsDirectory,
+                                         onDismiss: onDismiss, onGoToNote: onGoToNote)
                 }.transition(.move(edge: .bottom)).accessibilityIdentifier(EpubFootnoteSheetTag)
                     .accessibilityAction(named: Text("Close note"), onDismiss)
             }
@@ -33,21 +34,26 @@ struct EpubFootnoteCard: View {
 }
 struct EpubFootnoteCardBody: View {
     let note: EpubFootnoteContent; let pageColor: ReaderPageColor; let type: EpubFootnoteType; let fontsDirectory: URL?
-    let onGoToNote: (EpubLink) -> Void
+    let onDismiss: () -> Void; let onGoToNote: (EpubLink) -> Void
+    @Environment(\.loopColors) private var accent
     var body: some View {
         let heading = epubFootnoteHeading(note.body)
         let size = EpubBaseTextSize * type.fontSize
         VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-            Text(heading.title).loopText(LoopType.caption).accessibilityAddTraits(.isHeader).foregroundStyle(pageColor.colors.number.color)
+            HStack {
+                Text(heading.title).loopText(LoopType.section)
+                    .accessibilityAddTraits(.isHeader).foregroundStyle(pageColor.colors.text.color)
+                Spacer()
+                AppIconButton(.Close, label: "Close note", contentColor: pageColor.colors.text.color, action: onDismiss)
+            }
             Text(trimmed(heading.text).isEmpty ? "This note has no text." : heading.text)
                 .font(EpubFontPreview.font(type.fontFamily, directory: fontsDirectory, size: size) ?? AppReaderFont.serif(size: size))
                 .lineSpacing(size * max(0, type.lineHeight - 1)).foregroundStyle(pageColor.colors.text.color)
             if let link = note.endnoteLink {
-                AppTonalButton("Go to note", containerColor: pageColor.colors.text.color.opacity(EpubFootnoteActionAlpha), contentColor: pageColor.colors.text.color) { onGoToNote(link) }
+                AppButton("Go to note", containerColor: accent.action, contentColor: accent.onAction) { onGoToNote(link) }
+                    .environment(\.appButtonFullWidth, true)
                     .padding(.top, AppLayout.headingGap)
             }
         }
     }
 }
-
-private let EpubFootnoteActionAlpha = 0.08

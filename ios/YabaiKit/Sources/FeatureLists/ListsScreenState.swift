@@ -112,6 +112,18 @@ import YabaiUI
     self.choices = choices
     try synchronize()
   }
+  func resizeGrid(columns count: Int) throws {
+    guard count > 0, count != columns else { return }
+    columns = count
+    try synchronize()
+    // A row that previously started at the saved index may now start a few tiles earlier.
+    let saved = route.gridState
+    if let row = rows.last(where: { $0.firstCellIndex <= saved.firstVisibleItemIndex }),
+       row.firstCellIndex != saved.firstVisibleItemIndex {
+      reportScroll(index: row.firstCellIndex, offset: saved.firstVisibleItemScrollOffset)
+    }
+  }
+
   public func synchronize() throws {
     // All and Yours always exist. Server chips follow the catalog's server list.
     let next: ListsFilter = route.filter.sourceType.map { catalog.servers.contains($0) } == false

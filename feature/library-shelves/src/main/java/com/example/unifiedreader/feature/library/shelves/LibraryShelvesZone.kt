@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
@@ -49,7 +50,7 @@ fun LibraryShelvesZone(
     val timeLeftMillis = remember(item, progress, readingTimeLeftMillis) {
         if (item != null && progress != null) readingTimeLeftMillis(item, progress) else null
     }
-    val tabs = remember(state, cardItemId) { libraryShelfTabCounts(state, readingCardItemId = cardItemId) }
+    val tabs = remember(state) { libraryShelfTabCounts(state) }
     val selectedTab = selection.homeTab(tabs)
     ShelfPrefetch(browseContextKey, state, gridMetrics, coverPrefetchKeyProvider, onCoverVisible)
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -95,10 +96,17 @@ fun LibraryShelvesZone(
 
 internal val StackedSpacing = 14.dp
 
-internal fun shelfCoverWidth(available: Dp, spacing: Dp, pane: Boolean): Dp =
-    if (pane) (available - spacing * (PaneColumns - 1)) / PaneColumns else (available * StripCoverShare).coerceIn(104.dp, 150.dp)
+@Composable
+internal fun shelfCoverWidth(available: Dp, spacing: Dp, pane: Boolean): Dp {
+    if (!pane) return (available * StripCoverShare).coerceIn(104.dp, 150.dp)
+    // Round down in pixels so the last cover never wraps on fractional densities.
+    return with(LocalDensity.current) {
+        val usable = available.roundToPx() - spacing.roundToPx() * (PaneColumns - 1)
+        (usable / PaneColumns).toDp()
+    }
+}
 
-internal const val PaneColumns = 3
+internal const val PaneColumns = 4
 private const val StripCoverShare = 0.35f
 
 @Composable

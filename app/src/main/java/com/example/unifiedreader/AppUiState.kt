@@ -119,6 +119,7 @@ data class AppUiState(
     val progressSyncNotice: AppProgressSyncNotice? = null,
     val pendingRemoteSyncSummary: AppPendingRemoteSyncSummary = AppPendingRemoteSyncSummary(),
     val sourceConnectivityBySource: Map<SourceType, SourceConnectivityState> = emptyMap(),
+    val readerOpenIssue: ReaderOpenIssue? = null,
     val readerCompletionState: AppReaderCompletionState? = null,
     val readerListContext: AppReaderListContext? = null,
 ) {

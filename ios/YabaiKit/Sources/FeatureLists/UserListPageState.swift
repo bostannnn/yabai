@@ -261,7 +261,7 @@ import YabaiUI
       default:
         emptyLine =
           onAddBooks != nil
-          ? "Pick them in the library: they come straight here. Or long-press covers anywhere in the library and choose Add to list."
+          ? "Pick titles from your library."
           : "Nothing here yet, or nothing your library holds."
       }
     }

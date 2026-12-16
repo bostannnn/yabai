@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -84,6 +86,7 @@ fun JournalStatsContent(
     // Lists read to the end; the period's show under its finished books.
     finishedLists: List<JournalFinishedList> = emptyList(),
     listCover: JournalListCover? = null,
+    onOpenLibrary: (() -> Unit)? = null,
 ) {
     val now = rememberJournalNowEpochMillis()
     val firstJournalAt = remember(snapshot) { snapshot.firstJournalAtEpochMillis() }
@@ -112,14 +115,21 @@ fun JournalStatsContent(
     val mostRead = remember(overview) {
         if (overview.showsMostRead) journalMostReadGroups(overview.topFacets, overview.mediaByItemId()) else emptyList()
     }
-    fun select(epochMillis: Long) {
-        val start = periodBounds(period, epochMillis).first
-        if (period == JournalPeriod.MONTH) selectedMonth = start else selectedYear = start
+    // Month and Year can share the same empty row. Read the selected scope at tap time
+    // so a callback retained across the switch cannot move the hidden period instead.
+    val select: (Long) -> Unit = { epochMillis ->
+        val active = selectedScope.period
+        val start = periodBounds(active, epochMillis).first
+        if (active == JournalPeriod.MONTH) selectedMonth = start else selectedYear = start
     }
     val first = if (period == JournalPeriod.MONTH) firstMonth else firstYear
     val openItem = { item: JournalItemSummary -> sheetPages = listOf(JournalSheetPage.Item(item.item.itemId)) }
     val openDay = { day: JournalActivityDay -> sheetPages = listOf(JournalSheetPage.Day(day)) }
 
+    val openMonth = { index: Int ->
+        selectedMonth = monthStartInYear(overview.periodStartEpochMillis, index)
+        selectedScope = JournalStatsScope.MONTH
+    }
     val listState = rememberLazyListState()
     val scrolled by remember { derivedStateOf { listState.canScrollBackward } }
     val latestOnScrolledChanged by rememberUpdatedState(onScrolledChanged)
@@ -153,7 +163,10 @@ fun JournalStatsContent(
         }
         val slotContent: @Composable (JournalSlot, Modifier, Boolean, Int) -> Unit = { slot, slotModifier, stretch, span ->
             when (slot) {
-                JournalSlot.Summary -> JournalSummaryPanel(overview = overview, summary = summary)
+                JournalSlot.Summary -> Column {
+                    JournalSummaryPanel(overview = overview, summary = summary)
+                    JournalExploreActions(overview) { sheetPages = listOf(it) }
+                }
                 JournalSlot.ReadingDays -> if (month) {
                     JournalMonthReadingDaysPanel(overview = overview, nowEpochMillis = now, onDaySelected = openDay, modifier = slotModifier)
                 } else {
@@ -163,8 +176,8 @@ fun JournalStatsContent(
                     buckets = remember(overview, snapshot.sessions) { overview.hourlyReading(snapshot.sessions) },
                     pace = summary.paceLine(), modifier = slotModifier,
                 )
-                JournalSlot.Pages -> JournalPagesPanel(overview = overview, modifier = slotModifier, stretch = stretch)
-                JournalSlot.TimeByMonth -> JournalTimeByMonthPanel(buckets = overview.averageReadingTimeBuckets, modifier = slotModifier, stretch = stretch)
+                JournalSlot.Pages -> JournalPagesPanel(overview, openDay, openMonth, slotModifier, stretch)
+                JournalSlot.TimeByMonth -> JournalTimeByMonthPanel(overview, openMonth, slotModifier, stretch)
                 JournalSlot.WhatYouRead -> JournalWhatYouReadPanel(
                     overview = overview,
                     loading = loading,
@@ -192,7 +205,9 @@ fun JournalStatsContent(
                 JournalSlot.Lists -> listCover?.let { cover ->
                     JournalFinishedListsPanel(lists = periodLists, periodName = overview.periodName(), cover = cover, modifier = slotModifier)
                 }
-                JournalSlot.Ratings -> JournalRatingsPanel(overview = overview, modifier = slotModifier)
+                JournalSlot.Ratings -> JournalRatingsPanel(
+                    overview, onSeeAll = { sheetPages = listOf(JournalSheetPage.Ratings) }, modifier = slotModifier,
+                )
                 JournalSlot.MostRead -> JournalMostReadPanel(
                     groups = mostRead,
                     finishedCount = overview.finishedItems.size,
@@ -220,6 +235,10 @@ fun JournalStatsContent(
                 bottom = AppLayout.contentBottom,
             ),
         ) {
+            if (overview.isEmpty && firstJournalAt == null && !snapshot.booksLoading) {
+                section("firstVisit") { JournalFirstVisit(onOpenLibrary) }
+                return@LazyColumn
+            }
             section("header") {
                 JournalHeader(
                     title = if (period == JournalPeriod.MONTH) overview.monthLabel() else overview.yearLabel(),
@@ -237,7 +256,8 @@ fun JournalStatsContent(
                     EmptyPeriod(
                         overview = overview,
                         lastReadAt = lastReadAt,
-                        onGoTo = ::select,
+                        onGoTo = select,
+                        onOpenLibrary = onOpenLibrary,
                     )
                 }
                 return@LazyColumn
@@ -269,7 +289,10 @@ fun JournalStatsContent(
             itemSummaries = snapshot.itemSummaries,
             coverImageUrlProvider = coverImageUrlProvider,
             onCoverVisible = onCoverVisible,
-            onOpenPage = { page -> sheetPages = sheetPages + page },
+            onOpenPage = { page ->
+                sheetPages = if (page is JournalSheetPage.AllNames) listOf(page) else sheetPages + page
+            },
+            onFinishedTab = { waiting -> sheetPages = listOf(JournalSheetPage.Finished(waiting)) },
             onBack = { sheetPages = sheetPages.dropLast(1) },
             onSaveJournalEntry = onSaveJournalEntry,
             onRemoveItem = onDeleteItemJournal,
@@ -398,24 +421,60 @@ private fun JournalHeader(
     }
 }
 
+@Composable
+private fun JournalFirstVisit(onOpenLibrary: (() -> Unit)?) {
+    val colors = LocalLoopColors.current
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
+    ) {
+        Text(
+            text = "Journal",
+            style = MaterialTheme.typography.headlineLarge,
+            color = colors.onBackground,
+            modifier = Modifier.fillMaxWidth().semantics { heading() },
+        )
+        Text(
+            text = "Your first page awaits",
+            style = MaterialTheme.typography.headlineSmall,
+            color = colors.onBackground,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = AppLayout.sectionGap),
+        )
+        Text(
+            text = "Reading days, finished books and reviews will appear here.",
+            color = colors.muted,
+            textAlign = TextAlign.Center,
+        )
+        if (onOpenLibrary != null) {
+            LoopPrimaryAction("Open library", AppIcons.MenuBook, onOpenLibrary)
+        }
+    }
+}
+
 /** Nothing read in the period: the kit's empty state, and a way to the latest period that has reading. */
 @Composable
 private fun EmptyPeriod(
     overview: JournalPeriodOverview,
     lastReadAt: Long?,
     onGoTo: (Long) -> Unit,
+    onOpenLibrary: (() -> Unit)?,
 ) {
     val periodName = overview.periodName()
     val target = lastReadAt?.takeUnless { at -> at in overview.periodStartEpochMillis until overview.periodEndEpochMillis }
     val targetName = target?.let { at ->
         SimpleDateFormat(if (overview.period == JournalPeriod.MONTH) "MMMM" else "yyyy", Locale.US).format(Date(at))
     }
+    val latest = target?.let { SimpleDateFormat("MMMM yyyy", Locale.US).format(Date(it)) }
     AppEmptyState(
         title = if (lastReadAt == null) "Nothing in your journal yet" else "No reading in $periodName",
-        body = if (lastReadAt == null) "Books and comics you read show up here." else "What you read shows up here as you read it.",
+        body = if (latest == null) "Books and comics you read show up here." else "Your latest reading was in $latest.",
         modifier = Modifier.padding(top = 40.dp),
         actions = if (target != null && targetName != null) {
             { AppButton(onClick = { onGoTo(target) }) { Text(text = "Go to $targetName") } }
+        } else if (lastReadAt == null && onOpenLibrary != null) {
+            { AppButton(onClick = onOpenLibrary) { Text(text = "Open library") } }
         } else {
             null
         },

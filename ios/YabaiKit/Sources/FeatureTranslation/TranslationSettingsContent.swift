@@ -23,6 +23,8 @@ final class TranslationSettingsState {
   private(set) var targetName = ""
   private(set) var openOnSelect = true
   private(set) var languages: [LanguageRow] = []
+  private(set) var available: [TranslationLanguage] = []
+  private(set) var failed: Set<String> = []
   private(set) var keyLine: String?
   private(set) var usage: Usage?
   private(set) var onDeepL = false
@@ -62,6 +64,8 @@ final class TranslationSettingsState {
           ? TranslationCopy.BuiltIn : downloading ? TranslationCopy.Downloading : nil,
         trailing: downloading ? .spinner : .none)
     }
+    available = TranslationLanguages.languages(state.supported.subtracting(state.downloaded).subtracting(state.downloading))
+    failed = state.failed
     onDeepL = state.provider == .DeepL
     let account = state.deepL
     deepLSupporting =
@@ -111,92 +115,50 @@ public struct TranslationSettingsContent: View {
 
 private struct TranslationSettingsBody: View {
   @State private var state: TranslationSettingsState
-  @Environment(\.appTheme) private var theme
+  @State private var showLanguages = false
   @Environment(\.scenePhase) private var phase
   init(service: TranslationService) { _state = State(initialValue: .init(service: service)) }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
-      AppSettingsGroup(label: TranslationCopy.LanguagesGroup) {
-        TranslationLanguageMenu(
-          menu: state.menu, purpose: .into, title: TranslationCopy.TranslateInto,
-          selected: state.target, onPick: state.pickTarget
-        ) {
-          AppSettingsRow(
-            TranslationCopy.TranslateInto, supporting: TranslationCopy.YourLanguageSupporting,
-            value: state.targetName, onClick: { state.menu.show(.into) }, showChevron: false)
-        }
-        AppSettingsRowDivider(inset: AppSettingsDefaults.dividerInsetNoIcon)
-        AppSettingsRow(
-          TranslationCopy.OpenOnSelect, supporting: TranslationCopy.OpenOnSelectSupporting,
-          onClick: state.toggle, showChevron: false,
-          trailing: {
-            AppSwitch(
-              checked: state.openOnSelect, label: TranslationCopy.OpenOnSelect, onCheckedChange: nil
-            )
+    VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+      TranslationLanguageMenu(
+        menu: state.menu, purpose: .into, title: TranslationCopy.TranslateInto,
+        selected: state.target, onPick: state.pickTarget
+      ) {
+        AppSettingsRow(TranslationCopy.TranslateInto, supporting: state.targetName, icon: .Translate,
+          onClick: { state.menu.show(.into) })
+      }
+      AppSettingsRow(
+        TranslationCopy.OpenOnSelect, onClick: state.toggle, showChevron: false,
+        trailing: {
+          AppSwitch(checked: state.openOnSelect, label: TranslationCopy.OpenOnSelect, onCheckedChange: nil)
+        })
+      AppSettingsRowDivider()
+      if state.hasAccount {
+        Text("Translation service").loopText(LoopType.caption).padding(.horizontal, AppLayout.inset)
+        AppSegmentedRow {
+          AppSegment("On device", selected: !state.onDeepL, loop: true) { state.pick(.Device) }
+          AppSegment(TranslationCopy.DeepL, selected: state.onDeepL, loop: true) { state.pick(.DeepL) }
+        }.padding(.horizontal, AppLayout.inset)
+        AppSettingsRow("DeepL key", supporting: state.keyLine ?? "No key saved", icon: .Public, onClick: state.editKey)
+        if let usage = state.usage {
+          AppSettingsRow(TranslationCopy.ThisMonth, supporting: usage.line, supportingContent: {
+            LoopProgress(fraction: usage.fraction).padding(.top, AppLayout.actionGap)
           })
-      }
-      if state.hasAccount { providerGroups }
-      VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-        AppSettingsGroup(label: TranslationCopy.OnThisTablet) {
-          ForEach(Array(state.languages.enumerated()), id: \.element.language.tag) { index, row in
-            if index > 0 { AppSettingsRowDivider(inset: AppSettingsDefaults.dividerInsetNoIcon) }
-            AppSettingsRow(
-              row.language.name, supporting: row.supporting,
-              trailing: {
-                if row.trailing == .spinner { AppButtonSpinner() }
-              })
-          }
-          if !state.languages.isEmpty { AppSettingsRowDivider() }
-          TranslationLanguageMenu(
-            menu: state.menu, purpose: .add, title: TranslationCopy.AddLanguage,
-            selected: nil, onPick: state.add
-          ) {
-            AppSettingsRow(
-              TranslationCopy.AddLanguage, icon: .Add, onClick: { state.menu.show(.add) },
-              showChevron: false)
-          }
         }
-        Text(TranslationSettingsState.removalCaption).appTextStyle(
-          DesignTokens.Typography.bodySmall
-        )
-        .foregroundStyle(theme.colors[.onSurfaceVariant].color)
+        AppSettingsRowDivider()
       }
+      AppSettingsRow("Device languages",
+        supporting: state.languages.isEmpty ? "Manage downloads" : state.languages.map { $0.language.name }.joined(separator: ", "),
+        icon: .Download, onClick: { showLanguages = true })
     }
+    .modifier(AppSideSheet(isPresented: $showLanguages, title: "Device languages", loop: true) {
+      DeviceLanguagesContent(state: state)
+    })
     .deepLKeyDialog($state.dialog)
     .task { await state.observe() }
     .onChange(of: phase) { _, next in
       if next == .active { state.service.refreshInstalledLanguages() }
-    }
-  }
-
-  @ViewBuilder private var providerGroups: some View {
-    AppSettingsGroup(label: TranslationCopy.TranslateWith) {
-      AppSettingsRow(
-        TranslationCopy.DeepL, supporting: state.deepLSupporting, icon: .Public,
-        onClick: { state.pick(.DeepL) }, selected: state.onDeepL, showChevron: false,
-        trailing: { if state.onDeepL { AppIcon(.Check) } })
-      AppSettingsRowDivider()
-      AppSettingsRow(
-        TranslationCopy.ThisTablet, supporting: TranslationCopy.ThisTabletSupporting,
-        icon: .TabletAndroid,
-        onClick: { state.pick(.Device) }, selected: !state.onDeepL, showChevron: false,
-        trailing: { if !state.onDeepL { AppIcon(.Check) } })
-    }
-    if let line = state.keyLine {
-      AppSettingsGroup(label: TranslationCopy.DeepL) {
-        AppSettingsRow(
-          TranslationCopy.ApiKey, supporting: line,
-          trailing: { AppTextButton(TranslationCopy.Change, action: state.editKey) })
-        if let usage = state.usage {
-          AppSettingsRowDivider(inset: AppSettingsDefaults.dividerInsetNoIcon)
-          AppSettingsRow(
-            TranslationCopy.ThisMonth, supporting: usage.line,
-            supportingContent: {
-              LoopProgress(fraction: usage.fraction).padding(.top, AppLayout.actionGap)
-            })
-        }
-      }
     }
   }
 }

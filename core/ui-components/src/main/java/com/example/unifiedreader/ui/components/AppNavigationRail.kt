@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -29,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,7 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.heightIn
@@ -53,8 +57,11 @@ import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.AppMotion
 
+// The clock and the right-hand status icons always share the same ink on Android.
+val LocalRailStatusColor = compositionLocalOf { Color.Unspecified }
+
 /**
- * The navigation of expanded windows: an 88 dp column at the start edge, on the screen's own
+ * The navigation of expanded windows uses at least 88 dp at the start edge, on the screen's own
  * background with a hairline at its end. [content] (the destinations) runs from the top and
  * scrolls when the window is short; [footer] sits at the bottom.
  */
@@ -65,12 +72,17 @@ fun AppNavigationRail(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val lineColor = LocalLoopColors.current.hair
+    val statusColor = LocalRailStatusColor.current
+    val statusBars = WindowInsets.statusBars
     Column(
         modifier = modifier
             .fillMaxHeight()
             .background(LocalLoopColors.current.background)
             .appGroundPattern()
             .drawBehind {
+                if (statusColor != Color.Unspecified) {
+                    drawRect(statusColor, size = Size(size.width, statusBars.getTop(this).toFloat()))
+                }
                 val stroke = AppNavigationRailDefaults.lineWidth.toPx()
                 val x = if (layoutDirection == LayoutDirection.Ltr) size.width - stroke / 2f else stroke / 2f
                 drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
@@ -78,7 +90,7 @@ fun AppNavigationRail(
             .windowInsetsPadding(
                 WindowInsets.appSystemBars.union(WindowInsets.ime).only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
             )
-            .width(AppNavigationRailDefaults.width)
+            .width(railItemWidth() + (AppNavigationRailDefaults.width - AppNavigationRailDefaults.itemWidth))
             .padding(vertical = AppNavigationRailDefaults.verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -131,7 +143,7 @@ fun AppNavigationRailItem(
     val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
-            .width(AppNavigationRailDefaults.itemWidth)
+            .width(if (docked) AppNavigationRailDefaults.itemWidth else railItemWidth())
             .heightIn(min = 48.dp)
             .railMarker(selected && !docked, colors.action)
             .semantics { if (!showLabel) contentDescription = label }
@@ -174,6 +186,13 @@ fun AppNavigationRailItem(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+// Reserve enough room for the source label at the actual scaled caption size.
+// The compact bottom dock allocates its own widths.
+@Composable
+private fun railItemWidth(): Dp = with(LocalDensity.current) {
+    maxOf(AppNavigationRailDefaults.itemWidth, 12.sp.toDp() * 5.75f)
 }
 
 object AppNavigationRailDefaults {

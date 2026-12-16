@@ -30,7 +30,10 @@ internal fun LibraryDock(
                 },
             )
         },
-        onSearch = onSearch,
+        onSearch = {
+            if (destination != TopLevelDestination.Library) onSelect(TopLevelDestination.Library)
+            onSearch()
+        },
         hasLists = hasLists,
         settingsBadge = settingsBadge,
     )

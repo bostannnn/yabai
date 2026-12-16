@@ -19,7 +19,7 @@ struct SmartListRulesPanel: View {
   @Environment(\.appTheme) private var theme
   let state: SmartListEditorState
   var body: some View {
-    AppPanel {
+    VStack(alignment: .leading, spacing: .zero) {
       if state.draft.rules.rules.count + state.draft.rules.groups.count > 1 {
         join("Match rules", all: state.draft.rules.matchAll, group: nil)
         AppSettingsRowDivider()
@@ -45,16 +45,25 @@ struct SmartListRulesPanel: View {
           horizontalInset: GroupRuleInset)
         AppSettingsRowDivider()
       }
-      AppSettingsRow(
-        "Add rule",
-        supporting: state.draft.rules.isEmpty
-          ? "Author, genre, tag, mood, pages, status and more" : nil,
-        icon: .Add, onClick: { state.edit(.init(group: nil, index: nil)) }, showChevron: false)
-      if !state.draft.rules.isEmpty {
-        AppSettingsRowDivider()
+      if state.draft.rules.isEmpty {
         AppSettingsRow(
-          "Add a group", supporting: "Rules where any one is enough", icon: .Add,
-          onClick: { try? state.addGroup() }, showChevron: false)
+          "Add rule", supporting: "Author, genre, tag, mood, pages, status and more",
+          icon: .Add, onClick: { state.edit(.init(group: nil, index: nil)) }, showChevron: false)
+      } else {
+        AppFlowRow {
+          AppTextButton(action: { state.edit(.init(group: nil, index: nil)) }) {
+            HStack(spacing: AppLayout.headingGap) {
+              AppIcon(.Add, size: AppLayout.smallIcon)
+              Text("Add rule")
+            }
+          }
+          AppTextButton(action: { try? state.addGroup() }) {
+            HStack(spacing: AppLayout.headingGap) {
+              AppIcon(.Folder, size: AppLayout.smallIcon)
+              Text("Add group")
+            }
+          }
+        }
       }
     }
   }
@@ -68,24 +77,24 @@ struct SmartListRulesPanel: View {
         }
       }
       AppSegmentedRow {
-        AppSegment("All", selected: all) {
+        AppSegment("All", selected: all, loop: true) {
           setJoin(true, group: group)
         }
-        AppSegment("Any", selected: !all) {
+        AppSegment("Any", selected: !all, loop: true) {
           setJoin(false, group: group)
         }
       }
-    }.padding(AppLayout.inset)
+    }.padding(.vertical, AppLayout.headingGap)
   }
   private func setJoin(_ all: Bool, group: Int?) {
     try? state.setMatchAll(all, group: group)
   }
   private func ruleRow(_ rule: ListRule, slot: RuleSlot, inset: CGFloat) -> some View {
     AppSettingsRow(
-      rule.field.label, supporting: state.ruleLine(rule), icon: rule.field.listIcon,
+      rule.field.label, supporting: state.ruleLine(rule),
       onClick: { state.edit(slot) }, showChevron: false,
       supportingColor: state.draft.onServer != nil && rule.field.onDeviceOnly
-        ? theme.colors.error.color : nil, horizontalInset: inset,
+        ? theme.colors.error.color : nil, horizontalInset: slot.group == nil ? .zero : inset,
       trailing: {
         AppIconButton(.Close, label: "Remove the \(rule.field.label) rule") {
           try? state.removeRule(slot)
@@ -121,25 +130,30 @@ extension SmartListEditorState {
   }
 }
 struct SmartListMatches: View {
+  @Environment(\.loopColors) private var colors
   let state: SmartListEditorState
   let cover: ListCover
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-      AppSectionHeading(
-        "Matches",
-        count: state.draft.rules.isEmpty ? nil : appCount(Int32(clamping: state.matches.count)))
+      if state.draft.rules.isEmpty {
+        AppSectionHeading("Matches")
+      } else {
+        let count = appCount(Int32(clamping: state.matches.count))
+        Text("\(count) \(state.matches.count == 1 ? "match" : "matches")")
+          .loopText(LoopType.section).accessibilityAddTraits(.isHeader)
+      }
       if state.draft.rules.isEmpty {
         AppPanel {
           AppSettingsRow("No rules yet", supporting: "Add a rule and the books it picks show here.")
         }
       } else if state.matches.isEmpty {
-        AppPanel {
-          AppSettingsRow(
-            "No matching books",
-            supporting: state.emptiedBy.map {
+        VStack(spacing: AppLayout.headingGap) {
+          Text("No matching books").loopText(LoopType.compactTitle)
+          Text(state.emptiedBy.map {
               "Without “\($0.first.field.label): \($0.first.phrase())”, \(appCount(Int32(clamping: $0.second))) \($0.second == 1 ? "book" : "books") would match."
             } ?? "Try changing a rule or removing a group.")
-        }
+            .loopText(LoopType.sourceDescription).foregroundStyle(colors.muted)
+        }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, AppLayout.gridGap)
       } else {
         ScrollView(.horizontal) {
           HStack(spacing: AppLayout.gridGap) {

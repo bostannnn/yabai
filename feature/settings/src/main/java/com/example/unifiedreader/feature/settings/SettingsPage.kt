@@ -46,6 +46,11 @@ sealed interface SettingsPage {
         override val title: String = "Translation"
     }
 
+    data object Version : SettingsPage {
+        override val key: String = "version"
+        override val title: String = "Version"
+    }
+
     data object Licenses : SettingsPage {
         override val key: String = "licenses"
         override val title: String = "Open-source licenses"
@@ -69,6 +74,7 @@ sealed interface SettingsPage {
             key == DrawerOrder.key -> DrawerOrder
             key == SyncStatus.key -> SyncStatus
             key == Translation.key -> Translation
+            key == Version.key -> Version
             key == Licenses.key -> Licenses
             key.startsWith(LicenseKeyPrefix) -> License(key.removePrefix(LicenseKeyPrefix))
             key.startsWith(SourceKeyPrefix) -> SourceType.entries

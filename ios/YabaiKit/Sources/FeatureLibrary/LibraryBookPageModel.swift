@@ -269,6 +269,21 @@ internal struct LibraryBookPageRelated: Hashable, Sendable {
   var authorName: String? = nil
   var moreByAuthor: [ReadableItem] = []
   var similar: [ReadableItem] = []
+  var issueIds: ModelStringSet = []
+
+  func partialDownloadLabel(_ available: ModelStringSet) -> String? {
+    let count = issueIds.count(where: available.contains)
+    guard count > 0, count < issueIds.count else { return nil }
+    return "\(count) of \(issueIds.count) issues on device"
+  }
+}
+
+private func seriesMemberIds(_ item: ReadableItem, _ pool: [ReadableItem]) -> ModelStringSet {
+  guard item.isSeriesContainer, let key = item.remoteId else { return [] }
+  let members = ModelStringSet(pool.lazy.filter {
+    $0.sourceType == item.sourceType && $0.belongsToSeries(key)
+  }.map(\.id))
+  return members.count == item.issueCount ? members : []
 }
 internal func libraryBookPageRelated(item: ReadableItem, pool: [ReadableItem])
   -> LibraryBookPageRelated
@@ -328,7 +343,8 @@ internal func libraryBookPageRelated(item: ReadableItem, pool: [ReadableItem])
   }
   return LibraryBookPageRelated(
     seriesName: seriesName, seriesPosition: position, moreInSeries: more,
-    authorName: byAuthor.isEmpty ? nil : author, moreByAuthor: byAuthor, similar: similar)
+    authorName: byAuthor.isEmpty ? nil : author, moreByAuthor: byAuthor, similar: similar,
+    issueIds: seriesMemberIds(item, pool))
 }
 
 extension LibraryBookPageFact {
@@ -390,6 +406,7 @@ extension LibraryBookPageRelated {
       && lhs.authorName.map(textKey) == rhs.authorName.map(textKey)
       && lhs.moreByAuthor == rhs.moreByAuthor
       && lhs.similar == rhs.similar
+      && lhs.issueIds == rhs.issueIds
   }
   func hash(into hasher: inout Hasher) {
     hasher.combine(self.seriesName.map(textKey))
@@ -398,5 +415,6 @@ extension LibraryBookPageRelated {
     hasher.combine(self.authorName.map(textKey))
     hasher.combine(self.moreByAuthor)
     hasher.combine(self.similar)
+    hasher.combine(self.issueIds)
   }
 }

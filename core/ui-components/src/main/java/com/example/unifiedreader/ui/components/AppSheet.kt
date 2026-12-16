@@ -14,10 +14,12 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,14 +48,16 @@ fun AppSheetLayout(
     onDismissRequest: () -> Unit,
     skipPartiallyExpanded: Boolean = false,
     containerColor: Color = Color.Unspecified,
+    dismissEnabled: Boolean = true,
     content: @Composable ColumnScope.(hide: () -> Unit) -> Unit,
 ) {
     val semanticColors = UnifiedReaderThemeTokens.colors
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = skipPartiallyExpanded)
+    val canDismiss = rememberUpdatedState(dismissEnabled)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = skipPartiallyExpanded,
+        confirmValueChange = { target -> target != SheetValue.Hidden || canDismiss.value },
+    )
     val scope = rememberCoroutineScope()
-    val dismissLabel = stringResource(R.string.app_sheet_dismiss)
-    val expandLabel = stringResource(R.string.app_sheet_expand)
-    val collapseLabel = stringResource(R.string.app_sheet_collapse)
     val sheetShape = RoundedCornerShape(
         topStart = AppSheetDefaults.cornerRadius,
         topEnd = AppSheetDefaults.cornerRadius,
@@ -66,7 +70,7 @@ fun AppSheetLayout(
     }
 
     ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = { if (canDismiss.value) onDismissRequest() },
         sheetState = sheetState,
         containerColor = containerColor.takeOrElse { semanticColors.surfaceBase },
         shape = sheetShape,
@@ -80,42 +84,52 @@ fun AppSheetLayout(
                     .fillMaxWidth()
                     .windowInsetsPadding(BottomSheetDefaults.windowInsets),
             ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .semantics(mergeDescendants = true) {
-                            dismiss(dismissLabel) {
-                                hide()
-                                true
-                            }
-                            when (sheetState.currentValue) {
-                                SheetValue.PartiallyExpanded -> expand(expandLabel) {
-                                    scope.launch { sheetState.expand() }
-                                    true
-                                }
-                                SheetValue.Expanded -> {
-                                    if (sheetState.hasPartiallyExpandedState) {
-                                        collapse(collapseLabel) {
-                                            scope.launch { sheetState.partialExpand() }
-                                            true
-                                        }
-                                    }
-                                }
-                                SheetValue.Hidden -> Unit
-                            }
-                        },
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .padding(vertical = if (LocalLoopDetail.current) 6.dp else AppSheetDefaults.handleVerticalPadding)
-                            .size(width = AppSheetDefaults.handleWidth, height = AppSheetDefaults.handleHeight)
-                            .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(AppSheetDefaults.handleCornerRadius)),
-                    )
-                }
+                AppSheetHandle(sheetState, dismissEnabled, hide)
                 content(hide)
             }
             AppToastHost(modifier = Modifier.matchParentSize())
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ColumnScope.AppSheetHandle(sheetState: SheetState, dismissEnabled: Boolean, hide: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val dismissLabel = stringResource(R.string.app_sheet_dismiss)
+    val expandLabel = stringResource(R.string.app_sheet_expand)
+    val collapseLabel = stringResource(R.string.app_sheet_collapse)
+    Box(
+        modifier = Modifier
+            .align(Alignment.CenterHorizontally)
+            .semantics(mergeDescendants = true) {
+                if (dismissEnabled) dismiss(dismissLabel) {
+                    hide()
+                    true
+                }
+                when (sheetState.currentValue) {
+                    SheetValue.PartiallyExpanded -> expand(expandLabel) {
+                        scope.launch { sheetState.expand() }
+                        true
+                    }
+                    SheetValue.Expanded -> {
+                        if (sheetState.hasPartiallyExpandedState) {
+                            collapse(collapseLabel) {
+                                scope.launch { sheetState.partialExpand() }
+                                true
+                            }
+                        }
+                    }
+                    SheetValue.Hidden -> Unit
+                }
+            },
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(vertical = if (LocalLoopDetail.current) 6.dp else AppSheetDefaults.handleVerticalPadding)
+                .size(width = AppSheetDefaults.handleWidth, height = AppSheetDefaults.handleHeight)
+                .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(AppSheetDefaults.handleCornerRadius)),
+        )
     }
 }
 

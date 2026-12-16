@@ -158,7 +158,10 @@ public typealias AppUiStateUpdater = @MainActor @Sendable ((AppUiState) -> AppUi
     controller.clearSource(sourceType: source)
     updatePreloadState(update, source, .init(
       progressFraction: 1, message: result.message, isError: result.failedCount > 0,
-      failedItems: result.failures.toFailureUiItems()))
+      failedItems: result.failures.toFailureUiItems(),
+      result: result.succeededCount > 0 || result.failedCount > 0 ? .init(
+        loaded: result.succeededCount, total: result.totalCount,
+        failedTitles: Set(result.failures.map { textKey($0.item.id) }).count) : nil))
   }
 
   private func handleFailure(_ error: any Error, _ source: SourceType, _ update: AppUiStateUpdater) {

@@ -17,7 +17,7 @@ public struct LibraryBookPage: View {
         isPresented: Binding(get: { state.isPresented }, set: { if !$0 { state.close() } }),
         title: nil, height: .full, scrollsContent: false,
         headerContent: AnyView(LibraryBookPageHeader(state: state)),
-        onDismiss: state.close, loop: true) {
+        onDismiss: state.close, loop: true, trailingOnTablet: true) {
           LibraryBookPageContent(state: state)
             .background { nestedSheet }
             .appInternalBackAction(enabled: state.canGoBack, action: state.back)
@@ -29,13 +29,15 @@ public struct LibraryBookPage: View {
 }
 
 public struct LibraryBookPagePrimaryAction: View {
+  @Environment(\.appToastState) private var toasts
   let state: LibraryBookPageState
   public init(state: LibraryBookPageState) { self.state = state }
   public var body: some View {
     if let label = state.primaryLabel {
       LoopPrimaryAction(label, icon: state.item?.isSeriesContainer == true ? .GridView : .MenuBook,
-                        action: state.openPrimary)
+                        bookAction: true, action: state.openPrimary)
         .accessibilityIdentifier("book-page-primary")
+        .padding(.bottom, toasts?.bottomObstruction ?? .zero)
     }
   }
 }
@@ -72,9 +74,10 @@ public struct LibraryBookPageContent: View {
   private func bookBody(_ item: ReadableItem) -> some View {
     VStack(alignment: .leading, spacing: .zero) {
       LibraryBookPageTop(state: state)
-      // The agreed phone order: About before Reading and In your lists.
+      // Series controls apply to all issues and belong above the synopsis.
+      if item.isSeriesContainer { LibraryBookPageReading(state: state) }
       LibraryBookPageAbout(state: state)
-      LibraryBookPageReading(state: state)
+      if !item.isSeriesContainer { LibraryBookPageReading(state: state) }
       LibraryBookPageLists(memberships: state.actionContext.listsContaining(item), onOpenList: state.openList)
       if let series = state.related.seriesName, !state.related.moreInSeries.isEmpty {
         LibraryBookPageRow(title: "More in \(series)", books: state.related.moreInSeries, state: state,
@@ -106,12 +109,12 @@ public struct LibraryBookPageTop: View {
   let state: LibraryBookPageState
   public init(state: LibraryBookPageState) { self.state = state }
 
-  private func metadata(_ item: ReadableItem) -> String {
+  private func metadata(_ item: ReadableItem, partial: String?) -> String {
     var parts = [item.isSeriesContainer ? "Series" : item.format.rawValue]
     if !item.isSeriesContainer, let count = libraryItemPageCount(item: item, progress: state.progress) {
       parts.append(count == 1 ? "1 page" : "\(count) pages")
     }
-    if !item.isLocalImport && state.actionContext.isDownloaded(item: item) { parts.append("On device") }
+    if partial == nil && !item.isLocalImport && state.actionContext.isDownloaded(item: item) { parts.append("On device") }
     return parts.joined(separator: " · ")
   }
 
@@ -123,8 +126,9 @@ public struct LibraryBookPageTop: View {
   public var body: some View {
     if let item = state.item, let text = try? state.pageText() {
       VStack(alignment: .leading, spacing: AppLayout.inset) {
+        let partial = state.related.partialDownloadLabel(state.actionContext.locallyAvailableItemIds)
         LoopBookHeading(title: text.title, titleStyle: LibraryBookPageMetrics.titleStyle,
-                        metadata: metadata(item), byline: text.creators,
+                        metadata: metadata(item, partial: partial), byline: text.creators,
                         series: text.seriesLine, onSeries: onSeries,
                         onTitleVisibilityChange: { above in
                           guard state.item.map({ textKey($0.id) }) == textKey(item.id) else { return }
@@ -133,11 +137,12 @@ public struct LibraryBookPageTop: View {
           LibraryCover(item: item, coverURL: state.coverURL(item, .GridLarge),
                        pile: item.isSeriesContainer, imageVariant: .GridLarge)
         }
+        if let partial { Text(partial).loopText(LoopType.caption).foregroundStyle(colors.muted) }
         if let line = text.progressLine, let progress = state.progress {
           VStack(spacing: AppLayout.smallGap) {
             HStack(spacing: AppLayout.headingGap) {
               VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
-                Text(line).loopText(LoopType.section).monospacedDigit()
+                Text(line).loopText(LoopType.section, naturalHeight: true).monospacedDigit()
                 if let pages = text.progressPages {
                   Text(pages).loopText(LoopType.caption).foregroundStyle(colors.muted).monospacedDigit()
                 }
@@ -212,8 +217,9 @@ struct LibraryBookPageHeader: View {
   let state: LibraryBookPageState
   private var onBack: (() -> Void)? { state.canGoBack ? { state.back() } : nil }
   var body: some View {
-    // iPhone decision: keep Close pinned and show the book title only after the hero title leaves.
-    AppPanelHeader(state.headerTitle, onBack: onBack, onClose: { state.close() },
+    // Retain the source until the book title scrolls out of view, then pin the title.
+    AppPanelHeader(state.headerTitle ?? state.item?.sourceType.displayName(),
+      onBack: onBack, onClose: { state.close() },
       backContentDescription: "Previous book", closeContentDescription: "Close book page",
       contentColor: colors.onBackground)
       .animation(reduceMotion ? nil : AppMotion.effects, value: state.heroTitleAboveViewport)

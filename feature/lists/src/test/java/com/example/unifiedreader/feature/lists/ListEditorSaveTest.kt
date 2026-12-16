@@ -1,5 +1,9 @@
 package com.example.unifiedreader.feature.lists
 
+import com.example.unifiedreader.core.model.ListRule
+import com.example.unifiedreader.core.model.ListRuleField
+import com.example.unifiedreader.core.model.ListRuleOperator
+import com.example.unifiedreader.core.model.ListRules
 import com.example.unifiedreader.core.model.SourceType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -53,6 +57,26 @@ class ListEditorSaveTest {
         state.finishSave(retry, succeeded = true, createdId = "late")
         assertNull(state.openListId)
         assertFalse(state.saving)
+    }
+
+    @Test
+    fun closingLocalRuleBuilderIgnoresLateSaveAndKeepsSearch() {
+        val state = ListsRouteState(searchQuery = "Travel")
+        state.smartDraft = SmartListDraft()
+        assertFalse(checkNotNull(state.smartDraft).canSave)
+        val short = ListRule(ListRuleField.Pages, ListRuleOperator.Under, high = 200)
+        val draft = SmartListDraft(name = "Short trips", rules = ListRules(rules = listOf(short)), limit = 10)
+        state.smartDraft = draft
+        assertTrue(draft.canSave)
+        assertEquals(10, draft.spec.limit)
+        assertNull(draft.spec.filter)
+        val request = checkNotNull(state.beginSave())
+        assertTrue(state.back())
+        state.smartDraft = SmartListDraft()
+        state.finishSave(request, succeeded = true, createdId = "late")
+        assertNull(state.openListId)
+        assertEquals(SmartListDraft(), state.smartDraft)
+        assertEquals("Travel", state.searchQuery)
     }
 
     @Test

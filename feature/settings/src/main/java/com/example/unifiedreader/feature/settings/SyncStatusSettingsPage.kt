@@ -2,19 +2,29 @@ package com.example.unifiedreader.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.LoopType
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.components.LoopPrimaryAction
+import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSettingsDefaults
 import com.example.unifiedreader.ui.components.AppSettingsGroup
 import com.example.unifiedreader.ui.components.AppSettingsRow
@@ -86,15 +96,8 @@ internal fun SyncStatusSettingsPage(
         modifier = modifier,
         horizontalPadding = horizontalPadding,
     ) {
-        if (!state.hasPending && state.goneItems.isEmpty()) {
-            AppSettingsGroup {
-                AppSettingsRow(
-                    title = "Everything is uploaded",
-                    icon = AppIcons.Check,
-                    supporting = "Progress, reading sessions and journal entries go to your servers as you read.",
-                )
-            }
-            return@SettingsPageContainer
+        if (!state.hasPending) {
+            SyncCurrentHeader(hasGoneBooks = state.goneItems.isNotEmpty())
         }
         if (state.hasPending) {
             SyncQueueHeader(state = state, onRetrySync = onRetrySync)
@@ -105,6 +108,24 @@ internal fun SyncStatusSettingsPage(
         if (state.goneItems.isNotEmpty()) {
             SyncGoneGroup(rows = state.goneRows(), onKeepUploadsOnDevice = onKeepUploadsOnDevice)
         }
+    }
+}
+
+@Composable
+private fun SyncCurrentHeader(hasGoneBooks: Boolean) {
+    val colors = LocalLoopColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Up to date", style = LoopType.title, color = colors.onBackground,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            Icon(AppIcons.Check, contentDescription = null, tint = colors.positive)
+        }
+        Text(
+            text = if (hasGoneBooks) "No pending uploads for books in your library" else "Everything is uploaded",
+            style = MaterialTheme.typography.bodyMedium, color = colors.muted,
+        )
     }
 }
 
@@ -144,15 +165,30 @@ private fun SyncQueueHeader(
     onRetrySync: () -> Unit,
 ) {
     val colors = LocalLoopColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(
-            text = state.pillLabel(), style = LoopType.title,
-            color = if (state.failedCount > 0) MaterialTheme.colorScheme.error else colors.onBackground,
-        )
-        state.lastAttemptLabel?.let { attempted ->
-            Text(text = "Last tried $attempted", style = LoopType.synopsis, color = colors.muted)
+    val status = state.pillLabel()
+    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "${state.pendingCount} pending", style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.ExtraBold, color = colors.onBackground,
+                modifier = Modifier.semantics { heading(); contentDescription = status },
+            )
+            AppTextButton(onClick = onRetrySync, colors = AppButtonDefaults.textColors(contentColor = colors.positive)) {
+                Icon(AppIcons.Refresh, contentDescription = null)
+                Text(text = "Retry now", modifier = Modifier.padding(start = AppLayout.headingGap))
+            }
         }
-        LoopPrimaryAction("Retry now", AppIcons.Refresh, onRetrySync)
+        val timing = listOfNotNull(
+            state.waitingSinceLabel?.let { "Since $it" },
+            state.lastAttemptLabel?.let { "Last tried $it" },
+        )
+        if (timing.isNotEmpty()) {
+            Text(text = timing.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+        }
     }
 }
 

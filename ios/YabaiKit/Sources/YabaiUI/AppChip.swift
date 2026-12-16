@@ -1,6 +1,12 @@
 import SwiftUI
 
+public extension EnvironmentValues {
+    @Entry var joinedChips = false
+}
+
 public struct AppChip: View {
+    @Environment(\.joinedChips) private var joined
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var pressed = false
@@ -18,7 +24,10 @@ public struct AppChip: View {
     }
     private var face: some View {
         HStack(spacing: AppLayout.countGap) {
-            if let leadingIcon { AppIcon(leadingIcon, size: AppLayout.smallIcon) }
+            if let leadingIcon {
+                AppIcon(leadingIcon, size: AppLayout.smallIcon)
+                    .modifier(AppForegroundColor(color: joined && !selected ? loop.highlight : nil))
+            }
             if let prefix { Text(prefix).appTextStyle(AppTypography.chip).opacity(0.72) }
             Text(label).appTextStyle(AppTypography.chip)
             if let badgeCount, badgeCount > 0 {
@@ -30,8 +39,8 @@ public struct AppChip: View {
             if let trailingIcon { AppIcon(trailingIcon, size: AppLayout.smallIcon) }
         }.lineLimit(1).padding(.horizontal, AppLayout.gridGap).frame(minHeight: AppLayout.chipHeight)
             .background(theme.colors[.primaryContainer].color.opacity(selected ? 1 : 0), in: Capsule())
-            .overlay { Capsule().strokeBorder(theme.colors[.outlineVariant].color.opacity(selected ? 0 : 1), lineWidth: AppLayout.hairline) }
-            .foregroundStyle(theme.colors[selected ? .onPrimaryContainer : .onSurfaceVariant].color)
+            .overlay { Capsule().strokeBorder(theme.colors[.outlineVariant].color.opacity(selected || joined ? 0 : 1), lineWidth: AppLayout.hairline) }
+            .foregroundStyle(joined && !selected ? loop.onBackground : theme.colors[selected ? .onPrimaryContainer : .onSurfaceVariant].color)
     }
     public var body: some View {
         Group {

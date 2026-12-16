@@ -4,6 +4,13 @@ public struct LoopColors: Sendable {
     public let background, onBackground, raised, muted, primary, onPrimary: Color
     public let action, onAction, positive, highlight, alert, danger: Color
     public let highContrast: Bool
+    public var journalGlow: Color {
+        usesGraphite ? Self.rgb(0x9748FF) : action
+    }
+    private var usesGraphite: Bool { background == Self.palettes[.graphite]?.background }
+    public var journalHourTop: Color { usesGraphite ? Self.rgb(0x49F9FF) : positive }
+    public var journalHourBase: Color { usesGraphite ? Self.rgb(0x008DFF) : positive }
+    public var journalPeak: Color { usesGraphite ? Self.rgb(0xFFCC19) : highlight }
     public var hair: Color { onBackground.opacity(highContrast ? 0.6 : 0.11) }
     public var wash: Color { action.opacity(0.13) }
     public var edge: Color { action.opacity(highContrast ? 1 : 0.34) }

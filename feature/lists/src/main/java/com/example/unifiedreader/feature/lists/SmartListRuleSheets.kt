@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibraryTagKind
@@ -37,19 +41,19 @@ import com.example.unifiedreader.core.model.namesOf
 import com.example.unifiedreader.core.model.operators
 import com.example.unifiedreader.core.model.summary
 import com.example.unifiedreader.core.model.valueLabel
-import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.components.AppCheckbox
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.AppRoundCheck
 import com.example.unifiedreader.ui.components.AppSearchField
 import com.example.unifiedreader.ui.components.AppSegment
 import com.example.unifiedreader.ui.components.AppSegmentedRow
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSheetDivider
 import com.example.unifiedreader.ui.components.AppSheetLabel
-import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppTextField
+import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
 
 /**
  * Add a rule: the fields a smart list can ask about, under About the book, Your reading and In
@@ -64,7 +68,7 @@ internal fun ListRulePickerSheet(
 ) {
     LoopDetailSheet(onDismissRequest = onDismiss) {
         AppPanelHeader(title = "Add a rule", onClose = { dismiss() })
-        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             ListRuleSection.entries.forEachIndexed { index, section ->
                 val fields = ListRuleField.entries.filter { field ->
                     field.section == section && field.isPickable && (field != ListRuleField.Shelf || showShelf)
@@ -94,6 +98,7 @@ internal fun ListRulePickerSheet(
  */
 @Composable
 internal fun ListRuleValueSheet(
+    cover: ListCover,
     field: ListRuleField,
     initial: ListRule?,
     pool: List<ReadableItem>,
@@ -114,6 +119,7 @@ internal fun ListRuleValueSheet(
             modifier = Modifier.padding(start = AppLayout.inset, end = AppLayout.inset, bottom = AppLayout.headingGap),
             verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
         ) {
+            AppSheetLabel(text = "Condition", horizontalInset = AppLayout.headingGap)
             AppSegmentedRow(modifier = Modifier.fillMaxWidth()) {
                 operators.forEach { operator ->
                     AppSegment(
@@ -124,9 +130,10 @@ internal fun ListRuleValueSheet(
                 }
             }
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f, fill = false)) {
             when (field.values) {
                 ListRuleValues.Names, ListRuleValues.ReadingStatus -> NamesValues(
+                    cover = cover,
                     field = field,
                     rule = rule,
                     pool = pool,
@@ -191,7 +198,12 @@ private fun ListRuleField.missingHint(): String = when (values) {
 }
 
 /** A names field's values with how many books in [pool] have each, the most common first. */
-internal fun ruleValueCounts(field: ListRuleField, pool: List<ReadableItem>, context: ListRuleContext): List<Pair<String, Int>> {
+internal fun ruleValueCounts(
+    field: ListRuleField,
+    pool: List<ReadableItem>,
+    context: ListRuleContext,
+    samples: MutableMap<String, ReadableItem>? = null,
+): List<Pair<String, Int>> {
     if (field == ListRuleField.Status) {
         val counts = pool.groupingBy { context.readingStatus(it) }.eachCount()
         return LibraryReadingStatus.entries.map { status -> status.name to (counts[status] ?: 0) }
@@ -203,6 +215,7 @@ internal fun ruleValueCounts(field: ListRuleField, pool: List<ReadableItem>, con
             val key = value.trim().lowercase()
             if (key.isEmpty()) return@forEach
             spelling.putIfAbsent(key, value.trim())
+            samples?.putIfAbsent(key, item)
             counts[key] = (counts[key] ?: 0) + 1
         }
     }
@@ -211,8 +224,11 @@ internal fun ruleValueCounts(field: ListRuleField, pool: List<ReadableItem>, con
         .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.first })
 }
 
+private val fieldsWithCovers = setOf(ListRuleField.Genre, ListRuleField.Series, ListRuleField.Tag)
+
 @Composable
 private fun NamesValues(
+    cover: ListCover,
     field: ListRuleField,
     rule: ListRule,
     pool: List<ReadableItem>,
@@ -222,11 +238,15 @@ private fun NamesValues(
     onChange: (ListRule) -> Unit,
 ) {
     var query by rememberSaveable(field) { mutableStateOf("") }
-    val counted = remember(field, pool, context, shelfNames) {
-        val counts = ruleValueCounts(field, pool, context)
+    val (counted, samples) = remember(field, pool, context, shelfNames) {
+        val jackets = if (field in fieldsWithCovers) {
+            mutableMapOf<String, ReadableItem>()
+        } else null
+        val counts = ruleValueCounts(field, pool, context, jackets)
         val known = counts.mapTo(HashSet()) { it.first.lowercase() }
         // A shelf with no book of this library on it still shows, at 0.
-        counts + shelfNames.filter { field == ListRuleField.Shelf && it.lowercase() !in known }.map { it to 0 }
+        val extra = shelfNames.filter { field == ListRuleField.Shelf && it.lowercase() !in known }.map { it to 0 }
+        (counts + extra) to jackets
     }
     // A value saved before that no book has now stays, ticked, so it can be taken out.
     val values = remember(counted, rule.values) {
@@ -258,12 +278,13 @@ private fun NamesValues(
             if (title != null) item(key = "label:$title") { AppSheetLabel(text = title) }
             items(sectionValues, key = { (value, _) -> "value:${title.orEmpty()}:$value" }) { (value, count) ->
                 val on = value.lowercase() in chosen
+                val item = samples?.get(value.lowercase())
                 AppSettingsRow(
                     title = field.valueLabel(value),
-                    value = count.toString(),
-                    onClick = { toggle(value) },
-                    showChevron = false,
-                    trailing = { AppCheckbox(checked = on, onCheckedChange = { toggle(value) }) },
+                    modifier = Modifier.toggleable(on, role = Role.Checkbox) { toggle(value) },
+                    value = if (count == 1) "1 book" else "$count books",
+                    leading = if (item == null) null else { { cover(item, Modifier.size(28.dp, 42.dp)) } },
+                    trailing = { AppRoundCheck(checked = on) },
                 )
             }
         }

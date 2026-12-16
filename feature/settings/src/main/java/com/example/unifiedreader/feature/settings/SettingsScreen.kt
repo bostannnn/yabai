@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.navigation.SourceBookPreview
 import com.example.unifiedreader.feature.navigation.DrawerOrderSettingsGroup
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
@@ -66,7 +68,10 @@ fun SettingsScreen(
     onScrolledChanged: (Boolean) -> Unit = {},
     // Settings › Tags, from the library; no Tags row without it.
     tagsPage: SettingsTagsPage? = null,
+    catalog: List<ReadableItem> = emptyList(),
+    cover: (@Composable (ReadableItem, Modifier) -> Unit)? = null,
 ) {
+    val installedVersion = versionName.ifBlank { updateState.currentVersion }
     val usesSidePane = settingsUsesSidePane(currentAppWindowWidth())
     var hubScrolled by remember { mutableStateOf(false) }
     var pageScrolled by remember { mutableStateOf(false) }
@@ -96,6 +101,8 @@ fun SettingsScreen(
                     if (entry != null) {
                         SourceSettingsPage(
                             entry = entry,
+                            catalog = catalog,
+                            cover = cover,
                             onLibraryDirectionSelected = onLibraryDirectionSelected,
                             onLibraryReaderModeSelected = onLibraryReaderModeSelected,
                             contentTopInset = contentTopInset,
@@ -121,6 +128,9 @@ fun SettingsScreen(
                     horizontalPadding = horizontalPadding,
                 ) {
                     DrawerOrderSettingsGroup(
+                        summaries = remember(sourceOrder, sources, catalog) {
+                            orderSummaries(sourceOrder, sources, catalog)
+                        },
                         sourceOrder = sourceOrder,
                         onSourceOrderChanged = onSourceOrderChanged,
                     )
@@ -143,6 +153,13 @@ fun SettingsScreen(
                         }
                     }
                 }
+                SettingsPage.Version -> VersionSettingsPage(
+                    versionName = installedVersion,
+                    state = updateState,
+                    actions = updateActions,
+                    contentTopInset = contentTopInset,
+                    horizontalPadding = horizontalPadding,
+                )
                 SettingsPage.Licenses -> LicensesSettingsPage(
                     onOpenNotice = { name -> onPageChanged(SettingsPage.License(name)) },
                     contentTopInset = contentTopInset,
@@ -165,9 +182,7 @@ fun SettingsScreen(
                 filterPanelsBySource = libraryFilterPanelsBySource,
                 syncSettings = syncSettings,
                 tagsSummary = tagsPage?.summary,
-                versionName = versionName,
-                updateState = updateState,
-                updateActions = updateActions,
+                versionName = installedVersion,
                 selectedPage = selected,
                 onOpenPage = onPageChanged,
                 contentTopInset = contentTopInset,
@@ -221,3 +236,13 @@ fun SettingsScreen(
 }
 
 /** Half the hub's title has gone under the bar. */
+
+private fun orderSummaries(
+    order: List<SourceType>,
+    sources: List<SourceSettingsEntry>,
+    catalog: List<ReadableItem>,
+): Map<SourceType, String> = order.associateWith { source ->
+    if (source == SourceType.LOCAL || sources.any { it.sourceType == source && it.connection.hasStoredSession }) {
+        SourceBookPreview(source, catalog).label
+    } else "Not connected"
+}

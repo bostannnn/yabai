@@ -19,6 +19,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.LibraryFilterListMode
+import com.example.unifiedreader.feature.lists.ListDeleteActions
 import com.example.unifiedreader.feature.lists.ListLibraryMode
 import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.UserList
@@ -107,10 +108,13 @@ internal fun listFilterMode(
         cancelLabel = "Discard",
         primaryEnabled = !uiState.selectedLibraryFilters.isEmpty,
         countBefore = listsViewModel.listFor(mode.listId, state)?.entries?.size,
-        onPrimary = {
+        onPrimary = { name ->
             listsViewModel.listFor(mode.listId, state)?.toSmartDraft()?.let { draft ->
                 val spec = smartSpecFromFilters(uiState.selectedLibraryFilters, uiState)
-                listsViewModel.saveSmartDraft(draft.copy(rules = spec.rules, filter = spec.filter), onFailure = onFailure)
+                listsViewModel.saveSmartDraft(
+                    draft.copy(name = name.trim(), rules = spec.rules, filter = spec.filter),
+                    onFailure = onFailure,
+                )
             }
             endListLibraryMode(state, viewModel, openListId = mode.listId)
         },
@@ -160,6 +164,7 @@ internal val UserList.changesInFilters: Boolean
 internal fun SmartListSourceDialog(
     sources: List<SourceType>,
     onPick: (SourceType) -> Unit,
+    onBuildRules: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var picked by rememberSaveable { mutableStateOf(sources.firstOrNull()) }
@@ -187,6 +192,12 @@ internal fun SmartListSourceDialog(
                         .semantics { this.selected = selected },
                 )
             }
+            AppSettingsRow(
+                title = "Build with rules",
+                supporting = "Combine conditions across libraries",
+                onClick = onBuildRules,
+                horizontalInset = AppLayout.inset,
+            )
         }
     }
 }
@@ -247,8 +258,7 @@ internal fun DeleteListDialog(list: UserList, onDelete: () -> Unit, onDismiss: (
         title = "Delete “${list.name}”?",
         subtitle = if (server != null) "It goes from $server too; its books stay in your library." else "The list goes; its books stay in your library.",
         actions = {
-            AppDialogDismissButton(text = "Cancel", onClick = onDismiss)
-            AppDialogConfirmButton(text = "Delete", destructive = true, onClick = onDelete)
+            ListDeleteActions(onDismiss = onDismiss, onDelete = onDelete)
         },
     )
 }

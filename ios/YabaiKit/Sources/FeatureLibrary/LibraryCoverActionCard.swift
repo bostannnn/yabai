@@ -164,6 +164,7 @@ public struct LibraryCoverActionCard: View {
   let selection: Bool?
   let action: () -> Void
   let menu: [AppContextAction]
+  let reserveAction: Bool
   public init(
     item: ReadableItem, title: String, coverImageUrlProvider: @escaping LibraryCoverURLProvider,
     imageVariant: LibraryCoverImageVariant = .Grid, isDownloaded: Bool = false,
@@ -171,7 +172,7 @@ public struct LibraryCoverActionCard: View {
     fadeRead: Bool = false, showReadBadge: Bool = true, showTitle: Bool = true,
     supportingText: String? = nil, trailingText: String? = nil, reserveTrailingLine: Bool = false,
     coverPile: Bool = false, progress: Float? = nil, rating: LibraryRatingBadgeState? = nil,
-    selection: Bool? = nil, contextActions: [AppContextAction] = [], onClick: @escaping () -> Void
+    selection: Bool? = nil, reserveAction: Bool = false, contextActions: [AppContextAction] = [], onClick: @escaping () -> Void
   ) {
     self.item = item
     self.title = title
@@ -191,6 +192,7 @@ public struct LibraryCoverActionCard: View {
     self.selection = selection
     action = onClick
     menu = contextActions
+    self.reserveAction = reserveAction
   }
   var spokenDetails: String {
     [supporting, trailing, read ? "Read" : nil, downloaded ? "Downloaded" : nil,
@@ -221,7 +223,7 @@ public struct LibraryCoverActionCard: View {
           }.foregroundStyle(theme.colors[.onSurface].color)
             .frame(height: typeSize > .large ? nil : DesignTokens.Typography.labelMedium.lineHeight,
                    alignment: .topLeading).clipped()
-        }
+        }.padding(.trailing, reserveAction ? LibraryGridActionLayout.reservedWidth : .zero)
       }
       if let supporting {
         Text(supporting).appTextStyle(DesignTokens.Typography.bodySmall).foregroundStyle(
@@ -231,7 +233,7 @@ public struct LibraryCoverActionCard: View {
       if let trailing {
         Text(trailing).appTextStyle(DesignTokens.Typography.labelSmall).foregroundStyle(
           theme.colors[.onSurfaceVariant].color
-        ).lineLimit(1)
+        ).lineLimit(1).padding(.trailing, reserveAction ? LibraryGridActionLayout.reservedWidth : .zero)
       } else if reserveTrailing {
         Text("\u{00a0}").appTextStyle(DesignTokens.Typography.labelSmall).accessibilityHidden(true)
       }

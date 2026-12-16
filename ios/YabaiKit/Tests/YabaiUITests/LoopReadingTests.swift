@@ -9,6 +9,38 @@ import Testing
         #expect(LoopReadingLayout.paneWidth(.init(width: 750, height: 300), largeType: true) == nil)
         #expect(LoopReadingLayout.paneWidth(.init(width: 1350, height: 800), largeType: false) == 420)
     }
+    @Test func largeTextLeavesRoomForTheCatalog() {
+        #expect(LoopReadingLayout.paneWidth(.init(width: 1059, height: 834), largeType: true) == nil)
+        #expect(LoopReadingLayout.paneWidth(.init(width: 1060, height: 834), largeType: true) == 480)
+        #expect(LoopReadingLayout.paneWidth(.init(width: 1210, height: 834), largeType: true) == 480)
+        #expect(LoopReadingLayout.paneWidth(.init(width: 1100, height: 1400), largeType: true) == nil)
+    }
+    @Test func monochromeJacketsKeepTheThemeOutOfTheField() {
+        let black = AppCoverSwatches(ambient: -16777216, ambientSecond: -1, accent: nil)
+        let white = AppCoverSwatches(ambient: -1, ambientSecond: -16777216, accent: nil)
+        let blue = AppRGBA(argb: Int32(bitPattern: 0xff294cff))
+        let pink = AppRGBA(argb: Int32(bitPattern: 0xffff2950))
+        let silver = LoopLight.tones(black, fallback: blue)
+        #expect(silver == LoopLight.tones(black, fallback: pink))
+        #expect(silver != LoopLight.tones(white, fallback: blue))
+        #expect(LoopLight.tones(nil, fallback: blue) != LoopLight.tones(nil, fallback: pink))
+        #expect(silver.allSatisfy { Hsl.of($0.toArgb()).s < 0.4 })
+    }
+
+    @Test func readingFieldUsesCoverHueAndKeepsContrast() {
+        let fallback = AppRGBA(argb: -1)
+        for hue in stride(from: 0, to: 360, by: 10) {
+            let paint = Hsl(h: Float(hue), s: 0.9, l: 0.5).toArgb()
+            let palette = AppCoverSwatches(ambient: paint, ambientSecond: -1, accent: nil)
+            let tones = LoopLight.tones(palette, fallback: fallback)
+            let diff = abs(Hsl.of(tones[0].toArgb()).h - Float(hue))
+            #expect(min(diff, 360 - diff) < 2)
+            for tone in tones {
+                #expect(contrastRatio(tone.toArgb(), Int32(bitPattern: 0xff13111c)) >= 5.5)
+            }
+        }
+    }
+
     @Test func ambientOnlyWhenVisibleAndAllowed() {
         for mask in 0..<16 {
             let active = LoopAmbientField.canAnimate(visible: mask & 1 != 0, active: mask & 2 != 0,

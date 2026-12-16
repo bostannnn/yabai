@@ -88,7 +88,7 @@ let package = Package(
         ]),
         .target(name: "FeatureReaderPDF", dependencies: ["YabaiUI", "CoreModel", "FeatureReaderCore", "FeatureReaderPreferences"]),
         .testTarget(name: "FeatureReaderPDFTests", dependencies: ["FeatureReaderPDF"]),
-        .target(name: "FeatureDownloads", dependencies: ["CoreModel", "CoreCommon", "CoreDatabase", "DataRepository", "FeatureLibrary", "YabaiUI"]),
+        .target(name: "FeatureDownloads", dependencies: ["CoreNetwork", "CoreModel", "CoreCommon", "CoreDatabase", "DataRepository", "FeatureLibrary", "YabaiUI"]),
         .testTarget(name: "FeatureDownloadsTests", dependencies: ["FeatureDownloads"]),
         .target(name: "FeatureLibrary", dependencies: ["CoreModel", "CoreCommon", "CoreDatabase", "YabaiUI", "FeatureReaderPreferences", .product(name: "GRDB", package: "GRDB.swift")]),
         .testTarget(name: "FeatureLibraryTests", dependencies: ["FeatureLibrary", "YabaiUI"]),

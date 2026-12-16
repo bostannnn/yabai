@@ -15,7 +15,7 @@ import YabaiUI
       Text(state.kind.title).appTextStyle(DesignTokens.Typography.panelTitle)
       // ImageRenderer cannot draw the native horizontal scroll view; render its exact tab content.
       ShelfBrowserTabs(state: state).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, AppLayout.gutter)
-      ShelfBrowserGrid(state: state).padding(.horizontal, AppLayout.gutter)
+      ShelfBrowserGrid(state: state, availableWidth: 393 - AppLayout.gutter * 2).padding(.horizontal, AppLayout.gutter)
       Spacer()
     }, name: "shelf-grid")
   }

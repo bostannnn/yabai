@@ -1,14 +1,20 @@
 package com.example.unifiedreader.feature.updates
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
+import com.example.unifiedreader.ui.components.LoopStatusHeading
 import com.example.unifiedreader.ui.components.LoopProgress
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,13 +23,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -32,12 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.drawable.toBitmap
 import com.example.unifiedreader.ui.components.AppButtonSpinner
-import com.example.unifiedreader.ui.components.AppDialogCard
-import com.example.unifiedreader.ui.components.AppDialogCardDefaults
-import com.example.unifiedreader.ui.components.AppDialogConfirmButton
-import com.example.unifiedreader.ui.components.AppDialogDismissButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppProgressBar
 import kotlin.math.roundToInt
@@ -52,7 +49,8 @@ fun AppUpdateDialogs(
         AppUpdateDialog.None -> Unit
         AppUpdateDialog.Update -> UpdateDialog(state = state, actions = actions)
         AppUpdateDialog.InstallPermission -> UpdateDialogCard(
-            title = "Allow yabai to install updates",
+            state = state,
+            title = "Installer permission",
             onDismissRequest = actions.onCloseDialog,
             dismiss = AppUpdateButton("Not now", AppUpdateAction.Close),
             confirm = AppUpdateButton("Open settings", AppUpdateAction.Install, filled = true),
@@ -62,7 +60,7 @@ fun AppUpdateDialogs(
         ) {
             DialogBody(
                 buildAnnotatedString {
-                    append("Android asks once. On the next screen, turn on ")
+                    append("To let Yabai install updates, open Android settings and turn on ")
                     withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) {
                         append("Allow from this source")
                     }
@@ -73,14 +71,16 @@ fun AppUpdateDialogs(
         AppUpdateDialog.WhatsNew -> {
             val release = state.currentRelease ?: return
             UpdateDialogCard(
-                title = "What's new in ${release.version}",
+                state = state,
+                title = "What's new",
                 onDismissRequest = actions.onCloseDialog,
-                dismiss = AppUpdateButton("Close", AppUpdateAction.Close),
+                dismiss = AppUpdateButton("Done", AppUpdateAction.Close),
                 confirm = null,
                 onAction = { actions.onCloseDialog() },
             ) {
                 ReleaseNotes(
                     release = release,
+                    heading = "Release notes",
                     lines = release.notes.size,
                     onOpenReleasePage = actions.onOpenReleasePage,
                 )
@@ -97,12 +97,13 @@ private fun UpdateDialog(
     val onAction: (AppUpdateAction) -> Unit = { action -> actions.perform(action, state) }
     when (val status = state.status) {
         is AppUpdateStatus.Available -> UpdateDialogCard(
-            title = "yabai ${status.release.version} is ready",
-            subtitle = "You have ${state.currentVersion} · ${formatUpdateSize(status.release.apk.sizeBytes)}",
+            state = state,
+            title = "Update available",
+            subtitle = "${formatUpdateSize(status.release.apk.sizeBytes)} · Android · Installed ${state.currentVersion}",
             // Tapping outside is Later: the offer waits for the next version, Settings keeps it.
             onDismissRequest = actions.onLater,
             dismiss = AppUpdateButton("Later", AppUpdateAction.Later),
-            confirm = AppUpdateButton("Update", AppUpdateAction.Download, filled = true),
+            confirm = AppUpdateButton("Download", AppUpdateAction.Download, filled = true),
             onAction = onAction,
         ) {
             ReleaseNotes(
@@ -112,8 +113,8 @@ private fun UpdateDialog(
             )
         }
         is AppUpdateStatus.Downloading -> UpdateDialogCard(
-            title = "Downloading ${status.release.version}",
-            subtitle = if (status.totalBytes > 0) "From GitHub · ${formatUpdateSize(status.totalBytes)}" else "From GitHub",
+            state = state,
+            title = "Downloading",
             onDismissRequest = actions.onCloseDialog,
             dismiss = AppUpdateButton("Cancel", AppUpdateAction.CancelDownload),
             secondDismiss = AppUpdateButton("Hide", AppUpdateAction.Close),
@@ -123,27 +124,30 @@ private fun UpdateDialog(
             DownloadProgress(status)
         }
         is AppUpdateStatus.Downloaded -> UpdateDialogCard(
-            title = "${status.release.version} is downloaded",
-            subtitle = "Ready to install · ${formatUpdateSize(status.release.apk.sizeBytes)}",
+            state = state,
+            title = "Ready to install",
+            subtitle = "Verified · ${formatUpdateSize(status.release.apk.sizeBytes)}",
             onDismissRequest = actions.onCloseDialog,
             dismiss = AppUpdateButton("Later", AppUpdateAction.Close),
             confirm = AppUpdateButton("Install", AppUpdateAction.Install, filled = true),
             onAction = onAction,
         ) {
-            DialogBody("Android closes yabai while it installs. Your library, journal and reading positions stay.")
+            DialogBody("Android will close Yabai during installation. Your library, journal and reading positions stay.")
         }
         is AppUpdateStatus.Installing -> UpdateDialogCard(
-            title = "Installing ${status.release.version}",
+            state = state,
+            title = "Installing",
             onDismissRequest = actions.onCloseDialog,
             dismiss = AppUpdateButton("Close", AppUpdateAction.Close),
             confirm = null,
             onAction = onAction,
         ) {
-            DialogBody("Android's installer takes it from here. yabai closes while the update goes in.")
+            DialogBody("Waiting for Android’s installer. Yabai will close during installation.")
         }
         is AppUpdateStatus.Failed -> {
             val copy = failureCopy(status.failure, state.currentVersion)
             UpdateDialogCard(
+                state = state,
                 title = copy.title,
                 onDismissRequest = actions.onCloseDialog,
                 dismiss = copy.dismiss,
@@ -151,14 +155,29 @@ private fun UpdateDialog(
                 onAction = onAction,
             ) {
                 DialogBody(copy.body)
+                val failure = status.failure
+                if (failure is AppUpdateFailure.DownloadFailed && failure.totalBytes > 0 && failure.downloadedBytes > 0) {
+                    LoopProgress((failure.downloadedBytes.toFloat() / failure.totalBytes).coerceIn(0f, 1f), Modifier.fillMaxWidth())
+                }
             }
         }
-        AppUpdateStatus.Idle, AppUpdateStatus.Checking, AppUpdateStatus.UpToDate -> Unit
+        AppUpdateStatus.UpToDate -> UpdateDialogCard(
+            state = state,
+            title = "Up to date",
+            onDismissRequest = actions.onCloseDialog,
+            dismiss = AppUpdateButton("Done", AppUpdateAction.Close),
+            confirm = null,
+            onAction = onAction,
+        ) {
+            DialogBody("No newer release found.")
+        }
+        AppUpdateStatus.Idle, AppUpdateStatus.Checking -> Unit
     }
 }
 
 @Composable
 private fun UpdateDialogCard(
+    state: AppUpdateState,
     title: String,
     onDismissRequest: () -> Unit,
     dismiss: AppUpdateButton,
@@ -168,30 +187,55 @@ private fun UpdateDialogCard(
     secondDismiss: AppUpdateButton? = null,
     content: @Composable () -> Unit,
 ) {
-    AppDialogCard(
-        onDismissRequest = onDismissRequest,
-        title = title,
-        subtitle = subtitle,
-        leading = { AppLauncherIcon() },
-        actions = {
-            DialogButton(dismiss, onAction)
-            secondDismiss?.let { DialogButton(it, onAction) }
-            confirm?.let { DialogButton(it, onAction) }
-        },
-    ) {
-        content()
+    LoopDetailSheet(onDismissRequest) {
+        AppPanelHeader(title = "App update", onClose = { this.dismiss() })
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()).padding(horizontal = AppLayout.inset),
+            verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+        ) {
+            UpdateVersionLabel(state)
+            LoopStatusHeading(title)
+            subtitle?.let { DialogBody(it) }
+            content()
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppLayout.inset),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // Refused packages have no safe in-app retry. Keep the release link as a secondary option.
+            val link = confirm?.action == AppUpdateAction.OpenReleasePage
+            val primary = if (link || confirm == null) dismiss else confirm
+            val done = state.dialog == AppUpdateDialog.WhatsNew || state.status == AppUpdateStatus.UpToDate
+            LoopPrimaryAction(primary.label, if (done) AppIcons.Check else AppIcons.ArrowForward, onClick = { onAction(primary.action) })
+            val secondary = when {
+                link -> confirm
+                confirm == null -> secondDismiss
+                state.status is AppUpdateStatus.Failed && dismiss.action == AppUpdateAction.Close -> null
+                else -> dismiss
+            }
+            secondary?.let { button ->
+                AppTextButton(onClick = { onAction(button.action) }) { Text(button.label) }
+            }
+        }
     }
 }
 
 @Composable
-private fun RowScope.DialogButton(
-    button: AppUpdateButton,
-    onAction: (AppUpdateAction) -> Unit,
-) {
-    if (button.filled) {
-        AppDialogConfirmButton(text = button.label, onClick = { onAction(button.action) })
-    } else {
-        AppDialogDismissButton(text = button.label, onClick = { onAction(button.action) })
+private fun UpdateVersionLabel(state: AppUpdateState) {
+    val notes = state.dialog == AppUpdateDialog.WhatsNew
+    val version = if (notes) state.currentRelease?.version else state.newerRelease?.version
+    val failed = state.dialog == AppUpdateDialog.Update && state.status is AppUpdateStatus.Failed
+    val color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val icon = when {
+        failed -> AppIcons.Refresh
+        notes || state.status == AppUpdateStatus.UpToDate -> AppIcons.Check
+        state.dialog == AppUpdateDialog.Update && state.status is AppUpdateStatus.Downloaded -> AppIcons.Check
+        else -> AppIcons.Download
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = color)
+        Text("Yabai ${version ?: state.currentVersion}", style = MaterialTheme.typography.labelLarge, color = color)
     }
 }
 
@@ -214,12 +258,13 @@ private fun DialogBody(text: AnnotatedString) {
 private fun ReleaseNotes(
     release: AppRelease,
     lines: Int,
+    heading: String = "What's new",
     onOpenReleasePage: (String) -> Unit,
 ) {
     val shown = release.notes.take(lines)
     if (shown.isNotEmpty()) {
         Text(
-            text = "What's new",
+            text = heading,
             style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
@@ -300,25 +345,6 @@ private fun DownloadProgress(status: AppUpdateStatus.Downloading) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-/** The launcher icon, as Android draws it (with the device's icon shape). */
-@Composable
-internal fun AppLauncherIcon(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val sizePx = with(LocalDensity.current) { AppDialogCardDefaults.leadingSize.roundToPx() }
-    val icon = remember(context, sizePx) {
-        runCatching {
-            context.packageManager.getApplicationIcon(context.packageName).toBitmap(sizePx, sizePx).asImageBitmap()
-        }.getOrNull()
-    }
-    if (icon != null) {
-        Image(
-            bitmap = icon,
-            contentDescription = null,
-            modifier = modifier.size(AppDialogCardDefaults.leadingSize),
-        )
     }
 }
 

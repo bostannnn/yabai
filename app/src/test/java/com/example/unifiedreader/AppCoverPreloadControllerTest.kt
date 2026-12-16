@@ -5,10 +5,30 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
+import com.example.unifiedreader.feature.settings.CoverPreloadSummary
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AppCoverPreloadControllerTest {
+    @Test
+    fun `a skipped preload does not replace the offline message with an empty result`() {
+        assertNull(RemoteCoverPreloadResult(totalCount = 5, succeededCount = 0).toPreloadSummary())
+    }
+
+    @Test
+    fun `the failure count includes distinct titles beyond the preview limit`() {
+        val failures = (1..12).flatMap { number ->
+            val item = kavitaIssue("Journey", number.toString(), "Issue $number")
+            listOf(LibraryCoverImageVariant.Grid, LibraryCoverImageVariant.GridLarge).map {
+                RemoteCoverPreloadFailure(item, it, "Unavailable")
+            }
+        }
+        assertEquals(8, failures.toFailureUiItems().size)
+        val result = RemoteCoverPreloadResult(30, 6, failures)
+        assertEquals(CoverPreloadSummary(6, 30, 12), result.toPreloadSummary())
+    }
+
     @Test
     fun `cover preload failures are grouped by issue with comic identity`() {
         val issue = kavitaIssue(

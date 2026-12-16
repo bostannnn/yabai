@@ -49,7 +49,11 @@ private struct LibraryTagWrite: Sendable { let source: SourceType; let changes: 
     var sortedTimes: ([LibraryTagEntry], [LibraryTagEntry]) { libraryTagsByTime(entries: shownSorted) }
     func sortedCount(_ kind: LibraryTagKind) -> Int { sortedEntries.filter { $0.shownAs.kind == kind }.count }
     public var emptyLabel: String { "No \(source.displayName()) book has tags yet. Filters puts each tag in Set in, When or About once you sort it here." }
-    public func selectSource(_ value: SourceType) { source = value; revision += 1; onSourceChanged(value) }
+    public func selectSource(_ value: SourceType) {
+        // Retire stale rows before actions can write to the newly selected source.
+        if value != source { model = nil }
+        source = value; revision += 1; onSourceChanged(value)
+    }
     public func selectTab(_ value: LibraryTagKind) { saved.tabName = value.rawValue }
     public func setQuery(_ value: String) { saved.query = value }
     public func setItems(_ value: [ReadableItem]) { items = value; revision += 1 }

@@ -47,6 +47,9 @@ internal func libraryGridHeading(
     }
     return LibraryGridHeading(title: noun.capitalized, count: count)
   }
+  if (totalCount ?? shownCount) == 0 {
+    return LibraryGridHeading(title: "All titles", count: nil)
+  }
   return LibraryGridHeading(title: "All \(noun)", count: (totalCount ?? shownCount).map(format))
 }
 internal func libraryIntegerLabel(_ count: Int, locale: Locale) -> String {

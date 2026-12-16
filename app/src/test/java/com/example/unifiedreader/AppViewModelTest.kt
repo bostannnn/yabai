@@ -41,6 +41,8 @@ import com.example.unifiedreader.data.repository.RemoteSyncArtifact
 import com.example.unifiedreader.data.grimmory.GrimmorySession
 import com.example.unifiedreader.feature.library.LibraryBrowsePreferences
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
+import com.example.unifiedreader.core.network.RemoteAuthorizationFailure
+import com.example.unifiedreader.feature.reader.core.ReaderOpenFailure
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 import com.example.unifiedreader.feature.library.LibraryScrollPosition
 import com.example.unifiedreader.feature.settings.ThemeMode
@@ -1161,6 +1163,73 @@ class AppViewModelTest {
             viewModel.uiState.progressSyncNotice?.message,
         )
     }
+
+    @Test
+    fun `rejected remote file opens sign in recovery without a progress toast and back retains the catalog`() {
+        val book = remotePdf()
+        val rejected = object : RuntimeException(), RemoteAuthorizationFailure {}
+        val files = FakeRemoteDownloadDataSource(book.sourceType, downloadFailure = IllegalStateException(rejected))
+        val viewModel = createViewModel(sampleItems = listOf(book), remoteDownloadDataSources = listOf(files))
+
+        viewModel.onItemSelected(book)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val issue = requireNotNull(viewModel.uiState.readerOpenIssue)
+        assertEquals(book.id, issue.request.item.id)
+        assertEquals(ReaderOpenFailure.ServerNotConnected(book.sourceType), issue.failure)
+        assertNull(viewModel.uiState.progressSyncNotice)
+        assertNull(viewModel.uiState.activeReader)
+        viewModel.onBackPressed()
+        assertNull(viewModel.uiState.readerOpenIssue)
+        assertTrue(viewModel.uiState.items.any { it.id == book.id })
+        viewModel.retryReaderOpen()
+        assertEquals(1, files.downloadToLocalStorageCalls)
+    }
+
+    @Test
+    fun `remote file retry probes the failed source and opens the same book when available`() {
+        val book = remotePdf()
+        val health = AlwaysOnlineRemoteSourceHealthCheck(book.sourceType)
+        val policy = RemoteSourceConnectivityPolicy().apply { markUnavailable(book.sourceType) }
+        val files = FakeRemoteDownloadDataSource(book.sourceType)
+        val viewModel = createViewModel(
+            sampleItems = listOf(book),
+            remoteDownloadDataSources = listOf(files),
+            remoteSourceConnectivityPolicy = policy,
+            remoteSourceHealthChecks = listOf(health),
+        )
+        policy.markUnavailable(book.sourceType)
+        val probes = health.callCount
+        viewModel.onItemSelected(book)
+        assertEquals(ReaderOpenFailure.ServerUnreachable(book.sourceType), viewModel.uiState.readerOpenIssue?.failure)
+        assertEquals(0, files.downloadToLocalStorageCalls)
+        viewModel.retryReaderOpen()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(probes + 1, health.callCount)
+        assertEquals(1, files.downloadToLocalStorageCalls)
+        assertEquals(book.id, viewModel.uiState.selectedItemId)
+        assertNull(viewModel.uiState.readerOpenIssue)
+    }
+
+    @Test
+    fun `content timeout shows the book with retry and leaves progress notices alone`() {
+        val book = remotePdf()
+        val files = FakeRemoteDownloadDataSource(book.sourceType, downloadFailure = IOException("offline"))
+        val viewModel = createViewModel(sampleItems = listOf(book), remoteDownloadDataSources = listOf(files))
+        viewModel.onItemSelected(book)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(ReaderOpenFailure.ServerUnreachable(book.sourceType), viewModel.uiState.readerOpenIssue?.failure)
+        assertNull(viewModel.uiState.progressSyncNotice)
+        assertNull(viewModel.uiState.activeReader)
+        viewModel.onTopLevelSelected(TopLevelDestination.Library)
+        assertNull(viewModel.uiState.readerOpenIssue)
+    }
+
+    private fun remotePdf() = sampleItem(id = "remote-pdf", title = "Remote", format = FormatType.PDF).copy(
+        sourceType = SourceType.KAVITA,
+        libraryId = SourceType.KAVITA.remoteLibraryId("books"),
+        remoteId = "remote-pdf",
+    )
 
     @Test
     fun `remote progress sync network failure keeps reader closed and marks source unavailable`() {

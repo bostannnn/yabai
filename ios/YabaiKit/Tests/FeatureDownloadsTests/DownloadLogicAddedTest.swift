@@ -51,7 +51,8 @@ struct DownloadLogicAddedTest {
     #expect(store.entries.isEmpty)
     let queued = try await sut.enqueueBatch(
       selectedItems: [first, first], allItems: [first], canScheduleSource: { _ in false })
-    #expect(queued.message == "Downloading a")
+    #expect(queued.message == "Waiting for Kavita")
+    #expect(store.entries.first?.status == .PausedConnectivity)
     #expect(scheduler.scheduledEntryIds.isEmpty)
     #expect(store.entries.first?.actionItemIds == ["a"])
     let cached = controller(

@@ -72,34 +72,51 @@ fun ReaderTranslationOverlay(
         onOpenFull = { expanded = true },
         onAddDeepL = { addingDeepL = true },
     )
+    TranslationSurface(translation, state, actions, expanded, modifier, onCollapse = { expanded = false })
+}
+
+@Composable
+internal fun TranslationSurface(
+    translation: TextSelectionTranslation?,
+    state: TranslationState,
+    actions: TranslationPanelActions,
+    expanded: Boolean,
+    modifier: Modifier = Modifier,
+    onCollapse: (() -> Unit)? = null,
+) {
     val asCard = translation != null && !expanded &&
         (translation.selection.isShort || translation.selection.followsSelection)
     // The selection's bounds come in window pixels; the card is placed in this slot's.
     var origin by remember { mutableStateOf(Offset.Zero) }
-    Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() })
-    if (translation != null && asCard) {
-        TranslationCard(translation, state, actions, origin, modifier)
-    }
-    AppFloatingPanel(
-        visible = translation != null && !asCard,
-        placement = AppFloatingPanelPlacement.End,
-        onDismissRequest = actions.onClose,
-        modifier = modifier,
-    ) {
-        val shown = translation ?: return@AppFloatingPanel
-        AppPanelHeader(title = TranslationCopy.Translation, onClose = actions.onClose)
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = AppLayout.inset),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            TranslationLanguageRow(shown, state, actions.withoutOpenFull(), showClose = false)
-            TranslationPhaseBody(shown, asSheet = true, actions = actions)
+    Box(modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }) {
+        if (translation != null && asCard) {
+            TranslationCard(translation, state, actions, origin)
         }
-        Column(modifier = Modifier.fillMaxWidth().padding(AppLayout.inset)) {
-            TranslationSheetFooter(shown, state, actions)
+        AppFloatingPanel(
+            visible = translation != null && !asCard,
+            placement = AppFloatingPanelPlacement.End,
+            onDismissRequest = actions.onClose,
+        ) {
+            val shown = translation ?: return@AppFloatingPanel
+            AppPanelHeader(
+                title = TranslationCopy.Translation,
+                onBack = onCollapse.takeIf { expanded },
+                onClose = actions.onClose,
+                prominent = true,
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = AppLayout.inset),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                TranslationLanguageRow(shown, state, actions.withoutOpenFull(), showClose = false)
+                TranslationPhaseBody(shown, asSheet = true, actions = actions)
+            }
+            Column(modifier = Modifier.fillMaxWidth().padding(AppLayout.inset)) {
+                TranslationSheetFooter(shown, state, actions)
+            }
         }
     }
 }

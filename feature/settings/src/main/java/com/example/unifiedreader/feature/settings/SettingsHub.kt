@@ -1,22 +1,14 @@
 package com.example.unifiedreader.feature.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.resolveLibraryFilterPanels
@@ -24,10 +16,6 @@ import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.navigation.navigationIcon
 import com.example.unifiedreader.feature.translation.LocalTranslationService
 import com.example.unifiedreader.feature.translation.translationHubSummary
-import com.example.unifiedreader.feature.updates.AppUpdateActions
-import com.example.unifiedreader.feature.updates.AppUpdateAutoCheckRow
-import com.example.unifiedreader.feature.updates.AppUpdateState
-import com.example.unifiedreader.feature.updates.AppUpdateVersionRow
 import com.example.unifiedreader.ui.components.AppIcons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -50,8 +38,6 @@ internal fun SettingsHub(
     syncSettings: SyncSettingsUiState,
     tagsSummary: String?,
     versionName: String,
-    updateState: AppUpdateState,
-    updateActions: AppUpdateActions,
     selectedPage: SettingsPage?,
     onOpenPage: (SettingsPage) -> Unit,
     contentTopInset: Dp,
@@ -63,6 +49,10 @@ internal fun SettingsHub(
         modifier = modifier,
         horizontalPadding = horizontalPadding,
     ) {
+        Text(
+            "Settings", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = LocalLoopColors.current.onBackground,
+        )
         HubSection(label = "Appearance", first = true) {
             AppSettingsRow(
                 title = "Theme",
@@ -71,7 +61,7 @@ internal fun SettingsHub(
                 supporting = themeMode.label,
                 selected = selectedPage == SettingsPage.Theme,
                 onClick = { onOpenPage(SettingsPage.Theme) },
-                trailing = { ThemeCoverPreview() },
+                trailing = { ThemeDot() },
             )
         }
         HubSection(label = "Sources") {
@@ -146,14 +136,13 @@ internal fun SettingsHub(
             }
         }
         HubSection(label = "About") {
-            AppUpdateVersionRow(
-                versionName = versionName,
-                state = updateState,
-                actions = updateActions,
-            )
-            AppUpdateAutoCheckRow(
-                state = updateState,
-                onCheckedChange = updateActions.onAutoCheckChanged,
+            AppSettingsRow(
+                title = SettingsPage.Version.title,
+                icon = AppIcons.Info,
+                iconTint = LocalLoopColors.current.action,
+                supporting = versionName,
+                selected = selectedPage == SettingsPage.Version,
+                onClick = { onOpenPage(SettingsPage.Version) },
             )
             AppSettingsRow(
                 title = SettingsPage.Licenses.title,
@@ -178,34 +167,6 @@ private fun HubSection(label: String, first: Boolean = false, content: @Composab
             modifier = Modifier.padding(vertical = AppLayout.headingGap).semantics { heading() },
         )
         content()
-    }
-}
-
-/**
- * Three small covers drawn in the current theme's colours, so the Theme row shows what the
- * library will look like: a sun over stripes, a glow, a framed title page.
- */
-@Composable
-private fun ThemeCoverPreview() {
-    val scheme = MaterialTheme.colorScheme
-    val frame = RoundedCornerShape(8.dp)
-    Row(
-        modifier = Modifier
-            .padding(end = 4.dp)
-            .clip(frame)
-            .background(scheme.background)
-            .border(1.dp, scheme.outlineVariant, frame)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        ThemeCovers(
-            card = scheme.surfaceContainerHighest,
-            accent = scheme.primary,
-            third = scheme.tertiary,
-            frame = scheme.onTertiary.copy(alpha = 0.6f),
-            coverSize = DpSize(18.dp, 27.dp),
-            gap = 3.dp,
-        )
     }
 }
 

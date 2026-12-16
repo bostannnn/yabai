@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -109,20 +110,31 @@ fun LoopBookHeading(
 }
 
 @Composable
-fun LoopPrimaryAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun LoopPrimaryAction(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    bookAction: Boolean = false,
+) {
     val colors = LocalLoopColors.current
     AppButton(
         onClick = onClick, enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
         colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(21.dp))
-        Spacer(Modifier.width(10.dp))
+        if (bookAction) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(21.dp))
+            Spacer(Modifier.width(10.dp))
+        }
         Text(
-            label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
+            label, modifier = Modifier.weight(1f, fill = bookAction), style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold, fontSize = 16.sp,
+            textAlign = if (bookAction) TextAlign.Start else TextAlign.Center,
         )
-        Icon(AppIcons.ArrowForward, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(AppLayout.headingGap))
+        Icon(if (icon == AppIcons.Check) icon else AppIcons.ArrowForward, null, Modifier.size(20.dp))
     }
 }
 
@@ -158,7 +170,14 @@ fun LoopSectionTitle(label: String, modifier: Modifier = Modifier) {
 
 /** One checkbox target, including the list name and position. The host owns the checked state. */
 @Composable
-fun LoopMembershipRow(label: String, supporting: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun LoopMembershipRow(
+    label: String,
+    supporting: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+) {
     val colors = LocalLoopColors.current
     Row(
         modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChange)
@@ -166,32 +185,37 @@ fun LoopMembershipRow(label: String, supporting: String, checked: Boolean, onCha
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        leading?.invoke()
         Column(Modifier.weight(1f)) {
             Text(label, color = colors.onBackground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
             Text(supporting, color = colors.muted, style = MaterialTheme.typography.bodySmall)
         }
-        Box(
-            Modifier.size(24.dp).background(if (checked) colors.action else colors.raised, CircleShape)
-                .border(1.dp, colors.edge, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (checked) Icon(AppIcons.Check, null, Modifier.size(18.dp), colors.onAction)
-        }
+        LoopCheckMark(checked)
     }
 }
 
 @Composable
-fun LoopProgress(fraction: Float, modifier: Modifier = Modifier) {
+fun LoopProgress(fraction: Float, modifier: Modifier = Modifier, ink: Color? = null) {
     val colors = LocalLoopColors.current
     val progress = fraction.coerceIn(0f, 1f)
     BoxWithConstraints(modifier.fillMaxWidth().height(12.dp), contentAlignment = Alignment.CenterStart) {
         Box(
             Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
-                .appProgressFill(progress, progressColor = colors.action, trackColor = colors.hair),
+                .appProgressFill(progress, progressColor = ink ?: colors.action, trackColor = ink?.copy(alpha = 0.2f) ?: colors.hair),
         )
         Box(
             Modifier.offset(x = (maxWidth - 6.dp) * progress).size(6.dp, 12.dp)
-                .background(colors.action, CircleShape).border(1.dp, colors.background, CircleShape),
+                .background(ink ?: colors.action, CircleShape)
+                .border(1.dp, if (ink == null) colors.background else Color.White, CircleShape),
         )
     }
+}
+
+/** A short status heading for a single task in a sheet. */
+@Composable
+fun LoopStatusHeading(title: String, modifier: Modifier = Modifier) {
+    Text(
+        title, modifier.semantics { heading() }, color = LocalLoopColors.current.onBackground,
+        style = LoopType.title.copy(fontSize = 32.sp, lineHeight = 35.sp),
+    )
 }

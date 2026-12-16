@@ -1,0 +1,545 @@
+#if targetEnvironment(simulator)
+import UIKit
+import XCTest
+
+/// Offline catalog only. Run on a fresh disposable simulator with parallel testing disabled.
+final class LoopJournalListsWalkthrough: XCTestCase {
+  override func setUpWithError() throws {
+    try super.setUpWithError()
+    continueAfterFailure = false
+    let name = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
+    try XCTSkipUnless(name.hasPrefix("Loop JL ") || name.hasPrefix("Loop QA "), "Requires a disposable Loop simulator")
+  }
+
+  @MainActor private func start(_ tab: String) {
+    XCUIDevice.shared.orientation = .portrait
+    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-YabaiSeedSyntheticLibrary", "48"]
+    app.launch()
+    let destination = app.buttons["loop-dock-" + tab].firstMatch
+    // The test before us may have exited in a reader. A reader restores on launch.
+    let restored = app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier IN %@", ["reader-back", "loop-dock-" + tab])
+    ).firstMatch
+    if restored.waitForExistence(timeout: 15), restored.identifier == "reader-back" {
+      tapReaderControl("reader-back")
+    }
+    XCTAssertTrue(destination.wait(for: \.isHittable, toEqual: true, timeout: 45))
+    destination.tap()
+  }
+
+  @MainActor private func named(_ name: String) -> XCUIElement {
+    app.descendants(matching: .any).matching(
+      NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ",")
+    ).firstMatch
+  }
+
+  @MainActor private func open(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+    let item = named(name)
+    XCTAssertTrue(item.waitForExistence(timeout: 12), name, file: file, line: line)
+    item.tap()
+  }
+
+  @MainActor private func capture(_ scene: String, showing name: String,
+                                  file: StaticString = #filePath, line: UInt = #line) {
+    XCTAssertTrue(named(name).waitForExistence(timeout: 12), name, file: file, line: line)
+    // Buttons become accessible before the navigation slide is complete.
+    RunLoop.current.run(until: Date().addingTimeInterval(0.65))
+    attachScreen(scene)
+  }
+
+  @MainActor private func captureBreakdown(_ scene: String) {
+    let total = app.staticTexts["journal-breakdown-total"].firstMatch
+    XCTAssertTrue(total.waitForExistence(timeout: 12), "The chart sheet must show more than its header")
+    XCTAssertFalse(total.label.isEmpty)
+    capture(scene, showing: "Close")
+    backOrClose()
+  }
+
+  /// Only the generated local comic is rated. No server, upload, or account is involved.
+  @MainActor func testZZJournalRatings() throws {
+    let name = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
+    try XCTSkipUnless(name.hasPrefix("Loop QA Catalog "), "Requires the disposable Local comic")
+    start("journal")
+    open("Month")
+    if named("Details, Pages per day").exists {
+      open("Details, Pages per day")
+      captureBreakdown("daily")
+    }
+    open("See all, Finished")
+    capture("finished", showing: "Signal Flags")
+    open("Signal Flags")
+    let stars = app.descendants(matching: .any)["journal-rating-stars"].firstMatch
+    XCTAssertTrue(stars.waitForExistence(timeout: 10))
+    if !button("Clear rating").isEnabled {
+      stars.coordinate(withNormalizedOffset: .init(dx: 0.85, dy: 0.5)).tap()
+    }
+    XCTAssertTrue(button("Clear rating").wait(for: \.isEnabled, toEqual: true, timeout: 10))
+    capture("review", showing: "Your rating")
+    open("Close")
+    open("See all, Finished")
+    capture("finishedRated", showing: "Signal Flags")
+    open("Waiting for a rating")
+    capture("unrated", showing: "Channel Markers")
+    open("Close")
+    open("Year")
+    open("See all, Ratings")
+    capture("ratings", showing: "Signal Flags")
+    open("Close")
+    open("Stacks")
+    capture("stacks", showing: "Signal Flags")
+    open("Close")
+  }
+
+  @MainActor func testJournalOverview() {
+    start("journal")
+    if named("Your first page awaits").waitForExistence(timeout: 3) {
+      attachScreen("newlog")
+    } else {
+      open("Month")
+      XCTAssertTrue(named("Previous period").waitForExistence(timeout: 12))
+      attachScreen("journal-start")
+      if named("Details, By hour").exists {
+        open("Details, By hour")
+        captureBreakdown("hours")
+      }
+      if button("Previous period").isEnabled {
+        open("Previous period")
+        attachScreen("previous")
+        open("Next period")
+      }
+      let activeDay = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' finished'")).firstMatch
+      if activeDay.waitForExistence(timeout: 3) {
+        activeDay.tap()
+        capture("day", showing: "Close")
+        backOrClose()
+      }
+      if named("By category").exists {
+        open("By category")
+        capture("taste", showing: "Close")
+        backOrClose()
+      }
+      if named("Reading time").exists {
+        open("Year")
+        if named("Details, Reading time by month").waitForExistence(timeout: 4) {
+          open("Details, Reading time by month")
+          captureBreakdown("monthly")
+        }
+        open("Month")
+      }
+    }
+  }
+
+  @MainActor func testListActions() {
+    start("lists")
+    open("List actions for Want to read")
+    capture("manage", showing: "List actions")
+    open("Close")
+    open("Stalled")
+    capture("stalled", showing: "More for this list")
+  }
+
+  @MainActor func testManualList() throws {
+    let name = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
+    try XCTSkipUnless(name.hasPrefix("Loop QA Catalog "), "Requires a temporary catalog")
+    start("lists")
+    open("New list")
+    open("List")
+    let field = app.textFields.firstMatch
+    XCTAssertTrue(field.waitForExistence(timeout: 10))
+    field.tap()
+    field.typeText("Weekend reading")
+    open("Create list")
+    if !named("More for this list").waitForExistence(timeout: 4) {
+      open("Weekend reading")
+    }
+    capture("blanklist", showing: "Add books")
+    open("More for this list")
+    open("Delete list")
+    capture("deleteList", showing: "Cancel")
+    open("Cancel")
+    open("Add books")
+    capture("add", showing: "Done")
+  }
+
+  /// Create and edit only this local test list, using the real generated files.
+  @MainActor func testZZManualBookOrder() throws {
+    let name = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
+    try XCTSkipUnless(name.hasPrefix("Loop QA Catalog "), "Requires the disposable Local catalog")
+    start("lists")
+    let title = "Winter reading"
+    // The All tab only shows one row. On a rerun this list may be beyond that row.
+    let place = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your lists,'")).firstMatch
+    XCTAssertTrue(place.waitForExistence(timeout: 12))
+    place.tap()
+    if named(title).waitForExistence(timeout: 3) {
+      open(title)
+    } else {
+      open("New list")
+      open("List")
+      let field = app.textFields["Name"].firstMatch
+      XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 12))
+      field.tap()
+      field.typeText(title)
+      open("Create list")
+      if !named("More for this list").waitForExistence(timeout: 5) { open(title) }
+    }
+    if !named("Select books").waitForExistence(timeout: 3) {
+      open("Add books")
+      XCTAssertTrue(button("Done").waitForExistence(timeout: 10))
+      let covers = app.descendants(matching: .any)
+        .matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'"))
+      XCTAssertTrue(covers.firstMatch.waitForExistence(timeout: 10))
+      let visible = covers.allElementsBoundByIndex.filter { $0.isHittable }
+      XCTAssertEqual(visible.count, 3, "The disposable Local catalog has exactly three files")
+      for cover in visible { cover.tap() }
+      capture("adding", showing: "3 picked")
+      open("Done")
+    }
+    capture("manual", showing: "Select books")
+    open("Select books")
+    open("Channel Markers")
+    open("Harbour Lights")
+    capture("listpick", showing: "2 selected")
+    XCTAssertLessThan(named("2 selected").frame.maxY, button("Channel Markers").frame.minY)
+    for action in ["Select all", "Move to the top", "Remove"] {
+      XCTAssertTrue(button(action).exists, action)
+    }
+    open("Stop selecting")
+    open("Edit")
+    capture("edit", showing: "Reading order")
+    XCTAssertGreaterThan(button("Done").frame.minY, named("Reading order").frame.maxY)
+    open("Harbour Lights")
+    capture("move", showing: "Remove from list")
+    open("Close")
+    open("Cancel")
+  }
+
+  @MainActor func testListsVisibility() {
+    start("lists")
+    capture("overview", showing: "Want to read")
+    open("More options")
+    open("What Lists shows")
+    capture("visible", showing: "Close")
+    open("Close")
+    open("More options")
+    open("Select several")
+    open("Select all")
+    capture("several", showing: "Pin")
+    open("Close")
+    open("Want to read")
+    capture("want", showing: "Add books")
+    open("Date added")
+    capture("listSort", showing: "List order")
+    open("Done")
+  }
+
+  @MainActor func testPlace() {
+    start("lists")
+    // The overview also has a section heading with the same label and count.
+    let place = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your lists,'")).firstMatch
+    XCTAssertTrue(place.waitForExistence(timeout: 12))
+    place.tap()
+    capture("device", showing: "Back to all lists")
+    if let order = ["Name", "Recently opened", "Most books", "Year"].first(where: { named($0).exists }) {
+      open(order)
+      capture("placeSort", showing: "Sort lists")
+      open("Close")
+    }
+    open("Back to all lists")
+  }
+
+  @MainActor func testListSearch() {
+    start("lists")
+    let field = app.textFields["Search lists and books"].firstMatch
+    XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 12))
+    field.tap()
+    field.typeText("Want\n")
+    capture("listsearch", showing: "Want to read")
+    open("Clear search")
+  }
+
+  @MainActor func testSmartListDraft() {
+    start("lists")
+    open("New list")
+    open("Smart list")
+    open("Build with rules")
+    let name = app.textFields.firstMatch
+    XCTAssertTrue(name.wait(for: \.isHittable, toEqual: true, timeout: 12))
+    name.tap()
+    name.typeText("Mystery picks\n")
+    capture("smartDraft", showing: "Add rule")
+    open("Limit")
+    capture("smartLimit", showing: "10")
+    open("Close")
+    open("Sort by")
+    capture("smartOrder", showing: "Published")
+    open("Close")
+    open("Add rule")
+    capture("changeRule", showing: "Genre")
+    open("Genre")
+    open("Mystery")
+    capture("rule", showing: "Save rule")
+    open("Save rule")
+    capture("smart", showing: "Add group")
+    open("Add group")
+    open("Genre")
+    open("Adventure")
+    open("Save rule")
+    capture("group", showing: "And this group")
+  }
+
+  /// Collect real reading time on the generated local comic. Never seed journal entries.
+  @MainActor func testZReadingSession() throws {
+    let name = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
+    try XCTSkipUnless(name.hasPrefix("Loop QA Catalog "), "Requires the disposable Local comic")
+    start("library")
+    if button("Show shelves").exists { open("Show shelves") }
+    let cover = readerElement("library-shelf-card-comic-bceb809c")
+    if !cover.waitForExistence(timeout: 3), named("Finished").exists { open("Finished") }
+    XCTAssertTrue(cover.waitForExistence(timeout: 10))
+    cover.tap()
+    XCTAssertTrue(readerElement("comic-reader-viewport").waitForExistence(timeout: 30))
+    setReaderBars(visible: true)
+    let slider = readerElement("reader-page-slider")
+    XCTAssertTrue(slider.waitForExistence(timeout: 10))
+    slider.coordinate(withNormalizedOffset: .init(dx: 0.1, dy: 0.5))
+      .press(forDuration: 0.15, thenDragTo: slider.coordinate(withNormalizedOffset: .init(dx: 0.3, dy: 0.5)))
+    RunLoop.current.run(until: Date().addingTimeInterval(6))
+    setReaderBars(visible: true)
+    tapReaderControl("reader-back")
+    let journal = button("loop-dock-journal")
+    XCTAssertTrue(journal.waitForExistence(timeout: 20))
+    journal.tap()
+    open("Month")
+    capture("sparse", showing: "Reading time")
+    open("Details, By hour")
+    captureBreakdown("hours")
+    if named("By category").exists {
+      open("By category")
+      capture("taste", showing: "Close")
+      backOrClose()
+    }
+    open("Time by title")
+    capture("readtime", showing: "Signal Flags")
+    open("Signal Flags")
+    capture("history", showing: "Your rating")
+    open("Remove from journal")
+    capture("resetlog", showing: "Cancel")
+    open("Cancel")
+  }
+}
+
+extension LoopJournalListsWalkthrough {
+  @MainActor private func requireLocalCatalog() throws {
+    let env = ProcessInfo.processInfo.environment
+    try XCTSkipUnless(env["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Loop QA Catalog ") == true
+      && env["LOOP_FILE_FAULTS"] == "1", "Requires the disposable recovery fixtures and Winter reading")
+  }
+
+  @MainActor private func openWinterComic() {
+    start("lists")
+    let place = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your lists,'")).firstMatch
+    XCTAssertTrue(place.waitForExistence(timeout: 12))
+    place.tap()
+    if !named("Winter reading").waitForExistence(timeout: 2), named("Finished").exists { open("Finished") }
+    open("Winter reading")
+    open("Signal Flags")
+    XCTAssertTrue(readerElement("comic-reader-viewport").waitForExistence(timeout: 30))
+  }
+
+  @MainActor private func moveComicSlider(to position: CGFloat) {
+    setReaderBars(visible: true)
+    let slider = readerElement("reader-page-slider")
+    XCTAssertTrue(slider.waitForExistence(timeout: 10))
+    slider.coordinate(withNormalizedOffset: .init(dx: 0.3, dy: 0.5))
+      .press(forDuration: 0.15, thenDragTo: slider.coordinate(withNormalizedOffset: .init(dx: position, dy: 0.5)))
+  }
+
+  @MainActor func testZZWalkDailyPages() throws {
+    try startIsolatedCatalog()
+    if button("Hide shelves").exists { open("Hide shelves") }
+    let comic = app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Signal Flags'")
+    ).firstMatch
+    XCTAssertTrue(comic.waitForExistence(timeout: 12))
+    comic.tap()
+    XCTAssertTrue(readerElement("comic-reader-viewport").waitForExistence(timeout: 30))
+    moveComicSlider(to: 0.35)
+    for _ in 0..<3 {
+      tapAt(0.90, 0.5, "advance")
+      RunLoop.current.run(until: Date().addingTimeInterval(1))
+    }
+    RunLoop.current.run(until: Date().addingTimeInterval(6))
+    setReaderBars(visible: true)
+    tapReaderControl("reader-back")
+    let journal = button("loop-dock-journal")
+    XCTAssertTrue(journal.waitForExistence(timeout: 20))
+    journal.tap()
+    open("Month")
+    let pages = named("Details, Pages per day")
+    for _ in 0..<4 where !pages.exists || !pages.isHittable { app.swipeUp() }
+    open("Details, Pages per day")
+    captureBreakdown("daily")
+  }
+
+  @MainActor private func startIsolatedCatalog() throws {
+    try requireLocalCatalog()
+    let ready = XCTDarwinNotificationExpectation(notificationName: "com.example.unifiedreader.syntheticLibraryReady")
+    app.launchEnvironment = ["YABAI_JOURNAL_ID": UUID().uuidString]
+    defer { app.launchEnvironment = [:] }
+    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-YabaiSeedSyntheticLibrary", "16"]
+    app.launch()
+    wait(for: [ready], timeout: 45)
+    XCTAssertTrue(button("loop-dock-library").waitForExistence(timeout: 20))
+  }
+
+  @MainActor func testZZWalkJournalPeriods() throws {
+    try startIsolatedCatalog()
+    let journal = button("loop-dock-journal")
+    XCTAssertTrue(journal.waitForExistence(timeout: 20))
+    journal.tap()
+    open("Year")
+    let previous = button("Previous period")
+    XCTAssertTrue(previous.wait(for: \.isEnabled, toEqual: true, timeout: 10))
+    previous.tap()
+    let empty = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No reading in'")).firstMatch
+    XCTAssertTrue(empty.waitForExistence(timeout: 10))
+    capture("quiet", showing: empty.label)
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Go to '")).firstMatch.tap()
+    open("Month")
+    let pages = named("Details, Pages per day")
+    for _ in 0..<4 where !pages.exists || !pages.isHittable { app.swipeUp() }
+    open("Details, Pages per day")
+    captureBreakdown("daily")
+  }
+
+  @MainActor func testZZWalkEmptySmartList() throws {
+    try requireLocalCatalog()
+    start("lists")
+    open("New list")
+    open("Smart list")
+    open("Build with rules")
+    let field = app.textFields["Name"].firstMatch
+    XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 12))
+    field.tap()
+    field.typeText("Mystery picks\n")
+    for negate in [false, true] {
+      open("Add rule")
+      open("Genre")
+      if negate { open("None of") }
+      open("Mystery")
+      open("Save rule")
+      XCTAssertTrue(button("Save rule").waitForNonExistence(timeout: 10))
+    }
+    let empty = named("No matching books")
+    XCTAssertTrue(empty.waitForExistence(timeout: 12))
+    let save = named("Save list")
+    XCTAssertLessThanOrEqual(empty.frame.maxY, save.frame.minY)
+    capture("zero", showing: "No matching books")
+  }
+
+  @MainActor func testZZWalkFinishWinterList() throws {
+    try requireLocalCatalog()
+    openWinterComic()
+    moveComicSlider(to: 0.998)
+    if !named("Your rating").waitForExistence(timeout: 4) && !named("Done").exists {
+      tapAt(0.9, 0.5, "advance")
+    }
+    if button("Done").waitForExistence(timeout: 8) {
+      capture("listend", showing: "Winter reading")
+      open("Done")
+    }
+    capture("completedComic", showing: "Your rating")
+    if named("Read next").exists { capture("orderend", showing: "Read next") }
+    open("Back to the list")
+    let journal = button("loop-dock-journal")
+    XCTAssertTrue(journal.waitForExistence(timeout: 20))
+    journal.tap()
+    open("Month")
+    let row = named("Winter reading")
+    for _ in 0..<6 where !row.isHittable { app.swipeUp() }
+    open("Winter reading")
+    capture("listwin", showing: "List finished")
+  }
+
+  @MainActor func testZZWalkNextInList() throws {
+    try startIsolatedCatalog()
+    button("loop-dock-lists").tap()
+    open("New list")
+    open("List")
+    let field = app.textFields["Name"].firstMatch
+    XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 12))
+    field.tap()
+    field.typeText("Winter reading")
+    open("Create list")
+    if !named("More for this list").waitForExistence(timeout: 5) { open("Winter reading") }
+    open("Add books")
+    let all = app.descendants(matching: .any)
+    for title in ["Signal Flags", "Channel Markers", "Harbour Lights"] {
+      let cover = all.matching(
+        NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH %@", title)
+      ).firstMatch
+      XCTAssertTrue(cover.waitForExistence(timeout: 12), title)
+      cover.tap()
+    }
+    open("Done")
+    open("Signal Flags")
+    XCTAssertTrue(readerElement("comic-reader-viewport").waitForExistence(timeout: 30))
+    moveComicSlider(to: 0.998)
+    if !named("Your rating").waitForExistence(timeout: 4) {
+      tapAt(0.9, 0.5, "advance")
+    }
+    XCTAssertTrue(named("Your rating").waitForExistence(timeout: 10))
+    guard button("Read next").waitForExistence(timeout: 8) else {
+      attachScreen("unexpectedOrder")
+      return XCTFail("Missing next item in a three-book manual list")
+    }
+    capture("orderend", showing: "Read next")
+    open("Read next")
+    let document = all.matching(
+      NSPredicate(format: "identifier IN %@", ["epub-reader-viewport", "pdf-reader-viewport"])
+    ).firstMatch
+    XCTAssertTrue(document.waitForExistence(timeout: 35))
+    XCTAssertTrue(readerElement("reader-opening").waitForNonExistence(timeout: 45))
+    attachScreen("nextBook")
+  }
+
+  @MainActor func testZZWalkSaveFilters() throws {
+    try startIsolatedCatalog()
+    open("Filters")
+    if !named("Save as list").waitForExistence(timeout: 2) { open("EPUB") }
+    open("Save as list")
+    let field = app.textFields["Name"].firstMatch
+    XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 12))
+    field.tap()
+    field.typeText("Local books\n")
+    capture("saveDialog", showing: "Create list")
+    open("Create list")
+    if button("Open").wait(for: \.isHittable, toEqual: true, timeout: 5) {
+      button("Open").tap()
+    } else {
+      XCTAssertTrue(named("Saved to Lists").waitForNonExistence(timeout: 10))
+      button("loop-dock-lists").tap()
+      let place = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your lists,'")).firstMatch
+      if place.waitForExistence(timeout: 4) && !place.isSelected { place.tap() }
+      open("Local books")
+    }
+    capture("savedList", showing: "More for this list")
+    open("More for this list")
+    open("Change filters")
+    let name = app.textFields["List name"].firstMatch
+    XCTAssertTrue(name.waitForExistence(timeout: 10))
+    XCTAssertEqual(name.value as? String, "Local books")
+    capture("saved", showing: "Save changes")
+    open("Change filters")
+    open("Done")
+    XCTAssertTrue(name.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    name.tap()
+    name.typeText(" today\n")
+    let updated = try XCTUnwrap(name.value as? String)
+    XCTAssertNotEqual(updated, "Local books")
+    open("Save changes")
+    XCTAssertTrue(named(updated).waitForExistence(timeout: 15))
+  }
+}
+#endif

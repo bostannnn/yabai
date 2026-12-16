@@ -8,43 +8,75 @@ public struct LibraryTopBarMoreMenu: View {
   let onImportFile: () -> Void
   let refresh: LibraryRefreshAction?
   let onSelect: () -> Void
+  let shelvesHidden: Binding<Bool>?
+  let browse: LibraryBrowseControlsState?
   @State private var expanded = false
+  @State private var pending: (() -> Void)?
   public init(
     onImportFile: @escaping () -> Void, refresh: LibraryRefreshAction? = nil,
+    shelvesHidden: Binding<Bool>? = nil, browse: LibraryBrowseControlsState? = nil,
     onSelect: @escaping () -> Void
   ) {
     self.onImportFile = onImportFile
     self.refresh = refresh
+    self.shelvesHidden = shelvesHidden
+    self.browse = browse
     self.onSelect = onSelect
   }
   public var body: some View {
-    AppMenu(expanded: $expanded) {
-      Group {
-        if refresh?.refreshing == true {
-          AppIconButton(.MoreHoriz, label: "More options, refreshing the library") {
-            expanded = true
-          }.appProgressRing(progress: nil)
-        } else {
-          AppIconButton(.MoreHoriz, label: "More options") { expanded = true }
-        }
+    Group {
+      if refresh?.refreshing == true {
+        AppIconButton(.MoreHoriz, label: "More options, refreshing the library") {
+          expanded = true
+        }.appProgressRing(progress: nil)
+      } else {
+        AppIconButton(.MoreHoriz, label: "More options") { expanded = true }
       }
-    } content: {
-      AppMenuItem("Import a file", leadingIcon: .Add) {
+    }.modifier(AppSideSheet(isPresented: $expanded, title: "Library options", height: .content, onDismiss: {
+      let action = pending
+      pending = nil
+      action?()
+    }, loop: true) {
+      LibraryOptionRows(refresh: refresh, onImportFile: onImportFile, onSelect: onSelect,
+        shelvesHidden: shelvesHidden, browse: browse) { action in
+        pending = action
         expanded = false
-        onImportFile()
       }
+    })
+  }
+}
+
+struct LibraryOptionRows: View {
+  let refresh: LibraryRefreshAction?
+  let onImportFile: () -> Void
+  let onSelect: () -> Void
+  var shelvesHidden: Binding<Bool>? = nil
+  var browse: LibraryBrowseControlsState? = nil
+  let choose: (@escaping () -> Void) -> Void
+
+  var body: some View {
+    VStack(spacing: .zero) {
+      if let shelvesHidden {
+        AppMenuItem(shelvesHidden.wrappedValue ? "Show shelves" : "Hide shelves",
+                    leadingIcon: shelvesHidden.wrappedValue ? .CollectionsBookmark : .VisibilityOff) {
+          choose { shelvesHidden.wrappedValue.toggle() }
+        }
+        AppDivider()
+      }
+      if let browse {
+        AppSettingsRow("Sort and display", supporting: "\(browse.label) · \(browse.coverSize.label) covers",
+          icon: .SwapVert, onClick: { choose(browse.open) })
+        AppDivider()
+      }
+      AppMenuItem("Select", leadingIcon: .Check) { choose(onSelect) }
+      AppDivider()
+      AppMenuItem("Import a file", leadingIcon: .Add) { choose(onImportFile) }
       if let refresh {
+        AppDivider()
         AppMenuItem(
           refresh.refreshing ? "Refreshing library" : "Refresh library", leadingIcon: .Refresh,
           enabled: refresh.enabled && !refresh.refreshing
-        ) {
-          expanded = false
-          refresh.onRefresh()
-        }
-      }
-      AppMenuItem("Select", leadingIcon: .Check) {
-        expanded = false
-        onSelect()
+        ) { choose(refresh.onRefresh) }
       }
     }
   }
@@ -78,12 +110,15 @@ public struct LibrarySelectionBottomBar: View {
   public var body: some View {
     let count = state.selectedIds.count
     let canAdd = state.callbacks.onAddSelectionToList != nil
+    let canDownload = state.input.source != .LOCAL
     HStack(spacing: AppLayout.headingGap) {
-      LoopPrimaryAction(canAdd ? "Add to list" : "Download \(count)", icon: canAdd ? .Checklist : .Download,
-                        enabled: count > 0) {
-        state.performSelection(canAdd ? .addToList : .download)
+      if canAdd || canDownload {
+        LoopPrimaryAction(canAdd ? "Add to list" : "Download \(count)", icon: canAdd ? .Checklist : .Download,
+                          enabled: count > 0) {
+          state.performSelection(canAdd ? .addToList : .download)
+        }
       }
-      if canAdd {
+      if canAdd && canDownload {
         AppIconButton(.Download, label: "Download \(count)", enabled: count > 0, contentColor: colors.onBackground) {
           state.performSelection(.download)
         }
@@ -96,21 +131,36 @@ public struct LibrarySelectionBottomBar: View {
       .background(colors.background)
       .modifier(AppSideSheet(isPresented: $expanded, title: "Selected titles", subtitle: "\(count) selected",
                              height: .content, loop: true) {
-        VStack(spacing: .zero) {
-          AppMenuItem("Mark finished", leadingIcon: .Check) {
-            expanded = false
-            state.performSelection(.markRead(true))
+        let selected = ModelStringSet(state.selectedIds)
+        let preview = state.allSelectableItems.lazy.filter { selected.contains($0.id) }.prefix(4)
+        HStack(spacing: AppLayout.headingGap) {
+          ForEach(Array(preview), id: \.id) { item in
+            VisibleResolvedLibraryCover(
+              item: item, coverImageUrlProvider: state.coverURL, onCoverVisible: state.onCoverVisible
+            ).frame(width: 40, height: 60)
           }
-          AppDivider()
-          AppMenuItem("Mark unread", leadingIcon: .History) {
-            expanded = false
-            state.performSelection(.markRead(false))
-          }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.headingGap)
+          .accessibilityHidden(true)
+        LibraryBulkRows { read in
+          expanded = false
+          state.performSelection(.markRead(read))
         }
       })
       .onChange(of: count) { _, value in if value == 0 { expanded = false } }
   }
 }
+struct LibraryBulkRows: View {
+  let mark: (Bool) -> Void
+  var body: some View {
+    VStack(spacing: .zero) {
+      AppMenuItem("Mark finished", leadingIcon: .Check) { mark(true) }
+      AppDivider()
+      AppMenuItem("Mark unread", leadingIcon: .History) { mark(false) }
+    }
+  }
+}
+
 /// The original tip is retained as state but is not shown: its long-press-to-select wording is false on iPhone.
 @MainActor @Observable public final class LibrarySelectionTip {
   public private(set) var shouldShow = false

@@ -2,8 +2,9 @@ package com.example.unifiedreader.data.kavita
 
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.network.LenientJson
+import com.example.unifiedreader.core.network.RemoteAuthorizationFailure
 import com.example.unifiedreader.core.network.resolveSameOriginUrl
-import com.example.unifiedreader.core.network.writeBodyTo
+import com.example.unifiedreader.core.network.downloadTo
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ClientRequestException
@@ -232,7 +233,7 @@ private const val KAVITA_PLUGIN_NAME = "yabai"
 
 class KavitaUnauthorizedException(
     message: String = KAVITA_ACCESS_TOKEN_REJECTED_MESSAGE,
-) : RuntimeException(message)
+) : RuntimeException(message), RemoteAuthorizationFailure
 
 class KtorKavitaApi(
     private val httpClient: HttpClient,
@@ -687,9 +688,8 @@ class KtorKavitaApi(
                         parameters.append("apiKey", key)
                     }
                 }
-            }.execute { response ->
+            }.downloadTo(destination) { response ->
                 response.throwIfKavitaError()
-                response.writeBodyTo(destination)
             }
         }
     }

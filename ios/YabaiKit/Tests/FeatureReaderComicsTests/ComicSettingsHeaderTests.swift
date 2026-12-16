@@ -9,7 +9,9 @@ import YabaiUI
 
 @MainActor struct ComicSettingsHeaderTests {
   @Test func readingSettingsStaysAboveScrollingChoices() throws {
-    let slot = ReaderPanelSlot(sheetMaxHeight: 350, windowHeight: 667)
+    // Three rows per tab. Use a short panel to force scrolling while the header remains fixed.
+    let panelHeight: CGFloat = 216
+    let slot = ReaderPanelSlot(sheetMaxHeight: panelHeight, windowHeight: 667)
     var dismissed = false
     let sheet = ComicsReaderPreferencesSheet(reader: ComicsReaderState(initialPage: 0, pageCount: 3),
       pageNumbersVisible: true, isOpen: true, slot: slot, onDismiss: { dismissed = true },
@@ -21,7 +23,7 @@ import YabaiUI
     // Mount a reference in the unused space above the capped sheet.
     let content = sheet.environment(\.readerGlassEnabled, false)
       .overlay(alignment: .top) {
-        AppPanelHeader("Reading settings", onClose: {})
+        AppPanelHeader("Reading settings", onClose: {}).environment(\.loopSheet, true)
           .background(readerOverlayTokens(theme: DesignTokens.graphite).colors.container.color)
       }.frame(width: 375, height: 667).appTheme(DesignTokens.graphite)
     let host = NSHostingView(rootView: content)
@@ -37,7 +39,7 @@ import YabaiUI
     }
     let scroll = try #require(scrollView(host))
     let rows = try #require(scroll.documentView)
-    let top: CGFloat = 667 - 350 + 16 // portrait handle
+    let top: CGFloat = 667 - panelHeight + 16 // portrait handle
     let header = CGRect(x: 8, y: top, width: 359, height: 64)
     #expect(scroll.convert(scroll.bounds, to: host).minY == header.maxY)
     func pixels(_ rect: CGRect) throws -> Data {
@@ -66,6 +68,30 @@ import YabaiUI
         context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
     }
     #expect(dismissed)
+  }
+
+  @Test func comicPreferencesRender() throws {
+    let size = CGSize(width: 393, height: 640)
+    let sheet = ComicsReaderPreferencesSheet(reader: ComicsReaderState(initialPage: 0, pageCount: 3),
+      pageNumbersVisible: true, isOpen: true, slot: .init(sheetMaxHeight: 448, windowHeight: size.height),
+      onDismiss: {}, onPageNumbersVisibleChanged: { _ in })
+    let host = NSHostingView(rootView: sheet.environment(\.readerGlassEnabled, false)
+      .frame(width: size.width, height: size.height)
+      .appTheme(DesignTokens.graphite).background(DesignTokens.graphite.colors.background.color))
+    let window = NSWindow(contentRect: CGRect(origin: .zero, size: size), styleMask: .borderless,
+                          backing: .buffered, defer: false)
+    window.contentView = host
+    defer { window.orderOut(nil); window.contentView = nil }
+    window.orderFront(nil)
+    host.layoutSubtreeIfNeeded()
+    #expect(host.bounds.size == size)
+    let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+    host.cacheDisplay(in: host.bounds, to: bitmap)
+    let image = try #require(bitmap.representation(using: .png, properties: [:]))
+    let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().appendingPathComponent(".build/loop-reader-renders")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try image.write(to: folder.appendingPathComponent("comicprefs.png"))
   }
 
   @Test func pagesCloseIdentifier() throws {

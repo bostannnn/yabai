@@ -57,12 +57,11 @@ struct AddToListPresenter: View {
       isPresented: Binding(get: { lists.add === add }, set: { if !$0 { close() } }),
       state: host.sheet, onSetInList: host.setInList,
       onNewList: { host.isNewListOpen = true }, onDismiss: close, onBack: book == nil ? nil : close)
+    sheet.cover = lists.cover
     sheet.dialog = AnyView(
-      EmptyPresenter().appDialog(isPresented: $host.isNewListOpen) {
-        ListNameDialog(
-          servers: host.choices.servers, subtitle: host.choices.subtitle,
-          create: host.create, dismiss: { host.isNewListOpen = false })
-      })
+      ListNameSheet(
+        isPresented: $host.isNewListOpen, servers: host.choices.servers,
+        subtitle: host.choices.subtitle, create: host.create))
     return sheet
   }
 }

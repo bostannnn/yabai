@@ -61,11 +61,8 @@ internal fun JournalMonthReadingDaysPanel(
     val daysByKey = remember(overview) { overview.activityDays.associateBy(JournalActivityDay::localDayKey) }
     val maxValue = overview.activityDays.maxOfOrNull { day -> day.heatValue } ?: 0
     val compact = currentAppWindowWidth() == AppWindowWidth.Compact
-    JournalPanel(modifier = modifier) {
-        JournalSectionHeader(
-            title = "Reading days",
-            summary = if (compact) "Tap a day for what you read" else "Minutes each day · tap a day for what you read",
-        )
+    JournalPanel(modifier = modifier, calendar = true) {
+        JournalCalendarHeading(overview, compact)
         MonthGrid(
             monthStartEpochMillis = overview.periodStartEpochMillis,
             daysByKey = daysByKey,
@@ -97,8 +94,8 @@ internal fun JournalYearReadingDaysPanel(
 ) {
     val daysByKey = remember(overview) { overview.activityDays.associateBy(JournalActivityDay::localDayKey) }
     val maxValue = overview.activityDays.maxOfOrNull { day -> day.heatValue } ?: 0
-    JournalPanel(modifier = modifier) {
-        JournalSectionHeader(title = "Reading days", summary = "Tap a day for what you read")
+    JournalPanel(modifier = modifier, calendar = true) {
+        JournalCalendarHeading(overview, compact = true)
         Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             (Calendar.JANUARY..Calendar.DECEMBER).chunked(columns).forEach { months ->
                 JournalEqualRow(count = columns, gap = YearMonthGap) {
@@ -238,7 +235,7 @@ private fun HeatCell(
     val scheme = MaterialTheme.colorScheme
     val ring = scheme.onSurface
     val dot = scheme.tertiary
-    val shape = RoundedCornerShape(corner)
+    val shape = if (dayOfMonth == null) CircleShape else RoundedCornerShape(corner)
     val outline = scheme.onSurface.copy(alpha = if (future) 0.04f else 0.10f)
     Box(
         modifier = modifier
@@ -251,7 +248,7 @@ private fun HeatCell(
                         color = ring,
                         topLeft = Offset(inset, inset),
                         size = Size(size.width - inset * 2, size.height - inset * 2),
-                        cornerRadius = CornerRadius((corner + 3.dp).toPx()),
+                        cornerRadius = CornerRadius(if (dayOfMonth == null) size.minDimension else (corner + 3.dp).toPx()),
                         style = Stroke(width = 2.dp.toPx()),
                     )
                 }
@@ -261,7 +258,13 @@ private fun HeatCell(
                 }
             }
             .clip(shape)
-            .then(if (level > 0) Modifier.background(heatColor(level)) else Modifier.border(1.dp, outline, shape))
+            .then(
+                when {
+                    level > 0 -> Modifier.background(heatColor(level))
+                    dayOfMonth == null -> Modifier.background(outline)
+                    else -> Modifier.border(1.dp, outline, shape)
+                },
+            )
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier),
     ) {
@@ -308,7 +311,7 @@ private fun CellText(
 @Composable
 private fun heatColor(level: Int): Color {
     val base = AppPanelDefaults.containerColor
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = com.example.unifiedreader.ui.theme.LocalLoopColors.current.positive
     return when (level) {
         0 -> base
         1 -> lerp(base, accent, 0.2f)
@@ -381,7 +384,7 @@ private fun monthCells(
     return cells
 }
 
-private fun monthStartInYear(
+internal fun monthStartInYear(
     yearStartEpochMillis: Long,
     month: Int,
 ): Long = Calendar.getInstance(Locale.US).apply {

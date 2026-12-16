@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -52,11 +53,14 @@ import com.example.unifiedreader.ui.components.currentAppWindowWidth
 internal fun JournalPanel(
     modifier: Modifier = Modifier,
     contentPadding: Dp = JournalPanelPadding,
+    calendar: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     AppPanel(modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.fillMaxHeight().padding(horizontal = contentPadding, vertical = JournalPanelVerticalPadding),
+            modifier = Modifier.fillMaxHeight()
+                .then(if (calendar) Modifier.journalLight(com.example.unifiedreader.ui.theme.LocalLoopColors.current, true) else Modifier)
+                .padding(horizontal = contentPadding, vertical = JournalPanelVerticalPadding),
             content = content,
         )
     }
@@ -249,6 +253,8 @@ private fun MixLegend(
 @Composable
 internal fun JournalPagesPanel(
     overview: JournalPeriodOverview,
+    openDay: (JournalActivityDay) -> Unit,
+    openMonth: (Int) -> Unit,
     modifier: Modifier = Modifier,
     stretch: Boolean = false,
 ) {
@@ -258,7 +264,7 @@ internal fun JournalPagesPanel(
     val line = "Most ${if (month) "on" else "in"} ${busiest.name}: ${busiest.pages.counted("page")}"
     JournalPanel(modifier = modifier) {
         JournalChartHeader(if (month) "Pages per day" else "Pages per month", line) {
-            bars.map { it.name to formatJournalCount(it.pages) }
+            overview.pagesBreakdown(bars, openDay, openMonth)
         }
         BarChart(
             values = bars.map { bar -> bar.pages.toLong() },
@@ -281,15 +287,17 @@ internal fun JournalPagesPanel(
  */
 @Composable
 internal fun JournalTimeByMonthPanel(
-    buckets: List<JournalTimeBucket>,
+    overview: JournalPeriodOverview,
+    openMonth: (Int) -> Unit,
     modifier: Modifier = Modifier,
     stretch: Boolean = false,
 ) {
+    val buckets = overview.averageReadingTimeBuckets
     val busiest = journalBusiestMonth(buckets) ?: return
     val maxMillis = buckets.maxOf(JournalTimeBucket::totalMillis)
     JournalPanel(modifier = modifier) {
         JournalChartHeader("Reading time by month", "Most in ${longMonthName(busiest)}") {
-            buckets.map { longMonthName(it.key) to exactJournalTime(it.totalMillis) }
+            timeBreakdown(buckets, overview.yearLabel(), openMonth)
         }
         BarChart(
             values = buckets.map(JournalTimeBucket::totalMillis),
@@ -322,8 +330,14 @@ internal fun BarChart(
     description: String,
     modifier: Modifier = Modifier,
     stretch: Boolean = false,
+    hourly: Boolean = false,
 ) {
-    val barColor = LocalLoopColors.current.positive
+    val colors = LocalLoopColors.current
+    val hourBrush = if (hourly && !colors.highContrast) {
+        Brush.verticalGradient(listOf(colors.journalHourTop, colors.journalHourBase))
+    } else {
+        null
+    }
     val stubColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     Column(modifier = modifier.clearAndSetSemantics { contentDescription = description }) {
         Row(
@@ -338,16 +352,18 @@ internal fun BarChart(
                         .weight(1f)
                         .then(if (value > 0L) Modifier.fillMaxHeight(fraction).heightIn(min = 3.dp) else Modifier.height(2.dp))
                         .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp, bottomStart = 1.dp, bottomEnd = 1.dp))
-                        .background(
+                        .then(
                             when {
-                                value <= 0L -> stubColor
-                                highlighted[index] -> highlightColor
-                                else -> barColor
+                                value <= 0L -> Modifier.background(stubColor)
+                                highlighted[index] -> Modifier.background(highlightColor)
+                                hourBrush != null -> Modifier.background(hourBrush)
+                                else -> Modifier.background(colors.positive)
                             },
                         ),
                 )
             }
         }
+        if (labels.isEmpty()) return@Column
         Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(gap)) {
             labels.forEach { label ->
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {

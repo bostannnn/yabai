@@ -34,15 +34,15 @@ struct SourceLibraryPresentation {
     }
     covers = entry.connection.coverPreload
     coverLabel =
-      (covers.isRunning ? covers.progressLabel : nil)
+      covers.runningLabel
       ?? (covers.isError ? nil : covers.message)
-      ?? "Cover images kept on this device for browsing offline"
+      ?? "For offline browsing"
     problem = covers.isError && !covers.isRunning ? covers.message : nil
     let failures = covers.failedItems
     failureTitle =
       failures.isEmpty
-      ? (problem == nil ? nil : "Covers didn't download") : failedCoversTitle(failures.count)
-    failureSummary = failures.isEmpty ? problem : failedCoversLine(failures.map(\.title))
+      ? (problem == nil ? nil : "Covers didn't download") : failedCoversTitle(covers.failedTitleCount)
+    failureSummary = failures.isEmpty ? problem : failedCoversLine(failures.map(\.title), total: covers.failedTitleCount)
   }
 }
 
@@ -80,17 +80,24 @@ struct SourceLibraryGroup: View {
   let model: SourceLibraryPresentation
   let actions: RemoteSourceSettingsActions
   @State private var owner = LibraryGroupOwner()
+  @State private var showCache = false
   @Environment(\.appTheme) private var theme
   @Environment(\.dynamicTypeSize) private var textSize
   private static let barWidth: CGFloat = 320
 
   var body: some View {
-    AppSettingsGroup(label: "Library") {
+    AppSettingsGroup() {
       syncRow
       AppSettingsRowDivider(inset: AppSettingsDefaults.dividerInsetNoIcon)
       coversRow
       failureRow
-    }.onChange(of: model.failureTitle == nil) { _, gone in if gone { owner.clearReasons() } }
+    }
+      .modifier(AppSideSheet(isPresented: $showCache, title: "Cached covers", height: .content, loop: true) {
+        CoverCacheDetails(model: model)
+      } primaryAction: {
+        CoverCacheActions(covers: model.covers, actions: actions)
+      })
+      .onChange(of: model.failureTitle == nil) { _, gone in if gone { owner.clearReasons() } }
       .onChange(of: model.showsRemove) { _, shown in if !shown { owner.coverMenu = false } }
   }
 
@@ -124,7 +131,8 @@ struct SourceLibraryGroup: View {
   private var coversRow: some View {
     @Bindable var owner = owner
     return AppSettingsRow(
-      "Cached covers", supporting: model.coverLabel,
+      "Cached covers", supporting: model.coverLabel, icon: .Download,
+      onClick: { showCache = true }, showChevron: false,
       supportingContent: {
         if model.covers.isRunning {
           AppProgressBar(fraction: model.covers.progressFraction.map(Double.init))
@@ -165,7 +173,7 @@ struct SourceLibraryGroup: View {
             VStack(alignment: .leading, spacing: AppLayout.smallGap) {
               ForEach(Array(model.covers.failedItems.enumerated()), id: \.offset) { _, failure in
                 SettingsPageLine(
-                  "\(failure.title) (\(failure.variant)): \(failure.reason)",
+                  "\(failure.title): \(failure.reason)",
                   style: DesignTokens.Typography.bodySmall)
               }
             }.padding(.top, AppLayout.headingGap)

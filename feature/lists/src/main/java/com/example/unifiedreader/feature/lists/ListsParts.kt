@@ -43,15 +43,14 @@ import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppChip
-import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppListCover
 import com.example.unifiedreader.ui.components.AppListRow
 import com.example.unifiedreader.ui.components.AppListRowDefaults
-import com.example.unifiedreader.ui.components.AppMenu
+import com.example.unifiedreader.ui.components.LoopDetailSheet
+import androidx.compose.foundation.verticalScroll
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.components.AppMenuItem
+import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppProgressBar
 import com.example.unifiedreader.ui.components.AppRoundCheck
@@ -77,11 +76,11 @@ internal fun ListCoverOf(
     val items = remember(list, itemsById) {
         list.sortedEntries().take(4).map { entry -> itemsById[entry.itemId] ?: entry.asReadableItem() }
     }
-    AppListCover(count = items.size, modifier = modifier) { index, cellModifier -> cover(items[index], cellModifier) }
+    ListJackets(count = items.size, modifier = modifier) { index, cellModifier -> cover(items[index], cellModifier) }
 }
 
 /**
- * A list as a cover tile: its [AppListCover] (with the `tune` badge when it updates itself, a
+ * A list as a cover tile: its [ListJackets] (with the `tune` badge when it updates itself, a
  * round check while selecting), its name and [caption]. A long press opens its menu.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -188,65 +187,51 @@ internal fun ListMenu(
     list: UserList,
     preference: ListPreference,
     expanded: Boolean,
+    itemsById: Map<String, ReadableItem>,
+    cover: ListCover,
     onDismiss: () -> Unit,
-    onPin: (Boolean) -> Unit,
-    onHide: (Boolean) -> Unit,
-    onSelect: () -> Unit,
-    onEdit: () -> Unit,
+    actions: ListsScreenActions,
 ) {
+    if (!expanded) return
     val place = list.server?.sourceType?.displayName()
-    AppMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        if (preference.isPinned) {
-            AppMenuItem(
-                text = { Text("Unpin") },
-                leadingIcon = { Icon(imageVector = AppIcons.KeepOff, contentDescription = null) },
-                onClick = { onDismiss(); onPin(false) },
+    val readOnly = when {
+        list.kind == UserListKind.Stalled -> "Works itself out from your reading"
+        !list.isEditable -> "Someone else's: read-only"
+        else -> null
+    }
+    LoopDetailSheet(onDismissRequest = onDismiss) {
+        AppPanelHeader("List actions", onClose = { dismiss() })
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            AppListRow(
+                name = list.name, line = place ?: "This device", onClick = { onDismiss(); actions.onOpenList(list) },
+                cover = { modifier -> ListCoverOf(list, itemsById, cover, modifier) },
             )
-        } else {
-            AppMenuItem(
-                text = { Text("Pin to the top") },
-                supporting = if (place != null) "First on All and on $place" else "First on All and on Your lists",
-                leadingIcon = { Icon(imageVector = AppIcons.Keep, contentDescription = null) },
-                onClick = { onDismiss(); onPin(true) },
+            AppSettingsRow(
+                title = if (preference.isPinned) "Unpin" else "Pin to the top",
+                supporting = if (preference.isPinned) null else "First on All and on ${place ?: "Your lists"}",
+                icon = if (preference.isPinned) AppIcons.KeepOff else AppIcons.Keep,
+                onClick = { onDismiss(); actions.onPin(listOf(list), !preference.isPinned) },
+            )
+            AppSettingsRow(
+                title = if (preference.hidden) "Show again" else "Hide from Lists",
+                supporting = if (preference.hidden) null else "Stays on ${place ?: "this device"}. Hidden brings it back.",
+                icon = AppIcons.VisibilityOff,
+                onClick = { onDismiss(); actions.onHide(listOf(list), !preference.hidden) },
+            )
+            AppSettingsRow(
+                title = "Select several", icon = AppIcons.SelectAll,
+                onClick = { onDismiss(); actions.onSelectionChange(setOf(list.id)) },
+            )
+            AppSettingsRow(
+                title = "Edit", supporting = readOnly, enabled = readOnly == null,
+                icon = AppIcons.Edit, onClick = { onDismiss(); actions.onEdit(list) },
             )
         }
-        if (preference.hidden) {
-            AppMenuItem(
-                text = { Text("Show again") },
-                leadingIcon = { Icon(imageVector = AppIcons.VisibilityOff, contentDescription = null) },
-                onClick = { onDismiss(); onHide(false) },
-            )
-        } else {
-            AppMenuItem(
-                text = { Text("Hide from Lists") },
-                supporting = "Stays on ${place ?: "this device"}. Hidden brings it back.",
-                leadingIcon = { Icon(imageVector = AppIcons.VisibilityOff, contentDescription = null) },
-                onClick = { onDismiss(); onHide(true) },
-            )
-        }
-        AppMenuItem(
-            text = { Text("Select several") },
-            leadingIcon = { Icon(imageVector = AppIcons.SelectAll, contentDescription = null) },
-            onClick = { onDismiss(); onSelect() },
-        )
-        val readOnly = when {
-            list.kind == UserListKind.Stalled -> "Works itself out from your reading"
-            !list.isEditable -> "Someone else's: read-only"
-            else -> null
-        }
-        AppMenuItem(
-            text = { Text("Edit") },
-            supporting = readOnly,
-            enabled = readOnly == null,
-            leadingIcon = { Icon(imageVector = AppIcons.Edit, contentDescription = null) },
-            onClick = { onDismiss(); onEdit() },
-        )
     }
 }
 
 /**
- * A place's tool row: its kinds as tab pills with counts (when it holds more than one), then Sort.
- * On Compact, Sort is an icon button and the kinds scroll.
+ * Keep the active sort visible below the scrolling kind tabs, even at large font sizes.
  */
 @Composable
 internal fun ListsToolRow(
@@ -257,13 +242,12 @@ internal fun ListsToolRow(
     val compact = currentAppWindowWidth() == AppWindowWidth.Compact
     val choice = page.choice
     var sortOpen by remember { mutableStateOf(false) }
-    Row(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
     ) {
         Row(
-            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(ListTabGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -276,22 +260,19 @@ internal fun ListsToolRow(
                 )
             }
         }
-        Box {
-            if (compact) {
-                AppIconButton(onClick = { sortOpen = true }) {
-                    Icon(imageVector = AppIcons.SwapVert, contentDescription = "Sort: ${choice.sort.label}")
-                }
-            } else {
-                AppChip(
-                    selected = false,
-                    onClick = { sortOpen = true },
-                    label = { Text(choice.sort.label) },
-                    leadingIcon = { Icon(imageVector = AppIcons.SwapVert, contentDescription = null, modifier = Modifier.size(AppListRowDefaults.markSize)) },
+        AppChip(
+            selected = false,
+            onClick = { sortOpen = true },
+            label = { Text(choice.sort.label) },
+            leadingIcon = {
+                Icon(
+                    imageVector = AppIcons.SwapVert, contentDescription = "Sort: ${choice.sort.label}",
+                    modifier = Modifier.size(AppListRowDefaults.markSize),
                 )
-            }
-            if (sortOpen) {
-                ListsPlaceOrderSheet(page, onChoiceChange) { sortOpen = false }
-            }
+            },
+        )
+        if (sortOpen) {
+            ListsPlaceOrderSheet(page, onChoiceChange) { sortOpen = false }
         }
     }
 }
@@ -374,15 +355,16 @@ internal fun FoundBookRow(
     modifier: Modifier = Modifier,
 ) {
     val item = itemsById[book.entry.itemId] ?: book.entry.asReadableItem()
+    val title = itemsById[book.entry.itemId]?.libraryBookTitle() ?: book.entry.title
     AppBookRow(
-        title = itemsById[book.entry.itemId]?.libraryBookTitle() ?: book.entry.title,
+        title = title,
+        titleStyle = MaterialTheme.typography.titleSmall.copy(color = LocalLoopColors.current.onBackground, fontSize = 15.sp),
         cover = { cover(item, Modifier.width(AppBookRowDefaults.coverWidth).aspectRatio(2f / 3f)) },
         onClick = onClick,
-        contentPadding = AppListRowDefaults.contentPadding,
         modifier = modifier,
         supporting = {
-            book.entry.primaryText?.let { AppBookRowLine(text = it) }
-            AppBookRowLine(text = book.whereLine(), color = MaterialTheme.colorScheme.onSurface)
+            book.entry.primaryText?.takeUnless { it.equals(title, ignoreCase = true) }?.let { AppBookRowLine(text = it) }
+            AppBookRowLine(text = book.whereLine(), maxLines = 2)
         },
         trailing = {
             Icon(imageVector = AppIcons.NavigateNext, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)

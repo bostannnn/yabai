@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <!-- Let debug instrumentation check for its own resolver entries before opening Android's chooser. -->
+        <package android:name="com.example.unifiedreader.test" />
+    </queries>
+</manifest>

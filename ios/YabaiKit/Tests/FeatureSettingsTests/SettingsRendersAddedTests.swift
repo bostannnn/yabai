@@ -72,6 +72,47 @@ import YabaiUI
     }
   }
 
+  @Test func loopAccountAndFilterStates() throws {
+    try render("chips", minHeight: 420) {
+      FilterChipsSettingsPage(sourceOrder: SourceType.allCases, panels: [:], onChange: { _, _ in })
+    }
+    try render("synced", minHeight: 65) {
+      SyncStatusSettingsPage(state: .init(), retry: {}, keep: {})
+    }
+    let entries = [screenServer(), screenServer(.GRIMMORY)]
+    try render("addsource", minHeight: 300) {
+      SourceStartChoices(mode: .addSource, choices: SourceStartOwner.choices(entries), select: { _ in }, close: {})
+    }
+    for name in ["connecting", "first-sync", "failed", "pending", "syncfailed", "connected", "refresh"] {
+      var entry = screenServer(stored: name != "failed" && name != "connecting")
+      entry.connection.backupBaseUrl = ""
+      if name == "connecting" {
+        entry.connection.isConnecting = true
+        entry.connection.activeAction = .connect
+        entry.connection.message = "Connecting to Kavita."
+      }
+      if name == "first-sync" || name == "refresh" {
+        entry.connection.isConnecting = true
+        entry.connection.activeAction = .sync
+        entry.connection.syncProgressFraction = 0.5
+        entry.connection.syncProgressLabel = "Syncing titles"
+      }
+      if name == "failed" || name == "syncfailed" {
+        entry.connection.isError = true
+        entry.connection.message = "The server stopped responding."
+      }
+      if name == "connected" { entry.lastSyncedAtEpochMillis = 1_786_080_000_000 }
+      try render("flow-" + name, minHeight: 160) {
+        if name == "refresh" {
+          SourceSettingsPage(entry: entry, onDirection: { _, _ in }, onMode: { _, _ in })
+        } else {
+          SourceConnectPage(model: .init(entry: entry, starting: false, canConnectAnother: true),
+                            entry: entry, signIn: {}, open: {}, another: {})
+        }
+      }
+    }
+  }
+
   private func render<V: View>(_ name: String, minHeight: Int, @ViewBuilder content: () -> V) throws
   {
     // ImageRenderer cannot render the native scroll or navigation hosts.
@@ -100,7 +141,7 @@ import YabaiUI
     #expect(CGImageDestinationFinalize(target))
     #if os(macOS)
       // AppKit draws the live field values that ImageRenderer replaces with placeholders.
-      if name == "sign-in" || name == "connect" {
+      if ["sign-in", "connect", "chips", "server", "flow-failed", "flow-connecting", "flow-refresh", "launch", "uploads", "theme"].contains(name) {
         let host = NSHostingView(rootView: screen)
         host.frame = CGRect(x: 0, y: 0, width: 393, height: CGFloat(image.height))
         host.layoutSubtreeIfNeeded()

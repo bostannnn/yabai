@@ -32,10 +32,21 @@ public func journalMonthCells(_ start: Int64, timeZone: TimeZone = .current) -> 
   return cells
 }
 struct JournalReadingDaysPanel: View {
+  @Environment(\.loopColors) private var colors
   let state: JournalScreenState
   var body: some View {
     let data = state.calendarData
-    JournalPanel("Reading days", summary: "Tap a day for what you read") {
+    let count = data.daysByKey.values.filter { $0.heatValue > 0 }.count
+    AppPanel {
+      VStack(alignment: .leading, spacing: AppLayout.sheetLabelTop) {
+      VStack(alignment: .leading, spacing: AppLayout.smallGap) {
+        HStack(alignment: .lastTextBaseline, spacing: AppLayout.headingGap) {
+          Text(String(count)).loopText(LoopReadingLayout.title).monospacedDigit()
+          Text(count == 1 ? "day read" : "days read").loopText(LoopType.action)
+        }.foregroundStyle(colors.positive)
+          .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+        Text("Tap a day for what you read").loopText(LoopType.caption).foregroundStyle(colors.muted)
+      }
       if state.period == .MONTH { month(state.selected, numbers: true, data: data) }
       else {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AppJournalCalendarDefaults.monthSpacing), count: journalYearMonthColumns(compact: true)), spacing: AppJournalCalendarDefaults.yearRowSpacing) {
@@ -47,6 +58,7 @@ struct JournalReadingDaysPanel: View {
         }
       }
       AppJournalHeatLegend(showFinished: state.period == .MONTH)
+      }.padding(AppLayout.gridGap).background { AppJournalLight(calendar: true) }
     }
   }
   private func month(_ start: Int64, numbers: Bool, data: JournalCalendarData) -> some View {

@@ -36,6 +36,7 @@ import Foundation
 
   @discardableResult func imported(
     _ uri: URL, chooseAgain: (@MainActor @Sendable () -> Void)? = nil,
+    unreadable: (@MainActor @Sendable () -> Void)? = nil,
     finished: @escaping @MainActor @Sendable (Bool) -> Void = { _ in }
   ) -> Task<Void, Error> {
     scope.launch { @MainActor in
@@ -49,7 +50,9 @@ import Foundation
         let item = try await importDocument(uri)
         try Task.checkCancellation()
         opened = item != nil
-        services.toasts.show(item.map(AppToasts.imported) ?? AppToasts.unreadableFile(chooseAgain))
+        if let item { services.toasts.show(AppToasts.imported(item)) }
+        else if let unreadable { unreadable() }
+        else { services.toasts.show(AppToasts.unreadableFile(chooseAgain)) }
       } catch {
         try Task.checkCancellation()
         if isCancellation(error) || (error as? CocoaError)?.code == .userCancelled {
@@ -88,9 +91,15 @@ import Foundation
 
   private func showDownloadResult(_ result: DownloadQueueActionResult) {
     guard !scope.isCancelled, !Task.isCancelled else { return }
-    services.toasts.show(AppToasts.download(result) { [weak state] in
+    let notice = AppToasts.download(result) { [weak state] in
+      state?.clearDownloadNotice()
       state?.isDownloadsSheetVisible = true
-    })
+    }
+    if notice.icon == .download {
+      state.showDownloadNotice(notice, entryId: result.entryId, host: services.toasts)
+    } else {
+      services.toasts.show(notice)
+    }
   }
 
   func download(_ item: ReadableItem) {

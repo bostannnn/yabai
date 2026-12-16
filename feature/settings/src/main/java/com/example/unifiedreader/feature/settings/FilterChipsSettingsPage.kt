@@ -1,5 +1,7 @@
 package com.example.unifiedreader.feature.settings
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Icon
 import com.example.unifiedreader.ui.components.AppIconButton
@@ -25,9 +27,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -39,12 +38,12 @@ import com.example.unifiedreader.core.model.defaultVisibleLibraryFilterPanels
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.resolveLibraryFilterPanels
 import com.example.unifiedreader.ui.components.AppReorderHandleIcon
-import com.example.unifiedreader.ui.components.AppSegment
-import com.example.unifiedreader.ui.components.AppSegmentedRow
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LoopViewTab
 import com.example.unifiedreader.ui.components.AppSettingsDefaults
 import com.example.unifiedreader.ui.components.AppSettingsGroup
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
-import com.example.unifiedreader.ui.components.AppSwitch
+import com.example.unifiedreader.ui.components.LoopCheckButton
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.appReorderableItem
 import com.example.unifiedreader.ui.components.movedItem
@@ -73,13 +72,12 @@ internal fun FilterChipsSettingsPage(
         modifier = modifier,
         horizontalPadding = horizontalPadding,
     ) {
-        AppSegmentedRow(modifier = Modifier.fillMaxWidth()) {
-            SourceType.entries.inRailOrder(sourceOrder).forEach { sourceType ->
-                AppSegment(
-                    selected = sourceType == selectedSource,
-                    onClick = { selectedSource = sourceType },
-                    label = { Text(text = sourceType.displayName()) },
-                )
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(AppLayout.sectionGap),
+        ) {
+            SourceType.entries.inRailOrder(sourceOrder).forEach { source ->
+                LoopViewTab(source.displayName(), source == selectedSource, onClick = { selectedSource = source })
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -91,8 +89,7 @@ internal fun FilterChipsSettingsPage(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "The order of the ${selectedSource.displayName()} filter sheet, top to bottom. " +
-                        "Drag or use the menu to reorder. Switch a filter off to hide it.",
+                    text = "Drag or use the menu to reorder. Uncheck a filter to hide it.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -158,7 +155,7 @@ private fun FilterPanelRow(
     menu: (@Composable () -> Unit)? = null,
     handle: (@Composable () -> Unit)? = null,
 ) {
-    // The handle first and the switch at the end; a hidden filter stays in place, dimmed.
+    // Keep the reorder menu and visibility toggle independently accessible.
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -177,23 +174,19 @@ private fun FilterPanelRow(
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
             color = if (visible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .weight(1f)
-                .alpha(if (visible) 1f else HiddenFilterAlpha),
+            modifier = Modifier.weight(1f),
         )
         menu?.invoke()
-        AppSwitch(
+        LoopCheckButton(
+            label = "Show ${panel.label}",
             checked = visible,
             enabled = !visible || canHide,
-            onCheckedChange = { onVisibilityChanged() },
-            modifier = Modifier.semantics { contentDescription = "Show ${panel.label}" },
+            onChange = onVisibilityChanged,
         )
     }
 }
 
 private val FilterRowDividerInset: Dp = 56.dp
-
-private const val HiddenFilterAlpha = 0.55f
 
 @Composable
 private fun FilterMoveMenu(panel: LibraryFilterPanel, index: Int, lastIndex: Int, move: (Int, Int) -> Unit) {

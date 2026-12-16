@@ -30,7 +30,7 @@ struct SourceStartModelTest {
     #expect(
       firstSyncState(connection, lastSyncedAtEpochMillis: nil, nowEpochMillis: now)
         == FirstSyncState(
-          title: "Your library hasn't synced yet", detail: nil, running: false, notStarted: true))
+          title: "Your first sync", detail: "Sync to bring in your titles.", running: false, notStarted: true))
   }
   @Test("a failed sync shows the server's answer")
   func test4() {

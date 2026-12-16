@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.library
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
+import com.example.unifiedreader.core.model.belongsToSeries
 import com.example.unifiedreader.core.model.comicVolumeLabel
 import com.example.unifiedreader.core.model.facetMetadata
 import com.example.unifiedreader.core.model.isSeriesContainer
@@ -310,7 +311,24 @@ internal data class LibraryBookPageRelated(
     val authorName: String? = null,
     val moreByAuthor: List<ReadableItem> = emptyList(),
     val similar: List<ReadableItem> = emptyList(),
-)
+    val issueIds: Set<String> = emptySet(),
+) {
+    fun partialDownloadLabel(available: Set<String>): String? {
+        val count = issueIds.count(available::contains)
+        return if (count in 1 until issueIds.size) "$count of ${issueIds.size} issues on device" else null
+    }
+}
+
+// Build the member set alongside the related rows, off the UI thread.
+// A filtered pool cannot establish how many issues are held in total.
+private fun seriesMemberIds(item: ReadableItem, pool: List<ReadableItem>): Set<String> {
+    val key = item.remoteId?.takeIf { item.isSeriesContainer } ?: return emptySet()
+    val members = pool.asSequence()
+        .filter { it.sourceType == item.sourceType && it.belongsToSeries(key) }
+        .map(ReadableItem::id)
+        .toSet()
+    return if (members.size == item.issueCount) members else emptySet()
+}
 
 /**
  * The rows under a book, from [pool] (the books of its source): the rest of its series in issue
@@ -385,6 +403,7 @@ internal fun libraryBookPageRelated(
         authorName = authorName.takeIf { moreByAuthor.isNotEmpty() },
         moreByAuthor = moreByAuthor,
         similar = similar,
+        issueIds = seriesMemberIds(item, pool),
     )
 }
 

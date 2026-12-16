@@ -125,7 +125,25 @@ class AppUpdateControllerTest {
 
         assertEquals(1, releaseSource.calls)
         assertEquals(AppUpdateStatus.UpToDate, controller.state.value.status)
+        assertEquals(AppUpdateDialog.Update, controller.state.value.dialog)
         assertNull(controller.state.value.pendingOffer)
+    }
+
+    @Test
+    fun `manual check opens the release notes without starting the download`() = runTest {
+        releaseSource.release = release("0.13.0")
+        val controller = controller()
+        advanceUntilIdle()
+        controller.checkNow()
+        advanceUntilIdle()
+
+        assertEquals(AppUpdateDialog.Update, controller.state.value.dialog)
+        assertTrue(controller.state.value.status is AppUpdateStatus.Available)
+        assertNull(controller.state.value.pendingOffer)
+        assertTrue(installer.installed.isEmpty())
+        controller.dismissOffer()
+        controller.openUpdate()
+        assertEquals(AppUpdateDialog.Update, controller.state.value.dialog)
     }
 
     @Test
@@ -138,10 +156,21 @@ class AppUpdateControllerTest {
         advanceUntilIdle()
         assertEquals(AppUpdateStatus.Idle, controller.state.value.status)
         assertEquals(now, preferences.stored.lastFailedCheckAtMillis)
+        assertEquals(AppUpdateDialog.None, controller.state.value.dialog)
 
         controller.checkNow()
         advanceUntilIdle()
         assertEquals(AppUpdateStatus.Failed(AppUpdateFailure.CheckFailed, null), controller.state.value.status)
+        assertEquals(AppUpdateDialog.Update, controller.state.value.dialog)
+
+        releaseSource.failure = null
+        releaseSource.release = release("0.12.0")
+        controller.retry()
+        advanceUntilIdle()
+        assertEquals(AppUpdateDialog.Update, controller.state.value.dialog)
+        assertEquals(AppUpdateStatus.UpToDate, controller.state.value.status)
+        controller.closeDialog()
+        assertEquals(AppUpdateDialog.None, controller.state.value.dialog)
     }
 
     @Test
@@ -182,6 +211,11 @@ class AppUpdateControllerTest {
         assertEquals("yabai-0.13.0.apk", installer.installed.single().name)
         assertTrue(controller.state.value.status is AppUpdateStatus.Installing)
         assertEquals(AppUpdateDialog.Update, controller.state.value.dialog)
+
+        controller.closeDialog()
+        controller.install()
+        advanceUntilIdle()
+        assertEquals(1, installer.installed.size)
     }
 
     @Test

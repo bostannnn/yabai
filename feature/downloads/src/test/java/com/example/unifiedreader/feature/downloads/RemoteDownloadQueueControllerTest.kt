@@ -19,6 +19,25 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class RemoteDownloadQueueControllerTest {
     @Test
+    fun `enqueue while offline shows the waiting source until connectivity returns`() = runTest {
+        val store = InMemoryDownloadQueueStore()
+        val scheduler = RecordingDownloadWorkScheduler()
+        val controller = RemoteDownloadQueueController(
+            store = store,
+            scheduler = scheduler,
+            remoteDownloadDataSources = listOf(TestRemoteItemDownloadDataSource()),
+        )
+        val item = testReadableItem("book-1")
+        val result = controller.enqueue(item, listOf(item)) { false }
+
+        assertEquals(DownloadEntryStatus.PausedConnectivity, store.entries.single().status)
+        assertEquals("Waiting for Kavita", result.message)
+        assertTrue(scheduler.scheduledEntryIds.isEmpty())
+        assertEquals(1, controller.ensureScheduled { true })
+        assertEquals(listOf(result.entryId), scheduler.scheduledEntryIds)
+    }
+
+    @Test
     fun `enqueue stores queued entry and schedules work`() = runTest {
         val store = InMemoryDownloadQueueStore()
         val scheduler = RecordingDownloadWorkScheduler()

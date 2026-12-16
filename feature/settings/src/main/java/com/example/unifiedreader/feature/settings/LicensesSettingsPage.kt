@@ -1,10 +1,10 @@
 package com.example.unifiedreader.feature.settings
 
-import com.example.unifiedreader.ui.theme.LoopType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,11 +19,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.ui.components.AppDivider
-import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.components.AppPanel
-import com.example.unifiedreader.ui.components.AppSettingsGroup
+import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSettingsRow
-import com.example.unifiedreader.ui.components.AppSettingsRowDivider
+import com.example.unifiedreader.ui.theme.LoopType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -31,7 +29,7 @@ internal const val ThirdPartyNoticesAssetName = "THIRD_PARTY_NOTICES.md"
 
 /** The bundled components, one row each; a row opens that component's notice (Settings › Licenses › one). */
 @Composable
-internal fun LicensesSettingsPage(
+fun LicensesSettingsPage(
     onOpenNotice: (String) -> Unit,
     contentTopInset: Dp,
     horizontalPadding: Dp,
@@ -43,26 +41,22 @@ internal fun LicensesSettingsPage(
         modifier = modifier,
         horizontalPadding = horizontalPadding,
     ) {
-        SettingsPageLine("yabai is built with these. Tap one to read its license.")
-        notices?.let { loaded ->
-            AppSettingsGroup {
-                loaded.components.forEachIndexed { index, component ->
-                    if (index > 0) AppSettingsRowDivider()
-                    AppSettingsRow(
-                        title = component.name,
-                        icon = AppIcons.Description,
-                        supporting = component.about,
-                        onClick = { onOpenNotice(component.name) },
-                    )
-                }
+        Column {
+            notices?.components?.forEachIndexed { index, component ->
+                if (index > 0) AppDivider()
+                AppSettingsRow(
+                    title = listOfNotNull(component.name, component.about?.let { "($it)" }).joinToString(" "),
+                    onClick = { onOpenNotice(component.name) },
+                )
             }
+            if (notices?.components?.isEmpty() == true) SettingsPageLine("No notices bundled in this build.")
         }
     }
 }
 
 /** One component's notice: what it is and how it is used, then its license's full text when bundled. */
 @Composable
-internal fun LicenseNoticePage(
+fun LicenseNoticePage(
     name: String,
     contentTopInset: Dp,
     horizontalPadding: Dp,
@@ -76,10 +70,10 @@ internal fun LicenseNoticePage(
         horizontalPadding = horizontalPadding,
     ) {
         if (notices == null) return@SettingsPageContainer
-        AppPanel(modifier = Modifier.fillMaxWidth()) {
+        SelectionContainer(modifier = Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(horizontal = AppLayout.headingGap),
+                verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
             ) {
                 val blocks = component?.let { found ->
                     found.paragraphs.map(NoticeBlock::Paragraph) +
@@ -93,8 +87,8 @@ internal fun LicenseNoticePage(
                         )
                         is NoticeBlock.Paragraph -> Text(
                             text = block.text,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         NoticeBlock.Rule -> AppDivider(
                             modifier = Modifier.padding(vertical = 4.dp),

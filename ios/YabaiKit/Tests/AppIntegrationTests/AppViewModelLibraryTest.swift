@@ -662,6 +662,7 @@ import Testing
     #expect(model.coverImageUrlFor(kavitaItem, variant: .Grid) == "file:///tmp/kavita-cover.png")
     try await performAndWait { model.clearCachedCovers(.KAVITA) }
     #expect(covers.clearCachedCoversCalls == 1)
+    try await waitForUiState { model.uiState.connection(.KAVITA).coverPreload.message == "Cover cache removed." }
     #expect(model.uiState.connection(.KAVITA).coverPreload.message == "Cover cache removed.")
     #expect(model.coverImageUrlFor(kavitaItem, variant: .Grid) == nil)
   }

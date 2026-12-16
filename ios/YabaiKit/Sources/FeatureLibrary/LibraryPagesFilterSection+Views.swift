@@ -2,18 +2,27 @@ import SwiftUI
 import YabaiUI
 
 public struct LibraryPagesFilterSection: View {
+    @Environment(\.loopColors) private var colors
     let state: LibraryPagesFilterState
     public init(state: LibraryPagesFilterState) { self.state = state }
     public var body: some View {
         VStack(alignment: .leading, spacing: .zero) {
-            AppSheetLabel("Pages", value: state.label)
             VStack(spacing: AppLayout.headingGap) {
                 HStack(spacing: AppLayout.gridGap) {
                     boundField(upper: false)
                     boundField(upper: true)
                 }
                 let highlighted = state.highlighted
-                AppHistogram(counts: state.histogram.bars, highlighted: highlighted.first <= highlighted.last ? highlighted.first...highlighted.last : nil)
+                let inset = AppLayout.sliderHandleWidth / 2
+                // Keep the shared histogram geometry and mirror its slots in right-to-left layouts.
+                HStack(spacing: AppHistogramDefaults.gap) {
+                    ForEach(state.histogram.bars.indices, id: \.self) { index in
+                        Rectangle().fill(index >= highlighted.first && index <= highlighted.last ? colors.action : colors.edge)
+                    }
+                }
+                .frame(height: AppHistogramDefaults.height).padding(.horizontal, inset)
+                .mask(AppHistogram(counts: state.histogram.bars, highlighted: nil))
+                .accessibilityHidden(true)
                 AppRangeSlider(values: Binding(get: { Double(state.positions.lowerBound)...Double(state.positions.upperBound) },
                                                set: { try? state.drag(Float($0.lowerBound)...Float($0.upperBound)) }),
                                label: "Pages", valueRange: 0...Double(LibraryPagePositionEnd), onValueChangeFinished: { try? state.finishDrag() })
@@ -29,7 +38,7 @@ public struct LibraryPagesFilterSection: View {
         }
     }
     private func boundField(upper: Bool) -> some View {
-        AppTextField(upper ? "To" : "From", value: Binding(get: { upper ? state.toText : state.fromText }, set: { state.setText($0, upper: upper) }),
+        AppTextField(upper ? "Maximum" : "Minimum", value: Binding(get: { upper ? state.toText : state.fromText }, set: { state.setText($0, upper: upper) }),
                      placeholder: upper ? "No limit" : "0", numeric: true, onFocusChanged: { state.focus($0, upper: upper) },
                      singleLine: true, onSubmit: { state.focus(false, upper: upper) })
     }

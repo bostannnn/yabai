@@ -9,14 +9,12 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,13 +44,11 @@ class AppUpdateController(
     private val mutableState = MutableStateFlow(AppUpdateState())
     val state: StateFlow<AppUpdateState> = mutableState.asStateFlow()
 
-    private val mutableInstallConfirmations = MutableSharedFlow<Intent>(
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
+    private val pendingConfirmation = MutableStateFlow<Intent?>(null)
 
-    /** Android's confirmation screens, to start from the activity. */
-    val installConfirmations: SharedFlow<Intent> = mutableInstallConfirmations.asSharedFlow()
+    /** A broadcast can arrive between activities. Only one host may claim the pending launch. */
+    val installConfirmations: Flow<Intent> = pendingConfirmation.filterNotNull()
+        .filter { pendingConfirmation.compareAndSet(it, null) }
 
     private val ready = CompletableDeferred<Unit>()
     private var started = false
@@ -239,6 +235,7 @@ class AppUpdateController(
     /** Installs the downloaded file, asking for Android's install permission first if needed. */
     fun install() {
         val state = mutableState.value
+        if (state.status is AppUpdateStatus.Installing) return
         val release = state.newerRelease ?: return
         val file = downloadedFile?.takeIf { it.exists() }
         if (file == null) {
@@ -264,7 +261,10 @@ class AppUpdateController(
     /** The next step for a failure: check, download or install again. */
     fun retry() {
         when ((mutableState.value.status as? AppUpdateStatus.Failed)?.failure) {
-            AppUpdateFailure.CheckFailed -> checkNow()
+            AppUpdateFailure.CheckFailed -> {
+                closeDialog()
+                checkNow()
+            }
             AppUpdateFailure.InstallCancelled, is AppUpdateFailure.InstallFailed -> install()
             is AppUpdateFailure.DownloadFailed, AppUpdateFailure.Damaged, is AppUpdateFailure.NotEnoughSpace -> {
                 downloadedFile = null
@@ -339,6 +339,8 @@ class AppUpdateController(
                     mutableState.update { state ->
                         state.copy(
                             lastCheckAtMillis = now,
+                            dialog = if (manual) AppUpdateDialog.Update else state.dialog,
+                            pendingOffer = if (manual) null else state.pendingOffer,
                             status = when {
                                 newer != null -> AppUpdateStatus.Available(newer)
                                 manual -> AppUpdateStatus.UpToDate
@@ -350,9 +352,7 @@ class AppUpdateController(
                 },
                 onFailure = {
                     persist { it.copy(lastFailedCheckAtMillis = now) }
-                    setStatus(
-                        if (manual) AppUpdateStatus.Failed(AppUpdateFailure.CheckFailed, null) else previousStatus,
-                    )
+                    if (manual) fail(AppUpdateFailure.CheckFailed, null) else setStatus(previousStatus)
                 },
             )
         }
@@ -378,18 +378,23 @@ class AppUpdateController(
         mutableState.update { it.copy(pendingOffer = release) }
     }
 
+    internal fun onInstallConfirmationUnavailable() {
+        onInstallEvent(AppUpdateInstallEvent.Failed(null))
+    }
+
     private fun onInstallEvent(event: AppUpdateInstallEvent) {
         val installing = mutableState.value.status as? AppUpdateStatus.Installing ?: return
         when (event) {
-            is AppUpdateInstallEvent.NeedsConfirmation -> mutableInstallConfirmations.tryEmit(event.confirmation)
+            is AppUpdateInstallEvent.NeedsConfirmation -> pendingConfirmation.value = event.confirmation
             // Android stops the app to replace it, so this is rarely seen.
-            AppUpdateInstallEvent.Installed -> Unit
+            AppUpdateInstallEvent.Installed -> pendingConfirmation.value = null
             AppUpdateInstallEvent.Cancelled -> fail(AppUpdateFailure.InstallCancelled, installing.release)
             is AppUpdateInstallEvent.Failed -> fail(AppUpdateFailure.InstallFailed(event.message), installing.release)
         }
     }
 
     private fun fail(failure: AppUpdateFailure, release: AppRelease?) {
+        pendingConfirmation.value = null
         mutableState.update { state ->
             state.copy(status = AppUpdateStatus.Failed(failure, release), dialog = AppUpdateDialog.Update)
         }

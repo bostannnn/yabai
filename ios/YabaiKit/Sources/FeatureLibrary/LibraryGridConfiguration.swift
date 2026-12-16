@@ -106,13 +106,17 @@ extension LibraryGridMetrics {
     libraryGridCoverImageVariant(gridCellSizeDp: cellSizeDp)
   }
 }
+// Keep two Large jackets on phones that are just short of their nominal width.
+private func gridMinimum(_ size: Int, available: Float) -> Int {
+  size == largeLibraryGridCellSizeDp && available < Float(2 * size) + libraryGridHorizontalSpacingDp ? size - 8 : size
+}
 public func libraryGridColumns(
   availableWidth: Float, metrics: LibraryGridMetrics, pixelsPerPoint: Float
 ) throws -> LibraryGridColumns {
   let width = try roundedProgress(availableWidth * pixelsPerPoint)
   let spacing = try roundedProgress(metrics.spacing * pixelsPerPoint)
   let minimum = try roundedProgress(
-    Float(sanitizeLibraryGridCellSizeDp(value: metrics.cellSizeDp)) * pixelsPerPoint)
+    Float(gridMinimum(sanitizeLibraryGridCellSizeDp(value: metrics.cellSizeDp), available: availableWidth)) * pixelsPerPoint)
   guard minimum + spacing != 0 else { throw LibraryNumberError.invalidRange }
   let count = max((width + spacing) / (minimum + spacing), 1)
   let cell = max((width - spacing * (count - 1)) / count, 0)
@@ -180,7 +184,7 @@ private func libraryGridColumnCount(_ width: Float, _ start: Float, _ end: Float
       Double(
         floor(
           (available + libraryGridHorizontalSpacingDp)
-            / (Float(minimum) + libraryGridHorizontalSpacingDp)))), 1)
+            / (Float(gridMinimum(minimum, available: available)) + libraryGridHorizontalSpacingDp)))), 1)
 }
 private func libraryGridCellWidthDp(_ width: Float, _ start: Float, _ end: Float, _ count: Int)
   -> Float

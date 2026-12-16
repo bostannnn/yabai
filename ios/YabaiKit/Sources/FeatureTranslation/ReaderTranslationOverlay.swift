@@ -71,6 +71,10 @@ final class ReaderTranslationOverlayState {
     expanded = true
     rebuild()
   }
+  func collapse() {
+    expanded = false
+    rebuild()
+  }
   func close() {
     session.close()
     receive(nil)
@@ -125,7 +129,8 @@ private struct ReaderTranslationBody: View {
       GeometryReader { safe in
         if let panel = owner.panel {
           TranslationSurface(
-            owner: owner, panel: panel, size: safe.size, origin: safe.frame(in: .global).origin)
+            owner: owner, panel: panel, size: safe.size, origin: safe.frame(in: .global).origin,
+            windowHeight: window.size.height)
         }
       }.padding(window.safeAreaInsets)
     }
@@ -141,11 +146,14 @@ struct TranslationSurface: View {
   let panel: TranslationPanelModel
   let size: CGSize
   let origin: CGPoint
+  var windowHeight: CGFloat?
   @Environment(\.appTheme) private var theme
+  private var phone: Bool { size.width < 600 && size.width < size.height }
+  private var anchored: Bool { panel.asCard && !phone }
 
   var body: some View {
     ZStack {
-      if panel.asCard {
+      if anchored {
         AppAnchoredCard(
           anchor: panel.anchor(origin), onDismissRequest: owner.pageTapped,
           dismissOnOutsideTap: !panel.follows
@@ -159,21 +167,52 @@ struct TranslationSurface: View {
           }
         }
       }
-      AppFloatingPanel(
-        visible: !panel.asCard, title: TranslationCopy.Translation,
-        onDismissRequest: owner.pageTapped
-      ) {
-        VStack(spacing: .zero) {
-          scrollingIfNeeded {
-            VStack(alignment: .leading, spacing: AppLayout.controlInset) {
-              TranslationLanguageRow(owner: owner, panel: panel)
-              TranslationPhaseBody(owner: owner, panel: panel)
-            }.padding(.horizontal, AppLayout.inset)
-          }.frame(maxHeight: .infinity, alignment: .top)
-          TranslationSheetFooter(owner: owner, panel: panel).padding(AppLayout.inset)
-        }.frame(height: TranslationPanelModel.sheetBodyHeight(size))
-      }
+      sheet
     }.foregroundStyle(theme.colors[.onSurface].color)
+  }
+
+  private var backAction: (() -> Void)? {
+    guard owner.expanded else { return nil }
+    return { owner.collapse() }
+  }
+
+  private var sheet: some View {
+    AppFloatingPanel(
+      visible: !anchored, title: TranslationCopy.Translation,
+      onBack: backAction,
+      onDismissRequest: owner.pageTapped, glass: !phone,
+      windowHeight: phone ? windowHeight : nil,
+      showsScrim: !panel.asCard || !panel.follows
+    ) {
+      sheetBody
+    }
+  }
+
+  @ViewBuilder private var sheetBody: some View {
+    if phone {
+      // Keep the footer reachable even when the source sentence, a quota message or
+      // larger text exceeds the panel's height. Only the translation needs to scroll.
+      VStack(alignment: .leading, spacing: AppLayout.controlInset) {
+        scrollingIfNeeded {
+          VStack(alignment: .leading, spacing: AppLayout.controlInset) {
+            TranslationLanguageRow(owner: owner, panel: panel, inSheet: true)
+            TranslationPhaseBody(owner: owner, panel: panel, inSheet: true)
+          }
+        }
+        if panel.showProvider { TranslationSheetFooter(owner: owner, panel: panel) }
+      }.padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.controlInset)
+        .frame(maxHeight: TranslationPanelModel.sheetBodyHeight(size, windowHeight: windowHeight), alignment: .top)
+    } else {
+      VStack(spacing: .zero) {
+        scrollingIfNeeded {
+          VStack(alignment: .leading, spacing: AppLayout.controlInset) {
+            TranslationLanguageRow(owner: owner, panel: panel)
+            TranslationPhaseBody(owner: owner, panel: panel)
+          }.padding(.horizontal, AppLayout.inset)
+        }.frame(maxHeight: .infinity, alignment: .top)
+        TranslationSheetFooter(owner: owner, panel: panel).padding(AppLayout.inset)
+      }.frame(height: TranslationPanelModel.sheetBodyHeight(size))
+    }
   }
 
   private func scrollingIfNeeded<Body: View>(@ViewBuilder content: () -> Body) -> some View {

@@ -32,12 +32,8 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.ui.components.AppDialogCard
-import com.example.unifiedreader.ui.components.AppDialogConfirmButton
-import com.example.unifiedreader.ui.components.AppDialogDismissButton
 import com.example.unifiedreader.ui.components.AppGroupLabel
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.LoopNameField
@@ -181,29 +177,27 @@ fun SmartListEditor(
                     )
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-                AppGroupLabel(text = "Order")
-                AppPanel(modifier = Modifier.fillMaxWidth()) {
+            Column {
+                AppSettingsRowDivider(inset = 0.dp)
+                // A magic shelf's books are Grimmory's to pick, every match.
+                if (draft.onServer == null) {
                     ListEditorChoice(
-                        title = "Sort by",
-                        options = listOf(UserListOrder.DateAdded, UserListOrder.Title, UserListOrder.Published),
-                        selected = draft.order,
-                        label = UserListOrder::sortLabel,
-                        onSelected = { order -> onDraftChange(draft.copy(order = order)) },
+                        title = "Limit",
+                        options = SmartListLimits,
+                        selected = draft.limit,
+                        label = { limit -> limit?.toString() ?: "Every match" },
+                        onSelected = { limit -> onDraftChange(draft.copy(limit = limit)) },
                     )
-                    // A magic shelf's books are Grimmory's to pick, every match.
-                    if (draft.onServer == null) {
-                        AppSettingsRowDivider()
-                        ListEditorChoice(
-                            title = "Limit",
-                            icon = AppIcons.FilterList,
-                            options = SmartListLimits,
-                            selected = draft.limit,
-                            label = { limit -> limit?.toString() ?: "Every match" },
-                            onSelected = { limit -> onDraftChange(draft.copy(limit = limit)) },
-                        )
-                    }
                 }
+                ListEditorChoice(
+                    title = "Sort by",
+                    options = listOf(UserListOrder.DateAdded, UserListOrder.Title, UserListOrder.Published),
+                    selected = draft.order,
+                    label = UserListOrder::sortLabel,
+                    summary = draft.order.label,
+                    onSelected = { order -> onDraftChange(draft.copy(order = order)) },
+                )
+                AppSettingsRowDivider(inset = 0.dp)
             }
             if (!expanded) matchesSection(false)
             if (canDelete) {
@@ -254,6 +248,7 @@ fun SmartListEditor(
         } else {
             ListRuleValueSheet(
                 field = field,
+                cover = cover,
                 initial = existing,
                 pool = pool,
                 context = context,
@@ -269,18 +264,20 @@ fun SmartListEditor(
             )
         }
     }
-    if (confirmDelete) {
+    if (canDelete && confirmDelete) {
         AppDialogCard(
             onDismissRequest = { confirmDelete = false },
             title = "Delete “${draft.name}”?",
             subtitle = draft.onServer?.let { server -> "The magic shelf goes from ${server.displayName()} too; its books stay in your library." }
                 ?: "The list goes; its books stay in your library.",
             actions = {
-                AppDialogDismissButton(text = "Cancel", onClick = { confirmDelete = false })
-                AppDialogConfirmButton(text = "Delete", onClick = {
-                    confirmDelete = false
-                    onDelete()
-                })
+                ListDeleteActions(
+                    onDismiss = { confirmDelete = false },
+                    onDelete = {
+                        confirmDelete = false
+                        onDelete()
+                    },
+                )
             },
         )
     }

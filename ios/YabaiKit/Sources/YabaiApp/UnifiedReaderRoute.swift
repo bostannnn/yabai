@@ -37,6 +37,8 @@ extension AnyTransition {
 struct UnifiedReaderRoute: View {
   let graph: YabaiAppGraph
   @State private var frame: PhoneFrame?
+  @State private var pickedFile = LibraryImportPresentation()
+  @State private var dockHeight: CGFloat = 0
   @SceneStorage("finished_review") private var savedReview: Data?
   @SceneStorage("source_start") private var savedStart: String?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -53,7 +55,8 @@ struct UnifiedReaderRoute: View {
     }
     .onAppear {
       if frame == nil {
-        frame = PhoneFrame(graph: graph, start: SourceStartRoute(saved: savedStart))
+        let preferences = UserDefaults(suiteName: graph.firstLaunchSuite)
+        frame = PhoneFrame(graph: graph, start: SourceStartRoute(preferences: preferences, saved: savedStart))
       }
     }
     .onChange(of: frame?.start.request) { savedStart = frame?.start.request?.saved }
@@ -81,7 +84,9 @@ struct UnifiedReaderRoute: View {
           .padding(AppLayout.gutter)
       }
     }
-    .overlay { AppToastHost() }
+    .environment(\.libraryDockHeight, frame.tab == .library && !ui.isReading ? dockHeight : 0)
+    .onPreferenceChange(LoopDockHeight.self) { dockHeight = $0 }
+    .overlay { AppToastHost(bottomPadding: AppToastDefaults.bottomPadding + (ui.isReading ? 0 : dockHeight)) }
     .overlay {
       if let book = FinishedBook(ui: ui) {
         ReaderFinishedHost(frame: frame, book: book, saved: $savedReview)
@@ -91,7 +96,7 @@ struct UnifiedReaderRoute: View {
       }
     }
     .overlay {
-      if owner.importingBook && !frame.start.importing {
+      if owner.importingBook && !frame.start.importing && !pickedFile.inFlight {
         AppPanel {
           VStack(alignment: .leading, spacing: AppLayout.headingGap) {
             Text("Importing book…").loopText(LoopType.synopsis)
@@ -100,6 +105,7 @@ struct UnifiedReaderRoute: View {
         }.frame(maxWidth: AppLayout.menuWidth).padding(AppLayout.inset)
       }
     }
+    .modifier(LibraryImportSheet(state: pickedFile, files: frame.files))
     .filesImportPicker(
       isPresented: $files.isPresented,
       onFailure: { owner.toasts.show(AppToasts.importFailed($0)) },
@@ -107,7 +113,7 @@ struct UnifiedReaderRoute: View {
         if frame.start.request != nil {
           frame.start.picked(url, owner: owner)
         } else {
-          owner.importPickedBook(url) { [weak picker = frame.files] in picker?.present() }
+          pickedFile.start(url, owner: owner, files: frame.files)
         }
       })
   }

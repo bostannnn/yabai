@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.lists
 
+import com.example.unifiedreader.ui.components.LoopLayout
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.unit.IntOffset
 import com.example.unifiedreader.ui.theme.AppMotion
@@ -46,7 +47,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.ui.components.AppChip
+import com.example.unifiedreader.feature.library.LibraryCoverSize
+import com.example.unifiedreader.feature.library.LibraryGridMetrics
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.drawBehind
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppLetterStrip
 import com.example.unifiedreader.ui.components.AppLetterStripDefaults
@@ -104,6 +110,10 @@ fun ListsScreen(
     val places = catalog.places
     // A server's chip goes when its lists do (disconnected); the row falls back to All.
     val shown = filter.takeIf { chosen -> places.any { it.first == chosen } } ?: ListsFilter.All
+    if (selection != null) {
+        ListsPicker(catalog, shown, selection, actions.onSelectionChange, modifier.padding(top = contentTopInset))
+        return
+    }
     val rowColumns = if (currentAppWindowWidth() == AppWindowWidth.Expanded) 2 else 1
     var openFold by remember(shown) { mutableStateOf<ListsFold?>(null) }
     var menuFor by remember { mutableStateOf<String?>(null) }
@@ -124,7 +134,11 @@ fun ListsScreen(
     val gap = AppLayout.gridGap
     BoxWithConstraints(modifier = modifier) {
         val available = maxWidth - gutter * 2
-        val columns = ((available + gap) / (cellSizeDp.dp + gap)).toInt().coerceAtLeast(1)
+        // Overview tiles represent collections. Keep the saved book size on individual pages.
+        val tileSize = if (shown == ListsFilter.All && available < 600.dp) minOf(
+            cellSizeDp, LibraryCoverSize.Small.cellSizeDp,
+        ) else LibraryGridMetrics(cellSizeDp).minimumWidth(available.value)
+        val columns = ((available + gap) / (tileSize.dp + gap)).toInt().coerceAtLeast(1)
         val cellWidth = (available - gap * (columns - 1)) / columns
         val page = remember(catalog, shown, choices) {
             if (shown == ListsFilter.All) null else catalog.placePage(shown, choices.placeChoice(shown))
@@ -134,27 +148,17 @@ fun ListsScreen(
         }
         val progress = catalog.progressByItemId
 
-        fun tap(list: UserList) {
-            if (selection == null) {
-                actions.onOpenList(list)
-            } else {
-                actions.onSelectionChange(if (list.id in selection) selection - list.id else selection + list.id)
-            }
-        }
-
         @Composable
         fun WithMenu(menuKey: String, list: UserList, content: @Composable (onLongClick: (() -> Unit)?, pressed: Boolean) -> Unit) {
             Box {
-                content(if (selection == null) ({ menuFor = menuKey }) else null, menuFor == menuKey)
+                content({ menuFor = menuKey }, menuFor == menuKey)
                 ListMenu(
                     list = list,
                     preference = catalog.preference(list),
                     expanded = menuFor == menuKey,
+                    itemsById = itemsById, cover = cover,
                     onDismiss = { menuFor = null },
-                    onPin = { pin -> actions.onPin(listOf(list), pin) },
-                    onHide = { hide -> actions.onHide(listOf(list), hide) },
-                    onSelect = { actions.onSelectionChange(setOf(list.id)) },
-                    onEdit = { actions.onEdit(list) },
+                    actions = actions,
                 )
             }
         }
@@ -167,9 +171,9 @@ fun ListsScreen(
                     caption = caption,
                     itemsById = itemsById,
                     cover = cover,
-                    onClick = { tap(list) },
+                    onClick = { actions.onOpenList(list) },
                     onLongClick = onLongClick,
-                    selected = selection?.contains(list.id),
+                    selected = null,
                     modifier = modifier,
                 )
             }
@@ -206,11 +210,19 @@ fun ListsScreen(
                         horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
                     ) {
                         cell.places.forEach { (place, count) ->
-                            AppChip(
-                                selected = place == shown,
-                                onClick = { actions.onFilterChange(place) },
-                                label = { Text(place.label()) },
-                                count = count,
+                            val colors = LocalLoopColors.current
+                            val selected = place == shown
+                            Text(
+                                listOfNotNull(place.label(), count).joinToString(" "),
+                                color = if (selected) colors.primary else colors.muted,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.selectable(selected, role = Role.Tab) { actions.onFilterChange(place) }
+                                    .drawBehind {
+                                        if (selected) drawLine(
+                                            colors.primary, androidx.compose.ui.geometry.Offset(0f, size.height),
+                                            androidx.compose.ui.geometry.Offset(size.width, size.height), 3.dp.toPx(),
+                                        )
+                                    }.padding(horizontal = AppLayout.headingGap, vertical = LoopLayout.tabVerticalInset),
                             )
                         }
                     }
@@ -256,17 +268,19 @@ fun ListsScreen(
                                 line = cell.lineOf(list, progress),
                                 itemsById = itemsById,
                                 cover = cover,
-                                onClick = { tap(list) },
+                                onClick = { actions.onOpenList(list) },
                                 onLongClick = onLongClick,
                                 progress = list.readFraction(progress),
                                 pinned = catalog.preference(list).isPinned,
-                                selected = selection?.contains(list.id),
+                                selected = null,
                                 pressed = pressed,
                                 highlight = cell.highlight,
                             )
                         }
                     }
-                    is ListsCell.Books -> PanelSegment(cell.top, cell.nextCount, rowColumns, cell.books.size, cellModifier) { index ->
+                    is ListsCell.Books -> PanelSegment(
+                        cell.top, cell.nextCount, rowColumns, cell.books.size, cellModifier, flat = true,
+                    ) { index ->
                         val book = cell.books[index]
                         FoundBookRow(
                             book = book,
@@ -305,6 +319,11 @@ fun ListsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = cellModifier,
                     )
+                }
+            }
+            if (query.isNotEmpty()) {
+                item(key = "search-visibility", span = { GridItemSpan(maxLineSpan) }) {
+                    ListsVisibilityLink(catalog, actions.onShowWhatListsShows)
                 }
             }
         }
@@ -354,6 +373,7 @@ private fun PanelSegment(
     count: Int,
     modifier: Modifier,
     gap: Dp = AppLayout.gridGap,
+    flat: Boolean = false,
     row: @Composable (index: Int) -> Unit,
 ) {
     // Both columns as tall as the line: one may end its panel (padding below) while the other runs on.
@@ -373,8 +393,11 @@ private fun PanelSegment(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(AppListRowDefaults.segmentShape(top, bottom))
-                    .background(AppPanelDefaults.containerColor)
+                    .then(
+                        if (flat) Modifier else Modifier
+                            .clip(AppListRowDefaults.segmentShape(top, bottom))
+                            .background(AppPanelDefaults.containerColor),
+                    )
                     .padding(
                         top = if (top) AppListRowDefaults.panelPadding else Dp.Hairline,
                         bottom = if (bottom) AppListRowDefaults.panelPadding else Dp.Hairline,

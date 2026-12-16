@@ -85,8 +85,8 @@ class CompositeComicPageSource(
     ): Flow<ComicPagesUnavailableDiagnostic> = cacheInvalidationDispatcher.observeInvalidations(item.id)
         .onStart { emit(Unit) }
         .flatMapLatest {
-            pageSourceFor(item)?.observePagesUnavailableDiagnostic(item)?.map {
-                pagesUnavailableDiagnostic(item)
+            pageSourceFor(item)?.observePagesUnavailableDiagnostic(item)?.map { diagnostic ->
+                if (item.sourceType == SourceType.LOCAL) diagnostic else pagesUnavailableDiagnostic(item)
             } ?: flowOf(pagesUnavailableDiagnostic(item))
         }
 

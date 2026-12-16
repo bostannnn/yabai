@@ -241,7 +241,13 @@ extension DownloadEntriesSnapshot {
   public var activeTrackedItemIds: ModelStringSet {
     ModelStringSet(activeEntries.flatMap { Array($0.trackedItemIds) })
   }
-  public var buttonState: DownloadsButtonState {
+  public var buttonState: DownloadsButtonState { buttonState(samples: [:]) }
+
+  @MainActor public var liveButtonState: DownloadsButtonState {
+    entries.contains { $0.status == .Running } ? buttonState(samples: LiveTransfers.shared.current) : buttonState
+  }
+
+  func buttonState(samples: [String: TransferProgress]) -> DownloadsButtonState {
     let active = activeEntries
     guard let runStartedAt = active.map(\.createdAtEpochMillis).min() else {
       return DownloadsButtonState(hasFailed: !failedEntries.isEmpty)
@@ -254,10 +260,18 @@ extension DownloadEntriesSnapshot {
       }
     let total = run.reduce(0) { $0 + $1.totalItemCount }
     let completed = run.reduce(0) { $0 + min($1.completedItemCount, $1.totalItemCount) }
-    let running = active.contains { $0.status == .Running }
+    // Each file contributes one unit. Count bytes only for the current uncommitted file.
+    let partial = active.compactMap { entry -> Double? in
+      guard entry.status == .Running, let sample = samples[entry.id], sample.item == entry.currentItemId,
+        !entry.completedItemIds.contains(sample.item)
+      else { return nil }
+      return sample.fraction
+    }
+    let unknown = completed == 0 && partial.isEmpty && active.contains { $0.status == .Running }
+    let fraction = total == 0 ? 0 : min(1, (Double(completed) + partial.reduce(0, +)) / Double(total))
     return DownloadsButtonState(
       activeCount: active.count,
-      progress: total == 0 ? 0 : completed == 0 && running ? nil : Float(completed) / Float(total),
+      progress: unknown && total > 0 ? nil : Float(fraction),
       hasFailed: !failedEntries.isEmpty)
   }
 }

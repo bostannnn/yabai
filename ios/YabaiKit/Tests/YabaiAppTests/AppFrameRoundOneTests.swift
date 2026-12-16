@@ -45,6 +45,11 @@ import YabaiUI
       try await eventually { frame.tab == origin }
       frame.select(.search)
       let panel = try #require(frame.search)
+      try await eventually {
+        frame.updateSearch(owner.uiState)
+        return panel.sections.contains(.showAll) && panel.showAllLabel == "Show all 2 in All books"
+      }
+      #expect(panel.query.isEmpty && frame.tab == .search)
       panel.setQuery("петербурга")
       try await eventually {
         frame.updateSearch(owner.uiState)

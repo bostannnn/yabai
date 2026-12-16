@@ -94,10 +94,20 @@ fun LibraryCover(
                     .then(if (comic) Modifier else Modifier.coverSpine()),
                 contentAlignment = Alignment.Center,
             ) {
-                if (imageUrl != null) {
+                val placeholder: @Composable BoxScope.() -> Unit = emptyCoverContent ?: {
+                    LibraryCoverPlaceholder(
+                        item = item,
+                        reserveTopBadge = isRead,
+                        reserveBottomBadge = isDownloaded,
+                    )
+                }
+                if (imageUrl == null) {
+                    placeholder()
+                } else {
                     BucketedCoverImage(
                         identityKey = item.id,
                         imageUrl = imageUrl,
+                        pendingCover = placeholder,
                         // Not Kavita's "Chapter v1" for a volume.
                         contentDescription = item.title.takeUnless(::isGeneratedComicVolumeTitle) ?: item.libraryDisplayLabel(),
                         variant = imageVariant,
@@ -106,14 +116,6 @@ fun LibraryCover(
                             LibraryCoverAspectRatios[imageUrl] = aspect
                             printedAspect = aspect
                         },
-                    )
-                } else if (emptyCoverContent != null) {
-                    emptyCoverContent()
-                } else {
-                    LibraryCoverPlaceholder(
-                        item = item,
-                        reserveTopBadge = isRead,
-                        reserveBottomBadge = isDownloaded,
                     )
                 }
             }
@@ -194,9 +196,10 @@ private const val MaxPrintedAspect = 1f
 private const val ReadCoverFadeAlpha = 0.42f
 
 @Composable
-internal fun BucketedCoverImage(
+internal fun BoxScope.BucketedCoverImage(
     identityKey: String,
     imageUrl: String,
+    pendingCover: @Composable BoxScope.() -> Unit,
     contentDescription: String?,
     variant: LibraryCoverImageVariant,
     modifier: Modifier = Modifier,
@@ -211,6 +214,9 @@ internal fun BucketedCoverImage(
     )
     var retainedPainter by remember(identityKey) { mutableStateOf<Painter?>(null) }
 
+    // A cover URL can arrive before the first image has decoded. Keep the
+    // generated jacket until Coil can display this book, including on failure.
+    if (retainedPainter == null) pendingCover()
     AsyncImage(
         model = request,
         contentDescription = contentDescription,

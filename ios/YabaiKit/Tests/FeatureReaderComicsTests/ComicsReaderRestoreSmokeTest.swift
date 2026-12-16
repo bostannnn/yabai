@@ -1,4 +1,5 @@
 import CoreCommon
+import CoreModel
 import FeatureReaderCore
 import Testing
 @testable import FeatureReaderComics
@@ -105,6 +106,25 @@ import Testing
   @Test func reader_retries_required_metadata_until_spread_is_ready() async throws { try await metadata(failures: 2) }
   @Test func reader_falls_back_after_permanent_required_metadata_failures() async throws { try await metadata(failures: .max) }
   @Test func reader_does_not_reclassify_after_temporary_fallback_threshold() async throws { try await metadata(failures: 3) }
+  @Test(arguments: [nil, 1] as [Int?])
+  func coldRestoreReadsHydratedPageBeforeSavingWhileProjectionLags(projected: Int?) async throws {
+    let progress = ScreensProgress(restored: projected)
+    progress.isHydratedFlow.set(false)
+    progress.enable()
+    let h = try SmokeHarness(progress: progress, count: 4)
+    defer { h.stop() }
+    try await h.start(waitReady: false)
+    try await comicEventually { h.screen.preferencesRestoreCompleted }
+    h.screen.persistPosition()
+    #expect(progress.saveCalls == 0)
+    progress.hydrateBeforeProjection(page: 2)
+    try await comicEventually { h.screen.canPersist }
+    #expect(progress.savedPagesFlow.value["smoke-comic"] == projected)
+    #expect(h.screen.reader?.currentPage == 2)
+    h.screen.persistPosition()
+    #expect(progress.saveCalls == 1)
+    #expect(progress.saved == 2)
+  }
   @Test func reader_does_not_persist_resume_anchor_before_preferences_hydrate() async throws {
     let progress = ScreensProgress(restored: 2), preferences = ScreensPreferences(spread: .Double, hydrated: false)
     let h = try SmokeHarness(progress: progress, preferences: preferences, count: 4); defer { h.stop() }

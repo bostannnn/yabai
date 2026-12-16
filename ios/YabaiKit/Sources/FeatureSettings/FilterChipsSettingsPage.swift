@@ -22,7 +22,7 @@ import YabaiUI
   private(set) var hidden: [LibraryFilterPanel] = []
   var canReset: Bool { received != defaults }
   var intro: String {
-    "The order of the \(source.displayName()) filter sheet, top to bottom. Drag or use the menu to reorder. Switch a filter off to hide it."
+    "Drag or use the menu to reorder. Uncheck a filter to hide it."
   }
   func select(_ next: SourceType, panels: Panels) {
     guard source != next || order.isEmpty else { return }
@@ -101,9 +101,9 @@ struct FilterChipsSettingsPage: View {
 
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: AppLayout.smallGap) {
+      HStack(spacing: AppLayout.sectionGap) {
         ForEach(tabs, id: \.self) { source in
-          AppTabPill(source.displayName(), selected: source == owner.source) {
+          LoopViewTab(source.displayName(), selected: source == owner.source) {
             owner.select(source, panels: input.panels)
           }
         }
@@ -135,7 +135,6 @@ struct FilterChipsSettingsPage: View {
   }
 
   private static let noGap: CGFloat = 0
-  private static let hiddenAlpha = 0.55
   private func row(_ panel: LibraryFilterPanel, index: Int?) -> some View {
     AppSettingsRow(
       panel.label,
@@ -145,10 +144,10 @@ struct FilterChipsSettingsPage: View {
             .init(id: "order", title: "", actions: owner.moves(for: panel))
           ])
         }
-        AppSwitch(
+        LoopCheckButton(
           checked: index != nil, label: "Show \(panel.label)",
           enabled: index == nil || owner.order.count > 1
-        ) { _ in owner.toggle(panel) }
+        ) { owner.toggle(panel) }
       },
       leading: {
         if let index {
@@ -158,6 +157,6 @@ struct FilterChipsSettingsPage: View {
             width: AppSettingsDefaults.iconSize + AppSettingsDefaults.handleOverhang * 2)
         }
       }
-    ).opacity(index == nil ? Self.hiddenAlpha : 1)
+    )
   }
 }

@@ -55,7 +55,12 @@ public func longMonthName(_ month: Int) -> String {
   ]
   return names.indices.contains(month) ? names[month] : ""
 }
+struct JournalSessionWindow: Hashable, Sendable {
+  let start: String
+  let end: String
+}
 public struct JournalDayEntry: Hashable, Sendable {
+  let window: JournalSessionWindow?
   public let summary: JournalItemSummary
   public let finishedAtEpochMillis: Int64?
   public let lastReadAtEpochMillis: Int64
@@ -74,24 +79,30 @@ extension JournalPeriodOverview {
   public func dayEntries(_ day: JournalActivityDay, timeZone: TimeZone = .current)
     -> [JournalDayEntry]
   {
+    let start = day.startEpochMillis(timeZone: timeZone)
+    guard let next = calendarIn(timeZone).date(byAdding: .day, value: 1, to: journalDate(start)) else { return [] }
+    let end = journalMillis(next)
     let summaries = distinctBy(finishedItems + activeItems) { textKey($0.item.itemId) }
     return summaries.compactMap { summary -> JournalDayEntry? in
-      let events = summary.events.filter {
-        localDateKey($0.occurredAtEpochMillis, timeZone: timeZone) == day.localDayKey
-      }
-      let sessions = summary.sessions.filter {
-        localDateKey($0.startedAtEpochMillis, timeZone: timeZone) == day.localDayKey
-          || localDateKey($0.endedAtEpochMillis, timeZone: timeZone) == day.localDayKey
-      }
-      guard
-        let last = (events.map(\.occurredAtEpochMillis) + sessions.map(\.endedAtEpochMillis)).max()
+      let events = summary.events.inPeriod(start, end)
+      let sessions = summary.sessions.overlappingPeriod(start, end)
+      // Reuse the heatmap allocation for a session that crosses local midnight.
+      guard let last = (events.map(\.occurredAtEpochMillis) + sessions.map(\.endedAtEpochMillis)).max(),
+        let totals = computeActivityDays(events: events, sessions: sessions, periodStart: periodStartEpochMillis,
+          periodEnd: periodEndEpochMillis, timeZone: timeZone).first(where: { $0.localDayKey == day.localDayKey })
       else { return nil }
+      var window: JournalSessionWindow?
+      if sessions.count == 1, let session = sessions.first {
+        window = JournalSessionWindow(
+          start: formatJournalTime(max(start, session.startedAtEpochMillis), timeZone: timeZone),
+          end: session.endedAtEpochMillis >= end ? "24:00" : formatJournalTime(session.endedAtEpochMillis, timeZone: timeZone))
+      }
       return JournalDayEntry(
-        summary: summary,
+        window: window, summary: summary,
         finishedAtEpochMillis: events.filter { $0.eventType == .FINISHED }.map(
           \.occurredAtEpochMillis
-        ).max(), lastReadAtEpochMillis: last, pages: journalItemPages(events, sessions),
-        readingMillis: sessions.reduce(0) { $0 + max(0, $1.durationMillis) })
+        ).max(), lastReadAtEpochMillis: min(last, end - 1), pages: totals.pagesRead,
+        readingMillis: totals.readingMillis)
     }.sorted {
       if ($0.finishedAtEpochMillis == nil) != ($1.finishedAtEpochMillis == nil) {
         return $0.finishedAtEpochMillis != nil

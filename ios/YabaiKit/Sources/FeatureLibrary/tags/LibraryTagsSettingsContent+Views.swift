@@ -11,9 +11,11 @@ public struct LibraryTagsSettingsContent: View {
     }
     public var body: some View {
         VStack(alignment: .leading, spacing: AppLayout.gridGap) {
-            AppSegmentedRow {
-                ForEach(state.sources, id: \.self) { source in
-                    AppSegment(source.displayName(), selected: source == state.source) { state.selectSource(source) }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: AppLayout.inset) {
+                    ForEach(state.sources, id: \.self) { source in
+                        LoopViewTab(source.displayName(), selected: source == state.source) { state.selectSource(source) }
+                    }
                 }
             }
             if let error = state.errorMessage { Text(error).appTextStyle(DesignTokens.Typography.bodyMedium) }
@@ -34,17 +36,20 @@ public struct LibraryTagsSettingsContent: View {
             .task { try? await state.persistChoices() }
     }
     private var newRows: some View {
-        VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-            AppGroupLabel("New", count: state.newEntries.count == 1 ? "1 tag" : "\(appCount(Int32(clamping: state.newEntries.count))) tags")
-            AppPanel {
-              VStack(spacing: .zero) {
-            ForEach(Array(state.newEntries.enumerated()), id: \.offset) { index, entry in
-                if index > 0 { AppSettingsRowDivider(inset: AppLayout.inset) }
-                AppSettingsRow(entry.name, supporting: libraryTagNewRowLine(entry: entry), onClick: { state.open(entry) }, showChevron: false, trailing: {
+        VStack(alignment: .leading, spacing: .zero) {
+            HStack {
+                Text("Suggestions").loopText(LoopType.section).accessibilityAddTraits(.isHeader)
+                Spacer()
+                AppTextButton("Accept all", action: state.acceptAll)
+            }
+            ForEach(Array(state.newEntries.enumerated()), id: \.offset) { _, entry in
+                AppDivider()
+                let line = entry.field == .TAG
+                    ? "Suggested · \(entry.proposed.kind.browseRow.label) · \(bookCountLabel(count: entry.count))"
+                    : libraryTagNewRowLine(entry: entry)
+                AppSettingsRow(entry.name, supporting: line, onClick: { state.open(entry) }, showChevron: false, trailing: {
                     AppTextButton(libraryTagNewRowAction(entry: entry)) { state.accept(entry) }
                 })
-            }
-              }
             }
         }
     }

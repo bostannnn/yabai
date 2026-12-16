@@ -13,6 +13,7 @@ import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.theme.AppMotion
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,17 +50,15 @@ import com.example.unifiedreader.ui.components.AppChoiceRow
 import com.example.unifiedreader.ui.components.AppFormRow
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppPanelHeader
-import com.example.unifiedreader.ui.components.AppSegment
-import com.example.unifiedreader.ui.components.AppSegmentedRow
+import com.example.unifiedreader.ui.components.LoopViewTab
 import com.example.unifiedreader.ui.components.AppSliderRow
-import com.example.unifiedreader.ui.components.AppStepperRow
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.ReaderPageColor
 
 /**
- * The reading settings: Text, Page and Layout. On a wide screen the panel is tall, so the
- * three are sections in one scrolling column; in the phone sheet they are tabs. The font
+ * The reading settings: Text, Spacing, Page and Layout. On a wide screen the panel is tall, so the
+ * four are sections in one scrolling column; in the phone sheet they are tabs. The font
  * picker is a second page with back in the header.
  */
 @Composable
@@ -116,6 +115,7 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
             if (fontPickerOpen) {
                 AppPanelHeader(
                     title = "Font",
+                    prominent = true,
                     onBack = { onFontPickerOpenChanged(false) },
                     onClose = onDismissRequest,
                 )
@@ -137,19 +137,23 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
             } else {
                 AppPanelHeader(
                     title = "Reading settings",
+                    prominent = true,
                     onClose = onDismissRequest,
                 )
                 if (compact) {
-                    AppSegmentedRow(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = AppLayout.inset, end = AppLayout.inset, top = 2.dp, bottom = 6.dp),
+                            .padding(start = AppLayout.inset, end = AppLayout.inset, top = 2.dp, bottom = 6.dp)
+                            .horizontalScroll(rememberScrollState()).selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap, Alignment.CenterHorizontally),
                     ) {
                         EpubPreferencesTab.entries.forEach { tab ->
-                            AppSegment(
+                            LoopViewTab(
+                                label = tab.label,
                                 selected = tab == selectedTab,
                                 onClick = { onSelectedTabChanged(tab) },
-                                label = { Text(text = tab.label) },
+                                modifier = Modifier.padding(horizontal = AppLayout.headingGap),
                             )
                         }
                     }
@@ -183,6 +187,18 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
                                 onTextAlignChanged = onTextAlignChanged,
                             )
                         }
+                        if (!compact || tab == EpubPreferencesTab.Spacing) {
+                            if (!compact) EpubSettingsSectionLabel("Spacing")
+                            EpubSpacingSection(
+                                typographyMode = typographyMode,
+                                pageMargins = pageMargins,
+                                paragraphSpacing = paragraphSpacing,
+                                paragraphIndent = paragraphIndent,
+                                onPageMarginsChanged = onPageMarginsChanged,
+                                onParagraphSpacingChanged = onParagraphSpacingChanged,
+                                onParagraphIndentChanged = onParagraphIndentChanged,
+                            )
+                        }
                         if (!compact || tab == EpubPreferencesTab.Page) {
                             if (!compact) EpubSettingsSectionLabel("Page")
                             AppFormRow(label = "Page colour", stacked = true) { controlModifier ->
@@ -204,16 +220,9 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
                         if (!compact || tab == EpubPreferencesTab.Layout) {
                             if (!compact) EpubSettingsSectionLabel("Layout")
                             EpubLayoutSection(
-                                typographyMode = typographyMode,
-                                pageMargins = pageMargins,
-                                paragraphSpacing = paragraphSpacing,
-                                paragraphIndent = paragraphIndent,
                                 layoutMode = layoutMode,
                                 useOrientationLayoutDefault = useOrientationLayoutDefault,
                                 pageTurnStyle = pageTurnStyle,
-                                onPageMarginsChanged = onPageMarginsChanged,
-                                onParagraphSpacingChanged = onParagraphSpacingChanged,
-                                onParagraphIndentChanged = onParagraphIndentChanged,
                                 onLayoutModeChanged = onLayoutModeChanged,
                                 onUseOrientationLayoutDefault = onUseOrientationLayoutDefault,
                                 onPageTurnStyleChanged = onPageTurnStyleChanged,
@@ -256,13 +265,14 @@ private fun EpubTextSection(
         selected = fontFamily,
         onClick = onFontPickerRequested,
     )
-    AppStepperRow(
+    AppSliderRow(
         label = "Text size",
+        value = fontSize.toFloat(),
+        onValueChange = { onFontSizeChanged(stepEpubFontSize(it.toDouble(), 0)) },
         valueLabel = formatEpubFontSizeValue(fontSize),
-        onDecrement = { onFontSizeChanged(stepEpubFontSize(fontSize, -1)) },
-        onIncrement = { onFontSizeChanged(stepEpubFontSize(fontSize, +1)) },
-        canDecrement = canStepEpubFontSize(fontSize, -1),
-        canIncrement = canStepEpubFontSize(fontSize, +1),
+        valueRange = EpubFontSizeMin.toFloat()..EpubFontSizeMax.toFloat(),
+        steps = 15,
+        onStep = { onFontSizeChanged(stepEpubFontSize(fontSize, it)) },
     )
     AppSliderRow(
         label = "Line height",
@@ -272,6 +282,7 @@ private fun EpubTextSection(
         valueRange = EpubLineHeightMin.toFloat()..EpubLineHeightMax.toFloat(),
         // Tenths: 1.1× to 2.2× is twelve stops, ten between the ends.
         steps = 10,
+        onStep = { onLineHeightChanged(snapEpubLineHeight(lineHeight + it / 10.0)) },
     )
     AppChoiceRow(
         label = "Alignment",
@@ -279,21 +290,15 @@ private fun EpubTextSection(
         selected = textAlign,
         onSelected = onTextAlignChanged,
         optionLabel = ::epubTextAlignLabel,
+        stacked = true,
     )
 }
 
 @Composable
 private fun EpubLayoutSection(
-    typographyMode: EpubTypographyMode,
-    pageMargins: Double,
-    paragraphSpacing: Double,
-    paragraphIndent: Double,
     layoutMode: EpubReaderLayoutMode,
     useOrientationLayoutDefault: Boolean,
     pageTurnStyle: PageTurnStyle,
-    onPageMarginsChanged: (Double) -> Unit,
-    onParagraphSpacingChanged: (Double) -> Unit,
-    onParagraphIndentChanged: (Double) -> Unit,
     onLayoutModeChanged: (EpubReaderLayoutMode) -> Unit,
     onUseOrientationLayoutDefault: () -> Unit,
     onPageTurnStyleChanged: (PageTurnStyle) -> Unit,
@@ -319,13 +324,25 @@ private fun EpubLayoutSection(
         optionLabel = { it.label },
         enabled = layoutMode != EpubReaderLayoutMode.Scroll,
     )
+}
+
+@Composable
+private fun EpubSpacingSection(
+    typographyMode: EpubTypographyMode,
+    pageMargins: Double,
+    paragraphSpacing: Double,
+    paragraphIndent: Double,
+    onPageMarginsChanged: (Double) -> Unit,
+    onParagraphSpacingChanged: (Double) -> Unit,
+    onParagraphIndentChanged: (Double) -> Unit,
+) {
     if (typographyMode == EpubTypographyMode.Original) {
         Box(modifier = Modifier.padding(horizontal = AppLayout.inset, vertical = 6.dp)) {
             EpubPublisherSpacingSummary()
         }
         return
     }
-    EpubStepRow(label = "Margins", steps = EpubMarginSteps, value = pageMargins, onSelected = onPageMarginsChanged)
+    EpubMarginRow(pageMargins, onPageMarginsChanged)
     EpubStepRow(label = "Paragraph spacing", steps = EpubParagraphSpacingSteps, value = paragraphSpacing, onSelected = onParagraphSpacingChanged)
     EpubStepRow(label = "Paragraph indent", steps = EpubParagraphIndentSteps, value = paragraphIndent, onSelected = onParagraphIndentChanged)
 }
@@ -482,6 +499,7 @@ internal enum class EpubPreferencesTab(
     override val label: String,
 ) : EpubLabeledOption {
     Text("Text"),
+    Spacing("Spacing"),
     Page("Page"),
     Layout("Layout"),
 }

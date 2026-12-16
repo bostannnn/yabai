@@ -18,6 +18,7 @@ func epubTextAlignLabel(_ align: EpubReaderTextAlign) -> String {
 }
 private let EpubFontSizePercentRange = 80...240
 private let EpubFontSizeStepPercent = 5
+let EpubFontSizeSliderSteps = (EpubFontSizePercentRange.count - 1) / EpubFontSizeStepPercent - 1
 let EpubFontSizeMin = Double(EpubFontSizePercentRange.lowerBound) / 100
 let EpubFontSizeMax = Double(EpubFontSizePercentRange.upperBound) / 100
 

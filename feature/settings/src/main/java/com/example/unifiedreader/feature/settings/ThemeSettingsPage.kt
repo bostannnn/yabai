@@ -1,7 +1,22 @@
 package com.example.unifiedreader.feature.settings
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import com.example.unifiedreader.ui.components.LoopLayout
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopColors
+import com.example.unifiedreader.ui.theme.loopColors
+import com.example.unifiedreader.ui.components.AppDivider
+import com.example.unifiedreader.ui.components.AppSwitch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +26,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,21 +35,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.components.AppGroupLabel
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppPanel
-import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 @Composable
 internal fun ThemeSettingsPage(
@@ -51,13 +54,22 @@ internal fun ThemeSettingsPage(
         modifier = modifier,
         horizontalPadding = horizontalPadding,
     ) {
-        // What the chosen theme is for, above the tiles rather than at the end of the page.
-        Text(
-            text = themeMode.description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        themeTileGroups(options).forEach { (label, groupOptions) ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Follow device appearance", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                color = LocalLoopColors.current.onBackground,
+            )
+            val dark = isSystemInDarkTheme()
+            AppSwitch(
+                checked = themeMode.followsDevice,
+                onCheckedChange = { follow ->
+                    onThemeModeSelected(if (follow) ThemeMode.SystemDynamic else if (dark) ThemeMode.Graphite else ThemeMode.Paper)
+                },
+                modifier = Modifier.semantics { contentDescription = "Follow device appearance" },
+            )
+        }
+        AppDivider()
+        themeTileGroups(options).asReversed().filterNot { it.second.first().followsDevice }.forEach { (label, groupOptions) ->
             ThemeTileGroup(
                 label = label,
                 options = groupOptions,
@@ -87,7 +99,7 @@ private fun ThemeTileGroup(
 ) {
     if (options.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        AppGroupLabel(text = label)
+        Text(label, color = LocalLoopColors.current.onBackground, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         BoxWithConstraints {
             val columns = (maxWidth / ThemeTileMinWidth).toInt().coerceIn(2, 4)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -118,123 +130,38 @@ private fun ThemeTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val semanticColors = UnifiedReaderThemeTokens.colors
-    val presentation = UnifiedReaderThemeTokens.presentation
-    AppPanel(
-        onClick = onClick,
-        modifier = modifier,
-        color = if (selected) semanticColors.surfaceBase else semanticColors.surfaceRaised,
-        border = if (selected) {
-            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-        } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        },
+    val colors = LocalLoopColors.current
+    val preview = loopColors(option.storageValue, MaterialTheme.colorScheme)
+    val shape = RoundedCornerShape(LoopLayout.controlRadius)
+    Column(
+        modifier.selectable(selected, role = Role.RadioButton, onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
     ) {
-        Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 72.dp)
+                .background(preview.background, shape)
+                .border(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.hair, shape)
+                .padding(horizontal = AppLayout.inset),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            ThemePreview(
-                swatches = option.previewSwatches,
-                isDark = option.isDark,
-                cornerRadius = presentation.controlCornerRadius,
+            Text(
+                "Aa", Modifier.weight(1f).clearAndSetSemantics {}, color = preview.primary,
+                fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 32.sp,
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = option.label,
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                )
-                if (selected) {
-                    Icon(
-                        imageVector = AppIcons.Check,
-                        contentDescription = "Selected",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
+            ThemeDot(preview)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(option.label, color = colors.onBackground, style = MaterialTheme.typography.labelLarge)
+            if (selected) Icon(AppIcons.Check, null, tint = colors.primary, modifier = Modifier.size(18.dp))
         }
     }
 }
 
-/** A miniature of the library in the theme: three covers in its colours on its background. */
 @Composable
-private fun ThemePreview(
-    swatches: ThemePreviewSwatches,
-    isDark: Boolean,
-    cornerRadius: Dp,
-) {
-    val surface = Color(swatches.surface)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(ThemePreviewHeight)
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(surface),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        ThemeCovers(
-            card = (if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f)).compositeOver(surface),
-            accent = Color(swatches.reader),
-            third = Color(swatches.source),
-            frame = Color.White.copy(alpha = 0.55f),
-            coverSize = DpSize(30.dp, 45.dp),
-            gap = 6.dp,
-            modifier = Modifier.padding(bottom = 12.dp),
-        )
-    }
-}
-
-/**
- * Three small covers drawn in a theme's colours, the same on the hub's Theme row and on the
- * theme tiles: a sun over two stripes, a glow, a framed title page.
- */
-@Composable
-internal fun ThemeCovers(
-    card: Color,
-    accent: Color,
-    third: Color,
-    frame: Color,
-    coverSize: DpSize,
-    gap: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val corner = RoundedCornerShape(coverSize.width / 10)
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(gap)) {
-        Canvas(modifier = Modifier.size(coverSize).clip(corner).background(card)) {
-            drawCircle(color = accent, radius = size.width * 0.3f, center = Offset(size.width / 2f, size.height * 0.42f))
-            repeat(2) { index ->
-                val y = size.height * (0.66f + index * 0.1f)
-                drawLine(accent, Offset(size.width * 0.2f, y), Offset(size.width * 0.8f, y), strokeWidth = size.width * 0.06f)
-            }
-        }
-        Canvas(modifier = Modifier.size(coverSize).clip(corner).background(accent)) {
-            val center = Offset(size.width * 0.5f, size.height * 0.7f)
-            drawCircle(
-                brush = Brush.radialGradient(colors = listOf(third, third.copy(alpha = 0f)), center = center, radius = size.width * 0.8f),
-                radius = size.width * 0.8f,
-                center = center,
-            )
-        }
-        Canvas(modifier = Modifier.size(coverSize).clip(corner).background(third)) {
-            val inset = size.width * 0.11f
-            drawRect(
-                color = frame,
-                topLeft = Offset(inset, inset),
-                size = Size(size.width - inset * 2, size.height - inset * 2),
-                style = Stroke(width = size.width * 0.045f),
-            )
-        }
+internal fun ThemeDot(colors: LoopColors = LocalLoopColors.current) {
+    Box(Modifier.size(32.dp).border(1.dp, colors.hair, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(13.dp).background(colors.primary, CircleShape))
     }
 }
 
 private val ThemeTileMinWidth: Dp = 200.dp
-private val ThemePreviewHeight: Dp = 96.dp

@@ -18,16 +18,14 @@ import YabaiUI
     let title: String
     let supporting: String
     var buttonLabel: String { "\(title), \(supporting)" }
-    init(_ source: SourceType) {
+    init(_ source: SourceType, pending: Bool = false) {
       self.source = source
       title = source == .LOCAL ? "Files on this device" : source.displayName()
-      supporting = source.startChoiceLine()
+      supporting = pending ? "Finish first sync" : source.startChoiceLine()
     }
   }
-  static func choices(_ servers: [SourceSettingsEntry]) -> [Choice] {
-    servers.filter { !$0.connection.hasStoredSession }.map { Choice($0.sourceType) } + [
-      Choice(.LOCAL)
-    ]
+  static func choices(_ servers: [SourceSettingsEntry], mode: SourceStartMode = .firstLaunch) -> [Choice] {
+    servers.map { ChoiceKey($0, mode: mode) }.compactMap(\.choice) + [Choice(.LOCAL)]
   }
   func select(_ source: SourceType, servers: [SourceSettingsEntry], importFile: () -> Void, presentPicker: Bool) {
     if source == .LOCAL {
@@ -70,6 +68,7 @@ import YabaiUI
       !entry.connection.isConnecting
     else { return }
     signingIn = false
+    guard !entry.connection.isError else { return }
     connected(entry.sourceType)
     entry.actions.onSync()
   }
@@ -77,6 +76,16 @@ import YabaiUI
   private struct ChoiceKey: Equatable {
     let source: SourceType
     let stored: Bool
+    let pending: Bool
+
+    init(_ entry: SourceSettingsEntry, mode: SourceStartMode) {
+      source = entry.sourceType
+      stored = entry.connection.hasStoredSession
+      pending = mode == .addSource
+        && entry.connection.needsFirstSync(lastSyncedAt: entry.lastSyncedAtEpochMillis)
+    }
+
+    var choice: Choice? { stored && !pending ? nil : Choice(source, pending: pending) }
   }
   private struct ConnectKey: Equatable {
     let source: SourceType
@@ -92,13 +101,11 @@ import YabaiUI
   @ObservationIgnored private var connectKey: ConnectKey?
   @ObservationIgnored private(set) var model: ConnectPresentation?
 
-  func receive(_ servers: [SourceSettingsEntry]) {
-    let key = servers.map {
-      ChoiceKey(source: $0.sourceType, stored: $0.connection.hasStoredSession)
-    }
+  func receive(_ servers: [SourceSettingsEntry], mode: SourceStartMode = .firstLaunch) {
+    let key = servers.map { ChoiceKey($0, mode: mode) }
     if key != choiceKey {
       choiceKey = key
-      choices = Self.choices(servers)
+      choices = key.compactMap(\.choice) + [Choice(.LOCAL)]
     }
     if let entry = servers.first(where: { $0.sourceType == page }) {
       _ = connectPage(entry, servers: servers)
@@ -129,8 +136,9 @@ import YabaiUI
 // SwiftUI refreshes this property before evaluating the navigation and page builders.
 @MainActor private struct StartPages: @MainActor DynamicProperty {
   let servers: [SourceSettingsEntry]
+  let mode: SourceStartMode
   @State var owner: SourceStartOwner
-  func update() { owner.receive(servers) }
+  func update() { owner.receive(servers, mode: mode) }
 }
 
 struct ConnectPresentation {
@@ -175,6 +183,8 @@ public struct SourceStartFlow: View {
   private let onServerConnected: (SourceType) -> Void
   private let onOpenLibrary: (SourceType) -> Void
   private let onClose: () -> Void
+  private let catalog: [ReadableItem]
+  private let cover: (@MainActor (ReadableItem) -> AnyView)?
   private var pages: StartPages
   private var owner: SourceStartOwner { pages.owner }
 
@@ -185,8 +195,11 @@ public struct SourceStartFlow: View {
     onImportFile: @escaping () -> Void, onServerConnected: @escaping (SourceType) -> Void,
     onOpenLibrary: @escaping (SourceType) -> Void, onClose: @escaping () -> Void,
     initialServer: SourceType? = nil, owner: SourceStartOwner? = nil,
+    catalog: [ReadableItem] = [], cover: (@MainActor (ReadableItem) -> AnyView)? = nil,
     onPick: (@MainActor (URL) -> Void)? = nil
   ) {
+    self.catalog = catalog
+    self.cover = cover
     self.onPick = onPick
     self.mode = mode
     self.onImportFile = onImportFile
@@ -194,7 +207,7 @@ public struct SourceStartFlow: View {
     self.onOpenLibrary = onOpenLibrary
     self.onClose = onClose
     pages = StartPages(
-      servers: servers, owner: owner ?? SourceStartOwner(initialServer: initialServer))
+      servers: servers, mode: mode, owner: owner ?? SourceStartOwner(initialServer: initialServer))
   }
 
   private var entry: SourceSettingsEntry? { pages.servers.first { $0.sourceType == owner.page } }
@@ -223,14 +236,14 @@ public struct SourceStartFlow: View {
             select: select, close: onClose)
         }
       }
-      .appTopBar(leading: {
+      .appTopBar(title: showsBack ? "Add a source" : nil, leading: {
         if showsBack { AppIconButton(.ArrowBack, label: "Back", action: back) }
       })
       .appInternalBackAction(enabled: showsBack && !pushed.wrappedValue, action: back)
       .navigationDestination(isPresented: pushed) {
         AppScreenHost {
           if let entry, let model = owner.model { connect(entry, model) }
-        }.appTopBar()
+        }.appTopBar(title: "Add a source")
       }
     }.filesImportPicker(isPresented: $files.isPresented, onPick: { onPick?($0) })
       .appDynamicType()
@@ -243,7 +256,8 @@ public struct SourceStartFlow: View {
     SourceConnectPage(
       model: model, entry: entry,
       signIn: { owner.signIn(entry) }, open: { owner.openLibrary(onOpenLibrary) },
-      another: owner.connectAnother, cancel: { owner.cancelSignIn(entry) }
+      another: owner.connectAnother, cancel: { owner.cancelSignIn(entry) },
+      catalog: catalog, cover: cover
     )
     .id(entry.sourceType)
     .task(id: [owner.signingIn, entry.connection.hasStoredSession, entry.connection.isConnecting]) {
@@ -300,10 +314,7 @@ struct SourceStartChoices: View {
     let mark = icon == .Folder ? colors.positive : icon == .CollectionsBookmark ? colors.highlight : colors.action
     return AppCoverButton(choice.buttonLabel, action: { select(choice.source) }) {
       HStack(spacing: AppLayout.gridGap) {
-        AppIcon(icon).foregroundStyle(mark)
-          .frame(width: AppLayout.iconTouchSize, height: AppLayout.iconTouchSize)
-          .background(mark.opacity(colors.highContrast ? 0 : 0.13),
-                      in: RoundedRectangle(cornerRadius: AppLayout.gridGap))
+        SourceBadge(icon: icon, mark: mark)
         VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
           Text(choice.title).loopText(LoopType.action).foregroundStyle(colors.onBackground)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -317,6 +328,20 @@ struct SourceStartChoices: View {
   }
 }
 
+private struct SourceBadge: View {
+  let icon: AppIcons
+  let mark: Color
+  @Environment(\.loopColors) private var colors
+
+  var body: some View {
+    AppIcon(icon).foregroundStyle(mark)
+      .frame(width: AppLayout.iconTouchSize, height: AppLayout.iconTouchSize)
+      .background(mark.opacity(colors.highContrast ? 0 : 0.13),
+                  in: RoundedRectangle(cornerRadius: AppLayout.gridGap))
+      .accessibilityHidden(true)
+  }
+}
+
 struct SourceConnectPage: View {
   let model: ConnectPresentation
   let entry: SourceSettingsEntry
@@ -324,8 +349,22 @@ struct SourceConnectPage: View {
   let open: () -> Void
   let another: () -> Void
   var cancel: () -> Void = {}
+  var catalog: [ReadableItem] = []
+  var cover: (@MainActor (ReadableItem) -> AnyView)? = nil
   @Environment(\.loopColors) private var colors
   @ScaledMetric private var scale: CGFloat = 1
+
+  @State private var editing = false
+  @State private var editingPending = false
+
+  private var displayedSync: FirstSyncState? { editingPending ? nil : model.sync }
+  private var connecting: Bool { displayedSync == nil && model.form.connecting }
+  private var failed: Bool { displayedSync == nil && !connecting && entry.connection.isError && !editing }
+
+  private func submit() {
+    editing = false
+    signIn()
+  }
 
   private var heading: some View {
     let source = entry.sourceType
@@ -333,21 +372,30 @@ struct SourceConnectPage: View {
     let mark = icon == .CollectionsBookmark ? colors.highlight : colors.action
     return VStack(alignment: .leading, spacing: AppLayout.gridGap) {
       HStack(spacing: AppLayout.headingGap) {
-        AppIcon(icon).foregroundStyle(mark)
+        SourceBadge(icon: icon, mark: mark)
         Text(source.displayName()).loopText(LoopType.action)
       }
       let name = Text(source.displayName()).font(LoopType.scaled(LoopType.title, by: scale).font)
         .italic().foregroundColor(mark)
       Group {
-        if let sync = model.sync {
+        if let sync = displayedSync {
           Text(sync.title)
+        } else if connecting || failed {
+          Text(connecting ? "Connecting" : "Can’t connect")
         } else {
           Text("Connect to\n\(name)")
         }
       }.loopText(LoopType.connectionTitle, naturalHeight: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityAddTraits(.isHeader)
-      if let detail = model.sync?.detail ?? model.lead {
+      let detail: String? = if failed {
+        "Check your server address and credentials, then try again."
+      } else if displayedSync?.failed == true {
+        "You’re signed in. Check your connection and try syncing again."
+      } else {
+        connecting ? entry.connection.message : displayedSync?.detail ?? model.lead
+      }
+      if let detail {
         Text(detail).loopText(LoopType.synopsis).foregroundStyle(colors.muted)
       }
     }.foregroundStyle(colors.onBackground)
@@ -355,28 +403,79 @@ struct SourceConnectPage: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
-      heading
-      if let sync = model.sync {
+      heading.padding(.top, displayedSync != nil || connecting || failed ? AppLayout.sectionGap : .zero)
+      if connecting {
+        SyncBar(fraction: nil)
+        AppTextButton("Cancel", action: cancel).frame(maxWidth: .infinity)
+      } else if failed {
+        LoopPrimaryAction("Try again", icon: .Refresh, enabled: model.form.state.canConnect, action: submit)
+        AppTextButton("Edit details") { editing = true }.frame(maxWidth: .infinity)
+      } else if let sync = displayedSync {
+        if !sync.failed && !sync.notStarted {
+          SyncedBooks(source: entry.sourceType, catalog: catalog, cover: cover)
+        }
         if sync.running {
           SyncBar(fraction: entry.connection.syncProgressFraction)
           if let note = model.syncNote { SettingsPageLine(note) }
         }
         if let retry = model.retry {
           LoopPrimaryAction(retry, icon: .Refresh, action: entry.actions.onSync)
-          AppTextButton("Open library", action: open)
+          if sync.notStarted {
+            AppTextButton("Edit details") {
+              editing = true
+              editingPending = true
+            }.frame(maxWidth: .infinity)
+          }
+          AppTextButton("Open library", action: open).frame(maxWidth: .infinity)
         } else {
           LoopPrimaryAction("Open library", icon: entry.sourceType.navigationIcon(), action: open)
         }
-        if model.canConnectAnother { AppTextButton("Connect another", action: another) }
+        if model.canConnectAnother { AppTextButton("Connect another", action: another).frame(maxWidth: .infinity) }
       } else {
         VStack(spacing: AppLayout.sheetLabelTop) {
-          ServerConnectionForm(model: model.form, actions: entry.actions, connect: signIn, cancel: cancel)
+          ServerConnectionForm(model: model.form, actions: entry.actions, connect: submit, cancel: cancel)
           SettingsPageLine(
             "If the first address doesn’t respond, Yabai tries the backup URL.",
             style: DesignTokens.Typography.bodySmall
           ).padding(.horizontal, AppLayout.smallGap)
         }
       }
+      if editingPending && !connecting {
+        AppTextButton("Cancel") {
+          editingPending = false
+          editing = false
+        }.frame(maxWidth: .infinity)
+      }
     }.frame(maxWidth: .infinity, alignment: .leading)
+      .onChange(of: entry.connection.activeAction) { _, action in
+        if action == .sync { editingPending = false }
+      }
+  }
+}
+
+private struct SyncedBooks: View {
+  let source: SourceType
+  let catalog: [ReadableItem]
+  let cover: (@MainActor (ReadableItem) -> AnyView)?
+  @Environment(\.loopColors) private var colors
+
+  var body: some View {
+    let books = SourceBookPreview(source: source, items: catalog)
+    if books.count > 0 {
+      VStack(spacing: AppLayout.gridGap) {
+        if let cover {
+          let jackets = Array(books.sample.prefix(3))
+          HStack(spacing: -AppLayout.headingGap) {
+            ForEach(Array(jackets.enumerated()), id: \.element.id) { index, item in
+              Rectangle().fill(.clear).aspectRatio(2.0 / 3.0, contentMode: .fit)
+                .overlay { cover(item) }
+                .frame(maxWidth: LoopReadingLayout.smallWidth)
+                .rotationEffect(.degrees((Double(index) - Double(jackets.count - 1) / 2) * 7))
+            }
+          }.accessibilityHidden(true)
+        }
+        Text(books.label).loopText(LoopType.action).foregroundStyle(colors.onBackground)
+      }.frame(maxWidth: .infinity)
+    }
   }
 }

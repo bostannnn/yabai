@@ -327,6 +327,7 @@ internal fun libraryShownItemCount(
 /** "Showing 14 of 2,094", or "Showing all 2,094" while nothing is filtered out. */
 internal fun libraryFilterShowingLabel(shownCount: Int, totalCount: Int?): String = when {
     totalCount == null -> "Showing ${appCount(shownCount)}"
+    totalCount == 0 -> "No books yet"
     shownCount >= totalCount -> "Showing all ${appCount(totalCount)}"
     else -> "Showing ${appCount(shownCount)} of ${appCount(totalCount)}"
 }

@@ -34,8 +34,8 @@ internal fun firstSyncState(
             FirstSyncState(title = "The library didn't sync", detail = connection.message, running = false, failed = true)
         lastSyncedAtEpochMillis == null && startingSync -> FirstSyncState(title = "Getting your library", detail = null, running = true)
         lastSyncedAtEpochMillis == null -> FirstSyncState(
-            title = "Your library hasn't synced yet",
-            detail = null,
+            title = "Your first sync",
+            detail = "Sync to bring in your titles.",
             running = false,
             notStarted = true,
         )
@@ -48,3 +48,10 @@ internal fun firstSyncState(
         )
     }
 }
+
+/** A session may outlive the process that was about to start its first sync. */
+fun RemoteSourceConnectionUiState.showSourceChoice(
+    mode: SourceStartMode,
+    lastSyncedAtEpochMillis: Long?,
+): Boolean = !hasStoredSession ||
+    (mode == SourceStartMode.AddSource && lastSyncedAtEpochMillis == null && !isConnecting)

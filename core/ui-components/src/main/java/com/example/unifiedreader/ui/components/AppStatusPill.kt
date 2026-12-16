@@ -33,6 +33,7 @@ fun AppStatusPill(
     label: String,
     tone: AppStatusTone,
     modifier: Modifier = Modifier,
+    ink: Color? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val (dot: Color, text: Color) = when (tone) {
@@ -45,12 +46,12 @@ fun AppStatusPill(
         horizontalArrangement = Arrangement.spacedBy(AppStatusPillDefaults.dotGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppStatusDot(color = dot, hollow = tone == AppStatusTone.Neutral)
+        AppStatusDot(color = ink ?: dot, hollow = tone == AppStatusTone.Neutral)
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Medium,
-            color = text,
+            color = ink ?: text,
             maxLines = 1,
         )
     }

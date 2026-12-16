@@ -74,6 +74,20 @@ class JournalOverviewModelTest {
     }
 
     @Test
+    fun `one session crossing midnight reconciles with the calendar on each day`() {
+        val midnight = epochMillis(2026, Calendar.OCTOBER, 18, hour = 0)
+        val session = session("night", midnight + 300_000L, 15).copy(fromPage = 1, toPage = 11)
+        val journal = overview(active = listOf(summary("night", sessions = listOf(session))))
+        val first = journal.dayEntries(day(17)).single()
+        val second = journal.dayEntries(day(18)).single()
+        assertEquals(600_000L, first.readingMillis)
+        assertEquals(300_000L, second.readingMillis)
+        assertEquals(10, first.pages + second.pages)
+        assertEquals(JournalSessionWindow("23:50", "24:00"), first.window)
+        assertEquals(JournalSessionWindow("00:00", "00:05"), second.window)
+    }
+
+    @Test
     fun `ratings group half stars toward the star below`() {
         assertEquals(5, journalRatingStarRow(10))
         assertEquals(4, journalRatingStarRow(9))

@@ -141,6 +141,7 @@ import YabaiUI
     let row = try #require(state.sections.first?.rows.first)
     #expect(row.checked)
     #expect(row.line == "Number 7 of 14")
+    #expect(row.covers.map(\.id) == ["0", "1", "2", "3"])
     #expect(state.sections.count == 2)
     var tick: Bool?
     state.toggle(row) { _, value in tick = value }

@@ -41,6 +41,13 @@ extension AppStores {
       documentUriProvider: provider, displayPreferences: display, translation: translation,
       fontsDirectory: config.fonts, cachesDirectory: config.caches,
       translationOverlay: { AnyView(ReaderTranslationOverlay(session: $0, service: translation)) }))
+    #if DEBUG && targetEnvironment(simulator)
+      // Exercise ReaderHost's normal missing-factory path on a disposable, generated EPUB.
+      if SyntheticLibrarySeeder.journalFixture != nil,
+        ProcessInfo.processInfo.environment["YABAI_WITHHOLD_EPUB"] == "1" {
+        readers.removeLast()
+      }
+    #endif
     #endif
     readers.append(pdfReaderFactory(
       sessionStore: books, scope: scope, journalReadingSessionRecorder: recorder,

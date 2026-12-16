@@ -1,6 +1,10 @@
 package com.example.unifiedreader.feature.lists
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.horizontalScroll
+import com.example.unifiedreader.ui.components.LoopViewTab
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -44,16 +48,25 @@ fun WhatListsShowsSheet(
 ) {
     val showing = catalog.showing
     var seeAllHidden by remember { mutableStateOf(false) }
+    var selected by remember(catalog.servers) { mutableStateOf(catalog.servers.firstOrNull()) }
     LoopDetailSheet(onDismissRequest = onDismiss) {
         AppPanelHeader(
             title = "What Lists shows",
+            prominent = true,
             subtitle = "On this device only. Nothing changes on the servers.",
             onClose = { dismiss() },
         )
-        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = AppLayout.inset),
+            horizontalArrangement = Arrangement.spacedBy(AppLayout.inset),
+        ) {
             catalog.servers.forEach { source ->
+                LoopViewTab(source.displayName(), source == selected, { selected = source })
+            }
+        }
+        Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            selected?.let { source ->
                 val lists = catalog.listsOf(ListsFilter.Server(source))
-                AppSheetLabel(text = source.displayName())
                 val others = lists.count { it.server?.isOwned == false }
                 if (others > 0) {
                     SwitchRow(
@@ -84,7 +97,6 @@ fun WhatListsShowsSheet(
                 }
                 AppSheetDivider()
             }
-            AppSheetLabel(text = "Everywhere")
             AppSettingsRow(title = "Finished lists", supporting = "Every book read")
             AppSegmentedRow(modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.inset)) {
                 ListsFinished.entries.forEach { mode ->
@@ -97,7 +109,9 @@ fun WhatListsShowsSheet(
                 }
             }
             val hidden = catalog.listsOf(ListsFilter.All).filter { catalog.preference(it).hidden }
-            if (hidden.isNotEmpty()) {
+            if (hidden.isEmpty()) {
+                AppSettingsRow(title = "Hidden", supporting = "No hidden lists.")
+            } else {
                 AppSheetDivider()
                 AppSheetLabel(text = "Hidden · ${hidden.size}")
                 val named = if (seeAllHidden) hidden else hidden.take(HiddenShownFirst)
@@ -121,6 +135,7 @@ fun WhatListsShowsSheet(
                 }
             }
         }
+        ListsDoneButton { dismiss() }
     }
 }
 

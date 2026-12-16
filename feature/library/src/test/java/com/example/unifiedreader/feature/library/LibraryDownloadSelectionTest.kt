@@ -76,6 +76,16 @@ class LibraryDownloadSelectionTest {
         )
     }
 
+    @Test
+    fun `local imports support selection independently of downloads`() {
+        val local = item("local").copy(sourceType = SourceType.LOCAL, isLocalImport = true)
+        val remote = item("remote")
+        assertEquals(true, local.canSelectInLibrary(SourceType.LOCAL, emptySet(), emptySet()))
+        assertEquals(false, remote.canSelectInLibrary(SourceType.LOCAL, emptySet(), emptySet()))
+        assertEquals(false, remote.canSelectInLibrary(SourceType.KAVITA, setOf("remote"), setOf("remote")))
+        assertEquals(true, remote.canSelectInLibrary(SourceType.KAVITA, setOf("remote"), emptySet()))
+    }
+
     private fun item(id: String) = ReadableItem(
         id = id,
         sourceType = SourceType.KAVITA,

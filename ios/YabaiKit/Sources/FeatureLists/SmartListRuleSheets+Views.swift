@@ -29,9 +29,14 @@ public struct ListRulePickerSheetContent: View {
 }
 public struct ListRuleValueSheetContent: View {
   let state: ListRuleValueState
-  public init(state: ListRuleValueState) { self.state = state }
+  let cover: ListCover
+  public init(state: ListRuleValueState, cover: @escaping ListCover = libraryListCover) {
+    self.state = state
+    self.cover = cover
+  }
   public var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+      AppSheetLabel("Condition")
       AppSegmentedRow {
         ForEach(state.operators, id: \.self) { op in
           AppSegment(op.label(state.field), selected: state.rule.operator == op) {
@@ -59,14 +64,20 @@ public struct ListRuleValueSheetContent: View {
       ForEach(state.sections) { section in
         if let title = section.title { AppSheetLabel(title) }
         ForEach(section.values) { row in
+          let count = row.count == 1 ? "1 book" : "\(row.count) books"
           AppSettingsRow(
-            row.label, value: String(row.count), onClick: { state.toggle(row.value) },
-            showChevron: false,
-            trailing: {
-              AppCheckbox(
-                checked: row.checked, label: row.label,
-                onCheckedChange: { _ in state.toggle(row.value) })
+            row.label, value: count, onClick: { state.toggle(row.value) },
+            showChevron: false, buttonLabel: "\(row.label), \(count)",
+            trailing: { AppRoundCheck(checked: row.checked) },
+            leading: {
+              if let item = state.sample(row.value) {
+                Rectangle().fill(.clear).aspectRatio(2.0 / 3.0, contentMode: .fit)
+                  .overlay { cover(item) }.frame(height: AppLayout.iconTouchSize)
+                  .accessibilityHidden(true)
+              }
             })
+            .accessibilityValue(row.checked ? "Checked" : "Unchecked")
+            .accessibilityAddTraits(row.checked ? .isSelected : [])
         }
       }
       if !state.emptyLine.isEmpty { AppEmptyState(state.emptyLine, body: "") {} }

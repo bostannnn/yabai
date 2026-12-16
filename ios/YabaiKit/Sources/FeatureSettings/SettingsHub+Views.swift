@@ -197,6 +197,7 @@ struct SettingsHub: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
+      Text("Settings").loopText(LoopType.connectionTitle, naturalHeight: true).accessibilityAddTraits(.isHeader)
       ForEach(state.groups, id: \.label) { group in
         VStack(alignment: .leading, spacing: .zero) {
           if group.label != state.groups.first?.label { AppDivider().padding(.bottom, AppLayout.gridGap) }
@@ -204,34 +205,25 @@ struct SettingsHub: View {
             .accessibilityAddTraits(.isHeader)
           ForEach(group.rows, id: \.page) { row in
             let supporting = state.supporting(row, service: service)
-            AppSettingsRow(
+            let entry = AppSettingsRow(
               row.title, supporting: supporting, icon: row.icon,
               onClick: row.page.map { page in { open(page) } },
               buttonLabel: row.title + (supporting.map { ", " + $0 } ?? ""),
               supportingColor: row.error ? theme.colors.error.color : nil,
               supportingTone: row.tone, iconTint: colors.action,
               trailing: {
-                if row.page == .theme { ThemeCoverPreview(theme: theme) }
+                if row.page == .theme { ThemeDot() }
               })
+            if row.page == nil {
+              // Keep the installed version with its label as one non-interactive value.
+              entry.accessibilityElement(children: .ignore)
+                .accessibilityLabel(row.title).accessibilityValue(supporting ?? "")
+            } else {
+              entry
+            }
           }
         }
       }
     }.task(id: service.map(ObjectIdentifier.init)) { await state.observe(service) }
-  }
-}
-
-private struct ThemeCoverPreview: View {
-  let theme: AppTheme
-  var body: some View {
-    ThemeCovers(theme: theme, size: .hub)
-      .padding(AppLayout.smallGap)
-      .background(
-        theme.colors.background.color,
-        in: RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusInner)
-      )
-      .overlay {
-        RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusInner)
-          .stroke(theme.colors.outlineVariant.color, lineWidth: AppLayout.hairline)
-      }.padding(.trailing, AppLayout.smallGap)
   }
 }

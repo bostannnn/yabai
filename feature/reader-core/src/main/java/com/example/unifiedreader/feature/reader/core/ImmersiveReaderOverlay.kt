@@ -149,8 +149,9 @@ fun ImmersiveReaderOverlay(
                 overlay()
             }
 
+            // The import notice must not cover a note or the translation sheet's primary action.
             if (sheet != null) {
-                Box(modifier = Modifier.fillMaxSize().zIndex(1.5f), content = sheet)
+                Box(modifier = Modifier.fillMaxSize().zIndex(3f), content = sheet)
             }
 
             // Toasts sit 12 dp above the dock while the bars show, above the page number otherwise.

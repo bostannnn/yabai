@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.appToastAvoiding
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
@@ -148,6 +149,13 @@ private fun AlphabetNavigationItem(
     }
 }
 
+private val BackToTopSize = 48.dp
+
+// Allow the last row's menu and its touch area to scroll above the floating control.
+// Visibility depends on the first visible item, never on this bottom inset.
+internal fun libraryGridBottomPadding(showBackToTop: Boolean) =
+    if (showBackToTop) AppLayout.contentBottom + BackToTopSize + AppLayout.gridGap else AppLayout.contentBottom
+
 @Composable
 internal fun LibraryBackToTopButton(
     onClick: () -> Unit,
@@ -160,7 +168,7 @@ internal fun LibraryBackToTopButton(
         modifier = modifier
             // Steps up out of a toast's way.
             .appToastAvoiding()
-            .size(48.dp)
+            .size(BackToTopSize)
             .clip(shape)
             .background(LocalLoopColors.current.raised)
             .testTag(LibraryBackToTopTag)

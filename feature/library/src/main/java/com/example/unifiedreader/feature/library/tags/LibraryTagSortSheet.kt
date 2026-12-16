@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,16 +42,20 @@ import com.example.unifiedreader.feature.library.ResolvedLibraryCover
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
+import com.example.unifiedreader.ui.components.AppButton
+import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppChip
-import com.example.unifiedreader.ui.components.appCount
+import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppSegment
 import com.example.unifiedreader.ui.components.AppSegmentedRow
 import com.example.unifiedreader.ui.components.AppSheetDivider
 import com.example.unifiedreader.ui.components.AppSheetLabel
-import com.example.unifiedreader.ui.components.AppSideSheet
 import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.appCount
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -85,9 +91,10 @@ fun LibraryTagSortSheet(
     val sort = { next: LibraryTagChoice ->
         context.onSort(target.source, listOf(LibraryTagSortChange(target.field, target.name, next)))
     }
-    AppSideSheet(onDismissRequest = onDismiss) {
+    LoopDetailSheet(onDismissRequest = onDismiss) {
         AppPanelHeader(
             title = target.name,
+            prominent = true,
             subtitle = libraryTagSheetSubtitle(target, books.size, isNew = choice == null),
             onClose = { dismiss() },
         )
@@ -103,7 +110,7 @@ fun LibraryTagSortSheet(
             if (target.field == LibraryTagField.TAG) {
                 item(key = "row") {
                     Column {
-                        AppSheetLabel(text = "Filters shows it in")
+                        AppSheetLabel(text = "Show in")
                         AppSegmentedRow(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -112,6 +119,7 @@ fun LibraryTagSortSheet(
                             LibraryTagRows.forEach { (kind, row) ->
                                 AppSegment(
                                     selected = shown.kind == kind,
+                                    loop = true,
                                     onClick = {
                                         val region = if (kind == LibraryTagKind.PLACE) shown.region ?: guess?.region else null
                                         sort(LibraryTagChoice(kind, region))
@@ -147,7 +155,12 @@ fun LibraryTagSortSheet(
                 item(key = "books") {
                     Column(modifier = Modifier.padding(top = AppLayout.headingGap)) {
                         AppSheetDivider()
-                        AppSheetLabel(text = if (target.field == LibraryTagField.LOCATION) "Books set there" else "Books with this tag")
+                        Text(
+                            text = if (target.field == LibraryTagField.LOCATION) "Books set there" else "Tagged books",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = AppLayout.inset, vertical = AppLayout.headingGap),
+                        )
                     }
                 }
                 items(items = books.take(ShownBookCount), key = ReadableItem::id) { book ->
@@ -185,6 +198,15 @@ fun LibraryTagSortSheet(
                 }
             }
         }
+        val colors = LocalLoopColors.current
+        AppButton(
+            onClick = { dismiss() },
+            colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
+            modifier = Modifier.fillMaxWidth().padding(AppLayout.inset).heightIn(min = 52.dp),
+        ) {
+            Text("Done", fontWeight = FontWeight.Bold)
+            Icon(AppIcons.Check, null, modifier = Modifier.padding(start = AppLayout.headingGap))
+        }
     }
 }
 
@@ -196,7 +218,7 @@ val LibraryTagKind.browseRow: LibraryBrowseRow
         LibraryTagKind.THEME -> LibraryBrowseRow.ABOUT
     }
 
-private val LibraryTagRows = LibraryTagKind.entries.map { kind -> kind to kind.browseRow }
+private val LibraryTagRows = listOf(LibraryTagKind.THEME, LibraryTagKind.PLACE, LibraryTagKind.ERA).map { kind -> kind to kind.browseRow }
 
 /** Where a name shows while nobody has sorted it: a tag in About, a Location in Elsewhere. */
 internal fun libraryTagUnsorted(field: LibraryTagField): LibraryTagChoice = when (field) {

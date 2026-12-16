@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.libraryDisplayLabel
+import com.example.unifiedreader.feature.downloads.DownloadEntriesSnapshot
 import com.example.unifiedreader.feature.downloads.DownloadQueueActionResult
 import com.example.unifiedreader.feature.downloads.DownloadQueueOutcome
 import com.example.unifiedreader.ui.components.AppToastIcon
@@ -77,4 +78,12 @@ internal object AppToasts {
         actionLabel = if (notice.canRetry) "Retry" else null,
         onAction = if (notice.canRetry) onRetry else null,
     )
+}
+
+/** A fast transfer can finish before the enqueue callback. Only dismiss a matching shortcut. */
+internal class DownloadNotice(val message: AppToastMessage, private val entryId: String?) {
+    fun hasEnded(snapshot: DownloadEntriesSnapshot): Boolean {
+        val entry = snapshot.entries.firstOrNull { it.id == entryId } ?: return false
+        return entry.canOpen || entry.canRemove
+    }
 }

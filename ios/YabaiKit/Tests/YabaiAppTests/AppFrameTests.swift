@@ -373,7 +373,7 @@ import Testing
     ui.readerListContext = .init(listId: "id", title: "Order", itemIds: ["a", "b"])
     let finished = try #require(FinishedBook(ui: ui))
     #expect(finished.reference.itemId == "a")
-    #expect(finished.fromList && finished.next?.label == "Order · 2 of 2")
+    #expect(finished.fromList && finished.next?.label == "Up next in Order · 2 of 2")
     ui.readerListContext = nil
     #expect(FinishedBook(ui: ui)?.next?.label == "Up next")
   }
@@ -435,6 +435,31 @@ import Testing
       try await eventually { frame.graph.toasts.current?.message.isError == true }
       #expect(frame.graph.toasts.current?.message.text == "That file isn't a book yabai can open")
       #expect(!frame.graph.owner.uiState.isReading)
+    }
+  }
+
+  @Test func unreadableFileCanReopenDismissedImportSheet() async throws {
+    try await withFrame { frame, directory in
+      let url = directory.appendingPathComponent("bad-file.bin")
+      try Data("unsupported".utf8).write(to: url)
+      let presentation = LibraryImportPresentation()
+      presentation.start(url, owner: frame.graph.owner, files: frame.files)
+      #expect(presentation.fileName == "bad-file.bin" && presentation.inFlight)
+      presentation.presented = false
+      try await eventually { !presentation.inFlight }
+      #expect(presentation.presented && presentation.unreadable)
+      #expect(!frame.graph.owner.uiState.isReading)
+      #expect(frame.graph.toasts.current == nil)
+    }
+  }
+
+  @Test func downloadsBrowseKeepsAReaderOpenedDuringDismissal() async throws {
+    try await withFrame { frame, directory in
+      let book = try await importBook(frame, directory)
+      let owner = frame.graph.owner
+      frame.update(owner.uiState)
+      frame.library.browseFromDownloads(frame.library.key)
+      #expect(owner.uiState.isReading && owner.uiState.selectedItem == book)
     }
   }
 

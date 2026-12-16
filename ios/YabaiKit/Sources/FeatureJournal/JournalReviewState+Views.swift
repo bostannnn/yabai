@@ -14,19 +14,27 @@ extension JournalReviewState {
   public var saved: JournalReviewSavedState { .init(selectedRating: selectedRating, reviewText: reviewText) }
   public convenience init(saved: JournalReviewSavedState) { self.init(initialRating: saved.selectedRating, initialReviewText: saved.reviewText) }
 }
-/// The host keys this owner by item ID, initial rating and initial review, matching rememberSaveable inputs.
+/// A different book starts a new draft. Updates to this book keep unsaved edits.
 @MainActor @Observable public final class JournalReviewOwner {
   public private(set) var itemId: String
   public private(set) var initialRating: Int?
   public private(set) var initialReviewText: String
   public private(set) var state: JournalReviewState
+  private var submitted: JournalReviewSavedState?
   public init(itemId: String, initialRating: Int?, initialReviewText: String, saved: JournalReviewSavedState? = nil) {
     self.itemId = itemId; self.initialRating = initialRating; self.initialReviewText = initialReviewText
     state = saved.map(JournalReviewState.init(saved:)) ?? JournalReviewState(initialRating: initialRating, initialReviewText: initialReviewText)
   }
+  func markSubmitted() { submitted = state.saved }
   public func update(itemId: String, initialRating: Int?, initialReviewText: String) {
     guard textKey(self.itemId) != textKey(itemId) || self.initialRating != initialRating || textKey(self.initialReviewText) != textKey(initialReviewText) else { return }
+    if textKey(self.itemId) == textKey(itemId), submitted != state.saved {
+      state.mergeSnapshot(previousRating: self.initialRating, previousText: self.initialReviewText,
+                          rating: initialRating, text: initialReviewText)
+    } else {
+      state = JournalReviewState(initialRating: initialRating, initialReviewText: initialReviewText)
+    }
+    submitted = nil
     self.itemId = itemId; self.initialRating = initialRating; self.initialReviewText = initialReviewText
-    state = JournalReviewState(initialRating: initialRating, initialReviewText: initialReviewText)
   }
 }

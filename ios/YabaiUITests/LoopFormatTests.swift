@@ -7,17 +7,118 @@ extension LoopAcceptanceTests {
   @MainActor func test8BrokenArchive() {
     launch()
     chooseFixture("Damaged")
-    XCTAssertTrue(element("Choose file").waitForExistence(timeout: 25))
+    XCTAssertTrue(element("Can’t read this file").waitForExistence(timeout: 25))
+    XCTAssertTrue(button("Choose another").wait(for: \.isHittable, toEqual: true, timeout: 10))
+    RunLoop.current.run(until: Date().addingTimeInterval(0.65))
     attachScreen("broken")
-    open("Choose file")
+    open("Choose another")
     XCTAssertTrue(button("Cancel").waitForExistence(timeout: 20))
     button("Cancel").tap()
     XCTAssertTrue(element("More options").waitForExistence(timeout: 15))
-    XCTAssertFalse(element("Choose file").exists)
+    XCTAssertFalse(element("Choose another").exists)
   }
 
   @MainActor func test8ComicCBZ() { checkArchive("Tidal Atlas", tag: "cbz") }
   @MainActor func test8ComicCBR() { checkArchive("Moon Atlas", tag: "cbr") }
+
+  @MainActor func test8ComicDirectionAndZoom() {
+    launch()
+    chooseFixture("Tidal Atlas")
+    // A previous walkthrough may have advanced the same imported archive.
+    // The direction and zoom checks must preserve the page we actually opened.
+    let slider = app.descendants(matching: .any)["reader-page-slider"].firstMatch
+    XCTAssertTrue(slider.waitForExistence(timeout: 35))
+    XCTAssertTrue(element("Added to Local").waitForNonExistence(timeout: 15))
+    guard let page = (1...4).first(where: { readingPosition($0).exists }) else {
+      return XCTFail("No current page in the four-page Tidal Atlas fixture")
+    }
+    open("Reading settings")
+    open("Right to left")
+    attachScreen("comic-settings")
+    open("Close")
+    XCTAssertTrue(readingPosition(page).waitForExistence(timeout: 10))
+    attachScreen("comic-rtl")
+    let center = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+    center.doubleTap()
+    center.press(forDuration: 0.2, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.68, dy: 0.62)))
+    attachScreen("comic-zoom")
+    center.doubleTap()
+    XCTAssertTrue(readingPosition(page).waitForExistence(timeout: 10))
+    attachScreen("comic-reset")
+    open("Reading settings")
+    open("Left to right")
+    open("Close")
+    open("Back to library")
+    XCTAssertTrue(element("More options").waitForExistence(timeout: 15))
+  }
+
+  @MainActor func test8EndnoteAndReturn() {
+    launch()
+    chooseFixture("Tide Log")
+    XCTAssertTrue(element("The soundings").waitForExistence(timeout: 40))
+    XCTAssertTrue(element("Added to Local").waitForNonExistence(timeout: 15))
+    assertFirstChapterRendered()
+    let link = app.descendants(matching: .link).matching(
+      NSPredicate(format: "label CONTAINS %@", "Tide table")
+    ).firstMatch
+    attachScreen("soundings-start")
+    XCTAssertTrue(link.waitForExistence(timeout: 8))
+    link.tap()
+    XCTAssertTrue(element("Go to note").waitForExistence(timeout: 8))
+    attachScreen("footnote")
+    open("Go to note")
+    let back = button("Back")
+    XCTAssertTrue(back.waitForExistence(timeout: 4))
+    attachScreen("endnote")
+    back.tap()
+    XCTAssertTrue(link.waitForExistence(timeout: 10))
+    attachScreen("note-return")
+  }
+
+  @MainActor func test8ScrollingAndSelection() {
+    launch()
+    chooseFixture("Tide Log")
+    XCTAssertTrue(element("The soundings").waitForExistence(timeout: 40))
+    XCTAssertTrue(element("Added to Local").waitForNonExistence(timeout: 15))
+    XCTAssertTrue(element("Finding your page…").waitForNonExistence(timeout: 35))
+    let settings = app.buttons["reader-settings"].firstMatch
+    let overlay = app.descendants(matching: .any)["reader-opening"].firstMatch
+    XCTAssertTrue(overlay.waitForNonExistence(timeout: 20))
+    XCTAssertTrue(settings.wait(for: \.isHittable, toEqual: true, timeout: 15))
+    assertFirstChapterRendered()
+    attachScreen("soundings")
+    settings.tap()
+    open("Layout")
+    let scroll = button("Scroll")
+    XCTAssertTrue(scroll.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    scroll.tap()
+    XCTAssertTrue(scroll.wait(for: \.isSelected, toEqual: true, timeout: 12))
+    attachScreen("epub-layout")
+    open("Close")
+    XCTAssertTrue(readerElement("epub-scroll-0").waitForExistence(timeout: 20))
+    assertFirstChapterRendered()
+    let start = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.68))
+    start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.35)),
+                withVelocity: .fast, thenHoldForDuration: 0.2)
+    assertFirstChapterRendered()
+    attachScreen("scroll")
+    // A second long press can dismiss the native Copy bubble while the selection remains active.
+    let target = button("To")
+    for y in [0.35, 0.48, 0.56] {
+      let word = app.coordinate(withNormalizedOffset: .init(dx: 0.42, dy: y))
+      word.press(forDuration: 1.1)
+      if target.waitForExistence(timeout: 5) { break }
+    }
+    XCTAssertTrue(target.wait(for: \.isHittable, toEqual: true, timeout: 5))
+    let copy = element("Copy")
+    if copy.waitForExistence(timeout: 3) {
+      XCTAssertFalse(copy.frame.intersects(target.frame), "Copy must leave the language picker reachable")
+    }
+    attachScreen("selection")
+    target.tap()
+    XCTAssertTrue(element("Translate into").waitForExistence(timeout: 8))
+    attachScreen("language")
+  }
 
   @MainActor private func checkArchive(_ title: String, tag: String) {
     launch()
@@ -75,16 +176,43 @@ extension LoopAcceptanceTests {
   @MainActor func test8ReflowableBook() {
     launch()
     chooseFixture("Island Hours")
+    checkReflowableReader()
+  }
+
+  /// Requires the previous session to have stopped on the first chapter of Island Hours.
+  @MainActor func test8ResumedReflowableBook() {
+    launch(returnToLibrary: false)
+    checkReflowableReader()
+  }
+
+  @MainActor private func checkReflowableReader() {
     let contents = element("Table of contents")
-    guard contents.waitForExistence(timeout: 40) else {
+    guard contents.waitForExistence(timeout: 45) else {
       attachScreen("epub-opening")
       return XCTFail("The EPUB did not reach the text reader")
     }
     XCTAssertTrue(element("Early ferry").waitForExistence(timeout: 20))
     XCTAssertTrue(element("Added to Local").waitForNonExistence(timeout: 15))
-    XCTAssertTrue(element("Finding your page…").waitForNonExistence(timeout: 15))
+    let finding = element("Finding your page…")
+    if !finding.waitForNonExistence(timeout: 15) {
+      // Preserve evidence of a slow opening. Pagination allows 30s for the first WebKit measurement.
+      attachScreen("epub-slow")
+      XCTAssertTrue(finding.waitForNonExistence(timeout: 15))
+    }
+    // A cover or recovery panel can also contain high-contrast pixels.
+    let overlay = app.descendants(matching: .any)["reader-opening"].firstMatch
+    guard overlay.waitForNonExistence(timeout: 10), !button("Try again").exists, contents.isHittable else {
+      attachScreen("epub-obscured")
+      return XCTFail("Opening or recovery still covers the first chapter")
+    }
     assertFirstChapterRendered()
     attachScreen("epub")
+    let center = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+    center.tap()
+    XCTAssertTrue(contents.waitForNonExistence(timeout: 8))
+    attachScreen("epub-immersive")
+    center.tap()
+    XCTAssertTrue(contents.waitForExistence(timeout: 8))
     contents.tap()
     XCTAssertTrue(element("Late crossing").waitForExistence(timeout: 10))
     attachScreen("epub-contents")
@@ -95,6 +223,51 @@ extension LoopAcceptanceTests {
     attachScreen("epub-last")
     open("Back to library")
     XCTAssertTrue(element("More options").waitForExistence(timeout: 15))
+  }
+
+  /// A fresh catalog for each test, reused across both launches of the app.
+  @MainActor func testLoopColdReaderRestore() throws {
+    let device = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
+    try XCTSkipUnless(device.hasPrefix("Loop QA Catalog ") && UIDevice.current.userInterfaceIdiom == .phone)
+    app.launchEnvironment = ["YABAI_JOURNAL_ID": UUID().uuidString]
+    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-YabaiSeedSyntheticLibrary", "16"]
+    defer { app.launchEnvironment = [:]; app.launchArguments = [] }
+    let ready = XCTDarwinNotificationExpectation(notificationName: "com.example.unifiedreader.syntheticLibraryReady")
+    app.launch()
+    wait(for: [ready], timeout: 60)
+    XCTAssertTrue(button("Downloads").waitForExistence(timeout: 20))
+    if button("Show shelves").isHittable { open("Show shelves") }
+    open("Continue")
+    let viewport = readerElement("comic-reader-viewport")
+    let opening = readerElement("reader-opening")
+    let slider = readerElement("reader-page-slider")
+    XCTAssertTrue(viewport.waitForExistence(timeout: 30))
+    XCTAssertTrue(opening.waitForNonExistence(timeout: 30))
+    setReaderBars(visible: true)
+    XCTAssertTrue(slider.waitForExistence(timeout: 10))
+    XCTAssertEqual(slider.value as? String, "Page 12 of 40")
+    slider.coordinate(withNormalizedOffset: .init(dx: 0.3, dy: 0.5))
+      .press(forDuration: 0.15, thenDragTo: slider.coordinate(withNormalizedOffset: .init(dx: 0.6, dy: 0.5)))
+    let changed = NSPredicate(format: "value BEGINSWITH 'Page ' AND value != 'Page 12 of 40'")
+    let advanced = XCTNSPredicateExpectation(predicate: changed, object: slider)
+    wait(for: [advanced], timeout: 10)
+    RunLoop.current.run(until: Date().addingTimeInterval(1))
+    let page = try XCTUnwrap(slider.value as? String)
+    attachScreen("before-relaunch")
+    XCUIDevice.shared.press(.home)
+    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 15))
+    app.terminate()
+    let start = ProcessInfo.processInfo.systemUptime
+    app.launch()
+    XCTAssertTrue(viewport.waitForExistence(timeout: 45))
+    XCTAssertTrue(opening.waitForNonExistence(timeout: 30))
+    mark("Cold relaunch through comic opening in \(ProcessInfo.processInfo.systemUptime - start)s")
+    setReaderBars(visible: true)
+    XCTAssertTrue(slider.waitForExistence(timeout: 10))
+    XCTAssertEqual(slider.value as? String, page)
+    attachScreen("after-relaunch")
+    tapReaderControl("reader-back")
+    XCTAssertTrue(button("Downloads").waitForExistence(timeout: 15))
   }
 }
 #endif

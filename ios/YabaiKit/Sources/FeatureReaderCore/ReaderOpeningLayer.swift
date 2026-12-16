@@ -30,18 +30,23 @@ public struct ReaderOpeningLayer: View {
   let item: ReadableItem
   let cover: ((ReadableItem) -> AnyView)?
   let downloadAgain: ReaderDownloadAgain?
+  let onChooseFile: (() -> Void)?
+  let onReconnect: (() -> Void)?
   let onBack: () -> Void
   @State private var awaitingDownload = false
   @State private var replacementFailed = false
   @Environment(\.appTheme) private var theme
   public init(
     state: ReaderOpeningState, item: ReadableItem, cover: ((ReadableItem) -> AnyView)? = nil,
-    downloadAgain: ReaderDownloadAgain? = nil, onBack: @escaping () -> Void
+    downloadAgain: ReaderDownloadAgain? = nil, onChooseFile: (() -> Void)? = nil,
+    onReconnect: (() -> Void)? = nil, onBack: @escaping () -> Void
   ) {
     self.state = state
     self.item = item
     self.cover = cover
     self.downloadAgain = downloadAgain
+    self.onChooseFile = onChooseFile
+    self.onReconnect = onReconnect
     self.onBack = onBack
   }
   public var body: some View {
@@ -54,7 +59,7 @@ public struct ReaderOpeningLayer: View {
           colors.page.color.ignoresSafeArea().contentShape(Rectangle()).onTapGesture {}
           if case .Failed(let failure) = status {
             ReaderErrorContent(
-              item: item, colors: colors, failure: failure,
+              item: item, colors: colors, failure: failure, cover: cover,
               actions: readerErrorActions(
                 failure: failure, canRetry: state.retry != nil,
                 canDownloadAgain: (downloaded || replacementFailed) && downloadAgain != nil),
@@ -65,13 +70,13 @@ public struct ReaderOpeningLayer: View {
                   awaitingDownload = true
                   replacementFailed = false
                 }
-              }, onBack: onBack)
+              }, onChooseFile: onChooseFile, onReconnect: onReconnect, onBack: onBack)
           } else {
             ReaderOpeningContent(
               item: item, colors: colors, step: openingStep(status), cover: cover,
               wordsAtOnce: awaitingDownload)
           }
-          if awaitingDownload {
+          if case .Opening = status {
             VStack {
               ReaderTopBar(title: item.libraryDisplayLabel(), onBack: onBack)
                 .padding(ReaderChromeDefaults.compactInset)
@@ -159,37 +164,86 @@ private struct ReaderOpeningLayout: Layout {
     let size = content.sizeThatFits(.init(width: bounds.width, height: nil))
     let top = max(0, bounds.height - size.height) * 0.82 / 1.82
     content.place(
-      at: .init(x: bounds.minX, y: bounds.minY + top),
+      at: .init(x: bounds.midX, y: bounds.minY + top), anchor: .top,
       proposal: .init(width: bounds.width, height: size.height))
   }
 }
 
 private struct ReaderErrorContent: View {
-  @Environment(\.appTheme) private var theme
+  @Environment(\.loopColors) private var accent
   let item: ReadableItem
   let colors: ReaderPageColors
   let failure: ReaderOpenFailure
+  let cover: ((ReadableItem) -> AnyView)?
   let actions: [ReaderErrorAction]
   let onAction: (ReaderErrorAction) -> Void
+  let onChooseFile: (() -> Void)?
+  let onReconnect: (() -> Void)?
   let onBack: () -> Void
   var body: some View {
-    ZStack(alignment: .top) {
-      AppEmptyState(failure.title(), body: failure.reason()) {
+    VStack(spacing: ReaderChromeDefaults.noGap) {
+      ReaderTopBar(title: "Reader", onBack: onBack)
+        .padding(ReaderChromeDefaults.compactInset)
+      ViewThatFits(in: .vertical) {
+        recovery
+        ScrollView { recovery }
+      }.frame(maxHeight: .infinity)
+    }.accessibilityIdentifier(ReaderErrorTag)
+  }
+
+  private var recovery: some View {
+    VStack(spacing: AppLayout.headingGap) {
+      if let cover {
+        cover(item)
+          .frame(width: ReaderOpeningDefaults.coverWidth, height: ReaderOpeningDefaults.coverHeight)
+          .clipShape(RoundedRectangle(cornerRadius: ReaderOpeningDefaults.coverRadius))
+          .accessibilityHidden(true)
+      } else {
         AppEmptyStateBooks(background: colors.page.color)
-      } actions: {
-        ForEach(actions, id: \.self) { action in
-          AppButton(
-            action == .TryAgain ? "Try again" : "Download again", containerColor: colors.text.color,
-            contentColor: colors.page.color
-          ) { onAction(action) }
-        }
-        AppTonalButton(
-          "Back to library", containerColor: colors.text.color.opacity(0.1),
-          contentColor: colors.text.color, action: onBack)
-      }.environment(\.appTheme, theme.readerErrorTheme(colors)).foregroundStyle(colors.text.color)
-        .frame(maxHeight: .infinity).accessibilityIdentifier(ReaderErrorTag)
-      ReaderTopBar(title: item.libraryDisplayLabel(), onBack: onBack).padding(
-        ReaderChromeDefaults.compactInset)
+      }
+      Text(item.libraryPrimaryText()).loopText(LoopType.compactTitle)
+        .padding(.top, AppLayout.headingGap)
+      Text([item.librarySecondaryText(), item.format.rawValue].compactMap { $0 }.joined(separator: " · "))
+        .loopText(LoopType.sourceDescription).foregroundStyle(colors.text.color.opacity(0.72))
+      Text(failure.title(downloaded: actions.contains(.DownloadAgain))).loopText(LoopType.section.adjusted(size: 26, lineHeight: 31))
+        .accessibilityAddTraits(.isHeader).padding(.top, AppLayout.gridGap)
+      Text(failure.reason(downloaded: actions.contains(.DownloadAgain))).loopText(LoopType.sourceDescription)
+        .foregroundStyle(colors.text.color.opacity(0.72))
+      recoveryActions.padding(.top, AppLayout.controlInset)
+    }.foregroundStyle(colors.text.color)
+      .multilineTextAlignment(.center)
+      .frame(maxWidth: AppEmptyStateDefaults.bodyMaxWidth)
+      .padding(AppLayout.dialogInset)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  private func recoveryButton(_ title: String, action: @escaping () -> Void) -> some View {
+    AppButton(
+      height: AppLayout.buttonHeight + AppLayout.headingGap,
+      containerColor: accent.action, contentColor: accent.onAction, action: action
+    ) {
+      HStack(spacing: AppLayout.headingGap) {
+        Text(title).loopText(LoopType.action)
+        AppIcon(.ArrowForward, size: AppLayout.smallIcon).accessibilityHidden(true)
+      }
     }
+  }
+
+  private var recoveryActions: some View {
+    VStack(spacing: ReaderChromeDefaults.noGap) {
+      if failure.canChooseFile(item.sourceType), let onChooseFile {
+        recoveryButton(failure == .LocalFileGone ? "Import again" : "Choose another file") {
+          onBack()
+          onChooseFile()
+        }
+      }
+      if case .ServerNotConnected = failure, let onReconnect {
+        recoveryButton("Reconnect", action: onReconnect)
+      }
+      ForEach(actions, id: \.self) { action in
+        recoveryButton(action == .TryAgain ? "Try again" : "Download again") { onAction(action) }
+      }
+      AppTextButton("Back to library", contentColor: colors.text.color, action: onBack)
+    }.environment(\.appButtonFullWidth, true)
   }
 }

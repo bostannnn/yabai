@@ -120,11 +120,11 @@ import YabaiUI
     guard canReorder, draft.itemIds.indices.contains(index) else { return [] }
     var result: [AppContextAction] = []
     if index > 0 {
-      result.append(.init(id: "up", title: "Move up") { self.move(from: index, to: index - 1) })
-      result.append(.init(id: "top", title: "Move to the top") { self.move(from: index, to: 0) })
+      result.append(.init(id: "up", title: "Move up", icon: .ArrowUpward) { self.move(from: index, to: index - 1) })
+      result.append(.init(id: "top", title: "Move to the top", icon: .VerticalAlignTop) { self.move(from: index, to: 0) })
     }
     if index < draft.itemIds.count - 1 {
-      result.append(.init(id: "down", title: "Move down") { self.move(from: index, to: index + 1) })
+      result.append(.init(id: "down", title: "Move down", icon: .ArrowDownward) { self.move(from: index, to: index + 1) })
     }
     return result
   }

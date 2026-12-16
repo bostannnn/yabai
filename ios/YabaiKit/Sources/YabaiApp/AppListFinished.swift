@@ -31,9 +31,10 @@ struct FinishedListPresenter: View {
 
   var body: some View {
     if let host = lists.finished {
-      EmptyPresenter().appDialog(
+      EmptyPresenter().modifier(AppSideSheet(
         isPresented: Binding(
-          get: { host.shown != nil }, set: { if !$0 { host.done() } })
+          get: { host.shown != nil }, set: { if !$0 { host.done() } }),
+        title: "List finished", height: .content, onBack: host.done, loop: true
       ) {
         if let card = host.shown {
           JournalListFinishedDialog(
@@ -41,7 +42,7 @@ struct FinishedListPresenter: View {
             onDeleteList: deletion(host),
             onDone: host.done)
         }
-      }
+      })
     }
   }
 }

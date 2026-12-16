@@ -3,13 +3,15 @@ import SwiftUI
 
 /// Slot adapter: the host still owns coherent catalog/filter recomputes and persistence.
 package struct LibraryFilterSheetHost: View {
+    private let docked: Bool
     private var dialog: AnyView?
     @Environment(\.libraryTagSorting) private var tagSorting
     let screen: LibraryScreenState
     @State private var owner: LibraryFilterSheetState
     @State private var covers: LibraryFilterSeriesCovers?
     @State private var tagged = LibraryFilterFacetsState()
-    package init(screen: LibraryScreenState, dialog: AnyView? = nil) {
+    package init(screen: LibraryScreenState, dialog: AnyView? = nil, docked: Bool = false) {
+        self.docked = docked
         self.dialog = dialog
         self.screen = screen
         let input = screen.input
@@ -20,7 +22,7 @@ package struct LibraryFilterSheetHost: View {
             onDismiss: screen.dismissFilters, onSaveAsList: screen.callbacks.onSaveFiltersAsList.map { callback in { callback(screen.input.filters) } }))
     }
     package var body: some View {
-        LibraryFilterSheet(state: owner, seriesCovers: covers, dialog: dialog)
+        LibraryFilterSheet(state: owner, seriesCovers: covers, dialog: dialog, docked: docked)
             .onChange(of: screen.revision) { _, _ in synchronize() }
             .onChange(of: screen.saved.openFilterPanel) { _, name in owner.open(at: name.flatMap(LibraryFilterPanel.init(rawValue:))) }
             .onChange(of: screen.input.filterPanelRequest) { _, request in

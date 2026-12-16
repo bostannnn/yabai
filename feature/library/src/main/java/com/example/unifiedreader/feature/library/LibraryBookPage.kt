@@ -55,6 +55,7 @@ import com.example.unifiedreader.ui.components.AppSheetLabel
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.LocalAppScreenBackGesture
+import com.example.unifiedreader.ui.components.LocalAppToastState
 import com.example.unifiedreader.ui.components.LoopProgress
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.ui.components.LoopActionKey
@@ -124,6 +125,7 @@ fun LibraryBookPage(
                 LibraryBookPageTop(
                     item = item,
                     text = text,
+                    partialDownload = related.partialDownloadLabel(actionContext.locallyAvailableItemIds),
                     progress = progress,
                     actionContext = actionContext,
                     coverImageUrlProvider = coverImageUrlProvider,
@@ -227,11 +229,16 @@ fun LibraryBookPage(
                 }
             }
         }
-        Box(Modifier.padding(AppLayout.inset)) {
-            LoopPrimaryAction(text.primaryAction, if (item.isSeriesContainer) AppIcons.GridView else AppIcons.MenuBook, onClick = {
-                onOpen(item)
-                this@LoopDetailSheet.dismiss()
-            })
+        val obstruction = LocalAppToastState.current?.bottomObstruction ?: 0.dp
+        Box(Modifier.padding(bottom = obstruction).padding(AppLayout.inset)) {
+            LoopPrimaryAction(
+                text.primaryAction, if (item.isSeriesContainer) AppIcons.GridView else AppIcons.MenuBook,
+                bookAction = true,
+                onClick = {
+                    onOpen(item)
+                    this@LoopDetailSheet.dismiss()
+                },
+            )
         }
     }
     if (confirmRemove) {
@@ -248,23 +255,31 @@ fun LibraryBookPage(
     }
 }
 
+private fun headingMetadata(
+    item: ReadableItem,
+    progress: ItemProgressSummary?,
+    actionContext: LibraryItemActionContext,
+    partialDownload: String?,
+): String = buildList {
+    add(if (item.isSeriesContainer) "Series" else item.format.name)
+    if (!item.isSeriesContainer) libraryItemPageCount(item, progress)?.let { count ->
+        add(if (count == 1) "1 page" else "$count pages")
+    }
+    if (partialDownload == null && !item.isLocalImport && actionContext.isDownloaded(item)) add("On device")
+}.joinToString(" · ")
+
 @Composable
 private fun LibraryBookPageTop(
     item: ReadableItem,
     text: LibraryBookPageText,
+    partialDownload: String?,
     progress: ItemProgressSummary?,
     actionContext: LibraryItemActionContext,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onSeries: (() -> Unit)?,
 ) {
     val colors = LocalLoopColors.current
-    val metadata = buildList {
-        add(if (item.isSeriesContainer) "Series" else item.format.name)
-        if (!item.isSeriesContainer) libraryItemPageCount(item, progress)?.let { count ->
-            add(if (count == 1) "1 page" else "$count pages")
-        }
-        if (!item.isLocalImport && actionContext.isDownloaded(item)) add("On device")
-    }.joinToString(" · ")
+    val metadata = headingMetadata(item, progress, actionContext, partialDownload)
     Column(Modifier.padding(AppLayout.inset), verticalArrangement = Arrangement.spacedBy(AppLayout.inset)) {
         LoopBookHeading(text.title, metadata, text.creators, text.seriesLine, onSeries) { jacket ->
             LibraryCover(
@@ -274,6 +289,9 @@ private fun LibraryBookPageTop(
                 pile = item.isSeriesContainer,
                 modifier = jacket,
             )
+        }
+        if (partialDownload != null) {
+            Text(partialDownload, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
         }
         if (progress != null && text.progressLine != null) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -308,7 +326,7 @@ private fun LibraryBookPageTop(
     }
 }
 
-private class BookPageAction(
+internal class BookPageAction(
     val label: String,
     val icon: ImageVector,
     val enabled: Boolean = true,
@@ -317,7 +335,7 @@ private class BookPageAction(
 
 /** Mark finished or unread, Download, and Add to list; removing a file is the row at the page's end. */
 @Composable
-private fun bookPageActions(
+internal fun bookPageActions(
     item: ReadableItem,
     progress: ItemProgressSummary?,
     actionContext: LibraryItemActionContext,

@@ -18,6 +18,7 @@ class SettingsPageTest {
             SettingsPage.FilterChips,
             SettingsPage.DrawerOrder,
             SettingsPage.SyncStatus,
+            SettingsPage.Version,
             SettingsPage.Licenses,
         ) + SourceType.entries.map(SettingsPage::Source)
 

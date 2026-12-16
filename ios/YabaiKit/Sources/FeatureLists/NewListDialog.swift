@@ -60,48 +60,34 @@ public struct NewListServer: Hashable, Sendable, ModelCopying {
   }
 }
 
-public struct NewListDialog: View {
+public struct NewListForm: View {
   @Bindable private var state: NewListDialogState
-  private let title: String, onDeviceLine: String
-  private let subtitle: String?
-  private let onCreate: (String, NewListServer?) -> Void, onDismiss: () -> Void
-  public init(
-    state: NewListDialogState, subtitle: String? = nil, title: String = "New list",
-    onDeviceLine: String = OnThisDeviceLine,
-    onCreate: @escaping (String, NewListServer?) -> Void, onDismiss: @escaping () -> Void
-  ) {
+  private let onDeviceLine: String
+
+  public init(state: NewListDialogState, onDeviceLine: String = OnThisDeviceLine) {
     self.state = state
-    self.subtitle = subtitle
-    self.title = title
     self.onDeviceLine = onDeviceLine
-    self.onCreate = onCreate
-    self.onDismiss = onDismiss
   }
+
   public var body: some View {
-    AppDialogCard(title, subtitle: subtitle ?? (state.servers.isEmpty ? onDeviceLine : nil)) {
-      VStack(spacing: AppLayout.gridGap) {
-        LoopNameField("Name", value: $state.name, focusRequest: state.focusName)
-        if !state.servers.isEmpty || state.chosen != nil {
-          VStack(spacing: KeepItTileGap) {
-            AppSheetLabel("Save to", horizontalInset: .zero)
-            if let chosen = state.chosen, state.server == nil {
-              Text("\(chosen) is unavailable. Choose another location.").loopText(LoopType.caption)
-            }
-            KeepItRow(title: "On this device", line: onDeviceLine, selected: state.chosen == nil) {
-              state.chosen = nil
-            }
-            ForEach(state.servers, id: \.sourceType) { option in
-              KeepItRow(
-                title: "On \(option.name)", line: option.description,
-                selected: state.server == option
-              ) { state.chosen = option.name }
-            }
-          }
+    VStack(spacing: AppLayout.gridGap) {
+      LoopNameField("Name", value: $state.name, focusRequest: state.focusName)
+        .padding(.horizontal, AppLayout.inset)
+      VStack(spacing: KeepItTileGap) {
+        AppSheetLabel("Save to")
+        if let chosen = state.chosen, state.server == nil {
+          Text("\(chosen) is unavailable. Choose another location.").loopText(LoopType.caption)
+        }
+        KeepItRow(title: "On this device", line: onDeviceLine, selected: state.chosen == nil, local: true) {
+          state.chosen = nil
+        }
+        ForEach(state.servers, id: \.sourceType) { option in
+          KeepItRow(
+            title: "On \(option.name)", line: option.description,
+            selected: state.server == option
+          ) { state.chosen = option.name }
         }
       }
-    } actions: {
-      AppDialogDismissButton("Cancel", onClick: onDismiss)
-      AppDialogConfirmButton("Create", enabled: state.canCreate) { state.create(onCreate) }
     }.task { state.appear() }
   }
 }
@@ -109,8 +95,12 @@ public struct NewListDialog: View {
 struct KeepItRow: View {
   let title: String, line: String
   let selected: Bool
+  var local = false
   let onClick: () -> Void
   var body: some View {
-    LoopMembershipRow(title, supporting: line, checked: selected, action: onClick)
+    LoopMembershipRow(
+      title, supporting: line, checked: selected,
+      leading: { AppIcon(local ? .Folder : .ViewList, size: AppLayout.fieldIcon) },
+      action: onClick)
   }
 }

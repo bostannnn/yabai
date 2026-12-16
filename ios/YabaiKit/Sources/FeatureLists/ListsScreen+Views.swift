@@ -5,9 +5,13 @@ import YabaiUI
 
 public struct ListsScreen: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.displayScale) private var scale
+  private let cellSizeDp: Int
   private let state: ListsScreenState
   private let cover: ListCover
   private let contentTopInset: CGFloat
+  @Environment(\.loopColors) private var colors
+  private let searchQuery: Binding<String>?
   private let onScrolledChanged: (Bool) -> Void
   @State private var position = ScrollPosition(edge: .top)
   @State private var frames: [Int: CGRect] = [:]
@@ -18,27 +22,41 @@ public struct ListsScreen: View {
   @State private var coordinateSpace = UUID()
   public init(
     state: ListsScreenState, contentTopInset: CGFloat,
-    cover: @escaping ListCover = libraryListCover,
+    cover: @escaping ListCover = libraryListCover, cellSizeDp: Int = defaultLibraryGridCellSizeDp,
+    searchQuery: Binding<String>? = nil,
     onScrolledChanged: @escaping (Bool) -> Void = { _ in }
   ) {
+    self.cellSizeDp = cellSizeDp
+    self.searchQuery = searchQuery
     self.state = state
     self.contentTopInset = contentTopInset
     self.cover = cover
     self.onScrolledChanged = onScrolledChanged
   }
   public var body: some View {
+    if state.route.selection != nil {
+      ListsPicker(state: state).padding(.top, contentTopInset)
+    } else {
+      catalogue
+    }
+  }
+  private var catalogue: some View {
     GeometryReader { geometry in
       let space = coordinateSpace
+      let available = max(.zero, geometry.size.width - appGutter() * 2)
+      let tileSize = state.shown == .All && available < 600 ? min(cellSizeDp, LibraryCoverSize.Small.cellSizeDp) : cellSizeDp
+      let count = (try? libraryGridColumns(availableWidth: Float(available),
+        metrics: .init(cellSizeDp: tileSize), pixelsPerPoint: Float(scale)))?.count ?? state.columns
       ScrollView {
         LazyVStack(alignment: .leading, spacing: .zero) {
-          ForEach(state.rows) { row in
-            drawingRow(
-              row,
-              width: max(
-                .zero,
-                (geometry.size.width - appGutter() * 2 - AppLayout.gridGap
-                  * CGFloat(state.columns - 1)) / CGFloat(state.columns))
+          if let searchQuery, state.route.selection == nil {
+            AppSearchField(
+              query: searchQuery, placeholder: "Search lists and books", height: AppLayout.iconTouchSize
             )
+            .padding(.horizontal, appGutter()).padding(.bottom, AppLayout.gridGap)
+          }
+          ForEach(state.rows) { row in
+            drawingRow(row, width: max(.zero, (available - AppLayout.gridGap * CGFloat(count - 1)) / CGFloat(count)))
             // Keep the gutter inside each scroll target, including Search rows.
             .padding(.horizontal, appGutter())
             .id(row.firstCellIndex)
@@ -54,12 +72,16 @@ public struct ListsScreen: View {
               }
             }
           }
+          if !trimmed(state.route.searchQuery).isEmpty {
+            let count = state.catalog.listsOf(.All).filter { state.catalog.preference($0).hidden }.count
+            AppSettingsRow("What Lists shows", supporting: "\(count) hidden", onClick: state.actions.onShowWhatListsShows)
+          }
         }.animation(reduceMotion ? nil : AppMotion.spatial, value: state.revision).scrollTargetLayout()
           .padding(.top, contentTopInset + AppLayout.contentTop).padding(
             .bottom, AppLayout.contentBottom
           )
           .coordinateSpace(name: coordinateSpace)
-      }.scrollPosition($position)
+      }.scrollDismissesKeyboard(.interactively).scrollPosition($position)
         .onScrollGeometryChange(for: ListsScrollGeometry.self) {
           .init(y: $0.contentOffset.y, inset: $0.contentInsets.top)
         } action: { _, value in
@@ -71,8 +93,15 @@ public struct ListsScreen: View {
             state.reportScroll(index: row.key, offset: Int(max(.zero, top - row.value.minY)))
           }
         }
-        .task {
-          guard !restored else { return }
+        .onChange(of: count, initial: true) { _, value in
+          guard available > 0, value != state.columns else { return }
+          frames.removeAll()
+          var transaction = Transaction()
+          transaction.disablesAnimations = true
+          withTransaction(transaction) { try? state.resizeGrid(columns: value) }
+        }
+        .task(id: state.columns) {
+          guard !restored || state.route.scrolled else { return }
           let saved = state.route.gridState
           restored = true
           if saved.firstVisibleItemIndex > 0 || saved.firstVisibleItemScrollOffset > 0 {
@@ -153,23 +182,25 @@ public struct ListsScreen: View {
       }.padding(.top, top ? AppListRowDefaults.panelPadding : .zero)
         .padding(.bottom, bottom ? AppListRowDefaults.panelPadding : .zero)
         .modifier(ListsPanelSegment(top: top, bottom: bottom))
-    case .Books(let books, let top, let bottom, _):
+    case .Books(let books, let top, _, _):
       VStack(spacing: .zero) {
         if !top { AppListRowDivider() }
         ForEach(books, id: \.self) { book in
+          let current = state.itemsById[book.entry.itemId]
+          let title = current?.libraryBookTitle() ?? book.entry.title
           AppBookRow(
-            state.itemsById[book.entry.itemId]?.libraryBookTitle() ?? book.entry.title,
-            onClick: {
-              state.actions.onOpenBook(
-                state.itemsById[book.entry.itemId] ?? book.entry.asReadableItem())
-            }, contentPadding: AppListRowDefaults.contentPadding,
-            cover: { cover(state.itemsById[book.entry.itemId] ?? book.entry.asReadableItem()) },
+            title,
+            onClick: { state.actions.onOpenBook(current ?? book.entry.asReadableItem()) },
+            cover: { cover(current ?? book.entry.asReadableItem()) },
             supporting: {
-              if let primary = book.entry.primaryText { AppBookRowLine(primary) }
-              AppBookRowLine(placed.bookLines[book.entry.itemId] ?? "")
+              if let primary = book.entry.primaryText, primary.caseInsensitiveCompare(title) != .orderedSame {
+                AppBookRowLine(primary)
+              }
+              AppBookRowLine(placed.bookLines[book.entry.itemId] ?? "", maxLines: 2)
             }, trailing: { AppIcon(.NavigateNext) })
+            .foregroundStyle(colors.onBackground)
         }
-      }.modifier(ListsPanelSegment(top: top, bottom: bottom))
+      }
     case .Letter(let letter): AppGroupLabel(letter)
     case .Folds(let finished, let hidden):
       ListsFolds(finished: finished, hidden: hidden, openFold: state.openFold) {
@@ -215,30 +246,28 @@ private struct ListsToolRow: View {
   let onChoiceChange: (ListsPlaceChoice) -> Void
   @State private var sortOpen = false
   var body: some View {
-    ScrollView(.horizontal) {
-      HStack(spacing: AppLayout.smallGap) {
-        ForEach(page.kinds, id: \.first) { kind in
-          AppTabPill(
-            kind.first.label, selected: kind.first == page.choice.kind,
-            count: kind.first == .All ? nil : Int32(clamping: kind.second)
-          ) {
-            onChoiceChange(page.choice.copy { $0.kind = kind.first })
+    VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+      ScrollView(.horizontal) {
+        HStack(spacing: AppLayout.smallGap) {
+          ForEach(page.kinds, id: \.first) { kind in
+            AppTabPill(
+              kind.first.label, selected: kind.first == page.choice.kind,
+              count: kind.first == .All ? nil : Int32(clamping: kind.second)
+            ) {
+              onChoiceChange(page.choice.copy { $0.kind = kind.first })
+            }
           }
         }
-        AppChip(page.choice.sort.label, selected: false, leadingIcon: .SwapVert) {
-          sortOpen = true
-        }.modifier(AppSideSheet(isPresented: $sortOpen, title: "Sort lists", height: .content, loop: true) {
-          VStack(spacing: .zero) {
-            ForEach(page.sorts, id: \.self) { sort in
-              LoopChoice(sort.label, icon: listOrderIcon(sort), selected: sort == page.choice.sort) {
-                sortOpen = false
-                onChoiceChange(page.choice.copy { $0.sort = sort })
-              }
-            }
-          }.padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.contentBottom)
-        })
-      }
-    }.scrollIndicators(.hidden)
+      }.scrollIndicators(.hidden)
+      AppChip(page.choice.sort.label, selected: false, leadingIcon: .SwapVert) {
+        sortOpen = true
+      }.modifier(AppSideSheet(isPresented: $sortOpen, title: "Sort lists", height: .content, loop: true) {
+        ListsPlaceSortOptions(page: page) { choice in
+          sortOpen = false
+          onChoiceChange(choice)
+        }
+      })
+    }
   }
 }
 private func listOrderIcon(_ sort: ListsSort) -> AppIcons {
@@ -252,29 +281,22 @@ private func listOrderIcon(_ sort: ListsSort) -> AppIcons {
 
 public struct ListsSelectionActions: View {
   let state: ListsScreenState
-  private let title: String?
-  public init(state: ListsScreenState, title: String? = nil) {
+  public init(state: ListsScreenState) {
     self.state = state
-    self.title = title
   }
   public var body: some View {
-    VStack(spacing: AppLayout.headingGap) {
-      HStack {
-        AppIconButton(.Close, label: "Close") { state.select(nil) }
-        Text(title ?? "\(state.route.selection?.count ?? 0) selected").appTextStyle(
-          DesignTokens.Typography.sectionHeading)
-        AppTextButton("Select all", action: state.selectAll)
-      }
-      HStack {
-        AppTonalButton(
-          "Pin", enabled: !(state.route.selection?.isEmpty ?? true), action: state.pinSelection)
-        AppButton(
-          "Hide", enabled: !(state.route.selection?.isEmpty ?? true), action: state.hideSelection)
-      }
-    }.padding(AppLayout.inset)
+    let enabled = !(state.route.selection?.isEmpty ?? true)
+    HStack(spacing: AppLayout.gridGap) {
+      AppTonalButton("Pin", enabled: enabled, action: state.pinSelection)
+      AppTonalButton("Hide", enabled: enabled, action: state.hideSelection)
+    }
+    .environment(\.appButtonFullWidth, true)
+    .padding(.horizontal, appGutter())
+    .padding(.vertical, AppLayout.headingGap)
   }
 }
 public struct ListsToolbarItems: View {
+  @Environment(\.loopColors) private var colors
   let onNewSmart: () -> Void, onNewList: () -> Void, onImport: () -> Void, onWhatShows: () -> Void,
     onSelect: () -> Void
   public init(
@@ -289,23 +311,7 @@ public struct ListsToolbarItems: View {
     self.onSelect = onSelect
   }
   public var body: some View {
-    AppNativeMenu(
-      "New list", icon: .Add,
-      sections: [
-        .init(
-          id: "new", title: "",
-          actions: [
-            .init(
-              id: "smart", title: "Smart list", supporting: "Filters in a library, kept up to date",
-              icon: .Tune, action: onNewSmart),
-            .init(
-              id: "list", title: "List", supporting: "You pick the books, in your order",
-              icon: .Checklist, action: onNewList),
-            .init(
-              id: "import", title: "Import a reading order", supporting: "From a .cbl file",
-              icon: .Description, action: onImport),
-          ])
-      ])
+    ListsNewButton(onNewList: onNewList, onNewSmart: onNewSmart, onImport: onImport)
     AppNativeMenu(
       "More options",
       sections: [
@@ -337,16 +343,39 @@ public struct ListsSearchResults: View {
 }
 
 struct ListsPlacesRow: View {
+  @Environment(\.loopColors) private var colors
   let state: ListsScreenState
   let places: [ListsPair<ListsFilter, Int?>]
   var body: some View {
     HStack(spacing: AppLayout.headingGap) {
       ForEach(places, id: \.first) { place in
-        AppChip(
-          place.first.label(), selected: state.shown == place.first,
-          count: place.second.map { Int32(clamping: $0) }
-        ) { try? state.setFilter(place.first) }
+        let selected = state.shown == place.first
+        let label = place.first.label() + (place.second.map { ", \($0)" } ?? "")
+        AppCoverButton(label, action: { try? state.setFilter(place.first) }) {
+          HStack(spacing: AppLayout.headingGap) {
+            Text(place.first.label())
+            if let count = place.second { Text(String(count)) }
+          }.loopText(LoopType.action).foregroundStyle(selected ? colors.primary : colors.muted)
+            .padding(.horizontal, AppLayout.headingGap).frame(minHeight: AppLayout.iconTouchSize)
+            .overlay(alignment: .bottom) {
+              if selected { Capsule().fill(colors.primary).frame(height: 3) }
+            }
+        }.accessibilityAddTraits(selected ? .isSelected : [])
       }
     }
+  }
+}
+
+struct ListsPlaceSortOptions: View {
+  let page: ListsPlacePage
+  let change: (ListsPlaceChoice) -> Void
+  var body: some View {
+    VStack(spacing: .zero) {
+      ForEach(page.sorts, id: \.self) { sort in
+        LoopChoice(sort.label, icon: listOrderIcon(sort), selected: sort == page.choice.sort) {
+          change(page.choice.copy { $0.sort = sort })
+        }
+      }
+    }.padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.contentBottom)
   }
 }

@@ -8,6 +8,16 @@ import Observation
     selectedRating = initialRating
     reviewText = initialReviewText
   }
+
+  // Rating saves can arrive after the next keystroke. Refresh only untouched fields.
+  func mergeSnapshot(previousRating: Int?, previousText: String, rating: Int?, text: String) {
+    if selectedRating == previousRating { selectedRating = rating }
+    if textKey(reviewText) == textKey(previousText) { reviewText = text }
+  }
+}
+
+func journalReviewHint(_ source: SourceType) -> String? {
+  source.profile.localJournalWriteSyncState == .DIRTY ? "Connected services can sync reviews." : nil
 }
 public func shouldSaveJournalReview(
   initialRating: Int?, initialReviewText: String, rating: Int?, reviewText: String

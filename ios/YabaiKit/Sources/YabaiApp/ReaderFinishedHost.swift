@@ -27,7 +27,7 @@ struct FinishedBook {
       if let list, let index = list.itemIds.firstIndex(where: { textEquals($0, id) }) {
         return .init(
           item: book, title: book.libraryBookTitle(),
-          label: "\(list.title) · \(index + 1) of \(list.itemIds.count)")
+          label: "Up next in \(list.title) · \(index + 1) of \(list.itemIds.count)")
       }
       let series = book.libraryPrimaryText()
       let name = book.librarySecondaryText()

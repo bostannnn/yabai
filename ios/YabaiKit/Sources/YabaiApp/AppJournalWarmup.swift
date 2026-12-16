@@ -65,7 +65,8 @@ struct JournalHost: View {
           state: state, finishedLists: frame.graph.lists.journalFinishedLists(owner.uiState),
           listCover: frame.library.lists.journalCover, onSaveJournalEntry: owner.saveJournalEntry,
           onDeleteItemJournal: owner.deleteItemJournal,
-          onOpenInLibrary: { frame.library.requestBook($0.id, source: $0.sourceType) }
+          onOpenInLibrary: { frame.library.requestBook($0.id, source: $0.sourceType) },
+          onOpenLibrary: { owner.openLibrarySource(owner.uiState.selectedSource) }
         )
         .environment(\.journalCoverImageUrlProvider, owner.coverImageUrlFor)
         .environment(\.journalOnCoverVisible, owner.ensureCoverCached)

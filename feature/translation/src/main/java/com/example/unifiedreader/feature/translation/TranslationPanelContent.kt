@@ -1,6 +1,14 @@
 package com.example.unifiedreader.feature.translation
 
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.drawBehind
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LoopLayout
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.LoopType
 import android.content.Context
 import android.content.Intent
@@ -31,7 +39,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppButton
-import com.example.unifiedreader.ui.components.AppButtonDefaults
+import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLinearProgress
@@ -76,8 +84,12 @@ internal fun TranslationLanguageRow(
     actions: TranslationPanelActions,
     showClose: Boolean,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(CircleShape).background(LocalLoopColors.current.raised),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         LanguagePill(
+            modifier = Modifier.weight(1f),
             name = TranslationLanguages.displayName(translation.from),
             menuTitle = TranslationCopy.TranslateFrom,
             selected = translation.from,
@@ -98,14 +110,13 @@ internal fun TranslationLanguageRow(
             Icon(AppIcons.SwapHoriz, contentDescription = TranslationCopy.Swap)
         }
         LanguagePill(
+            modifier = Modifier.weight(1f),
             name = translation.to?.let(TranslationLanguages::displayName) ?: TranslationCopy.To,
             menuTitle = TranslationCopy.TranslateInto,
             selected = translation.to,
             state = state,
             onPick = { tag -> tag?.let(actions::pickTo) },
-            emphasised = translation.to == null,
         )
-        Spacer(modifier = Modifier.weight(1f))
         if (showClose) {
             AppIconButton(onClick = actions.onClose) {
                 Icon(AppIcons.Close, contentDescription = TranslationCopy.Close)
@@ -121,21 +132,13 @@ private fun LanguagePill(
     selected: String?,
     state: TranslationState,
     onPick: (String?) -> Unit,
-    emphasised: Boolean = false,
+    modifier: Modifier = Modifier,
     extraFirst: (@Composable (close: () -> Unit) -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
-    Box {
-        val colors = if (emphasised) {
-            AppButtonDefaults.tonalColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        } else {
-            AppButtonDefaults.tonalColors()
-        }
-        AppTonalButton(onClick = { open = true }, colors = colors) {
-            Text(name, style = MaterialTheme.typography.labelLarge)
+    Box(modifier) {
+        AppTextButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(name, modifier = Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
             Spacer(modifier = Modifier.width(4.dp))
             Icon(AppIcons.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
         }
@@ -167,9 +170,10 @@ internal fun TranslationPhaseBody(
 
         is TranslationPhase.NeedsDownload -> {
             val names = phase.languages.map(TranslationLanguages::displayName)
+            SelectionPreview(selection.text)
             Title(TranslationCopy.downloadTitle(names))
             BodyText(TranslationCopy.downloadBody(names.size))
-            ButtonRow {
+            if (!asSheet) ButtonRow {
                 AppTextButton(onClick = actions.onClose) { Text(TranslationCopy.NotNow) }
                 AppButton(onClick = actions::download) { Text(TranslationCopy.Download) }
             }
@@ -192,6 +196,7 @@ internal fun TranslationPhaseBody(
         is TranslationPhase.Done -> DoneBody(translation, phase, asSheet)
 
         is TranslationPhase.Failed -> {
+            SelectionPreview(selection.text)
             Title(TranslationCopy.CouldntTranslate)
             BodyText(
                 when (phase.reason) {
@@ -200,7 +205,7 @@ internal fun TranslationPhaseBody(
                     TranslationFailure.DeepL -> TranslationCopy.DeepLFailedTranslate
                 },
             )
-            ButtonRow {
+            if (!asSheet) ButtonRow {
                 AppTextButton(onClick = actions.onClose) { Text(TranslationCopy.Close) }
                 AppButton(onClick = actions::retry) { Text(TranslationCopy.TryAgain) }
             }
@@ -220,7 +225,7 @@ internal fun TranslationCardFooter(
     // The chip shows on a failure too: switching to the tablet is the way out of DeepL's.
     if (done == null && translation.phase !is TranslationPhase.Failed) return
     Row(verticalAlignment = Alignment.CenterVertically) {
-        ProviderChip(translation, state, actions)
+        ProviderControl(translation, state, actions)
         Spacer(modifier = Modifier.weight(1f))
         if (done == null) return@Row
         AppTextButton(onClick = { clipboard.setText(AnnotatedString(done.translation)) }) { Text(TranslationCopy.Copy) }
@@ -237,18 +242,31 @@ internal fun TranslationSheetFooter(
     val done = translation.phase as? TranslationPhase.Done
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
+    val download = translation.phase is TranslationPhase.NeedsDownload
+    val retry = translation.phase is TranslationPhase.Failed
+    val open = { context.openInAnotherApp(translation.selection.text) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ProviderChip(translation, state, actions)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppButton(
-                onClick = { done?.let { clipboard.setText(AnnotatedString(it.translation)) } },
-                enabled = done != null,
-                modifier = Modifier.weight(1f),
-            ) { Text(TranslationCopy.CopyTranslation) }
-            AppTonalButton(
-                onClick = { context.openInAnotherApp(translation.selection.text) },
-                modifier = Modifier.weight(1f),
-            ) { Text(TranslationCopy.OpenIn) }
+        if (download || retry) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                ProviderControl(translation, state, actions)
+                Spacer(Modifier.weight(1f))
+                AppTextButton(onClick = open) { Text(TranslationCopy.OpenIn) }
+            }
+            if (download) {
+                LoopPrimaryAction(TranslationCopy.Download, AppIcons.Download, actions::download)
+            } else {
+                LoopPrimaryAction(TranslationCopy.TryAgain, AppIcons.Refresh, actions::retry)
+            }
+        } else {
+            ProviderControl(translation, state, actions, asRow = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppButton(
+                    onClick = { done?.let { clipboard.setText(AnnotatedString(it.translation)) } },
+                    enabled = done != null,
+                    modifier = Modifier.weight(1f),
+                ) { Text(TranslationCopy.CopyTranslation) }
+                AppTonalButton(onClick = open, modifier = Modifier.weight(1f)) { Text(TranslationCopy.OpenIn) }
+            }
         }
     }
 }
@@ -267,27 +285,30 @@ internal fun Context.openInAnotherApp(text: String) {
  * pick holds for later cards; before a DeepL key it offers Add DeepL… instead.
  */
 @Composable
-private fun ProviderChip(
+private fun ProviderControl(
     translation: TextSelectionTranslation,
     state: TranslationState,
     actions: TranslationPanelActions,
+    asRow: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
     val shown = (translation.phase as? TranslationPhase.Done)?.by ?: state.provider
     Box {
-        AppTonalButton(onClick = { open = true }) {
-            Icon(
-                if (shown == TranslationProvider.DeepL) AppIcons.Public else AppIcons.TabletAndroid,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                if (shown == TranslationProvider.DeepL) TranslationCopy.DeepL else TranslationCopy.ThisTablet,
-                style = MaterialTheme.typography.labelMedium,
-            )
-            Spacer(modifier = Modifier.width(2.dp))
-            Icon(AppIcons.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(16.dp))
+        val name = if (shown == TranslationProvider.DeepL) TranslationCopy.DeepL else TranslationCopy.ThisTablet
+        if (asRow) {
+            AppSettingsRow(title = "Provider", supporting = name, onClick = { open = true }, horizontalInset = 0.dp)
+        } else {
+            AppTonalButton(onClick = { open = true }) {
+                Icon(
+                    if (shown == TranslationProvider.DeepL) AppIcons.Public else AppIcons.TabletAndroid,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(name, style = MaterialTheme.typography.labelMedium)
+                Spacer(modifier = Modifier.width(2.dp))
+                Icon(AppIcons.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(16.dp))
+            }
         }
         AppMenu(expanded = open, onDismissRequest = { open = false }) {
             AppMenuHeading(TranslationCopy.TranslateWith)
@@ -334,12 +355,18 @@ private fun FellBack(phase: TranslationPhase.Done, translation: TextSelectionTra
 
 @Composable
 private fun Title(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
+    Text(
+        text, style = LoopType.title.copy(fontSize = 26.sp, lineHeight = 30.sp),
+        modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
 private fun BodyText(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
@@ -366,12 +393,13 @@ private fun DoneBody(translation: TextSelectionTranslation, phase: TranslationPh
             Text(phase.translation, style = LoopType.synopsis)
             FellBack(phase, translation)
         } else {
-            Caption(selection.text.trim(), maxLines = CardSourceLines)
+            SelectionPreview(selection.text)
             Text(
                 phase.translation,
+                color = if (selection.isShort) LocalLoopColors.current.action else LocalLoopColors.current.onBackground,
                 // A passage in the card, picked by dragging the handles, reads as text, not a headword.
                 style = if (selection.isShort) {
-                    LoopType.title.copy(fontSize = 26.sp, lineHeight = 30.sp)
+                    LoopType.title
                 } else {
                     LoopType.synopsis
                 },
@@ -379,9 +407,9 @@ private fun DoneBody(translation: TextSelectionTranslation, phase: TranslationPh
             FellBack(phase, translation)
             phase.sentence?.let { sentence ->
                 AppDivider()
-                Caption(TranslationCopy.InThisSentence)
+                Text(TranslationCopy.InThisSentence, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 if (asSheet) Caption(selection.sentence.orEmpty())
-                Text(sentence, style = MaterialTheme.typography.bodyLarge)
+                TranslationContext(sentence)
             }
         }
     }
@@ -393,7 +421,28 @@ private const val CardSourceLines = 2
 @Composable
 private fun SelectedText(text: String) {
     Caption(TranslationCopy.Selected)
-    Text(text.trim(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    SelectionPreview(text, maxLines = Int.MAX_VALUE)
+}
+
+@Composable
+private fun SelectionPreview(text: String, maxLines: Int = CardSourceLines) {
+    Text(
+        text.trim(), style = LoopType.synopsis, color = LocalLoopColors.current.muted,
+        maxLines = maxLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun TranslationContext(sentence: String) {
+    val edge = LocalLoopColors.current.edge
+    Text(
+        sentence, style = LoopType.synopsis,
+        modifier = Modifier.drawBehind {
+            val width = LoopLayout.segmentInset.toPx()
+            val x = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Ltr) width / 2 else size.width - width / 2
+            drawLine(edge, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), width)
+        }.padding(start = AppLayout.inset),
+    )
 }
 
 @Composable

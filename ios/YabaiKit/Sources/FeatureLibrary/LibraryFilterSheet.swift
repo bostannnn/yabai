@@ -11,10 +11,13 @@ import YabaiUI
     public var cancelLabel: String
     public var primaryEnabled: Bool
     public var countBefore: Int?
+    public var onSaveNamed: ((String) -> Void)?
     public init(title: String, primaryLabel: String, cancelLabel: String = "Cancel", primaryEnabled: Bool = true,
-                countBefore: Int? = nil, onPrimary: @escaping () -> Void, onCancel: @escaping () -> Void) {
+                countBefore: Int? = nil, onSaveNamed: ((String) -> Void)? = nil,
+                onPrimary: @escaping () -> Void, onCancel: @escaping () -> Void) {
         self.title = title; self.primaryLabel = primaryLabel; self.cancelLabel = cancelLabel
         self.primaryEnabled = primaryEnabled; self.countBefore = countBefore; self.onPrimary = onPrimary; self.onCancel = onCancel
+        self.onSaveNamed = onSaveNamed
     }
 }
 public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
@@ -110,7 +113,7 @@ public struct LibraryFilterSheetSavedState: Codable, Equatable, Sendable {
         return entry.map { .init(source: source, field: $0.field, name: $0.name) }
     }
     public var page: LibraryFilterPanel? { saved.pages.last.flatMap(LibraryFilterPanel.init(rawValue:)) }
-    public var title: String { page?.label ?? listMode?.title ?? "Filters" }
+    public var title: String { page == .Pages ? "Page range" : page?.label ?? listMode?.title ?? "Filters" }
     public var subtitle: String? {
         guard page == nil else { return nil }
         if let before = listMode?.countBefore { return "\(appCount(Int32(clamping: shownCount))) match now · \(appCount(Int32(clamping: before))) before" }

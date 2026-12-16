@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 import com.example.unifiedreader.feature.settings.ServerConnectionAction
@@ -24,3 +25,9 @@ internal fun AppUiState.libraryRefreshTopBarState(): LibraryRefreshTopBarState {
             connection.activeAction != ServerConnectionAction.Connect,
     )
 }
+
+/** A sync can outlive initial database hydration. Keep cached results and filter recovery usable. */
+internal fun AppUiState.isEmptyCatalogSyncing(): Boolean =
+    sourceItems.isEmpty() && !isSeriesBrowseActive && selectedLibrarySearchQuery.isBlank() &&
+        selectedLibraryFilters.isEmpty && selectedSourceConnectivity != SourceConnectivityState.Offline &&
+        libraryRefreshTopBarState().isRefreshing

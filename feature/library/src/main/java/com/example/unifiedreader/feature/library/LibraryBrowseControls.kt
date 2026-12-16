@@ -7,6 +7,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick as describeClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppLayout
@@ -26,6 +29,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import com.example.unifiedreader.ui.components.LocalJoinedChips
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -89,12 +94,13 @@ fun LibraryBrowseOptionsMenu(
     val coverAsPrinted = LocalLibraryCoverAsPrinted.current
     var expanded by rememberSaveable { mutableStateOf(false) }
     val coverSize = LibraryCoverSize.of(gridCellSizeDp)
+    BindSortShortcut(label, coverSize) { expanded = true }
     Box(modifier = modifier) {
         BrowseTrigger(label, selected, iconOnly, leadingIcon, leadingIconContentDescription) { expanded = true }
         if (expanded) {
             LoopDetailSheet(onDismissRequest = { expanded = false }) {
                 val colors = LocalLoopColors.current
-                AppPanelHeader("Sort and display", onClose = { dismiss() })
+                AppPanelHeader("Sort and display", prominent = true, onClose = { dismiss() })
                 Column(
                     Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
                         .padding(horizontal = AppLayout.inset),
@@ -135,6 +141,21 @@ fun LibraryBrowseOptionsMenu(
 }
 
 @Composable
+private fun BindSortShortcut(label: String, coverSize: LibraryCoverSize, open: () -> Unit) {
+    // Only the paired Library chips own the header shortcut. List and shelf
+    // browsers also use this menu, with their own order and view settings.
+    if (LocalJoinedChips.current) {
+        LocalHeader.current?.let { header ->
+            DisposableEffect(header, label, coverSize, open) {
+                val action = HeaderAction("$label · ${coverSize.label} covers", open)
+                header.sort = action
+                onDispose { if (header.sort === action) header.sort = null }
+            }
+        }
+    }
+}
+
+@Composable
 private fun BrowseTrigger(
     label: String,
     selected: Boolean,
@@ -155,6 +176,10 @@ private fun BrowseTrigger(
         AppChip(
             selected = selected,
             onClick = open,
+            modifier = Modifier.semantics {
+                role = Role.Button
+                describeClick(label = "Open sort and display", action = null)
+            },
             leadingIcon = {
                 Icon(
                     imageVector = leadingIcon,

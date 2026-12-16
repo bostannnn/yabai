@@ -6,6 +6,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.feature.library.LibraryScrollPosition
+import com.example.unifiedreader.feature.reader.core.ReaderOpenFailure
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
 import javax.inject.Inject
@@ -39,6 +40,7 @@ class AppReaderCoordinator @Inject constructor(
         readerSelectionRequestId++
         updateState { state ->
             state.copy(
+                readerOpenIssue = null,
                 topLevel = destination,
                 selectedReaderOpenMode = ReaderOpenMode.Default,
                 selectedReaderItem = state.selectedReaderItem.takeIf { state.selectedItemId != null },
@@ -53,6 +55,7 @@ class AppReaderCoordinator @Inject constructor(
         readerSelectionRequestId++
         updateState { state ->
             state.copy(
+                readerOpenIssue = null,
                 topLevel = TopLevelDestination.Library,
                 selectedSource = sourceType,
                 selectedItemId = null,
@@ -75,6 +78,10 @@ class AppReaderCoordinator @Inject constructor(
         skipProgressSyncBeforeOpen: Boolean = false,
     ) {
         val requestId = ++readerSelectionRequestId
+        updateState { state ->
+            val issue = state.readerOpenIssue
+            if (issue == null || (issue.retrying && issue.request.item.id == item.id)) state else state.copy(readerOpenIssue = null)
+        }
         if (item.isSeriesContainer()) {
             updateState { state ->
                 state.copy(
@@ -89,6 +96,7 @@ class AppReaderCoordinator @Inject constructor(
             refreshProgress()
             return
         }
+        val request = ReaderOpenRequest(item, selectedReaderItem, openMode, skipProgressSyncBeforeOpen)
         val accessDecision = readableAccessResolver.resolve(item)
         val hasProgressSync = !skipProgressSyncBeforeOpen && syncItemProgressUseCase.hasSyncFor(item)
         selectedReaderItem?.let { retainedItem ->
@@ -127,29 +135,17 @@ class AppReaderCoordinator @Inject constructor(
 
             ReadableAccessDecision.PrepareRemoteFile -> {
                 scope.launch {
-                    prepareRemoteFileAndOpen(
-                        item = item,
-                        selectedReaderItem = selectedReaderItem,
-                        openMode = openMode,
-                        hasProgressSync = hasProgressSync,
-                        requestId = requestId,
-                        updateState = updateState,
-                        refreshProgress = refreshProgress,
-                        onSyncFailures = onSyncFailures,
-                    )
+                    if (!hasProgressSync || syncForRemoteOpen(request, requestId, updateState, refreshProgress, onSyncFailures)) {
+                        prepareRemoteFileAndOpen(request, requestId, updateState, refreshProgress)
+                    }
                 }
                 return
             }
 
             is ReadableAccessDecision.BlockedRemoteUnavailable -> {
-                onSyncFailures(
-                    listOf(
-                        SourceProgressSyncFailure(
-                            sourceType = accessDecision.sourceType,
-                            throwable = RemoteSourceUnavailableException(accessDecision.sourceType),
-                        ),
-                    ),
-                )
+                val error = RemoteSourceUnavailableException(accessDecision.sourceType)
+                onSyncFailures(listOf(SourceProgressSyncFailure(accessDecision.sourceType, error)))
+                showOpenIssue(request, error, updateState, reportedSync = true)
                 return
             }
 
@@ -157,16 +153,7 @@ class AppReaderCoordinator @Inject constructor(
         }
         if (hasProgressSync) {
             scope.launch {
-                val failures = syncProgressBeforeOpen(item)
-                failures.forEach { failure ->
-                    Log.w(LOG_TAG, "Unable to sync progress before opening ${item.id}.", failure.throwable)
-                }
-                if (readerSelectionRequestId != requestId) return@launch
-                onSyncFailures(failures)
-                refreshProgress()
-                if (failures.any { failure -> failure.throwable.isRemoteServerAddressRetryableFailure() }) {
-                    return@launch
-                }
+                if (!syncForRemoteOpen(request, requestId, updateState, refreshProgress, onSyncFailures)) return@launch
                 openReader(
                     item = item,
                     selectedReaderItem = selectedReaderItem,
@@ -185,53 +172,74 @@ class AppReaderCoordinator @Inject constructor(
     }
 
     private suspend fun prepareRemoteFileAndOpen(
-        item: ReadableItem,
-        selectedReaderItem: ReadableItem?,
-        openMode: ReaderOpenMode,
-        hasProgressSync: Boolean,
+        request: ReaderOpenRequest,
+        requestId: Int,
+        updateState: AppUiStateUpdater,
+        refreshProgress: () -> Unit,
+    ) {
+        val result = remoteReaderContentPreparer.prepare(request.item)
+        if (readerSelectionRequestId != requestId) return
+        when (result) {
+            RemoteReaderContentPreparationResult.Ready -> {
+                refreshProgress()
+                openReader(request.item, request.retainedItem, request.openMode, updateState)
+            }
+            is RemoteReaderContentPreparationResult.Failure ->
+                showOpenIssue(request, result.failure.throwable, updateState)
+        }
+    }
+
+    private suspend fun syncForRemoteOpen(
+        request: ReaderOpenRequest,
         requestId: Int,
         updateState: AppUiStateUpdater,
         refreshProgress: () -> Unit,
         onSyncFailures: (List<SourceProgressSyncFailure>) -> Unit,
-    ) {
-        if (hasProgressSync) {
-            val failures = syncProgressBeforeOpen(item)
-            failures.forEach { failure ->
-                Log.w(LOG_TAG, "Unable to sync progress before opening ${item.id}.", failure.throwable)
-            }
-            if (readerSelectionRequestId != requestId) return
-            onSyncFailures(failures)
-            refreshProgress()
-            if (failures.any { failure -> failure.throwable.isRemoteServerAddressRetryableFailure() }) {
-                return
-            }
-        }
-        if (!remoteSourceConnectivityPolicy.canAttemptReaderContent(item.sourceType)) {
-            onSyncFailures(
-                listOf(
-                    SourceProgressSyncFailure(
-                        sourceType = item.sourceType,
-                        throwable = RemoteSourceUnavailableException(item.sourceType),
-                    ),
-                ),
-            )
-            return
-        }
-        when (val result = remoteReaderContentPreparer.prepare(item)) {
-            RemoteReaderContentPreparationResult.Ready -> {
-                refreshProgress()
-                if (readerSelectionRequestId != requestId) return
-                openReader(
-                    item = item,
-                    selectedReaderItem = selectedReaderItem,
-                    openMode = openMode,
-                    updateState = updateState,
-                )
-            }
+    ): Boolean {
+        val failures = syncProgressBeforeOpen(request.item)
+        if (readerSelectionRequestId != requestId) return false
+        val error = failures.firstOrNull()?.throwable
+        val failure = error?.readerOpenFailure(request.item.sourceType)
+        val rejected = failure is ReaderOpenFailure.ServerNotConnected
+        if (!rejected) onSyncFailures(failures)
+        refreshProgress()
+        val blocked = rejected || failure is ReaderOpenFailure.ServerUnreachable
+        if (blocked && error != null) showOpenIssue(request, error, updateState, reportedSync = !rejected)
+        return !blocked
+    }
 
-            is RemoteReaderContentPreparationResult.Failure -> {
-                if (readerSelectionRequestId != requestId) return
-                onSyncFailures(listOf(result.failure))
+    private fun showOpenIssue(
+        request: ReaderOpenRequest,
+        error: Throwable,
+        updateState: AppUiStateUpdater,
+        reportedSync: Boolean = false,
+    ) {
+        val failure = error.readerOpenFailure(request.item.sourceType)
+        updateState { state ->
+            val noticeId = state.progressSyncNotice?.id.takeIf { reportedSync }
+            state.copy(readerOpenIssue = ReaderOpenIssue(request, failure, noticeId))
+        }
+    }
+
+    fun retryOpen(
+        issue: ReaderOpenIssue?,
+        updateState: AppUiStateUpdater,
+        scope: CoroutineScope,
+        probe: suspend (SourceType) -> RemoteSourceConnectivityProbeResult,
+        resume: (ReaderOpenRequest) -> Unit,
+    ) {
+        if (issue == null || issue.retrying) return
+        val requestId = ++readerSelectionRequestId
+        updateState { it.copy(readerOpenIssue = issue.copy(retrying = true)) }
+        scope.launch {
+            val source = issue.request.item.sourceType
+            val blocked = readableAccessResolver.resolve(issue.request.item) is ReadableAccessDecision.BlockedRemoteUnavailable
+            val failure = if (blocked) probe(source).openFailure(source) else null
+            if (readerSelectionRequestId != requestId) return@launch
+            if (failure == null) {
+                resume(issue.request)
+            } else {
+                updateState { it.copy(readerOpenIssue = issue.copy(failure = failure, retrying = false)) }
             }
         }
     }
@@ -299,6 +307,10 @@ class AppReaderCoordinator @Inject constructor(
     ) {
         readerSelectionRequestId++
         val state = stateProvider()
+        if (state.readerOpenIssue != null) {
+            updateState { it.copy(readerOpenIssue = null) }
+            return
+        }
         val wasReaderOpen = state.activeReader != null && state.selectedItem != null
         updateState {
             when {
@@ -494,6 +506,7 @@ class AppReaderCoordinator @Inject constructor(
         readerWorkCoordinator.notifyReaderOpening(item.id)
         updateState { state ->
             state.copy(
+                readerOpenIssue = null,
                 selectedItemId = item.id,
                 activeReader = item.format,
                 selectedReaderOpenMode = openMode,

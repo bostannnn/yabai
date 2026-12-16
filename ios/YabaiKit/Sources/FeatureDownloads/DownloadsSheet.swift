@@ -20,6 +20,7 @@ final class DownloadsSheetState {
   }
 
   private(set) var motionIDs: [Element.ID] = []
+  private(set) var stopped = 0
   private(set) var counts: [DownloadsSheetSection: Int] = [:]
   private(set) var summary: String?
   private(set) var elements: [Element] = []
@@ -36,8 +37,9 @@ final class DownloadsSheetState {
     clock = (now, zone)
     summary = downloadsSheetSummary(snapshot: snapshot)
     var list: [Element] = []
-    let sections = Dictionary(grouping: snapshot.entries) { $0.sheetSection() }
+    let sections = Dictionary(grouping: snapshot.entries) { $0.rowSection() }
     counts = sections.mapValues(\.count)
+    stopped = snapshot.entries.filter { $0.status == .Canceled }.count
     for section in [DownloadsSheetSection.Downloading, .Waiting, .Failed, .Finished] {
       guard let entries = sections[section] else { continue }
       list.append(.section(section))
@@ -71,6 +73,14 @@ final class DownloadsSheetState {
     } else {
       open()
     }
+  }
+
+  func browse(_ actions: DownloadActions, onBrowseLibrary: @escaping () -> Void, closeFirst: () -> Void) {
+    afterClose = {
+      actions.onDismiss()
+      onBrowseLibrary()
+    }
+    closeFirst()
   }
 
   func dismissed(_ actions: DownloadActions) {
@@ -124,7 +134,7 @@ struct DownloadRowModel {
       let metadata = progressLabel == nil ? detail : downloadItemDetail(item: item)
       return [metadata, line, progressLabel].compactMap { $0 }.joined(separator: ", ")
     case .Waiting:
-      return entry.status == .PausedConnectivity || textEquals(line, section.title)
+      return entry.status == .PausedConnectivity || entry.status == .Canceling || textEquals(line, section.title)
         ? line : section.title + ", " + line
     case .Failed: return section.title + ", " + line
     case .Finished: return entry.status == .Canceled ? line : section.title + ", " + line
@@ -139,8 +149,8 @@ struct DownloadRowModel {
     // A corrupt saved format still has the entry title and the missing-cover icon.
     item = try? entry.displayItemForDownloads(itemResolver: itemResolver)
     title = item?.libraryPrimaryText() ?? entry.selectedItemTitle
-    section = entry.sheetSection()
-    lineLimit = section == .Failed ? 3 : entry.status == .Canceled ? 2 : 1
+    section = entry.rowSection()
+    lineLimit = section == .Failed ? 3 : (entry.status == .Canceled || entry.status == .Canceling) ? 2 : 1
     detail = downloadItemDetail(item: item) ?? entry.fileCountLabel()
     progress = entry.fileProgressFraction().map(Double.init)
     progressLabel = entry.fileProgressLabel()
@@ -150,7 +160,7 @@ struct DownloadRowModel {
       buttons = entry.canCancel ? [.stop] : []
     case .Waiting:
       line = entry.waitingLabel(item: item)
-      buttons = [.cancel]
+      buttons = entry.canCancel ? [.cancel] : []
     case .Failed, .Finished:
       line =
         section == .Failed
@@ -170,14 +180,18 @@ struct DownloadRowModel {
 /// Only a new presentation or queue snapshot resets the clock and day groups.
 public struct DownloadsSheet<Presentation: View>: ViewModifier {
   @Binding private var isPresented: Bool
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var state = DownloadsSheetState()
   private struct Inputs: Equatable {
     let snapshot: DownloadEntriesSnapshot
     let itemsRevision: Int
   }
+  private let downloadedItems: [ReadableItem]
   private let inputs: Inputs
   private let context: DownloadRowContext
   private let actions: DownloadActions
+  private let onBrowseLibrary: () -> Void
   private let bookPagePresentation: () -> Presentation
 
   public init(
@@ -189,10 +203,14 @@ public struct DownloadsSheet<Presentation: View>: ViewModifier {
     onRemove: @escaping (String) -> Void, onRetry: @escaping (String) -> Void,
     onClearCompleted: @escaping () -> Void, onReadEntry: @escaping (String) -> Void,
     onOpenBookPage: @escaping (String, SourceType) -> Void,
+    onBrowseLibrary: @escaping () -> Void = {},
+    downloadedItems: [ReadableItem] = [],
     @ViewBuilder bookPagePresentation: @escaping () -> Presentation = { EmptyView() }
   ) {
     _isPresented = isPresented
     inputs = Inputs(snapshot: snapshot, itemsRevision: itemsRevision)
+    self.downloadedItems = downloadedItems
+    self.onBrowseLibrary = onBrowseLibrary
     self.bookPagePresentation = bookPagePresentation
     context = .init(
       itemResolver: itemResolver, coverImageUrlProvider: coverImageUrlProvider,
@@ -203,13 +221,30 @@ public struct DownloadsSheet<Presentation: View>: ViewModifier {
   }
 
   public func body(content: Content) -> some View {
+    let fitEmptyQueue = typeSize.isAccessibilitySize && inputs.snapshot.entries.isEmpty && downloadedItems.isEmpty
     content.modifier(
       AppSideSheet(
-        isPresented: $isPresented, title: "Downloads", subtitle: state.summary,
-        height: .halfToFull, onDismiss: { state.dismissed(actions) }, loop: true
+        isPresented: $isPresented, title: "Downloads",
+        height: voiceOver || typeSize.isAccessibilitySize ? .full : .contentToFull,
+        scrollsContent: !fitEmptyQueue,
+        onDismiss: { state.dismissed(actions) }, loop: true
       ) {
-        DownloadsList(state: state, context: context, actions: actions)
-          .background { bookPagePresentation() }
+        let list = DownloadsList(state: state, context: context, actions: actions,
+          downloadedItems: downloadedItems, browse: {
+            state.browse(actions, onBrowseLibrary: onBrowseLibrary) { isPresented = false }
+          })
+        Group {
+          if fitEmptyQueue {
+            // Let the empty message take its natural height on a full sheet.
+            // Keep the header fixed if the largest text requires scrolling.
+            ViewThatFits(in: .vertical) {
+              list.fixedSize(horizontal: false, vertical: true)
+              ScrollView { list }
+            }
+          } else {
+            list
+          }
+        }.background { bookPagePresentation() }
       }
     )
     .onChange(of: isPresented ? inputs : nil, initial: true) { previous, next in
@@ -229,33 +264,36 @@ struct DownloadsList: View {
   let state: DownloadsSheetState
   let context: DownloadRowContext
   let actions: DownloadActions
+  var downloadedItems: [ReadableItem] = []
+  var browse: (() -> Void)? = nil
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  private var finishedTitle: String {
+    if state.stopped == 0 { return "On device" }
+    return state.counts[.Finished] == state.stopped ? "Stopped" : "Download history"
+  }
 
   var body: some View {
     if state.elements.isEmpty {
-      AppEmptyState(
-        "Nothing downloaded",
-        body:
-          "Downloaded books open without the server. Use Download on a book's page, or long-press covers to pick several."
-      )
+      EmptyDownloads(books: downloadedItems, context: context, actions: actions, browse: browse ?? actions.onDismiss)
     } else {
       LazyVStack(spacing: .zero) {
         ForEach(state.elements) { element in
           switch element {
           case .section(let section):
-            HStack(spacing: AppLayout.headingGap) {
-              Text("\(section.title)  \(state.counts[section, default: 0])").loopText(LoopType.action)
-              Spacer(minLength: .zero)
-              if section == .Finished {
-                AppTextButton("Clear history", action: actions.onClearCompleted)
-              }
-            }.padding(.leading, AppLayout.inset).padding(.trailing, AppLayout.headingGap)
-              .padding(.top, AppLayout.actionGap).frame(minHeight: AppLayout.menuItemHeight)
-            if section == .Finished {
-              Text("Clearing history keeps the files on this device.").loopText(LoopType.caption)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, AppLayout.inset)
+            if section != .Downloading {
+              HStack(spacing: AppLayout.headingGap) {
+                Text(section == .Waiting ? "In queue" : section == .Failed ? "Needs attention" : finishedTitle)
+                  .loopText(LoopType.action)
+                Text(String(state.counts[section, default: 0])).loopText(LoopType.caption).opacity(0.75)
+                Spacer(minLength: .zero)
+              }.padding(.leading, AppLayout.inset).padding(.trailing, AppLayout.headingGap)
+                .padding(.top, AppLayout.actionGap).frame(minHeight: AppLayout.menuItemHeight)
             }
-          case .day(let label): AppSheetLabel(label)
+          case .day(let label):
+            if state.elements.filter({ if case .day = $0 { return true }; return false }).count > 1 {
+              AppSheetLabel(label)
+            }
           case .entry(let model):
             DownloadRow(
               model: model, context: context, actions: actions,
@@ -263,6 +301,16 @@ struct DownloadsList: View {
             )
             .transition(.opacity.animation(reduceMotion ? nil : AppMotion.effects))
           }
+        }
+        if state.counts[.Finished] != nil {
+          VStack(spacing: AppLayout.headingGap) {
+            AppDivider()
+            HStack {
+              Text("Files stay on this device.").loopText(LoopType.caption)
+              Spacer()
+              AppTextButton("Clear history", action: actions.onClearCompleted)
+            }
+          }.padding(.horizontal, AppLayout.inset).padding(.top, AppLayout.headingGap)
         }
       }.padding(.bottom, AppLayout.contentBottom)
         .animation(reduceMotion ? nil : AppMotion.spatial, value: state.motionIDs)
@@ -309,23 +357,31 @@ private struct DownloadRow: View {
     }
   }
 
+  private var statusText: String {
+    model.entry.status == .Completed ? "Available offline · " + model.line : model.line
+  }
+
+  private var statusColor: Color {
+    if model.section == .Failed || model.entry.status == .Canceled { return colors.danger }
+    return model.entry.status == .Completed ? colors.positive : colors.muted
+  }
+
   @ViewBuilder private var bookSummary: some View {
     if wraps {
       HStack(alignment: .top, spacing: AppBookRowDefaults.coverGap) {
         cover(width: AppBookRowDefaults.coverWidth)
         VStack(alignment: .leading, spacing: AppLayout.smallGap) {
-          Text(model.title).appTextStyle(AppBookRowDefaults.titleStyle)
-          Text(model.line).appTextStyle(AppBookRowDefaults.lineStyle)
-            .foregroundStyle(theme.colors[model.section == .Failed ? .error : .onSurfaceVariant].color)
+          Text(model.title).loopText(LoopType.openingTitle)
+          Text(statusText).appTextStyle(AppBookRowDefaults.lineStyle).foregroundStyle(statusColor)
         }.frame(maxWidth: .infinity, alignment: .leading)
         chevron
       }.padding(Self.rowInsets)
     } else {
-      AppBookRow(model.title, contentPadding: Self.rowInsets) {
+      AppBookRow(model.title, titleStyle: LoopType.openingTitle, contentPadding: Self.rowInsets) {
         cover(width: AppBookRowDefaults.coverWidth)
       } supporting: {
         AppBookRowLine(
-          model.line, color: model.section == .Failed ? theme.colors[.error].color : nil,
+          statusText, color: statusColor,
           maxLines: model.lineLimit)
       } trailing: { chevron }
     }
@@ -339,38 +395,47 @@ private struct DownloadRow: View {
   }
 
   private var runningBlock: some View {
-    AppPanel {
-      HStack(alignment: .top, spacing: AppBookRowDefaults.coverGap) {
-        cover(width: AppLayout.rowHeight)
-        VStack(alignment: .leading, spacing: .zero) {
-          let layout = wraps
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.smallGap))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: .zero))
-          layout {
-            VStack(alignment: .leading, spacing: .zero) {
-              Text(model.title).loopText(LoopType.synopsis).lineLimit(wraps ? nil : 2)
-              if let detail = model.detail { AppBookRowLine(detail, maxLines: wraps ? .max : 1) }
-            }.frame(maxWidth: .infinity, alignment: .leading)
-              .accessibilityElement(children: .ignore)
-              .accessibilityLabel(model.title).accessibilityValue(model.spokenStatus)
-            buttons
-          }
-          AppBookRowLine(model.line, color: colors.action, maxLines: wraps ? .max : 1)
-            .padding(.top, AppBookRowDefaults.coverGap).accessibilityHidden(true)
-          let progressLayout = wraps
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.actionGap))
-            : AnyLayout(HStackLayout(spacing: AppLayout.actionGap))
-          progressLayout {
-            if let progress = model.progress { LoopProgress(fraction: progress) } else { AppProgressBar(fraction: nil) }
-            if let label = model.progressLabel {
-              Text(label).appTextStyle(DesignTokens.Typography.labelMedium).monospacedDigit()
-                .fontWeight(.semibold)
-                .foregroundStyle(theme.colors[.onSurfaceVariant].color)
-                .fixedSize(horizontal: !wraps, vertical: true)
+    let transfer = LiveTransfers.shared.current[model.entry.id]
+    let sample = transfer?.item == model.entry.currentItemId ? transfer : nil
+    let fraction = sample == nil ? model.progress : sample?.fraction
+    let label = [sample?.label, model.progressLabel].compactMap { $0 }.joined(separator: " · ")
+    let layout = wraps
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.headingGap))
+      : AnyLayout(HStackLayout(spacing: AppBookRowDefaults.coverGap))
+    return AppPanel {
+      layout {
+        HStack(spacing: AppBookRowDefaults.coverGap) {
+          cover(width: AppLayout.rowHeight)
+          VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+            Text("Downloading")
+              .loopText(LoopType.caption).foregroundStyle(colors.action)
+            Text(model.entry.currentItemTitle.flatMap { $0.isEmpty ? nil : $0 } ?? model.title)
+              .loopText(LoopType.compactTitle).lineLimit(wraps ? nil : 3)
+            if !label.isEmpty {
+              Text(label).loopText(LoopType.caption).monospacedDigit().foregroundStyle(colors.muted)
+            } else if let detail = model.detail {
+              AppBookRowLine(detail, maxLines: wraps ? .max : 2)
             }
-          }.padding(.top, AppLayout.headingGap).accessibilityHidden(true)
+          }.frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(model.title)
+            .accessibilityValue([model.spokenStatus, sample?.label].compactMap { $0 }.joined(separator: ", "))
         }
-      }.padding(AppLayout.inset - Self.margin).appDynamicType()
+        VStack(spacing: AppLayout.smallGap) {
+          if model.buttons.contains(.stop) {
+            AppIconButton(.Stop, label: "Stop", size: AppLayout.iconTouchSize, iconSize: AppLayout.fieldIcon) {
+              actions.perform(.stop, entry: model.entry)
+            }.appProgressRing(progress: fraction, diameter: AppLayout.iconTouchSize)
+              .accessibilityValue(model.title)
+          } else {
+            AppCircularProgress(progress: fraction)
+          }
+          if let fraction {
+            Text(fraction.formatted(.percent.precision(.fractionLength(0))))
+              .loopText(LoopType.caption).monospacedDigit().foregroundStyle(colors.action)
+          }
+        }.fixedSize()
+      }.padding(AppBookRowDefaults.coverGap).appDynamicType()
     }.padding(.horizontal, Self.margin).padding(.vertical, AppLayout.smallGap)
   }
 
@@ -404,12 +469,14 @@ private struct DownloadRow: View {
           .Delete, label: "Remove download and its files", iconSize: AppLayout.fieldIcon,
           action: action)
           .accessibilityValue(model.title)
-      case .stop, .retry, .read:
-        AppButton(
-          button == .stop ? "Stop" : button == .retry ? "Try again" : "Read", kind: .tonal,
-          height: AppLayout.chipHeight, horizontalPadding: AppBookRowDefaults.coverGap,
-          action: action
-        )
+      case .stop: EmptyView() // The running row owns the progress ring.
+      case .retry, .read:
+        AppTextButton(action: action) {
+          HStack(spacing: AppLayout.smallGap) {
+            if button == .read { AppIcon(.MenuBook, size: AppLayout.smallIcon) }
+            Text(button == .retry ? "Retry" : "Read")
+          }
+        }
         .fontWeight(.semibold).fixedSize(horizontal: !wraps, vertical: true)
         .accessibilityValue(model.title)
       }

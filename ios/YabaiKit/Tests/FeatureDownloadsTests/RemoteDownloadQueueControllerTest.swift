@@ -6,6 +6,20 @@ import Testing
 @testable import FeatureDownloads
 
 struct RemoteDownloadQueueControllerTest {
+  @Test("An offline download waits for its server and resumes on reconnect")
+  func offlineEnqueue() async throws {
+    let store = InMemoryDownloadQueueStore()
+    let scheduler = RecordingDownloadWorkScheduler()
+    let item = testReadableItem("book-1")
+    let queue = controller(store, TestRemoteItemDownloadDataSource(), scheduler)
+    let result = try await queue.enqueue(item: item, items: [item], canScheduleSource: { _ in false })
+    #expect(store.entries.first?.status == .PausedConnectivity)
+    #expect(result.message == "Waiting for Kavita")
+    #expect(scheduler.scheduledEntryIds.isEmpty)
+    #expect(try await queue.ensureScheduled() == 1)
+    #expect(scheduler.scheduledEntryIds == store.entries.map(\.id))
+  }
+
   @Test("enqueue stores queued entry and schedules work")
   func enqueue_stores_queued_entry_and_schedules_work() async throws {
     let store = InMemoryDownloadQueueStore()
@@ -17,6 +31,7 @@ struct RemoteDownloadQueueControllerTest {
     #expect(result.message == "Downloading book-1")
     #expect(result.outcome == .Queued)
     #expect(store.entries.count == 1)
+    #expect(result.entryId == store.entries.first?.id)
     #expect(store.entries.first?.status == .Queued)
     #expect(scheduler.scheduledEntryIds == store.entries.map(\.id))
   }

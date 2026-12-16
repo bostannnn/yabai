@@ -12,6 +12,7 @@ import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.feature.downloads.DownloadEntry
 import com.example.unifiedreader.feature.downloads.DownloadEntryStatus
+import com.example.unifiedreader.feature.library.LibraryScrollPosition
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -24,6 +25,33 @@ import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class AppViewModelRemoteDownloadsTest {
+    @Test
+    fun `browse library from downloads leaves a series without losing the source or catalog position`() {
+        val issue = sampleItem(format = FormatType.CBZ).copy(
+            remoteFileType = "series-7",
+            comicMetadata = ComicMetadata(series = "Island Notes", issueNumber = "1"),
+        )
+        val routes = FakeAppActiveRouteStore()
+        val viewModel = createViewModel(sampleItems = listOf(issue), activeRouteStore = routes)
+        val root = viewModel.uiState.libraryBrowseContextKey
+        val position = LibraryScrollPosition(index = 0, offset = 48)
+        viewModel.onLibraryScrollPositionChanged(root, position)
+        viewModel.onItemSelected(viewModel.uiState.visibleItems.single())
+        assertTrue(viewModel.uiState.isSeriesBrowseActive)
+
+        viewModel.showDownloadsSheet()
+        viewModel.hideDownloadsSheet()
+        assertTrue(viewModel.uiState.isSeriesBrowseActive)
+        viewModel.openLibrarySource(viewModel.uiState.selectedSource)
+
+        assertEquals(TopLevelDestination.Library, viewModel.uiState.topLevel)
+        assertEquals(SourceType.KAVITA, viewModel.uiState.selectedSource)
+        assertEquals(root, viewModel.uiState.libraryBrowseContextKey)
+        assertEquals(position, viewModel.libraryScrollPositionFor(root))
+        assertTrue(viewModel.uiState.visibleItems.single().isSeriesContainer())
+        assertEquals(true, routes.snapshot?.selectedSeriesKeys?.isEmpty())
+    }
+
     @Test
     fun `download grimmory item marks it local and enables location filter`() {
         val remoteBook = sampleItem(

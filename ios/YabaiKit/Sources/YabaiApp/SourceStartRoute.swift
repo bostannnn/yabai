@@ -137,6 +137,7 @@ struct SourceStartHost: View {
       onClose: {
         frame.start.finish()
         if request.mode == .firstLaunch { owner.openLibrarySource(.LOCAL) }
-      }, initialServer: request.server)
+      }, initialServer: request.server,
+      catalog: owner.uiState.items, cover: frame.library.lists.cover)
   }
 }

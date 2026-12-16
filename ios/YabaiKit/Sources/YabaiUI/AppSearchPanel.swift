@@ -7,16 +7,12 @@ import SwiftUI
 }
 public enum AppSearchPanelDefaults {
     public static let maxWidth: CGFloat = 680 // Android compatibility; the phone fills its host.
-    public static let fieldRowHeight: CGFloat = 64
-    public static let fieldStartInset: CGFloat = 6
-    public static let closeEndInset: CGFloat = 8
-    public static let closeGap: CGFloat = 4
     public static let rowMargin: CGFloat = 8
     public static let rowPadding = EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
     public static let listBottom: CGFloat = 8
 }
 /// Full-screen phone content. For the native searchable tab use `showsField: false`;
-/// for this kit's bottom field use AppTabBar's `usesNativeSearchField: false`.
+/// for the scoped search header use AppTabBar's `usesNativeSearchField: false`.
 public struct AppSearchPanel<Results: View, Footer: View>: View {
     @Binding var query: String
     @State private var localState = AppSearchPanelState()
@@ -44,7 +40,7 @@ public struct AppSearchPanel<Results: View, Footer: View>: View {
                 Color.clear.frame(height: AppSearchPanelDefaults.listBottom)
             }.frame(maxWidth: .infinity, alignment: .leading)
         }.onChange(of: scrollReset) { _, _ in proxy.scrollTo("search-top", anchor: .top) }
-        }.safeAreaInset(edge: .bottom, spacing: 0) {
+        }.safeAreaInset(edge: .top, spacing: 0) {
             if showsField { fieldRow }
         }.background(theme.colors[.surfaceContainer].color)
             .onChange(of: state.isPresented) { _, visible in if !visible { onDismissRequest() } }
@@ -70,13 +66,12 @@ public struct AppSearchPanelFieldRow: View {
     }
     public var body: some View {
         VStack(spacing: 0) {
-            AppSheetDivider()
-            HStack(spacing: AppSearchPanelDefaults.closeGap) {
-                AppSearchField(query: $query, placeholder: placeholder, height: AppSearchPanelDefaults.fieldRowHeight,
-                               containerColor: .surfaceContainer, autoFocus: autoFocus, contentDescription: queryContentDescription, onSearch: onSearch, showActiveEdge: false, showClear: false).accessibilityIdentifier(fieldIdentifier ?? "search-panel-field")
-                AppIconButton(.Close, label: "Close search", action: onClose)
-            }.padding(.leading, AppSearchPanelDefaults.fieldStartInset).padding(.trailing, AppSearchPanelDefaults.closeEndInset)
-                .frame(height: AppSearchPanelDefaults.fieldRowHeight)
+            AppPanelHeader(placeholder, onClose: onClose, closeContentDescription: "Close search")
+            AppSearchField(query: $query, placeholder: "Title, author or tag", autoFocus: autoFocus,
+                           contentDescription: queryContentDescription ?? placeholder,
+                           onSearch: onSearch, showActiveEdge: false)
+                .accessibilityIdentifier(fieldIdentifier ?? "search-panel-field")
+                .padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.headingGap)
         }.background(theme.colors[.surfaceContainer].color)
     }
 }

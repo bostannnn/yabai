@@ -17,6 +17,7 @@ public struct ShelfCoverLayout: Hashable, Sendable {
   }
 }
 public struct ShelfPreviewCard: View {
+  @Environment(\.loopReadingPane) private var pane
   let item: ReadableItem
   let title: String
   let supporting: String?
@@ -56,7 +57,7 @@ public struct ShelfPreviewCard: View {
       supportingText: covers.showSupportingText ? supporting : nil, trailingText: trailing,
       reserveTrailingLine: true,
       progress: progress, contextActions: menu, onClick: action
-    ).frame(width: covers.width)
+    ).frame(width: pane ? nil : covers.width)
   }
 }
 public struct ShelfCover: View {

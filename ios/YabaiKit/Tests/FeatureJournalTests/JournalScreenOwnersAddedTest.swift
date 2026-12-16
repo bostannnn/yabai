@@ -37,6 +37,32 @@ import Testing
     owner.update(itemId: "two", initialRating: nil, initialReviewText: "")
     #expect(owner.state.reviewText.isEmpty)
   }
+  @Test func ratingSaveKeepsNewerDraftThroughReadNext() {
+    var writes: [(Int?, String)] = []
+    let state = JournalFinishedState(onSave: { writes.append(($0, $1)) }, onClose: { _ in })
+    state.updateEntry(rating: 4, reviewText: "Earlier review")
+    #expect(state.review.reviewText == "Earlier review")
+    state.selectRating(8)
+    state.review.reviewText = "Still typing"
+    state.updateEntry(rating: 8, reviewText: "Earlier review")
+    state.requestClose(.readNext)
+    state.didDismiss()
+    #expect(writes.last?.0 == 8)
+    #expect(writes.last?.1 == "Still typing")
+  }
+  @Test func journalSnapshotPreservesDraftAndUpdatesUneditedFields() {
+    let owner = JournalReviewOwner(itemId: "one", initialRating: nil, initialReviewText: "")
+    owner.state.reviewText = "New text"
+    owner.update(itemId: "one", initialRating: 6, initialReviewText: "")
+    #expect(owner.state.reviewText == "New text")
+    #expect(owner.state.selectedRating == 6)
+    owner.update(itemId: "one", initialRating: 6, initialReviewText: "New text")
+    owner.update(itemId: "one", initialRating: 7, initialReviewText: "Synced text")
+    #expect(owner.state.reviewText == "Synced text")
+    #expect(journalReviewHint(.LOCAL) == nil)
+    #expect(journalReviewHint(.KAVITA) != nil)
+    #expect(journalReviewHint(.GRIMMORY) != nil)
+  }
   @Test func addedFinishedEveryCloseSavesOnce() {
     for outcome: JournalFinishedCloseOutcome in [.dismiss, .backToLibrary, .backToList, .readNext] {
       var writes: [(Int?, String)] = []; var closed: [JournalFinishedCloseOutcome] = []
@@ -183,6 +209,20 @@ extension JournalScreenOwnersAddedTest {
     state.update(updated, onSave: { _, _, _ in })
     #expect(state.review.state.reviewText == "server" && state.rating.selectedRating == 8)
     #expect(journalItemActivityLine(summary).contains("1 session"))
+  }
+  @Test func ratingEchoDoesNotReplaceNewTypingOnItemPage() throws {
+    let summary = try #require(journalScreenSnapshot().itemSummaries.first { $0.item.itemId == "read-0" })
+    let state = JournalItemPageState(summary: summary, onSave: { _, _, _ in })
+    state.review.state.reviewText = "Draft"
+    state.selectRating(7)
+    state.review.state.reviewText = "Draft in progress"
+    let saved = localBook("read-0").toJournalEntry(
+      rating: 7, reviewText: "Draft", reviewedAtEpochMillis: nil, updatedAtEpochMillis: jDate(10, 20))
+    var written = ""
+    state.update(JournalItemSummary(item: summary.item, events: summary.events, sessions: summary.sessions,
+      entry: saved), onSave: { _, _, text in written = text })
+    state.saveNote()
+    #expect(written == "Draft in progress")
   }
   @Test func addedChartHighlightsLabelsAndCalendarDescription() throws {
     let state = JournalScreenState(snapshot: journalScreenSnapshot(), time: JournalCurrentTimeState(timeZone: journalTestZone, clock: { jDate(10, 25) }))

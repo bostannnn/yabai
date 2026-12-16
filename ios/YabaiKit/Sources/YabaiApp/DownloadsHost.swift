@@ -4,6 +4,21 @@ import FeatureDownloads
 import FeatureLibrary
 import SwiftUI
 
+extension LibraryRoute {
+  func browseFromDownloads(_ origin: LibraryScreenKey) {
+    // A drag dismissal does not navigate. A tap can finish after a new route or reader opens.
+    let owner = graph.owner
+    let current = owner.routeState
+    guard current.topLevel == .Library, current.activeReader == nil, current.selectedItemId == nil,
+      libraryScreenKey(current, shelvesOpen: browser != nil) == origin
+    else { return }
+    pendingBook = nil
+    book.close()
+    closeShelf()
+    if current.isSeriesBrowseActive { owner.openLibrarySource(current.selectedSource) }
+  }
+}
+
 struct DownloadsHost: ViewModifier {
   let route: LibraryRoute
 
@@ -27,7 +42,10 @@ struct DownloadsHost: ViewModifier {
         onCancel: owner.cancelDownload, onRemove: owner.removeDownload,
         onRetry: owner.retryDownload,
         onClearCompleted: owner.clearCompletedDownloads, onReadEntry: owner.openDownloadedEntry,
-        onOpenBookPage: { route.requestBook($0, source: $1, downloads: true) }
+        onOpenBookPage: { route.requestBook($0, source: $1, downloads: true) },
+        onBrowseLibrary: { [origin = route.key] in route.browseFromDownloads(origin) },
+        downloadedItems: owner.isDownloadsSheetVisible && owner.downloadsSnapshot.entries.isEmpty
+          ? items.filter { route.ui.locallyAvailableRemoteItemIds.contains($0.id) } : []
       ) {
         LibraryBookPageHost(route: route, page: route.downloadBook)
       })

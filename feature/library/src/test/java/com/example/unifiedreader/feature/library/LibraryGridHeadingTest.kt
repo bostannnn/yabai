@@ -62,6 +62,13 @@ class LibraryGridHeadingTest {
         assertEquals(LibraryGridHeading(title = "All comics", count = null), heading(LibraryCatalogKind.Comics, shown = null, total = null))
     }
 
+    @Test
+    fun `an empty catalog avoids guessing the kind but preserves empty search counts`() {
+        assertEquals(LibraryGridHeading("All titles", null), heading(LibraryCatalogKind.Books, shown = 0, total = 0))
+        assertEquals("0", heading(LibraryCatalogKind.Books, search = true, shown = 0, total = 0).count)
+        assertEquals("0 of 3", heading(LibraryCatalogKind.Comics, filters = true, shown = 0, total = 3).count)
+    }
+
     private fun heading(
         kind: LibraryCatalogKind,
         search: Boolean = false,

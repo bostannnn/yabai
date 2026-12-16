@@ -113,24 +113,44 @@ fun readerOpeningWords(
 }
 
 /** The error screen's heading. */
-fun ReaderOpenFailure.title(): String = when (this) {
-    is ReaderOpenFailure.Unsupported -> "yabai can’t open ${format.name} files"
-    else -> "Couldn’t open this book"
+fun ReaderOpenFailure.title(downloaded: Boolean = false): String = when (this) {
+    is ReaderOpenFailure.Unsupported -> "Unsupported format"
+    is ReaderOpenFailure.ServerUnreachable -> "Server unavailable"
+    is ReaderOpenFailure.ServerNotConnected -> "Sign in again"
+    ReaderOpenFailure.LocalFileGone -> "File moved or deleted"
+    ReaderOpenFailure.DownloadGone -> "Download missing"
+    ReaderOpenFailure.DownloadFailed -> "Download interrupted"
+    ReaderOpenFailure.NotReadable -> if (downloaded) "Download damaged" else "Unreadable file"
+    ReaderOpenFailure.NoComicPages, ReaderOpenFailure.NoPdfPages -> "No readable pages"
+    ReaderOpenFailure.PdfUnreadable -> "Can’t open this PDF"
+    ReaderOpenFailure.Unknown -> "Couldn’t open this book"
 }
 
+/** The local picker imports a file. Remote failures must keep their server-specific recovery. */
+internal fun ReaderOpenFailure.canChooseFile(source: SourceType): Boolean =
+    source == SourceType.LOCAL && when (this) {
+        ReaderOpenFailure.LocalFileGone, ReaderOpenFailure.NotReadable, ReaderOpenFailure.NoComicPages,
+        ReaderOpenFailure.NoPdfPages, ReaderOpenFailure.PdfUnreadable, is ReaderOpenFailure.Unsupported -> true
+        else -> false
+    }
+
 /** The error screen's reason, in a sentence that says what to do. */
-fun ReaderOpenFailure.reason(): String = when (this) {
+fun ReaderOpenFailure.reason(downloaded: Boolean = false): String = when (this) {
     is ReaderOpenFailure.ServerUnreachable ->
         "${source.displayName()} didn’t answer. Check that you’re on the same network as your server, then try again."
     is ReaderOpenFailure.ServerNotConnected -> "This book’s server isn’t connected. Connect it in Settings, then try again."
     ReaderOpenFailure.LocalFileGone -> "The file was moved or deleted. Import it again from where it is now."
     ReaderOpenFailure.DownloadGone -> "The downloaded file is gone. Download it again."
     ReaderOpenFailure.DownloadFailed -> "The new download didn’t finish. Try downloading it again."
-    ReaderOpenFailure.NotReadable -> "This file isn’t a book yabai can read. It may be damaged."
+    ReaderOpenFailure.NotReadable -> if (downloaded) {
+        "The download is damaged or missing."
+    } else {
+        "This file isn’t a book yabai can read. It may be damaged."
+    }
     ReaderOpenFailure.NoComicPages -> "This archive has no pages yabai can show."
     ReaderOpenFailure.NoPdfPages -> "This PDF has no pages."
     ReaderOpenFailure.PdfUnreadable -> "This PDF is damaged or locked with a password."
-    is ReaderOpenFailure.Unsupported -> "It reads EPUB, PDF, CBZ and CBR."
+    is ReaderOpenFailure.Unsupported -> "No reader is available for this format. Try a different format."
     ReaderOpenFailure.Unknown -> "Something went wrong while opening it."
 }
 

@@ -117,6 +117,32 @@ import Testing
     #expect(requests.count == 3)
   }
 
+  @Test(arguments: [true, false])
+  func completedTransferRetiresOnlyItsOwnShortcut(replaceWithUndo: Bool) throws {
+    let h = try AppOwnerHarness()
+    defer { h.stop() }
+    let state = try AppStatePublication(factory: h.initial, scope: h.scope)
+    let host = AppToastState()
+    let notice = AppToastMessage(text: "Downloading", icon: .download, actionLabel: "View")
+    let undo = AppToastMessage(text: "Undo removal", actionLabel: "Undo", onAction: {})
+    var first = DownloadEntry(
+      id: "first", selectedItemId: "issue", selectedItemTitle: "Issue", sourceType: .KAVITA,
+      actionItems: [], trackedItemIds: ["issue"], completedItemIds: [], status: .Running,
+      createdAtEpochMillis: 10, updatedAtEpochMillis: 10)
+    var other = first
+    other.id = "second"
+    state.showDownloadNotice(notice, entryId: first.id, host: host)
+    state.receive(.init(entries: [other])) { _ in }
+    state.receive(.init(entries: [first, other])) { _ in }
+    #expect(host.current?.message.id == notice.id)
+    if replaceWithUndo { host.show(undo) }
+    first.status = .Completed
+    state.receive(.init(entries: [first, other])) { _ in }
+    #expect(host.current?.message.id == (replaceWithUndo ? undo.id : nil))
+    state.showDownloadNotice(notice, entryId: first.id, host: host)
+    #expect(host.current?.message.id == (replaceWithUndo ? undo.id : nil))
+  }
+
   @Test func addedDownloadQueuedWhileCheckingThenScheduledWithViewToast() async throws {
     let h = try AppOwnerHarness()
     defer { h.stop() }
@@ -135,6 +161,21 @@ import Testing
     try await libraryWait { !h.scheduler.scheduled.value.isEmpty }
     #expect(h.scheduler.scheduled.value.first == app.downloadsSnapshot.entries.first?.id)
     #expect(app.toasts.current == nil)
+  }
+
+  @Test(arguments: [true, false])
+  func openingDownloadsClearsOnlyItsOwnShortcut(replaceNotice: Bool) async throws {
+    let h = try AppOwnerHarness()
+    defer { h.probe.gate.open(); h.stop() }
+    let app = h.owner
+    try app.start()
+    app.onDownloadRemoteItem(akiraIssue(1))
+    try await libraryWait { app.toasts.current?.message.actionLabel == "View" }
+    let replacement = AppToastMessage(text: "Unrelated action", actionLabel: "Undo", onAction: {})
+    if replaceNotice { app.toasts.show(replacement) }
+    app.showDownloadsSheet()
+    #expect(app.isDownloadsSheetVisible)
+    #expect(app.toasts.current?.message.id == (replaceNotice ? replacement.id : nil))
   }
 
   @Test func addedLocalImportMarkReadAndDeleteShowToasts() async throws {

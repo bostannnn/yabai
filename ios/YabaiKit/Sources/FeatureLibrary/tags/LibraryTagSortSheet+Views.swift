@@ -12,8 +12,10 @@ public struct LibraryTagSortSheet: View {
     public var body: some View {
         Rectangle().opacity(0).frame(width: .zero, height: .zero)
             .modifier(AppSideSheet(isPresented: Binding(get: { state.isPresented }, set: { if !$0 { state.dismiss() } }),
-                                   title: state.target.name, subtitle: state.subtitle, height: .content, onDismiss: { state.dismiss() }) {
+                                   title: state.target.name, subtitle: state.subtitle, height: .content, onDismiss: { state.dismiss() }, loop: true) {
                 LibraryTagSortContent(state: state, coverImageUrlProvider: coverURL)
+            } primaryAction: {
+                LoopDoneButton(action: state.dismiss)
             }).task(id: items) { try? await state.loadBooks(items) }
     }
 }
@@ -25,10 +27,10 @@ public struct LibraryTagSortContent: View {
         VStack(alignment: .leading, spacing: .zero) {
             Text(state.explanation).appTextStyle(DesignTokens.Typography.bodyMedium).padding(.horizontal, AppLayout.inset)
             if state.target.field == .TAG {
-                AppSheetLabel("Filters shows it in")
+                AppSheetLabel("Show in")
                 AppSegmentedRow {
-                    ForEach(LibraryTagKind.allCases, id: \.self) { kind in
-                        AppSegment(kind.browseRow.label, selected: state.shown.kind == kind) { state.selectKind(kind) }
+                    ForEach([LibraryTagKind.THEME, .PLACE, .ERA], id: \.self) { kind in
+                        AppSegment(kind.browseRow.label, selected: state.shown.kind == kind, loop: true) { state.selectKind(kind) }
                     }
                 }.padding(.horizontal, AppLayout.inset)
             }
@@ -42,7 +44,9 @@ public struct LibraryTagSortContent: View {
             }
             if !state.books.isEmpty {
                 AppSheetDivider().padding(.top, AppLayout.headingGap)
-                AppSheetLabel(state.target.field == .LOCATION ? "Books set there" : "Books with this tag")
+                Text(state.target.field == .LOCATION ? "Books set there" : "Tagged books")
+                    .loopText(LoopType.section).accessibilityAddTraits(.isHeader)
+                    .padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.headingGap)
                 ForEach(Array(state.shownBooks.enumerated()), id: \.offset) { _, book in
                     AppBookRow(book.libraryPrimaryText()) {
                         ResolvedLibraryCover(item: book, coverImageUrlProvider: coverURL, showReadBadge: false)

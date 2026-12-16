@@ -57,6 +57,7 @@ extension UserList {
       return
         "\(server?.sourceType.displayName() ?? "") \(noun) · \(isEditable ? "on the server" : "someone else's, read-only")"
     case .User:
+      if books.contains(where: { $0.entry.itemId.hasPrefix("cbl:") }) { return "Your list · Imported" }
       let sources = distinctText(books.map { $0.entry.sourceType.displayName() })
       if sources.isEmpty { return "Your list · on this device" }
       if sources.count == 1 { return "Your list · \(sources[0])" }

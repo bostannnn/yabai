@@ -48,6 +48,20 @@ class DownloadsButtonStateTest {
         assertEquals(DownloadsButtonState(activeCount = 1, progress = 0f), snapshot.buttonState)
     }
 
+    @Test
+    fun onlyCurrentUncommittedBytesCountTowardTheRun() {
+        val active = entry("a", DownloadEntryStatus.Running, files = 2, done = 1).copy(currentItemId = "a-2")
+        val queued = entry("b", DownloadEntryStatus.Queued, files = 2)
+        val snapshot = DownloadEntriesSnapshot(listOf(active, queued))
+        fun state(sample: TransferProgress) = snapshot.buttonState(mapOf("a" to sample, "b" to sample))
+        val half = TransferProgress("a-2", 50, 100)
+        assertEquals(0.375f, state(half).progress)
+        assertEquals(snapshot.buttonState, state(half.copy(itemId = "old")))
+        assertEquals(snapshot.buttonState, state(half.copy(total = null)))
+        val committed = DownloadEntriesSnapshot(listOf(active.copy(currentItemId = "a-1")))
+        assertEquals(committed.buttonState, committed.buttonState(mapOf("a" to half.copy(itemId = "a-1"))))
+    }
+
     private fun entry(
         id: String,
         status: DownloadEntryStatus,

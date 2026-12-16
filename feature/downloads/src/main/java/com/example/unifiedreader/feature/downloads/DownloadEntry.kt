@@ -111,28 +111,31 @@ data class DownloadEntriesSnapshot(
      * active entries plus the entries that completed since the oldest of them was queued.
      */
     val buttonState: DownloadsButtonState
-        get() {
-            val active = activeEntries
-            if (active.isEmpty()) return DownloadsButtonState(hasFailed = failedEntries.isNotEmpty())
-            val runStartedAt = active.minOf(DownloadEntry::createdAtEpochMillis)
-            val run = active + entries.filter { entry ->
-                entry.status == DownloadEntryStatus.Completed &&
-                    (entry.completedAtEpochMillis ?: entry.updatedAtEpochMillis) >= runStartedAt
-            }
-            val total = run.sumOf(DownloadEntry::totalItemCount)
-            val completed = run.sumOf { entry -> entry.completedItemCount.coerceAtMost(entry.totalItemCount) }
-            val running = active.any { entry -> entry.status == DownloadEntryStatus.Running }
-            return DownloadsButtonState(
-                activeCount = active.size,
-                progress = when {
-                    total == 0 -> 0f
-                    completed == 0 && running -> null
-                    else -> completed.toFloat() / total
-                },
-                hasFailed = failedEntries.isNotEmpty(),
-            )
-        }
+        get() = buttonState(emptyMap())
 
+    internal fun buttonState(samples: Map<String, TransferProgress>): DownloadsButtonState {
+        val active = activeEntries
+        if (active.isEmpty()) return DownloadsButtonState(hasFailed = failedEntries.isNotEmpty())
+        val runStartedAt = active.minOf(DownloadEntry::createdAtEpochMillis)
+        val run = active + entries.filter { entry ->
+            entry.status == DownloadEntryStatus.Completed &&
+                (entry.completedAtEpochMillis ?: entry.updatedAtEpochMillis) >= runStartedAt
+        }
+        val total = run.sumOf(DownloadEntry::totalItemCount)
+        val completed = run.sumOf { entry -> entry.completedItemCount.coerceAtMost(entry.totalItemCount) }
+        // Each file contributes one unit. Only the matching in-flight file can contribute a fraction.
+        val partial = active.mapNotNull { it.runningFraction(samples[it.id]) }
+        val running = active.any { entry -> entry.status == DownloadEntryStatus.Running }
+        return DownloadsButtonState(
+            activeCount = active.size,
+            progress = when {
+                total == 0 -> 0f
+                completed == 0 && running && partial.isEmpty() -> null
+                else -> ((completed + partial.sum()) / total).coerceIn(0f, 1f)
+            },
+            hasFailed = failedEntries.isNotEmpty(),
+        )
+    }
     val activeTrackedItemIds: Set<String>
         get() = activeEntries.flatMapTo(linkedSetOf()) { entry -> entry.trackedItemIds }
 }

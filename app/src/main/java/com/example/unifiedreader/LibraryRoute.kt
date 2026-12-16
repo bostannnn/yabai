@@ -1,7 +1,7 @@
 package com.example.unifiedreader
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -51,7 +51,6 @@ import com.example.unifiedreader.feature.library.withWindowBadges
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.journal.readingTimeLeftMillis
-import com.example.unifiedreader.ui.components.AppBackground
 import com.example.unifiedreader.ui.components.AppScreenHost
 import com.example.unifiedreader.ui.components.AppScreenTransition
 import kotlinx.coroutines.flow.Flow
@@ -94,6 +93,7 @@ internal fun LibraryRoute(
     // Connect on an empty library: that server's connect page, or every choice from Local (null).
     onConnectSource: (SourceType?) -> Unit,
     onRetrySourceConnection: () -> Unit,
+    onSyncLibrary: () -> Unit,
     onSortModeChanged: (LibrarySortMode) -> Unit,
     onViewModeChanged: (LibraryViewMode) -> Unit,
     onGridCellSizeDpChanged: (Int) -> Unit,
@@ -175,10 +175,8 @@ internal fun LibraryRoute(
         activeShelfBrowserKind = activeShelfBrowserKind,
         shelfSearchQuery = shelfSearchQuery,
     )
-    AppBackground(
-        modifier = modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
-    ) {
+    // The scaffold draws the ground and the reading field behind both the toolbar and grid.
+    Box(modifier.fillMaxSize()) {
         // A series, a shelf or a list slides in over the library and back out; another source
         // fades through. The screen that is leaving keeps drawing its own frame.
         AppScreenHost(
@@ -273,7 +271,7 @@ internal fun LibraryRoute(
                     deletableDownloadedItemIds = frame.uiState.remoteDownloadActionAvailability.deletableDownloadedItemIds,
                     downloadingItemIds = frame.uiState.remoteDownloadActionAvailability.activeDownloadingItemIds,
                     isLoadingSource = !frame.uiState.isSelectedSourceHydrated ||
-                        frame.uiState.isSelectedLibraryLocalAvailabilityPending,
+                        frame.uiState.isSelectedLibraryLocalAvailabilityPending || frame.uiState.isEmptyCatalogSyncing(),
                     filterState = frame.uiState.selectedLibraryFilters,
                     filterPanels = frame.uiState.selectedLibraryFilterPanels,
                     filterFacets = frame.uiState.selectedLibraryFilterFacets,
@@ -342,6 +340,7 @@ internal fun LibraryRoute(
                     onImportLocalFile = onImportLocalFile,
                     onConnectServer = { onConnectSource(frame.uiState.selectedSource.takeIf { it != SourceType.LOCAL }) },
                     onRetrySource = onRetrySourceConnection,
+                    onSyncLibrary = frame.uiState.availableLibrarySync(onSyncLibrary),
                     onSortModeChanged = onSortModeChanged,
                     onViewModeChanged = onViewModeChanged,
                     onGridCellSizeDpChanged = onGridCellSizeDpChanged,
@@ -372,6 +371,7 @@ internal fun LibraryRoute(
                     onDownloadItem = onDownloadRemoteItem,
                     onDeleteDownloadedItem = onDeleteRemoteLocalFile,
                     onSetReadStatus = onSetReadStatus,
+                    onAddToList = onAddToList,
                     pagedGridItems = frame.pagedGridFlow,
                     pagedWindowBadgeResolver = pagedWindowBadgeResolver,
                     pagedAlphabetSectionsProvider = pagedAlphabetSectionsProvider,
@@ -478,3 +478,8 @@ internal fun AppUiState.libraryHeader(): LibraryHeader? {
  */
 internal fun AppUiState.libraryCatalogKind(): LibraryCatalogKind? =
     if (isSeriesBrowseActive) null else libraryCatalogKind(sourceItems)
+
+private fun AppUiState.availableLibrarySync(sync: () -> Unit): (() -> Unit)? {
+    val refresh = libraryRefreshTopBarState()
+    return sync.takeIf { refresh.isVisible && refresh.isEnabled }
+}

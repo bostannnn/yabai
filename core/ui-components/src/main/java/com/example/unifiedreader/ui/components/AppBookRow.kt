@@ -37,6 +37,7 @@ fun AppBookRow(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = AppBookRowDefaults.contentPadding,
+    titleStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
     supporting: @Composable ColumnScope.() -> Unit = {},
     leading: (@Composable RowScope.() -> Unit)? = null,
     // Keep trailing last so a call-site lambda follows the title and cover.
@@ -56,7 +57,7 @@ fun AppBookRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                style = titleStyle,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

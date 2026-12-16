@@ -3,11 +3,23 @@ import CoreModel
 import DataRepository
 import FeatureDownloads
 import FeatureReaderCore
+import Observation
 import OSLog
 
 public typealias ReaderProgressRefresh = @MainActor @Sendable () -> Void
 
-@MainActor final class AppReaderOpening {
+/// Only a failed remote open is retained. A downloaded book with a failed
+/// background progress pull still opens and uses the existing sync notice.
+package struct RemoteReaderIssue: Identifiable, Sendable {
+  package let id: Int32
+  package let item: ReadableItem
+  package let failure: ReaderOpenFailure
+  let retained: ReadableItem?
+  let mode: ReaderOpenMode
+}
+
+@MainActor @Observable final class AppReaderOpening {
+  var issue: RemoteReaderIssue?
   private let sync: SyncItemProgressUseCase
   private let access: ReadableAccessResolver
   private let connectivity: RemoteSourceConnectivityPolicy
@@ -16,7 +28,7 @@ public typealias ReaderProgressRefresh = @MainActor @Sendable () -> Void
   private let pending: AppPendingProgressFlushCoordinator
   private let sleep: @Sendable (Int64) async throws -> Void
   private let logger = Logger(subsystem: "com.example.unifiedreader", category: "UnifiedReader")
-  private var selection: Int32 = 0
+  @ObservationIgnored private var selection: Int32 = 0
 
   init(
     sync: SyncItemProgressUseCase, access: ReadableAccessResolver,
@@ -33,7 +45,10 @@ public typealias ReaderProgressRefresh = @MainActor @Sendable () -> Void
     self.sleep = sleep
   }
 
-  func invalidateSelection() { selection &+= 1 }
+  func invalidateSelection() {
+    selection &+= 1
+    issue = nil
+  }
 
   func select(
     _ item: ReadableItem, updateState: @escaping AppUiStateUpdater, scope: TaskScope,
@@ -74,7 +89,9 @@ public typealias ReaderProgressRefresh = @MainActor @Sendable () -> Void
     }
     switch decision {
     case .LocalFile: open()
-    case .BlockedRemoteUnavailable(let source): report([unavailable(source)])
+    case .BlockedRemoteUnavailable(let source):
+      issue = RemoteReaderIssue(
+        id: request, item: item, failure: .ServerUnreachable(source), retained: retained, mode: mode)
     case .DownloadedRemoteFile:
       guard hasSync, connectivity.canAttemptDownloadedProgressSync(item.sourceType) else {
         open()
@@ -94,6 +111,14 @@ public typealias ReaderProgressRefresh = @MainActor @Sendable () -> Void
       }
     case .PrepareRemoteFile, .RemoteStream:
       let prepare = decision == .PrepareRemoteFile
+      let reportOpen: PendingSyncFailureReporter = { [weak self] failures in
+        guard let self, self.selection == request else { return }
+        guard let error = failures.first?.throwable,
+          let problem = remoteOpenFailure(error, source: item.sourceType)
+        else { report(failures); return }
+        self.issue = RemoteReaderIssue(
+          id: request, item: item, failure: problem, retained: retained, mode: mode)
+      }
       if hasSync && scope.isCancelled { return nil }
       if hasSync && sync.completesSyncImmediately(item: item) {
         connectivity.recordProgressSyncSuccess(item.sourceType)
@@ -109,19 +134,25 @@ public typealias ReaderProgressRefresh = @MainActor @Sendable () -> Void
             )
           }
           guard selection == request else { return }
-          report(failures)
-          refresh()
-          guard !failures.contains(where: { isRemoteServerAddressRetryableFailure($0.throwable) }) else {
+          if let failure = failures.first(where: { isRemoteServerAddressRetryableFailure($0.throwable) }) {
+            reportOpen([failure])
+            refresh()
             return
           }
+          // The file request may still succeed when progress is unavailable.
+          // A final authentication failure belongs to the book recovery screen.
+          if !prepare || !failures.contains(where: { $0.throwable is RemoteAuthorizationFailure }) {
+            report(failures)
+          }
+          refresh()
           guard prepare else {
             open()
             return
           }
-          if let data = beginPreparation(item, request, refresh, report, open) {
+          if let data = beginPreparation(item, request, refresh, reportOpen, open) {
             let result = try await preparer.prepare(item, using: data)
             try Task.checkCancellation()
-            finishPreparation(result, request, refresh, report, open)
+            finishPreparation(result, request, refresh, reportOpen, open)
           }
         }
       }
@@ -129,12 +160,12 @@ public typealias ReaderProgressRefresh = @MainActor @Sendable () -> Void
         open()
         return nil
       }
-      guard !scope.isCancelled, let data = beginPreparation(item, request, refresh, report, open)
+      guard !scope.isCancelled, let data = beginPreparation(item, request, refresh, reportOpen, open)
       else { return nil }
       return scope.launch { @MainActor [self] in
         let result = try await preparer.prepare(item, using: data)
         try Task.checkCancellation()
-        finishPreparation(result, request, refresh, report, open)
+        finishPreparation(result, request, refresh, reportOpen, open)
       }
     }
     return nil
@@ -221,4 +252,13 @@ public typealias ReaderProgressRefresh = @MainActor @Sendable () -> Void
       return [.init(sourceType: item.sourceType, throwable: error)]
     }
   }
+}
+
+func remoteOpenFailure(_ error: any Error, source: SourceType) -> ReaderOpenFailure? {
+  guard source != .LOCAL, !isCancellation(error) else { return nil }
+  if error is RemoteAuthorizationFailure { return .ServerNotConnected(source) }
+  if error is RemoteSourceUnavailableException || isRemoteServerAddressRetryableFailure(error) {
+    return .ServerUnreachable(source)
+  }
+  return nil
 }

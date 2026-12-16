@@ -59,7 +59,7 @@ internal func firstSyncState(
       return FirstSyncState(title: "Getting your library", detail: nil, running: true)
     }
     return FirstSyncState(
-      title: "Your library hasn't synced yet", detail: nil, running: false, notStarted: true)
+      title: "Your first sync", detail: "Sync to bring in your titles.", running: false, notStarted: true)
   }
   if connection.isError && nonblank(connection.message) != nil {
     return FirstSyncState(

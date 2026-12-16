@@ -27,20 +27,31 @@ import YabaiUI
 }
 struct EpubFontPicker: View {
     let screen: EpubReaderScreenState
+    @Environment(\.appTheme) private var theme
     var body: some View {
-        VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
-            ForEach(EpubReaderFontCategory.allCases, id: \.self) { category in
-                VStack(alignment: .leading, spacing: AppLayout.controlInset) {
-                    AppSheetLabel(category.sectionLabel, horizontalInset: ReaderChromeDefaults.noGap)
-                    ForEach(EpubReaderFontFamily.allCases.filter { $0.category == category }, id: \.self) { family in
-                        AppReaderChoiceRow(selected: screen.preferences.fontFamily == family, action: {
-                            screen.editPreferences { $0.fontFamily = family }; screen.panels.fontPickerOpen = false
-                        }) {
-                            Text(family.label).appTextStyle(DesignTokens.Typography.bodyMedium)
-                                .font(EpubFontPreview.font(family, directory: screen.fontsDirectory, size: DesignTokens.Typography.bodyMedium.size))
-                        }
-                    }
-                }
+        let colors = readerOverlayTokens(theme: theme).colors
+        VStack(spacing: ReaderChromeDefaults.noGap) {
+            ForEach(EpubReaderFontFamily.allCases, id: \.self) { family in
+                let selected = screen.preferences.fontFamily == family
+                AppDivider()
+                AppCoverButton(family.label, action: {
+                    screen.editPreferences { $0.fontFamily = family }
+                    screen.panels.fontPickerOpen = false
+                }) {
+                    HStack(spacing: AppLayout.controlInset) {
+                        Text("Aa")
+                            .font(EpubFontPreview.font(family, directory: screen.fontsDirectory,
+                                                       size: LoopType.compactTitle.size)
+                                ?? AppReaderFont.serif(size: LoopType.compactTitle.size))
+                            .foregroundStyle((selected ? colors.accent : colors.secondaryText).color)
+                            .frame(minWidth: AppLayout.iconButtonSize, alignment: .leading)
+                        Text(family.label).loopText(LoopType.body)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if selected { AppIcon(.Check, size: AppLayout.smallIcon) }
+                    }.frame(minHeight: AppLayout.rowHeight)
+                        .padding(.horizontal, AppLayout.headingGap)
+                        .foregroundStyle((selected ? colors.accent : colors.primaryText).color)
+                }.accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
     }

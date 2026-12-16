@@ -14,6 +14,8 @@ import Observation
   public let operators: [ListRuleOperator]
   @ObservationIgnored private var pool: [ReadableItem]
   @ObservationIgnored private var context: ListRuleContext
+  private var samples = ModelStringMap<ReadableItem>()
+  func sample(_ name: String) -> ReadableItem? { samples[rootLower(name)] }
   @ObservationIgnored private var counted: [ListsPair<String, Int>]
   @ObservationIgnored private let tagKindOf: (String) -> LibraryTagKind
   public struct Value: Identifiable {
@@ -43,7 +45,11 @@ import Observation
     self.context = context
     self.tagKindOf = tagKindOf
     operators = field.operators()
-    let counts = ruleValueCounts(field, pool, context)
+    var jackets = ModelStringMap<ReadableItem>()
+    let counts = ruleValueCounts(field, pool, context) { key, item in
+      if field == .Genre || field == .Series || field == .Tag { jackets[key] = item }
+    }
+    samples = jackets
     let known = ModelStringSet(counts.map { rootLower($0.first) })
     counted =
       counts
@@ -55,7 +61,11 @@ import Observation
   public func update(pool: [ReadableItem], context: ListRuleContext, shelfNames: [String]) {
     self.pool = pool
     self.context = context
-    let counts = ruleValueCounts(field, pool, context)
+    var jackets = ModelStringMap<ReadableItem>()
+    let counts = ruleValueCounts(field, pool, context) { key, item in
+      if field == .Genre || field == .Series || field == .Tag { jackets[key] = item }
+    }
+    samples = jackets
     let known = ModelStringSet(counts.map { rootLower($0.first) })
     counted =
       counts

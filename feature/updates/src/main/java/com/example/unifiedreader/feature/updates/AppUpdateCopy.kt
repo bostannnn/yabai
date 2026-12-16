@@ -69,7 +69,7 @@ internal fun versionRowCopy(
     is AppUpdateStatus.Installing -> VersionRowCopy(
         supporting = "Installing ${status.release.version} with Android's installer",
         tone = AppUpdateTone.Accent,
-        button = AppUpdateButton("Install", AppUpdateAction.Install),
+        button = AppUpdateButton("Installing", AppUpdateAction.Install, busy = true),
     )
     is AppUpdateStatus.Failed -> when (status.failure) {
         AppUpdateFailure.CheckFailed -> VersionRowCopy(
@@ -102,64 +102,60 @@ internal fun failureCopy(failure: AppUpdateFailure, installedVersion: String): D
     val openOnGitHub = AppUpdateButton("Open on GitHub", AppUpdateAction.OpenReleasePage, filled = true)
     return when (failure) {
         AppUpdateFailure.CheckFailed -> DialogCopy(
-            title = "Couldn't reach GitHub",
-            body = "Check the connection and try again.",
+            title = "Couldn't check for updates",
+            body = "Couldn’t reach GitHub. Check your connection and try again.",
             dismiss = close,
             confirm = tryAgain,
         )
         is AppUpdateFailure.DownloadFailed -> DialogCopy(
-            title = "Couldn't download the update",
+            title = "Download stopped",
             body = if (failure.downloadedBytes > 0) {
                 val progress = transferLabel(failure.downloadedBytes, failure.totalBytes)
-                "The connection to GitHub dropped at $progress. Check the connection and try again."
+                "The connection to GitHub dropped at $progress."
             } else {
                 "The download from GitHub didn't start. Check the connection and try again."
             },
             dismiss = close,
-            confirm = tryAgain,
+            confirm = tryAgain.copy(label = "Retry"),
         )
         AppUpdateFailure.Damaged -> DialogCopy(
-            title = "The download was damaged",
-            body = "The file doesn't match the checksum GitHub published for it, so yabai deleted it.",
+            title = "Download damaged",
+            body = "The downloaded file failed verification. Yabai deleted it.",
             dismiss = close,
-            confirm = tryAgain,
+            confirm = tryAgain.copy(label = "Download again"),
         )
         AppUpdateFailure.DifferentKey -> DialogCopy(
-            title = "This copy can't update itself",
-            body = "The update is signed with the release key and this copy of yabai $installedVersion isn't " +
-                "(a debug build, for one). Android would refuse it, so nothing was installed.",
+            title = "Different signing key",
+            body = "The update’s signature doesn’t match Yabai $installedVersion. Nothing was installed.",
             dismiss = close,
             confirm = openOnGitHub,
         )
         AppUpdateFailure.NotThisApp -> DialogCopy(
-            title = "This release isn't yabai",
-            body = "The file attached to the release is a different app, so yabai deleted it.",
+            title = "Package mismatch",
+            body = "This file belongs to a different app. Yabai deleted it.",
             dismiss = close,
             confirm = openOnGitHub,
         )
         AppUpdateFailure.NotNewer -> DialogCopy(
-            title = "Not a newer version",
-            body = "The file attached to the release isn't newer than the installed app, and Android " +
-                "can't go back a version. Nothing was installed.",
+            title = "Version mismatch",
+            body = "This build is the same as or older than the installed app. Nothing was installed.",
             dismiss = close,
             confirm = openOnGitHub,
         )
         is AppUpdateFailure.NotEnoughSpace -> DialogCopy(
             title = "Not enough space",
-            body = "The update needs ${formatUpdateSize(failure.neededBytes)} free while it installs, and " +
-                "this device has ${formatUpdateSize(failure.freeBytes)}. Free some space and try again.",
+            body = "${formatUpdateSize(failure.neededBytes)} required · ${formatUpdateSize(failure.freeBytes)} available",
             dismiss = close,
             confirm = tryAgain,
         )
         AppUpdateFailure.InstallCancelled -> DialogCopy(
-            title = "Update not installed",
-            body = "Android's installer was closed before it finished. The download is kept, so " +
-                "installing again is quick.",
+            title = "Installation cancelled",
+            body = "The verified download is still available.",
             dismiss = AppUpdateButton("Later", AppUpdateAction.Close),
-            confirm = AppUpdateButton("Install", AppUpdateAction.Retry, filled = true),
+            confirm = AppUpdateButton("Resume", AppUpdateAction.Retry, filled = true),
         )
         is AppUpdateFailure.InstallFailed -> DialogCopy(
-            title = "Update not installed",
+            title = "Installation failed",
             body = buildString {
                 append("Android's installer stopped")
                 failure.message?.takeIf { it.isNotBlank() }?.let { append(" (").append(it.trim()).append(')') }

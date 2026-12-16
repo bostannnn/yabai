@@ -1,0 +1,61 @@
+import SwiftUI
+
+public struct LoopViewTab: View {
+    @Environment(\.loopColors) private var colors
+    let label: String
+    let selected: Bool
+    let action: () -> Void
+
+    public init(_ label: String, selected: Bool, action: @escaping () -> Void) {
+        self.label = label
+        self.selected = selected
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: action) {
+            Text(label).loopText(LoopType.action)
+                .frame(minWidth: AppLayout.iconTouchSize, minHeight: AppLayout.iconTouchSize)
+                .overlay(alignment: .bottom) {
+                    if selected { Rectangle().fill(colors.action).frame(height: 2) }
+                }.contentShape(Rectangle())
+        }.buttonStyle(AppPress(contentColor: selected ? colors.action : colors.muted))
+            .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+struct LoopCheckMark: View {
+    @Environment(\.loopColors) private var colors
+    let checked: Bool
+    var body: some View {
+        Circle().fill(checked ? colors.action : colors.raised).frame(width: 24, height: 24)
+            .overlay { Circle().stroke(colors.edge) }
+            .overlay { if checked { AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(colors.onAction) } }
+            .accessibilityHidden(true)
+    }
+}
+
+public struct LoopCheckButton: View {
+    let checked: Bool
+    let label: String
+    let enabled: Bool
+    let action: () -> Void
+
+    public init(checked: Bool, label: String, enabled: Bool, action: @escaping () -> Void) {
+        self.checked = checked
+        self.label = label
+        self.enabled = enabled
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: action) {
+            LoopCheckMark(checked: checked)
+                .frame(width: AppLayout.iconTouchSize, height: AppLayout.iconTouchSize)
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain).disabled(!enabled)
+            .accessibilityLabel(label)
+            .accessibilityValue(checked ? "Checked" : "Unchecked")
+            .accessibilityAddTraits(checked ? .isSelected : [])
+    }
+}

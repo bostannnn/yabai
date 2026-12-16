@@ -174,6 +174,17 @@ class JournalReadingModelTest {
         assertNull(journalBusiestMonth(year.map { it.copy(totalMillis = 0L) }))
     }
 
+    @Test
+    fun `rating browser deduplicates titles and keeps waiting separate`() {
+        val high = summary("C").copy(entry = entry("C", 10))
+        val half = summary("A").copy(entry = entry("A", 9))
+        val waiting = summary("B")
+        val journal = overview(finished = listOf(waiting, half), active = listOf(high, half))
+        assertEquals(listOf(high, half), journal.browserTitles(null).map { it.summary })
+        assertEquals(listOf(waiting, half), journal.browserTitles(false).map { it.summary })
+        assertEquals(listOf(waiting), journal.browserTitles(true).map { it.summary })
+    }
+
     private fun hours(vararg minutes: Pair<Int, Int>): List<JournalTimeBucket> {
         val byHour = minutes.toMap()
         return (0..23).map { hour ->

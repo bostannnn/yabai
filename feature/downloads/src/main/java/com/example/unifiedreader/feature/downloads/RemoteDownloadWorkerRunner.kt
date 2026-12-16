@@ -70,7 +70,7 @@ class RemoteDownloadWorkerRunner(
                 )
                 val dataSource = remoteDownloadDataSources.downloadDataSourceFor(readableItem)
                     ?: error("Offline download is not supported for ${readableItem.title}.")
-                dataSource.downloadToLocalStorage(readableItem)
+                withTransferProgress(entryId, readableItem.id) { dataSource.downloadToLocalStorage(readableItem) }
                     ?: error("Unable to download ${readableItem.title}.")
                 completedItemIds += readableItem.id
                 store.updateProgress(

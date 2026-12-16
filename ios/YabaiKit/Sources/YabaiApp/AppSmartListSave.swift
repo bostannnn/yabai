@@ -37,19 +37,13 @@ struct SaveFiltersDialog: View {
   let lists: ListHosts
   let inFilters: Bool
   var body: some View {
-    EmptyPresenter().appDialog(
+    ListNameSheet(
       isPresented: Binding(
         get: { lists.save?.inFilters == inFilters },
-        set: { if !$0 && lists.save?.inFilters == inFilters { lists.save = nil } })
-    ) {
-      if let request = lists.save {
-        ListNameDialog(
-          servers: request.choice.servers,
-          subtitle: "It keeps these filters, so it changes as your library does.",
-          title: "Save as list",
-          deviceLine: "Books from this library; Change filters can change it later.",
-          create: lists.createSmart, dismiss: { lists.save = nil })
-      }
-    }
+        set: { if !$0 && lists.save?.inFilters == inFilters { lists.save = nil } }),
+      servers: lists.save?.choice.servers ?? [],
+      subtitle: "It keeps these filters, so it changes as your library does.",
+      title: "Save as list", deviceLine: "Books from this library. Change filters can change it later.",
+      create: lists.createSmart)
   }
 }

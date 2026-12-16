@@ -204,7 +204,7 @@ public let KAVITA_REFRESH_TOKEN_MISSING_MESSAGE =
   "Kavita saved session has no refresh token. Sign in to Kavita again."
 public let KAVITA_API_KEY_REJECTED_MESSAGE =
   "Kavita turned down the saved API key. Sign in to Kavita again."
-public struct KavitaUnauthorizedException: Error, LocalizedError, Equatable {
+public struct KavitaUnauthorizedException: RemoteAuthorizationFailure, LocalizedError, Equatable {
   public let message: String
   public init(_ message: String = KAVITA_ACCESS_TOKEN_REJECTED_MESSAGE) { self.message = message }
   public var errorDescription: String? { message }

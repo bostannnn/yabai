@@ -14,16 +14,43 @@ private let ListBadgeSize: CGFloat = 32
 private let UnderWayCoverWidth: CGFloat = 88
 private let UnderWayLineGap: CGFloat = 4
 
-struct ListCoverOf: View {
+/// Short lists overlap two or three jackets. Four books fill the standard mosaic.
+struct ListJackets: View {
+  @Environment(\.loopColors) private var colors
   let items: [ReadableItem]
   let cover: ListCover
+  private let jacketFraction: CGFloat = 0.76
+
   var body: some View {
-    AppListCover(count: items.count) { index in
-      if items.indices.contains(index) { cover(items[index]) }
+    if (2..<AppListCoverDefaults.mosaicCount).contains(items.count) {
+      GeometryReader { bounds in
+        let shape = RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusCover)
+        ForEach(items.indices, id: \.self) { index in
+          cover(items[index])
+            .frame(width: bounds.size.width * jacketFraction, height: bounds.size.height * jacketFraction)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(colors.background, lineWidth: AppListCoverDefaults.gap))
+            .frame(width: bounds.size.width, height: bounds.size.height, alignment: anchor(index))
+        }
+      }.aspectRatio(CGFloat(LibraryCoverAspectRatio), contentMode: .fit)
+    } else {
+      AppListCover(count: items.count) { index in
+        if items.indices.contains(index) { cover(items[index]) }
+      }.overlay {
+        if items.isEmpty {
+          AppIcon(.ViewList, size: AppLayout.fieldIcon).foregroundStyle(colors.action).accessibilityHidden(true)
+        }
+      }
     }
+  }
+
+  private func anchor(_ index: Int) -> Alignment {
+    if index == 0 { return .topLeading }
+    return index == items.count - 1 ? .bottomTrailing : .center
   }
 }
 struct ListTile: View {
+  @State private var showsActions = false
   @Environment(\.loopColors) private var colors
   let presentation: ListPresentation
   let caption: String
@@ -34,7 +61,7 @@ struct ListTile: View {
   var body: some View {
     AppCoverButton(presentation.list.name, action: onClick) {
       VStack(alignment: .leading, spacing: ListTileGap) {
-        ListCoverOf(items: presentation.coverItems, cover: cover)
+        ListJackets(items: presentation.coverItems, cover: cover)
           .overlay(alignment: .topTrailing) {
             if presentation.list.isBuiltFromRules {
               AppCoverBadge(color: .surfaceContainerHigh, round: true) {
@@ -60,8 +87,41 @@ struct ListTile: View {
     .accessibilityValue(presentation.list.isBuiltFromRules ? "Updates itself, " + caption : caption)
     .accessibilityAddTraits(selected == true ? .isSelected : [])
     .appContextMenu(selected == nil ? menu : [])
+    .overlay(alignment: .topLeading) {
+      if selected == nil && !menu.isEmpty {
+        AppIconButton(.MoreHoriz, label: "List actions for \(presentation.list.name)", tonal: true,
+                      size: ListBadgeSize) { showsActions = true }.padding(ListBadgeInset)
+      }
+    }
+    .modifier(AppSideSheet(isPresented: $showsActions, title: "List actions", height: .content, loop: true) {
+      ListActionChoices(presentation: presentation, cover: cover, menu: menu) { showsActions = false }
+    })
   }
 }
+
+struct ListActionChoices: View {
+  let presentation: ListPresentation
+  let cover: ListCover
+  let menu: [AppContextAction]
+  let dismiss: () -> Void
+  var body: some View {
+    VStack(spacing: .zero) {
+      HStack(spacing: AppLayout.headingGap) {
+        ListJackets(items: presentation.coverItems, cover: cover).frame(width: UnderWayCoverWidth)
+        VStack(alignment: .leading, spacing: UnderWayLineGap) {
+          Text(presentation.list.name).appTextStyle(DesignTokens.Typography.bodyLarge)
+          Text(presentation.tileCaption).appTextStyle(DesignTokens.Typography.bodySmall)
+        }
+        Spacer()
+      }.padding(AppLayout.inset)
+      ForEach(menu) { item in
+        AppSettingsRow(item.title, supporting: item.supporting, icon: item.icon,
+                       onClick: { dismiss(); item.action() }, enabled: item.enabled)
+      }
+    }.padding(.bottom, AppLayout.contentBottom)
+  }
+}
+
 struct ListRow: View {
   let presentation: ListPresentation
   let line: String
@@ -77,7 +137,7 @@ struct ListRow: View {
       progress: presentation.fraction.map(Double.init), pinned: pinned,
       updatesItself: presentation.list.isBuiltFromRules,
       selected: selected, highlight: highlight,
-      cover: { ListCoverOf(items: presentation.coverItems, cover: cover) }
+      cover: { ListJackets(items: presentation.coverItems, cover: cover) }
     )
     .appContextMenu(selected == nil ? menu : [])
   }

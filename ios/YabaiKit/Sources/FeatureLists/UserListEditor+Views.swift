@@ -28,11 +28,9 @@ public struct UserListEditor: View {
         }
         VStack(alignment: .leading, spacing: AppLayout.headingGap) {
           if state.orders.count > 1 {
-            AppPanel {
-              ListEditorChoice(
-                title: "Order", options: state.orders, selected: state.draft.order,
-                label: { $0.label }, onSelected: state.setOrder)
-            }
+            ListEditorChoice(
+              title: "Order", options: state.orders, selected: state.draft.order,
+              label: { $0.label }, onSelected: state.setOrder)
           }
           Text(state.orderLine).appTextStyle(DesignTokens.Typography.bodyMedium)
         }
@@ -84,50 +82,68 @@ public struct UserListEditor: View {
         .padding(.bottom, AppLayout.contentBottom)
     }.modifier(AppSideSheet(
       isPresented: Binding(get: { activeRow != nil }, set: { if !$0 { options = nil } }),
-      title: activeRow?.title, subtitle: activeRow.map { "Book \($0.index + 1) of \(state.rows.count)" },
+      title: state.canReorder ? "Reading order" : "Books",
       height: .content, loop: true
     ) {
-      if let row = activeRow {
-        VStack(spacing: .zero) {
-          ForEach(state.menu(index: row.index)) { item in
-            AppSettingsRow(item.title, icon: .SwapVert, onClick: {
-              options = nil
-              item.action()
-            }, showChevron: false)
-          }
-          AppSettingsRow("Remove from list", icon: .Remove, onClick: {
-            options = nil
-            state.remove(row.itemId)
-          }, showChevron: false)
-        }.padding(.bottom, AppLayout.contentBottom)
-      }
+      if let row = activeRow { moveChoices(row) }
     }).appDialog(isPresented: $state.confirmDelete) {
-      AppDialogCard("Delete “\(state.draft.name)”?", subtitle: state.deleteLine) {
-      } actions: {
-        AppDialogDismissButton("Cancel") { state.confirmDelete = false }
-        AppDialogConfirmButton("Delete", destructive: true) { state.delete(onDelete) }
-      }
+      deletion
     }
   }
+
+  func moveChoices(_ row: UserListEditorState.Row) -> some View {
+    VStack(spacing: .zero) {
+      HStack(spacing: AppLayout.gridGap) {
+        if let item = row.item {
+          cover(item).frame(width: AppLayout.iconTouchSize, height: AppLayout.iconTouchSize * 1.5)
+            .accessibilityHidden(true)
+        }
+        VStack(alignment: .leading, spacing: AppLayout.smallGap) {
+          Text(row.title).loopText(LoopType.openingTitle)
+          Text("Book \(row.index + 1) of \(state.rows.count)")
+            .loopText(LoopType.caption).foregroundStyle(colors.muted)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+      }.padding(AppLayout.inset)
+      AppDivider()
+      ForEach(state.menu(index: row.index)) { item in
+        AppSettingsRow(item.title, icon: item.icon, onClick: {
+          options = nil
+          item.action()
+        }, showChevron: false)
+      }
+      AppSettingsRow("Remove from list", icon: .Remove, onClick: {
+        options = nil
+        state.remove(row.itemId)
+      }, showChevron: false)
+    }.padding(.bottom, AppLayout.contentBottom)
+  }
+
+  var deletion: some View {
+    AppDialogCard("Delete “\(state.draft.name)”?", subtitle: state.deleteLine) {
+    } actions: {
+      ListDeleteActions(cancel: { state.confirmDelete = false }) { state.delete(onDelete) }
+    }
+  }
+
   private var activeRow: UserListEditorState.Row? {
     guard let options else { return nil }
     return state.rows.first { $0.id == options }
   }
 }
-/// The host places these in the system bar on the existing pushed list page.
-public struct UserListEditorToolbarItems: View {
+public struct UserListSaveAction: View {
+  @Environment(\.loopColors) private var colors
   let state: UserListEditorState
-  let onCancel: () -> Void, onDone: (UserListDraft) -> Void
-  public init(
-    state: UserListEditorState, onCancel: @escaping () -> Void,
-    onDone: @escaping (UserListDraft) -> Void
-  ) {
+  let onSave: () -> Void
+  public init(state: UserListEditorState, onSave: @escaping () -> Void) {
     self.state = state
-    self.onCancel = onCancel
-    self.onDone = onDone
+    self.onSave = onSave
   }
   public var body: some View {
-    AppTextButton("Cancel", action: onCancel)
-    AppButton("Done", enabled: state.canSave) { onDone(state.draft) }
+    LoopDoneButton(action: onSave)
+      .disabled(!state.canSave)
+      .environment(\.appButtonFullWidth, true)
+      .padding(.horizontal, appGutter())
+      .padding(.vertical, AppLayout.headingGap)
+      .background(colors.background)
   }
 }

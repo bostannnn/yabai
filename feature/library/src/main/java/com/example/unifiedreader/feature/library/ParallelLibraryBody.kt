@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,9 +40,12 @@ val LocalLibraryReadingPane = staticCompositionLocalOf { false }
 private const val PaneFontLimit = 1.3f
 private const val PaneShare = 0.35f
 
-internal fun readingPaneWidth(width: Dp, height: Dp, fontScale: Float): Dp? {
+internal fun readingPaneWidth(width: Dp, height: Dp, fontScale: Float, dockWidth: Dp = 0.dp): Dp? {
     if (width < AppWindowWidth.ExpandedMinDp.dp || width <= height || fontScale > PaneFontLimit) return null
-    return (width * PaneShare).coerceIn(350.dp, 420.dp)
+    // Reserve room for the grid heading, its actions and covers while the filter dock is visible.
+    val available = width - dockWidth
+    val paneWidth = (available * PaneShare).coerceIn(350.dp, 420.dp)
+    return paneWidth.takeIf { available - it >= 400.dp }
 }
 
 /** The grid always keeps its logical top row, including when its shelves move to the side.
@@ -50,6 +54,7 @@ internal fun readingPaneWidth(width: Dp, height: Dp, fontScale: Float): Dp? {
 internal fun ParallelLibraryBody(
     enabled: Boolean,
     topInset: Dp,
+    dockWidth: Dp,
     top: (@Composable (LibraryGridMetrics) -> Unit)?,
     content: @Composable RowScope.((@Composable (LibraryGridMetrics) -> Unit)?) -> Unit,
 ) {
@@ -58,9 +63,12 @@ internal fun ParallelLibraryBody(
     val colors = LocalLoopColors.current
     val gutter = appGutter()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val width = readingPaneWidth(maxWidth, maxHeight, LocalDensity.current.fontScale)
+        val width = readingPaneWidth(maxWidth, maxHeight, LocalDensity.current.fontScale, dockWidth)
         val shelves = enabled && top != null
         val beside = shelves && !hidden && width != null
+        if (shelves) BindShelfMenu(hidden) { hidden = !hidden }
+        val canHide = shelves && !hidden
+        val inHeader = bindShelfControl(canHide, beside) { hidden = true }
         Row(Modifier.fillMaxSize()) {
             if (beside) {
                 Column(
@@ -79,17 +87,45 @@ internal fun ParallelLibraryBody(
                 @Composable { metrics ->
                     Column {
                         if (!hidden && !beside) top?.invoke(metrics)
-                        AppTextButton(
-                            onClick = { hidden = !hidden },
-                            colors = AppButtonDefaults.textColors(contentColor = colors.action),
-                        ) {
-                            Icon(if (hidden) AppIcons.CollectionsBookmark else AppIcons.VisibilityOff, null)
-                            Text(if (hidden) "Show shelves" else "Hide shelves", Modifier.padding(start = AppLayout.headingGap))
-                        }
+                        ShelfControl(inHeader, hidden) { hidden = !hidden }
                     }
                 }
             }
             content(slot)
         }
+    }
+}
+
+@Composable
+private fun BindShelfMenu(hidden: Boolean, toggle: () -> Unit) {
+    val header = LocalHeader.current ?: return
+    DisposableEffect(header, hidden, toggle) {
+        val action = HeaderAction(if (hidden) "Show shelves" else "Hide shelves", toggle)
+        header.shelfToggle = action
+        onDispose { if (header.shelfToggle === action) header.shelfToggle = null }
+    }
+}
+
+@Composable
+private fun bindShelfControl(canHide: Boolean, beside: Boolean, hide: () -> Unit): Boolean {
+    val header = LocalHeader.current
+    val fits = beside || LocalDensity.current.fontScale <= 1f
+    if (header == null || !canHide || !fits) return false
+    DisposableEffect(header, hide) {
+        header.hideShelves = hide
+        onDispose { if (header.hideShelves === hide) header.hideShelves = null }
+    }
+    return true
+}
+
+@Composable
+private fun ShelfControl(inHeader: Boolean, hidden: Boolean, toggle: () -> Unit) {
+    if (inHeader) return
+    AppTextButton(
+        onClick = toggle,
+        colors = AppButtonDefaults.textColors(contentColor = LocalLoopColors.current.action),
+    ) {
+        Icon(if (hidden) AppIcons.CollectionsBookmark else AppIcons.VisibilityOff, null)
+        Text(if (hidden) "Show shelves" else "Hide shelves", Modifier.padding(start = AppLayout.headingGap))
     }
 }

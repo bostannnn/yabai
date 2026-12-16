@@ -303,7 +303,11 @@ private fun ServerActions(
             AppTextButton(onClick = onCancelConnect) { Text("Cancel") }
         } else {
             LoopPrimaryAction(
-                if (state.isError) "Try again" else "Connect",
+                when {
+                    state.isError -> "Try again"
+                    state.hasStoredSession -> "Reconnect"
+                    else -> "Connect"
+                },
                 AppIcons.Cloud, onConnect, enabled = state.canConnect,
             )
         }

@@ -46,18 +46,28 @@ fun rememberLibraryCoverColors(
     item: ReadableItem?,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
 ): AppCoverColors? {
-    val imageUrl = item?.let { coverImageUrlProvider(it, LibraryCoverImageVariant.Grid) }?.takeIf(String::isNotBlank)
-    val context = LocalContext.current.applicationContext
-    // A palette already in memory is there on the first frame, so a known book never flashes.
-    val swatches by produceState(LibraryCoverPalettes.inMemory(imageUrl), imageUrl) {
-        value = imageUrl?.let { url -> LibraryCoverPalettes.swatches(context, url) }
-    }
+    val swatches = rememberLibraryCoverSwatches(item, coverImageUrlProvider)
     val dark = isAppThemeDark
     val primary = MaterialTheme.colorScheme.primary
     val onPrimary = MaterialTheme.colorScheme.onPrimary
     return remember(swatches, dark, primary, onPrimary) {
         swatches?.let { appCoverColors(it, dark = dark, fallbackAccent = primary, fallbackOnAccent = onPrimary) }
     }
+}
+
+/** The unmodified cover clusters, before a theme fallback can replace an absent accent. */
+@Composable
+internal fun rememberLibraryCoverSwatches(
+    item: ReadableItem?,
+    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
+): AppCoverSwatches? {
+    val imageUrl = item?.let { coverImageUrlProvider(it, LibraryCoverImageVariant.Grid) }?.takeIf(String::isNotBlank)
+    val context = LocalContext.current.applicationContext
+    // A palette already in memory is there on the first frame, so a known book never flashes.
+    val swatches by produceState(LibraryCoverPalettes.inMemory(imageUrl), imageUrl) {
+        value = imageUrl?.let { url -> LibraryCoverPalettes.swatches(context, url) }
+    }
+    return swatches
 }
 
 /**

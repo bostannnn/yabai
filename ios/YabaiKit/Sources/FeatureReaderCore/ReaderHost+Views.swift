@@ -2,6 +2,10 @@ import CoreModel
 import SwiftUI
 import YabaiUI
 
+extension EnvironmentValues {
+  @Entry package var readerBookCover: AnyView? = nil
+}
+
 @MainActor public protocol ReaderScreenFactory {
   associatedtype Content: View
   var id: String { get }
@@ -102,17 +106,25 @@ private struct ReaderHostVisit: View {
     coordinated.readerWorkCoordinator = coordinator
     return ZStack {
       if let factory {
-        if factory.chrome == .Standard {
-          VStack(spacing: ReaderChromeDefaults.noGap) {
-            ReaderTopBar(title: item.title, onBack: close)
+        // Keep the navigator mounted to measure its pages. While the opening
+        // overlay owns the screen, its controls are the only accessible ones.
+        Group {
+          if factory.chrome == .Standard {
+            VStack(spacing: ReaderChromeDefaults.noGap) {
+              ReaderTopBar(title: item.title, onBack: close)
+              factory.erasedContent(item: item, onBack: onBack, navigationActions: coordinated)
+            }
+          } else {
             factory.erasedContent(item: item, onBack: onBack, navigationActions: coordinated)
           }
-        } else {
-          factory.erasedContent(item: item, onBack: onBack, navigationActions: coordinated)
         }
+        .environment(\.readerBookCover, cover?(item))
+        .accessibilityHidden(opening.status != .Open)
+        .allowsHitTesting(opening.status == .Open)
       }
       ReaderOpeningLayer(
-        state: opening, item: item, cover: cover, downloadAgain: downloadAgain, onBack: close)
+        state: opening, item: item, cover: cover, downloadAgain: downloadAgain,
+        onChooseFile: navigationActions.onChooseFile, onBack: close)
     }.environment(\.readerOpening, opening)
       .onPreferenceChange(ReaderBarsVisiblePreference.self) { barsVisible = $0 }
       .onPreferenceChange(ReaderSessionClosePreference.self) { sessionClose = $0 }

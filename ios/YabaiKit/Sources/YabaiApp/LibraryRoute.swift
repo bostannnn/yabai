@@ -243,7 +243,10 @@ extension AppUiState {
 }
 
 struct LibraryHost: View {
-  let route: LibraryRoute
+  let frame: PhoneFrame
+  private var route: LibraryRoute { frame.library }
+  let showAddSource: Bool
+  let onSourceOrder: () -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var slots: LibraryScreenSlots {
@@ -251,6 +254,10 @@ struct LibraryHost: View {
     slots.filterSheet = { screen in
       AnyView(LibraryFilterSheetHost(screen: screen,
         dialog: AnyView(SaveFiltersDialog(lists: route.lists, inFilters: true))))
+    }
+    slots.dockedPanel = { screen in
+      AnyView(LibraryFilterSheetHost(screen: screen,
+        dialog: AnyView(SaveFiltersDialog(lists: route.lists, inFilters: true)), docked: true))
     }
     if route.ui.shouldShowLibraryShelves {
       let owner = route.graph.owner
@@ -276,7 +283,7 @@ struct LibraryHost: View {
       if let home = route.home {
         LibraryScreen(state: home, slots: slots)
           .id(ObjectIdentifier(home))
-          .modifier(LibraryTopBar(route: route, screen: home))
+          .modifier(LibraryTopBar(route: route, screen: home, showAddSource: showAddSource, onSourceOrder: onSourceOrder))
           .modifier(SelectionBar(route: route, screen: home, clearSearch: route.clearSearch))
           .transition(reduceMotion ? .identity : .phoneFadeThrough)
       } else {
@@ -288,19 +295,22 @@ struct LibraryHost: View {
       isPresented: Binding(
         get: { route.ui.isSeriesBrowseActive }, set: { if !$0 { route.leaveSeries() } })
     ) {
-      if let series = route.series {
-        route.seriesPage(series)
-          .modifier(SelectionBar(route: route, screen: series.screen, clearSearch: route.clearSearch))
-          .id(route.key.seriesKey)
-          .transition(reduceMotion ? .identity : .phoneFadeThrough)
-      } else if let pending = route.pendingSeries {
-        LibraryScreen(state: pending)
-          .appTopBar(actions: {
-            if pending.selectionMode { LibrarySelectionTopBar(state: pending) }
-            else { route.connectionBadge }
-          })
-          .modifier(SelectionBar(route: route, screen: pending))
+      Group {
+        if let series = route.series {
+          route.seriesPage(series)
+            .modifier(SelectionBar(route: route, screen: series.screen, clearSearch: route.clearSearch))
+            .id(route.key.seriesKey)
+            .transition(reduceMotion ? .identity : .phoneFadeThrough)
+        } else if let pending = route.pendingSeries {
+          LibraryScreen(state: pending)
+            .appTopBar(actions: {
+              if pending.selectionMode { LibrarySelectionTopBar(state: pending) }
+              else { route.connectionBadge }
+            })
+            .modifier(SelectionBar(route: route, screen: pending))
+        }
       }
+      .modifier(ReaderDestination(frame: frame, tab: .library, inSeries: true))
     }
     .navigationDestination(
       isPresented: Binding(

@@ -80,7 +80,9 @@ fun BoxScope.AppUpdateHost(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(controller, context) {
-        controller.installConfirmations.collect { confirmation -> context.startActivitySafely(confirmation) }
+        controller.installConfirmations.collect { confirmation ->
+            context.openInstallConfirmation(controller, confirmation)
+        }
     }
     LaunchedEffect(isLibraryVisible) {
         if (isLibraryVisible) {
@@ -114,6 +116,10 @@ fun BoxScope.AppUpdateHost(
     ) {
         Text(text = "Updated to $updatedTo")
     }
+}
+
+internal fun Context.openInstallConfirmation(controller: AppUpdateController, confirmation: Intent) {
+    if (!startActivitySafely(confirmation)) controller.onInstallConfirmationUnavailable()
 }
 
 private fun Context.startActivitySafely(intent: Intent): Boolean = try {

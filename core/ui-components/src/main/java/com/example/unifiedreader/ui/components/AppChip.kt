@@ -97,6 +97,8 @@ fun AppChip(
     )
 }
 
+val LocalJoinedChips = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 object AppChipDefaults {
     val height: Dp = 36.dp
     val iconSize: Dp = 18.dp
@@ -106,10 +108,12 @@ object AppChipDefaults {
     @Composable
     fun colors(): SelectableChipColors {
         val semanticColors = UnifiedReaderThemeTokens.colors
+        val joined = LocalJoinedChips.current
+        val loop = com.example.unifiedreader.ui.theme.LocalLoopColors.current
         return FilterChipDefaults.filterChipColors(
             containerColor = Color.Transparent,
-            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            labelColor = if (joined) loop.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+            iconColor = if (joined) loop.highlight else MaterialTheme.colorScheme.onSurfaceVariant,
             selectedContainerColor = semanticColors.surfaceSelected,
             selectedLabelColor = semanticColors.onSurfaceSelected,
             selectedLeadingIconColor = semanticColors.onSurfaceSelected,
@@ -119,7 +123,7 @@ object AppChipDefaults {
 
     /** A 1 dp `outlineVariant` edge, none while selected. */
     @Composable
-    fun border(enabled: Boolean, selected: Boolean): BorderStroke? = if (selected) {
+    fun border(enabled: Boolean, selected: Boolean): BorderStroke? = if (selected || LocalJoinedChips.current) {
         null
     } else {
         FilterChipDefaults.filterChipBorder(

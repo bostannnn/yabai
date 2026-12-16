@@ -1,6 +1,9 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +14,7 @@ import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.ui.components.AppDialog
 import com.example.unifiedreader.ui.components.AppDialogConfirmButton
 import com.example.unifiedreader.ui.components.AppDialogDismissButton
+import com.example.unifiedreader.ui.components.AppLayout
 
 @Composable
 fun LibraryDeleteImportedItemDialog(
@@ -40,10 +44,15 @@ fun LibraryDeleteImportedItemDialog(
             )
         },
         confirmButton = {
-            AppDialogConfirmButton(text = "Remove", onClick = { onConfirmDelete(item) }, destructive = true)
-        },
-        dismissButton = {
-            AppDialogDismissButton(text = "Cancel", onClick = onDismiss)
+            Column(verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
+                AppDialogDismissButton(text = "Cancel", modifier = Modifier.fillMaxWidth(), onClick = onDismiss)
+                AppDialogConfirmButton(
+                    text = "Remove",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onConfirmDelete(item) },
+                    destructive = true,
+                )
+            }
         },
     )
 }

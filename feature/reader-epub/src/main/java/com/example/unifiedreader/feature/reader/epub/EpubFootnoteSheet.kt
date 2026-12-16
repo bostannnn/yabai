@@ -1,6 +1,5 @@
 package com.example.unifiedreader.feature.reader.epub
 
-import androidx.compose.ui.semantics.heading
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
@@ -13,6 +12,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +48,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -54,9 +56,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppButtonDefaults
-import com.example.unifiedreader.ui.components.AppTonalButton
+import com.example.unifiedreader.ui.components.AppIconButton
+import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.theme.AppMotion
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.ReaderPageColor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -205,15 +210,18 @@ private fun EpubFootnoteCardBody(
                 .size(width = 36.dp, height = 4.dp)
                 .background(colors.number, RoundedCornerShape(2.dp)),
         )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = heading.title,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.semantics { heading() },
-            fontWeight = FontWeight.SemiBold,
-            color = colors.number,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = heading.title,
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f).semantics { heading() },
+                fontWeight = FontWeight.SemiBold,
+                color = colors.text,
+            )
+            AppIconButton(onClick = onDismissRequest) {
+                Icon(imageVector = AppIcons.Close, contentDescription = "Close note", tint = colors.text)
+            }
+        }
         Text(
             text = heading.text.ifBlank { "This note has no text." },
             fontFamily = type.fontFamily,
@@ -223,11 +231,13 @@ private fun EpubFootnoteCardBody(
         )
         note.endnoteLink?.let { link ->
             Spacer(modifier = Modifier.height(16.dp))
-            AppTonalButton(
+            val accent = LocalLoopColors.current
+            AppButton(
+                modifier = Modifier.fillMaxWidth(),
                 onClick = { onGoToNote(link) },
                 colors = AppButtonDefaults.filledColors(
-                    containerColor = colors.text.copy(alpha = 0.08f),
-                    contentColor = colors.text,
+                    containerColor = accent.action,
+                    contentColor = accent.onAction,
                 ),
             ) {
                 Text(text = "Go to note")

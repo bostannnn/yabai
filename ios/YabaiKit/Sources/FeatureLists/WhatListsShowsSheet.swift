@@ -111,6 +111,7 @@ extension ModelOrderedSet where Element == SourceType {
 }
 public struct WhatListsShowsContent: View {
   let state: WhatListsShowsState
+  @State private var selected: SourceType?
   let onShowingChange: (ListsShowing) -> Void, onShowAgain: (UserList) -> Void
   public init(
     state: WhatListsShowsState, onShowingChange: @escaping (ListsShowing) -> Void,
@@ -122,8 +123,15 @@ public struct WhatListsShowsContent: View {
   }
   public var body: some View {
     VStack(spacing: .zero) {
-      ForEach(state.sections) { section in
-        AppSheetLabel(section.id.displayName())
+      let section = state.sections.first { $0.id == selected } ?? state.sections.first
+      if let section {
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(spacing: AppLayout.inset) {
+            ForEach(state.sections) { server in
+              LoopViewTab(server.id.displayName(), selected: server.id == section.id) { selected = server.id }
+            }
+          }.padding(.horizontal, AppLayout.inset)
+        }
         ForEach(section.rows) { row in
           AppSettingsRow(
             row.title, supporting: row.line,
@@ -132,7 +140,6 @@ public struct WhatListsShowsContent: View {
         }
         AppSheetDivider()
       }
-      AppSheetLabel("Everywhere")
       AppSettingsRow("Finished lists", supporting: "Every book read")
       AppSegmentedRow {
         ForEach(ListsFinished.allCases, id: \.self) { mode in
@@ -141,7 +148,9 @@ public struct WhatListsShowsContent: View {
           }
         }
       }.padding(.horizontal, AppLayout.inset)
-      if !state.hidden.isEmpty {
+      if state.hidden.isEmpty {
+        AppSettingsRow("Hidden", supporting: "No hidden lists.")
+      } else {
         AppSheetDivider()
         AppSheetLabel("Hidden · \(state.hidden.count)")
         ForEach(state.named) { row in
@@ -177,11 +186,13 @@ public struct WhatListsShowsSheet: ViewModifier {
     content.modifier(
       AppSideSheet(
         isPresented: $isPresented, title: "What Lists shows",
-        subtitle: "On this device only. Nothing changes on the servers.", height: .halfToFull,
+        subtitle: "On this device only. Nothing changes on the servers.", height: .content,
         onDismiss: onDismiss, loop: true
       ) {
         WhatListsShowsContent(
           state: state, onShowingChange: onShowingChange, onShowAgain: onShowAgain)
+      } primaryAction: {
+        LoopDoneButton { isPresented = false }
       })
   }
 }

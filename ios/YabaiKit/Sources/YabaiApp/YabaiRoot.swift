@@ -20,6 +20,25 @@ import YabaiUI
   func load(
     build: @escaping @MainActor () async throws -> YabaiAppGraph = {
       var config = YabaiAppConfiguration()
+      #if DEBUG && targetEnvironment(simulator)
+        config.configureOfflineWalkthrough()
+        OfflineTranslationFixture.install(in: &config)
+        if let id = SyntheticLibrarySeeder.journalFixture {
+          let folder = "LoopJournal-" + id.uuidString
+          config.applicationSupport.appendPathComponent(folder)
+          config.documents.appendPathComponent(folder)
+          config.caches.appendPathComponent(folder)
+          config.suiteName = { folder + "." + $0 }
+        }
+        if SyntheticLibrarySeeder.usesFacetFixtures {
+          // Give the remote test catalog its own database and preferences.
+          // Switching fixtures must not replace the Local walkthrough books.
+          config.applicationSupport.appendPathComponent("LoopFacets")
+          config.documents.appendPathComponent("LoopFacets")
+          config.caches.appendPathComponent("LoopFacets")
+          config.suiteName = { "LoopFacets." + $0 }
+        }
+      #endif
       config.syntheticLibraryCount = SyntheticLibrarySeeder.count(in: ProcessInfo.processInfo.arguments)
       config.syntheticStartOnKavita = ProcessInfo.processInfo.arguments.contains("-YabaiSeedStartOnKavita")
       return try await YabaiAppGraph(configuration: config)

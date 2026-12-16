@@ -16,6 +16,9 @@ public struct YabaiAppConfiguration: Sendable {
   public var clock: @Sendable () -> Int64
   var syntheticLibraryCount: Int?
   var syntheticStartOnKavita = false
+  #if DEBUG && targetEnvironment(simulator)
+    var holdLoopbackStop = false
+  #endif
   public var servers: Set<SourceType>
 
   public init(
@@ -52,6 +55,55 @@ public struct YabaiAppConfiguration: Sendable {
     let configuration = client.configuration
     client.invalidateAndCancel()
     configureSession(configuration)
-    return URLSession(configuration: configuration)
+    let session = URLSession(configuration: configuration)
+    #if DEBUG && targetEnvironment(simulator)
+      if deepL, configuration.protocolClasses?.first == OfflineKeyProtocol.self {
+        OfflineKeyProtocol.announceReady()
+      }
+    #endif
+    return session
   }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+import os
+
+// Unsigned simulator builds can exercise the fixture session in one process.
+// Never persist fixture credentials or change the device's Keychain behavior.
+private final class LoopFixtureStorage: SessionSecureStorage {
+  private let values = OSAllocatedUnfairLock(initialState: [String: Data]())
+  func read(account: String) throws -> Data? { values.withLock { $0[account] } }
+  func write(account: String, data: Data) throws { values.withLock { $0[account] = data } }
+  func delete(account: String) throws { values.withLock { $0[account] = nil } }
+}
+
+extension YabaiAppConfiguration {
+  mutating func configureOfflineWalkthrough() {
+    let process = ProcessInfo.processInfo
+    if process.arguments.contains("-YabaiRejectTranslationKey"),
+      process.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Loop QA ") == true {
+      secureStorage = LoopFixtureStorage()
+      configureSession = { configuration in
+        configuration.protocolClasses = [OfflineKeyProtocol.self]
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.urlCredentialStorage = nil
+      }
+      return
+    }
+    guard process.arguments.contains("-YabaiLoopbackSession"),
+      let name = process.environment["SIMULATOR_DEVICE_NAME"],
+      name.hasPrefix("Loop Offline ") || name.hasPrefix("Loop QA "),
+      let id = process.environment["YABAI_LOOP_FIXTURE_ID"].flatMap(UUID.init(uuidString:))
+    else { return }
+    // A new namespace for every walk keeps the simulator's other catalogs untouched.
+    let folder = "LoopOffline-" + id.uuidString
+    applicationSupport.appendPathComponent(folder)
+    documents.appendPathComponent(folder)
+    caches.appendPathComponent(folder)
+    holdLoopbackStop = process.environment["YABAI_LOOP_HOLD_STOP"] == "1"
+    suiteName = { folder + "." + $0 }
+    secureStorage = LoopFixtureStorage()
+  }
+}
+#endif

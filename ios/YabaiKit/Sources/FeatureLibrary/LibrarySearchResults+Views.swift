@@ -32,7 +32,8 @@ public struct LibrarySearchResultRow: View {
         self.sorting = sorting; coverURL = coverImageUrlProvider; self.onClick = onClick
     }
     public var body: some View {
-        AppBookRow(item.libraryPrimaryText(), onClick: onClick, contentPadding: AppSearchPanelDefaults.rowPadding) {
+        AppBookRow(item.libraryPrimaryText(), titleStyle: LoopType.title.adjusted(size: 20, lineHeight: 24),
+                   onClick: onClick, contentPadding: AppSearchPanelDefaults.rowPadding) {
             ResolvedLibraryCover(item: item, coverImageUrlProvider: coverURL, isDownloaded: downloaded, isRead: progress?.isComplete == true, showReadBadge: false)
         } supporting: {
             if let line = item.librarySecondaryText() { AppBookRowLine(line) }

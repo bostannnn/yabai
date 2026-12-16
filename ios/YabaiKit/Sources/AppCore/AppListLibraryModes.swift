@@ -93,18 +93,21 @@ public func addBooksSource(_ list: UserList, _ uiState: AppUiState) -> SourceTyp
           app.onTopLevelSelected(.Lists)
         })
     case .ChangeFilters(let id, let name, _, _):
+      let save: (String) -> Void = { [self] value in
+        let title = trimmed(value)
+        guard !title.isEmpty, !filters.isEmpty, var draft = listFor(id)?.toSmartDraft() else { return }
+        let spec = smartSpecFromFilters(filters, ui)
+        draft.name = title
+        draft.rules = spec.rules
+        draft.filter = spec.filter
+        model.saveSmartDraft(draft, onFailure: onFailure)
+        endListLibraryMode(openListId: id)
+      }
       return LibraryFilterListMode(
         title: name, primaryLabel: "Save changes", cancelLabel: "Discard",
         primaryEnabled: !filters.isEmpty, countBefore: listFor(id)?.entries.count,
-        onPrimary: { [self] in
-          if var draft = listFor(id)?.toSmartDraft() {
-            let spec = smartSpecFromFilters(filters, ui)
-            draft.rules = spec.rules
-            draft.filter = spec.filter
-            model.saveSmartDraft(draft, onFailure: onFailure)
-          }
-          endListLibraryMode(openListId: id)
-        }, onCancel: { [self] in endListLibraryMode(openListId: id) })
+        onSaveNamed: save, onPrimary: { save(name) },
+        onCancel: { [self] in endListLibraryMode(openListId: id) })
     default: return nil
     }
   }

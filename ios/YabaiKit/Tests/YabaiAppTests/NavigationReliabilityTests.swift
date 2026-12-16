@@ -153,6 +153,71 @@ import YabaiUI
     }
   }
 
+  @Test func onlyTheCurrentLibraryPageCanPresentTheReader() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      let issue = book("Salt", format: .CBZ)
+      try await install([issue], in: frame)
+      let home = ReaderDestination(frame: frame, tab: .library)
+      let series = ReaderDestination(frame: frame, tab: .library, inSeries: true)
+      #expect(home.ownsReader && !series.ownsReader)
+      owner.onItemSelected(
+        try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Salt", issues: [issue]))
+      try await eventually { owner.uiState.isSeriesBrowseActive }
+      #expect(!home.ownsReader && series.ownsReader)
+      frame.select(.journal)
+      #expect(!home.ownsReader && !series.ownsReader)
+      #expect(ReaderDestination(frame: frame, tab: .journal).ownsReader)
+    }
+  }
+
+  @Test func downloadsBrowseLeavesSeriesOnTheSameSourceWhileCloseKeepsIt() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      let route = frame.library
+      let issue = book("Salt", format: .CBZ)
+      try await install([issue], in: frame)
+      owner.onItemSelected(
+        try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Salt", issues: [issue]))
+      try await eventually { owner.uiState.isSeriesBrowseActive }
+      frame.update(owner.uiState)
+      owner.showDownloadsSheet()
+      owner.hideDownloadsSheet()
+      #expect(owner.uiState.isSeriesBrowseActive)
+      owner.showDownloadsSheet()
+      let origin = route.key
+      route.book.open(issue)
+      route.pendingBook = .init(id: issue.id, source: .KAVITA, downloads: false)
+      owner.hideDownloadsSheet()
+      route.browseFromDownloads(origin)
+      try await eventually { !owner.uiState.isSeriesBrowseActive }
+      frame.update(owner.uiState)
+      #expect(owner.uiState.selectedSource == .KAVITA && frame.tab == .library)
+      #expect(!owner.isDownloadsSheetVisible && route.home != nil)
+      #expect(route.pendingBook == nil && !route.book.isPresented)
+      #expect(route.key.seriesKey == nil && route.leaveSeries() == nil)
+    }
+  }
+
+  @Test func downloadsBrowseCannotPopASubsequentSeriesOrChangeTabs() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      let issue = book("Salt", format: .CBZ)
+      try await install([issue], in: frame)
+      let origin = frame.library.key
+      owner.onItemSelected(
+        try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Salt", issues: [issue]))
+      try await eventually { owner.uiState.isSeriesBrowseActive }
+      frame.library.browseFromDownloads(origin)
+      #expect(owner.uiState.isSeriesBrowseActive)
+      frame.update(owner.uiState)
+      let series = frame.library.key
+      frame.select(.journal)
+      frame.library.browseFromDownloads(series)
+      #expect(frame.tab == .journal && owner.uiState.isSeriesBrowseActive)
+    }
+  }
+
   @Test func queuedBackOnlyPopsTheSeriesThatRequestedIt() async throws {
     try await withFrame { frame, _ in
       let owner = frame.graph.owner

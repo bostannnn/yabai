@@ -9,6 +9,14 @@ import com.example.unifiedreader.ui.theme.AppMotion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.navigation.SourceBookPreview
+import com.example.unifiedreader.ui.components.AppGroupLabel
+import com.example.unifiedreader.ui.components.AppLayout
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,6 +54,8 @@ internal fun SourceSettingsPage(
     contentTopInset: Dp,
     horizontalPadding: Dp,
     modifier: Modifier = Modifier,
+    catalog: List<ReadableItem> = emptyList(),
+    cover: (@Composable (ReadableItem, Modifier) -> Unit)? = null,
 ) {
     val formState = entry.connection.toFormState()
     val readingRows = remember(entry.readingDirectionLibraries, entry.readerModeLibraries) {
@@ -64,6 +74,7 @@ internal fun SourceSettingsPage(
             onPasswordChanged = entry.actions.onPasswordChanged,
             onConnect = entry.actions.onConnect,
             onCancelConnect = entry.actions.onCancelConnect,
+            fullWidthConnect = !entry.connection.hasStoredSession,
         )
     }
     SettingsPageContainer(
@@ -73,7 +84,7 @@ internal fun SourceSettingsPage(
     ) {
         if (!entry.connection.hasStoredSession) {
             SettingsPageLine("Sign in to read your ${entry.sourceType.displayName()} libraries here.")
-            AppSettingsGroup { form() }
+            form()
             SettingsPageLine("Sync, cached covers and reading defaults appear once you are connected.")
             return@SettingsPageContainer
         }
@@ -83,6 +94,7 @@ internal fun SourceSettingsPage(
         }
         var editing by rememberSaveable(entry.sourceType) { mutableStateOf(false) }
         ServerGroup(entry = entry, editing = editing, onEditingChange = { editing = it }, form = form)
+        SourceLibraryPreview(entry, catalog, cover)
         SourceLibraryGroup(
             formState = formState,
             coverPreload = entry.connection.coverPreload,
@@ -186,4 +198,26 @@ internal fun SettingsPageLine(text: String) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+@Composable
+private fun SourceLibraryPreview(
+    entry: SourceSettingsEntry,
+    catalog: List<ReadableItem>,
+    cover: (@Composable (ReadableItem, Modifier) -> Unit)?,
+) {
+    val preview = remember(entry.sourceType, catalog) { SourceBookPreview(entry.sourceType, catalog) }
+    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        AppGroupLabel("Library", count = preview.label)
+        if (cover != null && preview.sample.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().clearAndSetSemantics {},
+                horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+            ) {
+                preview.sample.forEach { item ->
+                    cover(item, Modifier.weight(1f, fill = false).widthIn(max = 84.dp).aspectRatio(2f / 3f))
+                }
+            }
+        }
+    }
 }

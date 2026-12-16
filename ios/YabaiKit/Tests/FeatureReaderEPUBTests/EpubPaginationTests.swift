@@ -192,11 +192,25 @@ import Testing
         #expect(!h.screen.completionRequested && h.store.writes.withLock { $0.isEmpty })
     }
 
+    @Test func slowFirstMeasurementStillOpensTheSavedPage() async throws {
+        let saved = quarter(2, 1)
+        let h = try reopening(saved)
+        defer { h.close() }
+        try await epubEventually { await h.clock.pending == 1 }
+        await h.clock.advance(15_000)
+        try h.navigator.pagination.receive(measure(saved, 1))
+        try await epubEventually { h.screen.openingStatus == .Open }
+        await h.clock.advance(30_000)
+        #expect(h.screen.openingStatus == .Open)
+        #expect(h.screen.currentLocator == saved.withReadingOrderIndex(2))
+        #expect(h.store.writes.withLock { $0.isEmpty })
+    }
+
     @Test func noMeasuredReportOffersRetry() async throws {
         let h = try reopening(quarter(2, 1))
         defer { h.close() }
         try await epubEventually { await h.clock.pending == 1 }
-        await h.clock.advance(10_000)
+        await h.clock.advance(30_000)
         try await epubEventually { h.screen.openingStatus == .Failed(.Unknown) }
         #expect(readerErrorActions(failure: .Unknown, canRetry: true, canDownloadAgain: false) == [.TryAgain])
         try h.navigator.pagination.receive(measure(quarter(2, 1), 1))

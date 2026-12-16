@@ -9,11 +9,28 @@ public enum ReaderOpenFailure: Hashable, Sendable, CustomStringConvertible {
   case LocalFileGone, DownloadGone, NotReadable, NoComicPages, NoPdfPages, PdfUnreadable
   case Unsupported(FormatType)
   case Unknown
-  public func title() -> String {
-    if case .Unsupported(let format) = self { return "yabai can’t open \(format.rawValue) files" }
-    return "Couldn’t open this book"
+  public func title(downloaded: Bool = false) -> String {
+    switch self {
+    case .Unsupported: return "Unsupported format"
+    case .ServerUnreachable: return "Server unavailable"
+    case .ServerNotConnected: return "Sign in again"
+    case .LocalFileGone: return "File moved or deleted"
+    case .DownloadGone: return "Download missing"
+    case .NotReadable: return downloaded ? "Download damaged" : "Unreadable file"
+    case .NoComicPages, .NoPdfPages: return "No readable pages"
+    case .PdfUnreadable: return "Can’t open this PDF"
+    case .Unknown: return "Couldn’t open this book"
+    }
   }
-  public func reason() -> String {
+
+  func canChooseFile(_ source: SourceType) -> Bool {
+    guard source == .LOCAL else { return false }
+    switch self {
+    case .LocalFileGone, .NotReadable, .NoComicPages, .NoPdfPages, .PdfUnreadable, .Unsupported: return true
+    default: return false
+    }
+  }
+  public func reason(downloaded: Bool = false) -> String {
     switch self {
     case .ServerUnreachable(let source):
       return
@@ -23,11 +40,12 @@ public enum ReaderOpenFailure: Hashable, Sendable, CustomStringConvertible {
     case .LocalFileGone:
       return "The file was moved or deleted. Import it again from where it is now."
     case .DownloadGone: return "The downloaded file is gone. Download it again."
-    case .NotReadable: return "This file isn’t a book yabai can read. It may be damaged."
+    case .NotReadable:
+      return downloaded ? "The download is damaged or missing." : "This file isn’t a book yabai can read. It may be damaged."
     case .NoComicPages: return "This archive has no pages yabai can show."
     case .NoPdfPages: return "This PDF has no pages."
     case .PdfUnreadable: return "This PDF is damaged or locked with a password."
-    case .Unsupported: return "It reads EPUB, PDF, CBZ and CBR."
+    case .Unsupported: return "No reader is available for this format. Try a different format."
     case .Unknown: return "Something went wrong while opening it."
     }
   }

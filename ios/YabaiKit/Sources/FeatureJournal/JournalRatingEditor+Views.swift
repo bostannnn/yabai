@@ -126,7 +126,7 @@ public struct JournalRatingStars: View {
             .foregroundStyle((finished ? coverColors?.content ?? theme.colors.onSurface : theme.colors.onSurfaceVariant).color.opacity(style.opacity))
           if fill > 0 {
             AppIcon(fill == 2 ? .Star : .StarHalf, size: max(0, slot - JournalRatingViewDefaults.iconInset))
-              .foregroundStyle(finished ? theme.colors.primary.color : colors.action).scaleEffect(active ? JournalRatingViewDefaults.previewScale : 1)
+              .foregroundStyle(finished ? theme.colors.primary.color : colors.journalPeak).scaleEffect(active ? JournalRatingViewDefaults.previewScale : 1)
           }
         }.frame(width: slot, height: slot)
           .background(theme.colors.primary.color.opacity(active ? 0.12 : 0), in: Circle())

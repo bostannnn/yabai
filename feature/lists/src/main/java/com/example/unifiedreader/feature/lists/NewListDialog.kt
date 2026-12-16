@@ -1,8 +1,13 @@
 package com.example.unifiedreader.feature.lists
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,9 +22,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
-import com.example.unifiedreader.ui.components.AppDialogCard
-import com.example.unifiedreader.ui.components.AppDialogConfirmButton
-import com.example.unifiedreader.ui.components.AppDialogDismissButton
+import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LoopMembershipRow
 import com.example.unifiedreader.ui.components.AppSheetLabel
@@ -47,53 +53,56 @@ fun NewListDialog(
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val server = servers.firstOrNull { it.name == chosen }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(creating) { if (!creating) focus.requestFocus() }
-    AppDialogCard(
-        onDismissRequest = onDismiss,
-        title = title,
-        subtitle = subtitle ?: onDeviceLine.takeIf { servers.isEmpty() },
-        actions = {
-            AppDialogDismissButton(text = "Cancel", onClick = onDismiss)
-            AppDialogConfirmButton(
-                text = if (creating) "Creating…" else "Create",
-                enabled = !creating && name.isNotBlank() && (chosen == null || server != null),
-                onClick = { onCreate(name.trim(), server) },
-            )
-        },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
+    LoopDetailSheet(onDismissRequest = onDismiss) {
+        AppPanelHeader(
+            title = title, subtitle = subtitle, onClose = { dismiss() }, prominent = true,
+        )
+        Column(
+            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
+        ) {
             if (creating) {
-                Text(name)
+                Text(name, Modifier.padding(AppLayout.inset))
                 return@Column
             }
+            LaunchedEffect(Unit) { focus.requestFocus() }
             LoopNameField(
                 label = "Name",
                 value = name,
                 onValueChange = { name = it },
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.inset).focusRequester(focus),
             )
-            if (servers.isNotEmpty() || chosen != null) {
-                Column(verticalArrangement = Arrangement.spacedBy(KeepItTileGap)) {
-                    AppSheetLabel(text = "Save to", horizontalInset = 0.dp)
-                    if (chosen != null && server == null) Text("$chosen is unavailable. Choose another location.")
-                    ListDestinationRow("On this device", onDeviceLine, chosen == null) { chosen = null }
-                    servers.forEach { option ->
-                        ListDestinationRow(
-                            title = "On ${option.name}",
-                            line = option.description,
-                            selected = server == option,
-                            onClick = { chosen = option.name },
-                        )
-                    }
+            Column(verticalArrangement = Arrangement.spacedBy(KeepItTileGap)) {
+                AppSheetLabel(text = "Save to")
+                if (chosen != null && server == null) Text("$chosen is unavailable. Choose another location.")
+                ListDestinationRow("On this device", onDeviceLine, chosen == null, local = true) { chosen = null }
+                servers.forEach { option ->
+                    ListDestinationRow(
+                        title = "On ${option.name}",
+                        line = option.description,
+                        selected = server == option,
+                        onClick = { chosen = option.name },
+                    )
                 }
             }
+        }
+        Box(Modifier.padding(AppLayout.inset)) {
+            LoopPrimaryAction(
+                label = if (creating) "Creating…" else "Create list",
+                icon = AppIcons.Add,
+                enabled = !creating && name.isNotBlank() && (chosen == null || server != null),
+                onClick = { onCreate(name.trim(), server) },
+            )
         }
     }
 }
 
 @Composable
-internal fun ListDestinationRow(title: String, line: String, selected: Boolean, onClick: () -> Unit) {
-    LoopMembershipRow(title, line, selected, onChange = { onClick() })
+internal fun ListDestinationRow(title: String, line: String, selected: Boolean, local: Boolean = false, onClick: () -> Unit) {
+    LoopMembershipRow(
+        title, line, selected, onChange = { onClick() },
+        leading = { Icon(if (local) AppIcons.Folder else AppIcons.ViewList, null) },
+    )
 }
 
 private val KeepItTileGap = 4.dp

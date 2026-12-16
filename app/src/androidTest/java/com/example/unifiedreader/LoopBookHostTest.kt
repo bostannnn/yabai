@@ -37,6 +37,7 @@ class LoopBookHostTest {
         description = "A harvest that never ends. A letter, found in the hills above the coast, brings the family home.",
         bookMetadata = BookMetadata(author = "Mira Kalden"),
     )
+    private val mode = mutableStateOf(ThemeMode.Graphite)
     private val removed = mutableListOf<String>()
     private val opened = mutableListOf<String>()
     private val stack = mutableStateOf(emptyList<String>())
@@ -45,7 +46,7 @@ class LoopBookHostTest {
         val ui = AppUiState(selectedSource = items.first().sourceType, items = items, sourceItems = items)
         stack.value = listOf(items.first().id)
         rule.setContent {
-            UnifiedReaderTheme(ThemeMode.Graphite) {
+            UnifiedReaderTheme(mode.value) {
                 stack.value.lastOrNull()?.let { id ->
                     LibraryBookPageHost(
                         uiState = ui, itemId = id, actionContext = context,
@@ -95,12 +96,44 @@ class LoopBookHostTest {
     fun localPdfOnlyRemovesAfterConfirmation() {
         val local = book.copy(sourceType = SourceType.LOCAL, isLocalImport = true, remoteId = null)
         show(listOf(local), LibraryItemActionContext())
+        rule.onNode(isDialog()).captureLoop("local")
         rule.onNodeWithText("Remove from library").performScrollTo().performClick()
+        rule.onNode(isDialog()).captureLoop("remove")
         rule.onNodeWithText("Cancel").performClick()
         rule.runOnIdle { assertEquals(emptyList<String>(), removed) }
         rule.onNodeWithText("Remove from library").performClick()
         rule.onNodeWithText("Remove").performClick()
         rule.runOnIdle { assertEquals(listOf(local.id), removed) }
+    }
+
+    @Test
+    fun longTitleKeepsPrimaryReachable() {
+        val longBook = book.copy(title = "The Mountains Beyond the Silent Valley and Other Stories")
+        show(listOf(longBook), LibraryItemActionContext())
+        rule.onNodeWithText(longBook.title).assertIsDisplayed()
+        rule.onNode(isDialog()).captureLoop("long")
+        rule.onNodeWithText("Start reading").assertIsDisplayed()
+    }
+
+    @Test
+    fun comicWithoutArtworkKeepsIssueAndReadingActions() {
+        val issue = book.copy(title = "City Lights #2", format = FormatType.CBZ)
+        show(listOf(issue), LibraryItemActionContext(downloadableItemIds = setOf(issue.id), onAddToList = {}))
+        rule.onNodeWithText("Start reading").assertIsDisplayed()
+        rule.onNode(isDialog()).captureLoop("comic")
+        rule.onNodeWithText("Start reading").performClick()
+        rule.runOnIdle { assertEquals(listOf(issue.id), opened) }
+    }
+
+    @Test
+    fun completedBookKeepsPrimaryInEveryPalette() {
+        val complete = ItemProgressSummary("100%", 1f, 200, 200, isFinished = true)
+        show(listOf(book), LibraryItemActionContext(progressByItemId = mapOf(book.id to complete)))
+        ThemeMode.settingsEntries.filterNot { it.followsDevice }.forEach { choice ->
+            rule.runOnIdle { mode.value = choice }
+            rule.onNodeWithText("Read again").assertIsDisplayed()
+            rule.onNode(isDialog()).captureLoop("palette-" + choice.storageValue)
+        }
     }
 
     @Test

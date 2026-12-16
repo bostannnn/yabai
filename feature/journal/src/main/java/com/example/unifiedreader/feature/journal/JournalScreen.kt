@@ -1,6 +1,8 @@
 package com.example.unifiedreader.feature.journal
 
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,7 +14,8 @@ import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
-import com.example.unifiedreader.ui.components.AppDialog
+import com.example.unifiedreader.ui.components.AppDialogCard
+import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppDialogConfirmButton
 import com.example.unifiedreader.ui.components.AppDialogDismissButton
 import com.example.unifiedreader.ui.components.AppToastIcon
@@ -36,6 +39,7 @@ fun JournalScreen(
     // Lists read to the end, kept by the journal, and how their covers are drawn.
     finishedLists: List<JournalFinishedList> = emptyList(),
     listCover: JournalListCover? = null,
+    onOpenLibrary: (() -> Unit)? = null,
 ) {
     var deleteTarget by remember { mutableStateOf<JournalDeleteTarget?>(null) }
     JournalStatsContent(
@@ -51,6 +55,7 @@ fun JournalScreen(
         modifier = modifier,
         finishedLists = finishedLists,
         listCover = listCover,
+        onOpenLibrary = onOpenLibrary,
     )
     val toasts = LocalAppToastState.current
     deleteTarget?.let { target ->
@@ -74,15 +79,20 @@ private fun JournalDeleteConfirmationDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    AppDialog(
+    AppDialogCard(
         onDismissRequest = onDismiss,
-        title = { Text(text = target.title) },
-        text = { Text(text = target.body) },
-        confirmButton = {
-            AppDialogConfirmButton(text = "Remove", onClick = onConfirm, destructive = true)
-        },
-        dismissButton = {
-            AppDialogDismissButton(text = "Cancel", onClick = onDismiss)
+        title = target.title,
+        subtitle = target.body,
+        actions = {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+                AppDialogDismissButton(text = "Cancel", modifier = Modifier.fillMaxWidth(), onClick = onDismiss)
+                AppDialogConfirmButton(
+                    text = "Remove",
+                    modifier = Modifier.fillMaxWidth(),
+                    destructive = true,
+                    onClick = onConfirm,
+                )
+            }
         },
     )
 }
@@ -94,7 +104,7 @@ private sealed interface JournalDeleteTarget {
     data class Item(
         val itemId: String,
     ) : JournalDeleteTarget {
-        override val title: String = "Remove from journal?"
+        override val title: String = "Remove this history?"
         override val body: String = "This removes its rating, review and reading history from this device. Ratings and reviews on your server stay."
     }
 }

@@ -6,6 +6,21 @@ import YabaiUI
 @testable import FeatureLibrary
 
 struct LibraryBookPageModelTest {
+  @Test func partialDownloadsRequireAllDistinctMembersOfThisSeries() throws {
+    let first = kavitaIssue(id: "1")
+    let second = kavitaIssue(id: "2")
+    let series = try buildSeriesContainer(
+      sourceType: .KAVITA, seriesKey: "kavita:library:k::7", issues: [first, second])
+    var other = kavitaIssue(id: "3")
+    other.remoteFileType = "8"
+    let available: ModelStringSet = [first.id, other.id, series.id]
+    let rows = libraryBookPageRelated(item: series, pool: [first, first, second, other, series])
+    #expect(rows.partialDownloadLabel(available) == "1 of 2 issues on device")
+    #expect(rows.partialDownloadLabel([]) == nil)
+    #expect(rows.partialDownloadLabel([first.id, second.id]) == nil)
+    #expect(libraryBookPageRelated(item: series, pool: [first, other]).partialDownloadLabel(available) == nil)
+  }
+
   private let zone = TimeZone.gmt
   private let now = libraryTestMillis(2026, 10, 23, 15, 0)
   private let yesterday = libraryTestMillis(2026, 10, 22, 21, 0)

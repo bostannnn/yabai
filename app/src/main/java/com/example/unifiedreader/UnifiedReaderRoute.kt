@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -45,6 +46,9 @@ import com.example.unifiedreader.feature.library.rememberLibraryCoverColors
 import com.example.unifiedreader.feature.reader.core.ReaderDownloadAgain
 import com.example.unifiedreader.feature.reader.core.ReaderHost
 import com.example.unifiedreader.feature.reader.core.ReaderNavigationActions
+import com.example.unifiedreader.feature.reader.core.ReaderOpenFailure
+import com.example.unifiedreader.feature.reader.core.ReaderPreOpenRecovery
+import com.example.unifiedreader.feature.settings.SourceStartMode
 import com.example.unifiedreader.feature.updates.AppUpdateActions
 import com.example.unifiedreader.feature.updates.AppUpdateController
 import com.example.unifiedreader.feature.updates.AppUpdateHost
@@ -181,7 +185,10 @@ fun UnifiedReaderAppContent(
                         back = if (isReaderMode) AppScreenBack(AppRootScreen.Shell, viewModel::onBackPressed) else null,
                         // One reader slot: the next book in a series replaces the open one in place.
                         contentKey = { screen -> screen is AppRootScreen.Reader },
-                        modifier = Modifier.fillMaxSize(),
+                        // The source flow covers the shell, including its Connect and Retry buttons.
+                        modifier = Modifier.fillMaxSize().then(
+                            if (sourceStartRequest != null && !isReaderMode) Modifier.clearAndSetSemantics {} else Modifier,
+                        ),
                     ) { screen, readerItem ->
                         if (screen is AppRootScreen.Reader && readerItem != null) {
                             // The reader's accent (slider fills, selected states) is the book's cover colour.
@@ -193,6 +200,7 @@ fun UnifiedReaderAppContent(
                                     readerWorkCoordinator = viewModel.readerWorkCoordinator,
                                     navigationActions = ReaderNavigationActions(
                                         onRequestNextInSeries = viewModel::onReaderNextRequested,
+                                        onChooseFile = onImportLocalFileClick,
                                         onRequestCompletion = viewModel::onReaderCompletionRequested,
                                         currentOpenMode = uiState.selectedReaderOpenMode,
                                     ),
@@ -269,8 +277,33 @@ fun UnifiedReaderAppContent(
                         viewModel = viewModel,
                         listsViewModel = listsViewModel,
                     )
+                    uiState.readerOpenIssue?.let { issue ->
+                        ReaderPreOpenRecovery(
+                            item = issue.request.item,
+                            failure = issue.failure,
+                            retrying = issue.retrying,
+                            onPrimary = {
+                                if (issue.failure is ReaderOpenFailure.ServerNotConnected) {
+                                    viewModel.onBackPressed()
+                                    if (isReaderMode) viewModel.onBackPressed()
+                                    sourceStartRequest = SourceStartRequest(SourceStartMode.Reconnect, issue.request.item.sourceType)
+                                } else {
+                                    viewModel.retryReaderOpen()
+                                }
+                            },
+                            onBack = viewModel::onBackPressed,
+                            cover = { item, modifier ->
+                                VisibleResolvedLibraryCover(
+                                    item = item,
+                                    coverImageUrlProvider = viewModel::coverImageUrlFor,
+                                    onCoverVisible = viewModel::ensureCoverCached,
+                                    modifier = modifier,
+                                )
+                            },
+                        )
+                    }
                     KeepReaderListContext(uiState = uiState, viewModel = viewModel)
-                    val isLibraryVisible = !isReaderMode &&
+                    val isLibraryVisible = !isReaderMode && uiState.readerOpenIssue == null &&
                         uiState.topLevel == TopLevelDestination.Library &&
                         !viewModel.isDownloadsSheetVisible &&
                         uiState.readerCompletionState == null
@@ -310,7 +343,9 @@ private fun ProgressSyncNoticeToast(
 ) {
     if (notice == null) return
     LaunchedEffect(notice.id) {
-        viewModel.toasts.show(AppToasts.syncFailure(notice, onRetry = viewModel::retryPendingRemoteSync))
+        if (notice.id != viewModel.uiState.readerOpenIssue?.syncNoticeId) {
+            viewModel.toasts.show(AppToasts.syncFailure(notice, onRetry = viewModel::retryPendingRemoteSync))
+        }
         viewModel.dismissProgressSyncNotice(notice.id)
     }
 }

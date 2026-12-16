@@ -4,6 +4,9 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.downloads.DownloadEntriesSnapshot
+import com.example.unifiedreader.feature.downloads.DownloadEntry
+import com.example.unifiedreader.feature.downloads.DownloadEntryStatus
 import com.example.unifiedreader.feature.downloads.DownloadQueueActionResult
 import com.example.unifiedreader.feature.downloads.DownloadQueueOutcome
 import com.example.unifiedreader.ui.components.AppToastIcon
@@ -15,6 +18,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppToastsTest {
+    @Test
+    fun onlyTheMatchingTerminalDownloadRetiresItsShortcut() {
+        val notice = DownloadNotice(AppToasts.download(DownloadQueueActionResult("Downloading")) {}, "transfer")
+        val item = DownloadEntry(
+            id = "transfer", selectedItemId = "issue", selectedItemTitle = "Arrival", sourceType = SourceType.KAVITA,
+            actionItems = emptyList(), trackedItemIds = setOf("issue"), completedItemIds = emptySet(),
+            status = DownloadEntryStatus.Completed, createdAtEpochMillis = 1L, updatedAtEpochMillis = 2L,
+        )
+        assertEquals(false, notice.hasEnded(DownloadEntriesSnapshot(emptyList())))
+        assertEquals(false, notice.hasEnded(DownloadEntriesSnapshot(listOf(item.copy(id = "other")))))
+        for (status in DownloadEntryStatus.entries) {
+            val terminal = status in setOf(DownloadEntryStatus.Completed, DownloadEntryStatus.Canceled, DownloadEntryStatus.Failed)
+            assertEquals(terminal, notice.hasEnded(DownloadEntriesSnapshot(listOf(item.copy(status = status)))))
+        }
+    }
+
     @Test
     fun unreadableImportReopensPickerOnlyOnRequest() {
         var attempts = 0

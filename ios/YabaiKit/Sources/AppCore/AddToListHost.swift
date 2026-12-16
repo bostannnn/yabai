@@ -32,7 +32,7 @@ import Observation
     model.useCatalog(lookup)
     sheet.update(items: items, lists: model.lists,
                  serverLists: try next.lists(model.shelves ?? [], itemsById: lookup.itemsById),
-                 wantToReadNote: next.wantToReadNote)
+                 wantToReadNote: next.wantToReadNote, itemsById: lookup.itemsById)
   }
 
   public func setInList(_ list: UserList, _ included: Bool) {

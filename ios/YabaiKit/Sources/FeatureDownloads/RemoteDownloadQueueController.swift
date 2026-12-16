@@ -6,18 +6,22 @@ public struct DownloadQueueActionResult: Hashable, Sendable {
   public let message: String
   public let isError: Bool
   public let outcome: DownloadQueueOutcome
-  public init(message: String, isError: Bool = false, outcome: DownloadQueueOutcome = .Queued) {
+  public let entryId: String?
+  public init(message: String, isError: Bool = false, outcome: DownloadQueueOutcome = .Queued, entryId: String? = nil) {
+    self.entryId = entryId
     self.message = message
     self.isError = isError
     self.outcome = outcome
   }
   public static func == (lhs: Self, rhs: Self) -> Bool {
     textEquals(lhs.message, rhs.message) && lhs.isError == rhs.isError && lhs.outcome == rhs.outcome
+      && lhs.entryId == rhs.entryId
   }
   public func hash(into hasher: inout Hasher) {
     hasher.combine(textKey(message))
     hasher.combine(isError)
     hasher.combine(outcome)
+    hasher.combine(entryId)
   }
 }
 public enum DownloadQueueOutcome: Hashable, Sendable {
@@ -139,11 +143,25 @@ public final class RemoteDownloadQueueController: Sendable {
       return DownloadQueueActionResult(
         message: alreadyQueuedMessage, isError: true, outcome: .AlreadyQueued)
     }
-    if canScheduleSource(entry.sourceType) { scheduler.scheduleEntry(entryId: entry.id) }
+    let online = canScheduleSource(entry.sourceType)
+    try await submitOrPause(entry, online: online)
+    if !online {
+      return DownloadQueueActionResult(message: "Waiting for \(entry.sourceType.displayName())", entryId: entry.id)
+    }
     return DownloadQueueActionResult(
       message: actionItems.count == 1 && selectedItems.count == 1
         ? "Downloading \(selectedItemTitle)"
-        : actionItems.count == 1 ? "Downloading 1 file" : "Downloading \(actionItems.count) files")
+        : actionItems.count == 1 ? "Downloading 1 file" : "Downloading \(actionItems.count) files",
+      entryId: entry.id)
+  }
+  private func submitOrPause(_ entry: DownloadEntry, online: Bool) async throws {
+    if online {
+      scheduler.scheduleEntry(entryId: entry.id)
+    } else {
+      // The offline event may already have been delivered before this item was added.
+      try await store.updateStatusIfCurrentStatusIn(
+        entryId: entry.id, expectedStatuses: [.Queued], status: .PausedConnectivity)
+    }
   }
   public func cancel(entryId: String) async throws {
     try await scheduling.lock()

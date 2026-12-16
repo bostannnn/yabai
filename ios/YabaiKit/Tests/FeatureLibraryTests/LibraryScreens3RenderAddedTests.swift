@@ -43,6 +43,37 @@ import YabaiUI
     }
   }
 
+  @Test func loopBookStates() throws {
+    for name in ["long", "missing", "unread", "complete", "comic", "local"] {
+      let book = slice56Book(source: name == "local" ? .LOCAL : .GRIMMORY).copy {
+        if name == "long" { $0.title = "The Mountains Beyond the Silent Valley and Other Stories" }
+        if name == "local" { $0.isLocalImport = true; $0.remoteId = nil; $0.format = .PDF }
+        if name == "comic" {
+          $0.format = .CBZ
+          $0.bookMetadata = nil
+          $0.comicMetadata = .init(series: "City Lights", issueNumber: "2")
+        }
+      }
+      let finished = name == "complete"
+      let progress = ItemProgressSummary(label: "100%", fraction: 1, currentPage: 200, pageCount: 200, isFinished: true)
+      let state = LibraryBookPageState(actionContext: .init(
+        progressByItemId: finished ? [book.id: progress] : [:],
+        downloadableItemIds: name == "local" ? [] : [book.id], onAddToList: { _ in }))
+      state.open(book)
+      state.expandable.update(book.description ?? "")
+      let view = AppSheetLayout(title: nil, height: .full, scrollsContent: false,
+        headerContent: AnyView(LibraryBookPageHeader(state: state))) {
+          VStack(spacing: 0) {
+            LibraryBookPageTop(state: state)
+            LibraryBookPageAbout(state: state)
+            Spacer(minLength: 0)
+          }.fixedSize(horizontal: false, vertical: true)
+            .frame(maxHeight: .infinity, alignment: .top).clipped()
+        } primaryAction: { LibraryBookPagePrimaryAction(state: state) }
+      try render56(view, "state-" + name, height: 844)
+    }
+  }
+
   @Test func added_series_header_description_and_up_next_render() throws {
     let issue = ReadableItem(id: "issue", sourceType: .KAVITA, libraryId: "lib", title: "The first night", format: .CBZ,
       comicMetadata: .init(series: "Neon Ronin", issueNumber: "1"))

@@ -119,6 +119,7 @@ struct SettingsHost: View {
       onLibraryReaderModeSelected: owner.onLibraryReaderModeSelected,
       versionName: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         ?? "",
+      catalog: ui.items, cover: frame.library.lists.cover,
       tagsPage: SettingsTagsPage(summary: summary) { TagsHost(frame: frame) },
       translationService: frame.graph.translation
     ).task(id: SummaryKey(items: sorting.items, sortings: sorting.sortingBySource)) {

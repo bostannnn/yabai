@@ -42,7 +42,9 @@ extension EpubNavigatorLocation {
         guard screen.openingStatus == .Opening(.FindingPage) else { return }
         restore = screen.initialLocator
         hardLimit = screen.perform { [weak self, sleep = screen.sleep] in
-            try await sleep(10_000)
+            // Cold WebKit startup can take more than ten seconds. A valid
+            // measurement commits immediately and cancels this fallback.
+            try await sleep(30_000)
             try Task.checkCancellation()
             guard let self, let screen = self.screen, !screen.initialRestoreLocked else { return }
             self.reconcile()

@@ -1,5 +1,6 @@
 import AppCore
 import CoreDatabase
+import CoreModel
 import CoreGraphics
 import CoreText
 import DataLocal
@@ -18,7 +19,8 @@ struct SyntheticReaderBooks: Sendable {
   var comic: URL { directory.appendingPathComponent("Signal Flags.cbz") }
 
   @concurrent func seed(into documents: LocalDocumentRepository, progress: ReadingProgressDao,
-    epoch: Int64, insertCatalogIfEmpty: @Sendable () async throws -> Bool) async throws -> Bool {
+    epoch: Int64, history: (any JournalReadingSessionRecorder)? = nil,
+    insertCatalogIfEmpty: @Sendable () async throws -> Bool) async throws -> Bool {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory) }
     try await Self.writeBook(book)
@@ -42,6 +44,25 @@ struct SyntheticReaderBooks: Sendable {
       itemId: epub.id, locatorType: .CFI, cfi: start, percent: 0.25, updatedAtEpochMillis: epoch + 1).toEntity())
     try await progress.insertOrReplace(entity: ReaderProgressSnapshot(
       itemId: cbz.id, locatorType: .PAGE, page: 11, percent: 0.30, updatedAtEpochMillis: epoch + 2).toEntity())
+    #if DEBUG && targetEnvironment(simulator)
+      if let history {
+        // A whole year without activity between reading periods, plus varying daily page counts.
+        let calendar = Calendar.current
+        let now = Date()
+        let count = min(10, calendar.component(.day, from: now))
+        var dates = (0..<count).compactMap { calendar.date(byAdding: .day, value: -$0, to: now) }
+        if let prior = calendar.date(byAdding: .year, value: -2, to: now) { dates.append(prior) }
+        for (index, date) in dates.enumerated() {
+          let pages = [4, 9, 6, 12, 3][index % 5]
+          let spread = ProcessInfo.processInfo.arguments.contains("-YabaiMonochromeWalk")
+          let session = spread ? date.addingTimeInterval(-Double((index * 5) % 23) * 3600) : date
+          let end = Int64(session.timeIntervalSince1970 * 1000)
+          try await history.recordReadingSession(input: .init(
+            item: document, startedAtEpochMillis: end - Int64(pages * 45_000),
+            endedAtEpochMillis: end, fromPage: 0, toPage: pages, pageCount: Self.pdfCount))
+        }
+      }
+    #endif
     return true
   }
 
@@ -88,8 +109,13 @@ struct SyntheticReaderBooks: Sendable {
     let shortTitle = ProcessInfo.processInfo.arguments.contains("-YabaiShortEpubChapter")
     for chapter in chapters {
       let watches = shortTitle && chapter == 4 ? 1 : 24
-      let paragraphs = (1...watches).map { watch in
-        """
+      let paragraphs = (1...watches).map { watch -> String in
+        #if DEBUG && targetEnvironment(simulator)
+          if OfflineTranslationFixture.setup != nil {
+            return "<p>\(OfflineTranslationFixture.paragraph)</p>"
+          }
+        #endif
+        return """
         <p>Watch \(chapter).\(watch). A bell rang twice across the harbour. The last fishing boat slipped past the
         stone pier and turned towards the island. From the lantern room I could still see a trail of silver
         spreading behind it. I marked its course on the chart and waited for the tide.</p>
@@ -148,6 +174,11 @@ struct SyntheticReaderBooks: Sendable {
 
   private static func drawNumber(_ page: Int, in bounds: CGRect, context: CGContext) {
     context.setFillColor(CGColor(red: 0.06, green: page.isMultiple(of: 2) ? 0.25 : 0.4, blue: 0.46, alpha: 1))
+    #if DEBUG && targetEnvironment(simulator)
+    if page == 1 && ProcessInfo.processInfo.arguments.contains("-YabaiMonochromeWalk") {
+      context.setFillColor(CGColor(gray: 0.035, alpha: 1))
+    }
+    #endif
     context.fill(bounds)
     let line = CTLineCreateWithAttributedString(NSAttributedString(string: String(page), attributes: [
       .init(kCTFontAttributeName as String): CTFontCreateWithName("Helvetica-Bold" as CFString, bounds.width * 0.55, nil),

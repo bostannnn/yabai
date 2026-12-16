@@ -6,6 +6,7 @@ import YabaiUI
 struct LibraryShelfTabsBand: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.loopReadingPane) private var pane
+  @Environment(\.loopColors) private var colors
   let state: LibraryShelvesZoneState
   let provider: LibraryCoverURLProvider
   let variant: LibraryCoverImageVariant
@@ -17,23 +18,38 @@ struct LibraryShelfTabsBand: View {
       }.accessibilityIdentifier("library-shelf-card-\(entry.item.id)")
     }
   }
+  @Environment(\.dynamicTypeSize) private var typeSize
+  private var shelfTabs: some View {
+    let layout = typeSize > .large ? AnyLayout(AppFlowRow()) : AnyLayout(HStackLayout(spacing: .zero))
+    return layout {
+      ForEach(state.tabs, id: \.0) { tab, count in
+        let selected = state.selectedTab == tab
+        let total = appCount(Int32(clamping: count))
+        AppCoverButton("\(tab.label), \(total)", action: { state.select(tab.browserKind) }) {
+          HStack(spacing: AppLayout.headingGap) {
+            Text(tab.label)
+            Text(total).monospacedDigit().opacity(0.8)
+          }.loopText(LoopType.caption).foregroundStyle(selected ? colors.onBackground : colors.muted)
+            .padding(.horizontal, AppLayout.gridGap).frame(minHeight: AppLayout.chipHeight)
+            .background(selected ? colors.onBackground.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: LoopReadingLayout.segmentRadius))
+        }.accessibilityAddTraits(selected ? .isSelected : [])
+      }
+    }.padding(LoopReadingLayout.segmentInset)
+      .background(colors.raised, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusControl))
+  }
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.sheetLabelTop) {
       HStack(spacing: AppLayout.smallGap) {
-        ScrollView(.horizontal) {
-          HStack(spacing: AppLayout.smallGap) {
-            ForEach(state.tabs, id: \.0) { tab, count in
-              AppTabPill(
-                tab.label, selected: state.selectedTab == tab, count: Int32(clamping: count)
-              ) { state.select(tab.browserKind) }
-            }
-          }
-        }.scrollIndicators(.hidden)
+        if typeSize > .large {
+          shelfTabs
+        } else {
+          ScrollView(.horizontal) { shelfTabs }.scrollIndicators(.hidden)
+        }
         AppTextButton("See all", action: state.seeAll)
       }
       Group {
         if pane {
-          LazyVGrid(columns: [GridItem(.adaptive(minimum: LoopReadingLayout.smallWidth), spacing: AppLayout.gridGap)],
+          LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AppLayout.gridGap), count: 4),
                     spacing: AppLayout.gridGap) { tiles }
         } else {
           ScrollView(.horizontal) {
@@ -56,7 +72,7 @@ struct ShelfStripCard: View {
     ShelfPreviewCard(
       item: entry.item, title: entry.item.libraryPrimaryText(), supportingText: entry.supporting,
       trailingText: entry.trailing, coverImageUrlProvider: provider,
-      covers: .init(width: pane ? LoopReadingLayout.smallWidth : LoopReadingLayout.stripWidth, imageVariant: variant, showSupportingText: !pane),
+      covers: .init(width: LoopReadingLayout.stripWidth, imageVariant: variant, showSupportingText: !pane),
       progressFraction: try? entry.progress?.tileBarFraction,
       isDownloaded: context.isDownloaded(item: entry.item),
       isRead: entry.progress.map { $0.isFinished || $0.fraction >= 0.999 } == true,

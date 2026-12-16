@@ -1,6 +1,9 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -14,8 +17,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
 import com.example.unifiedreader.core.model.LibraryBrowseChip
 import com.example.unifiedreader.core.model.LibrarySearchTagSuggestion
 import com.example.unifiedreader.core.model.LibraryTagSorting
@@ -24,7 +31,6 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.librarySearchTagSuggestions
 import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSearchPanel
@@ -51,7 +57,7 @@ sealed interface LibrarySearchPanelOutcome {
 }
 
 /**
- * The library's search in the middle of the screen (design system, AppSearchPanel): the tags the
+ * The library's search sheet (AppSearchPanel): the tags the
  * words name, then the books that match, the first highlighted, and Show all at the foot. It
  * opens out of the bar's field ([anchor]) and is left through [onClosed], once its exit has played.
  */
@@ -82,6 +88,7 @@ fun LibrarySearchPanel(
     val shown = if (searching) results.take(LibrarySearchPanelMaxRows) else {
         remember(results, selectedSource, progressByItemId) { recentLibraryTitles(results, selectedSource, progressByItemId) }
     }
+    val showCovers = showRecentCovers(searching, LocalDensity.current.fontScale)
     val listState = rememberLazyListState()
     // New words start the list from the top, where the best match is.
     LaunchedEffect(query) { listState.scrollToItem(0) }
@@ -94,7 +101,7 @@ fun LibrarySearchPanel(
         state = panelState,
         listState = listState,
         onSearch = { if (searching) shown.firstOrNull()?.let { item -> leave(LibrarySearchPanelOutcome.Open(item)) } },
-        footer = if (searching && results.isNotEmpty()) {
+        footer = if (results.isNotEmpty()) {
             {
                 LibrarySearchShowAll(
                     count = results.size,
@@ -120,16 +127,21 @@ fun LibrarySearchPanel(
         }
         if (searching && results.isEmpty()) {
             item(key = "none") {
-                LibrarySearchPanelNote("No books match “${query.trim()}”")
-                AppTextButton(onClick = { onQueryChange("") }, modifier = Modifier.padding(horizontal = AppLayout.inset)) {
-                    Text("Clear search")
-                }
+                LibrarySearchEmpty { onQueryChange("") }
             }
             return@AppSearchPanel
         }
         item(key = "books") {
             if (searching) AppSheetLabel(text = "Books", value = NumberFormat.getIntegerInstance().format(results.size))
             else AppSheetLabel(text = "Recently read")
+        }
+        if (showCovers) {
+            item(key = "recentCovers") {
+                RecentSearchCovers(shown, progressByItemId, locallyAvailableItemIds, coverImageUrlProvider) {
+                    leave(LibrarySearchPanelOutcome.Open(it))
+                }
+            }
+            return@AppSearchPanel
         }
         items(items = shown, key = { item -> item.id }) { item ->
             LibrarySearchResultRow(
@@ -149,6 +161,9 @@ fun LibrarySearchPanel(
     }
 }
 
+// Larger type needs the room of a full-width result row.
+private fun showRecentCovers(searching: Boolean, fontScale: Float) = !searching && fontScale < RecentRowFontScale
+
 @Composable
 private fun searchSuggestions(
     query: String,
@@ -164,6 +179,20 @@ private fun searchSuggestions(
         }
     }
     return if (query.isBlank()) emptyList() else tagSuggestions
+}
+
+@Composable
+private fun LibrarySearchEmpty(onClear: () -> Unit) {
+    AppSheetLabel(text = "Books", value = NumberFormat.getIntegerInstance().format(0))
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(AppLayout.inset),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+    ) {
+        Text("No matches", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Try part of a title or a name.", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        LoopPrimaryAction("Clear search", AppIcons.Close, onClear)
+    }
 }
 
 @Composable
@@ -198,3 +227,4 @@ internal fun recentLibraryTitles(
 /** The panel lists this many; Show all has the rest. */
 internal const val LibrarySearchPanelMaxRows = 50
 private const val RecentTitleLimit = 6
+private const val RecentRowFontScale = 1.4f

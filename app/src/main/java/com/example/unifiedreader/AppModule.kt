@@ -205,7 +205,11 @@ object AppModule {
     @Singleton
     fun provideDownloadWorkScheduler(
         workManager: WorkManager,
-    ): com.example.unifiedreader.feature.downloads.DownloadWorkScheduler = WorkManagerDownloadScheduler(workManager)
+        decorator: java.util.Optional<DownloadSchedulerDecorator>,
+    ): com.example.unifiedreader.feature.downloads.DownloadWorkScheduler {
+        val scheduler = WorkManagerDownloadScheduler(workManager)
+        return decorator.orElse(null)?.decorate(scheduler) ?: scheduler
+    }
 
     @Provides
     fun provideDownloadCompletionSideEffects(

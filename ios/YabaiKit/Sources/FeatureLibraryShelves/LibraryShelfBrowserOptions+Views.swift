@@ -7,7 +7,7 @@ public struct LibraryShelfBrowserOptionsButton: View {
   public init(state: LibraryShelfItemsBrowserState) { self.state = state }
   public var body: some View {
     if state.usesOptionsSheet {
-      LibraryBrowseOptionsMenu(state: state.options, iconOnly: true, icon: .MoreHoriz)
+      LibraryBrowseOptionsMenu(state: state.options, iconOnly: true, icon: .SwapVert)
     } else {
       AppNativeMenu("Sort and view: \(state.options.label)", sections: state.options.optionSections.map { section in
         .init(id: section.id, title: section.title, actions: section.options.map { option in

@@ -71,18 +71,16 @@ fun SourceNavigationDock(
                     badgeDescription = settingsBadge?.let { "Update $it available" },
                 )
             }
-            if (selected == DockTab.Library) {
-                AppNavigationRailItem(
-                    label = "Search",
-                    icon = AppIcons.Search,
-                    selected = false,
-                    onClick = onSearch,
-                    role = Role.Button,
-                    modifier = Modifier.weight(1f),
-                    docked = true,
-                    showLabel = showLabels,
-                )
-            }
+            AppNavigationRailItem(
+                label = "Search",
+                icon = AppIcons.Search,
+                selected = false,
+                onClick = onSearch,
+                role = Role.Button,
+                modifier = Modifier.weight(1f),
+                docked = true,
+                showLabel = showLabels,
+            )
         }
     }
 }

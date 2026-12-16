@@ -189,7 +189,11 @@ struct PartTwoRenderTest {
     @Test func tabPillSearchAndNoticeGeometry() throws {
         #expect(try render(AppTabPill("Finished", selected: true, count: 1474) {}).height == 36)
         let field = AppSearchPanel(query: .constant("lantern"), placeholder: "Search", onDismissRequest: {}) { EmptyView() }.fieldRow
-        #expect(try render(field, width: 393).height == 65)
+        // The Loop search panel stacks the closeable header above a full field.
+        let header = AppPanelHeader("Search", onClose: {}, closeContentDescription: "Close search")
+        let headerHeight = try render(header, width: 393).height
+        let row = try render(field, width: 393)
+        #expect(row.height == headerHeight + Int(AppSearchFieldDefaults.height + AppLayout.headingGap))
         #expect(try render(AppToast(message: AppToastMessage(text: "Added", actionLabel: "Undo")), width: 360).height == 48)
         #expect(try render(AppSnackbar(message: AppSnackbarMessage(text: "Updated", actionLabel: "Open"), actionContentColor: DesignTokens.paper.colors.inverseOnSurface.color), width: 360).height == 48)
     }

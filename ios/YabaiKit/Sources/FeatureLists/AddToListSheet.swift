@@ -22,6 +22,7 @@ extension UserList {
     public let list: UserList
     public let checked: Bool
     public let line: String
+    public let covers: [ReadableItem]
   }
   public struct Section: Identifiable {
     public let id: String, title: String
@@ -37,14 +38,15 @@ extension UserList {
   }
   public func update(
     items: [ReadableItem], lists: [UserList], serverLists: [UserList] = [],
-    wantToReadNote: String? = nil
+    wantToReadNote: String? = nil, itemsById: ModelStringMap<ReadableItem> = [:]
   ) {
     subtitle =
       items.count == 1 ? items.first?.libraryBookTitle() ?? "" : bookCountLabel(items.count)
     func row(_ list: UserList) -> Row {
       Row(
         list: list, checked: !items.isEmpty && items.allSatisfy { list.contains($0.id) },
-        line: (list.kind == .WantToRead ? wantToReadNote : nil) ?? list.checkRowLine(items))
+        line: (list.kind == .WantToRead ? wantToReadNote : nil) ?? list.checkRowLine(items),
+        covers: list.sortedEntries().prefix(4).map { itemsById[$0.itemId] ?? $0.asReadableItem() })
     }
     let own = lists.filter { $0.isEditable && ($0.kind == .WantToRead || $0.kind == .User) }
       .sorted { ($0.kind == .WantToRead ? 0 : 1) < ($1.kind == .WantToRead ? 0 : 1) }
@@ -77,11 +79,13 @@ extension UserList {
 
 public struct AddToListSheetContent: View {
   let state: AddToListState
+  public var cover: ListCover = libraryListCover
   let onSetInList: (UserList, Bool) -> Void, onNewList: () -> Void
   public init(
     state: AddToListState, onSetInList: @escaping (UserList, Bool) -> Void,
-    onNewList: @escaping () -> Void
+    onNewList: @escaping () -> Void, cover: @escaping ListCover = libraryListCover
   ) {
+    self.cover = cover
     self.state = state
     self.onSetInList = onSetInList
     self.onNewList = onNewList
@@ -92,7 +96,10 @@ public struct AddToListSheetContent: View {
         if index > 0 { AppSheetDivider() }
         LoopSectionTitle(section.title)
         ForEach(section.rows) { row in
-          LoopMembershipRow(row.list.name, supporting: row.line, checked: row.checked) {
+          LoopMembershipRow(
+            row.list.name, supporting: row.line, checked: row.checked,
+            leading: { ListJackets(items: row.covers, cover: cover).frame(width: 36) }
+          ) {
             state.toggle(row, onSetInList: onSetInList)
           }
         }
@@ -107,6 +114,7 @@ public struct AddToListSheetContent: View {
 public struct AddToListSheet: ViewModifier {
   @Binding var isPresented: Bool
   let state: AddToListState
+  public var cover: ListCover = libraryListCover
   let onSetInList: (UserList, Bool) -> Void, onNewList: () -> Void, onDismiss: () -> Void
   let onBack: (() -> Void)?
   package var dialog: AnyView?
@@ -128,7 +136,7 @@ public struct AddToListSheet: ViewModifier {
         isPresented: $isPresented, title: "Add to list", subtitle: state.subtitle,
         height: .content, onBack: onBack, onDismiss: onDismiss, loop: true
       ) {
-        AddToListSheetContent(state: state, onSetInList: onSetInList, onNewList: onNewList)
+        AddToListSheetContent(state: state, onSetInList: onSetInList, onNewList: onNewList, cover: cover)
           .background { dialog }
       } primaryAction: {
         LoopPrimaryAction("Done", icon: .Check) { isPresented = false }

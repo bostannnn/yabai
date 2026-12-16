@@ -49,7 +49,23 @@ class LibraryGridConfigurationTest {
             assertEquals(1, columns(LibraryCoverSize.Huge, width))
         }
         assertEquals(1, columns(LibraryCoverSize.Large, 360))
+        assertEquals(2, columns(LibraryCoverSize.Large, 393))
+        assertEquals(1, columns(LibraryCoverSize.Huge, 393))
         assertEquals(2, columns(LibraryCoverSize.Large, 411))
+    }
+
+    @Test
+    fun `the alphabet rail keeps Large at two columns on a 393 dp phone`() {
+        fun besideRail(size: LibraryCoverSize) = libraryGridPresentation(
+            maxWidth = 393.dp,
+            startPadding = 16.dp,
+            endPadding = libraryGridNavigationEndPaddingDp,
+            requestedGridCellSizeDp = size.cellSizeDp,
+        )
+        assertEquals(true, besideRail(LibraryCoverSize.Large).fixedColumns)
+        assertEquals(2, besideRail(LibraryCoverSize.Large).selectedGridSize.columnCount)
+        assertEquals(1, besideRail(LibraryCoverSize.Huge).selectedGridSize.columnCount)
+        assertEquals(3, besideRail(LibraryCoverSize.Small).selectedGridSize.columnCount)
     }
 
     @Test
@@ -169,6 +185,17 @@ class LibraryGridConfigurationTest {
 
         assertEquals(adaptiveCellWidthsPx.size, columns.count)
         assertEquals(adaptiveCellWidthsPx.min(), with(density) { columns.cellWidth.roundToPx() })
+    }
+
+    @Test
+    fun `large list pages and shelves share the same phone breakpoint`() {
+        val density = Density(density = 2f)
+        val metrics = LibraryGridMetrics()
+        for ((available, count) in listOf(351 to 1, 352 to 2, 361 to 2, 560 to 3)) {
+            val cells = with(metrics) { density.calculateCrossAxisCellSizes(available * 2, 32) }
+            assertEquals(count, cells.size)
+            assertEquals(count, with(density) { libraryGridColumns(available.dp, metrics).count })
+        }
     }
 
     @Test

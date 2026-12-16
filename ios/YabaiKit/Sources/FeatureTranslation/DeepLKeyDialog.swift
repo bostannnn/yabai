@@ -34,7 +34,8 @@ final class DeepLKeyDialogState {
   }
 
   func edit(_ text: String) {
-    guard !checking else { return }
+    // A secure field may write back its current value on a focus change.
+    guard !checking, text != key else { return }
     key = text
     problem = nil
   }
@@ -66,11 +67,11 @@ final class DeepLKeyDialogState {
   }
 }
 
-/// Card content for the kit modal. The presenter also gates escape and outside dismissal while checking.
+/// The secure field stays editable after a refusal. Hold the sheet open while the check is running.
 public struct DeepLKeyDialog: View {
   @State private var state: DeepLKeyDialogState
   private let onDismissRequest: () -> Void
-  @Environment(\.appTheme) private var theme
+  @Environment(\.loopColors) private var colors
 
   public init(account: DeepLAccount, hasKey: Bool, onDismissRequest: @escaping () -> Void) {
     _state = State(initialValue: .init(account: account, hasKey: hasKey))
@@ -83,13 +84,19 @@ public struct DeepLKeyDialog: View {
   }
 
   public var body: some View {
-    AppDialogCard(TranslationCopy.DeepLDialogTitle) {
+    AppSheetLayout(
+      title: "DeepL key", height: .content,
+      headerContent: AnyView(
+        AppPanelHeader("DeepL key", onClose: onDismissRequest, contentColor: colors.onBackground)
+          .disabled(state.checking)
+      )
+    ) {
       VStack(alignment: .leading, spacing: AppLayout.gridGap) {
-        Text(TranslationCopy.DeepLDialogBody).loopText(LoopType.body)
+        Text("Enter your DeepL API key to check it before saving.").loopText(LoopType.body)
         AppTextField(
           TranslationCopy.ApiKey, value: Binding(get: { state.key }, set: state.edit),
-          supportingText: state.supporting, enabled: !state.checking, isError: state.problem != nil,
-          focusRequest: true, labelBackground: theme.colors[.surfaceContainerHigh].color,
+          supportingText: state.supporting, enabled: !state.checking, isError: state.problem != nil, secure: true,
+          focusRequest: true, labelBackground: colors.background,
           singleLine: true, onSubmit: state.beginCheck
         )
         .autocorrectionDisabled().submitLabel(.done)
@@ -97,23 +104,28 @@ public struct DeepLKeyDialog: View {
           .textInputAutocapitalization(.never).keyboardType(.asciiCapable)
         #endif
         Text(TranslationCopy.DeepLPrivacy).appTextStyle(DesignTokens.Typography.bodySmall)
-          .foregroundStyle(theme.colors[.onSurfaceVariant].color)
+          .foregroundStyle(colors.muted)
         if state.hasKey {
           AppTextButton(TranslationCopy.RemoveKey, enabled: !state.checking) {
             state.remove(onDismiss: onDismissRequest)
           }
         }
       }
-    } actions: {
-      AppDialogDismissButton(
-        TranslationCopy.Cancel, enabled: !state.checking, onClick: onDismissRequest)
-      if state.checking {
-        AppButtonSpinner()
-      } else {
-        AppDialogConfirmButton(
-          TranslationCopy.CheckAndSave, enabled: state.canSave, onClick: state.beginCheck)
+      .foregroundStyle(colors.onBackground)
+      .padding(.horizontal, AppLayout.inset)
+      .padding(.top, AppLayout.smallGap)
+    } primaryAction: {
+      VStack(spacing: AppLayout.smallGap) {
+        if state.checking {
+          AppButtonSpinner()
+        } else {
+          LoopPrimaryAction(TranslationCopy.CheckAndSave, icon: .ArrowForward, enabled: state.canSave, action: state.beginCheck)
+        }
+        AppDialogDismissButton(TranslationCopy.Cancel, enabled: !state.checking, onClick: onDismissRequest)
       }
     }
+    .environment(\.loopSheet, true)
+    .interactiveDismissDisabled(state.checking)
     .task { await state.observe() }
     .task(id: state.checking) {
       if state.checking { await state.save(onDismiss: onDismissRequest) }
@@ -123,12 +135,12 @@ public struct DeepLKeyDialog: View {
 
 extension View {
   func deepLKeyDialog(_ dialog: Binding<DeepLKeyDialogState?>) -> some View {
-    appDialog(
+    sheet(
       isPresented: Binding(
         get: { dialog.wrappedValue != nil },
         set: { visible in
           if !visible && dialog.wrappedValue?.checking != true { dialog.wrappedValue = nil }
-        }), dismissOnOutside: dialog.wrappedValue?.checking != true
+        })
     ) {
       if let owner = dialog.wrappedValue {
         DeepLKeyDialog(state: owner) { dialog.wrappedValue = nil }

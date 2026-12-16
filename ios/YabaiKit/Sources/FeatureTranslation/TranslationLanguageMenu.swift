@@ -83,38 +83,42 @@ struct TranslationLanguageMenu<Label: View>: View {
           if visible { menu.show(purpose) } else if menu.open == purpose { menu.show(nil) }
         }), label: label
     ) {
-      AppMenuHeading(title)
-      AppSearchField(
-        query: Binding(get: { menu.query }, set: menu.filter),
-        placeholder: TranslationCopy.FindLanguage
-      )
-      .padding(.horizontal, AppLayout.menuInset).padding(.vertical, AppLayout.headingGap)
-      ScrollView {
-        LazyVStack(alignment: .leading, spacing: .zero) {
-          if purpose == .from {
-            AppMenuChoiceItem(TranslationCopy.TheBooksLanguage, selected: false) {
-              menu.pick(nil, onPick: onPick)
-            }
-          }
-          if !menu.installed.isEmpty { AppMenuHeading(TranslationCopy.OnThisTablet) }
-          ForEach(menu.installed, id: \.tag) { language in
-            AppMenuChoiceItem(language.name, selected: selected == language.tag) {
-              menu.pick(language.tag, onPick: onPick)
-            }
-          }
-          if !menu.available.isEmpty { AppMenuHeading(TranslationCopy.DownloadHeading) }
-          ForEach(menu.available, id: \.tag) { language in
-            AppMenuItem(
-              language.name,
-              supporting: menu.downloading.contains(language.tag)
-                ? TranslationCopy.Downloading : nil,
-              trailingIcon: .Download
-            ) { menu.pick(language.tag, onPick: onPick) }
-            .accessibilityHint(TranslationCopy.downloadLanguage(name: language.name))
+      menuContent
+    }
+  }
+
+  @ViewBuilder var menuContent: some View {
+    AppMenuHeading(title)
+    AppSearchField(
+      query: Binding(get: { menu.query }, set: menu.filter),
+      placeholder: TranslationCopy.FindLanguage
+    )
+    .padding(.horizontal, AppLayout.menuInset).padding(.vertical, AppLayout.headingGap)
+    ScrollView {
+      LazyVStack(alignment: .leading, spacing: .zero) {
+        if purpose == .from {
+          AppMenuChoiceItem(TranslationCopy.TheBooksLanguage, selected: false) {
+            menu.pick(nil, onPick: onPick)
           }
         }
-      }.frame(width: AppLayout.menuWidth).frame(
-        idealHeight: AppLayout.listPaneWidth, maxHeight: AppLayout.listPaneWidth)
-    }
+        if !menu.installed.isEmpty { AppMenuHeading(TranslationCopy.OnThisTablet) }
+        ForEach(menu.installed, id: \.tag) { language in
+          AppMenuChoiceItem(language.name, selected: selected == language.tag) {
+            menu.pick(language.tag, onPick: onPick)
+          }
+        }
+        if !menu.available.isEmpty { AppMenuHeading(TranslationCopy.DownloadHeading) }
+        ForEach(menu.available, id: \.tag) { language in
+          AppMenuItem(
+            language.name,
+            supporting: menu.downloading.contains(language.tag)
+              ? TranslationCopy.Downloading : nil,
+            trailingIcon: .Download
+          ) { menu.pick(language.tag, onPick: onPick) }
+          .accessibilityHint(TranslationCopy.downloadLanguage(name: language.name))
+        }
+      }
+    }.frame(width: AppLayout.menuWidth).frame(
+      idealHeight: AppLayout.listPaneWidth, maxHeight: AppLayout.listPaneWidth)
   }
 }

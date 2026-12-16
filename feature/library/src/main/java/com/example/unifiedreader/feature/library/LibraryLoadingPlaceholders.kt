@@ -1,62 +1,39 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
-import kotlin.math.max
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.appSkeletonPulse
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 internal const val LibraryGridLoadingTag = "library-grid-loading"
 
+/** Use the catalog's actual column count so the jackets keep their place when data arrives. */
 @Composable
-internal fun LoadingLibraryState(
-    gridCellSizeDp: Int,
-    modifier: Modifier = Modifier,
-) {
-    GridLoadingLibraryState(
-        gridCellSizeDp = gridCellSizeDp,
-        modifier = modifier,
-    )
-}
-
-@Composable
-private fun GridLoadingLibraryState(
-    gridCellSizeDp: Int,
-    modifier: Modifier = Modifier,
-) {
-    val cellSize = sanitizeLibraryGridCellSizeDp(gridCellSizeDp).dp
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag(LibraryGridLoadingTag),
+internal fun LoadingLibraryState(columns: Int, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth().testTag(LibraryGridLoadingTag),
+        verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
     ) {
-        val columns = max(
-            1,
-            ((maxWidth + LibraryLoadingItemSpacing) / (cellSize + LibraryLoadingItemSpacing)).toInt(),
-        )
-        val cardWidth = (maxWidth - (LibraryLoadingItemSpacing * (columns - 1))) / columns
-        Column(verticalArrangement = Arrangement.spacedBy(LibraryLoadingItemSpacing)) {
-            repeat(GridLoadingRowCount) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(LibraryLoadingItemSpacing),
-                ) {
-                    repeat(columns) {
-                        LibraryGridPlaceholderCard(
-                            modifier = Modifier.width(cardWidth),
-                        )
-                    }
+        repeat(GridLoadingRowCount) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
+                repeat(columns) {
+                    Box(
+                        Modifier.weight(1f).aspectRatio(LibraryCoverAspectRatio)
+                            .appSkeletonPulse().background(LocalLoopColors.current.raised),
+                    )
                 }
             }
         }
     }
 }
 
-private val LibraryLoadingItemSpacing = 16.dp
-private const val GridLoadingRowCount = 2
+private const val GridLoadingRowCount = 3

@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.downloads
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.core.model.resolveRemoteDownloadActionItems
 import java.util.UUID
@@ -157,11 +158,15 @@ class RemoteDownloadQueueController(
             createdAtEpochMillis = now,
             updatedAtEpochMillis = now,
         )
+        var waitingForServer = false
+        val maySubmit: (SourceType) -> Boolean = { source ->
+            canScheduleSource(source).also { waitingForServer = !it }
+        }
         val rejection = submissions.forEntry(entry.id) {
             when {
                 !store.putEntryIfNoActiveTrackedItems(entry) ->
                     DownloadQueueActionResult(alreadyQueuedMessage, true, DownloadQueueOutcome.AlreadyQueued)
-                !store.schedulePendingEntry(entry, canScheduleSource, scheduler::scheduleEntry) ->
+                !store.schedulePendingEntry(entry, maySubmit, scheduler::scheduleEntry) ->
                     DownloadQueueActionResult(SchedulingFailureMessage, true, DownloadQueueOutcome.SchedulingFailed)
                 else -> null
             }
@@ -169,7 +174,9 @@ class RemoteDownloadQueueController(
         if (rejection != null) return rejection
         return DownloadQueueActionResult(
             entryId = entry.id,
-            message = if (actionItems.size == 1 && selectedItems.size == 1) {
+            message = if (waitingForServer) {
+                "Waiting for ${sourceType.displayName()}"
+            } else if (actionItems.size == 1 && selectedItems.size == 1) {
                 "Downloading $selectedItemTitle"
             } else if (actionItems.size == 1) {
                 "Downloading 1 file"

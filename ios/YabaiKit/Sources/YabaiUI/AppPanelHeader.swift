@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct AppPanelHeader<Actions: View>: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.loopSheet) private var loop
     let containerColor: Color?; let contentColor: Color?
     let title: String?; let subtitle: String?; let onBack: (() -> Void)?; let onClose: (() -> Void)?
     let closeIdentifier: String?
@@ -19,7 +20,17 @@ public struct AppPanelHeader<Actions: View>: View {
         HStack(spacing: AppLayout.smallGap) {
             if let onBack { AppIconButton(.ArrowBack, label: backLabel, contentColor: contentColor, action: onBack) }
             VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
-                if let title { Text(title).appTextStyle(DesignTokens.Typography.panelTitle).lineLimit(1).accessibilityAddTraits(.isHeader) }
+                if let title {
+                    if loop {
+                        Text(title)
+                            .loopText(LoopType.section.adjusted(size: 26, lineHeight: 31),
+                                      naturalHeight: true, relativeTo: .title)
+                            .accessibilityAddTraits(.isHeader)
+                    } else {
+                        Text(title).appTextStyle(DesignTokens.Typography.panelTitle)
+                            .lineLimit(1).accessibilityAddTraits(.isHeader)
+                    }
+                }
                 if let subtitle { Text(subtitle).appTextStyle(DesignTokens.Typography.labelMedium).foregroundStyle(contentColor?.opacity(0.74) ?? theme.colors[.onSurfaceVariant].color).lineLimit(2) }
             }.frame(maxWidth: .infinity, alignment: .leading)
             actions

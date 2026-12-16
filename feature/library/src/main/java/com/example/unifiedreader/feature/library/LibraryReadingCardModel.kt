@@ -60,7 +60,8 @@ private fun ItemProgressSummary.shortPlace(): String? = chapterLabel() ?: pageLa
 /** The chapter with its name ("Chapter 4 of 6 · The Lighthouse Ledger") unless the name only numbers it, else the page. */
 private fun ItemProgressSummary.namedPlace(): String? {
     val chapter = chapterLabel() ?: return pageLabel()
-    val title = chapterTitle?.trim()?.takeUnless { it.isEmpty() || GenericChapterTitle.matches(it) }
+    val title = chapterTitle?.trim()?.removePrefix("Chapter ${this.chapter} · ")?.trim()
+        ?.takeUnless { it.isEmpty() || GenericChapterTitle.matches(it) }
     return if (title != null) "$chapter · $title" else chapter
 }
 

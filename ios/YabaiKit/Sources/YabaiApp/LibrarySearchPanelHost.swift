@@ -158,7 +158,8 @@ extension PhoneFrame {
     result = nil
     // A quick Submit must never open the previous query's first book.
     apply(ui, panel: panel, sorting: sorting)
-    guard panel.searching else { return }
+    // Blank search still needs the source projection for recent books and the full count.
+    // Keep it off the main actor and invalidate it on the next query like a normal search.
     let request = input
     job = frame.graph.ownerScope.launch { [weak self, weak frame, weak panel, computer] in
       try Task.checkCancellation()

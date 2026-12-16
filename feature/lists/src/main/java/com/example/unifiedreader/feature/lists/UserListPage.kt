@@ -11,7 +11,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.grid.GridCells
+import com.example.unifiedreader.feature.library.LibraryGridMetrics
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import com.example.unifiedreader.ui.components.AppRoundCheck
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,12 +34,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -78,19 +77,21 @@ import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.AllLibraryFilterPanels
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.libraryBookTitle
-import com.example.unifiedreader.ui.components.LoopPrimaryAction
+import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppChip
+import com.example.unifiedreader.ui.components.AppEmptyState
+import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppListCover
-import com.example.unifiedreader.ui.components.AppMenu
-import com.example.unifiedreader.ui.components.AppMenuChoiceItem
+import com.example.unifiedreader.ui.components.AppButtonDefaults
+import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.LoopDetailSheet
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.example.unifiedreader.ui.components.AppPanel
-import com.example.unifiedreader.ui.components.AppScreenTitle
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSwitch
-import com.example.unifiedreader.ui.components.AppTonalButton
 import com.example.unifiedreader.ui.components.appGutter
 
 /**
@@ -99,8 +100,8 @@ import com.example.unifiedreader.ui.components.appGutter
  * finished, then its books as covers in the library's grid ([cellSizeDp] wide at least), numbered
  * when the list is in Your order. Filters narrows what shows, with the library's own panel over
  * the list's books; the picks live on this page only. A book that left the library keeps its cover, greyed.
- * [selection] holds the picked books while selecting ([canSelect]: a list you pick); a long-press
- * starts it.
+ * [selection] holds the picked books while selecting ([canSelect]: a list you pick); use Select books or
+ * long-press a cover to start.
  */
 @Composable
 fun UserListPage(
@@ -205,7 +206,7 @@ fun UserListPage(
     val mixesSources = remember(books) { books.map { it.entry.sourceType }.distinct().size > 1 }
     val gutter = appGutter()
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = cellSizeDp.dp),
+        columns = LibraryGridMetrics(cellSizeDp),
         state = gridState,
         modifier = modifier,
         contentPadding = PaddingValues(
@@ -266,20 +267,28 @@ fun UserListPage(
                         )
                     }
                     if (list.isEditable && list.orders.size > 1) {
-                        UserListOrderChip(order = list.order, options = list.orders, onSetOrder = onSetOrder)
+                        UserListOrderChip(list, onSetOrder, onSetHideFinished)
+                    } else {
+                        AppChip(
+                            selected = list.hideFinished,
+                            onClick = { onSetHideFinished(!list.hideFinished) },
+                            label = { Text("Hide finished") },
+                        )
                     }
-                    AppChip(
-                        selected = list.hideFinished,
-                        onClick = { onSetHideFinished(!list.hideFinished) },
-                        label = { Text("Hide finished") },
-                    )
                 }
                 val heading: @Composable (Modifier) -> Unit = { headingModifier ->
-                    AppSectionHeading(
-                        text = if (list.kind == UserListKind.ServerCollection) "Series" else "Books",
-                        count = if (narrowedIds != null) "${shown.size} of ${books.size}" else shown.size.toString(),
-                        modifier = headingModifier,
-                    )
+                    Row(headingModifier, verticalAlignment = Alignment.CenterVertically) {
+                        AppSectionHeading(
+                            text = if (list.kind == UserListKind.ServerCollection) "Series" else "Books",
+                            count = if (narrowedIds != null) "${shown.size} of ${books.size}" else shown.size.toString(),
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (canSelect && selection == null && shown.isNotEmpty()) {
+                            AppIconButton(onClick = { onSelectionChange(emptySet()) }) {
+                                Icon(AppIcons.Check, "Select books", tint = LocalLoopColors.current.action)
+                            }
+                        }
+                    }
                 }
                 // A phone has no room for the heading and three chips on one line: the chips go under it.
                 if (currentAppWindowWidth() == AppWindowWidth.Compact) {
@@ -329,6 +338,12 @@ fun UserListPage(
 /** What an empty list says, and Add books for a list you pick. */
 @Composable
 private fun UserListEmpty(list: UserList, books: List<UserListBook>, narrowed: Boolean, onAddBooks: (() -> Unit)?) {
+    if (!narrowed && books.isEmpty() && onAddBooks != null) {
+        AppEmptyState(title = "No books yet", body = "Pick titles from your library.", drawing = {}) {
+            AppButton(onClick = onAddBooks, modifier = Modifier.fillMaxWidth()) { Text("Add books") }
+        }
+        return
+    }
     val server = list.server?.sourceType?.displayName()
     AppPanel(modifier = Modifier.fillMaxWidth()) {
         AppSettingsRow(
@@ -344,7 +359,6 @@ private fun UserListEmpty(list: UserList, books: List<UserListBook>, narrowed: B
                 list.kind == UserListKind.Smart -> "Nothing in your library matches these filters now."
                 list.kind == UserListKind.ServerMagicShelf -> "Nothing on $server matches these rules now."
                 list.kind == UserListKind.ServerCollection -> "Nothing in this collection that your library holds."
-                onAddBooks != null -> "Pick them in the library: they come straight here. Or long-press covers anywhere in the library and choose Add to list."
                 else -> "Nothing here yet, or nothing your library holds."
             },
         )
@@ -352,114 +366,46 @@ private fun UserListEmpty(list: UserList, books: List<UserListBook>, narrowed: B
 }
 
 @Composable
-private fun UserListHeader(
-    list: UserList,
-    books: List<UserListBook>,
-    next: UserListBook?,
-    cover: ListCover,
-    onOpenBook: (UserListBook) -> Unit,
-    onEdit: () -> Unit,
-    onAddBooks: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    val compact = currentAppWindowWidth() == AppWindowWidth.Compact
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppLayout.sectionGap), verticalAlignment = Alignment.Bottom) {
-            val coverItems = books.take(4).map { book -> book.item ?: book.entry.asReadableItem() }
-            Box(modifier = Modifier.width(if (compact) UserListPageDefaults.mosaicWidthCompact else UserListPageDefaults.mosaicWidth)) {
-                AppListCover(count = coverItems.size) { index, cellModifier -> cover(coverItems[index], cellModifier) }
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = list.headerCaption(books),
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                AppScreenTitle(text = list.name)
-                list.description?.let { description ->
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                val rules = list.smart?.rules
-                if (rules != null) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        rules.pills().forEach { pill ->
-                            AppChip(selected = false, enabled = list.isEditable, onClick = onEdit, label = { Text(pill) })
-                        }
-                    }
-                } else if (list.kind == UserListKind.ServerMagicShelf) {
-                    Text(
-                        text = "Its rules ask something the app can't show yet; change them in ${list.server?.sourceType?.displayName()}'s web app.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Text(
-                    text = if (list.kind == UserListKind.ServerCollection) books.seriesSummaryLine() else books.summaryLine(),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                if (list.isEditable) {
-                    // A smart list changes its filters; a list you pick takes books from the library; a
-                    // collection (series) keeps its editor. A magic shelf whose rules the app can't read
-                    // is changed in its server's web app.
-                    when {
-                        list.smart != null -> AppTonalButton(onClick = onEdit) {
-                            Icon(imageVector = AppIcons.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = "Change filters")
-                        }
-                        onAddBooks != null -> AppTonalButton(onClick = onAddBooks) {
-                            Icon(imageVector = AppIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = "Add books")
-                        }
-                        list.kind != UserListKind.ServerMagicShelf -> AppTonalButton(onClick = onEdit) {
-                            Icon(imageVector = AppIcons.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = "Edit")
-                        }
-                    }
-                }
-            }
-        }
-        if (next != null && list.kind != UserListKind.ServerCollection) {
-            val action = if ((next.progress?.fraction ?: 0f) > 0f) "Continue" else "Read"
-            val title = next.item?.libraryBookTitle() ?: next.entry.title
-            LoopPrimaryAction("$action · $title", AppIcons.MenuBook, onClick = { onOpenBook(next) })
-        }
-    }
-}
-
-@Composable
 private fun UserListOrderChip(
-    order: UserListOrder,
-    options: List<UserListOrder>,
+    list: UserList,
     onSetOrder: (UserListOrder) -> Unit,
+    onSetHideFinished: (Boolean) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        AppChip(
-            selected = false,
-            onClick = { expanded = true },
-            label = { Text(order.label) },
-            leadingIcon = { Icon(imageVector = AppIcons.SwapVert, contentDescription = null, modifier = Modifier.size(18.dp)) },
-        )
-        AppMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                AppMenuChoiceItem(
-                    text = option.label,
-                    selected = option == order,
-                    onClick = {
-                        expanded = false
-                        onSetOrder(option)
-                    },
+    var expanded by remember(list.id) { mutableStateOf(false) }
+    AppChip(
+        selected = list.hideFinished,
+        onClick = { expanded = true },
+        label = { Text(list.order.label) },
+        leadingIcon = { Icon(AppIcons.SwapVert, "List order") },
+    )
+    if (expanded) {
+        LoopDetailSheet(onDismissRequest = { expanded = false }) {
+            val colors = LocalLoopColors.current
+            AppPanelHeader("List order", onClose = { dismiss() })
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                list.orders.forEach { option ->
+                    val checked = option == list.order
+                    AppSettingsRow(
+                        title = option.label,
+                        supporting = if (option == UserListOrder.Custom) "Read next follows this order." else null,
+                        modifier = Modifier.semantics { this.selected = checked },
+                        onClick = { if (!checked) onSetOrder(option) },
+                        showChevron = false,
+                        trailing = { AppRoundCheck(checked = checked) },
+                    )
+                }
+                AppSettingsRow(
+                    title = "Hide finished", showChevron = false,
+                    onClick = { onSetHideFinished(!list.hideFinished) },
+                    trailing = { AppSwitch(checked = list.hideFinished, onCheckedChange = onSetHideFinished) },
                 )
+            }
+            AppButton(
+                onClick = { dismiss() }, modifier = Modifier.fillMaxWidth().padding(AppLayout.inset),
+                colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
+            ) {
+                Text("Done")
+                Icon(AppIcons.Check, null, Modifier.padding(start = AppLayout.headingGap))
             }
         }
     }
@@ -539,6 +485,7 @@ private fun UserListBookTile(
         }
         Text(
             text = title,
+            color = LocalLoopColors.current.onBackground,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -565,8 +512,8 @@ internal fun listFilterPanels(books: List<UserListBook>): List<LibraryFilterPane
 object UserListPageDefaults {
     /** The narrowest a book's cover gets in a list, where the library's own size isn't given. */
     const val cellSizeDp: Int = 140
-    val mosaicWidth: Dp = 96.dp
-    val mosaicWidthCompact: Dp = 72.dp
+    val mosaicWidth: Dp = 136.dp
+    val mosaicWidthCompact: Dp = 96.dp
     val titleGap: Dp = 6.dp
     val badgeInset: Dp = 8.dp
     val badgePaddingH: Dp = 7.dp
@@ -590,14 +537,14 @@ private fun UserListBook.seriesRowLine(): String {
 }
 
 /** A collection's facts: "9 series · 212 issues". */
-private fun List<UserListBook>.seriesSummaryLine(): String {
+internal fun List<UserListBook>.seriesSummaryLine(): String {
     val series = if (size == 1) "1 series" else "$size series"
     val issues = sumOf { it.item?.issueCount ?: 0 }
     return if (issues > 0) "$series · $issues issues" else series
 }
 
 /** "Your list · Kavita and Local", "Built in", "Smart list · updates itself", "Grimmory shelf · on the server". */
-private fun UserList.headerCaption(books: List<UserListBook>): String = when (kind) {
+internal fun UserList.headerCaption(books: List<UserListBook>): String = when (kind) {
     UserListKind.Stalled -> "Updates itself · every source"
     UserListKind.Smart -> "Smart list · updates itself"
     UserListKind.ServerMagicShelf -> "${server?.sourceType?.displayName().orEmpty()} magic shelf · updates itself"
@@ -637,7 +584,7 @@ private fun UserListBook.rowLine(showSource: Boolean): String {
 }
 
 /** "Page 4 of 74", from the page the reader saved, else the share read. */
-private fun ItemProgressSummary.pageLine(): String? {
+internal fun ItemProgressSummary.pageLine(): String? {
     val count = pageCount?.takeIf { it > 0 } ?: return null
     val page = (currentPage ?: (fraction.coerceIn(0f, 1f) * count).roundToInt()).coerceIn(1, count)
     return "Page $page of $count"

@@ -9,7 +9,7 @@ struct AddedCopyTests {
     #expect(TranslationCopy.plan(isFree: false) == "Pro plan")
     #expect(
       TranslationCopy.downloadTitle(names: ["English", "Russian"])
-        == "Translate English and Russian on this device?")
+        == "Download English and Russian?")
     #expect(
       TranslationCopy.downloadBody(count: 1)
         == "A one-time download. After that it works with no internet.")

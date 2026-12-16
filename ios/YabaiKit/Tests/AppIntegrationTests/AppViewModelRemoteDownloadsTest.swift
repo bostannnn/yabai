@@ -48,8 +48,11 @@ import Testing
   func downloadFromUnknownSource() async throws {
     defer { graph.clearViewModel() }
     let check = CountingOnlineHealthCheck(.GRIMMORY)
+    let files = FakeGrimmoryContentRepository()
+    let policy = RemoteSourceConnectivityPolicy()
     let model = try graph.createViewModel(
-      sampleItems: [remoteBook], remoteSourceConnectivityPolicy: .init(), remoteSourceHealthChecks: [check])
+      sampleItems: [remoteBook], grimmoryContentRepository: files,
+      remoteSourceConnectivityPolicy: policy, remoteSourceHealthChecks: [check])
     model.onSourceSelected(.GRIMMORY)
     model.onDownloadRemoteItem(remoteBook)
     try await waitForUiState {
@@ -57,6 +60,9 @@ import Testing
         && model.downloadsSnapshot.entries.map(\.status) == [.Completed]
     }
     #expect(check.callCount == 1)
+    #expect(policy.isReachable(.GRIMMORY))
+    #expect(model.downloadsSnapshot.entries.only?.completedItemIds == [remoteBook.id])
+    #expect(files.storedDocumentUri(item: remoteBook) != nil)
   }
 
   @Test("download again marks the item downloaded while its first download is still listed")
@@ -153,8 +159,11 @@ import Testing
     let model = try seriesModel()
     let root = try #require(model.uiState.visibleItems.only)
     model.onDownloadRemoteItems([first, second])
+    // The catalog can see both files before the worker publishes the completed row.
     try await waitForUiState {
-      model.uiState.downloadedRemoteItemIds.contains(first.id) && model.uiState.downloadedRemoteItemIds.contains(second.id)
+      model.uiState.downloadedRemoteItemIds.contains(first.id)
+        && model.uiState.downloadedRemoteItemIds.contains(second.id)
+        && model.downloadsSnapshot.completedEntries.only != nil
     }
     let entry = try #require(model.downloadsSnapshot.completedEntries.only)
     #expect(entry.totalItemCount == 2)

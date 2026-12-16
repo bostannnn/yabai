@@ -10,7 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -41,11 +41,17 @@ fun AppTabPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     count: Int? = null,
+    segmented: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val loop = com.example.unifiedreader.ui.theme.LocalLoopColors.current
     // The pill fades between tabs, as the segmented control and the rail do, and shrinks under a press.
     val background by animateColorAsState(
-        targetValue = if (selected) colors.surfaceContainerHigh else colors.surfaceContainerHigh.copy(alpha = 0f),
+        targetValue = when {
+            !selected -> colors.surfaceContainerHigh.copy(alpha = 0f)
+            segmented -> loop.onBackground.copy(alpha = 0.16f)
+            else -> colors.surfaceContainerHigh
+        },
         animationSpec = AppMotion.effects(),
         label = "appTabPillBackground",
     )
@@ -58,8 +64,8 @@ fun AppTabPill(
     Row(
         modifier = modifier
             .appPressScale(interactionSource)
-            .height(AppTabPillDefaults.height)
-            .clip(CircleShape)
+            .heightIn(min = AppTabPillDefaults.height)
+            .clip(if (segmented) androidx.compose.foundation.shape.RoundedCornerShape(9.dp) else CircleShape)
             .background(background)
             .selectable(
                 selected = selected,

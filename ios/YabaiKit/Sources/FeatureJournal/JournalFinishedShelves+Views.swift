@@ -6,7 +6,7 @@ struct JournalCoverShelfPanel: View {
   let title: String; let summary: String; let items: [JournalItemSummary]; let onOpen: (String) -> Void; let onSeeAll: () -> Void
   var body: some View {
     if !items.isEmpty {
-      JournalPanel(title, summary: summary, onSeeAll: items.count > 12 ? onSeeAll : nil) {
+      JournalPanel(title, summary: summary, onSeeAll: onSeeAll) {
         ScrollView(.horizontal) {
           JournalCoverShelfRow(items: items, onOpen: onOpen, onSeeAll: onSeeAll)
         }.scrollIndicators(.hidden)

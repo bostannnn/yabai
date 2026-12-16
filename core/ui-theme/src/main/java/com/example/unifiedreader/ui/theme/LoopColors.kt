@@ -21,6 +21,11 @@ data class LoopColors(
     val danger: Color,
     val highContrast: Boolean,
 ) {
+    // Graphite's reading-time panel has its own violet light in Loop.
+    val journalGlow get() = if (this == loopPalettes["graphite"]) Color(0xFF9748FF) else action
+    val journalHourTop get() = if (this == loopPalettes["graphite"]) Color(0xFF49F9FF) else positive
+    val journalHourBase get() = if (this == loopPalettes["graphite"]) Color(0xFF008DFF) else positive
+    val journalPeak get() = if (this == loopPalettes["graphite"]) Color(0xFFFFCC19) else highlight
     val hair get() = onBackground.copy(alpha = if (highContrast) 0.6f else 0.11f)
     val wash get() = action.copy(alpha = 0.13f)
     val edge get() = action.copy(alpha = if (highContrast) 1f else 0.34f)

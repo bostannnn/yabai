@@ -17,6 +17,8 @@ struct SyncPagePresentation {
   }
   let retry: (() -> Void)?
   let keep: (() -> Void)?
+  let pendingCount: Int
+  let since: String?
   let pill: String?
   let tone: AppStatusTone
   let attempted: String?
@@ -29,6 +31,8 @@ struct SyncPagePresentation {
   ) {
     self.retry = state.hasPending ? retry : nil
     self.keep = state.goneItems.isEmpty ? nil : keep
+    pendingCount = state.pendingCount
+    since = state.waitingSinceLabel.map { "Since \($0)" }
     pill = state.hasPending ? state.pillLabel() : nil
     tone = state.failedCount > 0 ? .problem : .neutral
     attempted = state.lastAttemptLabel.map { "Last tried \($0)" }
@@ -47,24 +51,36 @@ struct SyncStatusSettingsPage: View {
   }
 
   var body: some View {
-    if model.uploaded {
-      AppSettingsGroup {
-        AppSettingsRow(
-          "Everything is uploaded",
-          supporting:
-            "Progress, reading sessions and journal entries go to your servers as you read.",
-          icon: .Check)
+    if model.pill == nil {
+      VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+        HStack(spacing: AppLayout.actionGap) {
+          Text("Up to date").loopText(LoopType.title).foregroundStyle(colors.onBackground)
+            .accessibilityAddTraits(.isHeader)
+          Spacer()
+          AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(colors.positive)
+            .accessibilityHidden(true)
+        }
+        Text(model.uploaded ? "Everything is uploaded" : "No pending uploads for books in your library")
+          .loopText(LoopType.body).foregroundStyle(colors.muted)
       }
     }
     if let pill = model.pill, let retry = model.retry {
-      VStack(alignment: .leading, spacing: AppLayout.sheetLabelTop) {
-        Text(pill).loopText(LoopType.title)
-          .foregroundStyle(model.tone == .problem ? theme.colors[.error].color : colors.onBackground)
-          .accessibilityAddTraits(.isHeader)
-        if let attempted = model.attempted {
-          Text(attempted).loopText(LoopType.synopsis).foregroundStyle(colors.muted)
+      VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: AppLayout.headingGap) {
+            pendingTitle(pill).fixedSize()
+            Spacer(minLength: .zero)
+            retryButton(retry).fixedSize()
+          }
+          VStack(alignment: .leading, spacing: .zero) {
+            pendingTitle(pill)
+            retryButton(retry)
+          }
         }
-        LoopPrimaryAction("Retry now", icon: .Refresh, action: retry)
+        let timing = [model.since, model.attempted].compactMap { $0 }.joined(separator: " · ")
+        if !timing.isEmpty {
+          Text(timing).loopText(LoopType.sourceDescription).foregroundStyle(colors.muted)
+        }
       }
       ForEach(Array(model.groups.enumerated()), id: \.offset) { _, group in
         VStack(alignment: .leading, spacing: AppLayout.headingGap) {
@@ -90,6 +106,21 @@ struct SyncStatusSettingsPage: View {
           style: DesignTokens.Typography.bodySmall
         ).padding(.horizontal, AppLayout.inset)
         AppTonalButton("Keep on this device", action: keep).padding(.horizontal, AppLayout.inset)
+      }
+    }
+  }
+
+  private func pendingTitle(_ status: String) -> some View {
+    Text("\(model.pendingCount) pending").loopText(LoopType.connectionTitle)
+      .foregroundStyle(colors.onBackground)
+      .accessibilityLabel(status).accessibilityAddTraits(.isHeader)
+  }
+
+  private func retryButton(_ retry: @escaping () -> Void) -> some View {
+    AppTextButton(contentColor: colors.positive, action: retry) {
+      HStack(spacing: AppLayout.smallGap) {
+        AppIcon(.Refresh, size: AppLayout.smallIcon).accessibilityHidden(true)
+        Text("Retry now").loopText(LoopType.action)
       }
     }
   }

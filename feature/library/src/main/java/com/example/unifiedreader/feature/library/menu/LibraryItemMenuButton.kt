@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.library.menu
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -34,6 +35,7 @@ fun LibraryItemMenuButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: LibraryItemMenuButtonStyle = LibraryItemMenuButtonStyle.Tonal,
+    onInlineLongClick: (() -> Unit)? = null,
 ) {
     when (style) {
         LibraryItemMenuButtonStyle.Tonal -> TonalLibraryItemMenuButton(
@@ -45,6 +47,7 @@ fun LibraryItemMenuButton(
             modifier = modifier,
         )
         LibraryItemMenuButtonStyle.CompactInline -> CompactInlineLibraryItemMenuButton(
+            onLongClick = onInlineLongClick,
             onClick = onClick,
             modifier = modifier,
         )
@@ -127,6 +130,7 @@ private fun CompactOverlayLibraryItemMenuButton(
 @Composable
 private fun CompactInlineLibraryItemMenuButton(
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val dotColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -139,7 +143,9 @@ private fun CompactInlineLibraryItemMenuButton(
                 role = Role.Button
             }
             .clip(CircleShape)
-            .clickable(
+            .combinedClickable(
+                onLongClick = onLongClick,
+                onLongClickLabel = "Book actions",
                 interactionSource = null,
                 indication = ripple(),
                 role = Role.Button,

@@ -1,7 +1,6 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.LibraryFileLocation
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibrarySortMode
@@ -81,9 +80,7 @@ enum class LibraryViewMode {
         maxHeight: Dp,
         gridCellSizeDp: Int = defaultLibraryGridCellSizeDp,
     ): androidx.compose.foundation.lazy.grid.GridCells =
-        androidx.compose.foundation.lazy.grid.GridCells.Adaptive(
-            minSize = sanitizeLibraryGridCellSizeDp(gridCellSizeDp).dp,
-        )
+        LibraryGridMetrics(gridCellSizeDp)
 }
 
 internal val LibraryViewMode.label: String

@@ -51,8 +51,10 @@ public let LibrarySearchPanelMaxRows = 50
         refreshRecent(results)
         if !controller.isOpen { controller.open(currentQuery: query) }
     }
+    private var visibleCount = 0
     private var recent: [ReadableItem] = []
     private func refreshRecent(_ visible: [ReadableItem]) {
+        visibleCount = visible.count
         guard !searching else { recent = []; return }
         let dated = visible.compactMap { item -> (ReadableItem, Int64)? in
             guard item.sourceType == source, let stamp = progress[item.id]?.lastReadAtEpochMillis, stamp > 0 else { return nil }
@@ -63,11 +65,14 @@ public let LibrarySearchPanelMaxRows = 50
     public var searching: Bool { !trimmed(query).isEmpty }
     public var shown: [ReadableItem] { searching ? Array(model.results.prefix(LibrarySearchPanelMaxRows)) : recent }
     public var sections: [LibrarySearchPanelSection] {
-        if !searching { return recent.isEmpty ? [.hint] : [.books] }
+        if !searching {
+            guard visibleCount > 0 else { return [.hint] }
+            return recent.isEmpty ? [.hint, .showAll] : [.books, .showAll]
+        }
         return (suggestions.isEmpty ? [] : [.tags]) + (model.results.isEmpty ? [.noMatches] : [.books, .showAll])
     }
     public var note: String { searching ? "No books match “\(trimmed(query))”" : "Titles, authors, series, tags and the words of a description" }
-    public var showAllLabel: String { "Show all \(appCount(Int32(clamping: model.results.count))) in All books" }
+    public var showAllLabel: String { "Show all \(appCount(Int32(clamping: visibleCount))) in All books" }
     public func requestFocus() { if !isClosing { focusRequested = true } }
     public func setQuery(_ value: String) {
         guard !isClosing, !textEquals(query, value) else { return }

@@ -3,6 +3,10 @@ import Foundation
 import YabaiUI
 
 public struct RemoteSourceConnectionUiState: Hashable, Sendable {
+  public func needsFirstSync(lastSyncedAt: Int64?) -> Bool {
+    hasStoredSession && !isConnecting && lastSyncedAt == nil
+  }
+
   public var source: SourceType
   public var displayName: String
   public var baseUrl: String

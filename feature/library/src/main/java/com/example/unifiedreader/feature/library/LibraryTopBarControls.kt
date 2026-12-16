@@ -14,10 +14,13 @@ import com.example.unifiedreader.ui.components.appSystemBars
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.theme.LocalLoopColors
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.example.unifiedreader.ui.components.AppSettingsRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,11 +34,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.core.model.ReadableItem
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppButtonDefaults
@@ -44,7 +49,6 @@ import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppMenu
 import com.example.unifiedreader.ui.components.AppMenuDefaults
 import com.example.unifiedreader.ui.components.AppMenuItem
 import com.example.unifiedreader.ui.components.AppTextButton
@@ -72,6 +76,7 @@ fun LibraryTopBarMoreMenu(
     refresh: LibraryRefreshAction? = null,
     showSelectionTip: Boolean = false,
     onSelect: (() -> Unit)? = null,
+    ink: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val refreshing = refresh?.refreshing == true
@@ -85,48 +90,67 @@ fun LibraryTopBarMoreMenu(
             Icon(
                 imageVector = AppIcons.MoreHoriz,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = ink,
             )
         }
-        AppMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.width(LibraryTopBarMenuWidth),
-        ) {
-            AppMenuItem(
-                text = { Text(text = "Import a file") },
-                leadingIcon = { Icon(imageVector = AppIcons.Add, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    onImportFile()
-                },
-            )
-            if (refresh != null) RefreshItem(refresh) { expanded = false }
-            if (onSelect != null) {
-                AppMenuItem(
-                    text = { Text("Select") },
-                    leadingIcon = { Icon(AppIcons.SelectAll, null) },
-                    onClick = { expanded = false; onSelect() },
-                )
-            }
-            if (showSelectionTip) {
-                AppDivider(modifier = Modifier.padding(vertical = 4.dp))
-                Text(
-                    text = "Long-press a cover to select books for download.",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(
-                        horizontal = AppMenuDefaults.horizontalPadding,
-                        vertical = 8.dp,
-                    ),
-                )
+        var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
+        if (expanded) LoopDetailSheet(onDismissRequest = {
+            expanded = false
+            val action = pending
+            pending = null
+            action?.invoke()
+        }) {
+            AppPanelHeader("Library options", prominent = true, onClose = { dismiss() })
+            val choose: (() -> Unit) -> Unit = { action -> pending = action; dismiss() }
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                LibraryOptionRows(onImportFile, refresh, onSelect, choose)
+                if (showSelectionTip) {
+                    AppDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    Text(
+                        text = "Long-press a cover to select books for download.",
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = AppMenuDefaults.horizontalPadding, vertical = 8.dp),
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun RefreshItem(refresh: LibraryRefreshAction, dismiss: () -> Unit) {
+private fun LibraryOptionRows(
+    onImport: () -> Unit,
+    refresh: LibraryRefreshAction?,
+    onSelect: (() -> Unit)?,
+    choose: (() -> Unit) -> Unit,
+) {
+    val header = LocalHeader.current
+    header?.shelfToggle?.let { shelves ->
+        AppMenuItem(
+            text = { Text(shelves.label) },
+            leadingIcon = { Icon(AppIcons.CollectionsBookmark, null) },
+            onClick = { choose(shelves.open) },
+        )
+        AppDivider()
+    }
+    header?.sort?.let { sort ->
+        AppSettingsRow("Sort and display", supporting = sort.label, icon = AppIcons.SwapVert, onClick = { choose(sort.open) })
+        AppDivider()
+    }
+    if (onSelect != null) {
+        AppMenuItem(text = { Text("Select") }, leadingIcon = { Icon(AppIcons.SelectAll, null) }, onClick = { choose(onSelect) })
+        AppDivider()
+    }
+    AppMenuItem(text = { Text("Import a file") }, leadingIcon = { Icon(AppIcons.Add, null) }, onClick = { choose(onImport) })
+    if (refresh != null) {
+        AppDivider()
+        RefreshItem(refresh, choose)
+    }
+}
+
+@Composable
+private fun RefreshItem(refresh: LibraryRefreshAction, choose: (() -> Unit) -> Unit) {
     val refreshing = refresh.refreshing
     AppMenuItem(
         text = { Text(text = if (refreshing) "Refreshing library" else "Refresh library") },
@@ -138,10 +162,7 @@ private fun RefreshItem(refresh: LibraryRefreshAction, dismiss: () -> Unit) {
             }
         },
         enabled = refresh.enabled && !refreshing,
-        onClick = {
-            dismiss()
-            refresh.onRefresh()
-        },
+        onClick = { choose(refresh.onRefresh) },
     )
 }
 
@@ -168,15 +189,16 @@ fun LibrarySelectionTopBar(
             AppIconButton(onClick = onClose) {
                 Icon(imageVector = AppIcons.Close, contentDescription = "Stop adding", tint = onSelected)
             }
-            Text(
-                text = "Adding to “$addingTo”",
-                style = MaterialTheme.typography.titleMedium,
-                color = onSelected,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text("$selectedCount picked", style = MaterialTheme.typography.labelLarge, color = onSelected)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = "Adding to “$addingTo”",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = onSelected,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text("$selectedCount picked", style = MaterialTheme.typography.labelMedium, color = onSelected)
+            }
             AppButton(
                 onClick = onDoneAdding,
                 colors = AppButtonDefaults.filledColors(containerColor = onSelected, contentColor = selected),
@@ -216,10 +238,12 @@ fun LibrarySelectionTopBar(
 @Composable
 fun LibrarySelectionBottomBar(
     selectedCount: Int,
-    onDownload: () -> Unit,
+    onDownload: (() -> Unit)?,
     onMarkRead: (Boolean) -> Unit,
     onAddToList: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    selectedItems: () -> Sequence<ReadableItem> = { emptySequence() },
+    cover: @Composable (ReadableItem, Modifier) -> Unit = { item, slot -> LibraryCover(item, modifier = slot) },
 ) {
     val colors = LocalLoopColors.current
     val enabled = selectedCount > 0
@@ -231,15 +255,17 @@ fun LibrarySelectionBottomBar(
         horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppButton(
-            onClick = onAddToList ?: onDownload, enabled = enabled,
-            modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-            colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
-        ) {
-            Text(if (onAddToList != null) "Add to list" else "Download $selectedCount", fontWeight = FontWeight.Bold)
-            Icon(AppIcons.ArrowForward, null, modifier = Modifier.padding(start = AppLayout.headingGap))
+        (onAddToList ?: onDownload)?.let { primary ->
+            AppButton(
+                onClick = primary, enabled = enabled,
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
+            ) {
+                Text(if (onAddToList != null) "Add to list" else "Download $selectedCount", fontWeight = FontWeight.Bold)
+                Icon(AppIcons.ArrowForward, null, modifier = Modifier.padding(start = AppLayout.headingGap))
+            }
         }
-        if (onAddToList != null) {
+        if (onAddToList != null && onDownload != null) {
             AppIconButton(onClick = onDownload, enabled = enabled) {
                 Icon(AppIcons.Download, "Download $selectedCount", tint = colors.onBackground)
             }
@@ -251,6 +277,12 @@ fun LibrarySelectionBottomBar(
     if (expanded && enabled) {
         LoopDetailSheet(onDismissRequest = { expanded = false }) {
             AppPanelHeader("Selected titles", subtitle = "$selectedCount selected", onClose = { dismiss() })
+            Row(
+                Modifier.padding(horizontal = AppLayout.inset, vertical = AppLayout.headingGap).clearAndSetSemantics {},
+                horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+            ) {
+                selectedItems().take(4).forEach { item -> cover(item, Modifier.size(width = 40.dp, height = 60.dp)) }
+            }
             AppMenuItem(
                 text = { Text("Mark finished") }, leadingIcon = { Icon(AppIcons.Check, null) },
                 onClick = { expanded = false; onMarkRead(true) },
@@ -309,5 +341,3 @@ fun rememberLibrarySelectionTip(): LibrarySelectionTip {
     LaunchedEffect(tip) { tip.load() }
     return tip
 }
-
-private val LibraryTopBarMenuWidth = 260.dp

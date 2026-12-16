@@ -7,6 +7,7 @@ import SwiftUI
 import YabaiUI
 
 struct ListsTab: View {
+  @Environment(\.loopColors) private var colors
   let library: LibraryRoute
   private var host: ListHosts { library.lists }
 
@@ -18,30 +19,43 @@ struct ListsTab: View {
     AppBackground {
       if let screen = host.screen {
         ListsScreen(
-          state: screen, contentTopInset: .zero, cover: host.cover,
+          state: screen, contentTopInset: .zero, cover: host.cover, cellSizeDp: library.ui.libraryGridCellSizeDp,
+          searchQuery: Binding(get: { state.searchQuery }, set: host.query),
           onScrolledChanged: { state.scrolled = $0 }
         )
         .modifier(
           ListSelection(selecting: selecting, close: { screen.select(nil) }) {
-            ListsSelectionActions(state: screen, title: bar.selectionTitle)
+            ListsSelectionActions(state: screen)
           })
       }
     }
-    .appTopBar(
-      surfaceVisible: state.scrolled,
-      leading: {
-        if !selecting && state.filter != .All {
-          AppIconButton(.ArrowBack, label: "Back to all lists") { state.back() }
-        }
-      },
-      actions: {
-        if !selecting {
+    #if os(iOS)
+    .toolbar(.hidden, for: .navigationBar)
+    #endif
+    .safeAreaInset(edge: .top, spacing: .zero) {
+      if selecting, let screen = host.screen {
+        HStack(spacing: AppLayout.headingGap) {
+          AppIconButton(.Close, label: "Close") { screen.select(nil) }
+          Text(bar.selectionTitle ?? "Select lists").loopText(LoopType.connectionTitle)
+            .accessibilityAddTraits(.isHeader)
+          Spacer()
+          AppTextButton("Select all", action: screen.selectAll)
+        }.padding(.horizontal, AppLayout.gutter).padding(.bottom, AppLayout.headingGap)
+          .background(colors.background)
+      } else if !selecting {
+        HStack(spacing: AppLayout.headingGap) {
+          if state.filter != .All {
+            AppIconButton(.ArrowBack, label: "Back to all lists") { state.back() }
+          }
+          Text("Lists").loopText(LoopType.connectionTitle).accessibilityAddTraits(.isHeader)
+          Spacer()
           ListsToolbarItems(
             onNewSmart: bar.newSmart, onNewList: bar.newList,
             onImport: bar.requestImport, onWhatShows: bar.whatShows, onSelect: bar.selectSeveral)
-        }
+        }.padding(.horizontal, AppLayout.gutter).padding(.bottom, AppLayout.headingGap)
+          .background(colors.background)
       }
-    )
+    }
     .appInternalBackAction(enabled: !selecting && state.filter != .All && !host.pagePushed) {
       state.back()
     }
@@ -54,14 +68,25 @@ struct ListsTab: View {
     ) {
       ListPageHost(library: library)
     }
-    .appDialog(isPresented: $state.isNewListOpen) {
-      ListNameDialog(
-        servers: host.presentation?.newServers ?? [], create: host.route.create,
-        dismiss: { state.isNewListOpen = false }).disabled(state.saving)
+    .navigationDestination(
+      isPresented: Binding(
+        get: { host.editing && state.smartDraft?.isNew == true },
+        set: { if !$0 && state.smartDraft?.isNew == true { bar.cancelEditing() } })
+    ) {
+      ListEditorHost(host: host)
+    }
+    .background {
+      ListNameSheet(
+        isPresented: $state.isNewListOpen, servers: host.presentation?.newServers ?? [],
+        create: host.route.create).disabled(state.saving)
     }
     .appDialog(isPresented: $state.isSmartSourcePickOpen) {
       SmartSourceDialog(
         sources: host.presentation?.sources ?? [], pick: host.route.modes.pickSmartSource,
+        buildRules: {
+          state.isSmartSourcePickOpen = false
+          state.smartDraft = SmartListDraft()
+        },
         dismiss: { state.isSmartSourcePickOpen = false })
     }
     .background {
@@ -105,23 +130,21 @@ private struct ListPageHost: View {
           itemActionContext: library.itemActions(),
           onDeleteImported: host.graph.owner.onDeleteImportedItem,
           onRename: { host.route.rename(page.list, name: $0, description: $1) },
-          onDelete: { host.route.delete(page.list) }
+          onDelete: { host.route.delete(page.list) },
+          selectionActions: UserListBookSelectionActions(
+            state: page, canSelectAll: bar.canSelectAllBooks,
+            onMoveToTop: { bar.changeBooks($0, remove: false, catalog: library.ui.items) },
+            onRemove: { bar.changeBooks($0, remove: true, catalog: library.ui.items) })
         )
         .id(textKey(page.list.id))
-        .modifier(
-          ListSelection(selecting: selecting, close: { page.select(nil) }) {
-            UserListBookSelectionActions(
-              state: page, canSelectAll: bar.canSelectAllBooks,
-              onMoveToTop: {
-                bar.changeBooks($0, remove: false, catalog: library.ui.items)
-              },
-              onRemove: {
-                bar.changeBooks($0, remove: true, catalog: library.ui.items)
-              })
-          })
+        #if os(iOS)
+          .navigationBarBackButtonHidden(selecting)
+        #endif
+        .appInternalBackAction(enabled: selecting) { page.select(nil) }
       }
     }
     .appTopBar(
+      title: "Lists",
       surfaceVisible: host.state.scrolled,
       actions: {
         if !selecting { UserListPageToolbarItems(actions: bar.menu()) }
@@ -134,39 +157,52 @@ private struct ListPageHost: View {
       isPresented: Binding(
         get: { host.editing }, set: { if !$0 && host.editing { bar.cancelEditing() } })
     ) {
-      AppBackground {
-        if let smart = host.smart {
-          SmartListEditor(
-            state: smart, contentTopInset: .zero, cover: host.cover,
-            onDelete: host.route.deleteFromEditor
-          )
-          .disabled(host.state.saving)
-          .appTopBar(
-            title: host.state.saving ? "Saving changes…" : host.editorTitle,
-            actions: {
-              SmartListEditorToolbarItems(
-                state: smart, onCancel: bar.cancelEditing,
-                onSave: { _ in bar.save() }).disabled(host.state.saving)
-            })
-        } else if let manual = host.manual {
-          UserListEditor(
-            state: manual, contentTopInset: .zero, cover: host.cover,
-            onDelete: host.route.deleteFromEditor
-          )
-          .disabled(host.state.saving)
-          .appTopBar(
-            title: host.state.saving ? "Saving changes…" : host.editorTitle,
-            actions: {
-              UserListEditorToolbarItems(
-                state: manual, onCancel: bar.cancelEditing,
-                onDone: { _ in bar.save() }).disabled(host.state.saving)
-            })
-        }
-      }
-      #if os(iOS)
-        .toolbar(.hidden, for: .tabBar)
-      #endif
+      ListEditorHost(host: host)
     }
+  }
+}
+
+private struct ListEditorHost: View {
+  let host: ListHosts
+
+  var body: some View {
+    let bar = host.route.bar
+    AppBackground {
+      if let smart = host.smart {
+        SmartListEditor(
+          state: smart, contentTopInset: .zero, cover: host.cover,
+          onDelete: host.route.deleteFromEditor
+        )
+        .safeAreaInset(edge: .bottom, spacing: .zero) {
+          SmartListSaveAction(state: smart) { bar.save() }
+            .reserveToastClearance()
+        }
+        .appTopBar(
+          title: host.state.saving ? "Saving changes…" : host.editorTitle,
+          actions: {
+            AppTextButton("Discard", action: bar.cancelEditing)
+          })
+        .disabled(host.state.saving)
+      } else if let manual = host.manual {
+        UserListEditor(
+          state: manual, contentTopInset: .zero, cover: host.cover,
+          onDelete: host.route.deleteFromEditor
+        )
+        .safeAreaInset(edge: .bottom, spacing: .zero) {
+          UserListSaveAction(state: manual) { bar.save() }
+            .reserveToastClearance()
+        }
+        .appTopBar(
+          title: host.state.saving ? "Saving changes…" : host.editorTitle,
+          actions: {
+            AppTextButton("Cancel", action: bar.cancelEditing)
+          })
+        .disabled(host.state.saving)
+      }
+    }
+    #if os(iOS)
+      .toolbar(.hidden, for: .tabBar)
+    #endif
   }
 }
 
@@ -182,7 +218,6 @@ private struct ListSelection<Actions: View>: ViewModifier {
       }
     }
     #if os(iOS)
-      .toolbar(selecting ? .hidden : .automatic, for: .tabBar)
       .navigationBarBackButtonHidden(selecting)
     #endif
     .appInternalBackAction(enabled: selecting, action: close)

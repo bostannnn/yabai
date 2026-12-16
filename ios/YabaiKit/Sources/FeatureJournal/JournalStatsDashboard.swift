@@ -23,7 +23,10 @@ struct JournalSectionHeader: View {
         Text(title).appTextStyle(AppJournalTypography.panelHeading).accessibilityAddTraits(.isHeader)
         if let summary, nonblank(summary) != nil { AppBookRowLine(summary, maxLines: 2) }
       }.frame(maxWidth: .infinity, alignment: .leading)
-      if let onSeeAll { AppTextButton("See all", action: onSeeAll) }
+      if let onSeeAll {
+        AppTextButton("See all", action: onSeeAll)
+          .accessibilityLabel("See all, \(title)")
+      }
     }
   }
 }

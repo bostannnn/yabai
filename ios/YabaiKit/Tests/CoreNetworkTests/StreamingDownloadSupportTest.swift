@@ -2,6 +2,15 @@ import Foundation
 import Testing
 import CoreNetwork
 
+private actor ByteSample {
+  var received: Int64 = 0
+  var total: Int64?
+  func record(_ count: Int64, length: Int64?) {
+    received = count
+    total = length
+  }
+}
+
 private enum BodyFailure: Error, Equatable { case interrupted }
 
 private struct MemoryBytes: AsyncSequence, Sendable {
@@ -147,7 +156,13 @@ struct StreamingDownloadSupportTest {
   ])
   func completeOrDecodedDocumentSucceeds(headers: [String: String]) async throws {
     try await withDocumentResponse(count: 3, headers: headers) { bytes, response, destination in
-      try await writeDocumentBody(bytes, response: response, to: destination)
+      let sample = ByteSample()
+      try await BodyProgress.$report.withValue({ await sample.record($0, length: $1) }) {
+        try await writeDocumentBody(bytes, response: response, to: destination)
+      }
+      #expect(await sample.received == 3)
+      #expect(await sample.total == (headers["Content-Length"] == "3" ? 3 : nil))
+      #expect(BodyProgress.report == nil)
       #expect(try Data(contentsOf: destination) == Data([0, 1, 2]))
     }
   }

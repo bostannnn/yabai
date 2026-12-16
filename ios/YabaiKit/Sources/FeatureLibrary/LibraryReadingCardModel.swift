@@ -60,6 +60,13 @@ extension ItemProgressSummary {
       {
         return nil
       }
+      if let number = self.chapter {
+        let prefix = "Chapter \(number) · "
+        if text.hasPrefix(prefix) {
+          let name = trimmed(String(text.dropFirst(prefix.count)))
+          return name.isEmpty ? nil : name
+        }
+      }
       return text
     }
     return title.map { "\(chapter) · \($0)" } ?? chapter

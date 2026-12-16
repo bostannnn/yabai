@@ -1,6 +1,11 @@
 package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
+
+/** Local imports also support list membership and reading status, without a download action. */
+fun ReadableItem.canSelectInLibrary(source: SourceType, downloadable: Set<String>, downloading: Set<String>): Boolean =
+    if (source == SourceType.LOCAL) isLocalImport else id in downloadable && id !in downloading
 
 // A paged grid renders only its loaded window (about 180 roots), while a pick stays a pick after its
 // page is dropped (a rail jump, a deep scroll). An in-memory grid renders the whole view, so there a

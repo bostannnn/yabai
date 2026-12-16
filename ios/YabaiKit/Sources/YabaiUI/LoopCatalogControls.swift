@@ -25,7 +25,12 @@ public struct LoopChoice: View {
     }
 }
 
+public extension EnvironmentValues {
+    @Entry var loopScaleJacket: AnyView? = nil
+}
+
 public struct LoopCoverScale: View {
+    @Environment(\.loopScaleJacket) private var jacket
     @Environment(\.loopColors) private var colors
     @Environment(\.dynamicTypeSize) private var type
     let labels: [String]
@@ -68,10 +73,15 @@ public struct LoopCoverScale: View {
         let shape = RoundedRectangle(cornerRadius: 14)
         return AppCoverButton(labels[i], action: { select(i) }) {
             VStack(spacing: AppLayout.headingGap) {
-                RoundedRectangle(cornerRadius: 3).fill(colors.action)
-                    .overlay(alignment: .leading) { Rectangle().fill(colors.onAction.opacity(0.26)).frame(width: 3) }
-                    .overlay { Circle().stroke(colors.onAction).frame(width: width * 0.42) }
+                Group {
+                    if let jacket { jacket } else {
+                        RoundedRectangle(cornerRadius: 3).fill(colors.action)
+                            .overlay(alignment: .leading) { Rectangle().fill(colors.onAction.opacity(0.26)).frame(width: 3) }
+                            .overlay { Circle().stroke(colors.onAction).frame(width: width * 0.42) }
+                    }
+                }
                     .frame(width: width, height: width * 1.5)
+                    .clipShape(RoundedRectangle(cornerRadius: 3)).accessibilityHidden(true)
                     .frame(height: 52, alignment: .bottom)
                 Text(labels[i]).loopText(LoopType.caption.adjusted(size: 11, lineHeight: 15))
                     .foregroundStyle(index == i ? colors.action : colors.muted)

@@ -39,7 +39,17 @@ internal suspend fun DownloadQueueStore.schedulePendingEntry(
     canScheduleSource: (SourceType) -> Boolean,
     submit: suspend (String) -> Unit,
 ): Boolean = runSuspendCatching {
-    if (canScheduleSource(entry.sourceType)) submit(entry.id)
+    if (canScheduleSource(entry.sourceType)) {
+        submit(entry.id)
+    } else if (entry.status == DownloadEntryStatus.Queued) {
+        // An offline enqueue can follow the last connectivity event. Don't wait for a
+        // second event to tell the reader why their new transfer hasn't started.
+        updateStatusIfCurrentStatusIn(
+            entryId = entry.id,
+            expectedStatuses = setOf(DownloadEntryStatus.Queued),
+            status = DownloadEntryStatus.PausedConnectivity,
+        )
+    }
     true
 }.getOrElse {
     // Fail only the exact waiting state we submitted. A pause, cancel or worker can win the race.

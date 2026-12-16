@@ -8,12 +8,21 @@ import YabaiUI
 struct ReaderDestination: ViewModifier {
   let frame: PhoneFrame
   let tab: AppTab
+  var inSeries = false
+
+  // Only the visible parent can push or dismiss the reader. A sibling push
+  // from the library root would try to replace the still-active series page.
+  var ownsReader: Bool {
+    let route = frame.graph.owner.routeState
+    return route.topLevel.tab == tab && (tab != .library || route.isSeriesBrowseActive == inSeries)
+  }
+
   func body(content: Content) -> some View {
     let owner = frame.graph.owner
     content.navigationDestination(
       isPresented: Binding(
-        get: { owner.routeState.topLevel.tab == tab && owner.routeState.isReading },
-        set: { if !$0 && owner.routeState.topLevel.tab == tab { frame.closeReader() } }
+        get: { ownsReader && owner.routeState.isReading },
+        set: { if !$0 && ownsReader { frame.closeReader() } }
       )
     ) {
       if let item = owner.routeState.selectedItem {
@@ -43,6 +52,7 @@ private struct ReaderPage: View {
         navigationActions: .init(
           onRequestNextInSeries: owner.onReaderNextRequested,
           onRequestCompletion: owner.onReaderCompletionRequested,
+          onChooseFile: { frame.files.present() },
           currentOpenMode: owner.routeState.selectedReaderOpenMode),
         readerWorkCoordinator: owner.readerWorkCoordinator,
         cover: { book in
@@ -66,4 +76,38 @@ private struct ReaderPage: View {
 struct PaletteKey: Equatable {
   let url: [UInt16]?
   let generation: Int64
+}
+
+/// Reuse the reader error surface when preparation fails before a reader session begins.
+struct ReaderRecoveryPage: View {
+  let frame: PhoneFrame
+  let issue: RemoteReaderIssue
+  @State private var checking = false
+
+  var body: some View {
+    let owner = frame.graph.owner
+    let state = ReaderOpeningState(initialStatus: checking ? .Opening(.Fetching) : .Failed(issue.failure))
+    if case .ServerUnreachable = issue.failure {
+      state.retry = { checking = true }
+    }
+    return ReaderOpeningLayer(
+      state: state, item: issue.item,
+      cover: { book in
+        AnyView(VisibleResolvedLibraryCover(
+          item: book, coverImageUrlProvider: owner.coverImageUrlFor,
+          onCoverVisible: owner.ensureCoverCached))
+      },
+      onReconnect: {
+        owner.dismissReaderIssue(issue)
+        frame.select(.settings)
+        frame.page = .source(issue.item.sourceType)
+      },
+      onBack: { owner.dismissReaderIssue(issue) }
+    ).task(id: checking) {
+      guard checking else { return }
+      defer { checking = false }
+      do { try await owner.retryReaderIssue(issue) }
+      catch { frame.showFailure(error) }
+    }
+  }
 }

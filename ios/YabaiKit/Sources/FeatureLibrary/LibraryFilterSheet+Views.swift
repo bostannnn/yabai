@@ -10,36 +10,125 @@ public struct LibraryFilterSheet: View {
     let covers: LibraryFilterSeriesCovers?
     public init(state: LibraryFilterSheetState, seriesCovers: LibraryFilterSeriesCovers? = nil) { self.state = state; covers = seriesCovers }
     private var dialog: AnyView?
-    init(state: LibraryFilterSheetState, seriesCovers: LibraryFilterSeriesCovers?, dialog: AnyView?) {
+    init(state: LibraryFilterSheetState, seriesCovers: LibraryFilterSeriesCovers?, dialog: AnyView?, docked: Bool = false) {
+        self.docked = docked
         self.state = state
         covers = seriesCovers
         self.dialog = dialog
     }
+    var docked = false
+    @State private var editedName: String?
+    @State private var editingRules = false
+    private var savedList: LibraryFilterListMode? {
+        guard let mode = state.listMode, mode.onSaveNamed != nil, !docked else { return nil }
+        return mode
+    }
+    private var showsSummary: Bool { savedList != nil && state.page == nil && !editingRules }
+    private var backAction: (() -> Void)? {
+        if state.page != nil { return { state.back() } }
+        if savedList != nil && editingRules { return { editingRules = false } }
+        return nil
+    }
+    // The sheet itself supplies scrolling for short facet lists. Larger lists
+    // retain the searchable, lazy letter index and its own scroll position.
+    private var compactFacet: Bool {
+        guard !docked, let page = state.page, page == .SetIn || page == .When else { return false }
+        return state.valueCount(page) <= 10
+    }
+    private var sheetHeight: AppSheetHeight {
+        if compactFacet || showsSummary { return .content }
+        return state.page == .Pages ? .halfToFull : .full
+    }
     public var body: some View {
-        Rectangle().opacity(0).frame(width: .zero, height: .zero)
-            .modifier(AppSideSheet(isPresented: Binding(get: { state.isPresented }, set: { if !$0 { state.dismiss() } }),
-                                   title: state.title, subtitle: state.subtitle, height: .full, scrollsContent: false,
-                                   onBack: state.page == nil ? nil : { state.back() }, headerActions: AnyView(headerActions), onDismiss: state.dismiss, loop: true) {
-                LibraryFilterContent(state: state, seriesCovers: covers)
-                    .background { dialog }
-                    .overlay {
-                        if let sheet = state.tagSheet {
-                            LibraryTagSortSheet(state: sheet, items: tagContext.items, coverImageUrlProvider: tagContext.coverImageUrlProvider)
+        Group {
+            if docked {
+                VStack(spacing: AppLayout.headingGap) {
+                    HStack {
+                        if state.page != nil {
+                            AppIconButton(.ArrowBack, label: "Back to filters", action: state.back)
                         }
-                    }
-            } primaryAction: { footer })
-            .onChange(of: ObjectIdentifier(tagContext), initial: true) { _, _ in state.updateTagContext(tagContext) }
+                        VStack(alignment: .leading) {
+                            Text(state.title).loopText(LoopType.section)
+                            if let subtitle = state.subtitle { Text(subtitle).loopText(LoopType.caption).foregroundStyle(colors.muted) }
+                        }
+                        Spacer()
+                        headerActions
+                        AppIconButton(.Close, label: "Close filters", action: state.dismiss)
+                    }.padding(.horizontal, AppLayout.gridGap)
+                    panel
+                    footer.padding(.horizontal, AppLayout.gridGap)
+                }
+                .padding(.vertical, AppLayout.gridGap)
+                .background(colors.raised)
+            } else {
+                Rectangle().opacity(0).frame(width: .zero, height: .zero)
+                    .modifier(AppSideSheet(isPresented: Binding(get: { state.isPresented }, set: { if !$0 { state.dismiss() } }),
+                                           title: showsSummary ? "Smart list" : state.title,
+                                           subtitle: showsSummary ? nil : state.subtitle,
+                                           height: sheetHeight, scrollsContent: false,
+                                           onBack: backAction, headerActions: AnyView(headerActions),
+                                           onDismiss: state.dismiss, loop: true) { panel } primaryAction: { footer })
+            }
+        }.onChange(of: ObjectIdentifier(tagContext), initial: true) { _, _ in state.updateTagContext(tagContext) }
+            .onChange(of: savedList?.title) { _, _ in editedName = nil; editingRules = false }
+    }
+    private var panel: some View {
+        Group {
+            if showsSummary, let mode = savedList {
+                LibrarySavedListSummary(
+                    state: state, name: Binding(get: { editedName ?? mode.title }, set: { editedName = $0 }),
+                    edit: { editingRules = true }, discard: mode.onCancel)
+            } else if compactFacet {
+                LibraryFilterFacetPage(state: state, covers: covers).shortList
+            } else {
+                LibraryFilterContent(state: state, seriesCovers: covers)
+            }
+        }
+            .background { dialog }
+            .overlay {
+                if let sheet = state.tagSheet {
+                    LibraryTagSortSheet(state: sheet, items: tagContext.items, coverImageUrlProvider: tagContext.coverImageUrlProvider)
+                }
+            }
     }
     @ViewBuilder var headerActions: some View {
         if state.page != nil {
             if let page = state.page, page.selectedCount(filterState: state.filters) > 0 { AppTextButton("Clear", action: state.clearPage) }
-        } else if state.anyApplied { AppTextButton("Clear all", action: state.clearAll) }
+        } else if !showsSummary && state.anyApplied { AppTextButton("Clear all", action: state.clearAll) }
     }
     @ViewBuilder var footer: some View {
-        if let mode = state.listMode {
-            HStack(spacing: AppLayout.headingGap) {
-                AppTextButton(mode.cancelLabel, action: mode.onCancel)
-                AppButton(mode.primaryLabel, enabled: mode.primaryEnabled, action: mode.onPrimary)
+        if let page = state.page {
+            AppButton(containerColor: colors.action, contentColor: colors.onAction, action: {
+                if page == .Pages {
+                    state.pagesState.focus(false, upper: false)
+                    state.pagesState.focus(false, upper: true)
+                }
+                state.back()
+            }) {
+                HStack(spacing: AppLayout.headingGap) {
+                    Text(page == .Pages ? "Apply range" : "Done").loopText(LoopType.action)
+                    AppIcon(page == .Pages ? .ArrowForward : .Check, size: AppLayout.smallIcon)
+                }
+            }.environment(\.appButtonFullWidth, true)
+        } else if let mode = savedList, let save = mode.onSaveNamed {
+            if editingRules {
+                LoopPrimaryAction("Done", icon: .Check) { editingRules = false }
+            } else {
+                let name = trimmed(editedName ?? mode.title)
+                LoopPrimaryAction(mode.primaryLabel, icon: .Check, enabled: mode.primaryEnabled && !name.isEmpty) {
+                    save(name)
+                }
+            }
+        } else if let mode = state.listMode {
+            VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+                AppTextButton(mode.cancelLabel, contentColor: colors.action, action: mode.onCancel)
+                AppButton(enabled: mode.primaryEnabled, containerColor: colors.action,
+                          contentColor: colors.onAction, action: mode.onPrimary) {
+                    HStack(spacing: AppLayout.headingGap) {
+                        Text(mode.primaryLabel).loopText(LoopType.action)
+                        AppIcon(.Check, size: AppLayout.fieldIcon)
+                    }
+                }.environment(\.appButtonFullWidth, true)
             }
         } else {
             VStack(alignment: .leading, spacing: AppLayout.headingGap) {
@@ -61,7 +150,7 @@ public struct LibraryFilterContent: View {
     let covers: LibraryFilterSeriesCovers?
     public init(state: LibraryFilterSheetState, seriesCovers: LibraryFilterSeriesCovers? = nil) { self.state = state; covers = seriesCovers }
     public var body: some View {
-        if state.page != nil { LibraryFilterFacetPage(state: state) }
+        if state.page != nil { LibraryFilterFacetPage(state: state, covers: covers) }
         else { LibraryFilterOverview(state: state, covers: covers) }
     }
 }

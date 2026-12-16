@@ -36,6 +36,20 @@ struct DownloadsButtonStateTest {
       DownloadEntriesSnapshot(entries: [entry("a", .PausedConnectivity, files: 1, createdAt: 10)])
         .buttonState == DownloadsButtonState(activeCount: 1, progress: 0))
   }
+  @Test func onlyCurrentUncommittedBytesCountTowardTheRun() {
+    let active = entry("a", .Running, files: 2, done: 1).copy { $0.currentItemId = "a-2" }
+    let snapshot = DownloadEntriesSnapshot(entries: [active, entry("b", .Queued, files: 2)])
+    let half = TransferProgress(item: "a-2", received: 50, total: 100)
+    #expect(snapshot.buttonState(samples: ["a": half, "b": half]).progress == 0.375)
+    let stale = TransferProgress(item: "old", received: 50, total: 100)
+    let unknown = TransferProgress(item: "a-2", received: 50, total: nil)
+    #expect(snapshot.buttonState(samples: ["a": stale]) == snapshot.buttonState)
+    #expect(snapshot.buttonState(samples: ["a": unknown]) == snapshot.buttonState)
+    let committed = DownloadEntriesSnapshot(entries: [active.copy { $0.currentItemId = "a-1" }])
+    let previous = TransferProgress(item: "a-1", received: 50, total: 100)
+    #expect(committed.buttonState(samples: ["a": previous]) == committed.buttonState)
+  }
+
   private func entry(
     _ id: String, _ status: DownloadEntryStatus, files: Int, done: Int = 0, createdAt: Int64 = 1,
     completedAt: Int64? = nil

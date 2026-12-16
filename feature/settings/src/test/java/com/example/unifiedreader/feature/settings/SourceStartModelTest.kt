@@ -4,10 +4,24 @@ import com.example.unifiedreader.core.model.SourceType
 import java.util.Calendar
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SourceStartModelTest {
     private val now = Calendar.getInstance(Locale.US).apply { set(2026, Calendar.OCTOBER, 23, 15, 0) }.timeInMillis
+
+    @Test
+    fun `Add source resumes only an idle stored session that has never synced`() {
+        val session = RemoteSourceConnectionUiState(source = SourceType.KAVITA, hasStoredSession = true)
+        assertTrue(session.showSourceChoice(SourceStartMode.AddSource, null))
+        assertFalse(session.showSourceChoice(SourceStartMode.FirstLaunch, null))
+        assertFalse(session.showSourceChoice(SourceStartMode.AddSource, now))
+        assertFalse(session.copy(isConnecting = true).showSourceChoice(SourceStartMode.AddSource, null))
+        val disconnected = session.copy(hasStoredSession = false)
+        assertTrue(disconnected.showSourceChoice(SourceStartMode.FirstLaunch, null))
+        assertTrue(disconnected.showSourceChoice(SourceStartMode.AddSource, now))
+    }
 
     @Test
     fun `a running sync shows the step it is on`() {
@@ -41,7 +55,7 @@ class SourceStartModelTest {
         val connection = RemoteSourceConnectionUiState(source = SourceType.KAVITA, hasStoredSession = true)
 
         assertEquals(
-            FirstSyncState(title = "Your library hasn't synced yet", detail = null, running = false, notStarted = true),
+            FirstSyncState(title = "Your first sync", detail = "Sync to bring in your titles.", running = false, notStarted = true),
             firstSyncState(connection, lastSyncedAtEpochMillis = null, nowEpochMillis = now),
         )
     }

@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -65,7 +66,22 @@ data class LibraryGridSizeOption(
  */
 data class LibraryGridMetrics(
     val cellSizeDp: Int = defaultLibraryGridCellSizeDp,
-) {
+) : GridCells {
+    override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> {
+        val minimum = minimumWidth(availableSize.toDp().value).dp
+        return with(GridCells.Adaptive(minimum)) { calculateCrossAxisCellSizes(availableSize, spacing) }
+    }
+
+    // Keep two Large jackets on phones that are just short of the ideal width.
+    fun minimumWidth(available: Float): Int {
+        val size = sanitizeLibraryGridCellSizeDp(cellSizeDp)
+        return if (size == defaultLibraryGridCellSizeDp && available < 2 * size + spacing.value) {
+            size - LargeCoverToleranceDp
+        } else {
+            size
+        }
+    }
+
     val spacing: Dp
         get() = libraryGridHorizontalSpacingDp
 
@@ -88,7 +104,7 @@ fun Density.libraryGridColumns(
 ): LibraryGridColumns {
     val availableWidthPx = availableWidth.roundToPx()
     val spacingPx = metrics.spacing.roundToPx()
-    val minCellWidthPx = sanitizeLibraryGridCellSizeDp(metrics.cellSizeDp).dp.roundToPx()
+    val minCellWidthPx = metrics.minimumWidth(availableWidth.value).dp.roundToPx()
     val count = maxOf((availableWidthPx + spacingPx) / (minCellWidthPx + spacingPx), 1)
     val cellWidthPx = ((availableWidthPx - spacingPx * (count - 1)) / count).coerceAtLeast(0)
     return LibraryGridColumns(
@@ -117,10 +133,9 @@ fun sanitizeLibraryGridCellSizeDp(
 }
 
 /**
- * [undockedMaxWidth] is the grid's width without a docked panel beside it. While a panel narrows the grid, the
- * covers keep the width they have there: the grid drops columns, and the ones left come as close to that width as
- * whole columns allow, instead of stretching to fill the way the adaptive grid would (Large covers growing by a
- * third, Huge to a single column).
+ * Estimate jacket width without transient panels. A sort change may add the alphabet rail, which
+ * replaces the ordinary trailing gutter with [endPadding]. Without the rail, both gutters equal
+ * [startPadding]. Keep the nearest column count instead of making two phone jackets collapse into one.
  */
 internal fun libraryGridPresentation(
     maxWidth: Dp,
@@ -129,18 +144,18 @@ internal fun libraryGridPresentation(
     requestedGridCellSizeDp: Int,
     undockedMaxWidth: Dp = maxWidth,
 ): LibraryGridPresentation {
-    val docked = undockedMaxWidth > maxWidth
+    val docked = undockedMaxWidth > maxWidth || endPadding > startPadding
     val layoutWidth = if (docked) undockedMaxWidth else maxWidth
     val availableGridSizes = availableLibraryGridSizeOptions(
         maxWidth = layoutWidth,
         startPadding = startPadding,
-        endPadding = endPadding,
+        endPadding = startPadding,
     )
     val undockedGridSize = selectedLibraryGridSizeOption(
         options = availableGridSizes,
         maxWidth = layoutWidth,
         startPadding = startPadding,
-        endPadding = endPadding,
+        endPadding = startPadding,
         requestedGridCellSizeDp = requestedGridCellSizeDp,
     )
     val selectedGridSize = if (docked) {
@@ -152,7 +167,7 @@ internal fun libraryGridPresentation(
                 cellWidthDp = libraryGridCellWidthDp(
                     maxWidth = undockedMaxWidth,
                     startPadding = startPadding,
-                    endPadding = endPadding,
+                    endPadding = startPadding,
                     columnCount = undockedGridSize.columnCount,
                 ),
             ),
@@ -223,9 +238,14 @@ private fun libraryGridColumnCount(
     startPadding: Dp,
     endPadding: Dp,
     minCellSizeDp: Int,
+    matchExactWidth: Boolean = false,
 ): Int {
     val availableWidthDp = libraryGridAvailableWidthDp(maxWidth, startPadding, endPadding)
-    val minCellWidthDp = minCellSizeDp.toFloat()
+    val minCellWidthDp = if (matchExactWidth) {
+        minCellSizeDp
+    } else {
+        LibraryGridMetrics(minCellSizeDp).minimumWidth(availableWidthDp)
+    }
     val spacingDp = libraryGridHorizontalSpacingDp.value
     return floor((availableWidthDp + spacingDp) / (minCellWidthDp + spacingDp))
         .toInt()
@@ -244,6 +264,7 @@ private fun libraryGridColumnCountNearest(
         startPadding = startPadding,
         endPadding = endPadding,
         minCellSizeDp = floor(cellWidthDp).toInt(),
+        matchExactWidth = true,
     )
     return listOf(atLeastAsWide, atLeastAsWide + 1).minBy { columnCount ->
         abs(ln(libraryGridCellWidthDp(maxWidth, startPadding, endPadding, columnCount) / cellWidthDp))
@@ -266,6 +287,7 @@ private fun libraryGridAvailableWidthDp(
     endPadding: Dp,
 ): Float = (maxWidth.value - startPadding.value - endPadding.value).coerceAtLeast(minLibraryGridCellSizeDp.toFloat())
 
+private const val LargeCoverToleranceDp = 8
 private const val TinyCoverUpperBoundDp = 83
 private const val SmallCoverUpperBoundDp = 118
 private const val MediumCoverUpperBoundDp = 150

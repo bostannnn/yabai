@@ -35,6 +35,7 @@ fun AppPanelHeader(
     backContentDescription: String = "Back",
     closeContentDescription: String = "Close",
     compactTop: Boolean = false,
+    prominent: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -62,11 +63,13 @@ fun AppPanelHeader(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (title != null) {
-                // The spec's panel title: 20 sp Bold.
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp),
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = if (prominent) 26.sp else 20.sp,
+                        lineHeight = if (prominent) 31.sp else 26.sp,
+                    ),
+                    fontWeight = if (prominent) FontWeight.ExtraBold else FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() },

@@ -76,7 +76,10 @@ public final class RemoteDownloadWorkerRunner: Sendable {
         guard let source else {
           throw DownloadError("Offline download is not supported for \(item.title).")
         }
-        guard try await source.downloadToLocalStorage(item: item) != nil else {
+        let stored = try await LiveTransfers.track(entry: entryId, item: item.id) {
+          try await source.downloadToLocalStorage(item: item)
+        }
+        guard stored != nil else {
           throw DownloadError("Unable to download \(item.title).")
         }
         try Task.checkCancellation()

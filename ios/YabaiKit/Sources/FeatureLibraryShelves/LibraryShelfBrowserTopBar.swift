@@ -33,7 +33,7 @@ public struct LibraryShelfBrowserTopBar: ViewModifier {
   let state: LibraryShelfItemsBrowserState
   public init(state: LibraryShelfItemsBrowserState) { self.state = state }
   public func body(content: Content) -> some View {
-    content.appTopBar(title: state.kind.title, surfaceVisible: state.viewState.scrolled) {
+    content.appTopBar(title: "Reading shelves", surfaceVisible: state.viewState.scrolled) {
       // A query consumes Back before the host leaves. With no query the native Back remains.
       if state.search.consumesBack { AppIconButton(.ArrowBack, label: "Back", action: state.back) }
     } actions: { LibraryShelfBrowserOptionsButton(state: state) }

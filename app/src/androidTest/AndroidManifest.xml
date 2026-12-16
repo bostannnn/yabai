@@ -1,0 +1,29 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The disposable AVD may have only one process-text target. Two test-only
+         entries make Android show its resolver without invoking a real app. -->
+    <application>
+        <activity android:name="com.example.unifiedreader.LoopProcessTextTarget" android:exported="false" />
+        <activity-alias
+            android:name=".LoopDictionary"
+            android:exported="true"
+            android:label="Fixture dictionary"
+            android:targetActivity="com.example.unifiedreader.LoopProcessTextTarget">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LoopGlossary"
+            android:exported="true"
+            android:label="Fixture glossary"
+            android:targetActivity="com.example.unifiedreader.LoopProcessTextTarget">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

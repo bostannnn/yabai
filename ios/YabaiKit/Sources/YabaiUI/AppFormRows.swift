@@ -89,8 +89,14 @@ public struct AppChoiceRow<Option: Equatable>: View {
 public struct AppSliderRow: View {
     @Environment(\.appTheme) private var theme
     let label: String; let valueLabel: String; let slider: AppSlider
+    let onStep: ((Int) -> Void)?
+    let canDecrease, canIncrease: Bool
     public init(_ label: String, value: Binding<Double>, valueLabel: String, enabled: Bool = true,
-                valueRange: ClosedRange<Double> = 0...1, steps: Int = 0, onValueChangeFinished: (() -> Void)? = nil) {
+                valueRange: ClosedRange<Double> = 0...1, steps: Int = 0, onStep: ((Int) -> Void)? = nil,
+                onValueChangeFinished: (() -> Void)? = nil) {
+        self.onStep = onStep
+        canDecrease = enabled && value.wrappedValue > valueRange.lowerBound
+        canIncrease = enabled && value.wrappedValue < valueRange.upperBound
         self.label = label; self.valueLabel = valueLabel
         slider = AppSlider(value: value, label: label, enabled: enabled, valueRange: valueRange, steps: steps, onValueChangeFinished: onValueChangeFinished)
     }
@@ -100,7 +106,15 @@ public struct AppSliderRow: View {
                 Text(label).appTextStyle(DesignTokens.Typography.bodyLarge.adjusted(weight: 500)); Spacer()
                 Text(valueLabel).appTextStyle(DesignTokens.Typography.button).foregroundStyle(theme.colors[.onSurfaceVariant].color)
             }
-            slider
+            HStack(spacing: AppLayout.smallGap) {
+                if let onStep {
+                    AppIconButton(.Remove, label: "Decrease \(label)", enabled: canDecrease, tonal: true) { onStep(-1) }
+                }
+                slider
+                if let onStep {
+                    AppIconButton(.Add, label: "Increase \(label)", enabled: canIncrease, tonal: true) { onStep(1) }
+                }
+            }
         }.padding(.horizontal, AppFormRowDefaults.horizontalPadding).padding(.vertical, AppFormRowDefaults.verticalPadding)
     }
 }

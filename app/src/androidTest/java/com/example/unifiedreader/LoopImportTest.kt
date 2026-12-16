@@ -7,6 +7,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.ui.components.AppToastHost
@@ -21,6 +23,8 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -59,15 +63,41 @@ class LoopImportTest {
                 }
             }
         }
-        rule.onNodeWithText("Importing book…").assertIsDisplayed()
+        rule.onNodeWithText("Importing").assertIsDisplayed()
+        rule.onNode(isDialog()).captureLoop("importing")
         ready.complete(Unit)
         rule.runOnIdle { assertEquals(0, picks) }
-        rule.onNodeWithText("Choose file").performClick()
+        rule.onNodeWithText("Can’t read this file").assertIsDisplayed()
+        rule.onNode(isDialog()).captureLoop("invalid")
+        rule.onNodeWithText("Choose another").performClick()
         rule.runOnIdle {
             assertEquals(1, picks)
             assertFalse(state.running)
-            assertFalse(state.chooseAgain)
+            assertNull(state.notice)
         }
+    }
+
+    @Test
+    fun dismissingProgressKeepsTheImportAndReportsLaterFailures() {
+        show()
+        val ready = CompletableDeferred<Unit>()
+        rule.runOnIdle {
+            scope.launch {
+                state.read(Uri.parse("content://loop.invalid/document/test%2FExample.pdf"), toasts) {
+                    ready.await()
+                    null
+                }
+            }
+        }
+        rule.onNodeWithText("Example.pdf").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.waitUntil(5_000) { state.notice == null }
+        rule.runOnIdle { assertTrue(state.running) }
+        ready.complete(Unit)
+        rule.onNodeWithText("Can’t read this file").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.waitUntil(5_000) { state.notice == null }
+        rule.runOnIdle { assertEquals(0, picks) }
     }
 
     @Test
@@ -87,12 +117,12 @@ class LoopImportTest {
                 }
             }
         }
-        rule.onNodeWithText("Importing book…").assertIsDisplayed()
+        rule.onNodeWithText("Importing").assertIsDisplayed()
         rule.runOnIdle { reads.first().cancel() }
-        rule.onNodeWithText("Importing book…").assertIsDisplayed()
+        rule.onNodeWithText("Importing").assertIsDisplayed()
         rule.runOnIdle { reads.last().cancel() }
-        rule.onNodeWithText("Importing book…").assertDoesNotExist()
-        rule.onNodeWithText("Choose file").assertDoesNotExist()
+        rule.onNodeWithText("Importing").assertDoesNotExist()
+        rule.onNodeWithText("Choose another").assertDoesNotExist()
         rule.runOnIdle { assertEquals(0, picks) }
     }
 }

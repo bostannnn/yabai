@@ -129,7 +129,10 @@ func onlineRemoteSourceConnectivityPolicy() -> RemoteSourceConnectivityPolicy {
       store: store, remoteDownloadDataSources: downloads,
       completionSideEffects: [SourceProgressSyncDownloadCompletionSideEffect(sourceProgressSyncs: sourceProgressSyncs)],
       canRunSource: policy.canScheduleDownload)
-    let scheduler = ImmediateDownloadWorkScheduler(scope: application, runner: runner)
+    // Keep the worker online independently of simulated app connectivity changes.
+    // The production scheduler coalesces overlapping checks for the same queue row.
+    let scheduler = TaskDownloadWorkScheduler(
+      scope: application, runner: runner, monitor: FakeAppNetworkConnectivityMonitor(initialAvailable: true))
     let controller = AppRemoteDownloadController(
       libraryActionsCoordinator: library, remoteDownloadQueueController: .init(
         store: store, scheduler: scheduler, remoteDownloadDataSources: downloads),

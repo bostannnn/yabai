@@ -5,7 +5,8 @@ import FeatureLibrary
 import FeatureReaderCore
 
 @MainActor public final class AppReaderCoordinator {
-  private let opening: AppReaderOpening
+  let opening: AppReaderOpening
+  package var remoteReaderIssue: RemoteReaderIssue? { opening.issue }
   private let completion: AppReaderCompletion
   private let progress: AppLibraryProgressRefreshCoordinator
   private let pending: AppPendingProgressFlushCoordinator

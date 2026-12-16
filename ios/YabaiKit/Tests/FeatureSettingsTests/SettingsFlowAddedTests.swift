@@ -204,6 +204,26 @@ import YabaiUI
     #expect(owner.model?.title == "Connect Grimmory")
   }
 
+  @Test func addSourceCanResumeOnlyAnIdleFirstSync() {
+    let owner = SourceStartOwner()
+    var pending = screenServer(stored: true)
+    owner.receive([pending])
+    #expect(owner.choices.map(\.source) == [.LOCAL])
+    owner.receive([pending], mode: .addSource)
+    #expect(owner.choices.first?.buttonLabel == "Kavita, Finish first sync")
+    owner.select(.KAVITA, servers: [pending], importFile: {}, presentPicker: false)
+    #expect(owner.model?.sync?.title == "Your first sync")
+    #expect(owner.model?.retry == "Sync now")
+    #expect(!owner.signingIn)
+    pending.connection.isConnecting = true
+    owner.receive([pending], mode: .addSource)
+    #expect(owner.choices.map(\.source) == [.LOCAL])
+    pending.connection.isConnecting = false
+    pending.lastSyncedAtEpochMillis = 123
+    owner.receive([pending], mode: .addSource)
+    #expect(owner.choices.map(\.source) == [.LOCAL])
+  }
+
   @Test("added: first launch, unconnected choices, Not now, Back and direct Connect")
   func choices() {
     let servers = [screenServer(.GRIMMORY), screenServer(stored: true)]
