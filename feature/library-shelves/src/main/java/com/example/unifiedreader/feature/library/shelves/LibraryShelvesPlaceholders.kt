@@ -32,6 +32,7 @@ internal const val LibraryShelvesSlotPlaceholderTag = "library-shelves-slot-plac
 @Composable
 internal fun ShelfPreviewPlaceholderRow(
     coverWidth: Dp,
+    spacing: Dp,
     modifier: Modifier = Modifier,
     count: Int = ShelfPreviewPlaceholderCount,
     showSupportingLine: Boolean = true,
@@ -40,13 +41,13 @@ internal fun ShelfPreviewPlaceholderRow(
     val presentation = UnifiedReaderThemeTokens.presentation
     Row(
         modifier = modifier.appSkeletonPulse(),
-        horizontalArrangement = Arrangement.spacedBy(presentation.shelfItemSpacing),
+        horizontalArrangement = Arrangement.spacedBy(spacing),
     ) {
         repeat(count) {
             // Same footprint as a loaded ShelfPreviewCard: a bare cover tile.
             Column(
                 modifier = Modifier.width(coverWidth),
-                verticalArrangement = Arrangement.spacedBy(presentation.shelfItemSpacing),
+                verticalArrangement = Arrangement.spacedBy(PlaceholderCoverToTextGap),
             ) {
                 Box(
                     modifier = Modifier
@@ -145,6 +146,7 @@ internal fun LibraryShelvesSlotPlaceholder(
                 }
                 ShelfPreviewPlaceholderRow(
                     coverWidth = stripCoverWidth,
+                    spacing = gridMetrics.spacing,
                     count = ShelfPreviewPlaceholderCount,
                     showSupportingLine = !pane,
                     modifier = Modifier.padding(top = 14.dp),
@@ -160,6 +162,7 @@ internal fun LibraryShelvesSlotPlaceholder(
 
 private const val ShelfPreviewPlaceholderCount = 3
 
+private val PlaceholderCoverToTextGap = 12.dp
 private val CardSkeletonLineGap = 10.dp
 private val CardSkeletonLineHeight = 18.dp
 private val CardSkeletonTitleWidth = 180.dp
