@@ -1,6 +1,30 @@
 import SwiftUI
 import YabaiUI
 
+/// Direction changes need deliberate travel. Ignore bounce, programmatic restoration
+/// and layout changes when the glass bar changes the bottom safe area.
+struct LibraryDockTravel {
+  static let hideDistance: CGFloat = 24
+  static let revealDistance: CGFloat = 8
+  private var anchor: CGFloat?
+  mutating func begin(at offset: CGFloat?) { anchor = offset.map { max(0, $0) } }
+  mutating func update(offset: CGFloat, hidden: Bool) -> Bool {
+    guard offset > 0 else {
+      if anchor != nil { anchor = 0 }
+      return false
+    }
+    guard let anchor else { return hidden }
+    if hidden {
+      let reveal = anchor - offset >= Self.revealDistance
+      self.anchor = reveal ? offset : max(anchor, offset)
+      return !reveal
+    }
+    let hide = offset - anchor >= Self.hideDistance
+    self.anchor = hide ? offset : min(anchor, offset)
+    return hide
+  }
+}
+
 struct LibraryViewport: Equatable {
   let id: UUID
   let offset: CGFloat
@@ -60,11 +84,14 @@ struct LibraryMeasure: ViewModifier {
   var headerTitleHeight: CGFloat = 0
   var geometry: LibraryViewport?
   var moving = false
+  var dockTravel = LibraryDockTravel()
+  var pendingDock: Binding<Bool>?
 
   func attach(_ state: LibraryScreenState, inset: CGFloat, scale: CGFloat) {
     attachment &+= 1
     scheduled = false
     pendingRestore = nil
+    pendingDock = nil
     screen = state
     viewportID = state.viewportID
     self.inset = inset
@@ -76,6 +103,7 @@ struct LibraryMeasure: ViewModifier {
     guard screen === state else { return }
     // A child's onDisappear can precede ours. Flush before committing those
     // removals, while the departing layout still has its first visible row.
+    pendingDock = nil
     flush()
     screen = nil
     pendingRestore = nil
@@ -131,6 +159,13 @@ struct LibraryMeasure: ViewModifier {
     }
     // A reused scroll view can deliver new rows before its new geometry.
     guard let geometry, geometry.id == viewportID else { return }
+    // A native tab bar transition can emit a temporary offset followed by
+    // the real one during a single layout pass. React only to the last value.
+    if let dock = pendingDock {
+      pendingDock = nil
+      let hidden = dockTravel.update(offset: geometry.offset, hidden: dock.wrappedValue)
+      if hidden != dock.wrappedValue { dock.wrappedValue = hidden }
+    }
     let top = max(0, geometry.offset - inset - AppLayout.contentTop)
     let bottom = top + geometry.height
     var visible: [Int] = []

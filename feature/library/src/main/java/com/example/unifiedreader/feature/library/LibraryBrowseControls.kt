@@ -12,6 +12,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppButtonDefaults
@@ -30,11 +32,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import com.example.unifiedreader.ui.components.LocalJoinedChips
+import com.example.unifiedreader.ui.components.LoopCatalogCommand
+import com.example.unifiedreader.core.model.LibrarySortMode
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -90,13 +94,17 @@ fun LibraryBrowseOptionsMenu(
     iconOnly: Boolean = false,
     // Cover shape (All the same / As printed) under Cover size; null leaves it out.
     onCoverAsPrintedChanged: ((Boolean) -> Unit)? = null,
+    catalogCommand: Boolean = false,
+    sortMode: LibrarySortMode? = null,
 ) {
     val coverAsPrinted = LocalLibraryCoverAsPrinted.current
     var expanded by rememberSaveable { mutableStateOf(false) }
     val coverSize = LibraryCoverSize.of(gridCellSizeDp)
-    BindSortShortcut(label, coverSize) { expanded = true }
+    if (catalogCommand) BindSortShortcut(label, coverSize) { expanded = true }
     Box(modifier = modifier) {
-        BrowseTrigger(label, selected, iconOnly, leadingIcon, leadingIconContentDescription) { expanded = true }
+        if (catalogCommand) {
+            CatalogOrder(label, sortMode, lockedOption) { expanded = true }
+        } else BrowseTrigger(label, selected, iconOnly, leadingIcon, leadingIconContentDescription) { expanded = true }
         if (expanded) {
             LoopDetailSheet(onDismissRequest = { expanded = false }) {
                 val colors = LocalLoopColors.current
@@ -142,16 +150,44 @@ fun LibraryBrowseOptionsMenu(
 
 @Composable
 private fun BindSortShortcut(label: String, coverSize: LibraryCoverSize, open: () -> Unit) {
-    // Only the paired Library chips own the header shortcut. List and shelf
-    // browsers also use this menu, with their own order and view settings.
-    if (LocalJoinedChips.current) {
-        LocalHeader.current?.let { header ->
-            DisposableEffect(header, label, coverSize, open) {
-                val action = HeaderAction("$label · ${coverSize.label} covers", open)
-                header.sort = action
-                onDispose { if (header.sort === action) header.sort = null }
-            }
+    val header = LocalHeader.current ?: return
+    DisposableEffect(header, label, coverSize, open) {
+        val action = HeaderAction("$label · ${coverSize.label} covers", open)
+        header.sort = action
+        onDispose { if (header.sort === action) header.sort = null }
+    }
+}
+
+internal val LibrarySortMode.orderDescription: String
+    get() = when (this) {
+        LibrarySortMode.DATE_ADDED -> "Newest first"
+        LibrarySortMode.LAST_READ -> "Most recent first"
+        LibrarySortMode.ISSUE_COUNT -> "Most first"
+        LibrarySortMode.PAGES -> "Shortest first"
+        LibrarySortMode.TITLE, LibrarySortMode.SERIES, LibrarySortMode.AUTHOR -> "A to Z"
+    }
+
+@Composable
+private fun CatalogOrder(label: String, mode: LibrarySortMode?, locked: LibraryBrowseLockedOption?, open: () -> Unit) {
+    val colors = LocalLoopColors.current
+    val order = mode?.orderDescription ?: locked?.label
+    LoopCatalogCommand(
+        raised = true,
+        onClick = open,
+        onClickLabel = "Open sort and display",
+        modifier = Modifier.semantics { if (order != null) stateDescription = order },
+    ) {
+        val style = MaterialTheme.typography.labelLarge
+        if (mode != null && currentAppWindowWidth() != AppWindowWidth.Compact) {
+            Text("Sort", color = colors.muted, style = style)
         }
+        Text(label, color = colors.onBackground, style = style, modifier = Modifier.weight(1f, fill = false))
+        val icon = when (mode) {
+            null -> if (locked != null) AppIcons.Lock else AppIcons.Tune
+            LibrarySortMode.DATE_ADDED, LibrarySortMode.LAST_READ, LibrarySortMode.ISSUE_COUNT -> AppIcons.ArrowDownward
+            else -> AppIcons.ArrowUpward
+        }
+        Icon(icon, null, Modifier.size(AppChipDefaults.iconSize), tint = colors.action)
     }
 }
 

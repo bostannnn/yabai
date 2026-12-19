@@ -1,0 +1,20 @@
+ios/scripts/kit-test.sh -j 2 --filter "LoopReadingTests|LoopColorsTest|LibraryViewport|LibraryScroll|LibraryScreenLayout|DesignSystemRuleTest|AppLayoutRuleTest|FeatureMaterialImportRuleTest|LibraryScreens3|LibraryShelvesScreensTests|LibraryScreenInstrumentationTests|LibraryRouteHeaderTest|FixRoundOneRenderTest|AppTabBarTintTests|AppFrameTests|LoopLibraryReviewTests"
+✔ Test run with 29 tests in 7 suites passed after 0.618 seconds.
+✔ Test run with 27 tests in 4 suites passed after 0.565 seconds.
+➜ Test grid_library_loading_state_uses_grid_skeleton_device() skipped: "Requires iPhone UI automation for the skeleton tag inside the native lazy grid; macOS hides skeleton children from accessibility. The active test renders the screen's state-driven branch."
+➜ Test readyEmptyTopContentContractDoesNotLeaveDelayedGridShift_device() skipped: "Requires iPhone UI automation to compare the first lazy-grid card's native bounds across the held animation clock; the mounted Mac test checks the actual slot and heading/grid boundary."
+✔ Test run with 52 tests in 13 suites passed after 5.971 seconds.
+✔ Test run with 16 tests in 4 suites passed after 0.123 seconds.
+** TEST BUILD SUCCEEDED **
+Test Case '-[YabaiUITests.LoopAcceptanceTests testAccessibilitySheets]' passed (54.301 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests testNativePhoneDock]' passed (48.141 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests testReadingDetailsReturn]' passed (19.158 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests testReadingHeaderWalk]' passed (29.398 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[YabaiUITests.LoopAcceptanceTests testAccessibilityMotion]' passed (50.177 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[YabaiUITests.LoopAcceptanceTests testCatalogBookDetails]' passed (48.799 seconds).
+Test Case '-[YabaiUITests.LoopAcceptanceTests testReadingDetailsReturn]' passed (18.014 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[YabaiUITests.LoopAcceptanceTests testTabletLibrary]' passed (54.210 seconds).
+** TEST EXECUTE SUCCEEDED **

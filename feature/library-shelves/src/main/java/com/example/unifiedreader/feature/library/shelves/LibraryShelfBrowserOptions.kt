@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.library.shelves
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -27,6 +28,8 @@ class LibraryShelfBrowserViewState internal constructor(
 ) {
     // Home keeps its place while See all changes its own active tab.
     internal var homeShelf by mutableStateOf(LibraryShelfBrowserKind.ContinueReading)
+    // Keep each strip outside AnimatedContent and the lazy home grid so returning restores its position.
+    internal val stripScroll = LibraryShelfBrowserKind.entries.associateWith { ScrollState(0) }
 
     internal fun homeTab(tabs: List<Pair<LibraryShelfTab, Int>>): LibraryShelfTab? =
         tabs.firstOrNull { (tab, _) -> tab.browserKind == homeShelf }?.first ?: tabs.firstOrNull()?.first

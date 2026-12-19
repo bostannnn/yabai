@@ -34,7 +34,7 @@ public func readerOverlayTokens(theme: AppTheme) -> ReaderOverlayTokens {
       selectedContainer: c[.primaryContainer],
       primaryText: c[.onSurface], secondaryText: c[.onSurfaceVariant], tertiaryText: c[.outline],
       mutedText: c[.outline],
-      track: c[.outlineVariant], progress: c[.onSurface], accent: c[.primary],
+      track: c[.outlineVariant], progress: c[.onSurface], accent: theme.controlAccent,
       fallbackPage: c[.background]),
     shapes: .init(
       button: DesignTokens.Radius.radiusControl, controlBar: DesignTokens.Radius.radiusControl,

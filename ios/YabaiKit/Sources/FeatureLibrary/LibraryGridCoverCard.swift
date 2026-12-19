@@ -23,7 +23,8 @@ struct LibraryGridCellModel: Equatable {
   let downloaded: Bool
   let read: Bool
   let fadeRead: Bool
-  let showTitle: Bool
+  let size: LibraryCoverSize
+  var showTitle: Bool { size.showsTitle }
   let progress: Float?
   let rating: LibraryRatingBadgeState?
   let selection: Bool?
@@ -57,7 +58,7 @@ struct LibraryGridCellModel: Equatable {
     downloaded = context.isDownloaded(item: item)
     read = summary?.isComplete == true
     fadeRead = input.fadeReadItems
-    showTitle = LibraryCoverSize.of(gridCellSizeDp: input.gridCellSizeDp).showsTitle
+    size = LibraryCoverSize.of(gridCellSizeDp: input.gridCellSizeDp)
     progress = try? summary?.tileBarFraction
     rating = input.ratings[item.id] ?? state.badges.value.displayRatingByItemId[item.id]
     selection = state.selectionMode ? state.selectedIds.contains { textEquals($0, item.id) } : nil
@@ -100,7 +101,7 @@ struct LibraryGridCellModel: Equatable {
       && lhs.coverURL.map(textKey) == rhs.coverURL.map(textKey)
       && lhs.variant == rhs.variant && lhs.placeholder == rhs.placeholder
       && lhs.comic == rhs.comic && lhs.series == rhs.series && lhs.downloaded == rhs.downloaded
-      && lhs.read == rhs.read && lhs.fadeRead == rhs.fadeRead && lhs.showTitle == rhs.showTitle
+      && lhs.read == rhs.read && lhs.fadeRead == rhs.fadeRead && lhs.size == rhs.size
       && lhs.progress == rhs.progress && lhs.rating == rhs.rating && lhs.selection == rhs.selection
       && lhs.selectionUnavailable == rhs.selectionUnavailable && lhs.menu == rhs.menu
   }
@@ -146,7 +147,8 @@ public struct LibraryGridCoverCard: View, Equatable {
         item: item, title: title, coverImageUrlProvider: { _, _ in model.coverURL },
         imageVariant: model.variant, isDownloaded: model.downloaded, isRead: model.read,
         fadeRead: model.fadeRead, showReadBadge: model.selection == nil,
-        showTitle: model.showTitle, trailingText: metaLabel, reserveTrailingLine: true,
+        showTitle: model.showTitle, supportingText: model.size.byline(for: item, title: title),
+        trailingText: metaLabel, reserveTrailingLine: true, gridSize: model.size,
         coverPile: model.series && model.comic, progress: model.progress, rating: model.rating,
         selection: model.selection, reserveAction: model.showTitle && !model.menu.isEmpty,
         contextActions: libraryContextActions(model.menu) { action in

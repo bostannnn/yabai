@@ -6,6 +6,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -65,6 +66,8 @@ fun LibraryCoverActionCard(
     metadataTopPadding: Dp = 6.dp,
     metadataVerticalSpacing: Dp = 3.dp,
     menuContent: (@Composable () -> Unit)? = null,
+    captionStyle: LibraryCaptionStyle = LibraryCaptionStyle.Standard,
+    progressFraction: Float? = null,
     // A comic series: its issues lie under the cover (LibraryCover's pile).
     coverPile: Boolean = false,
     coverOverlay: (@Composable BoxScope.() -> Unit)? = null,
@@ -73,6 +76,8 @@ fun LibraryCoverActionCard(
     // Pressing the cover shrinks it a little.
     val coverInteractionSource = remember { MutableInteractionSource() }
     val jacket = remember(item.id) { BookJacket(item.id) }
+    val grid = captionStyle == LibraryCaptionStyle.Grid
+    val hasCaption = showTitle && captionStyle != LibraryCaptionStyle.ReadingShelfCompact
     Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
@@ -83,7 +88,7 @@ fun LibraryCoverActionCard(
                     onClick = onClick,
                     onLongClick = onLongClick,
                 )
-                .then(if (showTitle) Modifier else Modifier.semantics { contentDescription = title }),
+                .then(if (hasCaption && !item.coverUrl.isNullOrBlank()) Modifier else Modifier.semantics { contentDescription = title }),
         ) {
             ResolvedLibraryCover(
                 item = item,
@@ -95,65 +100,121 @@ fun LibraryCoverActionCard(
                 modifier = coverModifier.then(jacket.modifier),
                 showReadBadge = showReadBadge,
                 pile = coverPile,
-                emptyCoverContent = emptyCoverContent,
+                jacketOverlay = if (grid) {
+                    { GridJacketOverlay(jacket, coverOverlay, menuContent) }
+                } else null,
+                emptyCoverContent = emptyCoverContent ?: if (grid) {
+                    {
+                        LibraryCoverPlaceholder(item, reserveTopBadge = menuContent != null || isRead || isDownloaded)
+                    }
+                } else null,
             )
-            coverOverlay?.invoke(this)
+            if (!grid) coverOverlay?.invoke(this)
         }
-        // The text hangs from the top, so titles share one line across a row whatever follows them,
-        // and the menu button is centred on the title's first line.
-        val titleLineHeight = with(LocalDensity.current) { (if (showTitle) titleStyle else trailingStyle).lineHeight.toDp() }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = metadataTopPadding),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(metadataVerticalSpacing),
-            ) {
-                if (showTitle) {
-                    Text(
-                        text = title,
-                        modifier = Modifier.libraryCoverClickable(
-                            interactionSource = null,
-                            onClick = onClick,
-                            onLongClick = onLongClick,
-                        ).then(title.marqueeModifier()),
-                        // The book's own title, in the book face; a comic's in the app's.
-                        style = AppBookType.title(titleStyle, comic = item.isComic),
-                        color = titleColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                supportingText?.let {
-                    Text(
-                        text = it,
-                        style = supportingStyle,
-                        color = supportingColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (trailingText != null) {
-                    Text(
-                        text = trailingText,
-                        style = trailingStyle,
-                        color = trailingColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                } else if (reserveTrailingLine) {
-                    Spacer(modifier = Modifier.height(with(LocalDensity.current) { trailingStyle.lineHeight.toDp() }))
-                }
+        CompositionLocalProvider(LocalBookJacket provides jacket) {
+            if (captionStyle != LibraryCaptionStyle.Standard) {
+                CatalogCaption(
+                    title = title.takeIf { hasCaption },
+                    onClick = onClick, onLongClick = onLongClick,
+                    comic = item.isComic, byline = supportingText,
+                    progress = trailingText,
+                    fraction = progressFraction, style = captionStyle,
+                    variant = imageVariant,
+                    menuContent = if (grid) null else menuContent,
+                )
+            } else {
+                StandardCaption(
+                    title, onClick, onLongClick, showTitle, item.isComic, titleStyle, titleColor,
+                    supportingText, supportingStyle, supportingColor, trailingText, trailingStyle, trailingColor,
+                    metadataTopPadding, metadataVerticalSpacing, reserveTrailingLine, menuContent,
+                )
             }
-            Box(modifier = Modifier.offset(y = (titleLineHeight - LibraryCardMenuSize) / 2)) {
-                if (menuContent != null) {
-                    CompositionLocalProvider(LocalBookJacket provides jacket) { menuContent() }
-                } else {
-                    Spacer(modifier = Modifier.size(LibraryCardMenuSize))
-                }
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.GridJacketOverlay(
+    jacket: BookJacket,
+    overlay: (@Composable BoxScope.() -> Unit)?,
+    menuContent: (@Composable () -> Unit)?,
+) {
+    overlay?.invoke(this)
+    if (menuContent != null) {
+        Box(Modifier.align(Alignment.TopEnd)) {
+            CompositionLocalProvider(LocalBookJacket provides jacket, content = menuContent)
+        }
+    }
+}
+
+@Composable
+private fun StandardCaption(
+    title: String,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    showTitle: Boolean,
+    comic: Boolean,
+    titleStyle: TextStyle,
+    titleColor: Color,
+    supportingText: String?,
+    supportingStyle: TextStyle,
+    supportingColor: Color,
+    trailingText: String?,
+    trailingStyle: TextStyle,
+    trailingColor: Color,
+    metadataTopPadding: Dp,
+    metadataVerticalSpacing: Dp,
+    reserveTrailingLine: Boolean,
+    menuContent: (@Composable () -> Unit)?,
+) {
+    val titleLineHeight = with(LocalDensity.current) { (if (showTitle) titleStyle else trailingStyle).lineHeight.toDp() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = metadataTopPadding),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(metadataVerticalSpacing),
+        ) {
+            if (showTitle) {
+                Text(
+                    text = title,
+                    modifier = Modifier.libraryCoverClickable(null, onClick, onLongClick).then(title.marqueeModifier()),
+                    // The book's own title, in the book face; a comic's in the app's.
+                    style = AppBookType.title(titleStyle, comic = comic),
+                    color = titleColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            supportingText?.let {
+                Text(
+                    text = it,
+                    style = supportingStyle,
+                    color = supportingColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (trailingText != null) {
+                Text(
+                    text = trailingText,
+                    style = trailingStyle,
+                    color = trailingColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else if (reserveTrailingLine) {
+                Spacer(modifier = Modifier.height(with(LocalDensity.current) { trailingStyle.lineHeight.toDp() }))
+            }
+        }
+        Box(modifier = Modifier.offset(y = (titleLineHeight - LibraryCardMenuSize) / 2)) {
+            if (menuContent != null) {
+                menuContent()
+            } else {
+                Spacer(modifier = Modifier.size(LibraryCardMenuSize))
             }
         }
     }
@@ -170,7 +231,7 @@ private fun String.marqueeModifier(): Modifier =
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Modifier.libraryCoverClickable(
+internal fun Modifier.libraryCoverClickable(
     interactionSource: MutableInteractionSource?,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -359,14 +360,14 @@ internal fun LibraryFilterLengthSection(
             Text(
                 text = "Exact pages",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = LocalLoopColors.current.action,
                 fontWeight = FontWeight.SemiBold,
             )
             Spacer(modifier = Modifier.width(ExactIconGap))
             Icon(
                 imageVector = AppIcons.NavigateNext,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = LocalLoopColors.current.action,
                 modifier = Modifier.size(ExactIconSize),
             )
         }

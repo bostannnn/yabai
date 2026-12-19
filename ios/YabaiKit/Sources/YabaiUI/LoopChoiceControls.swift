@@ -28,8 +28,13 @@ struct LoopCheckMark: View {
     @Environment(\.loopColors) private var colors
     let checked: Bool
     var body: some View {
-        Circle().fill(checked ? colors.action : colors.raised).frame(width: 24, height: 24)
-            .overlay { Circle().stroke(colors.edge) }
+        Circle().fill(checked ? colors.action : Color.clear).frame(width: 24, height: 24)
+            .overlay {
+                if !checked {
+                    Circle().strokeBorder(colors.muted.opacity(colors.highContrast ? 1 : 0.6),
+                                          lineWidth: colors.highContrast ? 2 : 1)
+                }
+            }
             .overlay { if checked { AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(colors.onAction) } }
             .accessibilityHidden(true)
     }

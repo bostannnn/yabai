@@ -21,6 +21,8 @@ internal fun LibraryBrowseOptionsSelector(
 ) {
     val sanitizedGridCellSizeDp = sanitizeLibraryGridCellSizeDp(gridCellSizeDp)
     LibraryBrowseOptionsMenu(
+        catalogCommand = true,
+        sortMode = sortMode.takeIf { showSortOptions && lockedSortLabel == null },
         label = if (lockedSortLabel != null) {
             "Order"
         } else if (showSortOptions) {

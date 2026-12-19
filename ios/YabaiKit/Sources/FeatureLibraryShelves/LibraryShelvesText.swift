@@ -12,7 +12,9 @@ extension ContinueReadingShelfItem {
 extension NextInSeriesShelfItem {
   internal func tileSupportingText() -> String { item.librarySecondaryText() ?? item.title }
   internal func tileMetaText() -> String {
-    "After \(currentItem.librarySecondaryText() ?? currentItem.title)"
+    // A book's secondary text names its author. Only comics have an issue subtitle.
+    let issue = currentItem.kind == .COMIC ? currentItem.librarySecondaryText() : nil
+    return "After \(issue ?? currentItem.title)"
   }
 }
 extension RecentlyFinishedShelfItem {
@@ -21,6 +23,7 @@ extension RecentlyFinishedShelfItem {
     nowEpochMillis: Int64, zone: TimeZone = .current, locale: Locale = .current
   ) -> String {
     let finishedAt = progress.lastReadAtEpochMillis
+    guard finishedAt > 0 else { return "Finished" }
     if nowEpochMillis &- finishedAt < 604_800_000 {
       return shelfRelativeTime(finishedAt, nowEpochMillis, locale: locale)
     }

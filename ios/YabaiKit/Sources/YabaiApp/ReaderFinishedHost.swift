@@ -121,41 +121,29 @@ struct ReaderFinishedHost: View {
   let frame: PhoneFrame
   let book: FinishedBook
   @Binding var saved: Data?
-  @State private var palette = LibraryCoverColorsState()
   @Environment(\.appTheme) private var theme
 
   var body: some View {
     let owner = frame.graph.owner
     if let state = frame.finished.current(book.item.id) {
-      let url = owner.coverImageUrlFor(book.item, variant: .Grid)
-      let colors = palette.colors(
-        dark: isAppThemeDark(theme), primary: theme.colors.primary,
-        onPrimary: theme.colors.onPrimary)
-      LibraryAnimatedCoverColors(target: colors ?? fallback) { colors in
-        Rectangle().opacity(.zero).journalFinishedSheet(
-          state: state, item: book.item, title: book.item.libraryPrimaryText(),
-          subtitle: book.item.librarySecondaryText(), colors: colors,
-          coverImageUrlProvider: owner.coverImageUrlFor, onCoverVisible: owner.ensureCoverCached,
-          dialog: AnyView(FinishedListPresenter(lists: frame.library.lists)))
-      }
-      .task(id: PaletteKey(url: url.map(textKey), generation: frame.generation)) {
-        do { try await palette.load(imageURL: url, palettes: frame.graph.palettes) } catch {
-          frame.showFailure(error)
-        }
-      }
+      Rectangle().opacity(.zero).journalFinishedSheet(
+        state: state, item: book.item, title: book.item.libraryPrimaryText(),
+        subtitle: book.item.librarySecondaryText(), colors: completionColors,
+        coverImageUrlProvider: owner.coverImageUrlFor, onCoverVisible: owner.ensureCoverCached,
+        dialog: AnyView(FinishedListPresenter(lists: frame.library.lists)))
       .onChange(of: state.saved) {
         saved = try? JSONEncoder().encode(Draft(id: book.item.id, state: state.saved))
       }
     }
   }
 
-  private var fallback: AppCoverColors {
+  private var completionColors: AppCoverColors {
     let colors = theme.colors
     let ink = colors.onSurface
     return .init(
       tintStart: colors.surfaceContainerHigh, tintEnd: colors.surfaceContainerHigh,
       content: ink, track: .init(red: ink.red, green: ink.green, blue: ink.blue, alpha: 0.12),
-      accent: colors.primary, onAccent: colors.onPrimary, accentContainer: colors.primaryContainer,
+      accent: theme.controlAccent, onAccent: theme.onControlAccent, accentContainer: colors.primaryContainer,
       onAccentContainer: colors.onPrimaryContainer)
   }
 }

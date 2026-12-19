@@ -90,13 +90,27 @@ public struct AppCoverBadge<Content: View>: View {
         cornerRadius: round ? AppLayout.statusHeight : DesignTokens.Radius.radiusControl))
   }
 }
+public struct AppFinishedCheck: View {
+  @Environment(\.loopColors) private var colors
+  let size: CGFloat
+  let iconSize: CGFloat
+  public init(size: CGFloat, iconSize: CGFloat) {
+    self.size = size
+    self.iconSize = iconSize
+  }
+  public var body: some View {
+    AppIcon(.Check, size: iconSize).foregroundStyle(colors.onAction)
+      .frame(width: size, height: size)
+      .background(colors.action, in: Circle())
+  }
+}
 public struct AppCoverProgress: View {
-  @Environment(\.appTheme) private var theme
+  @Environment(\.loopColors) private var colors
   let fraction: Float
   public init(fraction: Float) { self.fraction = fraction }
   public var body: some View {
     AppSegmentedProgress(
-      fraction: fraction, segments: nil, accent: theme.colors[.primary].color,
+      fraction: fraction, segments: nil, accent: colors.action,
       track: AppBookType.coverShadow.opacity(0.42)
     )
     .padding([.horizontal, .bottom], 7)

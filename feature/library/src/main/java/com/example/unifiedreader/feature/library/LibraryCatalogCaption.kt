@@ -1,0 +1,163 @@
+package com.example.unifiedreader.feature.library
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppProgressBar
+import com.example.unifiedreader.ui.components.LoopLayout
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopType
+
+private val TrackHeight = 3.dp
+private const val PercentMaxLength = 4
+private val CaptionGap = 2.dp
+
+/** A fixed-width jacket and its caption share the same horizontal bounds at every density. */
+@Composable
+internal fun CatalogCaption(
+    title: String?,
+    comic: Boolean,
+    byline: String?,
+    progress: String?,
+    fraction: Float?,
+    style: LibraryCaptionStyle,
+    variant: LibraryCoverImageVariant,
+    menuContent: (@Composable () -> Unit)?,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+) {
+    val shelf = style != LibraryCaptionStyle.Grid
+    val small = !shelf && variant == LibraryCoverImageVariant.Grid
+    val largeText = LocalDensity.current.fontScale >= LibraryLargeFontScale
+    val alignment = if (shelf) TextAlign.Center else TextAlign.Start
+    val stacked = shelf || small || captionNeedsRow(largeText, progress)
+    val reserveTwoLines = !shelf && !small && !isLibraryCompactWindow()
+    Column(Modifier.fillMaxWidth()) {
+        CaptionTrack(style, fraction, title != null)
+        if (title != null) {
+            Text(
+                text = title,
+                modifier = Modifier.libraryCoverClickable(null, onClick, onLongClick)
+                    .fillMaxWidth().padding(top = AppLayout.headingGap),
+                textAlign = alignment,
+                style = catalogTitleStyle(shelf, small, comic),
+                color = LocalLoopColors.current.onBackground,
+                minLines = if (reserveTwoLines) 2 else 1,
+                maxLines = if (largeText) 3 else 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        CaptionDetails(
+            byline = byline.takeIf { title != null && it != title },
+            progress = progress,
+            stacked = stacked,
+            largeText = largeText,
+            alignment = alignment,
+            menuContent = menuContent,
+        )
+    }
+}
+
+// Short percentages can share an author line. Page, issue and next-in-series labels need the width.
+private fun captionNeedsRow(largeText: Boolean, label: String?): Boolean =
+    largeText || (label?.length ?: 0) > PercentMaxLength
+
+@Composable
+private fun CaptionTrack(style: LibraryCaptionStyle, fraction: Float?, hasTitle: Boolean) {
+    if (style == LibraryCaptionStyle.ReadingShelf) return
+    if (fraction != null) {
+        val inset = if (style == LibraryCaptionStyle.ReadingShelfCompact) LoopLayout.readingLabelGap else CaptionGap
+        AppProgressBar(
+            fraction = fraction,
+            modifier = Modifier.fillMaxWidth().padding(top = inset),
+            height = TrackHeight,
+            trackColor = LocalLoopColors.current.hair,
+        )
+    } else if (hasTitle) {
+        Spacer(Modifier.height(TrackHeight + CaptionGap))
+    }
+}
+
+@Composable
+private fun catalogTitleStyle(shelf: Boolean, small: Boolean, comic: Boolean): TextStyle {
+    if (shelf && !comic) {
+        return LoopType.title.copy(fontSize = 17.sp, lineHeight = 18.sp, letterSpacing = (-0.4).sp)
+    }
+    return MaterialTheme.typography.titleSmall.copy(
+        fontWeight = if (comic) FontWeight.Medium else FontWeight.Bold,
+        fontSize = if (small) 14.sp else if (shelf) 16.sp else 17.sp,
+        lineHeight = if (small) 16.sp else 19.sp,
+        letterSpacing = (-0.4).sp,
+    )
+}
+
+@Composable
+private fun CaptionDetails(
+    byline: String?,
+    progress: String?,
+    stacked: Boolean,
+    largeText: Boolean,
+    alignment: TextAlign,
+    menuContent: (@Composable () -> Unit)?,
+) {
+    val colors = LocalLoopColors.current
+    val caption = MaterialTheme.typography.bodySmall.copy(
+        fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.2).sp,
+    )
+    Column(Modifier.fillMaxWidth()) {
+        if (stacked && byline != null) {
+            Text(
+                text = byline,
+                modifier = Modifier.fillMaxWidth().padding(top = CaptionGap),
+                textAlign = alignment,
+                style = caption,
+                color = colors.muted,
+                maxLines = if (largeText) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(top = CaptionGap),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            if (!stacked && byline != null) {
+                Text(
+                    text = byline, modifier = Modifier.weight(1f), style = caption,
+                    color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (progress != null) {
+                Text(
+                    text = progress,
+                    modifier = if (stacked || byline == null) Modifier.weight(1f) else Modifier,
+                    style = caption.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp, fontFeatureSettings = "tnum"),
+                    color = colors.action,
+                    textAlign = alignment,
+                    maxLines = if (largeText) 3 else 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else if (menuContent != null) {
+                Spacer(Modifier.weight(1f))
+            }
+            menuContent?.invoke()
+        }
+    }
+}

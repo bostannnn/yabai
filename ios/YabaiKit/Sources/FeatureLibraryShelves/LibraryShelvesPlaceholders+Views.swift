@@ -22,7 +22,7 @@ public struct ShelfPreviewPlaceholderRow: View {
     supporting = showSupportingLine
   }
   public var body: some View {
-    HStack(alignment: .top, spacing: AppLayout.gridGap) {
+    HStack(alignment: .top, spacing: LoopReadingLayout.shelfColumnGap) {
       ForEach(0..<count, id: \.self) { _ in
         VStack(alignment: .leading, spacing: AppLayout.countGap) {
           ShelfSkeletonBlock().aspectRatio(CGFloat(LibraryCoverAspectRatio), contentMode: .fit)
@@ -31,7 +31,7 @@ public struct ShelfPreviewPlaceholderRow: View {
             ShelfSkeletonBlock().frame(height: DesignTokens.Typography.bodySmall.lineHeight)
           }
           ShelfSkeletonBlock().frame(height: DesignTokens.Typography.labelSmall.lineHeight)
-        }.frame(width: width)
+        }.shelfColumn(width: width, count: count)
       }
     }.appSkeletonPulse()
   }

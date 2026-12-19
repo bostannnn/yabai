@@ -3,7 +3,12 @@ package com.example.unifiedreader.feature.library.shelves
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.unifiedreader.feature.library.LibraryCaptionStyle
+import com.example.unifiedreader.feature.library.LibraryCoverAspectRatio
+import com.example.unifiedreader.feature.library.LocalLibraryDockInset
+import com.example.unifiedreader.ui.components.AppSectionHeading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,9 +25,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -45,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.library.LibraryCoverActionCard
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
-import com.example.unifiedreader.feature.library.LibraryCoverProgressBar
 import com.example.unifiedreader.feature.library.LibraryCoverSize
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
 import com.example.unifiedreader.feature.library.LibraryItemPageButton
@@ -151,8 +153,16 @@ fun LibraryShelfItemsBrowser(
     contentTopInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
-    val gridState = rememberLazyGridState()
-    val listState = rememberLazyListState()
+    // Keep an independent viewport for each tab and layout, resetting only on a new search,
+    // a change in ordering for that shelf or a change in the grid density.
+    val grids = LibraryShelfBrowserKind.entries.associateWith { shelf ->
+        rememberSaveable(searchQuery, viewState.sortMode(shelf), gridCellSizeDp, saver = LazyGridState.Saver) { LazyGridState() }
+    }
+    val lists = LibraryShelfBrowserKind.entries.associateWith { shelf ->
+        rememberSaveable(searchQuery, viewState.sortMode(shelf), saver = LazyListState.Saver) { LazyListState() }
+    }
+    val gridState = grids.getValue(kind)
+    val listState = lists.getValue(kind)
     val browser = remember(shelves, kind) { shelves.browserState(kind) }
     val allEntries = remember(browser) { browser.browserEntries(nowEpochMillis = System.currentTimeMillis()) }
     val availableSortModes = remember(browser) { shelfBrowserSortModes(kind = kind, items = browser.books) }
@@ -171,11 +181,7 @@ fun LibraryShelfItemsBrowser(
         }
     }
 
-    LaunchedEffect(kind, searchQuery, sortMode, showListView, sanitizedGridCellSizeDp) {
-        gridState.scrollToItem(0)
-        listState.scrollToItem(0)
-    }
-    LaunchedEffect(viewState, showListView) {
+    LaunchedEffect(viewState, gridState, listState, showListView) {
         snapshotFlow { if (showListView) listState.canScrollBackward else gridState.canScrollBackward }
             .collect { scrolled -> viewState.scrolled = scrolled }
     }
@@ -198,73 +204,71 @@ fun LibraryShelfItemsBrowser(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        // The tabs are the first row of the grid or list, so the whole page scrolls under the glass
-        // bar like the library home. On a phone the options are in the bar instead.
-        val showOptionsInRow = currentAppWindowWidth() != AppWindowWidth.Compact
-        val header: @Composable () -> Unit = {
+        Column(Modifier.fillMaxSize().padding(top = contentTopInset)) {
             ShelfBrowserHeader(
                 tabs = shelves.browserTabs(kind),
                 kind = kind,
                 onKindSelected = selectKind,
-                options = if (showOptionsInRow) {
+                options = if (currentAppWindowWidth() != AppWindowWidth.Compact) {
                     {
                         LibraryShelfBrowserOptionsButton(
-                            shelves = shelves,
-                            kind = kind,
-                            viewState = viewState,
-                            gridCellSizeDp = sanitizedGridCellSizeDp,
-                            onGridCellSizeDpChanged = onGridCellSizeDpChanged,
+                            shelves, kind, viewState, sanitizedGridCellSizeDp, onGridCellSizeDpChanged,
                         )
                     }
                 } else {
                     null
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = appGutter()),
             )
-        }
-        if (visibleEntries.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(top = contentTopInset + AppLayout.contentTop, start = appGutter(), end = appGutter()),
-            ) {
-                header()
-                ShelfBrowserEmptyState(
-                    kind = kind,
-                    searchQuery = searchQuery,
-                    onClearSearch = { onSearchQueryChanged("") },
-                    onBack = onBack,
+            val header: @Composable () -> Unit = {
+                AppSectionHeading(
+                    text = "Reading shelves",
+                    count = visibleEntries.size.toString(),
+                    modifier = Modifier.padding(bottom = AppLayout.headingGap),
                 )
             }
-        } else if (showListView) {
-            ShelfBrowserList(
-                kind = kind,
-                entries = visibleEntries,
-                header = header,
-                contentTopInset = contentTopInset,
-                listState = listState,
-                switchedAtMillis = switchedAtMillis,
-                itemActionContext = itemActionContext,
-                coverImageUrlProvider = coverImageUrlProvider,
-                onCoverVisible = onCoverVisible,
-                onItemSelected = onItemSelected,
-            )
-        } else {
-            ShelfBrowserGrid(
-                kind = kind,
-                entries = visibleEntries,
-                header = header,
-                contentTopInset = contentTopInset,
-                gridCellSizeDp = sanitizedGridCellSizeDp,
-                gridState = gridState,
-                switchedAtMillis = switchedAtMillis,
-                itemActionContext = itemActionContext,
-                coverImageUrlProvider = coverImageUrlProvider,
-                onItemSelected = onItemSelected,
-            )
+            if (visibleEntries.isEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = AppLayout.contentTop, start = appGutter(), end = appGutter()),
+                ) {
+                    header()
+                    ShelfBrowserEmptyState(
+                        kind = kind,
+                        searchQuery = searchQuery,
+                        onClearSearch = { onSearchQueryChanged("") },
+                        onBack = onBack,
+                    )
+                }
+            } else if (showListView) {
+                ShelfBrowserList(
+                    kind = kind,
+                    entries = visibleEntries,
+                    header = header,
+                    contentTopInset = 0.dp,
+                    listState = listState,
+                    switchedAtMillis = switchedAtMillis,
+                    itemActionContext = itemActionContext,
+                    coverImageUrlProvider = coverImageUrlProvider,
+                    onCoverVisible = onCoverVisible,
+                    onItemSelected = onItemSelected,
+                )
+            } else {
+                ShelfBrowserGrid(
+                    kind = kind,
+                    entries = visibleEntries,
+                    header = header,
+                    contentTopInset = 0.dp,
+                    gridCellSizeDp = sanitizedGridCellSizeDp,
+                    gridState = gridState,
+                    switchedAtMillis = switchedAtMillis,
+                    itemActionContext = itemActionContext,
+                    coverImageUrlProvider = coverImageUrlProvider,
+                    onItemSelected = onItemSelected,
+                )
+            }
         }
     }
 }
@@ -282,17 +286,14 @@ private fun ShelfBrowserHeader(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .horizontalScroll(rememberScrollState())
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        FlowRow(
+            modifier = Modifier.weight(1f).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
         ) {
             tabs.forEach { (tabKind, count) ->
                 AppTabPill(
                     label = tabKind.title,
+                    contentPadding = PaddingValues(horizontal = AppLayout.headingGap),
                     count = count,
                     selected = tabKind == kind,
                     onClick = { onKindSelected(tabKind) },
@@ -318,14 +319,14 @@ private fun ShelfBrowserGrid(
 ) {
     val compactGrid = gridCellSizeDp <= LibraryCoverSize.Medium.cellSizeDp
     LazyVerticalGrid(
-        columns = LibraryGridMetrics(gridCellSizeDp),
+        columns = LibraryGridMetrics(gridCellSizeDp, fontScale = LocalDensity.current.fontScale),
         state = gridState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = appGutter(),
             end = appGutter(),
             top = contentTopInset + AppLayout.contentTop,
-            bottom = AppLayout.contentBottom,
+            bottom = AppLayout.contentBottom + LocalLibraryDockInset.current,
         ),
         verticalArrangement = Arrangement.spacedBy(if (compactGrid) 12.dp else AppLayout.gridGap),
         horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
@@ -375,7 +376,7 @@ private fun ShelfBrowserList(
             start = appGutter(),
             end = appGutter(),
             top = contentTopInset + AppLayout.contentTop,
-            bottom = AppLayout.contentBottom,
+            bottom = AppLayout.contentBottom + LocalLibraryDockInset.current,
         ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -451,23 +452,15 @@ private fun ShelfBrowserGridCard(
             LibraryItemPageButton(
                 item = entry.item,
                 actionContext = itemActionContext,
-                buttonStyle = LibraryItemMenuButtonStyle.CompactInline,
+                buttonStyle = LibraryItemMenuButtonStyle.GridOverlay,
             )
         },
         modifier = modifier.fillMaxWidth(),
         coverModifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(2f / 3f),
-        coverOverlay = {
-            entry.progressFraction?.let { fraction ->
-                LibraryCoverProgressBar(
-                    fraction = fraction,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth(),
-                )
-            }
-        },
+            .aspectRatio(LibraryCoverAspectRatio),
+        captionStyle = LibraryCaptionStyle.Grid,
+        progressFraction = entry.progressFraction,
     )
 }
 

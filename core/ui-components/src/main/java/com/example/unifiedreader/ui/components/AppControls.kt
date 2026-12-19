@@ -1,5 +1,6 @@
 package com.example.unifiedreader.ui.components
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -31,6 +32,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
@@ -47,7 +49,10 @@ fun AppCheckbox(
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: CheckboxColors = CheckboxDefaults.colors(),
+    colors: CheckboxColors = CheckboxDefaults.colors(
+        checkedColor = LocalLoopColors.current.action,
+        checkmarkColor = LocalLoopColors.current.onAction,
+    ),
 ) {
     Checkbox(
         checked = checked,
@@ -65,7 +70,13 @@ fun AppSwitch(
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: SwitchColors = SwitchDefaults.colors(),
+    colors: SwitchColors = SwitchDefaults.colors(
+        checkedThumbColor = LocalLoopColors.current.onAction,
+        checkedTrackColor = LocalLoopColors.current.action,
+        uncheckedTrackColor = with(LocalLoopColors.current) { onBackground.copy(alpha = 0.22f).compositeOver(background) },
+        uncheckedBorderColor = if (LocalLoopColors.current.highContrast) LocalLoopColors.current.onBackground else Color.Transparent,
+        uncheckedThumbColor = Color.White,
+    ),
 ) {
     Switch(
         checked = checked,
@@ -94,7 +105,7 @@ fun AppSlider(
     val interactionSource = remember { MutableInteractionSource() }
     val alpha = if (enabled) 1f else AppSliderDefaults.disabledAlpha
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha)
-    val fillColor = MaterialTheme.colorScheme.primary.copy(alpha = alpha)
+    val fillColor = LocalLoopColors.current.action.copy(alpha = alpha)
     val handleColor = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Slider(
@@ -164,7 +175,7 @@ fun AppRoundCheck(
         animationSpec = AppMotion.effects(),
         label = "appRoundCheck",
     )
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = LocalLoopColors.current.action
     Box(
         modifier = modifier
             .size(size)
@@ -186,7 +197,7 @@ fun AppRoundCheck(
             Icon(
                 imageVector = AppIcons.Check,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
+                tint = LocalLoopColors.current.onAction,
                 modifier = Modifier
                     .size(size * 0.72f)
                     .graphicsLayer { alpha = fill },

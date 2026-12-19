@@ -20,6 +20,8 @@ fun AppTopBarCentredRow(
     trailing: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     centreMaxWidth: Dp = AppTopBarCentredRowDefaults.centreMaxWidth,
+    // A Library command can sit immediately before the field instead of at the edge.
+    leadingFieldGap: Dp? = null,
     centre: @Composable () -> Unit,
 ) {
     Layout(
@@ -30,12 +32,15 @@ fun AppTopBarCentredRow(
         val leadingPlaceables = leadingMeasurables.map { it.measure(loose) }
         val trailingPlaceables = trailingMeasurables.map { it.measure(loose) }
         val barWidth = constraints.maxWidth
+        val leadingWidth = leadingPlaceables.sumOf { it.width }
+        val gap = AppTopBarCentredRowDefaults.gap.roundToPx()
+        val adjacent = leadingFieldGap?.roundToPx()
         val placement = appTopBarCentredPlacement(
             barWidth = barWidth,
-            leadingWidth = leadingPlaceables.sumOf { it.width },
+            leadingWidth = leadingWidth + if (adjacent == null) 0 else adjacent - gap,
             trailingWidth = trailingPlaceables.sumOf { it.width },
             maxCentreWidth = centreMaxWidth.roundToPx(),
-            gap = AppTopBarCentredRowDefaults.gap.roundToPx(),
+            gap = gap,
         )
         val centrePlaceables = centreMeasurables.map {
             it.measure(Constraints.fixedWidth(placement.width).copy(minHeight = 0, maxHeight = constraints.maxHeight))
@@ -44,7 +49,7 @@ fun AppTopBarCentredRow(
             ?.coerceIn(constraints.minHeight, constraints.maxHeight)
             ?: constraints.minHeight
         layout(barWidth, height) {
-            var x = 0
+            var x = if (adjacent == null) 0 else placement.x - adjacent - leadingWidth
             leadingPlaceables.forEach { placeable ->
                 placeable.placeRelative(x, (height - placeable.height) / 2)
                 x += placeable.width

@@ -3,15 +3,35 @@ import SwiftUI
 /// Anchored kit popover: custom rows keep the specified dimensions and allow switches to stay open.
 public struct AppMenu<Label: View, Content: View>: View {
     @Binding var expanded: Bool
-    @Environment(\.appTheme) private var theme
-    let label: Label; let content: Content
-    public init(expanded: Binding<Bool>, @ViewBuilder label: () -> Label, @ViewBuilder content: () -> Content) {
-        _expanded = expanded; self.label = label(); self.content = content()
+    @Environment(\.loopColors) private var colors
+    let label: Label
+    let content: Content
+    let onDismiss: (() -> Void)?
+
+    public init(expanded: Binding<Bool>, onDismiss: (() -> Void)? = nil,
+                @ViewBuilder label: () -> Label, @ViewBuilder content: () -> Content) {
+        _expanded = expanded
+        self.onDismiss = onDismiss
+        self.label = label()
+        self.content = content()
     }
+
+    private var rows: some View {
+        VStack(alignment: .leading, spacing: .zero) { content }
+            .padding(.vertical, AppLayout.headingGap)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     public var body: some View {
         label.popover(isPresented: $expanded, arrowEdge: .top) {
-            AppMenuPanel { content }.presentationCompactAdaptation(.popover)
-                .presentationBackground(theme.colors[.surfaceContainerHigh].color)
+            ViewThatFits(in: .vertical) {
+                rows
+                ScrollView { rows }
+            }
+            .frame(idealWidth: AppLayout.menuWidth, maxWidth: AppLayout.menuWidth)
+            .presentationCompactAdaptation(.popover)
+            .presentationBackground(colors.raised)
+            .onDisappear { onDismiss?() }
         }
     }
 }
@@ -25,8 +45,8 @@ public struct AppMenuPanel<Content: View>: View {
     }
 }
 public struct AppMenuItem: View {
+    @Environment(\.loopColors) private var colors
     @Environment(\.appTheme) private var theme
-    @Environment(\.appTypeScale) private var scale
     let text: String; let supporting: String?; let leadingIcon: AppIcons?; let trailingIcon: AppIcons?
     let enabled: Bool; let destructive: Bool; let onClick: () -> Void
     public init(_ text: String, supporting: String? = nil, leadingIcon: AppIcons? = nil, trailingIcon: AppIcons? = nil,
@@ -36,15 +56,18 @@ public struct AppMenuItem: View {
     }
     public var body: some View {
         Button(action: onClick) {
-            HStack(spacing: AppLayout.icon) {
-                if let leadingIcon { AppIcon(leadingIcon) }
+            HStack(spacing: AppLayout.gridGap) {
+                if let leadingIcon {
+                    AppIcon(leadingIcon, size: 20).foregroundStyle(destructive ? colors.danger : colors.action)
+                }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(text).appTextStyle(DesignTokens.Typography.bodyMedium)
+                    Text(text).loopText(LoopType.body.adjusted(weight: 650))
                     if let supporting { Text(supporting).appTextStyle(DesignTokens.Typography.bodySmall).foregroundStyle(theme.colors[.onSurfaceVariant].color) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
-                if let trailingIcon { AppIcon(trailingIcon) }
-            }.lineLimit(scale > 1 ? nil : 1).padding(.horizontal, AppLayout.menuInset)
-                .frame(minHeight: supporting == nil ? AppLayout.menuItemHeight : AppLayout.menuSupportingHeight)
+                if let trailingIcon { AppIcon(trailingIcon, size: 18).foregroundStyle(colors.muted) }
+            }.fixedSize(horizontal: false, vertical: true).padding(.vertical, AppLayout.smallGap)
+                .padding(.horizontal, AppLayout.menuInset)
+                .frame(minHeight: supporting == nil ? max(52, AppLayout.menuItemHeight) : AppLayout.menuSupportingHeight)
                 .contentShape(Rectangle()).foregroundStyle(theme.colors[destructive ? .error : .onSurface].color)
         }.buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : AppLayout.disabledAlpha)
     }
@@ -60,6 +83,7 @@ public struct AppMenuHeading: View {
     }
 }
 public struct AppMenuChoiceItem: View {
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     let text: String; let selected: Bool; let enabled: Bool; let onClick: () -> Void
     public init(_ text: String, selected: Bool, enabled: Bool = true, onClick: @escaping () -> Void) {
@@ -68,7 +92,7 @@ public struct AppMenuChoiceItem: View {
     public var body: some View {
         Button(action: onClick) {
             HStack(spacing: AppLayout.headingGap) {
-                AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(theme.colors[.primary].color)
+                AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(loop.action)
                     .opacity(selected ? 1 : 0).frame(width: AppLayout.fieldIcon)
                 Text(text).appTextStyle(DesignTokens.Typography.bodyMedium.adjusted(weight: selected ? 600 : 400))
                     .frame(maxWidth: .infinity, alignment: .leading)

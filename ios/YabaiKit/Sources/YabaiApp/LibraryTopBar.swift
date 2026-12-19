@@ -34,13 +34,12 @@ struct LibraryConnectionBadge: View {
   let name: String
   let retry: (() -> Void)?
   @Environment(\.appContentColor) private var ink
-  @Environment(\.dynamicTypeSize) private var type
 
   private var label: some View {
     Text(retry == nil ? "Checking…" : "Offline · Retry")
       .appTextStyle(DesignTokens.Typography.button)
       .foregroundStyle(ink)
-      .fixedSize(horizontal: type <= .large, vertical: true)
+      .fixedSize(horizontal: false, vertical: true)
       .padding(.horizontal, AppLayout.actionGap)
       .padding(.vertical, AppLayout.smallGap)
       .frame(minHeight: AppLayout.statusHeight)
@@ -96,7 +95,7 @@ struct LibraryTopBar: ViewModifier {
           menu: SourceNavigationMenu(
             sourceOrder: navigationSources(sourceOrder: ui.sourceOrder, connectedServers: servers),
             currentSource: ui.selectedSource,
-            showAddSource: showAddSource,
+            showAddSource: showAddSource, allowsCompression: route.clearSearch != nil,
             items: ui.items, cover: route.lists.cover, onOrder: onSourceOrder
           ) { destination in
             switch destination {
@@ -112,21 +111,13 @@ struct LibraryTopBar: ViewModifier {
 struct DownloadsButton: View {
   let state: DownloadsButtonState
   let open: () -> Void
-  var label: String {
-    if state.activeCount > 0 { return "Downloads, \(state.activeCount) downloading" }
-    return state.hasFailed ? "Downloads, a download failed" : "Downloads"
+  private var button: LoopDownloadsButton {
+    LoopDownloadsButton(
+      activeCount: state.activeCount, progress: state.progress, hasFailed: state.hasFailed,
+      action: open)
   }
-  var body: some View {
-    let button = AppIconButton(.Download, label: label, action: open)
-    if state.activeCount > 0 {
-      button.appProgressRing(progress: state.progress.map(Double.init))
-        .accessibilityValue(state.progress?.formatted(.percent.precision(.fractionLength(0))) ?? "In progress")
-    } else {
-      button.overlay(alignment: .topTrailing) {
-        if state.hasFailed { AppStatusDot(tone: .problem).allowsHitTesting(false) }
-      }
-    }
-  }
+  var label: String { button.label }
+  var body: some View { button }
 }
 
 struct SelectionBar: ViewModifier {

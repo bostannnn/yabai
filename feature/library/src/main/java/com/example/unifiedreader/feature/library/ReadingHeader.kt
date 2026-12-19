@@ -2,6 +2,11 @@ package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.ui.components.LoopLayout
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.LoopIconButton
+import com.example.unifiedreader.ui.components.LoopIconStyle
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.derivedStateOf
 import com.example.unifiedreader.ui.components.appSystemBars
@@ -37,11 +42,22 @@ internal class ReadingAnchor(val cover: AppCoverSwatches?) {
 
 internal class HeaderAction(val label: String, val open: () -> Unit)
 
+class ReadingShelfAction(val hidden: Boolean, val open: () -> Unit, private val pane: Boolean = false) {
+    val icon: ImageVector
+        @Composable get() = when {
+            pane -> if (hidden) AppIcons.ShowPane else AppIcons.HidePane
+            hidden -> AppIcons.ShowShelves
+            else -> AppIcons.HideShelves
+        }
+    val label get() = if (hidden) "Show shelves" else "Hide shelves"
+}
+
 internal class HeaderState {
+    var tools by mutableStateOf<TabletLibraryTools?>(null)
+    var joined by mutableStateOf<TabletLibraryTools?>(null)
     var bookOrigin: BookJacket? = null
-    var shelfToggle by mutableStateOf<HeaderAction?>(null)
+    var shelfToggle by mutableStateOf<ReadingShelfAction?>(null)
     var sort by mutableStateOf<HeaderAction?>(null)
-    var hideShelves by mutableStateOf<(() -> Unit)?>(null)
     var book by mutableStateOf<ReadingAnchor?>(null)
 }
 
@@ -56,12 +72,25 @@ fun brightReadingHeader(): Boolean {
     val book = LocalHeader.current?.book
     if (book == null || LocalLoopColors.current.highContrast) return false
     val density = LocalDensity.current
-    val clearance = WindowInsets.appSystemBars.getTop(density) + with(density) { LoopLayout.readingRadius.toPx() }
+    val clearance = WindowInsets.appSystemBars.getTop(density) + with(density) { LoopLayout.libraryHeaderRadius.toPx() }
     return remember(book, clearance) { derivedStateOf { book.bottom > clearance } }.value
 }
 
 @Composable
-fun readingShelfAction(): (() -> Unit)? = LocalHeader.current?.hideShelves
+fun readingShelfAction(): ReadingShelfAction? = LocalHeader.current?.shelfToggle
+
+@Composable
+fun ReadingShelfButton(tint: Color, modifier: Modifier = Modifier, overArt: Boolean = false) {
+    val action = readingShelfAction() ?: return
+    LoopIconButton(
+        icon = action.icon,
+        label = action.label,
+        onClick = action.open,
+        modifier = modifier,
+        style = if (overArt) LoopIconStyle.Reading else LoopIconStyle.Plain,
+        tint = tint,
+    )
+}
 
 /** Outside the grid clip and status inset, but inside the navigation rail. */
 @Composable
@@ -84,7 +113,7 @@ private fun ReadingBackdrop(state: HeaderState) {
         LoopAmbientField(
             book.cover, Modifier.fillMaxWidth().height(height)
                 .onGloballyPositioned { top = it.positionInRoot().y }
-                .clip(RoundedCornerShape(bottomStart = LoopLayout.readingRadius, bottomEnd = LoopLayout.readingRadius)),
+                .clip(RoundedCornerShape(bottomStart = LoopLayout.libraryHeaderRadius, bottomEnd = LoopLayout.libraryHeaderRadius)),
             LocalLibraryAmbientActive.current,
         )
     }

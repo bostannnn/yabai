@@ -30,15 +30,19 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.isDialog
+import com.example.unifiedreader.feature.library.shelves.NextInSeriesShelfItem
 import androidx.compose.ui.geometry.Offset
 import com.example.unifiedreader.ui.components.LocalAppGlassState
 import com.example.unifiedreader.ui.components.appGlassSource
 import com.example.unifiedreader.ui.components.rememberAppGlassState
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -74,21 +78,23 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+internal fun loopLibraryBooks() = listOf(
+    "The Salt Orchard", "A Summer Atlas", "Ochre", "Night Crossing", "Juniper", "Low Tide",
+    "In the City", "Winter Birds", "Blue Mountain", "Evening", "The Silent Shore", "Homecoming",
+).mapIndexed { index, name ->
+    ReadableItem(
+        id = "book-$index", sourceType = SourceType.GRIMMORY, libraryId = "test", remoteId = "$index",
+        title = name, format = FormatType.PDF, bookMetadata = BookMetadata(author = "Mira Kalden"),
+    )
+}
 class LoopShelvesTest {
     @get:Rule val rule = createComposeRule()
 
-    private val books = listOf(
-        "The Salt Orchard", "A Summer Atlas", "Ochre", "Night Crossing", "Juniper", "Low Tide",
-        "In the City", "Winter Birds", "Blue Mountain", "Evening", "The Silent Shore", "Homecoming",
-    ).mapIndexed { index, name ->
-        ReadableItem(
-            id = "book-$index", sourceType = SourceType.GRIMMORY, libraryId = "test", remoteId = "$index",
-            title = name, format = FormatType.PDF, bookMetadata = BookMetadata(author = "Mira Kalden"),
-        )
-    }
+    private val books = loopLibraryBooks()
 
     @Test
     fun fullHome() {
@@ -116,6 +122,61 @@ class LoopShelvesTest {
     }
 
     @Test
+    fun tabletShelfControlSurvivesScroll() {
+        val config = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
+        org.junit.Assume.assumeTrue(config.screenWidthDp >= 840 && config.screenWidthDp > config.screenHeightDp)
+        val shelf = books.take(4).map { ContinueReadingShelfItem(it, ItemProgressSummary("Resume", 0.33f, 66, 200)) }
+        val catalog = List(80) { books[it % books.size].copy(id = "grid-$it") }
+        showHome(ThemeMode.HighContrast, LibraryShelvesState(continueReading = shelf), catalog)
+        val hide = rule.onNodeWithContentDescription("Hide shelves")
+        val initial = hide.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        rule.onRoot().captureLoop("tablet-top")
+        // The large-type layout puts the grid below the reading card in one scroll view.
+        val gridContent = hasTestTag("library-grid-card-grid-0") or hasTestTag("library-reading-card")
+        val grids = rule.onAllNodes(hasScrollToIndexAction() and hasAnyDescendant(gridContent))
+        val grid = if (grids.fetchSemanticsNodes().size == 1) grids[0]
+            else rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasTestTag("library-grid-card-grid-0")))
+        grid.performScrollToIndex(45)
+        assertEquals(initial, hide.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
+        rule.onRoot().captureLoop("tablet-scrolled")
+        hide.performClick()
+        val show = rule.onNodeWithContentDescription("Show shelves").assertIsDisplayed()
+        assertEquals(initial, show.fetchSemanticsNode().boundsInRoot)
+        show.performClick()
+        hide.assertIsDisplayed()
+    }
+
+    @Test
+    fun floatingDockFollowsVerticalDrag() {
+        val config = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
+        org.junit.Assume.assumeTrue(config.screenWidthDp < 600 && config.screenHeightDp >= 480)
+        val shelf = books.take(7).mapIndexed { index, book ->
+            val pages = 66 + index * 12
+            ContinueReadingShelfItem(book, ItemProgressSummary("Resume", pages / 200f, pages, 200))
+        }
+        showHome(
+            ThemeMode.Graphite,
+            LibraryShelvesState(
+                continueReading = shelf,
+                recentlyFinished = listOf(
+                    RecentlyFinishedShelfItem(books.last(), ItemProgressSummary("Finished", 1f, 200, 200, isFinished = true)),
+                ),
+            ),
+        )
+        val dock = rule.onNodeWithContentDescription("Library")
+        val grid = rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasTestTag("library-reading-card")))
+        val initial = dock.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        rule.onRoot().captureLoop("phone-expanded")
+        checkCatalogClearance()
+        grid.performTouchInput { swipe(center, center - Offset(0f, height * 0.40f), 800) }
+        dock.assertIsNotDisplayed()
+        rule.onRoot().captureLoop("phone-hidden")
+        grid.performTouchInput { swipe(center, center + Offset(0f, height * 0.14f), 500) }
+        assertEquals(initial, dock.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
+        rule.onRoot().captureLoop("phone-returned")
+    }
+
+    @Test
     fun dockClearsLastBookAfterScroll() {
         val config = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
         org.junit.Assume.assumeTrue(config.screenWidthDp < 600 && config.screenHeightDp >= 480)
@@ -130,6 +191,9 @@ class LoopShelvesTest {
         card.performTouchInput { cancel() }
         card.performTouchInput { swipe(center, center - Offset(0f, height * 0.39f), 800) }
         rule.onRoot().captureLoop("depth-partial")
+        // Return to the top before probing the last row with the dock expanded.
+        grid.performScrollToIndex(0)
+        rule.onNodeWithContentDescription("Library").assertIsDisplayed()
         grid.performScrollToIndex(1)
         rule.onRoot().captureLoop("depth-grid")
         rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasTestTag("library-grid-card-book-0")))
@@ -161,11 +225,69 @@ class LoopShelvesTest {
         val tag = "library-grid-card-book-0"
         val tile = rule.onNodeWithTag(tag)
         val position = tile.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        rule.onNode(hasAnyAncestor(hasTestTag(tag)) and hasContentDescription("More actions")).performClick()
+        val more = rule.onNode(hasAnyAncestor(hasTestTag(tag)) and hasContentDescription("More actions"))
+        more.performTouchInput { longClick() }
+        rule.onNodeWithText("Book details").assertIsDisplayed()
+        rule.onNodeWithText("Read").assertIsDisplayed()
+        rule.onNode(isDialog()).captureLoop("grid-actions")
+        androidx.test.espresso.Espresso.pressBack()
+        rule.onNodeWithText("Book details").assertDoesNotExist()
+        more.performClick()
         backFromBook(books.first())
         assertEquals(position, tile.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
         tile.performClick()
         rule.runOnIdle { assertEquals(books.first(), opened) }
+    }
+
+    @Test
+    fun shelfStripsRememberIndependentPositionsAndSeeAllUsesTheSelectedShelf() {
+        val config = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
+        org.junit.Assume.assumeTrue(config.screenWidthDp < 600 && config.fontScale == 1f)
+        val active = books.take(7).map { ContinueReadingShelfItem(it, ItemProgressSummary("Resume", 0.33f, 66, 200)) }
+        val shelves = LibraryShelvesState(
+            continueReading = active,
+            nextInSeries = books.drop(7).take(4).mapIndexed { index, item ->
+                NextInSeriesShelfItem(item, books[index], 1L)
+            },
+            recentlyFinished = listOf(
+                RecentlyFinishedShelfItem(books.last(), ItemProgressSummary("Finished", 1f, 200, 200, isFinished = true)),
+            ),
+        )
+        showHome(ThemeMode.Graphite, shelves)
+        fun offset(tab: String) = rule.onNodeWithTag("shelf-strip-$tab").fetchSemanticsNode()
+            .config[SemanticsProperties.HorizontalScrollAxisRange].value()
+        rule.onNodeWithText("In progress").assertIsSelected()
+        rule.onNodeWithText("Up next").assertIsDisplayed()
+        finishedTab().assertIsDisplayed()
+        rule.onRoot().captureLoop("shelf-tabs")
+        rule.onNodeWithTag("shelf-strip-InProgress").performTouchInput { swipeLeft() }
+        val activeOffset = offset("InProgress")
+        assertTrue(activeOffset > 0f)
+        rule.onNodeWithText("Up next").performClick().assertIsSelected()
+        assertEquals(0f, offset("UpNext"), 1f)
+        rule.onRoot().captureLoop("shelf-up-next")
+        rule.onNodeWithText("See all").performClick()
+        rule.runOnIdle { assertEquals(LibraryShelfBrowserKind.NextInSeries, browse) }
+        finishedTab().performClick().assertIsSelected()
+        rule.onRoot().captureLoop("shelf-finished")
+        rule.onNodeWithText("In progress").performClick()
+        assertEquals(activeOffset, offset("InProgress"), 1f)
+        rule.onNodeWithContentDescription("Hide shelves").performClick()
+        rule.onNodeWithContentDescription("Show shelves").performClick()
+        assertEquals(activeOffset, offset("InProgress"), 1f)
+    }
+
+    @Test
+    fun catalogSizesKeepLongTranslatedTitlesAndMoreAvailable() {
+        val sample = books.first().copy(title = "Остров на краю большого тихого океана и другие рассказы")
+        showHome(ThemeMode.Graphite, LibraryShelvesState(), listOf(sample) + books.drop(1))
+        val first = hasTestTag("library-grid-card-book-0")
+        for (dp in listOf(70, 96, 140, 176, 240)) {
+            rule.runOnIdle { size.intValue = dp }
+            rule.onNode(first).assertIsDisplayed()
+            rule.onNode(hasAnyAncestor(first) and hasContentDescription("More actions")).assertIsDisplayed()
+            rule.onRoot().captureLoop("grid-$dp")
+        }
     }
 
     private fun backFromBook(book: ReadableItem) {
@@ -264,6 +386,7 @@ class LoopShelvesTest {
     }
 
     private var opened: ReadableItem? = null
+    private var searchOpened = false
     private var details by mutableStateOf<ReadableItem?>(null)
     private var browse: LibraryShelfBrowserKind? = null
     private val size = mutableIntStateOf(176)
@@ -323,6 +446,7 @@ class LoopShelvesTest {
                             LibraryTopBar(
                                 selectedSource = SourceType.GRIMMORY, sourceConnectivity = connectivity.value, scrolled = scrolled.value,
                                 searchQuery = "", contextTitle = null, onSourceConnectivityClick = {},
+                                onSearchFieldClick = { searchOpened = true },
                                 onDrawerClick = if (sourceNavigationUsesRail()) null else ({}), onSearchQueryChanged = {},
                                 downloadsButtonState = DownloadsButtonState(), onDownloadsClick = {},
                                 onImportLocalFileClick = {}, onLeaveSeries = {},
@@ -354,7 +478,7 @@ class LoopShelvesTest {
         }
         rule.mainClock.autoAdvance = true
         if (count == 0) {
-            rule.onNodeWithText("Hide shelves").assertDoesNotExist()
+            rule.onNodeWithContentDescription("Hide shelves").assertDoesNotExist()
             return
         }
         if (InstrumentationRegistry.getArguments().getString("wide") == "true") {
@@ -374,27 +498,83 @@ class LoopShelvesTest {
         if (count == 1) {
             rule.onNodeWithText("In progress").assertIsSelected()
             rule.onNodeWithText("Only one book in progress.").assertIsDisplayed()
+            rule.onNodeWithTag("shelf-strip-InProgress").assertIsDisplayed()
+            checkCatalogClearance()
+            rule.onNodeWithText("See all").performClick()
+            rule.runOnIdle { assertEquals(LibraryShelfBrowserKind.ContinueReading, browse) }
             return
         }
+        checkShelfControls()
         rule.runOnIdle { size.intValue = 96 }
         rule.onRoot().captureLoop("small")
-        rule.onNodeWithText("Finished").performScrollTo().performClick()
-        rule.onNodeWithText("Finished").assertIsSelected()
-        val hide = rule.onNodeWithContentDescription("Hide shelves")
-        if (rule.onAllNodesWithContentDescription("Hide shelves").fetchSemanticsNodes().isEmpty()) {
-            rule.onNodeWithText("Hide shelves").performScrollTo().performClick()
-        } else {
-            hide.performClick()
-        }
-        rule.onNodeWithContentDescription("Details").assertDoesNotExist()
-        rule.onRoot().captureLoop("focus")
-        rule.onNodeWithText("Show shelves").performClick()
-        rule.onNodeWithText("Finished").assertIsSelected()
+        finishedTab().performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Hide shelves").performClick()
+        rule.onNodeWithContentDescription("Show shelves").performClick()
+        finishedTab().assertIsSelected()
         rule.onNodeWithText("See all").performClick()
         rule.runOnIdle { assertEquals(LibraryShelfBrowserKind.RecentlyFinished, browse) }
         if (InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.screenWidthDp >= 840) {
             rule.onNodeWithText("Local").performClick().assertIsSelected()
             rule.runOnIdle { assertEquals(SourceNavigationDestination.Source(SourceType.LOCAL), rail.value) }
         }
+    }
+
+    // A book marked finished without a completion date can also say "Finished".
+    private fun finishedTab() = rule.onNode(hasText("Finished") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
+
+    private fun checkCatalogClearance() {
+        val config = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
+        if (config.screenWidthDp == 390 && config.screenHeightDp == 796 && config.fontScale == 1f) {
+            val dockTop = rule.onNodeWithContentDescription("Search").assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+            val filters = rule.onNodeWithContentDescription("Filters").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val sort = rule.onNodeWithText("Last read").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            check(maxOf(filters.bottom, sort.bottom) <= dockTop) {
+                "Filters $filters or sort $sort obscured by dock starting at $dockTop"
+            }
+        }
+    }
+
+    private fun checkShelfControls() {
+        val hide = rule.onNodeWithContentDescription("Hide shelves")
+        val position = hide.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        if (InstrumentationRegistry.getArguments().getString("wide") == "true") {
+            val search = rule.onNodeWithTag("library-search-field").fetchSemanticsNode().boundsInRoot
+            assertTrue(position.right < search.left)
+            assertEquals(position.center.y, search.center.y, 1f)
+            rule.onNodeWithTag("library-search-field").performClick()
+            rule.runOnIdle { assertTrue(searchOpened) }
+            val config = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
+            if (config.screenWidthDp == 1280 && config.fontScale == 1f) {
+                val filters = rule.onNodeWithContentDescription("Filters").fetchSemanticsNode().boundsInRoot
+                val details = rule.onNodeWithContentDescription("Details").fetchSemanticsNode().boundsInRoot
+                assertEquals(details.center.y, filters.center.y, 1f)
+                assertEquals(filters.center.y, search.center.y, 1f)
+                val hero = rule.onNodeWithTag("library-reading-card").fetchSemanticsNode().boundsInRoot
+                val first = rule.onNodeWithTag("library-grid-card-book-0").fetchSemanticsNode().boundsInRoot
+                assertEquals(hero.top, first.top, 1f)
+            }
+        }
+        rule.onNodeWithContentDescription("More options").performClick()
+        rule.onNodeWithText("Import a file").assertIsDisplayed()
+        rule.onNodeWithText("Sort and display").assertIsDisplayed()
+        if (InstrumentationRegistry.getArguments().getString("capture") == "true") {
+            // Menus have a separate window. Capture both the anchor and its popup.
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            rule.mainClock.advanceTimeBy(500)
+            rule.waitForIdle()
+            instrumentation.waitForIdleSync()
+            val image = instrumentation.uiAutomation.takeScreenshot()
+            instrumentation.targetContext.cacheDir.resolve("options.png").outputStream().use {
+                image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
+        rule.onNodeWithText("Hide shelves").performClick()
+        rule.onNodeWithContentDescription("Show shelves").performClick()
+        hide.performClick()
+        rule.onNodeWithContentDescription("Details").assertDoesNotExist()
+        rule.onRoot().captureLoop("focus")
+        val restore = rule.onNodeWithContentDescription("Show shelves").assertIsDisplayed()
+        assertEquals(position, restore.fetchSemanticsNode().boundsInRoot)
+        restore.performClick()
     }
 }

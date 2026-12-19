@@ -33,6 +33,7 @@ public struct AppGroupLabel: View {
     }
 }
 public struct AppSettingsRow<Supporting: View, Trailing: View, Leading: View>: View {
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @Environment(\.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -62,9 +63,9 @@ public struct AppSettingsRow<Supporting: View, Trailing: View, Leading: View>: V
     }
     private var supportingDotColor: Color {
         switch supportingTone {
-        case .good: theme.colors[selected ? .onSurfaceSelected : .primary].color
+        case .good: selected ? theme.colors[.onSurfaceSelected].color : loop.positive
         case .neutral: theme.colors[.outline].color
-        case .problem: theme.colors[.error].color
+        case .problem: loop.alert
         case nil: .clear
         }
     }
@@ -81,7 +82,7 @@ public struct AppSettingsRow<Supporting: View, Trailing: View, Leading: View>: V
     private var row: some View {
         HStack(spacing: AppSettingsDefaults.iconGap) {
             leading
-            if let icon { AppIcon(icon).foregroundStyle(foreground(selected ? theme.colors[.onSurfaceSelected].color : iconTint ?? theme.colors[.primary].color)) }
+            if let icon { AppIcon(icon).foregroundStyle(foreground(selected ? theme.colors[.onSurfaceSelected].color : iconTint ?? loop.muted)) }
             VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
                 Text(title).appTextStyle(DesignTokens.Typography.rowTitle).foregroundStyle(foreground(theme.colors[selected ? .onSurfaceSelected : .onSurface].color))
                 if let supporting {
@@ -91,7 +92,7 @@ public struct AppSettingsRow<Supporting: View, Trailing: View, Leading: View>: V
                         }
                         if let supportingIcon { AppIcon(supportingIcon, size: 16) }
                         Text(supporting).appTextStyle(DesignTokens.Typography.bodyMedium)
-                    }.foregroundStyle(foreground(supportingColor ?? (supportingTone == .problem ? theme.colors[.error].color : secondary)))
+                    }.foregroundStyle(foreground(supportingColor ?? (supportingTone == .problem ? loop.alert : secondary)))
                 }
                 supportingContent
                 if scale > 1 {

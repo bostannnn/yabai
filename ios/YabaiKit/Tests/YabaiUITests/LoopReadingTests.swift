@@ -46,6 +46,29 @@ import Testing
         #expect(silver.allSatisfy { Hsl.of($0.toArgb()).s < 0.4 })
     }
 
+    @Test func readingFieldBuildsTheLoopPaletteFromOneHue() {
+        let cyan = Hsl(h: 187, s: 0.9, l: 0.3).toArgb()
+        let jacket = AppCoverSwatches(ambient: cyan, ambientSecond: -1, accent: nil)
+        let tones = LoopLight.tones(jacket, fallback: AppRGBA(argb: -1)).map { Hsl.of($0.toArgb()) }
+        let targets: [(Float, Float)] = [(187, 0.64), (209, 0.82), (168, 0.64), (194, 0.78)]
+        #expect(tones.count == targets.count)
+        for (tone, target) in zip(tones, targets) {
+            #expect(abs(tone.h - target.0) < 1)
+            #expect(abs(tone.l - target.1) < 0.01)
+            #expect(tone.s >= 0.94)
+        }
+    }
+
+    @Test func readingFieldUsesADistinctSecondInkBeforeAnAccent() {
+        let cyan = Hsl(h: 187, s: 0.9, l: 0.3).toArgb()
+        let gold = Hsl(h: 45, s: 0.9, l: 0.5).toArgb()
+        let pink = Hsl(h: 315, s: 0.9, l: 0.6).toArgb()
+        let jacket = AppCoverSwatches(ambient: cyan, ambientSecond: gold, accent: pink)
+        let tones = LoopLight.tones(jacket, fallback: AppRGBA(argb: -1))
+        #expect(abs(Hsl.of(tones[0].toArgb()).h - 187) < 1)
+        #expect(abs(Hsl.of(tones[1].toArgb()).h - 45) < 1)
+    }
+
     @Test func readingFieldUsesCoverHueAndKeepsContrast() {
         let fallback = AppRGBA(argb: -1)
         for hue in stride(from: 0, to: 360, by: 10) {
@@ -55,7 +78,7 @@ import Testing
             let diff = abs(Hsl.of(tones[0].toArgb()).h - Float(hue))
             #expect(min(diff, 360 - diff) < 2)
             for tone in tones {
-                #expect(contrastRatio(tone.toArgb(), Int32(bitPattern: 0xff13111c)) >= 5.5)
+                #expect(contrastRatio(tone.toArgb(), Int32(bitPattern: 0xff141213)) >= 5.5)
             }
         }
     }

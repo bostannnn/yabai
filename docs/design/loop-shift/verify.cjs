@@ -1,0 +1,138 @@
+const {chromium}=require('playwright-core')
+const {pathToFileURL}=require('node:url')
+const path=require('node:path')
+const assert=require('node:assert/strict')
+const output=path.resolve(__dirname,'../../../output/directions')
+const url=pathToFileURL(path.join(output,'Shift.html')).href
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',args:['--disable-gpu']})
+ const errors=[]
+ try{
+ const p=await b.newPage({viewport:{width:1440,height:1010},reducedMotion:'reduce'})
+ p.setDefaultTimeout(4100)
+ p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+ p.on('requestfailed',r=>errors.push(r.url().slice(0,100)))
+ const $=sel=>p.locator(sel).first(),click=sel=>$(sel).click()
+ const key=k=>p.keyboard.press(k),esc=()=>key('Escape')
+ const state=()=>p.evaluate(()=>({...Y.state(),id:current,zoom,source}))
+ const at=async k=>assert.equal((await state()).trail.at(-1),k)
+ const next=()=>click('.newIndex [data-step="1"]')
+ const view=async size=>{
+  await p.goto(url+'?size='+size)
+  await p.waitForFunction(()=>window.studyReady)
+  await p.evaluate(()=>document.fonts.ready)
+  await p.waitForFunction(()=>Array.from(document.querySelectorAll('.scroller img')).every(el=>el.complete&&el.naturalWidth))
+  assert.equal((await state()).form,size)
+ }
+ for(const v of [0,2]){
+  await view(v)
+  const checkBoxes=async()=>{
+   const result=await p.evaluate(()=>{
+    const d=D2(),box=d.getBoundingClientRect(),s=box.width/d.offsetWidth
+    function info(q){
+     const el=d.querySelector(q),r=el.getBoundingClientRect(),c=getComputedStyle(el)
+     const pt=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
+     return [q,[r.x-box.x,r.y-box.y,r.width,r.height].map(n=>Math.round(n/s)).join(','),c.fontSize,c.color,el.contains(pt)?'hit':pt?.className]
+    }
+    const names=['.newBook','.newIndex','.newInfo','.newTitle','.newAuthor','.newResume','.newMeasure','.newNumbers','.newCount','.newScale','.shelf .tile','.shelf .tile .load em','.tabs .on','.tabs button:last-child','.titlebar .row button','.titlebar .row button:last-child','.mast .paneBtn','.mast [aria-label="Downloads"]',...(form?['.sideTitle','.magnify','.grid .tile','.railnav button']:['.mast .pill','nav button'])]
+    return names.map(info)
+   })
+   for(const [q,rect,,,hit] of result)if(hit!=='hit')errors.push([v,q,rect,hit])
+  }
+  await checkBoxes()
+  const original=await state()
+  const ids=new Set()
+  for(let i=0;i<8;i++){
+   const k=await state();ids.add(k.id)
+   const check=await p.evaluate(()=>{
+    const rect=q=>select(q).getBoundingClientRect(),title=select('.newTitle'),num=select('.newNumbers')
+    return {title:title.textContent,width:title.scrollWidth-title.clientWidth,font:parseFloat(getComputedStyle(title).fontSize),height:title.offsetHeight,space:rect('.newResume').top-rect('.newAuthor').bottom,above:rect('.newTitle').top-rect('.newIndex').bottom,remaining:num.scrollWidth-num.clientWidth}
+   })
+   console.log(check.title,check.font,check.height,check.space);if(check.width>2||check.height>114||check.font<24||check.above< -1||check.space<1||check.remaining>1)errors.push(check)
+   await next()
+   await p.waitForFunction(id=>current!==id,k.id)
+  }
+  assert.equal(ids.size,8);assert.equal((await state()).id,original.id)
+  console.log('Reading queue OK',v)
+  await click('[data-look="original"]')
+  assert.ok(await $('.feature').isVisible())
+  assert.ok(!await $('.newRead').isVisible())
+  assert.equal((await state()).id,original.id)
+  await key('v')
+  assert.ok(await $('.newRead').isVisible())
+  const r=await $('.newBook').boundingBox()
+  await p.mouse.move(r.x+r.width*.8,r.y+r.height*.54)
+  await p.mouse.down();await p.mouse.move(r.x+r.width*.25,r.y+r.height*.56,{steps:10});await p.mouse.up()
+  await p.waitForFunction(()=>current===5)
+  await p.waitForTimeout(170)
+  await click('.newBook');await at('detail')
+  await esc()
+  await click('.newResume')
+  await p.waitForFunction(()=>Y.state().trail.includes('reader'))
+  await key('ArrowRight');await esc()
+  await p.waitForFunction(()=>!Y.state().trail.length)
+  await p.waitForFunction(expected=>document.querySelector('.newCount').textContent.includes(expected),v?'50':'40')
+  console.log('Swipe, details, resume and progress OK',v)
+  await click('.tabs button:nth-child(2)');assert.equal(await p.locator('.shelf .tile').count(),12)
+  await click('.tabs button:last-child');await at('shelf')
+  await p.getByText('Up next',{exact:true}).last().click()
+  await esc();await click('.tabs button:first-child')
+  await click('.shelf .tile');await at('detail');await esc()
+  await click('.mast .paneBtn');assert.ok(!await $('.hero').isVisible())
+  await click('.mast .paneBtn');assert.ok(await $('.hero').isVisible())
+  await click('.titlebar [aria-label="Filters"]');await at('filters')
+  await click('.part1')
+  await esc()
+  const n=await p.locator('.grid .tile').count()
+  assert.ok(n>0&&n<36)
+  await click('[data-look="original"]')
+  assert.equal(await p.locator('.grid .tile').count(),n)
+  await click('[data-look="shift"]')
+  await click('.context button')
+  await click('.titlebar .catalogTools button:last-child');await at('sort')
+  await click('.sortChoices button:nth-child(2)');await esc()
+  console.log('Shelves, filter, sort OK',v)
+  await click('.mast [aria-label="Downloads"]');await at('downloads');await esc()
+  await click('.mast [aria-label="Library options"]');await at('options');await esc()
+  await click(v?'.magnify':'nav button:last-child');await at('search')
+  await $('#flows input').fill('Moon');await click('#flows .roll button:has-text("How to Lose")')
+  await at('detail');await esc();await esc()
+  await view(v)
+  await $('.scroller').evaluate(el=>el.scrollTop=850)
+  await p.waitForTimeout(150)
+  if(v)assert.ok(await $('.newRead').evaluate(el=>el.getBoundingClientRect().top>0))
+  else assert.ok(await $('.device').evaluate(el=>el.classList.contains('pastTop')))
+  await click('.toTopY')
+  await p.waitForFunction(()=>document.querySelector('.scroller').scrollTop===0)
+  await click('.grid .tile');await at('detail');await esc()
+  const nav=v?'.railnav':'nav'
+  for(const name of ['Lists','Settings','Journal']){
+   await click(nav+' button:has-text("'+name+'")')
+   if(name==='Journal')assert.equal(await $('.device').getAttribute('data-screen'),'journal')
+   else await at(name.toLowerCase())
+   await esc()
+  }
+  console.log('Search, grid, navigation OK',v)
+  await click('[data-size="'+(2-v)+'"]')
+  assert.equal((await state()).form,2-v)
+  assert.equal((await state()).zoom,v?1:3)
+  await click('[data-size="'+v+'"]')
+  assert.equal((await state()).form,v)
+ }
+ await p.emulateMedia({reducedMotion:'no-preference'})
+ await view(0);await next();await p.waitForTimeout(650)
+ assert.equal((await state()).id,5)
+ await $('.scroller').evaluate(el=>el.scrollTop=300)
+ await p.waitForFunction(()=>document.querySelector('.dockAway'))
+ await $('.scroller').evaluate(el=>el.scrollTop=0)
+ await p.waitForFunction(()=>!document.querySelector('.dockAway'))
+ for(const [width,height] of [[390,844],[1280,800],[1024,720]]){
+  await p.setViewportSize({width,height})
+  await p.waitForTimeout(200)
+  const rect=await $('.holder').boundingBox()
+  assert.ok(rect.x>=-1&&rect.y>=0&&rect.y+rect.height<=height+1)
+ }
+ assert.deepEqual(errors,[])
+ console.log('All tests passed')
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

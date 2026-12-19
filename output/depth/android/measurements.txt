@@ -1,0 +1,9 @@
+old-start.png jacket X 368 560 Y 126 415
+old-press.png jacket X 368 560 Y 126 415
+old-partial.png jacket X 368 560 Y 120 275
+v2-start.png jacket X 368 560 Y 126 415
+v2-press.png jacket X 372 556 Y 134 413
+v2-partial.png jacket X 368 560 Y 120 285
+reduced-start.png jacket X 368 560 Y 126 415
+reduced-press.png jacket X 368 560 Y 126 415
+reduced-partial.png jacket X 368 560 Y 120 275

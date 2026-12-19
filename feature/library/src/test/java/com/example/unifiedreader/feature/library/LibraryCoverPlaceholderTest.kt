@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.library
 
+import androidx.compose.ui.graphics.toArgb
 import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
@@ -13,6 +14,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryCoverPlaceholderTest {
+    @Test
+    fun readingLightFollowsTheDisplayedJacketEvenWithoutAnImage() {
+        val pdf = item("The Salt Orchard", FormatType.PDF)
+        val issue = item("Part two", FormatType.CBZ, comicMetadata = ComicMetadata(series = "Flags", issueNumber = "2"))
+        for (book in listOf(pdf, issue)) {
+            val swatches = generatedJacketSwatches(book)
+            assertEquals(libraryCoverPlaceholderSpec(book).palette.container.toArgb(), swatches.ambient)
+            assertEquals(swatches.ambient, swatches.ambientSecond)
+        }
+    }
+
     @Test
     fun `epub gets a title cover with its author`() {
         val spec = libraryCoverPlaceholderSpec(

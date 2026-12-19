@@ -1,6 +1,7 @@
 import SwiftUI
 
 public struct AppProgressBar: View {
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let fraction: Double?; let height: CGFloat; let progressOpacity: Double; let progressColor: AppColorToken; let trackColor: AppColorToken
@@ -15,7 +16,7 @@ public struct AppProgressBar: View {
                 let turn = reduceMotion ? 0.5 : clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) / 1.2
                 ZStack(alignment: .leading) {
                     Rectangle().fill(theme.colors[trackColor].color)
-                    Rectangle().fill(theme.colors[progressColor].color.opacity(progressOpacity)).frame(width: proxy.size.width * progress)
+                    Rectangle().fill((progressColor == .primary ? loop.action : theme.colors[progressColor].color).opacity(progressOpacity)).frame(width: proxy.size.width * progress)
                         .offset(x: fraction == nil ? proxy.size.width * (1 + progress) * turn - proxy.size.width * progress : 0)
                 }.clipShape(Capsule()).animation(reduceMotion ? nil : AppMotion.effects, value: fraction)
             }
@@ -56,13 +57,14 @@ private struct AppProgressArc: View {
     }
 }
 private struct AppProgressFill: ViewModifier {
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     let fraction: Double; let progress: AppColorToken; let track: AppColorToken
     func body(content: Content) -> some View {
         content.background {
             GeometryReader { proxy in
                 Rectangle().fill(theme.colors[track].color)
-                    .overlay(alignment: .leading) { Rectangle().fill(theme.colors[progress].color).frame(width: proxy.size.width * min(1, max(0, fraction))) }
+                    .overlay(alignment: .leading) { Rectangle().fill((progress == .primary ? loop.action : theme.colors[progress].color)).frame(width: proxy.size.width * min(1, max(0, fraction))) }
             }
         }
     }
@@ -97,10 +99,11 @@ public extension View {
 #Preview { KitPreview { AppProgressBar(fraction: 0.58); AppProgressBar(fraction: nil); AppCircularProgress(); AppIcon(.Download).padding(AppLayout.headingGap).appProgressRing(progress: 0.6) } }
 
 private struct AppProgressColor: ViewModifier {
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     let color: AppColorToken?
     @ViewBuilder func body(content: Content) -> some View {
-        if let color { content.foregroundStyle(theme.colors[color].color) }
+        if let color { content.foregroundStyle((color == .primary ? loop.action : theme.colors[color].color)) }
         else { content }
     }
 }

@@ -82,6 +82,6 @@ fun Modifier.loopDockGlass(): Modifier {
         radius = 12.dp.toPx()
         offset = Offset(0f, 4.dp.toPx())
         alpha = 0.24f
-    }.appGlass(CircleShape, colors.raised, tintAlpha = 0.78f, edgeColor = colors.hair)
+    }.appGlass(CircleShape, colors.raised, tintAlpha = 0.64f, edgeColor = Color.Transparent)
         .border(1.dp, glassEdge, CircleShape)
 }

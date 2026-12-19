@@ -1,5 +1,6 @@
 package com.example.unifiedreader.ui.components
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -24,9 +25,9 @@ enum class AppStatusTone { Good, Neutral, Problem }
 /**
  * A state as a dot and a word, with no container: a server's "Connected" / "Offline" /
  * "Checking", the sync queue's count. An 8 dp dot, 8 before the label in 14 Medium; 28 dp tall so
- * it lines up with the controls beside it. [AppStatusTone.Good] is the dot in `primary` with
+ * it lines up with the controls beside it. [AppStatusTone.Good] is the dot in `positive` with
  * `onSurface` text, [AppStatusTone.Neutral] a ring in `outline` with `onSurfaceVariant` text (a
- * ring, because some themes' `outline` sits close to `primary`), [AppStatusTone.Problem] both in `error`.
+ * ring, because some themes' `outline` sits close to `positive`), [AppStatusTone.Problem] both in `alert`.
  */
 @Composable
 fun AppStatusPill(
@@ -37,9 +38,9 @@ fun AppStatusPill(
 ) {
     val scheme = MaterialTheme.colorScheme
     val (dot: Color, text: Color) = when (tone) {
-        AppStatusTone.Good -> scheme.primary to scheme.onSurface
+        AppStatusTone.Good -> LocalLoopColors.current.positive to scheme.onSurface
         AppStatusTone.Neutral -> scheme.outline to scheme.onSurfaceVariant
-        AppStatusTone.Problem -> scheme.error to scheme.error
+        AppStatusTone.Problem -> LocalLoopColors.current.alert to LocalLoopColors.current.alert
     }
     Row(
         modifier = modifier.heightIn(min = AppStatusPillDefaults.height),

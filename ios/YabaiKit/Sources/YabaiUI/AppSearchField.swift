@@ -1,7 +1,7 @@
 import SwiftUI
 
 public enum AppSearchFieldDefaults {
-    public static let height = AppLayout.buttonHeight
+    public static let height: CGFloat = 46
     public static let containerColor = AppColorToken.surfaceContainerHigh
     public static let dialogContainerColor = AppColorToken.surfaceContainerHighest
 }
@@ -10,6 +10,7 @@ public struct AppSearchField<Trailing: View>: View {
     let placeholder: String; let label: String; let height: CGFloat; let containerColor: AppColorToken
     let autoFocus: Bool; let showActiveEdge: Bool; let showClear: Bool
     let onClick: (() -> Void)?; let onSearch: (() -> Void)?; let trailing: Trailing
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @FocusState private var focused: Bool
     public init(query: Binding<String>, placeholder: String, height: CGFloat = AppSearchFieldDefaults.height,
@@ -23,24 +24,31 @@ public struct AppSearchField<Trailing: View>: View {
     }
     public var body: some View {
         HStack(spacing: AppLayout.headingGap) {
-            AppIcon(.Search).foregroundStyle(theme.colors[query.isEmpty ? .onSurfaceVariant : .tertiary].color)
+            AppIcon(.Search, size: 20).foregroundStyle(query.isEmpty ? loop.muted : loop.action)
             Group {
                 if let onClick {
                     Button(action: onClick) { Text(query.isEmpty ? placeholder : query).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }
                         .buttonStyle(.plain).accessibilityLabel(label).accessibilityValue(query)
                 } else {
-                    TextField(placeholder, text: $query).textFieldStyle(.plain).focused($focused).submitLabel(.search)
+                    TextField("", text: $query, prompt: Text(placeholder).foregroundColor(loop.muted)).textFieldStyle(.plain).focused($focused).submitLabel(.search)
                         .accessibilityLabel(label).onSubmit { if let onSearch { onSearch() } else { focused = false } }
                 }
-            }.appTextStyle(DesignTokens.Typography.bodyMedium).lineLimit(1)
+            }.appTextStyle(LoopType.body.adjusted(size: 15, lineHeight: 20)).lineLimit(1)
             trailing
             if !query.isEmpty && showClear {
                 AppIconButton(.Close, label: "Clear search", size: AppLayout.icon, iconSize: AppLayout.icon) { query = "" }
             }
         }.padding(.leading, AppLayout.searchLeadingInset).padding(.trailing, AppLayout.searchTrailingInset).frame(minHeight: height)
-            .foregroundStyle(theme.colors[.onSurface].color).tint(theme.colors[.tertiary].color)
-            .background(theme.colors[containerColor].color, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusControl))
-            .overlay { RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusControl).stroke(theme.colors[.tertiary].color.opacity(showActiveEdge && !query.isEmpty ? 1 : 0), lineWidth: AppLayout.hairline) }
+            .foregroundStyle(theme.colors[.onSurface].color).tint(loop.action)
+            .background(containerColor == AppSearchFieldDefaults.containerColor ? loop.raised : theme.colors[containerColor].color,
+                        in: Capsule())
+            .overlay {
+                let active = showActiveEdge && (focused || !query.isEmpty)
+                if active || loop.highContrast {
+                    Capsule().strokeBorder(active ? loop.action : loop.muted, lineWidth: AppLayout.hairline)
+                        .allowsHitTesting(false)
+                }
+            }
             .onAppear { focused = autoFocus && onClick == nil }.onChange(of: autoFocus) { _, value in focused = value && onClick == nil }
     }
 }

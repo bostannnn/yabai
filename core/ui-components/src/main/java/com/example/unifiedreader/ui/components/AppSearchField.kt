@@ -1,5 +1,6 @@
 package com.example.unifiedreader.ui.components
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,11 +14,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -45,7 +47,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
+import androidx.compose.ui.unit.sp
 
 /**
  * The search field: a pill on [containerColor] with a search icon, a placeholder and, once
@@ -75,8 +77,10 @@ fun AppSearchField(
     showActiveEdge: Boolean = true,
     showClear: Boolean = true,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val accent = UnifiedReaderThemeTokens.colors.sourceAccent
+    val colors = LocalLoopColors.current
+    val accent = colors.action
+    var focused by remember { mutableStateOf(false) }
+    val style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp)
     val active = query.isNotEmpty()
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -93,21 +97,22 @@ fun AppSearchField(
             if (next.text != query) onQueryChange(next.text)
         },
         modifier = modifier
-            .height(height)
+            .heightIn(min = height)
+            .onFocusChanged { focused = it.isFocused }
             .focusRequester(focusRequester)
             .semantics { this.contentDescription = contentDescription },
         enabled = onClick == null,
         singleLine = true,
-        textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
+        textStyle = style.copy(color = colors.onBackground),
         cursorBrush = SolidColor(accent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         // Results show as the query is typed; the keyboard's search key only gets it out of the way.
         keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() ?: keyboard?.hide() }),
         decorationBox = { innerTextField ->
-            val shape = RoundedCornerShape(UnifiedReaderThemeTokens.presentation.controlCornerRadius)
+            val shape = CircleShape
             AppPanel(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .then(
                         if (onClick != null) {
                             Modifier
@@ -119,11 +124,11 @@ fun AppSearchField(
                     ),
                 shape = shape,
                 color = containerColor,
-                border = if (active && showActiveEdge) BorderStroke(1.dp, accent) else null,
+                border = searchBorder(focused, active && showActiveEdge),
             ) {
                 Row(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth().heightIn(min = height)
                         .padding(start = 14.dp, end = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -131,7 +136,7 @@ fun AppSearchField(
                     Icon(
                         imageVector = AppIcons.Search,
                         contentDescription = null,
-                        tint = if (active) accent else colors.onSurfaceVariant,
+                        tint = if (active) accent else colors.muted,
                         modifier = Modifier.size(20.dp),
                     )
                     Box(
@@ -141,8 +146,8 @@ fun AppSearchField(
                         if (query.isEmpty()) {
                             Text(
                                 text = placeholder,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.onSurfaceVariant,
+                                style = style,
+                                color = colors.muted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -157,12 +162,12 @@ fun AppSearchField(
                     ) {
                         AppIconButton(
                             onClick = { onQueryChange("") },
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.size(height.coerceAtMost(48.dp)),
                         ) {
                             Icon(
                                 imageVector = AppIcons.Close,
                                 contentDescription = "Clear search",
-                                tint = colors.onSurfaceVariant,
+                                tint = colors.muted,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -173,11 +178,21 @@ fun AppSearchField(
     )
 }
 
+@Composable
+private fun searchBorder(focused: Boolean, active: Boolean): BorderStroke? = with(LocalLoopColors.current) {
+    when {
+        focused -> BorderStroke(1.5.dp, action)
+        active -> BorderStroke(1.dp, action)
+        highContrast -> BorderStroke(1.dp, hair)
+        else -> null
+    }
+}
+
 object AppSearchFieldDefaults {
-    val height: Dp = 40.dp
+    val height: Dp = 48.dp
 
     val containerColor: Color
-        @Composable get() = MaterialTheme.colorScheme.surfaceContainerHigh
+        @Composable get() = LocalLoopColors.current.soft
 
     /** One step up from [AppDialogDefaults.containerColor], like the dialog's tonal buttons. */
     val dialogContainerColor: Color

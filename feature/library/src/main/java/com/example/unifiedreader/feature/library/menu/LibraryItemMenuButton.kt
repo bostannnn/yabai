@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -20,6 +21,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.components.LoopCoverScrim
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppTonalIconButton
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
@@ -28,6 +30,7 @@ enum class LibraryItemMenuButtonStyle {
     Tonal,
     CompactOverlay,
     CompactInline,
+    GridOverlay,
 }
 
 @Composable
@@ -46,7 +49,9 @@ fun LibraryItemMenuButton(
             onClick = onClick,
             modifier = modifier,
         )
+        LibraryItemMenuButtonStyle.GridOverlay,
         LibraryItemMenuButtonStyle.CompactInline -> CompactInlineLibraryItemMenuButton(
+            overlay = style == LibraryItemMenuButtonStyle.GridOverlay,
             onLongClick = onInlineLongClick,
             onClick = onClick,
             modifier = modifier,
@@ -129,15 +134,16 @@ private fun CompactOverlayLibraryItemMenuButton(
 
 @Composable
 private fun CompactInlineLibraryItemMenuButton(
+    overlay: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val dotColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val dotColor = if (overlay) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
 
     Box(
         modifier = modifier
-            .size(32.dp)
+            .size(if (overlay) 48.dp else 32.dp)
             .semantics {
                 contentDescription = "More actions"
                 role = Role.Button
@@ -156,7 +162,9 @@ private fun CompactInlineLibraryItemMenuButton(
                 val dotSpacing = 4.6.dp.toPx()
                 val centerX = size.width / 2f
                 val middleY = size.height / 2f
+                val radius = 17.dp.toPx()
                 onDrawBehind {
+                    if (overlay) drawCircle(LoopCoverScrim, radius)
                     drawCircle(
                         color = dotColor,
                         radius = dotRadius,

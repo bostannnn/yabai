@@ -12,7 +12,7 @@ public extension EnvironmentValues {
 }
 public extension View {
     func appTheme(_ theme: AppTheme) -> some View {
-        environment(\.appTheme, theme).environment(\.colorScheme, theme.isDark ? .dark : .light).tint(theme.colors[.primary].color)
+        environment(\.appTheme, theme).environment(\.colorScheme, theme.isDark ? .dark : .light).tint(theme.controlAccent.color)
             .foregroundStyle(theme.colors[.onSurface].color)
     }
     func appTextStyle(_ style: AppTextStyle) -> some View {

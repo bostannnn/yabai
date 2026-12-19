@@ -119,7 +119,6 @@ public struct JournalDaySheetContent: View {
 }
 struct JournalSheetBookRow: View {
   @Environment(\.loopColors) private var colors
-  @Environment(\.appTheme) private var theme
   let summary: JournalItemSummary; let line: String; let showRate: Bool
   var duration: String? = nil
   let onClick: () -> Void
@@ -136,12 +135,12 @@ struct JournalSheetBookRow: View {
         }.foregroundStyle(colors.highlight).accessibilityElement(children: .ignore)
           .accessibilityLabel(journalRatingLabel(rating))
       }
-      else if showRate { Text("Rate").appTextStyle(DesignTokens.Typography.button).fontWeight(.semibold).foregroundStyle(theme.colors.primary.color) }
+      else if showRate { Text("Rate").appTextStyle(DesignTokens.Typography.button).fontWeight(.semibold).foregroundStyle(colors.action) }
     })
   }
 }
 public struct JournalStars: View {
-  @Environment(\.appTheme) private var theme
+  @Environment(\.loopColors) private var colors
   let rating: Int
   public init(rating: Int) { self.rating = rating }
   public var body: some View {
@@ -149,7 +148,7 @@ public struct JournalStars: View {
       ForEach(0..<5, id: \.self) { index in
         let value = min(2, max(0, rating - index * 2))
         AppIcon(value == 2 ? .Star : value == 1 ? .StarHalf : .StarBorder, size: JournalSheetDefaults.star)
-          .foregroundStyle(theme.colors[value > 0 ? .primary : .onSurfaceVariant].color.opacity(value > 0 ? 1 : 0.5))
+          .foregroundStyle(value > 0 ? colors.highlight : colors.muted.opacity(0.5))
       }
     }.accessibilityElement(children: .ignore).accessibilityLabel(journalRatingLabel(rating))
   }

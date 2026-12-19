@@ -23,7 +23,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.isComicReaderFormat
 import com.example.unifiedreader.core.model.primaryAuthor
@@ -109,8 +108,8 @@ internal fun splitsWordAt(
 internal fun LibraryCoverPlaceholder(
     item: ReadableItem,
     reserveTopBadge: Boolean,
-    reserveBottomBadge: Boolean,
     modifier: Modifier = Modifier,
+    reserveBottomBadge: Boolean = false,
 ) {
     val spec = remember(item) { libraryCoverPlaceholderSpec(item) }
     val textMeasurer = rememberTextMeasurer()
@@ -151,12 +150,12 @@ private fun CacheDrawScope.placeholderTexts(
 ): List<PlacedText> {
     val width = size.width
     val height = size.height
-    val compact = width < CompactCoverWidth.toPx()
+    val compact = width < CompactCoverWidth.toPx() || height < MinJacketHeight.toPx()
     val left = width * SafeZoneStart
     val right = width * (1f - SafeZoneEnd)
     var top = height * SafeZoneTop
     var bottom = height * (1f - SafeZoneBottom)
-    if (!compact && reserveTopBadge) top = max(top, BadgeReserve.toPx())
+    if (!compact && reserveTopBadge) top = max(top, TopBadgeReserve.toPx())
     if (!compact && reserveBottomBadge) bottom = min(bottom, height - BadgeReserve.toPx())
     val safeWidth = right - left
     val safeHeight = bottom - top
@@ -166,7 +165,7 @@ private fun CacheDrawScope.placeholderTexts(
     val muted = content.copy(alpha = 0.85f)
     val measure = PlaceholderTextMeasure(textMeasurer, this, safeWidth)
 
-    if (compact) {
+    if (compact || safeHeight < MinTextHeight.toPx()) {
         // Too small for words: just the number, or the title's first letter.
         val glyph = spec.number ?: spec.heading.firstCoverGlyph()
         val layout = measure.fitLine(
@@ -418,9 +417,12 @@ private const val SafeZoneBottom = 0.07f
 // Room for the read/rating/download chips LibraryCover and the grid card draw on the cover.
 private val BadgeReserve = 32.dp
 // Below this the full layout's text gets too small to read, so only one big glyph is drawn.
-private val CompactCoverWidth = 110.dp
-private val MinLabelSize = 9.sp
-private val MinTitleSize = 11.sp
+private val CompactCoverWidth = 64.dp
+private val MinJacketHeight = 94.dp
+private val MinTextHeight = 56.dp
+private val TopBadgeReserve = 44.dp
+private val MinLabelSize = 8.dp
+private val MinTitleSize = 10.dp
 
 private const val TitleMaxLines = 4
 private const val BylineMaxLines = 4

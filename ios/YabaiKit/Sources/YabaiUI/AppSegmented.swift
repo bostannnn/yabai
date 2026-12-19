@@ -21,7 +21,7 @@ public struct AppSegment: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appTypeScale) private var scale
     let label: String; let selected: Bool; let enabled: Bool; let icon: AppIcons?; let iconContent: AnyView?; let onClick: () -> Void
-    public init(_ label: String, selected: Bool, enabled: Bool = true, loop: Bool = false, icon: AppIcons? = nil, iconContent: AnyView? = nil, onClick: @escaping () -> Void) {
+    public init(_ label: String, selected: Bool, enabled: Bool = true, loop: Bool = true, icon: AppIcons? = nil, iconContent: AnyView? = nil, onClick: @escaping () -> Void) {
         self.loop = loop
         self.label = label; self.selected = selected; self.enabled = enabled; self.icon = icon; self.iconContent = iconContent; self.onClick = onClick
     }

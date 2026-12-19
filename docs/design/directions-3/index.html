@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yabai — Material studies</title>
+<link rel="stylesheet" href="../directions/study.css">
+<link rel="stylesheet" href="study.css">
+<body>
+<header id="desk">
+ <div class="brand"><svg width="25" height="26" viewBox="0 0 25 26" fill="currentColor"><path d="M1 2h5v20H1zm8 0h5v20H9zm7 1 5-1 4 20-5 1z"/></svg>Yabai</div>
+ <div id="styles" class="switch" aria-label="Art direction">
+  <button data-dir="chrome"><i></i>01 · Chrome</button>
+  <button data-dir="liquid"><i></i>02 · Liquid</button>
+  <button data-dir="alloy"><i></i>03 · Alloy</button>
+ </div>
+ <div id="tools">
+  <button data-tool="compare" aria-label="Compare directions" title="Compare directions"></button>
+  <button data-tool="zoom" aria-label="Actual size" title="Actual size"></button>
+  <button data-tool="reset" aria-label="Reset sample" title="Reset sample"></button>
+ </div>
+</header>
+<div id="selectors">
+ <div class="switch"><button data-device="phone">iPhone</button><button data-device="pad">Android tablet</button></div>
+ <div class="switch"><button data-page="library">Library</button><button data-page="details">Book details</button><button data-page="journal">Journal</button></div>
+</div>
+<main id="stage"></main>
+<footer id="hint"></footer>
+<script src="../directions/loop-data.js"></script>
+<script src="study.js"></script>
+</body></html>

@@ -161,7 +161,6 @@ internal fun LibraryBackToTopButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val semanticColors = UnifiedReaderThemeTokens.colors
     // A round control, as the spec has every control a pill.
     val shape = CircleShape
     Box(
@@ -186,7 +185,7 @@ internal fun LibraryBackToTopButton(
         Icon(
             imageVector = AppIcons.VerticalAlignTop,
             contentDescription = null,
-            tint = semanticColors.readerAccent,
+            tint = LocalLoopColors.current.action,
         )
     }
 }

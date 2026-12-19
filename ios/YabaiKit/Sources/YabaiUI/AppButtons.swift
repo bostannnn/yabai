@@ -21,6 +21,7 @@ public struct AppButton<Label: View>: View {
         self.init(enabled: enabled, kind: kind, height: height, horizontalPadding: horizontalPadding,
                   containerColor: containerColor, contentColor: contentColor, textStyle: textStyle, action: action) { Text(title) }
     }
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @Environment(\.appButtonFullWidth) private var fullWidth
     private var container: AppColorToken? {
@@ -34,7 +35,9 @@ public struct AppButton<Label: View>: View {
         Button(action: action) {
             label.appTextStyle(textStyle).padding(.horizontal, horizontalPadding ?? (kind == .text || kind == .destructiveText ? AppLayout.controlInset : AppLayout.dialogInset)).frame(minHeight: height).frame(maxWidth: fullWidth ? .infinity : nil)
                 .overlay { if kind == .outlined { Capsule().stroke(theme.colors[.outline].color, lineWidth: AppLayout.hairline) } }
-        }.buttonStyle(AppPress(container: container, foreground: foreground, morphPill: true, containerColor: containerColor, contentColor: contentColor)).disabled(!enabled)
+        }.buttonStyle(AppPress(container: container, foreground: foreground, morphPill: true,
+            containerColor: containerColor ?? (kind == .filled ? loop.action : nil),
+            contentColor: contentColor ?? (kind == .filled ? loop.onAction : kind == .text ? loop.action : nil))).disabled(!enabled)
     }
 }
 public struct AppTonalButton<Label: View>: View {

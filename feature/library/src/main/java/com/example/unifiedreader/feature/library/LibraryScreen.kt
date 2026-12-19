@@ -3,6 +3,11 @@ package com.example.unifiedreader.feature.library
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
@@ -216,7 +221,7 @@ fun LibraryScreen(
     var openFilterPanel by rememberSaveable { mutableStateOf<LibraryFilterPanel?>(null) }
     var isFilterSheetOpen by rememberSaveable { mutableStateOf(false) }
     // On an Expanded window the filters dock beside the library instead of opening as a sheet.
-    val dockFilters = currentAppWindowWidth() == AppWindowWidth.Expanded && useInlineFilterDock()
+    val dockFilters = currentAppWindowWidth() == AppWindowWidth.Expanded && !touchExplorationEnabled()
     val filterDock = rememberLibraryFilterDockState()
     LaunchedEffect(filterPanelRequest) {
         if (filterPanelRequest == 0) return@LaunchedEffect
@@ -594,9 +599,16 @@ fun LibraryScreen(
     }
 
     val dockInset = LocalLibraryDockInset.current
+    val dockScroll = LocalLibraryDockScroll.current
     val gutter = appGutter()
     val dockWidth = if (filtersDocked) AppLayout.sheetWidth + gutter else 0.dp
-    ParallelLibraryBody(catalogKind != null, contentTopInset, dockWidth, shownTopContent) { gridTop ->
+    ParallelLibraryBody(
+        enabled = catalogKind != null,
+        combineTools = catalogKind != null && header == null,
+        topInset = contentTopInset,
+        dockWidth = dockWidth,
+        top = shownTopContent,
+    ) { gridTop, tools ->
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight()) {
             val gridEndPadding = if (alphabetRailVisible) {
                 libraryGridNavigationEndPaddingDp
@@ -605,14 +617,15 @@ fun LibraryScreen(
             }
             // The docked panel takes its width and the gutter after it; the covers keep the size they had without it.
             val undockedMaxWidth = maxWidth + dockWidth
-            val gridPresentation = remember(maxWidth, undockedMaxWidth, gutter, gridEndPadding, gridCellSizeDp) {
+            val fontScale = LocalDensity.current.fontScale
+            val gridPresentation = remember(maxWidth, undockedMaxWidth, gutter, gridEndPadding, gridCellSizeDp, fontScale) {
                 libraryGridPresentation(
                     maxWidth = maxWidth,
                     startPadding = gutter,
                     endPadding = gridEndPadding,
                     requestedGridCellSizeDp = gridCellSizeDp,
                     undockedMaxWidth = undockedMaxWidth,
-                )
+                ).forTextScale(fontScale, maxWidth - gutter - gridEndPadding)
             }
             val gridCoverImageVariant = libraryGridCoverImageVariant(
                 gridPresentation.selectedGridSize.cellSizeDp,
@@ -665,7 +678,7 @@ fun LibraryScreen(
                         LibraryItemPageButton(
                             item = item,
                             actionContext = itemActionContext,
-                            buttonStyle = LibraryItemMenuButtonStyle.CompactInline,
+                            buttonStyle = LibraryItemMenuButtonStyle.GridOverlay,
                             onRead = { onItemSelected(item) },
                             coverImageUrlProvider = coverImageUrlProvider,
                             onSelect = select,
@@ -696,6 +709,63 @@ fun LibraryScreen(
             // A jump can land on the last row before the Back button enters. Reserve its
             // footprint up front for scrollable catalogs so it never covers the last menu.
             val reserveBack = showBackToTop || gridState.canScrollForward || gridState.canScrollBackward
+            val catalogCommands: @Composable () -> Unit = {
+                val sample = renderedItems.firstOrNull()
+                LibraryFilterRow(
+                    tools = tools,
+                    scaleJacket = if (sample == null) null else { bounds ->
+                        ResolvedLibraryCover(
+                            sample, coverImageUrlProvider, imageVariant = LibraryCoverImageVariant.ShelfRow,
+                            showReadBadge = false, modifier = bounds,
+                        )
+                    },
+                    heading = catalogKind?.let { kind ->
+                        libraryGridHeading(
+                            kind = kind,
+                            searchActive = searchQuery.isNotBlank(),
+                            filtersActive = !filterState.isEmpty,
+                            shownCount = shownItemCount().takeIf { catalogCountKnown },
+                            totalCount = totalItemCount.takeIf { catalogCountKnown },
+                        )
+                    },
+                    filterPanels = filterPanels,
+                    filterState = filterState,
+                    filterFacets = shownFilterFacets,
+                    libraryTitlesById = libraryTitlesById,
+                    sortMode = sortMode,
+                    // What was picked, not what the width made of it: on a phone Small and Medium
+                    // can lay out alike, and the menu still shows the pick.
+                    gridCellSizeDp = gridCellSizeDp,
+                    fadeReadItems = fadeReadItems,
+                    showSortControl = showSortControl,
+                    availableSortModes = availableSortModes,
+                    lockedSortLabel = lockedSortLabel,
+                    onOpenFilterPanel = { panel ->
+                        openFilterPanel = panel
+                        when {
+                            !dockFilters -> isFilterSheetOpen = true
+                            // The Filters chip shows and hides the docked panel; a value's chip opens its section.
+                            panel == null && filterDock.open -> filterDock.hide()
+                            else -> filterDock.show()
+                        }
+                    },
+                    filtersOpen = filtersDocked,
+                    onFilterStateChanged = onFilterStateChanged,
+                    onSortModeChanged = onSortModeChanged,
+                    onGridCellSizeDpChanged = onGridCellSizeDpChanged,
+                    onFadeReadItemsChanged = onFadeReadItemsChanged,
+                    onCoverAsPrintedChanged = onCoverAsPrintedChanged,
+                )
+            }
+            val density = LocalDensity.current
+            var commandHeight by remember(tools, density) { mutableStateOf(TabletCommandTop + TabletCommandHeight) }
+            // Keep the existing logical top and summary grid items for saved positions and paging.
+            // Their spacing already contributes one or two grid gaps before the first cover.
+            val gridInset = when {
+                tools == null -> contentTopInset + AppLayout.contentTop
+                gridTop == null -> commandHeight
+                else -> commandHeight - AppLayout.gridGap
+            }
             LazyVerticalGrid(
                 columns = if (gridPresentation.fixedColumns) {
                     GridCells.Fixed(gridPresentation.selectedGridSize.columnCount)
@@ -707,10 +777,10 @@ fun LibraryScreen(
                     )
                 },
                 state = gridState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().observeLibraryDock(dockScroll),
                 contentPadding = PaddingValues(
                     start = gutter,
-                    top = contentTopInset + AppLayout.contentTop,
+                    top = gridInset,
                     end = gridEndPadding,
                     bottom = libraryGridBottomPadding(reserveBack) + dockInset,
                 ),
@@ -745,54 +815,10 @@ fun LibraryScreen(
                 ) {
                     Column(
                         // A series' stack rises into the gap under the chips; this keeps the row's gap clear of it.
-                        modifier = Modifier.padding(bottom = LibrarySeriesStackRaise),
+                        modifier = if (tools == null) Modifier.padding(bottom = LibrarySeriesStackRaise) else Modifier,
                         verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
                     ) {
-                        val sample = renderedItems.firstOrNull()
-                        LibraryFilterRow(
-                            scaleJacket = if (sample == null) null else { bounds ->
-                                ResolvedLibraryCover(
-                                    sample, coverImageUrlProvider, imageVariant = LibraryCoverImageVariant.ShelfRow,
-                                    showReadBadge = false, modifier = bounds,
-                                )
-                            },
-                            heading = catalogKind?.let { kind ->
-                                libraryGridHeading(
-                                    kind = kind,
-                                    searchActive = searchQuery.isNotBlank(),
-                                    filtersActive = !filterState.isEmpty,
-                                    shownCount = shownItemCount().takeIf { catalogCountKnown },
-                                    totalCount = totalItemCount.takeIf { catalogCountKnown },
-                                )
-                            },
-                            filterPanels = filterPanels,
-                            filterState = filterState,
-                            filterFacets = shownFilterFacets,
-                            libraryTitlesById = libraryTitlesById,
-                            sortMode = sortMode,
-                            // What was picked, not what the width made of it: on a phone Small and Medium
-                            // can lay out alike, and the menu still shows the pick.
-                            gridCellSizeDp = gridCellSizeDp,
-                            fadeReadItems = fadeReadItems,
-                            showSortControl = showSortControl,
-                            availableSortModes = availableSortModes,
-                            lockedSortLabel = lockedSortLabel,
-                            onOpenFilterPanel = { panel ->
-                                openFilterPanel = panel
-                                when {
-                                    !dockFilters -> isFilterSheetOpen = true
-                                    // The Filters chip shows and hides the docked panel; a value's chip opens its section.
-                                    panel == null && filterDock.open -> filterDock.hide()
-                                    else -> filterDock.show()
-                                }
-                            },
-                            filtersOpen = filtersDocked,
-                            onFilterStateChanged = onFilterStateChanged,
-                            onSortModeChanged = onSortModeChanged,
-                            onGridCellSizeDpChanged = onGridCellSizeDpChanged,
-                            onFadeReadItemsChanged = onFadeReadItemsChanged,
-                            onCoverAsPrintedChanged = onCoverAsPrintedChanged,
-                        )
+                        if (tools == null) catalogCommands()
                         // Held while it leaves, so the strip folds away with the chips it had.
                         val shownTagSuggestions = remember { mutableStateOf(searchTagSuggestions) }
                         if (searchTagSuggestions.isNotEmpty()) shownTagSuggestions.value = searchTagSuggestions
@@ -867,10 +893,18 @@ fun LibraryScreen(
                     }
                 }
             }
+            if (tools != null) {
+                Box(
+                    Modifier.fillMaxWidth().background(LocalLoopColors.current.background)
+                        .onSizeChanged { commandHeight = with(density) { it.height.toDp() } }
+                        .padding(start = gutter, end = gutter, top = TabletCommandTop),
+                ) { catalogCommands() }
+            }
             val scrolled by remember(gridState) {
                 derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0 }
             }
             LaunchedEffect(scrolled) { onScrolledChanged(scrolled) }
+            LaunchedEffect(scrolled, dockScroll) { if (!scrolled) dockScroll?.reveal() }
             // The rail fades in with a title sort and out without one, keeping its letters while it fades.
             val railLetters = remember { mutableStateOf(sortLetters) }
             if (alphabetRailVisible) railLetters.value = sortLetters

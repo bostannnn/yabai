@@ -1,9 +1,9 @@
 # AppMenu
 
-A dropdown anchored to its button: the sort menu, •••, a tile's actions. `surface-container-high`, 44 tall items.
+Anchor the menu to its trigger. The default action row has a minimum height of 48 dp on Android and 52 pt on iOS. Supporting text raises the minimum to 56. Compact iOS choice and switch rows retain a 44 pt minimum. Allow taller rows for wrapped text and scroll the menu when space is limited.
 
 - Kit: `AppMenu`, `AppMenuItem`, `AppMenuHeading`, `AppMenuChoiceItem`, `AppMenuSwitchItem`.
-- An item that needs saying what it does (Lists' New: List, Smart list, Import a reading order) takes a `supporting` line under its label and grows to 56; keep that to menus whose choices make something.
+- Use a supporting line to explain a choice or show the current sort key and cover size.
 - **One inset, `inset-menu` 16** (`AppMenuDefaults.horizontalPadding`), for items, headings and controls: the cover-size slider lines up with the labels.
 - Corners `radius-control` 12, as the 2026-10-22 decision says for menus.
-- A menu with a single item (••• on a Local library) is fine; do not pad it with disabled entries.
+- Omit unavailable actions. A local library has no server refresh command.

@@ -51,9 +51,12 @@ struct ComponentRenderTest {
     }
     @Test func fields() throws {
         try render(AppTextField("Server", value: .constant("https://books.example"), singleLine: true).frame(width: 300), height: 56, source: "OutlinedTextField default minimum: 56")
-        try render(AppSearchField(query: .constant(""), placeholder: "Search library").frame(width: 300), height: 40, source: "AppSearchField/README.md: 40")
-        try render(AppSearchField(query: .constant("lantern"), placeholder: "Search library").frame(width: 300), height: 40, source: "AppSearchField/README.md: 40")
-        try render(AppSearchField(query: .constant(""), placeholder: "Search library", onClick: {}).frame(width: 300), height: 40, source: "AppSearchField door: 40")
+        try render(AppSearchField(query: .constant(""), placeholder: "Search library").frame(width: 300), height: 46, source: "Loop inputsKit search: 46")
+        try render(AppSearchField(query: .constant("lantern"), placeholder: "Search library").frame(width: 300), height: 46, source: "Loop inputsKit with clear button: 46")
+        try render(AppSearchField(query: .constant(""), placeholder: "Search library", onClick: {}).frame(width: 300), height: 46, source: "Loop search entry: 46")
+        try render(AppSearchField(query: .constant(""), placeholder: "Search library", height: 40).frame(width: 300), height: 40, source: "Explicit compact search height")
+        try render(LoopNameField("List name", value: .constant("Weekend reading")).frame(width: 300), source: "Loop inputsKit name")
+        try render(LoopDescriptionField("Description", value: .constant("")).frame(width: 300), source: "Loop inputsKit description")
     }
     @Test func controls() throws {
         try render(AppCheckbox(checked: true, label: "Selected", onCheckedChange: { _ in }), height: 40, width: 40, source: "Kit control frame: 40")
@@ -73,13 +76,21 @@ struct ComponentRenderTest {
     @Test func segmented() throws {
         try render(AppSegmentedRow { AppSegment("Month", selected: true) {}; AppSegment("Year", selected: false) {} }.frame(width: 240), height: 44, source: "AppSegmentedRow/README.md: 36 + 4 + 4")
     }
+    @Test func loopGraphicChoices() throws {
+        for selected in [true, false] {
+            let item = LoopGraphicChoice("Spread", selected: selected, action: {}) {
+                AppIcon(.MenuBook, size: AppLayout.fieldIcon)
+            }
+            try render(item.frame(width: 112), height: 62, source: "Loop choicesKit graphic option: 62")
+        }
+    }
     @Test func menu() throws {
-        try render(AppMenuItem("Open") {}.frame(width: 300), height: 44, source: "AppMenu/README.md: 44")
+        try render(AppMenuItem("Open") {}.frame(width: 300), height: 52, source: "Loop native action row: 52")
         try render(AppMenuItem("List", supporting: "You pick the books") {}.frame(width: 300), height: 56, source: "AppMenu/README.md: 56")
         try render(AppMenuChoiceItem("Last read", selected: true) {}.frame(width: 300), height: 44, source: "AppMenu.kt: 44")
         try render(AppMenuSwitchItem("Fade read books", checked: .constant(true)).frame(width: 300), height: 44, source: "AppMenu.kt: 44")
         try render(AppMenuHeading("Sort by"), source: "Menu heading")
-        try render(AppMenuPanel { AppMenuItem("Open") {} }.frame(width: 300), height: 60, source: "AppMenu: 44 + 8 + 8")
+        try render(AppMenuPanel { AppMenuItem("Open") {} }.frame(width: 300), height: 68, source: "Loop native menu: 52 + 8 + 8")
         try render(AppMenu(expanded: .constant(false)) { AppIcon(.MoreHoriz) } content: { AppMenuItem("Open") {} }, height: 24, source: "Menu anchor remains icon size")
     }
     @Test func panels() throws {

@@ -10,7 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.appProgressFill
-import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 internal val ItemProgressSummary.isComplete: Boolean
     get() = isFinished || fraction >= 0.999f
@@ -28,7 +28,7 @@ fun LibraryCoverProgressBar(
     fraction: Float,
     modifier: Modifier = Modifier,
 ) {
-    val semanticColors = UnifiedReaderThemeTokens.colors
+    val colors = LocalLoopColors.current
     Box(
         modifier = modifier
             .padding(
@@ -40,7 +40,7 @@ fun LibraryCoverProgressBar(
             .clip(CircleShape)
             .appProgressFill(
                 fraction = fraction.coerceIn(0f, 1f),
-                progressColor = semanticColors.readerAccent,
+                progressColor = colors.action,
                 trackColor = Color.Black.copy(alpha = 0.42f),
             ),
     )

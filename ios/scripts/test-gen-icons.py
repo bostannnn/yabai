@@ -16,9 +16,9 @@ SPEC.loader.exec_module(icons)
 class IconGeneratorTests(unittest.TestCase):
     def test_inventory(self):
         paths = list((icons.ROOT / 'res/drawable').glob('ic_*.xml'))
-        self.assertEqual(len(paths), 60)
+        self.assertEqual(len(paths), 66)
         result = icons.generate()
-        self.assertEqual(sum(line.startswith('    case ') for line in result.splitlines()), 61)
+        self.assertEqual(sum(line.startswith('    case ') for line in result.splitlines()), 67)
         for path in paths:
             self.assertIn(f'name: "{path.stem}"', result)
             for node in ET.parse(path).iter('path'):

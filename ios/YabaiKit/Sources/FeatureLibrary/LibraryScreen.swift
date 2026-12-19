@@ -59,10 +59,12 @@ public struct LibraryScreen: View {
       // On Parallel the filters occupy the reading pane. Keep both the shelf scroll
       // position and the catalog's column geometry while the filters are open.
       let reservedWidth = pane ?? (docked ? 360 : 0)
+      let density = LibraryCoverSize.of(gridCellSizeDp: state.input.gridCellSizeDp)
       let columns =
         (try? libraryGridColumns(
           availableWidth: Float(proxy.size.width - reservedWidth - AppLayout.gutter * 2),
-          metrics: .init(cellSizeDp: state.input.gridCellSizeDp), pixelsPerPoint: Float(scale)))
+          metrics: .init(cellSizeDp: density.layoutCellSize(largeText: type.isAccessibilitySize)),
+          pixelsPerPoint: Float(scale)))
         ?? .init(count: 1, cellWidth: 0)
       HStack(alignment: .top, spacing: .zero) {
         if let pane, let top = slots.topContent {
@@ -190,6 +192,7 @@ public struct LibraryScreen: View {
 }
 
 private struct LibraryScrollTracking: ViewModifier {
+  @Environment(\.libraryScrollHidesDock) private var hiddenDock
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.displayScale) private var scale
   let state: LibraryScreenState
@@ -201,8 +204,16 @@ private struct LibraryScrollTracking: ViewModifier {
     let viewportID = state.viewportID
     content.scrollPosition($scroll)
       .onAppear { viewport.attach(state, inset: contentTopInset, scale: scale) }
-      .onChange(of: viewportID) { viewport.attach(state, inset: contentTopInset, scale: scale) }
-      .onDisappear { viewport.detach(state) }
+      .onChange(of: viewportID) {
+        viewport.dockTravel.begin(at: nil)
+        hiddenDock?.wrappedValue = false
+        viewport.attach(state, inset: contentTopInset, scale: scale)
+      }
+      .onDisappear {
+        viewport.dockTravel.begin(at: nil)
+        hiddenDock?.wrappedValue = false
+        viewport.detach(state)
+      }
       .onScrollGeometryChange(for: LibraryViewport.self) { geometry in
         .init(
           id: viewportID,
@@ -210,10 +221,16 @@ private struct LibraryScrollTracking: ViewModifier {
           height: geometry.containerSize.height)
       } action: { _, value in
         guard value.id == state.viewportID else { return }
+        viewport.pendingDock = hiddenDock
         viewport.geometry = value
         viewport.schedule(state, inset: contentTopInset, scale: scale)
       }
-      .onScrollPhaseChange { _, phase in
+      .onScrollPhaseChange { old, phase in
+        if phase == .tracking || (phase == .interacting && old != .tracking) {
+          viewport.dockTravel.begin(at: viewport.geometry?.offset)
+        } else if phase != .interacting {
+          viewport.dockTravel.begin(at: nil)
+        }
         viewport.moving = phase == .interacting || phase == .decelerating
         viewport.schedule(state, inset: contentTopInset, scale: scale)
       }
@@ -341,7 +358,6 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
   let downloads: AnyView?
   let leading: Leading
   @State private var hidden = false
-  @Environment(\.dynamicTypeSize) private var type
   public init(
     state: LibraryScreenState, connectionStatus: String? = nil, downloads: AnyView? = nil, @ViewBuilder leading: () -> Leading
   ) {
@@ -351,7 +367,7 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
     self.leading = leading()
   }
   public func body(content: Content) -> some View {
-    let toggle = state.input.hasTopContent && !state.selectionMode && type <= .large
+    let toggle = state.input.hasTopContent && !state.selectionMode
     content.environment(\.readingShelfToggle, toggle ? $hidden : nil)
       .modifier(ReadingHeaderBar(selecting: state.selectionMode) {
       if state.selectionMode {
@@ -363,9 +379,9 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
             AppStatusPill(status, tone: .neutral)
           }
         }
-        Spacer(minLength: AppLayout.headingGap)
+        Spacer(minLength: .zero)
         if toggle {
-          AppIconButton(hidden ? .CollectionsBookmark : .VisibilityOff,
+          AppIconButton(hidden ? .ShowShelves : .HideShelves,
             label: hidden ? "Show shelves" : "Hide shelves", action: { hidden.toggle() })
             .modifier(ReadingAction())
         }
@@ -379,7 +395,7 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
     LibraryTopBarMoreMenu(
       onImportFile: { state.callbacks.onImportFile?() },
       refresh: state.input.source == .LOCAL ? nil : state.refresh.action,
-      shelvesHidden: state.input.hasTopContent && type <= .large ? $hidden : nil,
+      shelvesHidden: state.input.hasTopContent ? $hidden : nil,
       browse: state.activeSort
     ) { state.startSelection() }
   }
@@ -396,8 +412,8 @@ private struct LibraryGridTiles: View {
     let window = state.paging
     let revision = window?.revision ?? 0
     LazyVGrid(
-      columns: Array(repeating: GridItem(.flexible(), spacing: AppLayout.gridGap), count: columns),
-      spacing: AppLayout.gridGap
+      columns: Array(repeating: GridItem(.flexible(), spacing: AppLayout.gridGap, alignment: .top), count: columns),
+      spacing: LoopReadingLayout.gridRowGap
     ) {
       ForEach(LibraryGridSlots(state: state), id: \.id) { slot in
         Group {

@@ -55,8 +55,9 @@ fun LibraryShelvesZone(
     ShelfPrefetch(browseContextKey, state, gridMetrics, coverPrefetchKeyProvider, onCoverVisible)
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val pane = LocalLibraryReadingPane.current
-        val width = shelfCoverWidth(maxWidth, gridMetrics.spacing, pane)
-        val covers = ShelfCoverLayout(width, gridMetrics.coverImageVariant, showSupportingText = !pane)
+        val spacing = gridMetrics.shelfSpacing(pane)
+        val width = shelfCoverWidth(maxWidth, spacing, pane)
+        val covers = ShelfCoverLayout(width, gridMetrics.coverImageVariant, compact = pane)
         Column(verticalArrangement = Arrangement.spacedBy(StackedSpacing)) {
             if (item != null) {
                 LoopReadingCard(
@@ -84,7 +85,8 @@ fun LibraryShelvesZone(
                     itemActionContext = itemActionContext,
                     coverImageUrlProvider = coverImageUrlProvider,
                     covers = covers,
-                    spacing = gridMetrics.spacing,
+                    spacing = spacing,
+                    selection = selection,
                     onItemSelected = onItemSelected,
                     onSeeAll = onBrowseShelf,
                     modifier = Modifier.fillMaxWidth(),
@@ -95,19 +97,28 @@ fun LibraryShelvesZone(
 }
 
 internal val StackedSpacing = 14.dp
+internal val ShelfRowGap = 18.dp
+internal fun LibraryGridMetrics.shelfSpacing(pane: Boolean): Dp = if (pane) 12.dp else spacing + 3.dp
+internal fun shelfCoverGap(pane: Boolean): Dp = if (pane) ShelfRowGap else 10.dp
 
 @Composable
 internal fun shelfCoverWidth(available: Dp, spacing: Dp, pane: Boolean): Dp {
-    if (!pane) return (available * StripCoverShare).coerceIn(104.dp, 150.dp)
+    // Fit three books on a typical phone, keeping room for the catalog commands above the dock.
     // Round down in pixels so the last cover never wraps on fractional densities.
+    val columns = if (pane) PaneColumns else StripColumns
     return with(LocalDensity.current) {
-        val usable = available.roundToPx() - spacing.roundToPx() * (PaneColumns - 1)
-        (usable / PaneColumns).toDp()
+        val usable = available.roundToPx() - spacing.roundToPx() * (columns - 1)
+        val width = (usable / columns).toDp()
+        when {
+            pane -> width
+            fontScale > 1.15f -> width.coerceIn(135.dp, 180.dp)
+            else -> width.coerceIn(104.dp, 135.dp)
+        }
     }
 }
 
 internal const val PaneColumns = 4
-private const val StripCoverShare = 0.35f
+private const val StripColumns = 3
 
 @Composable
 private fun ShelfPrefetch(

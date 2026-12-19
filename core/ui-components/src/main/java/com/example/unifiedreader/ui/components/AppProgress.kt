@@ -1,5 +1,6 @@
 package com.example.unifiedreader.ui.components
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.progressSemantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.AppMotion
 import kotlin.coroutines.coroutineContext
@@ -34,7 +37,7 @@ import kotlin.math.min
 fun AppLinearProgress(
     progress: () -> Float,
     modifier: Modifier = Modifier,
-    color: Color = ProgressIndicatorDefaults.linearColor,
+    color: Color = LocalLoopColors.current.action,
     trackColor: Color = ProgressIndicatorDefaults.linearTrackColor,
 ) {
     LinearProgressIndicator(
@@ -49,7 +52,7 @@ fun AppLinearProgress(
 @Composable
 fun AppLinearProgress(
     modifier: Modifier = Modifier,
-    color: Color = ProgressIndicatorDefaults.linearColor,
+    color: Color = LocalLoopColors.current.action,
     trackColor: Color = ProgressIndicatorDefaults.linearTrackColor,
 ) {
     LinearProgressIndicator(
@@ -70,23 +73,21 @@ fun AppProgressBar(
     fraction: Float?,
     modifier: Modifier = Modifier,
     height: Dp = AppProgressBarDefaults.height,
-    progressColor: Color = MaterialTheme.colorScheme.primary,
+    progressColor: Color = LocalLoopColors.current.action,
     trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
 ) {
     val barModifier = modifier
         .height(height)
         .clip(CircleShape)
-    if (fraction != null) {
+    if (fraction != null && fraction.isFinite()) {
         val shown = animateFloatAsState(
             targetValue = fraction.coerceIn(0f, 1f),
             animationSpec = AppMotion.effects(),
             label = "appProgressBar",
         )
         Box(
-            modifier = barModifier.drawBehind {
-                drawRect(trackColor)
-                drawRect(progressColor, size = Size(size.width * shown.value, size.height))
-            },
+            modifier = barModifier.progressSemantics(fraction.coerceIn(0f, 1f))
+                .appProgressFill({ shown.value }, progressColor, trackColor),
         )
     } else {
         AppLinearProgress(modifier = barModifier, color = progressColor, trackColor = trackColor)
@@ -101,7 +102,7 @@ object AppProgressBarDefaults {
 @Composable
 fun AppCircularProgress(
     modifier: Modifier = Modifier,
-    color: Color = ProgressIndicatorDefaults.circularColor,
+    color: Color = LocalLoopColors.current.action,
     strokeWidth: Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
 ) {
     CircularProgressIndicator(
@@ -119,10 +120,18 @@ fun Modifier.appProgressFill(
     fraction: Float,
     progressColor: Color,
     trackColor: Color,
+): Modifier = appProgressFill({ fraction }, progressColor, trackColor)
+
+private fun Modifier.appProgressFill(
+    fraction: () -> Float,
+    progressColor: Color,
+    trackColor: Color,
 ): Modifier = drawBehind {
-    val clampedFraction = fraction.coerceIn(0f, 1f)
+    val value = fraction()
+    val width = if (value.isFinite()) size.width * value.coerceIn(0f, 1f) else 0f
+    val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
     drawRect(trackColor)
-    drawRect(progressColor, size = Size(size.width * clampedFraction, size.height))
+    drawRect(progressColor, topLeft = Offset(left, 0f), size = Size(width, size.height))
 }
 
 /**
@@ -135,15 +144,16 @@ fun Modifier.appProgressFill(
 fun Modifier.appProgressRing(
     progress: Float?,
     diameter: Dp = AppProgressRingDefaults.diameter,
+    progressColor: Color = LocalLoopColors.current.action,
+    trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
 ): Modifier {
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    val progressColor = MaterialTheme.colorScheme.primary
+    val amount = progress?.takeIf { it.isFinite() }
     val fraction by animateFloatAsState(
-        targetValue = (progress ?: 0f).coerceIn(0f, 1f),
-        animationSpec = AppMotion.spatial(),
+        targetValue = (amount ?: 0f).coerceIn(0f, 1f),
+        animationSpec = AppMotion.effects(),
         label = "appProgressRing",
     )
-    val indeterminate = progress == null
+    val indeterminate = amount == null
     val turn = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(indeterminate) {
         if (!indeterminate || coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect

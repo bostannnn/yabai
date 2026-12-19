@@ -118,21 +118,24 @@ struct ShelfBrowserTabs: View {
   }
 }
 struct ShelfBrowserGrid: View {
+  @Environment(\.dynamicTypeSize) private var type
   @Environment(\.displayScale) private var displayScale
   let state: LibraryShelfItemsBrowserState
   var availableWidth: CGFloat? = nil
 
   private var columns: [GridItem] {
+    let density = LibraryCoverSize.of(gridCellSizeDp: state.gridCellSizeDp)
+    let minimum = density.layoutCellSize(largeText: type.isAccessibilitySize)
     guard let availableWidth, let metrics = try? libraryGridColumns(
-      availableWidth: Float(max(.zero, availableWidth)), metrics: .init(cellSizeDp: state.gridCellSizeDp),
+      availableWidth: Float(max(.zero, availableWidth)), metrics: .init(cellSizeDp: minimum),
       pixelsPerPoint: Float(displayScale))
-    else { return [GridItem(.adaptive(minimum: CGFloat(state.gridCellSizeDp)), spacing: AppLayout.gridGap)] }
-    return Array(repeating: GridItem(.flexible(), spacing: AppLayout.gridGap), count: metrics.count)
+    else { return [GridItem(.adaptive(minimum: CGFloat(minimum)), spacing: AppLayout.gridGap, alignment: .top)] }
+    return Array(repeating: GridItem(.flexible(), spacing: AppLayout.gridGap, alignment: .top), count: metrics.count)
   }
 
   var body: some View {
     LazyVGrid(columns: columns,
-              spacing: state.gridCellSizeDp <= LibraryCoverSize.Medium.cellSizeDp ? AppLayout.controlInset : AppLayout.gridGap) {
+              spacing: LoopReadingLayout.gridRowGap) {
       ForEach(Array(state.entries.enumerated()), id: \.element.item.id) { index, entry in
         ShelfBrowserGridCard(entry: entry, state: state)
           .modifier(ShelfBrowserMeasure(index: index + ShelfBrowserLeadingRows))
@@ -165,10 +168,14 @@ struct ShelfBrowserGridCard: View {
   let state: LibraryShelfItemsBrowserState
   var body: some View {
     let size = LibraryCoverSize.of(gridCellSizeDp: state.gridCellSizeDp)
+    let duplicate = textEquals(entry.supportingText, entry.title) || textEquals(entry.supportingText, entry.trailingText)
+    let byline = size.showsTitle && !duplicate ? entry.supportingText : nil
+    let reading = state.kind == .ContinueReading && entry.trailingText.hasSuffix("%")
+    let status = reading ? entry.trailingText + " read" : entry.trailingText
     LibraryCoverActionCard(item: entry.item, title: entry.title, coverImageUrlProvider: state.coverURL,
       imageVariant: state.coverVariant, isDownloaded: state.actionContext.isDownloaded(item: entry.item), isRead: entry.isRead,
-      showTitle: size.showsTitle, supportingText: size.showsTitle ? entry.supportingText : nil,
-      trailingText: entry.trailingText, progress: entry.progressFraction,
+      showTitle: size.showsTitle, supportingText: byline,
+      trailingText: status, reserveTrailingLine: true, gridSize: size, progress: entry.progressFraction,
       contextActions: state.contextActions(for: entry.item)) { state.onItemSelected(entry.item) }
   }
 }

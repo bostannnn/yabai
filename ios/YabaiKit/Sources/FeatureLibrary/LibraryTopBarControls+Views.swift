@@ -24,7 +24,11 @@ public struct LibraryTopBarMoreMenu: View {
     self.onSelect = onSelect
   }
   public var body: some View {
-    Group {
+    AppMenu(expanded: $expanded, onDismiss: {
+      let action = pending
+      pending = nil
+      action?()
+    }) {
       if refresh?.refreshing == true {
         AppIconButton(.MoreHoriz, label: "More options, refreshing the library") {
           expanded = true
@@ -32,17 +36,16 @@ public struct LibraryTopBarMoreMenu: View {
       } else {
         AppIconButton(.MoreHoriz, label: "More options") { expanded = true }
       }
-    }.modifier(AppSideSheet(isPresented: $expanded, title: "Library options", height: .content, onDismiss: {
-      let action = pending
-      pending = nil
-      action?()
-    }, loop: true) {
+    } content: {
       LibraryOptionRows(refresh: refresh, onImportFile: onImportFile, onSelect: onSelect,
         shelvesHidden: shelvesHidden, browse: browse) { action in
         pending = action
         expanded = false
       }
-    })
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel("Library options")
+      .appDynamicType()
+    }
   }
 }
 
@@ -58,14 +61,14 @@ struct LibraryOptionRows: View {
     VStack(spacing: .zero) {
       if let shelvesHidden {
         AppMenuItem(shelvesHidden.wrappedValue ? "Show shelves" : "Hide shelves",
-                    leadingIcon: shelvesHidden.wrappedValue ? .CollectionsBookmark : .VisibilityOff) {
+                    leadingIcon: shelvesHidden.wrappedValue ? .ShowShelves : .HideShelves) {
           choose { shelvesHidden.wrappedValue.toggle() }
         }
         AppDivider()
       }
       if let browse {
-        AppSettingsRow("Sort and display", supporting: "\(browse.label) · \(browse.coverSize.label) covers",
-          icon: .SwapVert, onClick: { choose(browse.open) })
+        AppMenuItem("Sort and display", supporting: "\(browse.label) · \(browse.coverSize.label) covers",
+          leadingIcon: .SwapVert) { choose(browse.open) }
         AppDivider()
       }
       AppMenuItem("Select", leadingIcon: .Check) { choose(onSelect) }

@@ -15,11 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** A change of view. Selection uses an underline so it stays distinct from a saved choice. */
@@ -30,13 +32,16 @@ fun LoopViewTab(label: String, selected: Boolean, onClick: () -> Unit, modifier:
         modifier.selectable(selected, role = Role.Tab, onClick = onClick).heightIn(min = 48.dp)
             .drawBehind {
                 if (selected) {
-                    val y = size.height - 1.dp.toPx()
-                    drawLine(colors.action, Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
+                    val y = size.height - 1.5.dp.toPx()
+                    drawLine(colors.action, Offset(0f, y), Offset(size.width, y), 3.dp.toPx())
                 }
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (selected) colors.action else colors.muted, fontWeight = FontWeight.Bold)
+        Text(
+            label, color = if (selected) colors.action else colors.muted,
+            fontSize = 15.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+        )
     }
 }
 
@@ -54,9 +59,10 @@ fun LoopCheckButton(label: String, checked: Boolean, enabled: Boolean, onChange:
 @Composable
 fun LoopCheckMark(checked: Boolean, modifier: Modifier = Modifier) {
     val colors = LocalLoopColors.current
+    val ring = if (colors.highContrast) colors.onBackground else colors.onBackground.copy(alpha = 0.37f)
     Box(
-        modifier.size(24.dp).background(if (checked) colors.action else colors.raised, CircleShape)
-            .border(1.dp, colors.edge, CircleShape),
+        modifier.size(24.dp).background(if (checked) colors.action else Color.Transparent, CircleShape)
+            .border(1.5.dp, if (checked) colors.action else ring, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         if (checked) Icon(AppIcons.Check, null, Modifier.size(18.dp), colors.onAction)

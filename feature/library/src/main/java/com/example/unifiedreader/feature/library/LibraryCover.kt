@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,11 +32,9 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.isGeneratedComicVolumeTitle
 import com.example.unifiedreader.core.model.libraryDisplayLabel
-import com.example.unifiedreader.ui.components.AppBadge
 import com.example.unifiedreader.ui.components.AppCoverShape
 import com.example.unifiedreader.ui.components.AppCoverShape.comicPile
 import com.example.unifiedreader.ui.components.AppCoverShape.coverSpine
-import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 @Composable
@@ -55,6 +51,7 @@ fun LibraryCover(
     showReadBadge: Boolean = true,
     // A comic series: its issues lie under the cover, which gives up AppCoverShape.pileDepth for them.
     pile: Boolean = false,
+    jacketOverlay: (@Composable BoxScope.() -> Unit)? = null,
     emptyCoverContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val semanticColors = UnifiedReaderThemeTokens.colors
@@ -87,61 +84,66 @@ fun LibraryCover(
                 .background(semanticColors.surfaceRaised),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .alpha(if (fadeRead && isRead) ReadCoverFadeAlpha else 1f)
-                    .then(if (comic) Modifier else Modifier.coverSpine()),
-                contentAlignment = Alignment.Center,
-            ) {
-                val placeholder: @Composable BoxScope.() -> Unit = emptyCoverContent ?: {
-                    LibraryCoverPlaceholder(
-                        item = item,
-                        reserveTopBadge = isRead,
-                        reserveBottomBadge = isDownloaded,
-                    )
-                }
-                if (imageUrl == null) {
-                    placeholder()
-                } else {
-                    BucketedCoverImage(
-                        identityKey = item.id,
-                        imageUrl = imageUrl,
-                        pendingCover = placeholder,
-                        // Not Kavita's "Chapter v1" for a volume.
-                        contentDescription = item.title.takeUnless(::isGeneratedComicVolumeTitle) ?: item.libraryDisplayLabel(),
-                        variant = imageVariant,
-                        modifier = Modifier.fillMaxSize(),
-                        onAspectRatio = { aspect ->
-                            LibraryCoverAspectRatios[imageUrl] = aspect
-                            printedAspect = aspect
-                        },
-                    )
-                }
-            }
-            if (isRead && showReadBadge) {
+            CoverArtwork(
+                item, imageUrl, imageVariant, isRead, isDownloaded, fadeRead, emptyCoverContent,
+            ) { aspect -> printedAspect = aspect }
+            jacketOverlay?.invoke(this)
+            if (isDownloaded || (isRead && showReadBadge)) {
                 LibraryReadStatusBadge(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(6.dp),
+                    downloaded = isDownloaded,
+                    read = isRead,
+                    modifier = if (isDownloaded && downloadBadgeBottomInset > 0.dp) {
+                        Modifier.align(Alignment.BottomEnd)
+                            .padding(end = CoverMarkInset, bottom = CoverMarkInset + downloadBadgeBottomInset)
+                    } else {
+                        Modifier.align(Alignment.TopStart).padding(CoverMarkInset)
+                    },
                 )
             }
-            if (isDownloaded) {
-                AppBadge(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 6.dp, bottom = 6.dp + downloadBadgeBottomInset),
-                ) {
-                    Icon(
-                        imageVector = AppIcons.DownloadDone,
-                        contentDescription = "Downloaded",
-                        tint = semanticColors.onSurfaceSelected,
-                        modifier = Modifier
-                            .padding(4.dp)
-                            .size(16.dp),
-                    )
-                }
-            }
+        }
+    }
+}
+
+@Composable
+private fun CoverArtwork(
+    item: ReadableItem,
+    imageUrl: String?,
+    imageVariant: LibraryCoverImageVariant,
+    isRead: Boolean,
+    isDownloaded: Boolean,
+    fadeRead: Boolean,
+    emptyCoverContent: (@Composable BoxScope.() -> Unit)?,
+    onAspect: (Float) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .alpha(if (fadeRead && isRead) ReadCoverFadeAlpha else 1f)
+            .then(if (item.isComic) Modifier else Modifier.coverSpine()),
+        contentAlignment = Alignment.Center,
+    ) {
+        val placeholder: @Composable BoxScope.() -> Unit = emptyCoverContent ?: {
+            LibraryCoverPlaceholder(
+                item = item,
+                reserveTopBadge = isRead || isDownloaded,
+            )
+        }
+        if (imageUrl == null) {
+            placeholder()
+        } else {
+            BucketedCoverImage(
+                identityKey = item.id,
+                imageUrl = imageUrl,
+                pendingCover = placeholder,
+                // Not Kavita's "Chapter v1" for a volume.
+                contentDescription = item.title.takeUnless(::isGeneratedComicVolumeTitle) ?: item.libraryDisplayLabel(),
+                variant = imageVariant,
+                modifier = Modifier.fillMaxSize(),
+                onAspectRatio = { aspect ->
+                    LibraryCoverAspectRatios[imageUrl] = aspect
+                    onAspect(aspect)
+                },
+            )
         }
     }
 }
@@ -158,6 +160,7 @@ fun ResolvedLibraryCover(
     modifier: Modifier = Modifier,
     showReadBadge: Boolean = true,
     pile: Boolean = false,
+    jacketOverlay: (@Composable BoxScope.() -> Unit)? = null,
     emptyCoverContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     LibraryCover(
@@ -171,6 +174,7 @@ fun ResolvedLibraryCover(
         modifier = modifier,
         showReadBadge = showReadBadge,
         pile = pile,
+        jacketOverlay = jacketOverlay,
         emptyCoverContent = emptyCoverContent,
     )
 }

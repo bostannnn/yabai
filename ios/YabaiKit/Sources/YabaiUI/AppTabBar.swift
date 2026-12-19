@@ -9,6 +9,11 @@ extension AppTheme {
     var tabBarTint: AppRGBA { colors[navigationSelectedContentToken] }
 }
 
+extension EnvironmentValues {
+    // Only the active phone Library can ask the system glass bar to leave the screen.
+    @Entry package var libraryScrollHidesDock: Binding<Bool>? = nil
+}
+
 public enum AppTab: String, CaseIterable, Sendable {
     case library, lists, journal, settings, search
     public static let initial = AppTab.library
@@ -22,6 +27,14 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
     private var railSources: [AppRailSource]
     #if os(iOS)
     @State private var libraryTap = LibraryTabTap()
+    @State private var hiddenByScroll = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
+    @Environment(\.colorSchemeContrast) private var contrast
+    private var allowsScrollHiding: Bool {
+        phone && selection == .library && dockVisible && !reduceMotion && !voiceOver && !switchControl
+          && !colors.highContrast && contrast != .increased
+    }
     private var phone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
     #else
     private var phone: Bool { false }
@@ -61,7 +74,7 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
         NavigationStack {
             #if os(iOS)
             content()
-                .toolbar(phone && dockVisible ? .automatic : .hidden, for: .tabBar)
+                .toolbar(phone && dockVisible && !(allowsScrollHiding && hiddenByScroll) ? .automatic : .hidden, for: .tabBar)
                 .toolbarBackground(reduceTransparency || colors.highContrast ? .visible : .automatic, for: .tabBar)
             #else
             content()
@@ -73,6 +86,7 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
             Tab(value: AppTab.library) {
                 destination { library }
                     #if os(iOS)
+                    .environment(\.libraryScrollHidesDock, allowsScrollHiding ? $hiddenByScroll : nil)
                     .background {
                         if phone && dockVisible && onLibraryReselected != nil {
                             LibraryTabReselection(selection: tabSelection, interaction: libraryTap)
@@ -101,7 +115,8 @@ public struct AppTabBar<Library: View, Lists: View, Journal: View, Settings: Vie
     public var body: some View {
         #if os(iOS)
         if phone {
-            tabs.tabBarMinimizeBehavior(reduceMotion ? .never : .onScrollDown)
+            tabs.tabBarMinimizeBehavior(selection == .library || reduceMotion ? .never : .onScrollDown)
+                .onChange(of: allowsScrollHiding) { hiddenByScroll = false }
         } else {
             GeometryReader { proxy in
                 let wide = proxy.size.width >= 840 && typeSize < .xxxLarge

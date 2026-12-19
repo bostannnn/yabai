@@ -16,9 +16,9 @@ import androidx.compose.foundation.layout.FlowRow
 import com.example.unifiedreader.feature.library.LocalLibraryReadingPane
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,7 +54,7 @@ internal enum class LibraryShelfTab(
     Finished("Finished", LibraryShelfBrowserKind.RecentlyFinished),
 }
 
-/** Counts include the banner book, just like See all. The strip avoids repeating its jacket. */
+/** Counts and See all always include the banner book. A lone book stays actionable in its own shelf. */
 internal fun libraryShelfTabCounts(state: LibraryShelvesState): List<Pair<LibraryShelfTab, Int>> = listOf(
     LibraryShelfTab.InProgress to state.continueReading.size,
     LibraryShelfTab.UpNext to state.nextInSeries.size,
@@ -72,26 +72,23 @@ private fun LibraryShelfTabs(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val tabOverflow = if (LocalDensity.current.fontScale > 1f) {
-            Modifier
-        } else {
-            Modifier.horizontalScroll(rememberScrollState())
-        }
+        // A third shelf or larger labels may wrap. No tab is hidden beyond a horizontal clip.
+        val inset = if (tabs.size > 2) 6.dp else 16.dp
         FlowRow(
             modifier = Modifier
                 .weight(1f)
-                .then(tabOverflow)
                 .selectableGroup()
                 .background(
                     LocalLoopColors.current.raised,
                     androidx.compose.foundation.shape.RoundedCornerShape(LoopLayout.controlRadius),
                 )
                 .padding(LoopLayout.segmentInset),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             tabs.forEach { (tab, count) ->
                 AppTabPill(
                     label = tab.label, segmented = true,
+                    contentPadding = PaddingValues(horizontal = inset),
                     count = count,
                     selected = tab == selectedTab,
                     onClick = { onTabSelected(tab) },
@@ -120,12 +117,14 @@ internal fun LibraryShelfTabsBand(
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     covers: ShelfCoverLayout,
     spacing: Dp,
+    selection: LibraryShelfBrowserViewState,
     onItemSelected: (ReadableItem) -> Unit,
     onSeeAll: (LibraryShelfBrowserKind) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         LibraryShelfTabs(tabs, selectedTab, onTabSelected, onSeeAll)
+        val pane = LocalLibraryReadingPane.current
         val slide = with(LocalDensity.current) { 12.dp.roundToPx() }
         AnimatedContent(
             targetState = selectedTab,
@@ -135,68 +134,38 @@ internal fun LibraryShelfTabsBand(
             },
             contentAlignment = Alignment.TopStart,
             label = "libraryShelfStrip",
-            modifier = Modifier.padding(top = 14.dp),
+            modifier = Modifier.padding(top = shelfCoverGap(pane)),
         ) { tab ->
-            if (tab == LibraryShelfTab.InProgress && state.continueReading.singleOrNull()?.item?.id == readingCardItemId &&
-                readingCardItemId != null
-            ) {
-                Text(
-                    text = "Only one book in progress.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                return@AnimatedContent
-            }
-            val pane = LocalLibraryReadingPane.current
+            val single = tab == LibraryShelfTab.InProgress && state.continueReading.size == 1
+            val strip = Modifier.testTag("shelf-strip-" + tab.name)
             FlowRow(
-                modifier = if (pane) Modifier.fillMaxWidth() else Modifier.horizontalScroll(rememberScrollState()),
+                modifier = if (pane || single) strip.fillMaxWidth() else strip.horizontalScroll(
+                    selection.stripScroll.getValue(tab.browserKind),
+                ),
                 horizontalArrangement = Arrangement.spacedBy(spacing),
-                verticalArrangement = Arrangement.spacedBy(spacing),
+                verticalArrangement = Arrangement.spacedBy(ShelfRowGap),
                 maxItemsInEachRow = if (pane) PaneColumns else Int.MAX_VALUE,
             ) {
-                when (tab) {
-                    LibraryShelfTab.InProgress -> state.continueReading
-                        .filter { it.item.id != readingCardItemId }
-                        .take(ShelfStripItemLimit)
-                        .forEach { shelfItem ->
-                            ShelfStripCard(
-                                item = shelfItem.item,
-                                supportingText = shelfItem.tileSupportingText(),
-                                trailingText = shelfItem.tileMetaText(),
-                                accentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                progress = shelfItem.progress,
-                                itemActionContext = itemActionContext,
-                                coverImageUrlProvider = coverImageUrlProvider,
-                                covers = covers,
-                                onItemSelected = onItemSelected,
-                            )
-                        }
-                    LibraryShelfTab.UpNext -> state.nextInSeries.take(ShelfStripItemLimit).forEach { shelfItem ->
-                        ShelfStripCard(
-                            item = shelfItem.item,
-                            supportingText = shelfItem.tileSupportingText(),
-                            trailingText = shelfItem.tileMetaText(),
-                            accentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            progress = itemActionContext.progressByItemId[shelfItem.item.id],
-                            itemActionContext = itemActionContext,
-                            coverImageUrlProvider = coverImageUrlProvider,
-                            covers = covers,
-                            onItemSelected = onItemSelected,
-                        )
-                    }
-                    LibraryShelfTab.Finished -> state.recentlyFinished.take(ShelfStripItemLimit).forEach { shelfItem ->
-                        ShelfStripCard(
-                            item = shelfItem.item,
-                            supportingText = shelfItem.tileSupportingText(),
-                            trailingText = shelfItem.tileMetaText(System.currentTimeMillis()),
-                            accentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            progress = shelfItem.progress,
-                            itemActionContext = itemActionContext,
-                            coverImageUrlProvider = coverImageUrlProvider,
-                            covers = covers,
-                            onItemSelected = onItemSelected,
-                        )
-                    }
+                shelfPreview(state, tab, readingCardItemId, itemActionContext).forEach { preview ->
+                    ShelfStripCard(
+                        item = preview.item,
+                        supportingText = preview.subtitle,
+                        trailingText = preview.meta,
+                        accentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        progress = preview.progress,
+                        itemActionContext = itemActionContext,
+                        coverImageUrlProvider = coverImageUrlProvider,
+                        covers = covers,
+                        onItemSelected = onItemSelected,
+                    )
+                }
+                if (single) {
+                    Text(
+                        text = "Only one book in progress.",
+                        modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -240,6 +209,32 @@ private fun ShelfStripCard(
         isDownloaded = itemActionContext.isDownloaded(item),
         isRead = isComplete,
     )
+}
+
+internal data class ShelfPreview(
+    val item: ReadableItem,
+    val subtitle: String,
+    val meta: String,
+    val progress: ItemProgressSummary?,
+)
+
+internal fun shelfPreview(
+    state: LibraryShelvesState,
+    tab: LibraryShelfTab,
+    readingCardItemId: String?,
+    context: LibraryItemActionContext,
+): List<ShelfPreview> = when (tab) {
+    LibraryShelfTab.InProgress -> state.continueReading.asSequence()
+        .filter { state.continueReading.size == 1 || it.item.id != readingCardItemId }
+        .take(ShelfStripItemLimit)
+        .map { ShelfPreview(it.item, it.tileSupportingText(), it.tileMetaText(), it.progress) }
+        .toList()
+    LibraryShelfTab.UpNext -> state.nextInSeries.take(ShelfStripItemLimit).map {
+        ShelfPreview(it.item, it.tileSupportingText(), it.tileMetaText(), context.progressByItemId[it.item.id])
+    }
+    LibraryShelfTab.Finished -> state.recentlyFinished.take(ShelfStripItemLimit).map {
+        ShelfPreview(it.item, it.tileSupportingText(), it.tileMetaText(System.currentTimeMillis()), it.progress)
+    }
 }
 
 /** Cards per strip; the strip scrolls sideways and See all opens the whole shelf. */

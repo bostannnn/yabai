@@ -13,7 +13,7 @@ const components=[
  ['Sources','start','Repeat the source symbol from the first choice through account and order. Keep optional backup details collapsed.','switcher order account connect files','secondary.js · sourceMark'],
  ['Rating and review','review','Offer half steps, a numeric summary and a second tap to clear. Separate the private note from public metadata.','unrated ratings end history','journal.js · starsY, reviewBox'],
  ['Selection on covers','select','Keep jacket edges intact. Show a mark and a count with actions near the grid. Try selecting by keyboard.','listpick bulk several add','shell.js · grid'],
- ['Navigation','library','Phone destinations float over the shelf. Tablet sources sit above the fixed destinations. Keep the active marker visible in both orientations.','options switcher lists journal settings','library.js · rebuildRail'],
+ ['Navigation','library','Four labelled tabs share a glass capsule beside Search. Scroll down in Library to hide both, up to reveal them. Tablet navigation stays fixed.','options switcher lists journal settings','start.js · mountPhoneDock / shell.js · rebuildRail'],
  ['Theme samples','themes','Show each palette on its own surface. The label and check identify a fixed selection. System follows device appearance.','paper settings defaults','controls.js · themeOption']
 ]
 const patterns=[

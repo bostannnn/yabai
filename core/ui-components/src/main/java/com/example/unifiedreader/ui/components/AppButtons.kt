@@ -1,8 +1,10 @@
 package com.example.unifiedreader.ui.components
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
@@ -13,13 +15,16 @@ import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 // Every button shrinks a little while pressed. A button on the default pill shape also rounds
 // toward a square; one given its own [Shape] keeps it.
@@ -31,25 +36,28 @@ fun AppButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape? = null,
-    colors: ButtonColors = ButtonDefaults.buttonColors(),
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    colors: ButtonColors = AppButtonDefaults.filledColors(),
+    contentPadding: PaddingValues = AppButtonDefaults.padding,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
-        modifier = modifier.appPressScale(interactionSource),
+        modifier = modifier.heightIn(min = AppButtonDefaults.height).appPressScale(interactionSource),
         enabled = enabled,
         shape = shape ?: rememberAppPressShape(interactionSource),
         colors = colors,
         contentPadding = contentPadding,
         interactionSource = interactionSource,
-        content = content,
-    )
+    ) {
+        ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold)) {
+            content()
+        }
+    }
 }
 
 /**
- * Secondary action on a quiet filled pill (`surfaceContainerHighest`): Cancel and Later in
+ * Secondary action on a quiet filled pill: Cancel and Later in
  * dialogs, and row actions that sit next to a filled [AppButton].
  */
 @Composable
@@ -59,7 +67,7 @@ fun AppTonalButton(
     enabled: Boolean = true,
     shape: Shape? = null,
     colors: ButtonColors = AppButtonDefaults.tonalColors(),
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    contentPadding: PaddingValues = AppButtonDefaults.padding,
     content: @Composable RowScope.() -> Unit,
 ) {
     AppButton(
@@ -74,8 +82,11 @@ fun AppTonalButton(
 }
 
 object AppButtonDefaults {
+    val height = 52.dp
+    val padding = PaddingValues(horizontal = 19.dp, vertical = 10.dp)
+
     @Composable
-    fun filledColors(): ButtonColors = ButtonDefaults.buttonColors()
+    fun filledColors(): ButtonColors = with(LocalLoopColors.current) { filledColors(action, onAction) }
 
     /** A pill in colours of its own, for buttons on a cover tint (the cover's accent, or its track). */
     @Composable
@@ -83,10 +94,14 @@ object AppButtonDefaults {
         ButtonDefaults.buttonColors(containerColor = containerColor, contentColor = contentColor)
 
     @Composable
-    fun tonalColors(): ButtonColors = ButtonDefaults.buttonColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    )
+    fun tonalColors(): ButtonColors = with(LocalLoopColors.current) {
+        ButtonDefaults.buttonColors(
+            containerColor = soft,
+            contentColor = key,
+            disabledContainerColor = soft,
+            disabledContentColor = muted,
+        )
+    }
 
     /** [tonalColors] on a cover tint: the tint's track under its text colour. */
     @Composable
@@ -107,12 +122,12 @@ object AppButtonDefaults {
     /** Remove, Delete: the error color, so the risky action reads as one. */
     @Composable
     fun destructiveColors(): ButtonColors = ButtonDefaults.buttonColors(
-        containerColor = MaterialTheme.colorScheme.error,
-        contentColor = MaterialTheme.colorScheme.onError,
+        containerColor = LocalLoopColors.current.danger,
+        contentColor = LocalLoopColors.current.background,
     )
 
     @Composable
-    fun textColors(): ButtonColors = ButtonDefaults.textButtonColors()
+    fun textColors(): ButtonColors = textColors(LocalLoopColors.current.action)
 
     /** An [AppTextButton] on a surface of its own (the selection bar, a snackbar). */
     @Composable
@@ -121,7 +136,7 @@ object AppButtonDefaults {
     /** [destructiveColors] for an [AppTextButton]. */
     @Composable
     fun destructiveTextColors(): ButtonColors =
-        ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+        textColors(LocalLoopColors.current.danger)
 }
 
 /** Low-emphasis text action, for dialogs and inline links. */

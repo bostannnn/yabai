@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 // A modal sheet gives touch exploration its own window. In the inline dock,
 // TalkBack otherwise continues from Filters to Sort and the books behind it.
 @Composable
-internal fun useInlineFilterDock(): Boolean {
+internal fun touchExplorationEnabled(): Boolean {
     val context = LocalContext.current
     val manager = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
     var exploring by remember(manager) { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
@@ -28,7 +28,7 @@ internal fun useInlineFilterDock(): Boolean {
         exploring = manager?.isTouchExplorationEnabled == true
         onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
     }
-    return !exploring
+    return exploring
 }
 
 /**

@@ -33,7 +33,7 @@ public struct AppChip: View {
             if let badgeCount, badgeCount > 0 {
                 Text(String(badgeCount)).appTextStyle(DesignTokens.Typography.labelSmall).monospacedDigit()
                     .padding(.horizontal, AppLayout.smallGap).frame(minWidth: 20, minHeight: 20)
-                    .foregroundStyle(theme.colors[.onPrimary].color).background(theme.colors[.primary].color, in: Capsule())
+                    .foregroundStyle(loop.onAction).background(loop.action, in: Capsule())
             }
             if let count { Text(appCount(count)).appTextStyle(DesignTokens.Typography.count).monospacedDigit().opacity(AppLayout.countAlpha) }
             if let trailingIcon { AppIcon(trailingIcon, size: AppLayout.smallIcon) }

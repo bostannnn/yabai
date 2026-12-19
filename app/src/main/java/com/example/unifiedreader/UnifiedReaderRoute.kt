@@ -42,7 +42,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.feature.library.LibraryViewMode
 import com.example.unifiedreader.feature.library.LocalLibraryCoverGeneration
 import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
-import com.example.unifiedreader.feature.library.rememberLibraryCoverColors
 import com.example.unifiedreader.feature.reader.core.ReaderDownloadAgain
 import com.example.unifiedreader.feature.reader.core.ReaderHost
 import com.example.unifiedreader.feature.reader.core.ReaderNavigationActions
@@ -58,7 +57,6 @@ import com.example.unifiedreader.ui.components.AppBackground
 import com.example.unifiedreader.ui.components.AppScreenBack
 import com.example.unifiedreader.ui.components.AppScreenHost
 import com.example.unifiedreader.ui.components.LocalAppToastState
-import com.example.unifiedreader.ui.theme.AppCoverAccentTheme
 import com.example.unifiedreader.ui.theme.ApplyLaunchSplashTheme
 import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
 import com.example.unifiedreader.ui.theme.applyAndroidThemeMode
@@ -191,33 +189,30 @@ fun UnifiedReaderAppContent(
                         ),
                     ) { screen, readerItem ->
                         if (screen is AppRootScreen.Reader && readerItem != null) {
-                            // The reader's accent (slider fills, selected states) is the book's cover colour.
-                            AppCoverAccentTheme(rememberLibraryCoverColors(readerItem, viewModel::coverImageUrlFor)) {
-                                ReaderHost(
-                                    item = readerItem,
-                                    factories = viewModel.readerFactories,
-                                    onBack = viewModel::onBackPressed,
-                                    readerWorkCoordinator = viewModel.readerWorkCoordinator,
-                                    navigationActions = ReaderNavigationActions(
-                                        onRequestNextInSeries = viewModel::onReaderNextRequested,
-                                        onChooseFile = onImportLocalFileClick,
-                                        onRequestCompletion = viewModel::onReaderCompletionRequested,
-                                        currentOpenMode = uiState.selectedReaderOpenMode,
-                                    ),
-                                    cover = { coverItem, modifier ->
-                                        VisibleResolvedLibraryCover(
-                                            item = coverItem,
-                                            coverImageUrlProvider = viewModel::coverImageUrlFor,
-                                            onCoverVisible = viewModel::ensureCoverCached,
-                                            modifier = modifier,
-                                        )
-                                    },
-                                    downloadAgain = ReaderDownloadAgain(
-                                        isDownloaded = { book -> book.id in uiState.downloadedRemoteItemIds },
-                                        start = viewModel::onDownloadAgain,
-                                    ),
-                                )
-                            }
+                            ReaderHost(
+                                item = readerItem,
+                                factories = viewModel.readerFactories,
+                                onBack = viewModel::onBackPressed,
+                                readerWorkCoordinator = viewModel.readerWorkCoordinator,
+                                navigationActions = ReaderNavigationActions(
+                                    onRequestNextInSeries = viewModel::onReaderNextRequested,
+                                    onChooseFile = onImportLocalFileClick,
+                                    onRequestCompletion = viewModel::onReaderCompletionRequested,
+                                    currentOpenMode = uiState.selectedReaderOpenMode,
+                                ),
+                                cover = { coverItem, modifier ->
+                                    VisibleResolvedLibraryCover(
+                                        item = coverItem,
+                                        coverImageUrlProvider = viewModel::coverImageUrlFor,
+                                        onCoverVisible = viewModel::ensureCoverCached,
+                                        modifier = modifier,
+                                    )
+                                },
+                                downloadAgain = ReaderDownloadAgain(
+                                    isDownloaded = { book -> book.id in uiState.downloadedRemoteItemIds },
+                                    start = viewModel::onDownloadAgain,
+                                ),
+                            )
                         } else {
                             // Remote covers are asked for again after a reset or a catalog sync.
                             val coverGeneration by viewModel.coverResetGeneration.collectAsStateWithLifecycle()

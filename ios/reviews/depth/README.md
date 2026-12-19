@@ -1,0 +1,22 @@
+# Library depth and motion
+
+[Compare the recordings and captures](index.html) · [Android results](../../../output/depth/android/README.md) · [iPhone opening and closing](after-return.mp4)
+
+The starting checkout was clean at `cf0cec82`. The app matched the walk113 reference. A separate Android release process advanced main to `9de12164` during the work. The Loop changes remain local. The catalog fixtures are synthetic. All tests used simulator, emulator or local test storage.
+
+## What to look for
+
+- The reading jacket has a short contact shadow and a softer, longer cast shadow. Its spine reflects a narrow highlight. Grid books sit closer to the surface. Pressing the reading card lowers its jacket while the text stays still. The only new scroll displacement is a bounded visual effect on the reading jacket. It does not change item measurements, decoding, prefetch or persistence.
+- On iPhone the toolbar controls use native glass over the existing full-bleed color field. An initial native soft-edge treatment let text overlap Local and blocked taps on Downloads. The final header keeps separate hit regions with a short fade at the scroll edge. The native tab bar is unchanged. The walkthrough samples the burgundy jacket behind the minimized bar and checks final-menu clearance.
+- The Details action in Continue reading and Book actions → Book details in the grid use distinct origins, even for the same title. Cover taps still read. The zoom uses SwiftUI matchedTransitionSource and navigationTransition on iPhone. The sheet retains the book until dismissal to avoid a blank frame on return. Compare [starting point](after-origin.png), [details](after-expanded.png) and [return](after-returned.png). Android retains its existing details presentation.
+- Standard and reduced motion were tested in the iPhone simulator using the system switch. Of 948,639 pixels sampled in the top 10–40% region across two frames about two seconds apart, 799,495 changed with motion enabled and zero changed with Reduce Motion. The neutral jacket retained its silver field. The teal jacket produced a cyan field. Reduced transparency and increased contrast select opaque controls. No physical-device contrast, energy or frame-rate measurement was performed.
+
+## Implementation and verification
+
+YabaiUI owns AppBookType, AppCoverControls, AppSheet, LoopJacket, LoopReadingChrome and LoopSheetOrigin. FeatureLibrary owns LibraryCover+Views, LibraryCoverActionCard, LoopReadingCard, ReadingHeader, LibraryQuickActions, LibraryBookZoom and LibraryBookPage+Views. UnifiedReaderScaffold only supplies the shared transition scope. No Kotlin module was ported or parity tests translated. LoopReadingTests adds bounds and pressure checks. LoopAccessibilityTests adds the return-to-origin walkthrough. The suggested iOS plan entry is that Library depth and phone zoom are implemented, with physical device review outstanding.
+
+The unsigned YabaiUITests simulator build used `xcodebuild build-for-testing` with `CODE_SIGNING_ALLOWED=NO`, then `test-without-building`. The iPhone 17 simulator ran iOS 27.2. The four-test run covered testAccessibilitySheets, testNativePhoneDock, testReadingDetailsReturn and testReadingHeaderWalk, including Journal motion and scrubbing. A separate testAccessibilityMotion run passed. After revising the reverse transition, testCatalogBookDetails and testReadingDetailsReturn passed together. Clips of the grid opening and scrolling precede the dismissal-only fix. The return clip is from the final build.
+
+Focused checks used `ios/scripts/kit-test.sh -j 2 --filter` with the filter in [verification.txt](verification.txt). Import tests failed in the restricted environment and passed on the host. Four groups reported 29, 27, 52 and 16 tests. Two pre-existing device-only checks were skipped by the Mac runner. No full-suite or release-build claim. The palette checker reported 11 palettes × 12 roles on both platforms. The five reader papers and app preferences were untouched.
+
+The final iPad Pro 11-inch (M5) iOS 27.2 simulator passed testTabletLibrary in light appearance. See [portrait](ipad-portrait-library.png), [details after rotation](ipad-wide-book.png), [Parallel](ipad-wide-library.png) and [docked filters](ipad-wide-filters.png). The long title is truncated in the narrow pane and shown in full in details. Both temporary Apple simulators were removed. The Android emulator was shut down. No signing, installation on physical devices, releases, Git commits or pushes were performed by this pass.

@@ -3,6 +3,7 @@ import SwiftUI
 public struct AppRangeSlider: View {
     @Binding var values: ClosedRange<Double>
     let label: String; let enabled: Bool; let valueRange: ClosedRange<Double>; let steps: Int; let onValueChangeFinished: (() -> Void)?
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @Environment(\.layoutDirection) private var direction
     @State private var activeUpper: Bool?
@@ -26,7 +27,7 @@ public struct AppRangeSlider: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(theme.colors[.surfaceContainerHighest].color).frame(height: AppLayout.sliderTrackHeight)
                     .overlay(alignment: .leading) {
-                        Rectangle().fill(theme.colors[.primary].color).frame(width: proxy.size.width * (right - left)).offset(x: proxy.size.width * left)
+                        Rectangle().fill(loop.action).frame(width: proxy.size.width * (right - left)).offset(x: proxy.size.width * left)
                     }.clipShape(Capsule())
                 thumb(upper: false).offset(x: width * (direction == .rightToLeft ? 1 - start : start))
                 thumb(upper: true).offset(x: width * (direction == .rightToLeft ? 1 - end : end))
@@ -67,6 +68,7 @@ public enum AppHistogramDefaults {
     public static let minBarHeight: CGFloat = 2
 }
 public struct AppHistogram: View {
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @Environment(\.layoutDirection) private var direction
     let counts: [Int]; let highlighted: ClosedRange<Int>?
@@ -81,7 +83,7 @@ public struct AppHistogram: View {
                 let slot = direction == .rightToLeft ? counts.count - 1 - index : index
                 let rect = CGRect(x: CGFloat(slot) * (width + gap), y: size.height - height, width: width, height: height)
                 let shape = UnevenRoundedRectangle(topLeadingRadius: AppHistogramDefaults.cornerRadius, topTrailingRadius: AppHistogramDefaults.cornerRadius)
-                context.fill(shape.path(in: rect), with: .color(theme.colors[highlighted?.contains(index) == true ? .primary : .outlineVariant].color))
+                context.fill(shape.path(in: rect), with: .color(highlighted?.contains(index) == true ? loop.action : theme.colors[.outlineVariant].color))
             }
         }.frame(height: AppHistogramDefaults.height).padding(.horizontal, AppLayout.sliderHandleWidth / 2).accessibilityHidden(true)
     }

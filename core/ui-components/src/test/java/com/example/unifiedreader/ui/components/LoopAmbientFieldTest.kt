@@ -12,6 +12,17 @@ import org.junit.Test
 
 class LoopAmbientFieldTest {
     @Test
+    fun singleInkCoversUseTheJacketHueAndKeepAllFourStopsLegible() {
+        for (hue in 0 until 360 step 10) {
+            val ink = Hsl(hue.toFloat(), 0.6f, 0.4f).toArgb()
+            val tones = readingLightTones(AppCoverSwatches(ink, ink, null), Color.Green)
+            assertEquals(4, tones.size)
+            assertEquals(hue.toFloat(), hsl(tones.first()).h, 1.1f)
+            tones.forEach { assertTrue(contrastRatio(it.toArgb(), LoopReadingInk.toArgb()) >= 5.5) }
+        }
+    }
+
+    @Test
     fun monochromeReflectsLightWithoutBorrowingTheTheme() {
         val black = AppCoverSwatches(Color.Black.toArgb(), Color.White.toArgb(), null)
         val paper = black.copy(ambient = black.ambientSecond, ambientSecond = black.ambient)

@@ -2,15 +2,18 @@ package com.example.unifiedreader.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -34,7 +37,9 @@ import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** The scope of an [AppSegmentedRow]'s content: every [AppSegment] in it takes an equal share of the row. */
-interface AppSegmentedRowScope : RowScope
+interface AppSegmentedRowScope : RowScope {
+    val graphic: Boolean
+}
 
 /**
  * A single-choice row: a track at the control radius holding [AppSegment]s, the selected one filled. Give it a
@@ -43,27 +48,25 @@ interface AppSegmentedRowScope : RowScope
 @Composable
 fun AppSegmentedRow(
     modifier: Modifier = Modifier,
+    graphic: Boolean = false,
     content: @Composable AppSegmentedRowScope.() -> Unit,
 ) {
+    val track = if (graphic) Modifier else Modifier.background(LocalLoopColors.current.soft, CircleShape)
+        .padding(AppSegmentedDefaults.trackPadding)
     Row(
-        modifier = modifier
-            .background(
-                MaterialTheme.colorScheme.surfaceContainerLow,
-                RoundedCornerShape(UnifiedReaderThemeTokens.presentation.controlCornerRadius),
-            )
-            .padding(AppSegmentedDefaults.trackPadding)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(AppSegmentedDefaults.segmentSpacing),
+        modifier = modifier.then(track).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(if (graphic) 7.dp else AppSegmentedDefaults.segmentSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val scope = remember(this) { AppSegmentedRowScopeImpl(this) }
+        val scope = remember(this, graphic) { AppSegmentedRowScopeImpl(this, graphic) }
         scope.content()
     }
 }
 
-private class AppSegmentedRowScopeImpl(rowScope: RowScope) : AppSegmentedRowScope, RowScope by rowScope
+private class AppSegmentedRowScopeImpl(rowScope: RowScope, override val graphic: Boolean) :
+    AppSegmentedRowScope, RowScope by rowScope
 
-/** One option in an [AppSegmentedRow]: 36 dp at the inner radius, filled while [selected]. */
+/** Use graphic mode for illustrated layout choices and the continuous track for short text options. */
 @Composable
 fun AppSegmentedRowScope.AppSegment(
     selected: Boolean,
@@ -71,19 +74,24 @@ fun AppSegmentedRowScope.AppSegment(
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    loop: Boolean = false,
+    loop: Boolean = true,
     icon: (@Composable () -> Unit)? = null,
 ) {
+    val colors = LocalLoopColors.current
     val semanticColors = UnifiedReaderThemeTokens.colors
-    val selectedFill = if (loop) LocalLoopColors.current.action else semanticColors.surfaceSelected
-    val selectedInk = if (loop) LocalLoopColors.current.onAction else semanticColors.onSurfaceSelected
+    val shape = if (graphic) RoundedCornerShape(14.dp) else CircleShape
+    val selectedFill = if (loop) colors.wash else semanticColors.surfaceSelected
+    val selectedInk = if (loop) colors.onWash else semanticColors.onSurfaceSelected
+    val inactiveInk = if (graphic) colors.onBackground else colors.muted
+    val inactiveFill = if (graphic) colors.soft else Color.Transparent
+    val outline = if (selected && loop) Modifier.border(1.dp, colors.edge, shape) else Modifier
     val containerColor by animateColorAsState(
-        targetValue = if (selected) selectedFill else Color.Transparent,
+        targetValue = if (selected) selectedFill else inactiveFill,
         animationSpec = AppMotion.effects(),
         label = "appSegmentContainer",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) selectedInk else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (selected) selectedInk else inactiveInk,
         animationSpec = AppMotion.effects(),
         label = "appSegmentContent",
     )
@@ -91,9 +99,10 @@ fun AppSegmentedRowScope.AppSegment(
     Box(
         modifier = modifier
             .weight(1f)
-            .height(AppSegmentedDefaults.segmentHeight)
-            .clip(RoundedCornerShape(UnifiedReaderThemeTokens.presentation.innerCornerRadius))
+            .heightIn(min = if (graphic) 62.dp else AppSegmentedDefaults.segmentHeight)
+            .clip(shape)
             .background(containerColor)
+            .then(outline)
             .selectable(
                 selected = selected,
                 enabled = enabled,
@@ -102,35 +111,47 @@ fun AppSegmentedRowScope.AppSegment(
                 indication = ripple(),
                 onClick = onClick,
             )
-            .padding(horizontal = AppSegmentedDefaults.segmentHorizontalPadding),
+            .padding(horizontal = AppSegmentedDefaults.segmentHorizontalPadding, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        CompositionLocalProvider(
-            LocalContentColor provides if (enabled) contentColor else contentColor.copy(alpha = AppSegmentedDefaults.disabledAlpha),
-            LocalTextStyle provides MaterialTheme.typography.labelLarge.copy(
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-            ),
-        ) {
-            if (icon == null) {
-                label()
-            } else {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    icon()
-                    label()
-                }
+        this@AppSegment.SegmentContent(label, icon, enabled, selected, contentColor)
+    }
+}
+
+@Composable
+private fun AppSegmentedRowScope.SegmentContent(
+    label: @Composable () -> Unit,
+    icon: (@Composable () -> Unit)?,
+    enabled: Boolean,
+    selected: Boolean,
+    contentColor: Color,
+) {
+    val ink = if (enabled) contentColor else contentColor.copy(alpha = AppSegmentedDefaults.disabledAlpha)
+    val style = MaterialTheme.typography.labelLarge.copy(
+        fontSize = if (graphic) 13.sp else 14.sp,
+        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+    )
+    CompositionLocalProvider(LocalContentColor provides ink, LocalTextStyle provides style) {
+        val content: @Composable () -> Unit = {
+            icon?.invoke()
+            label()
+        }
+        if (graphic) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                content()
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                content()
             }
         }
     }
 }
 
 object AppSegmentedDefaults {
-    val trackPadding: Dp = 4.dp
-    val segmentSpacing: Dp = 2.dp
-    val segmentHeight: Dp = 36.dp
-    val segmentHorizontalPadding: Dp = 12.dp
+    val trackPadding: Dp = LoopLayout.segmentInset
+    val segmentSpacing: Dp = 3.dp
+    val segmentHeight: Dp = 38.dp
+    val segmentHorizontalPadding: Dp = 10.dp
     const val disabledAlpha: Float = 0.38f
 }

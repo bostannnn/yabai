@@ -4,6 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 
 @Immutable
 data class LoopColors(
@@ -26,6 +27,11 @@ data class LoopColors(
     val journalHourTop get() = if (this == loopPalettes["graphite"]) Color(0xFF49F9FF) else positive
     val journalHourBase get() = if (this == loopPalettes["graphite"]) Color(0xFF008DFF) else positive
     val journalPeak get() = if (this == loopPalettes["graphite"]) Color(0xFFFFCC19) else highlight
+    // Loop's soft surface and secondary action ink are mixed in sRGB.
+    val soft get() = onBackground.copy(alpha = 0.06f).compositeOver(background)
+    val key get() = if (highContrast) onBackground else action.copy(alpha = 0.64f).compositeOver(onBackground)
+    // Panel Pop's blue drops below 4.5:1 on the selected wash over a raised surface.
+    val onWash get() = if (this == loopPalettes["panel_pop"]) key else action
     val hair get() = onBackground.copy(alpha = if (highContrast) 0.6f else 0.11f)
     val wash get() = action.copy(alpha = 0.13f)
     val edge get() = action.copy(alpha = if (highContrast) 1f else 0.34f)

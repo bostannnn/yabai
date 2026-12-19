@@ -1,5 +1,6 @@
 package com.example.unifiedreader.ui.components
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -47,7 +48,7 @@ fun AppRangeSlider(
 ) {
     val alpha = if (enabled) 1f else AppSliderDefaults.disabledAlpha
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha)
-    val fillColor = MaterialTheme.colorScheme.primary.copy(alpha = alpha)
+    val fillColor = LocalLoopColors.current.action.copy(alpha = alpha)
     val handleColor = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val handle: @Composable (RangeSliderState) -> Unit = {
@@ -108,7 +109,7 @@ fun AppHistogram(
     highlighted: IntRange,
     modifier: Modifier = Modifier,
 ) {
-    val highlightColor = MaterialTheme.colorScheme.primary
+    val highlightColor = LocalLoopColors.current.action
     val barColor = MaterialTheme.colorScheme.outlineVariant
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(

@@ -1825,6 +1825,34 @@ body:not(.inJournal) main aside #views{display:flex}
 .flow .sheetY .readingText h2{color:inherit}.flow .sheetY .readingText p{font-weight:400}
 
 
+/* The phone bar has two glass surfaces. Keep the nav outside the scrolling content. */
+.device.s2.phone[data-nav] nav{
+ --dock-glass:color-mix(in srgb,var(--raised) 72%,transparent);
+ --dock-rim:inset 0 0 0 1px var(--line),inset 0 1px 1px #ffffff57,inset 0 -1px 1px #ffffff20,0 5px 16px #0003;
+ bottom:18px;transition:transform var(--dock-duration) cubic-bezier(.2,.8,.2,1),visibility var(--dock-duration);
+}
+.device.s2.phone[data-nav] nav:before,.device.s2.phone[data-nav] nav button:last-child{
+ background:linear-gradient(150deg,#ffffff13,transparent 52%),var(--dock-glass);
+ backdrop-filter:blur(22px) saturate(1.55);box-shadow:var(--dock-rim)
+}
+.device.s2.phone[data-nav] nav button{
+ color:var(--fg);font-weight:650;letter-spacing:-.15px;gap:2px
+}
+.device.s2.phone[data-nav] nav button[aria-current]{
+ color:var(--action);background:color-mix(in srgb,var(--action) 16%,var(--raised));font-weight:800
+}
+.device.s2.phone[data-nav] nav button[aria-current]:after{display:none}
+.device.s2.phone[data-nav] nav button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.device.s2.phone.highContrast[data-nav] nav{--dock-glass:var(--bg);--dock-rim:inset 0 0 0 1px var(--fg)}
+.device.s2.phone.highContrast[data-nav] nav button[aria-current]{background:var(--fg);color:var(--bg)}
+.device.s2.phone.dockAway nav{transform:translateY(calc(100% + 28px));pointer-events:none;visibility:hidden}
+.paused .device.s2.phone nav,.device.s2.phone nav:focus-within{transition:none}
+/* A static inset allows the last metadata row to clear Back to top and the expanded bar. */
+.device.s2.phone .scroller{padding-bottom:160px;scroll-padding-bottom:160px}
+@media (prefers-reduced-transparency:reduce){
+ .device.s2.phone[data-nav] nav{--dock-glass:var(--raised)}
+}
+
 .flow.immersive{z-index:120;background:var(--pageY,var(--bg));color:var(--inkY,var(--fg));overflow:hidden}
 .centerY{justify-content:center;align-items:center;text-align:center}.centerY .jacket{width:128px;margin:auto}.centerY .band{justify-content:center}
 .waitY{margin:20px auto;width:142px;height:4px;background:var(--line);overflow:hidden}.waitY:after{content:'';display:block;width:40%;height:100%;background:var(--primary);animation:waitingY 1.25s infinite alternate}
@@ -2683,7 +2711,7 @@ function updateActions(){
  so.setAttribute('aria-label',so.title);fil.setAttribute('aria-label',fil.title);so.classList.toggle('chosen',!!s.sort)
 select('.context').innerHTML=(s.filter?btn(F[s.filter]+' ×',"choose(2,'filter',0)",'','Remove '+F[s.filter]+' filter'):'')+(s.sort?btn('By '+S[s.sort]+' ×',"choose(2,'sort',0)",'','Restore last read order'):'')
 }
-const config=[2,1,3,2,2],positions={}, dims=LOOP.frames
+const config=[2,1,3,2,1],positions={}, dims=LOOP.frames
 let form=location.hash.includes('phone')?0:location.hash.includes('portrait')?1:2
 const startScreen=location.hash.includes('journal')?2:0
 let screenId=-1
@@ -3169,7 +3197,7 @@ return `<div class="holder"><div class="device s2">${statusBar}
 <div class="mast bar">${btn(I('cloud',19)+'Grimmory'+I('down',14),'aux('+n+',5)','pill glass')}<div class="row glass">${ico('download','aux('+n+',6)','Downloads')}${ico('more','aux('+n+',7)','Library options')}</div></div>
 <div class="scroller"><div class="hero"><div class="art"><i></i><b></b></div>${btn(hero,'read('+n+',5)','feature','Resume Glass Meridian on page 225')}${btn(I('more',22),'details('+n+',5)','more','Glass Meridian details')}</div>
 <div class="tabs">${btn('In progress <span>8</span>','switchShelf('+n+',false)','on')}${btn('Finished <span>12</span>','switchShelf('+n+',true)')}${btn('See all','seeAll('+n+')')}</div><div class="shelf"></div><div class="bar titlebar"><h3>All titles <small>36</small></h3><div class="row">${btn(I('filter',17)+'Filters','choice('+n+',0)','pill')}${btn(I('sort',16)+'Last read','choice('+n+',1)','pill')}</div></div><div class="grid"></div></div>
-<nav>${['Library','Lists','Journal','Settings','Search'].map((l,k)=>btn(I(['home','list','history','gear','search'][k],21)+l,'aux('+n+','+k+')')).join('')}</nav></div></div>`
+<nav aria-label="Main navigation">${['Library','Lists','Journal','Settings','Search'].map((l,k)=>btn(I(['home','list','history','gear','search'][k],21)+l,'aux('+n+','+k+')')).join('')}</nav></div></div>`
 }
 function switchShelf(n,doneFlag,silent=false){
 let s=states[n-1],prevLine=get(n,'.shelf');if(prevLine.dataset.last!==undefined)positions[prevLine.dataset.last]=prevLine.scrollLeft;prevLine.dataset.last=String(doneFlag);get(n,'.tabs').classList.toggle('finished',doneFlag);s.finished=doneFlag
@@ -3559,6 +3587,7 @@ function artSample(t){return '<span class="sample" style="--back:'+t.background+
 function themePanel(){panel(2,'App theme','<div class="themegrid">'+themes.map((t,i)=>btn(artSample(t)+t.name,'pickTheme('+i+');dismiss(2)',theme===i?'selected':'')).join('')+'</div>')}
 function pickTheme(i){
 theme=i;let t=themes[theme];$('#theme').value=i
+D2().classList.toggle('highContrast',t.key==='high_contrast')
 for(const [k,v] of Object.entries(t))if(typeof v==='string'&&v.startsWith('#'))D2().style.setProperty('--'+k,v);D2().style.setProperty('--handle',t.dark?'color-mix(in srgb,var(--fg) 25%,var(--bg))':'#fff')
 $$('#themes button').forEach((el,k)=>el.setAttribute('aria-pressed',k===i))
 if(!applied)light(null);D2().dataset.dark=t.dark;if(j)renderJournal(true)
@@ -3752,6 +3781,7 @@ function paint(){
  const modal=!!el.querySelector('.scrimY:not(:has(~.stage)),.immersive,.fullscreen:not(:has(~.stage))'),stage=!!el.querySelector('.stage')
  for(const e of $$('.scroller,.mast,.journal,.dock,nav,.railnav',d)){e.inert=modal||stage&&!e.matches('nav,.railnav');e.setAttribute('aria-hidden',e.inert)}
  d.classList.toggle('covered',stage||modal)
+ if(form||screenId!==0||stage||modal)revealPhoneDock()
  const tab=has('lists')?1:has('settings')?3:screenId
  $$('nav button',d).forEach((el,k)=>tab===k?el.setAttribute('aria-current','page'):el.removeAttribute('aria-current'))
  $$('.railnav button',d).forEach(b=>b.textContent===([source,'Lists','Journal','Settings'][tab])?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))
@@ -4901,6 +4931,38 @@ for(const [k,status] of Object.entries({downloads:'Downloading',waiting:'Waiting
 }
 
 const params=new URLSearchParams(location.search)
+// Scroll the content under the dock. Its position never changes the scroll range.
+let revealPhoneDock=()=>{}
+function mountPhoneDock(d){
+ const sc=select('.scroller'),nav=select('nav'),motion=matchMedia('(prefers-reduced-motion: reduce)')
+ let anchor=sc.scrollTop
+ nav.style.setProperty('--dock-duration',LOOP.motion.surface+'ms')
+ revealPhoneDock=()=>{
+  anchor=sc.scrollTop
+  d.classList.remove('dockAway')
+ }
+ motion.addEventListener('change',revealPhoneDock)
+ nav.addEventListener('focusin',revealPhoneDock)
+ window.addEventListener('keydown',e=>{if(e.key==='Tab')revealPhoneDock()},true)
+ sc.addEventListener('scroll',()=>{
+  const y=Math.max(0,Math.min(sc.scrollTop,sc.scrollHeight-sc.clientHeight))
+  const jump=select('.toTopY')
+  if(y>300&&!jump)d.insertAdjacentHTML('beforeend',btn('↑',"Y.up()",'round floatY toTopY','Back to top'))
+  if(y<=300&&jump)jump.remove()
+  if(form||screenId!==0||trail.length||motion.matches||d.classList.contains('highContrast')||y<=8||nav.matches(':has(:focus-visible)')){
+   revealPhoneDock()
+   return
+  }
+  // Accumulate small trackpad deltas. Ignore jitter and rubber-band overscroll.
+  if(d.classList.contains('dockAway')){
+   anchor=Math.max(anchor,y)
+   if(anchor-y>=8)revealPhoneDock()
+  }else{
+   anchor=Math.min(anchor,y)
+   if(y-anchor>=24){anchor=y;d.classList.add('dockAway')}
+  }
+ },{passive:true})
+}
 async function start(){
  await boot
  const d=D2();d.insertAdjacentHTML('beforeend','<div id="flows"></div>')
@@ -4924,6 +4986,7 @@ async function start(){
    const key=V.system?LOOP.system[appearance.matches?'dark':'light']:LOOP.aliases[value]||value
    const index=themes.findIndex(t=>t.key===key)
    nativeTheme(index<0?0:index)
+   if(d.classList.contains('highContrast'))revealPhoneDock()
    if(V.system)$('#theme').value='system'
    if(embedded&&window.studyReady)parent.postMessage({type:'loop-mode',mode:V.system?'system':themes[theme].key},'*')
    paint()
@@ -4964,7 +5027,7 @@ async function start(){
  held=false;down=setTimeout(()=>{held=true;platform==='iOS'?push('quick',{i}):push('select',{ids:[i]})},510)})
  for(const ev of ['pointerup','pointercancel','pointermove'])d.addEventListener(ev,()=>clearTimeout(down))
  d.addEventListener('click',e=>{if(held&&e.target.closest('.tile')){e.stopImmediatePropagation();held=false}},true)
- select('.scroller').addEventListener('scroll',e=>{select('.toTopY')?.remove();if(e.target.scrollTop>300)d.insertAdjacentHTML('beforeend',btn('↑',"Y.up()",'round floatY toTopY','Back to top'))})
+ mountPhoneDock(d)
  Y.up=()=>select('.scroller').scrollTop=0
  window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){e.stopImmediatePropagation();if(top()?.key==='reader')exitReader();else if(top()?.key==='settings'&&top().tab){top().tab=null;paint()}else if(top()?.key==='shelf'&&top().q){top().q='';paint()}else if(top())pop();else if(term){term='';paint()}else home()}

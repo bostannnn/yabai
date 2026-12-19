@@ -203,11 +203,20 @@ public struct LoopProgress: View {
     public var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(ink?.opacity(0.2) ?? colors.hair).frame(height: 5)
-                Capsule().fill(ink ?? colors.action).frame(width: proxy.size.width * fraction, height: 5)
-                Capsule().fill(ink ?? colors.action).frame(width: 4, height: 11)
-                    .overlay { Capsule().stroke(ink == nil ? colors.background : .white, lineWidth: 2) }
-                    .offset(x: max(0, proxy.size.width - 4) * fraction)
+                if let ink {
+                    let end = proxy.size.width * fraction
+                    Capsule().fill(ink.opacity(0.17)).frame(height: 6)
+                    Capsule().fill(ink).frame(width: end, height: 6)
+                    Circle().fill(ink).frame(width: 10, height: 10)
+                        .background { Circle().fill(.white.opacity(0.33)).padding(-2) }
+                        .offset(x: end - 5)
+                } else {
+                    Capsule().fill(colors.hair).frame(height: 5)
+                    Capsule().fill(colors.action).frame(width: proxy.size.width * fraction, height: 5)
+                    Capsule().fill(colors.action).frame(width: 4, height: 11)
+                        .overlay { Capsule().stroke(colors.background, lineWidth: 2) }
+                        .offset(x: max(0, proxy.size.width - 4) * fraction)
+                }
             }.frame(maxHeight: .infinity)
         }.frame(height: 12).accessibilityHidden(true)
     }
@@ -235,6 +244,7 @@ public struct LoopMembershipRow<Leading: View>: View {
                 leading.accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
                     Text(label).loopText(LoopType.body.adjusted(weight: 700))
+                        .foregroundStyle(checked ? colors.action : colors.onBackground)
                     Text(supporting).loopText(LoopType.caption).foregroundStyle(colors.muted)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 LoopCheckMark(checked: checked)

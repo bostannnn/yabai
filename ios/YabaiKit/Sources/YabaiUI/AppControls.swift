@@ -1,6 +1,7 @@
 import SwiftUI
 
 public struct AppCheckbox: View {
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     let checked: Bool; let label: String; let enabled: Bool; let onCheckedChange: ((Bool) -> Void)?
     public init(checked: Bool, label: String, enabled: Bool = true, onCheckedChange: ((Bool) -> Void)?) {
@@ -8,9 +9,9 @@ public struct AppCheckbox: View {
     }
     private var mark: some View {
         RoundedRectangle(cornerRadius: AppLayout.smallGap)
-            .fill(theme.colors[checked ? .primary : .outline].color.opacity(checked ? 1 : 0))
-            .overlay { RoundedRectangle(cornerRadius: AppLayout.smallGap).stroke(theme.colors[checked ? .primary : .outline].color, lineWidth: AppLayout.progressRingWidth) }
-            .overlay { if checked { AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(theme.colors[.onPrimary].color) } }
+            .fill((checked ? loop.action : theme.colors[.outline].color).opacity(checked ? 1 : 0))
+            .overlay { RoundedRectangle(cornerRadius: AppLayout.smallGap).stroke((checked ? loop.action : theme.colors[.outline].color), lineWidth: AppLayout.progressRingWidth) }
+            .overlay { if checked { AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(loop.onAction) } }
             .frame(width: AppLayout.smallIcon, height: AppLayout.smallIcon)
     }
     public var body: some View {
@@ -23,14 +24,14 @@ public struct AppCheckbox: View {
     }
 }
 public struct AppSwitch: View {
-    @Environment(\.appTheme) private var theme
+    @Environment(\.loopColors) private var loop
     let checked: Bool; let label: String; let enabled: Bool; let onCheckedChange: ((Bool) -> Void)?
     public init(checked: Bool, label: String, enabled: Bool = true, onCheckedChange: ((Bool) -> Void)?) {
         self.checked = checked; self.label = label; self.enabled = enabled; self.onCheckedChange = onCheckedChange
     }
     public var body: some View {
         Toggle(label, isOn: Binding(get: { checked }, set: { onCheckedChange?($0) }))
-            .toggleStyle(.switch).labelsHidden().tint(theme.colors[.primary].color).disabled(!enabled)
+            .toggleStyle(.switch).labelsHidden().tint(loop.action).disabled(!enabled)
             .allowsHitTesting(onCheckedChange != nil).accessibilityHidden(onCheckedChange == nil)
     }
 }
@@ -68,6 +69,7 @@ public struct AppSlider: View {
     @Binding var value: Double
     let label: String; let range: ClosedRange<Double>; let steps: Int; let enabled: Bool
     let onValueChangeFinished: (() -> Void)?
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @Environment(\.layoutDirection) private var direction
     @State private var editing = false
@@ -88,7 +90,7 @@ public struct AppSlider: View {
             let x = width * (direction == .rightToLeft ? 1 - fraction : fraction)
             ZStack(alignment: .leading) {
                 Capsule().fill(theme.colors[.surfaceContainerHighest].color).frame(height: AppLayout.sliderTrackHeight)
-                Capsule().fill(theme.colors[.primary].color).frame(width: proxy.size.width * fraction, height: AppLayout.sliderTrackHeight)
+                Capsule().fill(loop.action).frame(width: proxy.size.width * fraction, height: AppLayout.sliderTrackHeight)
                     .frame(maxWidth: .infinity, alignment: direction == .rightToLeft ? .trailing : .leading)
                 RoundedRectangle(cornerRadius: AppLayout.sliderHandleRadius).fill(theme.colors[.onSurface].color)
                     .frame(width: AppLayout.sliderHandleWidth, height: AppLayout.sliderHandleHeight).offset(x: x)
@@ -114,6 +116,7 @@ public struct AppSlider: View {
     }
 }
 public struct AppRoundCheck: View {
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let checked: Bool; let size: CGFloat; let ringColor: AppColorToken; let ringBackdrop: AppColorToken?
@@ -121,10 +124,10 @@ public struct AppRoundCheck: View {
         self.checked = checked; self.size = size; self.ringColor = ringColor; self.ringBackdrop = ringBackdrop
     }
     public var body: some View {
-        Circle().fill(theme.colors[.primary].color.opacity(checked ? 1 : 0))
+        Circle().fill(loop.action.opacity(checked ? 1 : 0))
             .background { if let ringBackdrop { Circle().fill(theme.colors[ringBackdrop].color) } }
             .overlay { Circle().strokeBorder(theme.colors[ringColor].color.opacity(checked ? 0 : 1), lineWidth: AppLayout.progressRingWidth) }
-            .overlay { AppIcon(.Check, size: size * AppLayout.checkIconFraction).foregroundStyle(theme.colors[.onPrimary].color).opacity(checked ? 1 : 0) }
+            .overlay { AppIcon(.Check, size: size * AppLayout.checkIconFraction).foregroundStyle(loop.onAction).opacity(checked ? 1 : 0) }
             .frame(width: size, height: size).accessibilityHidden(true)
             .animation(reduceMotion ? nil : AppMotion.effects, value: checked)
     }

@@ -78,6 +78,7 @@ function paint(){
  const modal=!!el.querySelector('.scrimY:not(:has(~.stage)),.immersive,.fullscreen:not(:has(~.stage))'),stage=!!el.querySelector('.stage')
  for(const e of $$('.scroller,.mast,.journal,.dock,nav,.railnav',d)){e.inert=modal||stage&&!e.matches('nav,.railnav');e.setAttribute('aria-hidden',e.inert)}
  d.classList.toggle('covered',stage||modal)
+ if(form||screenId!==0||stage||modal)revealPhoneDock()
  const tab=has('lists')?1:has('settings')?3:screenId
  $$('nav button',d).forEach((el,k)=>tab===k?el.setAttribute('aria-current','page'):el.removeAttribute('aria-current'))
  $$('.railnav button',d).forEach(b=>b.textContent===([source,'Lists','Journal','Settings'][tab])?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))

@@ -5,11 +5,14 @@ public struct AppSectionHeading: View {
     let text: String
     let count: String?
     let countBelow: Bool
+    let titleStyle: AppTextStyle
 
-    public init(_ text: String, count: String? = nil, countBelow: Bool = false) {
+    public init(_ text: String, count: String? = nil, countBelow: Bool = false,
+                titleStyle: AppTextStyle = AppTypography.sectionHeading) {
         self.text = text
         self.count = count
         self.countBelow = countBelow
+        self.titleStyle = titleStyle
     }
 
     public var body: some View {
@@ -23,7 +26,7 @@ public struct AppSectionHeading: View {
     }
 
     @ViewBuilder private var labels: some View {
-        Text(text).appTextStyle(AppTypography.sectionHeading).foregroundStyle(theme.colors[.labelAccent].color)
+        Text(text).appTextStyle(titleStyle).foregroundStyle(theme.colors[.labelAccent].color)
         if let count {
             Text(count).appTextStyle(AppTypography.sectionCount).monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color)
         }

@@ -27,7 +27,7 @@ function updateActions(){
  so.setAttribute('aria-label',so.title);fil.setAttribute('aria-label',fil.title);so.classList.toggle('chosen',!!s.sort)
 select('.context').innerHTML=(s.filter?btn(F[s.filter]+' ×',"choose(2,'filter',0)",'','Remove '+F[s.filter]+' filter'):'')+(s.sort?btn('By '+S[s.sort]+' ×',"choose(2,'sort',0)",'','Restore last read order'):'')
 }
-const config=[2,1,3,2,2],positions={}, dims=LOOP.frames
+const config=[2,1,3,2,1],positions={}, dims=LOOP.frames
 let form=location.hash.includes('phone')?0:location.hash.includes('portrait')?1:2
 const startScreen=location.hash.includes('journal')?2:0
 let screenId=-1
@@ -513,7 +513,7 @@ return `<div class="holder"><div class="device s2">${statusBar}
 <div class="mast bar">${btn(I('cloud',19)+'Grimmory'+I('down',14),'aux('+n+',5)','pill glass')}<div class="row glass">${ico('download','aux('+n+',6)','Downloads')}${ico('more','aux('+n+',7)','Library options')}</div></div>
 <div class="scroller"><div class="hero"><div class="art"><i></i><b></b></div>${btn(hero,'read('+n+',5)','feature','Resume Glass Meridian on page 225')}${btn(I('more',22),'details('+n+',5)','more','Glass Meridian details')}</div>
 <div class="tabs">${btn('In progress <span>8</span>','switchShelf('+n+',false)','on')}${btn('Finished <span>12</span>','switchShelf('+n+',true)')}${btn('See all','seeAll('+n+')')}</div><div class="shelf"></div><div class="bar titlebar"><h3>All titles <small>36</small></h3><div class="row">${btn(I('filter',17)+'Filters','choice('+n+',0)','pill')}${btn(I('sort',16)+'Last read','choice('+n+',1)','pill')}</div></div><div class="grid"></div></div>
-<nav>${['Library','Lists','Journal','Settings','Search'].map((l,k)=>btn(I(['home','list','history','gear','search'][k],21)+l,'aux('+n+','+k+')')).join('')}</nav></div></div>`
+<nav aria-label="Main navigation">${['Library','Lists','Journal','Settings','Search'].map((l,k)=>btn(I(['home','list','history','gear','search'][k],21)+l,'aux('+n+','+k+')')).join('')}</nav></div></div>`
 }
 function switchShelf(n,doneFlag,silent=false){
 let s=states[n-1],prevLine=get(n,'.shelf');if(prevLine.dataset.last!==undefined)positions[prevLine.dataset.last]=prevLine.scrollLeft;prevLine.dataset.last=String(doneFlag);get(n,'.tabs').classList.toggle('finished',doneFlag);s.finished=doneFlag
@@ -903,6 +903,7 @@ function artSample(t){return '<span class="sample" style="--back:'+t.background+
 function themePanel(){panel(2,'App theme','<div class="themegrid">'+themes.map((t,i)=>btn(artSample(t)+t.name,'pickTheme('+i+');dismiss(2)',theme===i?'selected':'')).join('')+'</div>')}
 function pickTheme(i){
 theme=i;let t=themes[theme];$('#theme').value=i
+D2().classList.toggle('highContrast',t.key==='high_contrast')
 for(const [k,v] of Object.entries(t))if(typeof v==='string'&&v.startsWith('#'))D2().style.setProperty('--'+k,v);D2().style.setProperty('--handle',t.dark?'color-mix(in srgb,var(--fg) 25%,var(--bg))':'#fff')
 $$('#themes button').forEach((el,k)=>el.setAttribute('aria-pressed',k===i))
 if(!applied)light(null);D2().dataset.dark=t.dark;if(j)renderJournal(true)

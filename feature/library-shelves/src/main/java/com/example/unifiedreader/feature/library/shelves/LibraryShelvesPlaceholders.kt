@@ -102,7 +102,8 @@ internal fun LibraryShelvesSlotPlaceholder(
             .testTag(LibraryShelvesSlotPlaceholderTag),
     ) {
         val pane = LocalLibraryReadingPane.current
-        val stripCoverWidth = shelfCoverWidth(maxWidth, gridMetrics.spacing, pane)
+        val spacing = gridMetrics.shelfSpacing(pane)
+        val stripCoverWidth = shelfCoverWidth(maxWidth, spacing, pane)
         val card = @Composable { cardModifier: Modifier ->
             Row(
                 modifier = cardModifier.appSkeletonPulse(),
@@ -146,10 +147,10 @@ internal fun LibraryShelvesSlotPlaceholder(
                 }
                 ShelfPreviewPlaceholderRow(
                     coverWidth = stripCoverWidth,
-                    spacing = gridMetrics.spacing,
-                    count = ShelfPreviewPlaceholderCount,
+                    spacing = spacing,
+                    count = if (pane) PaneColumns else ShelfPreviewPlaceholderCount,
                     showSupportingLine = !pane,
-                    modifier = Modifier.padding(top = 14.dp),
+                    modifier = Modifier.padding(top = shelfCoverGap(pane)),
                 )
             }
         }

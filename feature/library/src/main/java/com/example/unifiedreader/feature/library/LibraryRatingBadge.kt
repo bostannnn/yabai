@@ -5,58 +5,38 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.components.AppBadge
+import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
+import com.example.unifiedreader.ui.components.LoopCoverMark
 
 @Composable
 fun RatingBadge(
     state: LibraryRatingBadgeState,
     modifier: Modifier = Modifier,
 ) {
-    val semanticColors = UnifiedReaderThemeTokens.colors
-    AppBadge(
-        modifier = modifier.semantics {
-            contentDescription = state.contentDescription
-        },
-        color = semanticColors.syncAccent,
-    ) {
-
+    LoopCoverMark(state.contentDescription, modifier) {
         Row(
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = AppIcons.Star,
-                contentDescription = null,
-                tint = semanticColors.onSyncAccent,
-                modifier = Modifier.size(13.dp),
-            )
             Text(
-                text = state.label,
-                style = MaterialTheme.typography.labelSmall,
-                color = semanticColors.onSyncAccent,
+                text = state.label.removeSuffix(".0"),
+                modifier = Modifier.weight(1f, fill = false),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
+            Icon(AppIcons.Star, contentDescription = null, modifier = Modifier.size(13.dp))
         }
     }
-}
-
-@Composable
-internal fun LibraryRatingBadge(
-    state: LibraryRatingBadgeState,
-    modifier: Modifier = Modifier,
-) {
-    RatingBadge(
-        state = state,
-        modifier = modifier,
-    )
 }

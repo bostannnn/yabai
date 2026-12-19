@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.updates
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,8 +57,8 @@ fun AppUpdateVersionRow(
         supporting = copy.supporting,
         supportingColor = when (copy.tone) {
             AppUpdateTone.Normal -> MaterialTheme.colorScheme.onSurfaceVariant
-            AppUpdateTone.Accent -> MaterialTheme.colorScheme.primary
-            AppUpdateTone.Error -> MaterialTheme.colorScheme.error
+            AppUpdateTone.Accent -> LocalLoopColors.current.action
+            AppUpdateTone.Error -> LocalLoopColors.current.alert
         },
         supportingIcon = if (copy.showsCheck) AppIcons.Check else null,
         supportingContent = if (copy.progress == null && copy.button == null) {

@@ -66,6 +66,7 @@ data class LibraryGridSizeOption(
  */
 data class LibraryGridMetrics(
     val cellSizeDp: Int = defaultLibraryGridCellSizeDp,
+    val fontScale: Float = 1f,
 ) : GridCells {
     override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> {
         val minimum = minimumWidth(availableSize.toDp().value).dp
@@ -75,12 +76,21 @@ data class LibraryGridMetrics(
     // Keep two Large jackets on phones that are just short of the ideal width.
     fun minimumWidth(available: Float): Int {
         val size = sanitizeLibraryGridCellSizeDp(cellSizeDp)
-        return if (size == defaultLibraryGridCellSizeDp && available < 2 * size + spacing.value) {
+        val base = if (size == defaultLibraryGridCellSizeDp && available < 2 * size + spacing.value) {
             size - LargeCoverToleranceDp
         } else {
             size
         }
+        // Keep the density preference. Only reduce columns once the text needs more room.
+        return maxOf(base, accessibleWidth)
     }
+
+    internal val accessibleWidth: Int
+        get() {
+            if (fontScale < LibraryLargeFontScale) return 0
+            val minimum = if (cellSizeDp == minLibraryGridCellSizeDp) minLibraryGridCellSizeDp else LibraryCoverSize.Small.cellSizeDp
+            return (minimum * fontScale).toInt()
+        }
 
     val spacing: Dp
         get() = libraryGridHorizontalSpacingDp
@@ -119,7 +129,17 @@ internal data class LibraryGridPresentation(
     val scrollingPrefetchItemLimit: Int,
     // While a docked panel narrows the grid it lays out exactly `selectedGridSize.columnCount` columns.
     val fixedColumns: Boolean = false,
-)
+) {
+    fun forTextScale(fontScale: Float, available: Dp): LibraryGridPresentation {
+        val width = LibraryGridMetrics(selectedGridSize.cellSizeDp, fontScale).accessibleWidth
+        if (width == 0) return this
+        val gap = libraryGridHorizontalSpacingDp.value
+        val limit = ((available.value + gap) / (width + gap)).toInt().coerceAtLeast(1)
+        return if (limit >= selectedGridSize.columnCount) this else {
+            copy(selectedGridSize = selectedGridSize.copy(columnCount = limit), fixedColumns = true)
+        }
+    }
+}
 
 fun sanitizeLibraryGridCellSizeDp(
     value: Int,
@@ -286,6 +306,8 @@ private fun libraryGridAvailableWidthDp(
     startPadding: Dp,
     endPadding: Dp,
 ): Float = (maxWidth.value - startPadding.value - endPadding.value).coerceAtLeast(minLibraryGridCellSizeDp.toFloat())
+
+internal const val LibraryLargeFontScale = 1.3f
 
 private const val LargeCoverToleranceDp = 8
 private const val TinyCoverUpperBoundDp = 83

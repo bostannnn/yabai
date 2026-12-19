@@ -142,7 +142,16 @@ private struct LibraryTitleStrip: View {
   }
 }
 
+extension LibraryCoverSize {
+  func byline(for item: ReadableItem, title: String) -> String? {
+    guard self == .Large || self == .Huge, let author = item.librarySecondaryText(),
+          !textEquals(title, author) else { return nil }
+    return author
+  }
+}
+
 public struct LibraryCoverActionCard: View {
+  @Environment(\.loopReadingPane) private var pane
   @Environment(\.appTheme) private var theme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -158,6 +167,7 @@ public struct LibraryCoverActionCard: View {
   let supporting: String?
   let trailing: String?
   let reserveTrailing: Bool
+  let gridSize: LibraryCoverSize?
   let pile: Bool
   let progress: Float?
   let rating: LibraryRatingBadgeState?
@@ -165,14 +175,16 @@ public struct LibraryCoverActionCard: View {
   let action: () -> Void
   let menu: [AppContextAction]
   let reserveAction: Bool
+  let shelfPreview: Bool
   public init(
     item: ReadableItem, title: String, coverImageUrlProvider: @escaping LibraryCoverURLProvider,
     imageVariant: LibraryCoverImageVariant = .Grid, isDownloaded: Bool = false,
     isRead: Bool = false,
     fadeRead: Bool = false, showReadBadge: Bool = true, showTitle: Bool = true,
     supportingText: String? = nil, trailingText: String? = nil, reserveTrailingLine: Bool = false,
-    coverPile: Bool = false, progress: Float? = nil, rating: LibraryRatingBadgeState? = nil,
-    selection: Bool? = nil, reserveAction: Bool = false, contextActions: [AppContextAction] = [], onClick: @escaping () -> Void
+    gridSize: LibraryCoverSize? = nil, coverPile: Bool = false, progress: Float? = nil, rating: LibraryRatingBadgeState? = nil,
+    selection: Bool? = nil, reserveAction: Bool = false, shelfPreview: Bool = false,
+    contextActions: [AppContextAction] = [], onClick: @escaping () -> Void
   ) {
     self.item = item
     self.title = title
@@ -186,6 +198,7 @@ public struct LibraryCoverActionCard: View {
     supporting = supportingText
     trailing = trailingText
     reserveTrailing = reserveTrailingLine
+    self.gridSize = gridSize
     pile = coverPile
     self.progress = progress
     self.rating = rating
@@ -193,15 +206,26 @@ public struct LibraryCoverActionCard: View {
     action = onClick
     menu = contextActions
     self.reserveAction = reserveAction
+    self.shelfPreview = shelfPreview
   }
   var spokenDetails: String {
-    [supporting, trailing, read ? "Read" : nil, downloaded ? "Downloaded" : nil,
+    [shelfPreview && supporting.map({ textEquals($0, title) }) == true ? nil : supporting, trailing, read ? "Read" : nil, downloaded ? "Downloaded" : nil,
      rating?.contentDescription, selection == false ? "Not selected" : nil]
       .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
   }
 
+  private var titleStyle: AppTextStyle {
+    if shelfPreview { return LoopReadingLayout.shelfTitle }
+    if let gridSize {
+      return gridSize == .Large || gridSize == .Huge ? LoopReadingLayout.largerGridTitle : LoopReadingLayout.gridTitle
+    }
+    if reserveTrailing { return LoopReadingLayout.gridTitle }
+    return AppBookType.title(DesignTokens.Typography.labelMedium, comic: item.isComic)
+  }
+
   public var body: some View {
-    VStack(alignment: .leading, spacing: LibraryCardLayout.metadataGap) {
+    let alignment: HorizontalAlignment = shelfPreview ? .center : .leading
+    VStack(alignment: alignment, spacing: shelfPreview ? AppLayout.smallGap : LibraryCardLayout.metadataGap) {
       AppCoverButton(title, feedback: .jacket, action: action) {
         cover.aspectRatio(CGFloat(LibraryCoverAspectRatio), contentMode: .fit)
           .modifier(GridJacketOrigin(id: reserveAction ? item.id : nil))
@@ -209,34 +233,48 @@ public struct LibraryCoverActionCard: View {
           .animation(reduceMotion ? nil : AppMotion.spatial, value: selection)
 
       }
+      if gridSize != nil, showTitle || progress != nil {
+        // Keep the jacket free of chrome and all grid titles on the same baseline.
+        AppProgressBar(fraction: Double(progress ?? 0), height: LoopReadingLayout.gridTrackHeight)
+          .opacity(progress == nil ? 0 : 1)
+          .accessibilityHidden(true)
+      }
       if showTitle {
         AppCoverButton(title, action: action) {
-          let style = AppBookType.title(DesignTokens.Typography.labelMedium, comic: item.isComic)
+          let style = titleStyle
           Group {
-            if typeSize > .large {
-              Text(title).appTextStyle(style).appDynamicType().lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else if !reduceMotion && title.utf16.count >= 32 {
+            if typeSize <= .large && !reduceMotion && title.utf16.count >= 32 {
               LibraryCardTitle(title: title, style: style)
+                .frame(height: style.lineHeight).clipped()
             } else {
-              Text(title).font(style.font).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+              Text(title).appTextStyle(style).appDynamicType()
+                .multilineTextAlignment(shelfPreview ? .center : .leading)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: pane ? style.lineHeight * 2 : nil, alignment: .top)
             }
           }.foregroundStyle(theme.colors[.onSurface].color)
-            .frame(height: typeSize > .large ? nil : DesignTokens.Typography.labelMedium.lineHeight,
-                   alignment: .topLeading).clipped()
-        }.padding(.trailing, reserveAction ? LibraryGridActionLayout.reservedWidth : .zero)
+            .frame(maxWidth: .infinity, alignment: shelfPreview ? .center : .leading)
+            .padding(.top, shelfPreview ? AppLayout.countGap : .zero)
+        }
       }
-      if let supporting {
-        Text(supporting).appTextStyle(DesignTokens.Typography.bodySmall).foregroundStyle(
-          theme.colors[.onSurfaceVariant].color
-        ).lineLimit(1)
+      if let supporting, !shelfPreview || !textEquals(title, supporting) {
+        Text(supporting).appTextStyle(shelfPreview || gridSize != nil ? LoopReadingLayout.shelfByline : DesignTokens.Typography.bodySmall)
+          .multilineTextAlignment(shelfPreview ? .center : .leading)
+          .appDynamicType().foregroundStyle(theme.colors[.onSurfaceVariant].color)
+          .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
       }
-      if let trailing {
-        Text(trailing).appTextStyle(DesignTokens.Typography.labelSmall).foregroundStyle(
-          theme.colors[.onSurfaceVariant].color
-        ).lineLimit(1).padding(.trailing, reserveAction ? LibraryGridActionLayout.reservedWidth : .zero)
-      } else if reserveTrailing {
-        Text("\u{00a0}").appTextStyle(DesignTokens.Typography.labelSmall).accessibilityHidden(true)
+      if gridSize != .Tiny && (trailing != nil || reserveTrailing && !shelfPreview && showTitle) {
+        // Keep the entire title above the More hit area. Only the progress
+        // line gives up horizontal space, even with three narrow columns.
+        Text(trailing ?? "\u{00a0}")
+          .appTextStyle(reserveTrailing ? LoopReadingLayout.bookProgress : DesignTokens.Typography.labelSmall)
+          .appDynamicType().monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color)
+          .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+          .padding(.trailing, reserveAction ? LibraryGridActionLayout.reservedWidth : .zero)
+          .frame(minHeight: reserveAction ? LibraryGridActionLayout.reservedWidth - LibraryCardLayout.metadataGap : nil,
+                 alignment: .bottom)
+          .accessibilityHidden(trailing == nil)
       }
     }
     // Cover and title share the same tap handler. Keep a single focus target even in cover-only mode.
@@ -251,7 +289,8 @@ public struct LibraryCoverActionCard: View {
     let face = LibraryCover(
       item: item, coverURL: provider(item, variant), isDownloaded: downloaded, isRead: read,
       fadeRead: fadeRead,
-      showReadBadge: showReadBadge, pile: pile, imageVariant: variant, progress: progress,
+      showReadBadge: showReadBadge, pile: pile, imageVariant: variant,
+      progress: gridSize != nil || shelfPreview ? nil : progress,
       rating: rating, selection: selection)
     if (item.issueCount ?? 0) > 1 && !item.isComic { face.librarySeriesStack() } else { face }
   }

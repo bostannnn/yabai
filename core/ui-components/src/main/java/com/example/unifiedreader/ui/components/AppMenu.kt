@@ -1,5 +1,6 @@
 package com.example.unifiedreader.ui.components
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,7 +8,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,7 +62,7 @@ fun AppMenu(
 }
 
 /**
- * A 44 dp menu row. [supporting] puts a line under the label saying what the choice does (Lists'
+ * A 48 dp menu row. [supporting] puts a line under the label saying what the choice does (Lists'
  * New: "You pick the books") and grows the row to 56; keep that to menus whose choices make something.
  */
 @Composable
@@ -72,7 +73,11 @@ fun AppMenuItem(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
-    colors: MenuItemColors = MenuDefaults.itemColors(),
+    colors: MenuItemColors = MenuDefaults.itemColors(
+        textColor = LocalLoopColors.current.onBackground,
+        leadingIconColor = LocalLoopColors.current.action,
+        trailingIconColor = LocalLoopColors.current.muted,
+    ),
     contentPadding: PaddingValues = AppMenuDefaults.itemPadding,
     supporting: String? = null,
 ) {
@@ -87,14 +92,12 @@ fun AppMenuItem(
                         text = supporting,
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
         },
         onClick = onClick,
-        modifier = modifier.height(if (supporting == null) AppMenuDefaults.itemHeight else AppMenuDefaults.itemWithLineHeight),
+        modifier = modifier.heightIn(min = if (supporting == null) AppMenuDefaults.itemHeight else AppMenuDefaults.itemWithLineHeight),
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         enabled = enabled,
@@ -143,7 +146,7 @@ fun AppMenuChoiceItem(
                         Icon(
                             imageVector = AppIcons.Check,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = LocalLoopColors.current.action,
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -200,7 +203,7 @@ fun AppMenuSwitchItem(
 object AppMenuDefaults {
     /** The control radius, like text fields and list rows. */
     val cornerRadius: Dp = 12.dp
-    val itemHeight: Dp = 44.dp
+    val itemHeight: Dp = 48.dp
     val itemWithLineHeight: Dp = 56.dp
 
     /** One inset for every item, heading and control in a menu, so they line up. */

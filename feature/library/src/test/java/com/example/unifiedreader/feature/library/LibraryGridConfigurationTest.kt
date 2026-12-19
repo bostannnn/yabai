@@ -8,6 +8,39 @@ import org.junit.Test
 
 class LibraryGridConfigurationTest {
     @Test
+    fun `large text reflows the catalogue and See all without changing the saved size`() {
+        val expected = listOf(2, 1, 1, 1, 1)
+        LibraryCoverSize.entries.forEachIndexed { index, size ->
+            val presentation = libraryGridPresentation(
+                maxWidth = 390.dp,
+                startPadding = 16.dp,
+                endPadding = 16.dp,
+                requestedGridCellSizeDp = size.cellSizeDp,
+            ).forTextScale(2f, 358.dp)
+            val browser = LibraryGridMetrics(size.cellSizeDp, fontScale = 2f)
+            assertEquals(expected[index], presentation.selectedGridSize.columnCount)
+            with(Density(2f, fontScale = 2f)) {
+                assertEquals(expected[index], libraryGridColumns(358.dp, browser).count)
+                assertEquals(expected[index], with(browser) { calculateCrossAxisCellSizes(716, 32).size })
+            }
+            assertEquals(size.cellSizeDp, browser.cellSizeDp)
+        }
+    }
+
+    @Test
+    fun `scaled text with the alphabet rail never restores a cramped extra column`() {
+        val grid = libraryGridPresentation(
+            maxWidth = 390.dp,
+            startPadding = 16.dp,
+            endPadding = 44.dp,
+            requestedGridCellSizeDp = 96,
+        ).forTextScale(1.5f, 330.dp)
+        assertEquals(2, grid.selectedGridSize.columnCount)
+        assertEquals(96, grid.selectedGridSize.cellSizeDp)
+        assertEquals(true, grid.fixedColumns)
+    }
+
+    @Test
     fun `grid cell size snaps to supported values`() {
         assertEquals(minLibraryGridCellSizeDp, sanitizeLibraryGridCellSizeDp(10))
         assertEquals(70, sanitizeLibraryGridCellSizeDp(83))

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yabai · Library motion review</title>
+<style>
+@font-face{font-family:Crimson;src:url(../../YabaiKit/Sources/YabaiUI/Resources/CrimsonPro-Variable.ttf)}
+@font-face{font-family:Manrope;src:url(../../YabaiKit/Sources/YabaiUI/Resources/Manrope.ttf)}
+*{box-sizing:border-box}
+body{margin:0 auto;background:#101113;color:#f0f0f4;font:15px/1.5 Manrope,sans-serif;max-width:1130px;padding:4vh 4vw}
+main{display:grid;grid-template-columns:minmax(230px,1fr) repeat(2,minmax(0,1.14fr));gap:22px}
+header{padding-right:10px}h1{font:600 clamp(38px,4vw,60px)/.95 Crimson,serif;letter-spacing:-.03em;margin:28px 0 24px}
+small,figcaption{font-size:12px;letter-spacing:.13em;color:#c6c7d2;font-weight:700;text-transform:uppercase}
+small{color:#c9b6ff}
+nav{display:flex;gap:4px;padding:4px;background:#232429;border-radius:26px;margin:16px 0}
+button{color:inherit;background:none;border:0;font:inherit;font-weight:650;cursor:pointer;padding:9px 14px;text-align:left;border-radius:24px}
+button:hover{background:#32333a}
+nav button{flex:1;text-align:center}
+nav [aria-pressed=true]{background:#e2d9ff;color:#221c31}
+aside button{display:block;width:100%;margin-bottom:3px}
+aside [aria-pressed=true]{color:#d9caff;background:#302a40}
+p{color:#b7bac5;font-size:14px}figure{margin:0;text-align:center}
+img,video{margin:14px auto 0;border-radius:14px;max-width:100%;max-height:88vh;box-shadow:0 12px 24px #0005;display:block}
+a{color:#d9caff}a:focus-visible,button:focus-visible{outline:2px solid #fff}
+@media(max-width:800px){main{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}header{grid-column:span 2;padding:0}aside{display:flex;overflow-x:auto}aside button{flex:none;width:auto}h1{margin:10px 0}nav{max-width:340px}}
+</style>
+<main>
+<header>
+<small>Yabai &nbsp; / &nbsp; Loop</small>
+<h1>Library<br>in motion</h1>
+<nav aria-label="Platform"><button>iPhone</button><button>Android</button></nav>
+<aside aria-label="Scene"></aside>
+<p id="note" aria-live="polite"></p>
+<p>Native captures with test books. Open either image at full size. The recordings use separate gestures and timing.</p>
+<p><a id="extra" href="after-return.mp4">Watch the cover expand and return</a></p>
+<p><a href="ipad-portrait-library.png">iPad portrait</a> · <a href="ipad-wide-library.png">Landscape</a> · <a href="ipad-wide-book.png">Book</a> · <a href="ipad-wide-filters.png">Filters</a></p>
+</header>
+<figure><figcaption>Before</figcaption><div></div></figure>
+<figure><figcaption>After</figcaption><div></div></figure>
+</main>
+<script>
+const android='../../../output/depth/android/'
+const sets=[
+ [
+ ['Library','start.png','Look at the narrow highlight along the black spine and the shadow under the jacket. The animated silver field changes phase between captures.'],
+ ['Partial scroll','partial.png','Follow the jacket beneath the pinned controls. The minimized tabs sit over the lower covers.'],
+ ['Scrolled away','away.png','With the reading field offscreen, the toolbar uses the library palette.'],
+ ['Last row','end.png','The menu for each book clears Back to top and the tabs.'],
+ ['Book details','book.png','The jacket remains upright beside the title.'],
+ ['Scroll video','scroll.mp4','Watch the upper edge and the native tabs as the header leaves the screen.'],
+ ['Details video','details.mp4','From Book actions, open Book details. Compare the path from the grid to the sheet.']
+ ],
+ [
+ ['Library','start.png','Watch the light on the spine and the covers through the dock.'],
+ ['Press','press.png','The jacket settles closer to the banner. The reading text stays in place.'],
+ ['Partial scroll','partial.png','Look for the banner extending behind Search and the dock picking up the colors beneath.'],
+ ['Last row','end.png','The earlier fling stopped short. The new test jumps to the end and verifies that the final menu clears both controls.'],
+ ['Scroll video','.mp4','Compare the jacket and the changing dock as the grid moves.']
+ ]
+]
+const platforms=[...document.querySelectorAll('nav button')], scenes=document.querySelector('aside')
+function choose(platform,index){
+ const [title,file,note]=sets[platform][index]
+ document.getElementById('note').textContent=note
+ Array.from(scenes.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+ document.querySelectorAll('figure div').forEach((slot,i)=>{
+  const movie=file.endsWith('.mp4')
+  const src=platform?android+(movie?(i?'after':'before'):(i?'v2-':'old-'))+file:(i?'after-':'before-')+file
+  const medium=document.createElement(movie?'video':'img')
+  medium.src=src
+  if(movie){medium.controls=true;medium.playsInline=true;medium.preload='metadata';slot.replaceChildren(medium)}
+  else{const a=document.createElement('a');a.href=src;medium.alt=title+' '+(i?'after':'before');a.append(medium);slot.replaceChildren(a)}
+ })
+}
+function show(platform){
+ const extra=document.getElementById('extra')
+ extra.href=platform?android+'tablet-paper.png':'after-return.mp4'
+ extra.textContent=platform?'Open the Paper tablet capture':'Watch the cover expand and return'
+
+ platforms.forEach((b,i)=>b.setAttribute('aria-pressed',i===platform))
+ scenes.replaceChildren(...sets[platform].map(([label],i)=>{
+  const b=document.createElement('button');b.textContent=label;b.onclick=()=>choose(platform,i);return b
+ }))
+ choose(platform,0)
+}
+platforms.forEach((b,i)=>b.onclick=()=>show(i))
+show(0)
+</script>
+</html>

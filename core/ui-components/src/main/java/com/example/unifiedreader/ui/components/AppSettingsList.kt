@@ -1,5 +1,6 @@
 package com.example.unifiedreader.ui.components
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.animation.animateContentSize
 import com.example.unifiedreader.ui.theme.AppMotion
 import androidx.compose.foundation.background
@@ -110,7 +111,7 @@ fun AppSettingsRow(
     supportingIcon: ImageVector? = null,
     // A state's dot before the supporting line, as AppStatusPill draws it: a server's "Synced 09:12".
     supportingTone: AppStatusTone? = null,
-    // The leading icon's colour when it carries meaning (an error row's icon); `primary` otherwise.
+    // The leading icon's colour when it carries meaning (an error row's icon); muted otherwise.
     iconTint: Color = Color.Unspecified,
     supportingContent: (@Composable ColumnScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
@@ -129,16 +130,17 @@ fun AppSettingsRow(
     val iconColor = when {
         selected -> semanticColors.onSurfaceSelected
         iconTint != Color.Unspecified -> iconTint
-        else -> MaterialTheme.colorScheme.primary
+        showChevron -> LocalLoopColors.current.action
+        else -> LocalLoopColors.current.muted
     }
     val resolvedSupportingColor = supportingColor.takeOrElse {
-        if (supportingTone == AppStatusTone.Problem) MaterialTheme.colorScheme.error else secondaryColor
+        if (supportingTone == AppStatusTone.Problem) LocalLoopColors.current.alert else secondaryColor
     }
     val supportingDotColor = when (supportingTone) {
         null -> Color.Unspecified
-        AppStatusTone.Good -> if (selected) semanticColors.onSurfaceSelected else MaterialTheme.colorScheme.primary
+        AppStatusTone.Good -> if (selected) semanticColors.onSurfaceSelected else LocalLoopColors.current.positive
         AppStatusTone.Neutral -> MaterialTheme.colorScheme.outline
-        AppStatusTone.Problem -> MaterialTheme.colorScheme.error
+        AppStatusTone.Problem -> LocalLoopColors.current.alert
     }
     val clickModifier = if (onClick != null) {
         Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -246,7 +248,7 @@ fun AppSettingsRowDivider(
 
 object AppSettingsDefaults {
     val horizontalPadding: Dp = 20.dp
-    val rowMinHeight: Dp = 64.dp
+    val rowMinHeight: Dp = 57.dp
     val iconSize: Dp = 24.dp
     val iconGap: Dp = 16.dp
 

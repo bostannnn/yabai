@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.library.LibraryCaptionStyle
 import com.example.unifiedreader.feature.library.LibraryCoverActionCard
 import com.example.unifiedreader.feature.library.LibraryCoverAspectRatio
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
@@ -34,15 +35,11 @@ import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
-/**
- * Shelf covers match the grid's covers: the grid's cell width, 2:3 shape, and image size. Beside
- * the reading card they are Small and [showSupportingText] is off: the tiles keep the title and
- * the progress and drop the author line.
- */
+/** The tablet pane uses a compact caption and keeps the full title for accessibility. */
 internal data class ShelfCoverLayout(
     val width: Dp,
     val imageVariant: LibraryCoverImageVariant,
-    val showSupportingText: Boolean = true,
+    val compact: Boolean,
 )
 
 @Composable
@@ -66,7 +63,7 @@ internal fun ShelfPreviewCard(
         LibraryCoverActionCard(
             item = item,
             title = title,
-            supportingText = supportingText?.takeIf { covers.showSupportingText },
+            supportingText = supportingText,
             trailingText = trailingText,
             coverImageUrlProvider = { coverItem, coverVariant ->
                 if (coverLoadingEnabled) {
@@ -82,21 +79,10 @@ internal fun ShelfPreviewCard(
             coverModifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(LibraryCoverAspectRatio),
-            titleStyle = MaterialTheme.typography.titleSmall,
-            supportingStyle = MaterialTheme.typography.bodySmall,
+            captionStyle = if (covers.compact) LibraryCaptionStyle.ReadingShelfCompact else LibraryCaptionStyle.ReadingShelf,
             trailingColor = accentColor,
-            metadataTopPadding = 8.dp,
             menuContent = menuContent,
-            coverOverlay = {
-                progressFraction?.let { fraction ->
-                    LibraryCoverProgressBar(
-                        fraction = fraction,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth(),
-                    )
-                }
-            },
+            progressFraction = progressFraction,
         )
     }
 }
@@ -152,11 +138,9 @@ internal fun ShelfListRow(
             )
             progressFraction?.let { fraction ->
                 LibraryCoverProgressBar(
-                            fraction = fraction,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth(),
-                        )
+                    fraction = fraction,
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                )
             }
         }
         Column(

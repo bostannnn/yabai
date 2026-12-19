@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.feature.library.LocalLibraryDockInset
+import com.example.unifiedreader.feature.library.LocalLibraryDockScroll
+import com.example.unifiedreader.feature.library.rememberLibraryDockScroll
 import com.example.unifiedreader.ui.components.appSystemBars
 
 /** Keep the scaffold's actual dock measurement, including labels and navigation insets.
@@ -20,19 +22,22 @@ internal fun LibraryViewport(
     bottomBar: @Composable () -> Unit,
     content: @Composable (PaddingValues, Dp) -> Unit,
 ) {
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentWindowInsets = WindowInsets.appSystemBars,
-        bottomBar = bottomBar,
-    ) { insets ->
-        val bottom = if (floating) insets.calculateBottomPadding() else 0.dp
-        val viewport = remember(insets, floating) {
-            if (floating) object : PaddingValues by insets {
-                override fun calculateBottomPadding() = 0.dp
-            } else insets
-        }
-        CompositionLocalProvider(LocalLibraryDockInset provides bottom) {
-            content(viewport, bottom)
+    val scroll = if (floating) rememberLibraryDockScroll() else null
+    CompositionLocalProvider(LocalLibraryDockScroll provides scroll) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets.appSystemBars,
+            bottomBar = bottomBar,
+        ) { insets ->
+            val bottom = if (floating) insets.calculateBottomPadding() else 0.dp
+            val viewport = remember(insets, floating) {
+                if (floating) object : PaddingValues by insets {
+                    override fun calculateBottomPadding() = 0.dp
+                } else insets
+            }
+            CompositionLocalProvider(LocalLibraryDockInset provides bottom) {
+                content(viewport, bottom)
+            }
         }
     }
 }

@@ -1,0 +1,13 @@
+> Task :app:assembleDebug UP-TO-DATE
+> Task :core:ui-components:testDebugUnitTest
+> Task :feature:library:testDebugUnitTest
+> Task :core:ui-components:detekt
+> Task :feature:library:detekt UP-TO-DATE
+> Task :app:detekt
+> Task :app:assembleDebugAndroidTest
+BUILD SUCCESSFUL in 11s
+571 actionable tasks: 12 executed, 559 up-to-date
+com.example.unifiedreader.ui.components.SheetZoomTest tests=3 skipped=0 failures=0 errors=0
+com.example.unifiedreader.feature.library.LibraryBookPageModelTest tests=19 skipped=0 failures=0 errors=0
+com.example.unifiedreader.feature.library.LibraryBookPageTagRowsTest tests=1 skipped=0 failures=0 errors=0
+com.example.unifiedreader.feature.library.ParallelLibraryBodyTest tests=4 skipped=0 failures=0 errors=0

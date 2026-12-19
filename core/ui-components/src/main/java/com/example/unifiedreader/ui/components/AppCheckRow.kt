@@ -1,23 +1,17 @@
 package com.example.unifiedreader.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -31,7 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 /**
- * One value of a list you can pick several of: a 20 box, the name, the count at the end. With [share]
+ * One value of a list you can pick several of: a round check, the name, the count at the end. With [share]
  * (0 to 1), a faint bar behind the row shows how big the value is next to the biggest in its list; [indent]
  * sets it 26 in (a city under its country).
  */
@@ -52,7 +46,7 @@ fun AppCheckRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(if (indent) AppCheckRowDefaults.indentedHeight else AppCheckRowDefaults.height)
+            .heightIn(min = if (indent) AppCheckRowDefaults.indentedHeight else AppCheckRowDefaults.height)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onClick() })
             .then(
                 if (share == null) {
@@ -82,7 +76,7 @@ fun AppCheckRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 20.sp),
-            color = colors.onSurface,
+            color = if (checked) LocalLoopColors.current.onWash else LocalLoopColors.current.onBackground,
             fontWeight = if (checked) FontWeight.Medium else FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -98,39 +92,17 @@ fun AppCheckRow(
     }
 }
 
-/** The kit's 20 box: an `outline` edge, filled `primary` with an `on-primary` check when [checked]. */
+/** The row owns touch and semantics. Match the mark on membership rows. */
 @Composable
 fun AppCheckBox(checked: Boolean, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(AppCheckRowDefaults.boxCorner)
-    Box(
-        modifier = modifier
-            .size(AppCheckRowDefaults.boxSize)
-            .clip(shape)
-            .then(
-                if (checked) {
-                    Modifier.background(colors.primary)
-                } else {
-                    Modifier.border(AppCheckRowDefaults.boxEdge, colors.outline, shape)
-                },
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (checked) {
-            Icon(imageVector = AppIcons.Check, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(AppCheckRowDefaults.checkSize))
-        }
-    }
+    LoopCheckMark(checked, modifier)
 }
 
 object AppCheckRowDefaults {
-    val height: Dp = 44.dp
-    val indentedHeight: Dp = 40.dp
+    val height: Dp = 52.dp
+    val indentedHeight: Dp = 48.dp
     val indent: Dp = 26.dp
     val gap: Dp = 14.dp
-    val boxSize: Dp = 20.dp
-    val boxCorner: Dp = 5.dp
-    val boxEdge: Dp = 1.5.dp
-    val checkSize: Dp = 16.dp
     val barInset: Dp = 6.dp
     val barPadding: Dp = 8.dp
     val countRoom: Dp = 40.dp

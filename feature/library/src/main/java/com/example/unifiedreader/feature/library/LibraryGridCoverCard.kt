@@ -4,10 +4,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -20,15 +20,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.librarySecondaryText
 import com.example.unifiedreader.ui.components.AppCoverShape
 import com.example.unifiedreader.ui.components.AppRoundCheck
 import com.example.unifiedreader.ui.theme.AppMotion
-import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 @Composable
 internal fun GridCoverCard(
@@ -64,20 +65,9 @@ internal fun GridCoverCard(
         animationSpec = AppMotion.spatial(),
         label = "libraryGridCoverSelection",
     )
-    // The ring fades with the scale instead of snapping on and off.
-    val accent = LocalLoopColors.current.action
-    val pickedRingColor by animateColorAsState(
-        targetValue = if (picked) accent else accent.copy(alpha = 0f),
-        animationSpec = AppMotion.effects(),
-        label = "libraryGridCoverRing",
-    )
-    val coverShape = RoundedCornerShape(UnifiedReaderThemeTokens.presentation.coverCornerRadius)
     // A book series shows two edges raised above its cover; a comic series lies as a pile under it.
     val isSeries = seriesIssueCount != null && seriesIssueCount > 1
     val comicPile = isSeries && item.isComic
-    // The badges, the progress strip and the check follow the cover, which gives up the pile's room.
-    val overlayInset = if (comicPile) AppCoverShape.pileDepth else 0.dp
-
     LibraryCoverActionCard(
         item = item,
         title = title,
@@ -87,7 +77,7 @@ internal fun GridCoverCard(
         isDownloaded = isDownloaded,
         isRead = progress?.isComplete == true,
         fadeRead = fadeRead,
-        showReadBadge = !isSelectionMode,
+        showReadBadge = !isSelectionMode && rating == null,
         onClick = if (isSelectionMode) onSelectionToggle else onClick,
         onLongClick = onSelectionStart.takeUnless { isSelectionMode },
         modifier = modifier
@@ -107,56 +97,31 @@ internal fun GridCoverCard(
             .graphicsLayer {
                 scaleX = coverScale
                 scaleY = coverScale
-            }
-            .then(
-                if (pickedRingColor.alpha > 0f) {
-                    Modifier.border(SelectedCoverRingWidth, pickedRingColor, coverShape)
-                } else {
-                    Modifier
-                },
-            ),
+            },
+        captionStyle = LibraryCaptionStyle.Grid,
+        supportingText = when (imageVariant) {
+            LibraryCoverImageVariant.GridLarge, LibraryCoverImageVariant.GridExtraLarge ->
+                item.librarySecondaryText()?.takeUnless { it == title }
+            else -> null
+        },
         trailingText = metaLabel,
+        progressFraction = progressBarFraction,
         reserveTrailingLine = true,
         menuContent = menuContent.takeUnless { isSelectionMode },
         coverPile = comicPile,
         emptyCoverContent = {
             LibraryCoverPlaceholder(
                 item = item,
-                reserveTopBadge = progress?.isComplete == true || isSelectionMode,
-                reserveBottomBadge = rating != null || isDownloaded,
+                reserveTopBadge = progress?.isComplete == true || isSelectionMode || isDownloaded || menuContent != null || rating != null,
+                reserveBottomBadge = rating != null,
             )
         },
-        coverOverlay = if (rating != null || isSelectionMode || progressBarFraction != null) {
+        coverOverlay = if (rating != null || isSelectionMode) {
             {
-                Box(modifier = Modifier.matchParentSize().padding(end = overlayInset, bottom = overlayInset)) {
-                    progressBarFraction?.let { fraction ->
-                        LibraryCoverProgressBar(
-                            fraction = fraction,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth(),
-                        )
-                    }
-                    rating?.let { state ->
-                        LibraryRatingBadge(
-                            state = state,
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(6.dp),
-                        )
-                    }
-                    if (isSelectionMode) {
-                        // The whole cover toggles; the check only shows the state.
-                        AppRoundCheck(
-                            checked = isSelected,
-                            ringColor = Color.White.copy(alpha = 0.92f),
-                            ringBackdrop = Color.Black.copy(alpha = 0.4f),
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(8.dp),
-                        )
-                    }
-                }
+                LibraryCoverMarks(
+                    item, rating = rating, selected = isSelected.takeIf { isSelectionMode },
+                    downloaded = isDownloaded, read = progress?.isComplete == true,
+                )
             }
         } else {
             null
@@ -164,5 +129,51 @@ internal fun GridCoverCard(
     )
 }
 
+/** Draw inside the printed jacket, including on narrow, non-standard artwork. */
+@Composable
+fun BoxScope.LibraryCoverMarks(
+    item: ReadableItem,
+    modifier: Modifier = Modifier,
+    rating: LibraryRatingBadgeState? = null,
+    selected: Boolean? = null,
+    downloaded: Boolean = false,
+    read: Boolean = false,
+) {
+    Box(modifier.matchParentSize()) {
+        rating?.let { state ->
+            val label = if (read && !downloaded) state.copy(contentDescription = "Read, " + state.contentDescription) else state
+            RatingBadge(label, Modifier.ratingCorner(downloaded).padding(CoverMarkInset))
+        }
+        if (selected == null) return@Box
+        val accent = LocalLoopColors.current.action
+        val ring by animateColorAsState(
+            targetValue = if (selected) accent else accent.copy(alpha = 0f),
+            animationSpec = AppMotion.effects(),
+            label = "libraryGridCoverRing",
+        )
+        val shape = if (item.isComic) AppCoverShape.comicShape else AppCoverShape.shape
+        Box(Modifier.matchParentSize().border(SelectedCoverRingWidth, ring, shape))
+        // The whole cover toggles. The check only shows the state.
+        AppRoundCheck(
+            checked = selected,
+            size = 30.dp,
+            ringColor = Color.White.copy(alpha = 0.92f),
+            ringBackdrop = Color.Black.copy(alpha = 0.4f),
+            modifier = Modifier.align(Alignment.TopEnd).padding(SelectionInset),
+        )
+    }
+}
+
+// Use the measured mark width so large type and series averages clear the menu or selection check.
+private fun Modifier.ratingCorner(downloaded: Boolean): Modifier = layout { measurable, constraints ->
+    val mark = measurable.measure(constraints)
+    val below = downloaded || mark.width + MenuTarget.roundToPx() > constraints.maxWidth
+    layout(constraints.maxWidth, constraints.maxHeight) {
+        mark.placeRelative(0, if (below) constraints.maxHeight - mark.height else 0)
+    }
+}
+
+private val MenuTarget = 48.dp
+private val SelectionInset = 9.dp
 private const val SelectedCoverScale = 0.94f
 private val SelectedCoverRingWidth = 3.dp

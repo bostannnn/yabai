@@ -47,6 +47,7 @@ public struct SourceBookPreview {
 public struct SourceNavigationMenu: View {
   let sourceOrder: [SourceType]
   let currentSource: SourceType
+  let allowsCompression: Bool
   let showAddSource: Bool
   let items: [ReadableItem]
   let cover: (@MainActor (ReadableItem) -> AnyView)?
@@ -56,13 +57,14 @@ public struct SourceNavigationMenu: View {
   @State private var expanded = false
   @Environment(\.appContentColor) private var ink
   public init(
-    sourceOrder: [SourceType], currentSource: SourceType, showAddSource: Bool = false,
+    sourceOrder: [SourceType], currentSource: SourceType, showAddSource: Bool = false, allowsCompression: Bool = false,
     items: [ReadableItem] = [], cover: (@MainActor (ReadableItem) -> AnyView)? = nil,
     onOrder: (() -> Void)? = nil,
     onDestinationSelected: @escaping (SourceNavigationDestination) -> Void
   ) {
     self.sourceOrder = sourceOrder
     self.currentSource = currentSource
+    self.allowsCompression = allowsCompression
     self.showAddSource = showAddSource
     self.items = items
     self.cover = cover
@@ -72,8 +74,9 @@ public struct SourceNavigationMenu: View {
   public var body: some View {
     AppButton(kind: .text, horizontalPadding: .zero, action: { expanded = true }) {
       HStack(spacing: AppLayout.headingGap) {
-        Text(currentSource.displayName()).appTextStyle(LoopType.section)
-          .foregroundStyle(ink).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+        Text(currentSource.displayName()).modifier(LoopReadingTitle(source: true))
+          .foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.8)
+          .fixedSize(horizontal: !allowsCompression, vertical: false)
         AppIcon(.KeyboardArrowDown, size: AppLayout.smallIcon).foregroundStyle(ink)
       }
     }.accessibilityLabel(currentSource.displayName())

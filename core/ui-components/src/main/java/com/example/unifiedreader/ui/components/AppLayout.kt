@@ -58,6 +58,12 @@ fun appGutter(): Dp = AppLayout.gutter(currentAppWindowWidth())
 /** The integrated reading surface and the recessed controls across Loop screens. */
 object LoopLayout {
     val readingRadius = 32.dp
+    val libraryHeaderRadius = 34.dp
+    val readingPaneRadius = 22.dp
+    val readingTextInset = 18.dp
+    val readingJacketTop = 28.dp
+    val readingFooterInset = 14.dp
+    val readingLabelGap = 4.dp
     val controlRadius = 12.dp
     val segmentInset = 3.dp
     val tabVerticalInset = 14.dp

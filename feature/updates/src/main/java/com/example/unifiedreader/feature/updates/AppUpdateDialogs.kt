@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.updates
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.example.unifiedreader.ui.components.AppLayout
@@ -226,7 +227,7 @@ private fun UpdateVersionLabel(state: AppUpdateState) {
     val notes = state.dialog == AppUpdateDialog.WhatsNew
     val version = if (notes) state.currentRelease?.version else state.newerRelease?.version
     val failed = state.dialog == AppUpdateDialog.Update && state.status is AppUpdateStatus.Failed
-    val color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val color = if (failed) LocalLoopColors.current.alert else LocalLoopColors.current.action
     val icon = when {
         failed -> AppIcons.Refresh
         notes || state.status == AppUpdateStatus.UpToDate -> AppIcons.Check
@@ -307,12 +308,12 @@ private fun ReleaseNotes(
             Text(
                 text = linkLabel,
                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary,
+                color = LocalLoopColors.current.action,
             )
             Icon(
                 imageVector = AppIcons.OpenInNew,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = LocalLoopColors.current.action,
                 modifier = Modifier.size(16.dp),
             )
         }

@@ -9,6 +9,15 @@ import org.junit.Test
 
 class ParallelLibraryBodyTest {
     @Test
+    fun readingJacketReservesRoomForTheSummaryAndCapsItsWidth() {
+        assertEquals(124.dp, readingJacketWidth(350.dp, pane = false))
+        assertEquals(133.dp, readingJacketWidth(324.dp, pane = true))
+        assertEquals(108f, readingJacketWidth(300.dp, pane = false).value, 0.001f)
+        assertEquals(124.dp, readingJacketWidth(760.dp, pane = false))
+        assertEquals(124.dp, readingJacketWidth(300.dp, pane = true))
+    }
+
+    @Test
     fun jacketMovesOnlyWithinTheReservedGap() {
         assertEquals(0f, jacketDrift(-1, 14f), 0f)
         assertEquals(0f, jacketDrift(0, 14f), 0f)
@@ -24,6 +33,17 @@ class ParallelLibraryBodyTest {
         assertTrue(stackReadingJacket(510.dp, 2f))
         assertFalse(stackReadingJacket(650.dp, 2f))
         assertFalse(stackReadingJacket(1024.dp, 1.6f))
+    }
+
+    @Test
+    fun landscapeTabletFitsFourLargeCoversWithoutChangingTheSavedSize() {
+        val content = 1192.dp // 1280 dp display minus the navigation rail.
+        val pane = requireNotNull(readingPaneWidth(content, 716.dp, 1f))
+        val grid = libraryGridPresentation(content - pane, 24.dp, 24.dp, defaultLibraryGridCellSizeDp)
+        assertEquals(LibraryGridSizeOption(176, 4), grid.selectedGridSize)
+        assertFalse(grid.fixedColumns)
+        val largeArt = libraryGridPresentation(content - pane, 24.dp, 24.dp, LibraryCoverSize.Huge.cellSizeDp)
+        assertEquals(LibraryGridSizeOption(240, 3), largeArt.selectedGridSize)
     }
 
     @Test

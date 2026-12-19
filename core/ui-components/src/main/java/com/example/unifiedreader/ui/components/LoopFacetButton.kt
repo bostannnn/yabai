@@ -1,6 +1,7 @@
 package com.example.unifiedreader.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -34,20 +35,22 @@ fun LoopFacetButton(
     jacket: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val colors = LocalLoopColors.current
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(10.dp)
     val wash = when {
-        selected -> colors.action.copy(alpha = 0.15f)
+        selected -> colors.wash
         expanded -> Color.Transparent
-        else -> colors.onBackground.copy(alpha = 0.07f)
+        else -> colors.soft
     }
-    val ink = if (selected) colors.action else colors.onBackground
+    val ink = if (selected) colors.onWash else colors.onBackground
     Box(
         modifier.clip(shape).toggleable(value = selected, role = Role.Checkbox, onValueChange = { onToggle() })
             .heightIn(min = 48.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
-            Modifier.background(wash, shape).heightIn(min = if (expanded) 48.dp else 36.dp)
+            Modifier.background(wash, shape)
+                .then(if (selected) Modifier.border(1.dp, colors.edge, shape) else Modifier)
+                .heightIn(min = if (expanded) 48.dp else 40.dp)
                 .padding(horizontal = if (expanded) 4.dp else 10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,

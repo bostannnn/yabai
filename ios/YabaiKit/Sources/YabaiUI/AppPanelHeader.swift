@@ -23,7 +23,7 @@ public struct AppPanelHeader<Actions: View>: View {
                 if let title {
                     if loop {
                         Text(title)
-                            .loopText(LoopType.section.adjusted(size: 26, lineHeight: 31),
+                            .loopText(LoopType.section.adjusted(size: 21, lineHeight: 27),
                                       naturalHeight: true, relativeTo: .title)
                             .accessibilityAddTraits(.isHeader)
                     } else {
@@ -35,7 +35,9 @@ public struct AppPanelHeader<Actions: View>: View {
             }.frame(maxWidth: .infinity, alignment: .leading)
             actions
             if let onClose {
-                let button = AppIconButton(.Close, label: closeLabel, contentColor: contentColor, action: onClose)
+                let button = AppIconButton(.Close, label: closeLabel, tonal: loop,
+                                           iconSize: loop ? 18 : AppLayout.icon,
+                                           contentColor: contentColor, action: onClose)
                 if let closeIdentifier { button.accessibilityIdentifier(closeIdentifier) } else { button }
             }
         }.modifier(AppForegroundColor(color: contentColor))

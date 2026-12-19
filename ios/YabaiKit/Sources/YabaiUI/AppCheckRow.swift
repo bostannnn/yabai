@@ -15,14 +15,15 @@ public enum AppCheckRowDefaults {
     public static let countRoom: CGFloat = 40
 }
 public struct AppCheckBox: View {
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     let checked: Bool
     public init(checked: Bool) { self.checked = checked }
     public var body: some View {
         RoundedRectangle(cornerRadius: AppCheckRowDefaults.boxCorner)
-            .fill(theme.colors[.primary].color.opacity(checked ? 1 : 0))
+            .fill(loop.action.opacity(checked ? 1 : 0))
             .overlay { if !checked { RoundedRectangle(cornerRadius: AppCheckRowDefaults.boxCorner).strokeBorder(theme.colors[.outline].color, lineWidth: AppCheckRowDefaults.boxEdge) } }
-            .overlay { if checked { AppIcon(.Check, size: AppCheckRowDefaults.checkSize).foregroundStyle(theme.colors[.onPrimary].color) } }
+            .overlay { if checked { AppIcon(.Check, size: AppCheckRowDefaults.checkSize).foregroundStyle(loop.onAction) } }
             .frame(width: AppCheckRowDefaults.boxSize, height: AppCheckRowDefaults.boxSize).accessibilityHidden(true)
     }
 }

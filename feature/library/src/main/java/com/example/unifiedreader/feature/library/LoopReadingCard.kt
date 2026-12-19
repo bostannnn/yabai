@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -47,15 +49,44 @@ import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LoopAmbientField
 import com.example.unifiedreader.ui.components.LoopReadingInk
 import com.example.unifiedreader.ui.components.LoopProgress
+import com.example.unifiedreader.ui.components.LoopLayout
+import com.example.unifiedreader.ui.theme.AppCoverSwatches
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import java.time.ZoneId
 
 val LocalLibraryAmbientActive = staticCompositionLocalOf { true }
 
+private const val PhoneJacketShare = 0.36f
 private const val LargeReadingText = 1.3f
 
 internal fun stackReadingJacket(width: Dp, fontScale: Float): Boolean =
     width < 252.dp || (fontScale > LargeReadingText && width < 300.dp * fontScale)
+
+// Width after the card insets. Keep enough room for the title on narrow split screens.
+internal fun readingJacketWidth(width: Dp, pane: Boolean): Dp =
+    if (pane) (width - 176.dp).coerceIn(102.dp, 133.dp) else (width * PhoneJacketShare).coerceAtMost(124.dp)
+
+internal fun generatedJacketSwatches(item: ReadableItem): AppCoverSwatches {
+    val ink = libraryCoverPlaceholderSpec(item).palette.container.toArgb()
+    return AppCoverSwatches(ink, ink, null)
+}
+
+@Composable
+private fun readingLight(
+    item: ReadableItem,
+    provider: (ReadableItem, LibraryCoverImageVariant) -> String?,
+): AppCoverSwatches? {
+    if (LocalLoopColors.current.highContrast) return null
+    return key(item.id, LocalLibraryCoverGeneration.current) {
+        rememberLibraryCoverSwatches(item, provider) ?: remember(item) { generatedJacketSwatches(item) }
+    }
+}
+
+@Composable
+private fun readingHeadline(overline: String, lastReadAt: Long) = remember(overline, lastReadAt) {
+    val day = libraryLastReadDay(lastReadAt, System.currentTimeMillis(), ZoneId.systemDefault())
+    listOfNotNull(overline, day?.text).joinToString(" · ")
+}
 
 /** Home only. Series and list cards keep their compact reading controls. */
 @Composable
@@ -74,18 +105,12 @@ fun LoopReadingCard(
     footnote: String? = null,
 ) {
     val colors = LocalLoopColors.current
-    val cover = if (colors.highContrast) null else key(item.id, LocalLibraryCoverGeneration.current) {
-        rememberLibraryCoverSwatches(item, coverImageUrlProvider)
-    }
+    val cover = readingLight(item, coverImageUrlProvider)
     val ink = if (colors.highContrast) colors.onBackground else LoopReadingInk
     val pane = LocalLibraryReadingPane.current
     val header = LocalHeader.current.takeUnless { pane }
-    val anchor = if (header != null) readingAnchor(header, cover) else Modifier.clip(RoundedCornerShape(AppLayout.sectionGap))
-    val lastReadAt = progress?.lastReadAtEpochMillis ?: 0L
-    val headline = remember(overline, lastReadAt) {
-        val day = libraryLastReadDay(lastReadAt, System.currentTimeMillis(), ZoneId.systemDefault())
-        listOfNotNull(overline, day?.text).joinToString(" · ")
-    }
+    val anchor = if (header != null) readingAnchor(header, cover) else Modifier.clip(RoundedCornerShape(LoopLayout.readingPaneRadius))
+    val headline = readingHeadline(overline, progress?.lastReadAtEpochMillis ?: 0L)
     val interaction = remember { MutableInteractionSource() }
     val source = remember(item.id) { BookJacket(item.id) }
     val openDetails = rememberBookDetails(source) { actionContext.onOpenItemPage(item) }
@@ -97,13 +122,15 @@ fun LoopReadingCard(
             onClickLabel = continueLabel, role = Role.Button, onClick = onContinue,
         )) {
             if (header == null) LoopAmbientField(cover, Modifier.matchParentSize(), LocalLibraryAmbientActive.current)
-            val inset = if (header == null) AppLayout.inset else 0.dp
+            val inset = if (header == null) LoopLayout.readingTextInset else LoopLayout.readingLabelGap
+            val top = if (header == null) AppLayout.inset else 0.dp
+            val bottom = if (header == null) AppLayout.gridGap else LoopLayout.readingFooterInset
             BoxWithConstraints(Modifier.fillMaxWidth().padding(
-                start = inset, end = inset, top = inset, bottom = AppLayout.gridGap,
+                start = inset, end = inset, top = top, bottom = bottom,
             )) {
                 val stack = stackReadingJacket(maxWidth, LocalDensity.current.fontScale)
                 val compactSummary = !stack && maxWidth < 300.dp
-                val jacket = Modifier.width((maxWidth * 0.36f).coerceAtMost(164.dp)).aspectRatio(LibraryCoverAspectRatio)
+                val jacket = Modifier.width(readingJacketWidth(maxWidth, pane)).aspectRatio(LibraryCoverAspectRatio)
                 val art = @Composable {
                     ReadingJacket(interaction, jacket) { artModifier ->
                         VisibleResolvedLibraryCover(
@@ -126,7 +153,9 @@ fun LoopReadingCard(
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap), verticalAlignment = Alignment.Top) {
                         details(Modifier.weight(1f))
-                        art()
+                        Box(Modifier.padding(top = if (pane) LoopLayout.readingLabelGap else LoopLayout.readingJacketTop)) {
+                            art()
+                        }
                     }
                 }
             }
@@ -141,7 +170,7 @@ private fun ReadingPaneHeading(headline: String, onDetails: () -> Unit) {
         Modifier.fillMaxWidth().padding(vertical = AppLayout.gridGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppSectionHeading(text = headline, modifier = Modifier.weight(1f))
+        AppSectionHeading(text = headline, prominent = true, modifier = Modifier.weight(1f))
         AppIconButton(onClick = onDetails) {
             Icon(AppIcons.MoreHoriz, contentDescription = "Details", tint = LocalLoopColors.current.muted)
         }
@@ -160,39 +189,73 @@ private fun ReadingSummary(
     modifier: Modifier = Modifier,
     details: () -> Unit,
 ) {
-    Column(modifier.heightIn(min = 168.dp), verticalArrangement = Arrangement.SpaceBetween) {
-        if (headline != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    headline, Modifier.weight(1f), color = ink, fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-                AppIconButton(onClick = details) {
-                    Icon(AppIcons.MoreHoriz, contentDescription = "Details", tint = ink, modifier = Modifier.size(20.dp))
-                }
-            }
-        }
-        Text(
-            item.libraryPrimaryText(), color = ink, fontWeight = FontWeight.ExtraBold,
-            fontSize = if (compact) 32.sp else 40.sp, lineHeight = if (compact) 34.sp else 41.sp,
-            letterSpacing = (-1).sp, maxLines = 4, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(bottom = AppLayout.headingGap),
-        )
+    val pane = headline == null
+    // At default scale the tablet's 20 + 228 + 16 dp fits the same height as a Large cover.
+    // Longer copy and scaled text may grow the card without clipping its final row.
+    Column(modifier.heightIn(min = if (pane) 228.dp else 224.dp), verticalArrangement = Arrangement.SpaceBetween) {
         Column {
-            libraryReadingCardLines(item.librarySecondaryText(), progress, footnote, tall = true).forEach { line ->
-                Text(
-                    line, color = ink, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
+            if (headline != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        headline, Modifier.weight(1f), color = ink, fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp, lineHeight = 17.sp, letterSpacing = (-0.3).sp),
+                    )
+                    AppIconButton(onClick = details) {
+                        Icon(AppIcons.MoreHoriz, contentDescription = "Details", tint = ink, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+            ReadingTitle(item.libraryPrimaryText(), ink, compact, pane)
+            val author = item.librarySecondaryText()
+            val lines = libraryReadingCardLines(author, progress, footnote, tall = true)
+            Column(Modifier.padding(top = LoopLayout.readingLabelGap)) {
+                lines.forEachIndexed { index, line ->
+                    val byline = index == 0 && author != null
+                    Text(
+                        line, color = ink, style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = if (byline) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            fontSize = if (byline) 15.sp else 13.sp, lineHeight = if (byline) 21.sp else 18.sp,
+                            letterSpacing = (-0.25).sp,
+                        ),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
-        Column(Modifier.padding(top = AppLayout.headingGap), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-            LoopProgress(progress?.fraction ?: 0f, ink = ink)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(libraryReadingCardBarLabel(progress, null), color = ink, style = MaterialTheme.typography.labelLarge)
-                if (timeLeftMillis != null && progress != null) {
-                    Text(libraryReadingTimeLeftLabel(timeLeftMillis), color = ink, style = MaterialTheme.typography.labelLarge)
-                }
+        ReadingPosition(progress, timeLeftMillis, ink)
+    }
+}
+
+@Composable
+private fun ReadingTitle(title: String, ink: Color, compact: Boolean, pane: Boolean) {
+    val size = when {
+        compact -> 32
+        pane -> 36
+        else -> 42
+    }
+    Box(Modifier.heightIn(min = if (pane) 109.dp else 87.dp), contentAlignment = Alignment.CenterStart) {
+        Text(
+            title, color = ink, style = MaterialTheme.typography.displaySmall.copy(
+                fontWeight = FontWeight.ExtraBold, fontSize = size.sp, lineHeight = if (pane || compact) (size + 1).sp else 39.sp,
+                letterSpacing = if (pane) (-1.45).sp else (-2).sp,
+            ),
+            maxLines = 4, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun ReadingPosition(progress: ItemProgressSummary?, timeLeftMillis: Long?, ink: Color) {
+    val label = MaterialTheme.typography.labelLarge.copy(
+        fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold,
+        fontFeatureSettings = "tnum", letterSpacing = (-0.3).sp,
+    )
+    Column(Modifier.padding(top = LoopLayout.readingLabelGap), verticalArrangement = Arrangement.spacedBy(LoopLayout.readingLabelGap)) {
+        LoopProgress(progress?.fraction ?: 0f, ink = ink)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(libraryReadingCardBarLabel(progress, null), color = ink, style = label)
+            if (timeLeftMillis != null && progress != null) {
+                Text(libraryReadingTimeLeftLabel(timeLeftMillis), color = ink, style = label)
             }
         }
     }

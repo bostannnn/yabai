@@ -33,3 +33,14 @@ public extension EnvironmentValues {
             alert: appTheme.colors.error.color, danger: appTheme.colors.error.color, highContrast: false)
     }
 }
+
+// Native overlay models need the same action pair as SwiftUI, in sRGB.
+public extension AppTheme {
+    var controlAccent: AppRGBA { resolvedControlColor(LoopColors.palettes[id]?.action, fallback: colors.primary) }
+    var onControlAccent: AppRGBA { resolvedControlColor(LoopColors.palettes[id]?.onAction, fallback: colors.onPrimary) }
+
+    private func resolvedControlColor(_ color: Color?, fallback: AppRGBA) -> AppRGBA {
+        guard let value = color?.resolve(in: EnvironmentValues()) else { return fallback }
+        return AppRGBA(red: Double(value.red), green: Double(value.green), blue: Double(value.blue), alpha: Double(value.opacity))
+    }
+}

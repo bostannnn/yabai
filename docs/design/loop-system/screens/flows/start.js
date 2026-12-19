@@ -1,4 +1,36 @@
 const params=new URLSearchParams(location.search)
+// Scroll the content under the dock. Its position never changes the scroll range.
+let revealPhoneDock=()=>{}
+function mountPhoneDock(d){
+ const sc=select('.scroller'),nav=select('nav'),motion=matchMedia('(prefers-reduced-motion: reduce)')
+ let anchor=sc.scrollTop
+ nav.style.setProperty('--dock-duration',LOOP.motion.surface+'ms')
+ revealPhoneDock=()=>{
+  anchor=sc.scrollTop
+  d.classList.remove('dockAway')
+ }
+ motion.addEventListener('change',revealPhoneDock)
+ nav.addEventListener('focusin',revealPhoneDock)
+ window.addEventListener('keydown',e=>{if(e.key==='Tab')revealPhoneDock()},true)
+ sc.addEventListener('scroll',()=>{
+  const y=Math.max(0,Math.min(sc.scrollTop,sc.scrollHeight-sc.clientHeight))
+  const jump=select('.toTopY')
+  if(y>300&&!jump)d.insertAdjacentHTML('beforeend',btn('↑',"Y.up()",'round floatY toTopY','Back to top'))
+  if(y<=300&&jump)jump.remove()
+  if(form||screenId!==0||trail.length||motion.matches||d.classList.contains('highContrast')||y<=8||nav.matches(':has(:focus-visible)')){
+   revealPhoneDock()
+   return
+  }
+  // Accumulate small trackpad deltas. Ignore jitter and rubber-band overscroll.
+  if(d.classList.contains('dockAway')){
+   anchor=Math.max(anchor,y)
+   if(anchor-y>=8)revealPhoneDock()
+  }else{
+   anchor=Math.min(anchor,y)
+   if(y-anchor>=24){anchor=y;d.classList.add('dockAway')}
+  }
+ },{passive:true})
+}
 async function start(){
  await boot
  const d=D2();d.insertAdjacentHTML('beforeend','<div id="flows"></div>')
@@ -22,6 +54,7 @@ async function start(){
    const key=V.system?LOOP.system[appearance.matches?'dark':'light']:LOOP.aliases[value]||value
    const index=themes.findIndex(t=>t.key===key)
    nativeTheme(index<0?0:index)
+   if(d.classList.contains('highContrast'))revealPhoneDock()
    if(V.system)$('#theme').value='system'
    if(embedded&&window.studyReady)parent.postMessage({type:'loop-mode',mode:V.system?'system':themes[theme].key},'*')
    paint()
@@ -62,7 +95,7 @@ async function start(){
  held=false;down=setTimeout(()=>{held=true;platform==='iOS'?push('quick',{i}):push('select',{ids:[i]})},510)})
  for(const ev of ['pointerup','pointercancel','pointermove'])d.addEventListener(ev,()=>clearTimeout(down))
  d.addEventListener('click',e=>{if(held&&e.target.closest('.tile')){e.stopImmediatePropagation();held=false}},true)
- select('.scroller').addEventListener('scroll',e=>{select('.toTopY')?.remove();if(e.target.scrollTop>300)d.insertAdjacentHTML('beforeend',btn('↑',"Y.up()",'round floatY toTopY','Back to top'))})
+ mountPhoneDock(d)
  Y.up=()=>select('.scroller').scrollTop=0
  window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){e.stopImmediatePropagation();if(top()?.key==='reader')exitReader();else if(top()?.key==='settings'&&top().tab){top().tab=null;paint()}else if(top()?.key==='shelf'&&top().q){top().q='';paint()}else if(top())pop();else if(term){term='';paint()}else home()}

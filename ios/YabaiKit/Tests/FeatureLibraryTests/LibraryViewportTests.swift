@@ -6,6 +6,22 @@ import Testing
 @testable import FeatureLibrary
 
 @MainActor struct LibraryViewportTests {
+  @Test func glassDockTracksDeliberateDragsAndRestoresAtTop() {
+    var travel = LibraryDockTravel()
+    func next(offset: CGFloat, hidden: Bool) -> Bool {
+      travel.update(offset: offset, hidden: hidden)
+    }
+    #expect(!next(offset: 200, hidden: false))
+    travel.begin(at: 200)
+    #expect(!next(offset: 223, hidden: false))
+    #expect(next(offset: 224, hidden: false))
+    #expect(next(offset: 217, hidden: true))
+    #expect(!next(offset: 216, hidden: true))
+    travel.begin(at: nil)
+    #expect(next(offset: 90, hidden: true))
+    #expect(!next(offset: -2, hidden: true))
+  }
+
   @Test func chromeObservesOnlyThresholdsAndLetters() {
     var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "letters", items: [
       screenItem("a", title: "Alice"), screenItem("b", title: "Anne"), screenItem("c", title: "Batman"),

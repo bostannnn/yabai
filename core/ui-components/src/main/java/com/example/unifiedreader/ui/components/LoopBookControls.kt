@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -125,7 +126,7 @@ fun LoopPrimaryAction(
     val colors = LocalLoopColors.current
     AppButton(
         onClick = onClick, enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = AppButtonDefaults.height),
         colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
     ) {
         if (bookAction) {
@@ -134,7 +135,7 @@ fun LoopPrimaryAction(
         }
         Text(
             label, modifier = Modifier.weight(1f, fill = bookAction), style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Bold, fontSize = 16.sp,
+            fontWeight = FontWeight.ExtraBold, fontSize = 16.sp,
             textAlign = if (bookAction) TextAlign.Start else TextAlign.Center,
         )
         Spacer(Modifier.width(AppLayout.headingGap))
@@ -180,19 +181,23 @@ fun LoopMembershipRow(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    horizontalInset: Dp = AppLayout.inset,
     leading: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalLoopColors.current
     Row(
         modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChange)
-            .heightIn(min = 57.dp).padding(horizontal = AppLayout.inset, vertical = AppLayout.headingGap),
+            .heightIn(min = 52.dp).padding(horizontal = horizontalInset, vertical = AppLayout.headingGap),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(label, color = colors.onBackground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-            Text(supporting, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+            Text(
+                label, color = if (checked) colors.action else colors.onBackground,
+                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
+            )
+            if (supporting.isNotBlank()) Text(supporting, color = colors.muted, style = MaterialTheme.typography.bodySmall)
         }
         LoopCheckMark(checked)
     }
@@ -202,15 +207,22 @@ fun LoopMembershipRow(
 fun LoopProgress(fraction: Float, modifier: Modifier = Modifier, ink: Color? = null) {
     val colors = LocalLoopColors.current
     val progress = fraction.coerceIn(0f, 1f)
-    BoxWithConstraints(modifier.fillMaxWidth().height(12.dp), contentAlignment = Alignment.CenterStart) {
+    // The reading card has a round position marker. Transfers and book details keep the slim tick.
+    val markerWidth = if (ink != null) 14.dp else 6.dp
+    val markerHeight = if (ink != null) 14.dp else 12.dp
+    BoxWithConstraints(modifier.fillMaxWidth().height(markerHeight), contentAlignment = Alignment.CenterStart) {
         Box(
-            Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
-                .appProgressFill(progress, progressColor = ink ?: colors.action, trackColor = ink?.copy(alpha = 0.2f) ?: colors.hair),
+            Modifier.fillMaxWidth().height(if (ink != null) 6.dp else 5.dp).clip(CircleShape)
+                .appProgressFill(progress, progressColor = ink ?: colors.action, trackColor = ink?.copy(alpha = 0.17f) ?: colors.hair),
         )
+        val travel = (maxWidth - markerWidth).coerceAtLeast(0.dp)
+        val marker = if (ink == null) travel * progress else (maxWidth * progress - markerWidth / 2).coerceIn(0.dp, travel)
+        val rim = if (ink == null || colors.highContrast) colors.background else Color.White
         Box(
-            Modifier.offset(x = (maxWidth - 6.dp) * progress).size(6.dp, 12.dp)
+            Modifier.offset(x = marker)
+                .size(markerWidth, markerHeight)
                 .background(ink ?: colors.action, CircleShape)
-                .border(1.dp, if (ink == null) colors.background else Color.White, CircleShape),
+                .border(if (ink == null) 1.dp else 2.dp, rim, CircleShape),
         )
     }
 }

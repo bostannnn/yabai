@@ -110,3 +110,31 @@ body main aside a{color:#e0d4ff;text-decoration:none;font-weight:800}body main a
 .leaf[data-fit=Width] .printY{width:100cqw}.leaf[data-fit=Height] .printY{width:66.6cqh}.leaf[data-fit] .sheetY{overflow:auto;place-items:safe center}
 .flow .sheetY .readingText h2{color:inherit}.flow .sheetY .readingText p{font-weight:400}
 
+
+/* The phone bar has two glass surfaces. Keep the nav outside the scrolling content. */
+.device.s2.phone[data-nav] nav{
+ --dock-glass:color-mix(in srgb,var(--raised) 72%,transparent);
+ --dock-rim:inset 0 0 0 1px var(--line),inset 0 1px 1px #ffffff57,inset 0 -1px 1px #ffffff20,0 5px 16px #0003;
+ bottom:18px;transition:transform var(--dock-duration) cubic-bezier(.2,.8,.2,1),visibility var(--dock-duration);
+}
+.device.s2.phone[data-nav] nav:before,.device.s2.phone[data-nav] nav button:last-child{
+ background:linear-gradient(150deg,#ffffff13,transparent 52%),var(--dock-glass);
+ backdrop-filter:blur(22px) saturate(1.55);box-shadow:var(--dock-rim)
+}
+.device.s2.phone[data-nav] nav button{
+ color:var(--fg);font-weight:650;letter-spacing:-.15px;gap:2px
+}
+.device.s2.phone[data-nav] nav button[aria-current]{
+ color:var(--action);background:color-mix(in srgb,var(--action) 16%,var(--raised));font-weight:800
+}
+.device.s2.phone[data-nav] nav button[aria-current]:after{display:none}
+.device.s2.phone[data-nav] nav button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.device.s2.phone.highContrast[data-nav] nav{--dock-glass:var(--bg);--dock-rim:inset 0 0 0 1px var(--fg)}
+.device.s2.phone.highContrast[data-nav] nav button[aria-current]{background:var(--fg);color:var(--bg)}
+.device.s2.phone.dockAway nav{transform:translateY(calc(100% + 28px));pointer-events:none;visibility:hidden}
+.paused .device.s2.phone nav,.device.s2.phone nav:focus-within{transition:none}
+/* A static inset allows the last metadata row to clear Back to top and the expanded bar. */
+.device.s2.phone .scroller{padding-bottom:160px;scroll-padding-bottom:160px}
+@media (prefers-reduced-transparency:reduce){
+ .device.s2.phone[data-nav] nav{--dock-glass:var(--raised)}
+}

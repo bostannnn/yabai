@@ -12,8 +12,7 @@ import com.example.unifiedreader.feature.journal.shouldSaveJournalReview
 import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
-import com.example.unifiedreader.feature.library.animateCoverColors
-import com.example.unifiedreader.feature.library.rememberLibraryCoverColors
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.journal.JournalItemRef
 import com.example.unifiedreader.ui.theme.AppCoverColors
 
@@ -56,19 +55,17 @@ internal fun ReaderFinishedHost(
             )
         }
     }
-    // The cover's colours, as on the book page: a quiet surface until they arrive or without any.
     val scheme = MaterialTheme.colorScheme
-    val colors = animateCoverColors(
-        rememberLibraryCoverColors(item, viewModel::coverImageUrlFor) ?: AppCoverColors(
-            tintStart = scheme.surfaceContainerHigh,
-            tintEnd = scheme.surfaceContainerHigh,
-            content = scheme.onSurface,
-            track = scheme.onSurface.copy(alpha = 0.12f),
-            accent = scheme.primary,
-            onAccent = scheme.onPrimary,
-            accentContainer = scheme.primaryContainer,
-            onAccentContainer = scheme.onPrimaryContainer,
-        ),
+    val loop = LocalLoopColors.current
+    val colors = AppCoverColors(
+        tintStart = loop.raised,
+        tintEnd = loop.raised,
+        content = loop.onBackground,
+        track = loop.hair,
+        accent = loop.action,
+        onAccent = loop.onAction,
+        accentContainer = scheme.primaryContainer,
+        onAccentContainer = scheme.onPrimaryContainer,
     )
 
     JournalFinishedScreen(

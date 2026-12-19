@@ -8,11 +8,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -39,14 +38,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,8 +53,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.AppMotion
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 // The clock and the right-hand status icons always share the same ink on Android.
 val LocalRailStatusColor = compositionLocalOf { Color.Unspecified }
@@ -129,24 +128,16 @@ fun AppNavigationRailItem(
     showLabel: Boolean = true,
     role: Role = Role.Tab,
 ) {
+    val (indicatorColor, iconColor) = navigationColors(selected, docked)
     val colors = LocalLoopColors.current
-    val indicatorColor by animateColorAsState(
-        targetValue = if (selected && docked) colors.wash else Color.Transparent,
-        animationSpec = AppMotion.effects(),
-        label = "appRailIndicator",
-    )
-    val iconColor by animateColorAsState(
-        targetValue = if (selected) colors.action else colors.muted,
-        animationSpec = AppMotion.effects(),
-        label = "appRailIcon",
-    )
     val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .width(if (docked) AppNavigationRailDefaults.itemWidth else railItemWidth())
             .heightIn(min = 48.dp)
             .railMarker(selected && !docked, colors.action)
-            .semantics { if (!showLabel) contentDescription = label }
+            .background(indicatorColor, CircleShape)
+            .semantics { if (docked || !showLabel) contentDescription = label }
             .selectable(
                 selected = selected,
                 role = role,
@@ -155,6 +146,7 @@ fun AppNavigationRailItem(
                 onClick = onClick,
             )
             .padding(vertical = AppNavigationRailDefaults.itemVerticalPadding),
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
@@ -162,7 +154,6 @@ fun AppNavigationRailItem(
                 .appPressScale(interactionSource)
                 .size(AppNavigationRailDefaults.indicatorWidth, AppNavigationRailDefaults.indicatorHeight)
                 .clip(CircleShape)
-                .background(indicatorColor)
                 .indication(interactionSource, ripple()),
             contentAlignment = Alignment.Center,
         ) {
@@ -176,16 +167,26 @@ fun AppNavigationRailItem(
             )
         }
         if (!showLabel) return@Column
-        Spacer(modifier = Modifier.height(AppNavigationRailDefaults.labelSpacing))
-        Text(
-            text = label,
-            color = iconColor,
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        NavigationLabel(label, docked, iconColor)
     }
+}
+
+@Composable
+private fun NavigationLabel(label: String, docked: Boolean, iconColor: Color) {
+    Text(
+        text = label,
+        modifier = Modifier.padding(top = AppNavigationRailDefaults.labelSpacing)
+            .then(if (docked) Modifier.clearAndSetSemantics {} else Modifier),
+        color = iconColor,
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontSize = if (docked) 11.sp else 12.sp,
+            lineHeight = if (docked) 13.sp else MaterialTheme.typography.labelMedium.lineHeight,
+            fontWeight = FontWeight.SemiBold,
+        ),
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 // Reserve enough room for the source label at the actual scaled caption size.
@@ -217,4 +218,29 @@ private fun Modifier.railMarker(selected: Boolean, color: Color) = drawBehind {
         val inset = 10.dp.toPx()
         drawLine(color, Offset(x, inset), Offset(x, size.height - inset), stroke, StrokeCap.Round)
     }
+}
+
+@Composable
+private fun navigationColors(selected: Boolean, docked: Boolean): Pair<Color, Color> {
+    val colors = LocalLoopColors.current
+    val indicatorColor by animateColorAsState(
+        targetValue = when {
+            !selected || !docked -> Color.Transparent
+            colors.highContrast -> colors.onBackground
+            else -> colors.wash
+        },
+        animationSpec = AppMotion.effects(),
+        label = "appRailIndicator",
+    )
+    val iconColor by animateColorAsState(
+        targetValue = when {
+            selected && docked && colors.highContrast -> colors.background
+            selected -> colors.action
+            docked -> colors.onBackground
+            else -> colors.muted
+        },
+        animationSpec = AppMotion.effects(),
+        label = "appRailIcon",
+    )
+    return indicatorColor to iconColor
 }

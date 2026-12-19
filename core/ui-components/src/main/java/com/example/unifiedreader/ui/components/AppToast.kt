@@ -1,5 +1,6 @@
 package com.example.unifiedreader.ui.components
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
@@ -325,14 +326,14 @@ private fun AppToast(
         Icon(
             imageVector = message.icon.vector,
             contentDescription = null,
-            tint = if (message.isError) colors.error else colors.onSurfaceVariant,
+            tint = if (message.isError) LocalLoopColors.current.danger else LocalLoopColors.current.muted,
             modifier = Modifier.size(20.dp),
         )
         Column(modifier = Modifier.weight(1f, fill = false)) {
             Text(
                 text = message.text,
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
-                color = colors.onSurface,
+                color = LocalLoopColors.current.onBackground,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -340,7 +341,7 @@ private fun AppToast(
                 Text(
                     text = line,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
-                    color = colors.onSurfaceVariant,
+                    color = LocalLoopColors.current.muted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -350,8 +351,8 @@ private fun AppToast(
             AppButton(
                 onClick = onAction,
                 colors = AppButtonDefaults.filledColors(
-                    containerColor = colors.primary.copy(alpha = 0.14f),
-                    contentColor = colors.primary,
+                    containerColor = LocalLoopColors.current.wash,
+                    contentColor = LocalLoopColors.current.onWash,
                 ),
                 contentPadding = PaddingValues(horizontal = 14.dp),
                 modifier = Modifier.height(AppToastDefaults.actionHeight),

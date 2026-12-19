@@ -14,12 +14,12 @@ The emulator's 800 dp portrait is Medium; the tablet's 914 dp portrait and its l
 
 ## The iPhone
 
-The iOS app runs only on iPhones, so it is always Compact: the 16 gutter, bottom sheets, and everything a screen's guideline says for Compact or "phones". Points are the dp of this document. Where the iPhone differs from Compact on Android, this section and `AppTabBar` say so; the Android app is unchanged.
+On iPhone, follow the Compact frame with 16-point gutters and bottom sheets. The sizes in this guide are points on iPhone and dp on Android.
 
 - **Navigation is the tab bar, not the drawer** (`AppTabBar`): Library, Lists, Journal, Settings in the system's floating bar, with search as the round button beside it. The sources are a menu on the Library tab's top bar. No screen shows a menu button.
 - **Search opens from the bottom.** The top of a top-level screen holds no search field and no single glass bar: its controls are the system's separate glass buttons, the source button at the start on Library and the screen's actions grouped at the end. Content top stays `content-top` 8 below them.
 - **Covers.** All books starts at Small (three columns); the shelf strip is always Small. See Library home.
-- **Bottom.** Content scrolls under the tab bar, and the last content ends `content-bottom` 24 above it. The tab bar shrinks on a scroll down.
+- **Bottom.** Content scrolls under the tab bar, and the last content ends `content-bottom` 24 above it. On the Library grid the entire dock, including Search, hides on downward scroll and returns on upward scroll or at the top. Keep it visible for High Contrast, reduced motion and keyboard focus.
 - **Sheets** are the system's bottom sheets with the kit's `AppPanelHeader` under the handle. The book page and Filters open at full height only. Downloads and a journal day open at half height and drag to full. Sort and view is half height. Add to list and a tag's sheet are as tall as their content. Downloads opens from the Library tab's Downloads button, with its sections and row buttons as written, and a row opens the book page over it. A sheet with a primary action pins it to the sheet's bottom edge.
 - **Back** is the system's swipe from the left edge on every page you opened, beside the bar's Back button, and in the readers too.
 - **The readers** keep the Compact reader frame as written (the app's own glass bars 8 from the window, the dock, a quarter of the width at each side to turn the page, the middle for the bars, panels as bottom sheets up to 70% of the height), with these additions:
@@ -88,3 +88,20 @@ One row family, `AppSettingsRow`: leading icon (optional), title in `row-title`,
 - Draw its own header row, close button, section label, divider, status pill, progress bar or book row: each has a kit component.
 - Indent a heading past the edge of what it heads.
 - Start lower or higher than content top, or show the bar's glass before anything is under it.
+
+## Library controls · Loop, December 2026
+
+Use the [Loop Library](components/LibraryHome/README.md) for the reading header and Parallel landscape layout.
+Use the [phone dock](components/AppTabBar/README.md) on iPhone and Android phone windows that show bottom navigation.
+Android keeps its source drawer or persistent tablet rail. Content may pass behind the glass. Reserve space once
+at the end of the grid so restoring the dock never moves the books.
+
+On Android in wide landscape, align the reading and catalogue headings. Keep Search with the catalogue
+actions and the shelf toggle before Search. At larger font sizes and narrower widths, use the separate
+toolbar with a centered Search field up to 640 dp wide. On phones keep the shelf toggle before Downloads. Use VisibilityOff
+for Hide shelves and Visibility for Show shelves, including at large type. The same action appears in
+the anchored More menu. Keep the queue and Sort and display in their own panels.
+
+Filters has an outline and an applied-value count. Sort has a raised surface, key and fixed direction.
+Allow 8 dp between Android catalogue actions. Wrap the heading first and stack the commands when necessary. Use the
+Loop action pair for interactive accents. Keep system colors, reader paper and chart colors independent.

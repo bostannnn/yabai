@@ -35,47 +35,28 @@ struct ReaderDestination: ViewModifier {
 private struct ReaderPage: View {
   let frame: PhoneFrame
   let item: ReadableItem
-  @State private var palette = LibraryCoverColorsState()
-  @Environment(\.appTheme) private var theme
-  @Environment(\.libraryCoverGeneration) private var generation
 
   var body: some View {
     let graph = frame.graph
     let owner = graph.owner
-    let url = owner.coverImageUrlFor(item, variant: .Grid)
-    let colors = palette.colors(
-      dark: isAppThemeDark(theme), primary: theme.colors.primary,
-      onPrimary: theme.colors.onPrimary)
-    AppCoverAccentTheme(colors: colors) {
-      ReaderHost(
-        item: item, factories: graph.readerFactories, onBack: frame.closeReader,
-        navigationActions: .init(
-          onRequestNextInSeries: owner.onReaderNextRequested,
-          onRequestCompletion: owner.onReaderCompletionRequested,
-          onChooseFile: { frame.files.present() },
-          currentOpenMode: owner.routeState.selectedReaderOpenMode),
-        readerWorkCoordinator: owner.readerWorkCoordinator,
-        cover: { book in
-          AnyView(
-            VisibleResolvedLibraryCover(
-              item: book, coverImageUrlProvider: owner.coverImageUrlFor,
-              onCoverVisible: owner.ensureCoverCached))
-        },
-        downloadAgain: .init(
-          isDownloaded: { owner.routeState.downloadedRemoteItemIds.contains($0.id) },
-          start: owner.replaceReaderCopy))
-    }
-    .task(id: PaletteKey(url: url.map(textKey), generation: generation)) {
-      do { try await palette.load(imageURL: url, palettes: graph.palettes) } catch {
-        frame.showFailure(error)
-      }
-    }
+    ReaderHost(
+      item: item, factories: graph.readerFactories, onBack: frame.closeReader,
+      navigationActions: .init(
+        onRequestNextInSeries: owner.onReaderNextRequested,
+        onRequestCompletion: owner.onReaderCompletionRequested,
+        onChooseFile: { frame.files.present() },
+        currentOpenMode: owner.routeState.selectedReaderOpenMode),
+      readerWorkCoordinator: owner.readerWorkCoordinator,
+      cover: { book in
+        AnyView(
+          VisibleResolvedLibraryCover(
+            item: book, coverImageUrlProvider: owner.coverImageUrlFor,
+            onCoverVisible: owner.ensureCoverCached))
+      },
+      downloadAgain: .init(
+        isDownloaded: { owner.routeState.downloadedRemoteItemIds.contains($0.id) },
+        start: owner.replaceReaderCopy))
   }
-}
-
-struct PaletteKey: Equatable {
-  let url: [UInt16]?
-  let generation: Int64
 }
 
 /// Reuse the reader error surface when preparation fails before a reader session begins.

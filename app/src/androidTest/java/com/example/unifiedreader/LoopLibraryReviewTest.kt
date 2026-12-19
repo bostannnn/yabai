@@ -8,7 +8,14 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.performScrollToIndex
+import com.example.unifiedreader.feature.navigation.sourceNavigationUsesRail
+import com.example.unifiedreader.feature.library.shelves.RecentlyFinishedShelfItem
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -43,6 +50,7 @@ import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -58,7 +66,7 @@ class LoopLibraryReviewTest {
             }
         }
 
-    @Test fun optionsSheetDismissesOnSelection() {
+    @Test fun optionsMenuDismissesOnSelection() {
         var selected = 0
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
@@ -66,10 +74,32 @@ class LoopLibraryReviewTest {
             }
         }
         rule.onNodeWithContentDescription("More options").performClick()
-        rule.onNode(isDialog()).captureLoop("options")
+        rule.onNode(isPopup()).assertIsDisplayed()
+        rule.onNodeWithText("Refresh library").assertIsDisplayed()
+        rule.onNodeWithText("Import a file").assertIsDisplayed()
         rule.onNodeWithText("Select").performClick()
-        rule.onNode(isDialog()).assertDoesNotExist()
+        rule.onNode(isPopup()).assertDoesNotExist()
         rule.runOnIdle { assertEquals(1, selected) }
+    }
+
+    @Test fun refreshingDisablesOnlyRefresh() {
+        var imports = 0
+        rule.setContent {
+            UnifiedReaderTheme(ThemeMode.Graphite) {
+                LibraryTopBarMoreMenu(
+                    onImportFile = { imports++ },
+                    refresh = LibraryRefreshAction(true, true) { error("Already refreshing") },
+                    showSelectionTip = true,
+                )
+            }
+        }
+        rule.onNodeWithContentDescription("More options, refreshing the library").performClick()
+        rule.onNodeWithText("Refreshing library").assertIsNotEnabled()
+        rule.onNodeWithText("Select").assertDoesNotExist()
+        rule.onNodeWithText("Long-press a cover", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Import a file").performClick()
+        rule.onNode(isPopup()).assertDoesNotExist()
+        rule.runOnIdle { assertEquals(1, imports) }
     }
 
     @Test fun sourceDrawer() {
@@ -112,11 +142,16 @@ class LoopLibraryReviewTest {
 
     @Test fun shelfLayoutIsIndependentPerTab() {
         val kind = mutableStateOf(LibraryShelfBrowserKind.ContinueReading)
+        val titles = loopLibraryBooks()
         val shelves = LibraryShelvesState(
-            continueReading = books.filterIndexed { index, _ -> index % 4 == 0 }.map {
-                ContinueReadingShelfItem(it, ItemProgressSummary("Resume", 0.4f, 4, 10))
+            continueReading = titles.take(7).mapIndexed { index, item ->
+                val pages = 66 + index * 12
+                ContinueReadingShelfItem(item, ItemProgressSummary("Resume", pages / 200f, pages, 200))
             },
-            nextInSeries = listOf(5, 9, 13).map { NextInSeriesShelfItem(books[it], books[it - 1], 100L) },
+            nextInSeries = listOf(7, 8, 9).map { NextInSeriesShelfItem(titles[it], titles[it - 7], 100L) },
+            recentlyFinished = listOf(
+                RecentlyFinishedShelfItem(titles.last(), ItemProgressSummary("Finished", 1f, 200, 200, isFinished = true)),
+            ),
         )
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
@@ -125,26 +160,35 @@ class LoopLibraryReviewTest {
                     Modifier.fillMaxSize(), color = LocalLoopColors.current.background, contentColor = LocalLoopColors.current.onBackground,
                 ) {
                     Column {
-                        LibraryShelfBrowserTopBar("", {}, {}, actions = {
-                            LibraryShelfBrowserOptionsButton(shelves, kind.value, view, 140, {}, iconOnly = true)
+                        LibraryShelfBrowserTopBar("", {}, {}, actions = if (sourceNavigationUsesRail()) null else {
+                            { LibraryShelfBrowserOptionsButton(shelves, kind.value, view, 176, {}, iconOnly = true) }
                         })
                         LibraryShelfItemsBrowser(
                             shelves, kind.value, { kind.value = it }, view, "", {}, LibraryItemActionContext(),
-                            { _, _ -> null }, { _, _ -> }, {}, {}, gridCellSizeDp = 140,
+                            { _, _ -> null }, { _, _ -> }, {}, {}, gridCellSizeDp = 176,
                         )
                     }
                 }
             }
         }
         rule.onRoot().captureLoop("shelf")
+        val grid = rule.onNode(hasScrollToIndexAction())
+        fun offset() = grid.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        grid.performScrollToIndex(7)
+        val saved = offset()
+        assertTrue(saved > 0f)
         rule.onNodeWithText("Up next", substring = true).performClick()
         rule.runOnIdle { assertEquals(LibraryShelfBrowserKind.NextInSeries, kind.value) }
+        assertEquals(0f, offset(), 0.01f)
         rule.onRoot().captureLoop("next")
         rule.onNodeWithContentDescription("Sort and view: Shelf order").performClick()
         rule.onNode(isDialog()).captureLoop("shelfSort")
         rule.onNodeWithText("List").performClick()
         rule.onRoot().captureLoop("rows")
+        rule.onNodeWithText("Finished").performClick()
+        rule.onRoot().captureLoop("shelf-done")
         rule.onNodeWithText("In progress", substring = true).performClick()
         rule.onNodeWithContentDescription("Sort and view: Last read").assertIsDisplayed()
+        assertEquals(saved, offset(), 0.01f)
     }
 }

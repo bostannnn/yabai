@@ -14,17 +14,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * The heading on the page ground above a grid or a list ("All books 1,474", "Your lists 5"):
- * 20 sp SemiBold (18 on phones) with an optional [count] in Regular `onSurfaceVariant`. It sits on the gutter
- * line, flush with what it heads; not inside panels or sheets.
+ * Use [prominent] for the paired reading and catalog headings. Keep other sections compact.
+ * The count stays quieter and uses tabular figures as filters change.
  */
 @Composable
 fun AppSectionHeading(
     text: String,
     modifier: Modifier = Modifier,
     count: String? = null,
+    prominent: Boolean = false,
 ) {
     val compact = currentAppWindowWidth() == AppWindowWidth.Compact
+    val title = MaterialTheme.typography.titleLarge
+    val style = if (prominent) {
+        title.copy(
+            fontSize = if (compact) 22.sp else 26.sp,
+            lineHeight = if (compact) 26.sp else 32.sp,
+            letterSpacing = if (compact) (-0.8).sp else (-1).sp,
+            fontWeight = FontWeight.ExtraBold,
+        )
+    } else {
+        title.copy(
+            fontSize = if (compact) 18.sp else 20.sp,
+            lineHeight = if (compact) 24.sp else 26.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
     Row(
         modifier = modifier.semantics(mergeDescendants = true) { heading() },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -32,13 +47,9 @@ fun AppSectionHeading(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontSize = if (compact) 18.sp else 20.sp,
-                lineHeight = if (compact) 24.sp else 26.sp,
-                fontWeight = FontWeight.SemiBold,
-            ),
+            style = style,
             color = appLabelColor(),
-            maxLines = 1,
+            maxLines = if (prominent) 2 else 1,
         )
         count?.let {
             Text(

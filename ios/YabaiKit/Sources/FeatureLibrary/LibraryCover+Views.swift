@@ -75,40 +75,19 @@ public struct LibraryCover: View {
       Group {
         artwork.coverSpine(comic: item.isComic)
       }.opacity(fadeRead && isRead ? 0.42 : 1)
-      VStack {
-        HStack {
-          if isRead && showReadBadge { LibraryReadStatusBadge() }
-          Spacer(minLength: .zero)
-          if let selection {
-            AppRoundCheck(checked: selection, ringColor: .onSurfaceSelected, ringBackdrop: .scrim)
-          }
-        }
-        Spacer(minLength: .zero)
-        HStack {
-          if let rating { LibraryRatingBadge(state: rating) }
-          Spacer(minLength: .zero)
-          if isDownloaded {
-            AppCoverBadge {
-              AppIcon(.DownloadDone, size: AppLayout.gridGap).padding(AppLayout.smallGap)
-                .foregroundStyle(theme.colors[.onSurfaceSelected].color)
-            }
-            .padding(.bottom, bottomInset).accessibilityLabel("Downloaded")
-          }
-        }
-      }.padding(AppLayout.countGap)
       if let progress {
         VStack {
           Spacer(minLength: .zero)
           LibraryCoverProgressBar(fraction: progress)
         }
       }
-    }.modifier(LoopJacket(comic: item.isComic))
-      .overlay {
-        if selection == true {
-          AppCoverShape(comic: item.isComic).stroke(
-            theme.colors[.primary].color, lineWidth: LibraryCoverSelectedRingWidth)
-        }
-      }
+    }.modifier(marks)
+  }
+  private var marks: LoopJacketMarks {
+    LoopJacketMarks(
+      comic: item.isComic, downloaded: isDownloaded, finished: isRead && showReadBadge,
+      rating: rating.map { .rating($0.label, description: $0.contentDescription) },
+      selection: selection, bottomInset: bottomInset)
   }
   @ViewBuilder private var artwork: some View {
     if let image = state.image {
@@ -121,12 +100,11 @@ public struct LibraryCover: View {
       emptyContent()
     } else {
       LibraryCoverPlaceholder(
-        item: item, reserveTopBadge: isRead || selection != nil,
-        reserveBottomBadge: isDownloaded || rating != nil)
+        item: item, reserveTopBadge: marks.reserveTop,
+        reserveBottomBadge: marks.reserveBottom)
     }
   }
 }
-private let LibraryCoverSelectedRingWidth: CGFloat = 3
 private struct CoverLoadKey: Hashable {
   let identity: [UInt16]
   let request: LibraryCoverImageRequest?

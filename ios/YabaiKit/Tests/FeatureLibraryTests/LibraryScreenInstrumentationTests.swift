@@ -119,6 +119,46 @@ import YabaiUI
   }
 }
 @MainActor struct LibraryScreenGridActionsTest {
+  @Test func accessibleGridReflowsWithoutChangingTheUsersDensity() throws {
+    func columns(_ size: LibraryCoverSize, largeText: Bool) throws -> Int {
+      try libraryGridColumns(availableWidth: 370, metrics: .init(cellSizeDp: size.layoutCellSize(largeText: largeText)),
+                             pixelsPerPoint: 3).count
+    }
+    #expect(try columns(.Small, largeText: true) == 2)
+    #expect(try columns(.Small, largeText: false) == 3)
+    #expect(try columns(.Tiny, largeText: true) == 4)
+    #expect(try columns(.Huge, largeText: true) == 1)
+  }
+
+  @Test func densityControlsGridCaptionsAndPreservesBookActions() throws {
+    let title = "Три товарища в городе, где никогда не заканчивается лето"
+    let book = ReadableItem(id: "book", sourceType: .KAVITA, libraryId: "library",
+      title: title, format: .EPUB, bookMetadata: .init(author: "Мира Калден"))
+    var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "density", items: [book])
+    input.actionContext = .init(progressByItemId: [book.id: .init(label: "42%", fraction: 0.42)])
+    for size in LibraryCoverSize.allCases {
+      input.gridCellSizeDp = size.cellSizeDp
+      let card = LibraryGridCoverCard(item: book, state: LibraryScreenState(input: input))
+      #expect(card.model.size == size)
+      #expect(card.model.showTitle == (size != .Tiny))
+      #expect(card.metaLabel == "42%")
+      #expect(card.model.menu.first?.action == .bookPage)
+      #expect(size.byline(for: book, title: title) == (size == .Large || size == .Huge ? "Мира Калден" : nil))
+      let columns = try libraryGridColumns(availableWidth: 370, metrics: .init(cellSizeDp: size.cellSizeDp), pixelsPerPoint: 3)
+      let width = CGFloat(columns.cellWidth)
+      func render(_ type: DynamicTypeSize) throws -> CGImage {
+        let view = card.frame(width: width).dynamicTypeSize(type).appTheme(DesignTokens.graphite)
+        return try #require(ImageRenderer(content: view).cgImage)
+      }
+      let standard = try render(.large)
+      let larger = try render(.accessibility3)
+      #expect(abs(CGFloat(standard.width) - width) <= 1)
+      #expect(larger.width == standard.width)
+      if size.showsTitle { #expect(larger.height > standard.height) }
+      else { #expect(larger.height == standard.height) }
+    }
+  }
+
   @Test func gridMoreActionsOpensTheBookPage() {
     let item = screenItem()
     let opened = Mutex<ReadableItem?>(nil)

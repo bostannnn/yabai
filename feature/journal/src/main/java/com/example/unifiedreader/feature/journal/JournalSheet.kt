@@ -306,7 +306,7 @@ internal fun JournalSheetBookRow(
                 text = "Rate",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
+                color = LocalLoopColors.current.action,
             )
         }
     }
@@ -329,7 +329,7 @@ internal fun JournalStars(
                 },
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
-                tint = if (filled > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                tint = if (filled > 0) LocalLoopColors.current.highlight else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
             )
         }
     }

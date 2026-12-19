@@ -70,25 +70,56 @@ public struct LoopCoverScale: View {
     }
     private func stop(_ i: Int) -> some View {
         let width = CGFloat(14 + i * 5)
-        let shape = RoundedRectangle(cornerRadius: 14)
-        return AppCoverButton(labels[i], action: { select(i) }) {
-            VStack(spacing: AppLayout.headingGap) {
-                Group {
-                    if let jacket { jacket } else {
-                        RoundedRectangle(cornerRadius: 3).fill(colors.action)
-                            .overlay(alignment: .leading) { Rectangle().fill(colors.onAction.opacity(0.26)).frame(width: 3) }
-                            .overlay { Circle().stroke(colors.onAction).frame(width: width * 0.42) }
-                    }
+        return LoopGraphicChoice(labels[i], selected: index == i, compact: true, action: { select(i) }) {
+            Group {
+                if let jacket { jacket } else {
+                    RoundedRectangle(cornerRadius: 3).fill(colors.action)
+                        .overlay(alignment: .leading) { Rectangle().fill(colors.onAction.opacity(0.26)).frame(width: 3) }
+                        .overlay { Circle().stroke(colors.onAction).frame(width: width * 0.42) }
                 }
-                    .frame(width: width, height: width * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: 3)).accessibilityHidden(true)
-                    .frame(height: 52, alignment: .bottom)
-                Text(labels[i]).loopText(LoopType.caption.adjusted(size: 11, lineHeight: 15))
-                    .foregroundStyle(index == i ? colors.action : colors.muted)
-            }.frame(maxWidth: .infinity).padding(.vertical, AppLayout.headingGap)
-                .background(index == i ? colors.wash : .clear, in: shape)
-                .overlay { if index == i { shape.stroke(colors.edge) } }
-        }.accessibilityAddTraits(index == i ? .isSelected : [])
+            }
+                .frame(width: width, height: width * 1.5)
+                .clipShape(RoundedRectangle(cornerRadius: 3)).accessibilityHidden(true)
+                .frame(height: 52, alignment: .bottom)
+        }
+    }
+}
+
+/// A graphic and a caption share one hit target. The five-stop jacket scale
+/// uses compact captions, while a three-way layout selector uses regular ones.
+public struct LoopGraphicChoice<Graphic: View>: View {
+    @Environment(\.loopColors) private var colors
+    let label: String
+    let selected: Bool
+    let compact: Bool
+    let action: () -> Void
+    let graphic: Graphic
+
+    public init(_ label: String, selected: Bool, compact: Bool = false,
+                action: @escaping () -> Void, @ViewBuilder graphic: () -> Graphic) {
+        self.label = label
+        self.selected = selected
+        self.compact = compact
+        self.action = action
+        self.graphic = graphic()
+    }
+
+    public var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14)
+        let style = compact ? LoopType.caption.adjusted(size: 11, lineHeight: 15) : LoopType.caption
+        let idle = compact ? colors.muted : colors.onBackground
+        AppCoverButton(label, action: action) {
+            VStack(spacing: compact ? AppLayout.headingGap : 6) {
+                graphic.accessibilityHidden(true)
+                Text(label).loopText(style)
+            }
+            .foregroundStyle(selected ? colors.action : idle)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, AppLayout.headingGap)
+            .frame(minHeight: 62)
+            .background(selected ? colors.wash : (compact ? Color.clear : colors.raised), in: shape)
+            .overlay { if selected { shape.strokeBorder(colors.edge) } }
+        }.accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

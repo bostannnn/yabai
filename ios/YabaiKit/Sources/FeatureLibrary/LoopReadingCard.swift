@@ -2,6 +2,13 @@ import CoreModel
 import SwiftUI
 import YabaiUI
 
+/// Use the same ink as the generated jacket until an artwork palette is available.
+func libraryReadingSwatches(_ item: ReadableItem, artwork: AppCoverSwatches?) -> AppCoverSwatches {
+  if let artwork { return artwork }
+  let color = libraryCoverPlaceholderSpec(item).palette.container.toArgb()
+  return AppCoverSwatches(ambient: color, ambientSecond: color, accent: nil)
+}
+
 /// The home treatment reuses the reading card's order, pace and actions.
 public struct LoopReadingCard: View {
   @Environment(\.loopColors) private var colors
@@ -16,7 +23,9 @@ public struct LoopReadingCard: View {
   private var source: LoopSheetOrigin { .init(namespace: jacketID, key: textKey(card.item.id)) }
   let card: LibraryReadingCard
   public init(_ card: LibraryReadingCard) { self.card = card }
-  private var cover: AppCoverSwatches? { colors.highContrast ? nil : palette.swatches }
+  private var cover: AppCoverSwatches? {
+    colors.highContrast ? nil : libraryReadingSwatches(card.item, artwork: palette.swatches)
+  }
   private var ink: Color { colors.highContrast ? colors.onBackground : LoopLight.ink }
   private var width: CGFloat { pane ? LoopReadingLayout.smallWidth : LoopReadingLayout.jacketWidth }
   private var jacket: some View {
@@ -26,12 +35,12 @@ public struct LoopReadingCard: View {
       .modifier(LoopReadingJacket())
       .modifier(LoopSheetSource(origin: source))
   }
+  private var stack: Bool { type >= .xxxLarge }
   private var summary: some View {
-    VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+    VStack(alignment: .leading, spacing: AppLayout.smallGap) {
       if !pane {
-        Text(card.headline).loopText(LoopType.caption)
-          .frame(maxWidth: .infinity, minHeight: AppLayout.iconButtonSize, alignment: .leading)
-          .padding(.trailing, AppLayout.iconTouchSize)
+        Text(card.headline).loopText(LoopReadingLayout.resumeOverline)
+          .padding(.trailing, stack ? .zero : AppLayout.statusHeight)
       }
       Group {
         if pane && type <= .large {
@@ -39,37 +48,44 @@ public struct LoopReadingCard: View {
           AppAutoSizedText(card.item.libraryPrimaryText(),
             styles: [title, LoopType.scaled(title, by: 0.85), LoopType.scaled(title, by: 0.7)],
             maxLines: LoopReadingLayout.titleLines)
-        } else {
-          // A narrow pane needs a smaller base than the edge-to-edge header.
-          // Keep Dynamic Type and let the scrolling pane show the whole title.
-          let title = LoopReadingLayout.title
+        } else if pane {
           Text(card.item.libraryPrimaryText())
-            .loopText(pane ? LoopType.scaled(title, by: 0.8) : title, naturalHeight: true)
-            .lineLimit(pane || type.isAccessibilitySize ? nil : LoopReadingLayout.titleLines)
+            .loopText(LoopType.scaled(LoopReadingLayout.title, by: 0.8), naturalHeight: true)
+        } else {
+          Text(card.item.libraryPrimaryText())
+            .modifier(LoopReadingTitle())
+            .lineLimit(type.isAccessibilitySize ? nil : LoopReadingLayout.titleLines)
         }
       }.frame(maxWidth: .infinity, alignment: .leading)
-      VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
-        ForEach(Array(libraryReadingCardLines(author: card.item.librarySecondaryText(),
-            progress: card.progress, footnote: card.footnote, tall: true).enumerated()), id: \.offset) { _, line in
-          Text(line).loopText(LoopType.caption).lineLimit(type.isAccessibilitySize ? nil : 2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
+      if let author = card.item.librarySecondaryText() {
+        Text(author).loopText(LoopReadingLayout.resumeAuthor).lineLimit(type.isAccessibilitySize ? nil : 2)
+      }
+      if !pane && !stack { Spacer(minLength: .zero) }
+      if let place = libraryReadingCardLines(author: nil, progress: card.progress,
+        footnote: card.footnote, tall: true).first {
+        Text(place).loopText(LoopReadingLayout.resumePlace).lineLimit(type.isAccessibilitySize ? nil : 2)
       }
       LoopProgress(fraction: Double(card.progress?.fraction ?? 0), ink: ink)
-        .padding(.top, AppLayout.headingGap)
-      HStack {
+        .padding(.top, AppLayout.smallGap)
+      HStack(alignment: .firstTextBaseline, spacing: AppLayout.smallGap) {
         Text((try? libraryReadingCardBarLabel(progress: card.progress, timeLeftMillis: nil)) ?? "")
-        Spacer()
-        if let remaining = card.timeLeft, card.progress != nil { Text(libraryReadingTimeLeftLabel(remaining)) }
-      }.loopText(LoopType.caption).monospacedDigit()
-    }.foregroundStyle(ink).frame(maxWidth: .infinity, alignment: .leading)
+          .loopText(LoopReadingLayout.resumePercent).layoutPriority(1)
+        if let remaining = card.timeLeft, card.progress != nil {
+          Spacer(minLength: .zero)
+          Text(libraryReadingTimeLeftLabel(remaining)).loopText(LoopReadingLayout.resumeTime)
+            .multilineTextAlignment(.trailing)
+        }
+      }.monospacedDigit()
+    }.foregroundStyle(ink)
+      .frame(maxWidth: .infinity, minHeight: pane || stack ? nil : width / CGFloat(LibraryCoverAspectRatio),
+             alignment: .topLeading)
   }
   private struct PaletteKey: Hashable {
     let url: String?
     let generation: Int64
   }
   private var details: some View {
-    AppIconButton(.MoreHoriz, label: "Details", iconSize: AppLayout.fieldIcon,
+    AppIconButton(.MoreHoriz, label: "Details", size: AppLayout.iconTouchSize, iconSize: AppLayout.fieldIcon,
                   contentColor: pane ? colors.muted : ink) {
       origin?.wrappedValue = source
       card.openDetails()
@@ -91,18 +107,18 @@ public struct LoopReadingCard: View {
 
   private var readingAction: some View {
     let url = colors.highContrast ? nil : card.provider(card.item, card.variant) ?? card.provider(card.item, .Grid)
-    let stack = type >= .xxxLarge
     return AppCoverButton(card.label + ", " + card.item.libraryPrimaryText() + ", " + card.barLabel, feedback: .reading, action: card.action) {
       Group {
         if stack {
           VStack(alignment: .leading, spacing: AppLayout.headingGap) { jacket; summary }
         } else {
-          HStack(alignment: .top, spacing: AppLayout.gridGap) {
+          HStack(alignment: .top, spacing: pane ? AppLayout.gridGap : LoopReadingLayout.jacketGap) {
             summary
-            jacket.padding(.top, AppLayout.headingGap)
+            jacket.padding(.top, pane ? AppLayout.headingGap : .zero)
           }
         }
-      }.padding(.horizontal, pane ? AppLayout.inset : .zero)
+      }.padding(.leading, pane ? AppLayout.inset : AppLayout.smallGap)
+        .padding(.trailing, pane ? AppLayout.inset : AppLayout.gridGap)
         .padding(.top, pane ? AppLayout.gridGap : .zero)
         .padding(.bottom, pane ? AppLayout.gridGap : AppLayout.sectionGap)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -114,6 +130,7 @@ public struct LoopReadingCard: View {
     .overlay(alignment: .topTrailing) {
       if !pane {
         details.padding(.trailing, stack ? .zero : width + AppLayout.gridGap)
+          .offset(y: stack ? .zero : -AppLayout.contentTop)
       }
     }
     .background {

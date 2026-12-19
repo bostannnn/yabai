@@ -377,7 +377,7 @@ private fun JournalRatingStar(
     )
     val backgroundColor by animateColorAsState(
         targetValue = if (isActivePreview) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+            LocalLoopColors.current.wash
         } else {
             Color.Transparent
         },
@@ -421,7 +421,7 @@ private fun JournalRatingStar(
                         scaleX = scale
                         scaleY = scale
                     },
-                tint = if (style == null) LocalLoopColors.current.action else MaterialTheme.colorScheme.primary,
+                tint = LocalLoopColors.current.highlight,
             )
         }
     }

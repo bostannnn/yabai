@@ -36,6 +36,10 @@ object AppIcons {
     val FormatSize: ImageVector @Composable get() = icon(R.drawable.ic_format_size)
     val GridView: ImageVector @Composable get() = icon(R.drawable.ic_grid_view)
     val History: ImageVector @Composable get() = icon(R.drawable.ic_history)
+    val HideShelves: ImageVector @Composable get() = icon(R.drawable.ic_hide_shelves)
+    val ShowShelves: ImageVector @Composable get() = icon(R.drawable.ic_show_shelves)
+    val HidePane: ImageVector @Composable get() = icon(R.drawable.ic_hide_pane)
+    val ShowPane: ImageVector @Composable get() = icon(R.drawable.ic_show_pane)
     val Home: ImageVector @Composable get() = icon(R.drawable.ic_home)
     val HourglassTop: ImageVector @Composable get() = icon(R.drawable.ic_hourglass_top)
     val Info: ImageVector @Composable get() = icon(R.drawable.ic_info)
@@ -71,6 +75,8 @@ object AppIcons {
     val Tune: ImageVector @Composable get() = icon(R.drawable.ic_tune)
     val VerticalAlignTop: ImageVector @Composable get() = icon(R.drawable.ic_vertical_align_top)
     val ViewList: ImageVector @Composable get() = icon(R.drawable.ic_view_list)
+    val Lock: ImageVector @Composable get() = icon(R.drawable.ic_lock)
+    val Visibility: ImageVector @Composable get() = icon(R.drawable.ic_visibility)
     val VisibilityOff: ImageVector @Composable get() = icon(R.drawable.ic_visibility_off)
 
     @Composable

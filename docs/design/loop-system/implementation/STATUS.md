@@ -2,6 +2,96 @@
 
 [Native comparison gallery](native/index.html) · [Roadmap](ROADMAP.md) · [Coverage](coverage.csv) · [Theme contract](../foundations/THEMES.md) · [Design evidence](../checks/README.md)
 
+## 20 December 2026 · Phase 0.3 · Shared components
+
+[Plan](../../../plans/LOOP_NATIVE_PLAN.md#phase-03--shared-components) · [Component examples](../components/specimens.js) · [Library](../screens/Yabai.html?view=library&mode=graphite)
+
+Local changes on `ea7881d7`. Review the shared controls before Library 1.5 and 1.6. Visual approval remains open. The comparison uses the Graphite palette. Loop's Actions, Selections and List details sheets come from the offline prototype at 390 × 844. The Library panel groups actual Loop controls from the toolbar, grid, Select books and loading examples. It combines phone and tablet controls for review. The apps use test-only panels with production controls. The Library screen comparisons use the same devices, sample libraries and densities as 1.3–1.4.
+
+| Component | SwiftUI | Compose | Review |
+|---|---|---|---|
+| Icons and toolbar | `AppIcons`, `ReadingAction`, `LoopDownloadsButton` | `AppIcons`, `LoopIconButton`, `DownloadsToolbarButton` | Draw the phone section and tablet pane arrows in the direction of the action. Generate iOS paths from the same vector sources. Keep the accessible shelf and transfer labels. |
+| Covers | `LoopJacketMarks`, `LoopCoverBadge` | `LibraryCoverMarks`, `LoopCoverMark` | Check light and dark art. Keep transfer status, score, selection and the Android Details target distinct. |
+| Actions and progress | `AppButton`, `AppTextButton`, `LoopPrimaryAction`, `AppProgressBar` | `AppButton`, `AppTonalButton`, `AppTextButton`, `LoopPrimaryAction`, `AppProgressBar` | Use a prominent primary action, quiet secondary action and danger ink. Reading progress stays beneath the jacket. Transfer progress belongs to Downloads. |
+| Selection and filtering | `LoopViewTab`, `AppSegmentedRow`, `LoopMembershipRow`, `AppSwitch`, `AppChip` | `LoopViewTab`, `AppSegmentedRow`, `LoopMembershipRow`, `AppSwitch`, `LoopFacetButton`, `AppChip` | Distinguish tabs from preferences and multi-select rows. Keep the separate Library shelf selector. Check the filter editor in phase 5. |
+| Forms | `LoopNameField`, `LoopDescriptionField`, `AppSearchField` | `AppTextField`, `AppSearchField` | Single-line input, multiline description and rounded search retain separate treatments. Check validation, keyboard and saved drafts with their owning screens. |
+| Menus, feedback and navigation | `AppMenuItem`, `AppPanelHeader`, `AppSheet`, `AppToast`, `AppTabBar` | `AppSettingsRow`, `AppPanelHeader`, `AppSheet`, `AppToast`, `SourceNavigationDock` and rail | Reuse existing hosts. Review dismissal, feedback, retry, dock and rail interactions in each flow. The component samples cover only the visible rows and controls. |
+
+**Intentional differences.** In Loop the Graphite toolbar overrides the queue ring. Busy and failed captures look identical. Both apps keep a visible signal. iOS shows a full activity ring and announces the percentage when available. Android shows determinate progress when known. Loop’s Small grid omits an unrated finished mark and displays just one leading badge. Preserve native status information and existing book actions. The review panels group multiple states of the same button for comparison.
+
+**Reproduction.** Run `com.example.unifiedreader.LoopPrimitivesTest` in the Android instrumentation target. For matching artwork copy the six JPEGs from `docs/design/loop-system/screens/base/covers/` to the debug app’s private cache as `loop-<id>.jpg`. Without these images the tests use generated covers. On iOS use `LOOP_DERIVED_DATA=/path/to/derived-data ios/scripts/loop-controls.sh` after building the Debug simulator app. The iOS catalogue is a separate simulator entry point guarded by `LOOP_CONTROL_SPECIMENS`. The app has no new route. For artwork use Loop sample jacket IDs 6, 31, 5, 1, 3 and 9. Run `python3 ios/scripts/gen-icons.py --check` and `python3 ios/scripts/test-gen-icons.py` after vector changes.
+
+**Android checks.** Built the debug app and test APK. All 466 selected JVM tests passed across the Library app subset, Library, shelves, navigation, downloads, UI components and UI theme. Detekt passed for those seven modules. The new contrast test covers 11 palettes, including Panel Pop’s darker selected text. Android 13 emulators passed four panel tests, the phone dock test and the landscape Library test. The tests exercise Downloads callbacks and accessibility descriptions, actions, choices, typing, filtering, menu, shelf visibility and dock behavior. The first phone screen capture timed out during redraw and passed on retry. The native panel host uses a plain Graphite surface. Android menu captures include system bars.
+
+**iPhone checks.** Xcode 27.3 built the app for the iPhone 17 simulator on iOS 27.2. Both Library walkthroughs passed. A repeat of the commands test supplied a clean menu capture. The first package run picked up earlier UI objects for the icon count and rating tests. Rebuilding the UI product resolved those failures and exposed stale size expectations for search and menu controls. The revised tests check the 46 pt search default, the explicit compact override and the 52 pt menu action. All 169 focused UI tests passed with nine known issues. The full rerun against the built products reported 3,842 tests across 28 runs, 34 skips, nine existing theme issues and no unexpected failures. The shared icon generator check and eight generator tests passed.
+
+**Comparison review.** Verified all ten gallery views at 390 and 1440 px, including zoom and native before and after comparisons. The isolated panels show sample data. The switch and some glyphs remain platform-specific. The existing iOS filter checkbox and standalone filter chips also differ from the Android versions. Keep those differences visible in phase 5.
+
+**Library follow-up.** Review the iPhone More popup against Loop’s sheet in 1.5. The scrolled Android phone search hint can truncate the source name. Check the tablet toolbar and filter placement in 1.6. Loop replaces the reading pane with filters, while the app adds a panel to the right of the catalogue. The Android fixture has less filter metadata. Preserve the active filter and navigation state when revisiting that layout. Physical devices, live transfers, exhaustive theme screenshots and assistive-technology walkthroughs remain unverified.
+
+## 20 December 2026 · Phase 1.3 and 1.4 · Library shelves and grid
+
+[Library plan](../../../plans/LOOP_NATIVE_PLAN.md#first-review--library) · [Loop Library](../screens/Yabai.html?view=library&mode=graphite) · [Small on iPhone](../screens/Yabai.html?view=small&os=iOS&size=0)
+
+Local debug builds on `ea7881d7` with working-tree edits. The previous section’s native layout and Continue reading captures provide the baseline. Chrome rendered the offline Loop prototype at the same logical sizes, using synthetic titles, earlier jacket crops and progress. Loop supplies its own system bars and reading estimates. The density series uses the built-in shelf visibility control. The original prototype is unchanged.
+
+| Device · Graphite | Data and default density for this comparison | What to compare |
+|---|---|---|
+| iPhone 17 simulator · iOS 27.2 · 402 × 874 pt | Three Local titles · Small | Three whole shelf jackets with centred captions, three grid columns, the final row and See all |
+| Android 13 phone emulator · 390 × 796 dp | Twelve Grimmory PDFs · Large | Three shelf jackets, two grid columns, Details, long press and dock clearance |
+| Android 13 landscape emulator · 1280 × 716 dp | Same twelve PDFs · Large | Four jackets across the reading pane and four across the catalogue |
+
+**Shelves.** Keep In progress, Up next and Finished in that order. The apps omit empty tabs. See all opens the selected shelf and includes the book from Continue reading. The native iPhone strip includes that book. The Android preview omits the duplicate when other books are in progress and keeps the single-book case actionable. Each horizontal strip remembers its own position during tab switches. The phone samples fit three whole covers. Loop uses 135-unit covers and leaves part of the next one visible when the strip overflows.
+
+**Grid.** Read progress below the cover. Android puts Details in a 48 dp target on the jacket and keeps Book actions on long press of that target. The separate selection gesture remains on the cover. On iPhone the context menu and accessibility actions remain available at every density, with a separate quick-actions shortcut on titled cells. The Loop iPhone scene omits that shortcut. The size setting still controls the catalogue and See all independently of the home shelf.
+
+**Metadata.** Up next now identifies the preceding book or comic issue instead of its author. A missing finish timestamp shows Finished. Phone grids retain the selected density as text grows, reducing the column count when needed. Some very long captions truncate visually. The generated cover layout reserves space above the title for Android actions. Docked filters leave enough room for the four small shelf covers to show titles in the landscape fixture.
+
+**Android checks.** The app and instrumentation APKs assembled. The six selected unit-test groups passed 395 tests, including the spacing checks, and targeted Detekt passed. Ten emulator runs covered eight methods. Standard and 135% text used all five grid sizes with a long Cyrillic title. Tests covered independent tab positions, See all grid and list positions, cover actions, returning to the same book, single-item clearance and scrolling an 80-item High Contrast tablet catalogue. The Android browser harness omits the surrounding dock. Early emulator redraw and window-focus failures passed on rerun. The main phone images precede the final adjustment for the single-book hint and very narrow generated covers. The final build passed both affected cases and tablet scrolling.
+
+**iPhone checks.** Six simulator walkthroughs passed across runs, including the dock and last row, the context menu, See all, all five sizes and accessibility text. The initial density walkthrough missed the More menu before Sort and display. The corrected test passed. Small uses two columns at accessibility sizes in the catalogue and See all, keeping words intact in the sample. The first Swift build overlapped the grid change and the compiler did not see the new sizing method. The rebuilt Library and LibraryShelves test targets passed with 424 and 82 tests reported, including six new tests. Four were explicitly skipped, two benchmarks and two device-only checks. The full Swift test rerun with the rebuilt binaries passed with 3,838 tests reported across 28 runs, 34 explicit skips and nine existing known issues. The iPhone fixture has no queued or finished books. Those shelves use package tests.
+
+**Review open.** The offline gallery has 34 verified views including the earlier native screens, matching Loop scenes, all five phone cover sizes and large text. Compare the three-cover phone previews and the extra actions on the native tiles before deciding whether to change them. The toolbar and wider tablet review are next. No physical devices, live servers, real user libraries or interactive screen readers were exercised. Simulator and emulator timings under parallel build load do not establish device performance.
+
+## 19–20 December 2026 · Phase 1 · Library layout and Continue reading
+
+[Plan, sections 1.1 and 1.2](../../../plans/LOOP_NATIVE_PLAN.md#first-review--library) · [Library design](../../system/project/components/LibraryHome/README.md)
+
+The comparison uses local debug builds on `ea7881d7` with working-tree edits. The Phase 0 captures are the baseline. The reference reuses the measured Loop windows and sample data from that comparison. The app preserves saved grid sizes and shows a time estimate only when available. Original Loop scenes use different books.
+
+| Graphite, standard text | Phase 0 | This pass | Loop |
+|---|---:|---:|---:|
+| iPhone, 402 × 874 pt, header bottom | 395 | 330 | 324 |
+| Android phone, 390 × 796 dp, header bottom | 337 | 325 | 324 |
+| Android tablet, 1280 × 716 dp, reading card top | 164 | 98 | 98 |
+| Android tablet, first grid row top | 176 | 98 | 98 |
+| Android tablet, reading card height | 225 | 264 | 264 |
+
+- **Android.** Wide landscape windows combine Search, shelf visibility and catalogue actions in one fixed row. The original toolbar handles narrower windows, larger type, docked filters and connection status. The rail and reading pane remain independent of grid scrolling. The Graphite fixture uses 12 Grimmory PDFs, Large covers and The Salt Orchard on page 66 of 200. The High Contrast scroll case has 80 entries. All Android captures use the native Compose test harness on an Android 13 emulator.
+- **Android checks.** All 390 selected JVM tests, five module Detekt checks and ten instrumentation tests passed. The wide Library checks the Search callback and alignment of controls. A separate panel test covers Search itself. Earlier emulator capture and search timeouts passed on retry. Tablet images precede the last phone spacing adjustment. The final APK passed the tablet home and search checks.
+- **iPhone.** The iPhone 17 simulator on iOS 27.2 used the same three Local books and Small grid. The live safe area leaves the header six points taller than Loop. The first grid starts at 729 pt. The reading card has no time estimate for Signal Flags in this fixture. A 40 pt glass shape reduced the measured tap target below 44 pt, so the final toolbar uses 48 pt controls. All four native walkthroughs passed, including large text, return from Details, shelf visibility, menus, dock hiding and the final row.
+- **Reading card.** The 124-unit phone jacket and 133-unit landscape Android jacket scale down as available width shrinks. Both apps support a stacked layout at large text sizes. The title, byline and location have distinct weights. The position marker is round. The tint follows the actual cover, including generated jacket colours, and neutral artwork keeps a silver or ivory field.
+
+**Swift checks.** The final package run succeeded across 28 targets with 3,832 tests reported, 34 skips and nine existing known issues. Five new tests cover reading-card geometry, large type, long titles, estimated time and jacket colours. A focused scroll rerun also passed after shortening the test drag to avoid overshooting the jacket under load. The pixel and tap-target assertions remain in place.
+
+**Review open.** The two native platforms keep their own safe areas, source controls, selection and navigation. The current book stays in the native shelf. Shelf order, generated initials on small Android jackets, menu placement and grid captions belong to the next review. Physical devices, production account data and live screen-reader operation remain unverified.
+
+## 19 December 2026 · Phase 0 · Library foundations and navigation
+
+[Native plan](../../../plans/LOOP_NATIVE_PLAN.md) · [Phone Library](../screens/Yabai.html?view=small&mode=graphite&os=iOS&size=0) · [Tablet Library](../screens/Yabai.html?view=library&mode=graphite&os=Android&size=2)
+
+The local before and after comparisons use `ea7881d7` with working-tree edits. No release or physical installation. The comparison viewer pairs native captures with a temporary copy of Loop populated with the same book titles, progress, sample jackets, grid density and logical window dimensions. The original scenes keep their own books and status bars. Date and time estimates in Loop are illustrative.
+
+- **Loop.** Library hides the floating tabs and Search after 24 px down, then restores them after 8 px up or at the top. Keyboard focus, High Contrast and reduced motion keep the controls available. The landscape rail stays put. All 16 focused dock scenarios and 32 general walkthroughs passed in local Chrome.
+- **iPhone.** Debug YabaiUITests, iPhone 17 simulator on iOS 27.2, 402 × 874 pt at 3×, Graphite, standard text, three Local books and Small covers. The native system glass tab bar keeps the platform’s Search placement. All three shelf jackets fit, with centred captions, and the full-width grid titles can wrap above the action menu. Scroll tracking uses the settled viewport offset so that hiding the bar cannot immediately trigger its return. VoiceOver, Switch Control, reduced motion and High Contrast keep the dock visible.
+- **iOS checks.** The Library commands and scrolling walkthroughs passed, including content under the former bar, last-row reachability, upward return and switching tabs. The earlier native Search and tab navigation walkthrough also passed. The two focused regressions for dock direction and tablet shelf height passed in the full Swift suite. Hands-on VoiceOver, physical devices and performance remain open.
+- **Android.** Native Compose debug APK `7d29a01c93e5` (SHA-256 prefix), Android 13 emulator at 2× and standard font scale. The fixture has 12 generated Grimmory PDFs, Graphite and Large covers. At 1280 × 716 dp the reading pane leaves room for four catalog columns. At 390 × 796 dp the phone fits three shelf covers, Filters and the current order above the dock. Small placeholder jackets use the existing single-letter fallback. The full dock and Search hide together and return without resizing the grid. High Contrast tablet scrolling used a separate 80-item library.
+- **Android checks.** Both debug APKs assembled. All 375 targeted unit tests, five module Detekt checks and five instrumentation tests passed. These exercise the native Library components with test data. Full production routing, physical devices, live servers and interactive TalkBack remain unverified.
+
+**Swift suite.** The final rerun passed across 28 targets with 3,827 tests reported, 34 skips and nine known theme issues. An earlier run had one failure in `SetupImportNavigationTests.cancelAndRetryIgnoreTheOldCompletion`. It passed in isolation and again in the complete run on the same build. No import code changed.
+
+**Review open.** The next Library pass should address the reading card, toolbar height, shelf order, cover actions and differences in tint between generated and real covers. Check motion, accessibility and performance on devices before accepting the screen.
+
 ## 16 December 2026 · Library behind the iPhone glass tabs
 
 [Expanded tabs](native/acceptance/iphone/walk113-banner-start.png) · [Partial scroll](native/acceptance/iphone/walk113-banner-partial.png) · [Last row](native/acceptance/iphone/walk113-library-last-row.png)

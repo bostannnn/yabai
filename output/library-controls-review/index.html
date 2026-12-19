@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Yabai · Library design review</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="mast"><b>yabai</b> <span>Loop &nbsp; / &nbsp; Design review &nbsp; 01</span><a href="#audit">App audit ↘</a><a href="#evidence">Sources ↘</a></div>
+<h1>Library controls</h1>
+<p class="intro">Put the eye left of Search on Android tablets and beside Downloads on iPhone. Keep quick actions under ••• and separate Filters from Sort.</p>
+<nav id="devices" aria-label="Device"><button aria-pressed="true">Android tablet · Landscape</button><button aria-pressed="false">iPhone · Portrait</button></nav><nav id="modes" aria-label="Library examples"></nav></header>
+<main>
+<div id="board"></div>
+<div class="caption"><strong id="caption"></strong><p id="note"></p></div>
+<p class="help">Try the eye, •••, Filters and Sort in any proposed screen. The rest is visual context. Each view is independent. Scroll is staged. Panels contain sample choices. Choose a scene again to reset it.</p>
+<div id="decisions" class="trip"></div>
+<details open><summary>Layout, focus and edge cases</summary><div id="behavior" class="notes"></div></details>
+<section id="audit"><div class="mast"><b>yabai</b> <span>Loop &nbsp; / &nbsp; Design review &nbsp; 02</span><a href="#">Library ↑</a></div>
+<h1>Where the blue comes from</h1>
+<p class="intro">Graphite has two accents. Give actions the lilac one, retain steel blue for identity and let System follow the device.</p>
+<div id="auditphotos"></div>
+<h2>One family of controls</h2><p>Proposed excerpts from Lists, Downloads and Reading settings. Compare the same states across palettes. Choose an app theme and a reading paper separately below.</p>
+<div id="examples" class="trip"></div>
+<div id="lab"><div><h2>Appearance</h2><p>Pick a row to preview its exact Loop colors. The first swatch is primary, followed by action, positive and danger.</p><div id="themes"></div></div>
+<div><div id="live"></div><div id="papers"></div><p id="paperinfo"></p></div></div>
+<h2>Redesign order</h2><div id="plan"></div>
+<h2>Screen and component audit</h2><p>Each row applies to all named themes and resolved System. Open a row for the relevant native examples and source paths. Gallery captures span several builds.</p><div id="matrix"></div>
+</section>
+<section id="evidence"></section>
+</main><script src="roles.js"></script><script src="tablet.js"></script><script src="library.js"></script><script src="review.js"></script><script src="audit.js"></script></html>

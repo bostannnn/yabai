@@ -1,0 +1,8 @@
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path')
+;(async()=>{const b=await chromium.launch({channel:'chrome',args:['--disable-gpu']})
+const p=await b.newPage({viewport:{width:1290,height:500}})
+let imgs=process.argv.slice(2)
+fs.writeFileSync('study/contact.html','<style>body{display:grid;grid-template-columns:repeat(7,1fr);margin:0;font:11px system-ui} img{width:181px;display:block}</style>'+imgs.map(file=>'<div>'+path.basename(file)+'<img src="file://'+path.resolve(file)+'"></div>').join(''))
+await p.goto('file://'+path.resolve('study/contact.html'))
+await p.screenshot({path:'study/contact.jpg',fullPage:true})
+await b.close()})()

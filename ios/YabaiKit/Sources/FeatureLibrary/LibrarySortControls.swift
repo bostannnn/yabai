@@ -1,4 +1,5 @@
 import CoreModel
+import YabaiUI
 
 public let LibraryGridSizeSliderTag = "library-grid-size-slider"
 
@@ -30,5 +31,20 @@ extension LibraryBrowseControlsState {
         optionSections = showSortOptions && lockedSortLabel == nil ? [
             .init(id: "sort", title: "Sort by", options: availableSortModes.map { .init(id: $0.rawValue, label: $0.label, selected: $0 == sortMode) })
         ] : []
+    }
+}
+
+extension LibraryBrowseControlsState {
+    var catalogOrder: (icon: AppIcons, description: String)? {
+        guard lockedOption == nil,
+              let selected = optionSections.first(where: { $0.id == "sort" })?.options.first(where: { $0.selected }),
+              let mode = LibrarySortMode(rawValue: selected.id) else { return nil }
+        switch mode {
+        case .DATE_ADDED: return (.ArrowDownward, "Newest first")
+        case .LAST_READ: return (.ArrowDownward, "Most recent first")
+        case .ISSUE_COUNT: return (.ArrowDownward, "Most first")
+        case .PAGES: return (.ArrowUpward, "Shortest first")
+        case .AUTHOR, .TITLE, .SERIES: return (.ArrowUpward, "A to Z")
+        }
     }
 }

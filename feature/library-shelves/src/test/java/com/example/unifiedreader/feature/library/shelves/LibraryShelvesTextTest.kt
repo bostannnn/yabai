@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.library.shelves
 
+import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -40,6 +41,23 @@ class LibraryShelvesTextTest {
         val now = millis(LocalDateTime.of(2026, 1, 20, 9, 0))
 
         assertEquals("30 Dec 2025", finished.tileMetaText(nowEpochMillis = now, zone = ZoneOffset.UTC))
+    }
+
+    @Test
+    fun unknownFinishTimeDoesNotShowTheUnixEpoch() {
+        val known = finishedAt(LocalDateTime.of(2026, 1, 1, 1, 0))
+        val unknown = known.copy(progress = known.progress.copy(lastReadAtEpochMillis = 0L))
+        assertEquals("Finished", unknown.tileMetaText(1_000_000_000L))
+    }
+
+    @Test
+    fun upNextNamesThePrecedingBook() {
+        val current = ReadableItem(
+            id = "book-1", sourceType = SourceType.LOCAL, libraryId = "library",
+            title = "The Salt Orchard", format = FormatType.EPUB, bookMetadata = BookMetadata(author = "Mira Kalden"),
+        )
+        val next = NextInSeriesShelfItem(current.copy(id = "book-2", title = "A Summer Atlas"), current, 1L)
+        assertEquals("After The Salt Orchard", next.tileMetaText())
     }
 
     private fun finishedAt(time: LocalDateTime) = RecentlyFinishedShelfItem(

@@ -16,8 +16,33 @@ public struct ShelfCoverLayout: Hashable, Sendable {
     self.showSupportingText = showSupportingText
   }
 }
+extension View {
+  /// Keep short shelves fully visible. Longer shelves use Loop's wider jackets.
+  @ViewBuilder func shelfColumn(width: CGFloat, pane: Bool = false, count: Int = 3, largeText: Bool = false) -> some View {
+    if pane {
+      self
+    } else if width == LoopReadingLayout.stripWidth {
+      containerRelativeFrame(.horizontal) { available, _ in
+        shelfJacketWidth(available: available, count: count, largeText: largeText)
+      }
+    } else {
+      frame(width: width)
+    }
+  }
+}
+
+func shelfJacketWidth(available: CGFloat, count: Int, largeText: Bool = false) -> CGFloat {
+  let gap = LoopReadingLayout.shelfColumnGap
+  if largeText { return min(CGFloat(LibraryCoverSize.Large.cellSizeDp), max(0, (available - gap) / 2)) }
+  let minimum = CGFloat(LibraryCoverSize.Small.cellSizeDp)
+  let canFitThree = available >= 3 * minimum + 2 * gap
+  let columns: CGFloat = count == 3 && canFitThree ? 3 : 2
+  return min(LoopReadingLayout.stripWidth, max(minimum, (available + gap) / columns - gap))
+}
+
 public struct ShelfPreviewCard: View {
   @Environment(\.loopReadingPane) private var pane
+  @Environment(\.dynamicTypeSize) private var type
   let item: ReadableItem
   let title: String
   let supporting: String?
@@ -25,6 +50,7 @@ public struct ShelfPreviewCard: View {
   let provider: LibraryCoverURLProvider
   let enabled: Bool
   let covers: ShelfCoverLayout
+  var shelfCount = 3
   let progress: Float?
   let downloaded: Bool
   let read: Bool
@@ -33,7 +59,7 @@ public struct ShelfPreviewCard: View {
   public init(
     item: ReadableItem, title: String, supportingText: String? = nil, trailingText: String? = nil,
     coverImageUrlProvider: @escaping LibraryCoverURLProvider, coverLoadingEnabled: Bool = true,
-    covers: ShelfCoverLayout = .init(),
+    covers: ShelfCoverLayout = .init(), shelfCount: Int = 3,
     progressFraction: Float? = nil, isDownloaded: Bool = false, isRead: Bool = false,
     contextActions: [AppContextAction] = [], onClick: @escaping () -> Void
   ) {
@@ -44,6 +70,7 @@ public struct ShelfPreviewCard: View {
     provider = coverImageUrlProvider
     enabled = coverLoadingEnabled
     self.covers = covers
+    self.shelfCount = shelfCount
     progress = progressFraction
     downloaded = isDownloaded
     read = isRead
@@ -55,9 +82,8 @@ public struct ShelfPreviewCard: View {
       item: item, title: title, coverImageUrlProvider: { enabled ? provider($0, $1) : nil },
       imageVariant: covers.imageVariant, isDownloaded: downloaded, isRead: read,
       supportingText: covers.showSupportingText ? supporting : nil, trailingText: trailing,
-      reserveTrailingLine: true,
-      progress: progress, contextActions: menu, onClick: action
-    ).frame(width: pane ? nil : covers.width)
+      reserveTrailingLine: true, progress: progress, shelfPreview: !pane, contextActions: menu, onClick: action
+    ).shelfColumn(width: covers.width, pane: pane, count: shelfCount, largeText: type.isAccessibilitySize)
   }
 }
 public struct ShelfCover: View {

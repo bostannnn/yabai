@@ -23,7 +23,7 @@ public struct UserListEditor: View {
         LoopNameField(
           "Name", value: Binding(get: { state.draft.name }, set: state.rename))
         if state.serverName == nil {
-          AppTextField(
+          LoopDescriptionField(
             "Description", value: Binding(get: { state.draft.description }, set: state.describe))
         }
         VStack(alignment: .leading, spacing: AppLayout.headingGap) {

@@ -42,6 +42,7 @@ fun AppTabPill(
     modifier: Modifier = Modifier,
     count: Int? = null,
     segmented: Boolean = false,
+    contentPadding: PaddingValues = AppTabPillDefaults.contentPadding,
 ) {
     val colors = MaterialTheme.colorScheme
     val loop = com.example.unifiedreader.ui.theme.LocalLoopColors.current
@@ -74,7 +75,7 @@ fun AppTabPill(
                 role = Role.Tab,
                 onClick = onClick,
             )
-            .padding(AppTabPillDefaults.contentPadding),
+            .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(AppTabPillDefaults.countGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {

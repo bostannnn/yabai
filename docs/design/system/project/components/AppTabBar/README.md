@@ -1,12 +1,10 @@
-# AppTabBar (iPhone)
+# AppTabBar · phone navigation
 
-The navigation on the iPhone: the system's floating tab bar, in place of the drawer. Decided 2026-12-07 for the iOS port; the Android app keeps the drawer on Compact.
+Use a floating glass capsule with labelled Library, Lists, Journal and Settings tabs. Place a separate circular Search button beside it, with a spoken label. Show the selected tab with a tinted inset and stronger type. Preserve the active destination when resuming the app.
 
-- **Tabs:** Library, Lists, Journal, Settings, in that order. The app opens on Library.
-- **Search** is the round button beside the capsule (the system's search tab). A tap turns the bar into the search field at the bottom, above the keyboard, and searches the tab you were on: the current source's library, or the lists. On a series page it searches the series; on Journal and Settings, the current source's library.
-- **Sources** are not tabs. The Library tab's top bar starts with the source button (the source's icon and name, `keyboard_arrow_down`); its menu lists the connected sources in the user's order, then "Add a server" while one is unconnected. The Library tab remembers its source.
-- **It shrinks while you scroll down** to the current tab's icon, and comes back on a scroll up or a tap. It is hidden in the readers and on first launch.
-- **No "continue reading" strip above it** (the system's accessory slot stays empty). The reading card on the library home does that job; adding the strip later touches nothing else.
-- **It is the screen's name**, like the rail: nothing on a top-level screen repeats it, and a page you opened keeps Back and its name in the top bar while the tab bar stays.
-- **Sizes and glass are the system's** (`TabView`, a search-role tab, minimise on scroll down, as of iOS 26; check the names at the slice). The app sets only the tint: the selected tab takes `primary-container` (in a character theme `primary`). Content scrolls under it and ends `content-bottom` 24 above it.
-- The top-level screens are portrait only; see `layout.md` ("The iPhone").
+- **Library scroll.** Hide both surfaces completely when scrolling down through the catalogue. Reveal both on upward scroll and at the top. Ignore small changes of direction. Loop uses 24 px down and 8 px up as review thresholds. Avoid a sudden jump when the dock returns.
+- **Interaction.** Keep the dock visible for High Contrast, reduced motion and keyboard navigation. Restore it when focus returns, when switching tabs and when returning to the top. Hide it in the reader and during first launch. Selection actions replace the dock.
+- **Glass.** Use native glass where supported, with a legible opaque surface for high contrast and reduced transparency. Content scrolls under the glass. Leave at least 24 units above the expanded dock at the end of the list and keep the last title clear of Back to top.
+- **Search.** Preserve each platform’s existing search scope and return path. On iPhone the search-role tab opens the field above the keyboard. On Android Search opens the Library search panel.
+- **Sources.** Keep source switching in the iPhone Library toolbar and Android drawer. On expanded tablets keep the fixed navigation rail and its original source order. The phone scroll behaviour applies only to the dock.
+- **Examples.** See the [interactive Library](../../../../loop-system/screens/Yabai.html?view=library&mode=graphite&os=iOS&size=0) and [Small iPhone grid](../../../../loop-system/screens/Yabai.html?view=small&mode=graphite&os=iOS&size=0).

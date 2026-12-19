@@ -1,0 +1,1041 @@
+> Task :build-logic:convention:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:convention:compileKotlin UP-TO-DATE
+> Task :build-logic:convention:compileJava NO-SOURCE
+> Task :build-logic:convention:pluginDescriptors UP-TO-DATE
+> Task :build-logic:convention:processResources UP-TO-DATE
+> Task :build-logic:convention:classes UP-TO-DATE
+> Task :build-logic:convention:jar UP-TO-DATE
+
+> Configure project :app
+WARNING: The option setting 'android.usesSdkInManifest.disallowed=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+WARNING: The option setting 'android.sdk.defaultTargetSdkToCompileSdkIfUnset=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+WARNING: The option setting 'android.enableAppCompileTimeRClass=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+WARNING: The option setting 'android.newDsl=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+WARNING: The option setting 'android.r8.optimizedResourceShrinking=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+WARNING: The option setting 'android.defaults.buildfeatures.resvalues=true' is deprecated.
+The current default is 'false'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+WARNING: API 'applicationVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling applicationVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling testVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+w: file:///Users/bostan/Documents/yabai/app/build.gradle.kts:8:1: 'fun Project.android(configure: Action<BaseAppModuleExtension>): Unit' is deprecated. Replaced by com.android.build.api.dsl.ApplicationExtension.
+This class is not used for the public extensions in AGP when android.newDsl=true, which is the default in AGP 9.0, and will be removed in AGP 10.0.
+w: file:///Users/bostan/Documents/yabai/app/build.gradle.kts:58:32: 'fun setSrcDirs(srcDirs: Iterable<*>): Any' is deprecated. Use `directories` mutable set instead.
+w: file:///Users/bostan/Documents/yabai/app/build.gradle.kts:59:39: 'fun setSrcDirs(srcDirs: Iterable<*>): Any' is deprecated. Use `directories` mutable set instead.
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :core:database
+WARNING: API 'libraryVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling libraryVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :core:ui-components
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :core:ui-theme
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :data:repository
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:downloads
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:journal
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:library
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:library-covers
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:library-shelves
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:lists
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:navigation
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:reader-comics
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:reader-core
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:reader-epub
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:reader-pdf
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:reader-preferences
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:settings
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:translation
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :feature:updates
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :source:core
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :source:grimmory
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Configure project :source:kavita
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+WARNING: The property android.dependency.excludeLibraryComponentsFromConstraints improves project import performance for very large projects. It should be enabled to improve performance.
+To suppress this warning, add android.generateSyncIssueWhenLibraryConstraintsAreEnabled=false to gradle.properties
+
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :core:common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:common:compileKotlin UP-TO-DATE
+> Task :core:common:compileJava NO-SOURCE
+> Task :core:common:processResources NO-SOURCE
+> Task :core:common:classes UP-TO-DATE
+> Task :core:common:jar UP-TO-DATE
+> Task :core:model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:model:compileKotlin UP-TO-DATE
+> Task :core:model:compileJava NO-SOURCE
+> Task :core:model:processResources NO-SOURCE
+> Task :core:model:classes UP-TO-DATE
+> Task :core:model:jar UP-TO-DATE
+> Task :core:network:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:network:compileKotlin UP-TO-DATE
+> Task :core:network:compileJava NO-SOURCE
+> Task :core:network:processResources NO-SOURCE
+> Task :core:network:classes UP-TO-DATE
+> Task :core:network:jar UP-TO-DATE
+> Task :data:kavita:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :data:kavita:compileKotlin UP-TO-DATE
+> Task :data:kavita:compileJava NO-SOURCE
+> Task :data:kavita:processResources NO-SOURCE
+> Task :data:kavita:classes UP-TO-DATE
+> Task :data:kavita:jar UP-TO-DATE
+> Task :data:grimmory:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :data:grimmory:compileKotlin UP-TO-DATE
+> Task :data:grimmory:compileJava NO-SOURCE
+> Task :data:grimmory:processResources NO-SOURCE
+> Task :data:grimmory:classes UP-TO-DATE
+> Task :data:grimmory:jar UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:database:preBuild UP-TO-DATE
+> Task :core:database:preDebugBuild UP-TO-DATE
+> Task :core:database:writeDebugAarMetadata UP-TO-DATE
+> Task :core:ui-components:preBuild UP-TO-DATE
+> Task :core:ui-components:preDebugBuild UP-TO-DATE
+> Task :core:ui-components:writeDebugAarMetadata UP-TO-DATE
+> Task :core:ui-theme:preBuild UP-TO-DATE
+> Task :core:ui-theme:preDebugBuild UP-TO-DATE
+> Task :core:ui-theme:writeDebugAarMetadata UP-TO-DATE
+> Task :data:repository:preBuild UP-TO-DATE
+> Task :data:repository:preDebugBuild UP-TO-DATE
+> Task :data:repository:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:downloads:preBuild UP-TO-DATE
+> Task :feature:downloads:preDebugBuild UP-TO-DATE
+> Task :feature:downloads:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:journal:preBuild UP-TO-DATE
+> Task :feature:journal:preDebugBuild UP-TO-DATE
+> Task :feature:journal:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:library:preBuild UP-TO-DATE
+> Task :feature:library:preDebugBuild UP-TO-DATE
+> Task :feature:library:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:library-covers:preBuild UP-TO-DATE
+> Task :feature:library-covers:preDebugBuild UP-TO-DATE
+> Task :feature:library-covers:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:library-shelves:preBuild UP-TO-DATE
+> Task :feature:library-shelves:preDebugBuild UP-TO-DATE
+> Task :feature:library-shelves:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:lists:preBuild UP-TO-DATE
+> Task :feature:lists:preDebugBuild UP-TO-DATE
+> Task :feature:lists:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:navigation:preBuild UP-TO-DATE
+> Task :feature:navigation:preDebugBuild UP-TO-DATE
+> Task :feature:navigation:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:reader-comics:preBuild UP-TO-DATE
+> Task :feature:reader-comics:preDebugBuild UP-TO-DATE
+> Task :feature:reader-comics:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:reader-core:preBuild UP-TO-DATE
+> Task :feature:reader-core:preDebugBuild UP-TO-DATE
+> Task :feature:reader-core:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:reader-epub:preBuild UP-TO-DATE
+> Task :feature:reader-epub:preDebugBuild UP-TO-DATE
+> Task :feature:reader-epub:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:reader-pdf:preBuild UP-TO-DATE
+> Task :feature:reader-pdf:preDebugBuild UP-TO-DATE
+> Task :feature:reader-pdf:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:reader-preferences:preBuild UP-TO-DATE
+> Task :feature:reader-preferences:preDebugBuild UP-TO-DATE
+> Task :feature:reader-preferences:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:settings:copyThirdPartyNotices UP-TO-DATE
+> Task :feature:settings:preBuild UP-TO-DATE
+> Task :feature:settings:preDebugBuild UP-TO-DATE
+> Task :feature:settings:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:translation:preBuild UP-TO-DATE
+> Task :feature:translation:preDebugBuild UP-TO-DATE
+> Task :feature:translation:writeDebugAarMetadata UP-TO-DATE
+> Task :feature:updates:preBuild UP-TO-DATE
+> Task :feature:updates:preDebugBuild UP-TO-DATE
+> Task :feature:updates:writeDebugAarMetadata UP-TO-DATE
+> Task :source:core:preBuild UP-TO-DATE
+> Task :source:core:preDebugBuild UP-TO-DATE
+> Task :source:core:writeDebugAarMetadata UP-TO-DATE
+> Task :source:grimmory:preBuild UP-TO-DATE
+> Task :source:grimmory:preDebugBuild UP-TO-DATE
+> Task :source:grimmory:writeDebugAarMetadata UP-TO-DATE
+> Task :source:kavita:preBuild UP-TO-DATE
+> Task :source:kavita:preDebugBuild UP-TO-DATE
+> Task :source:kavita:writeDebugAarMetadata UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :core:database:processDebugNavigationResources UP-TO-DATE
+> Task :core:ui-components:processDebugNavigationResources UP-TO-DATE
+> Task :core:ui-theme:processDebugNavigationResources UP-TO-DATE
+> Task :data:repository:processDebugNavigationResources UP-TO-DATE
+> Task :feature:downloads:processDebugNavigationResources UP-TO-DATE
+> Task :feature:journal:processDebugNavigationResources UP-TO-DATE
+> Task :feature:library:processDebugNavigationResources UP-TO-DATE
+> Task :feature:library-covers:processDebugNavigationResources UP-TO-DATE
+> Task :feature:library-shelves:processDebugNavigationResources UP-TO-DATE
+> Task :feature:lists:processDebugNavigationResources UP-TO-DATE
+> Task :feature:navigation:processDebugNavigationResources UP-TO-DATE
+> Task :feature:reader-comics:processDebugNavigationResources UP-TO-DATE
+> Task :feature:reader-core:processDebugNavigationResources UP-TO-DATE
+> Task :feature:reader-epub:processDebugNavigationResources UP-TO-DATE
+> Task :feature:reader-pdf:processDebugNavigationResources UP-TO-DATE
+> Task :feature:reader-preferences:processDebugNavigationResources UP-TO-DATE
+> Task :feature:settings:processDebugNavigationResources UP-TO-DATE
+> Task :feature:translation:processDebugNavigationResources UP-TO-DATE
+> Task :feature:updates:processDebugNavigationResources UP-TO-DATE
+> Task :source:core:processDebugNavigationResources UP-TO-DATE
+> Task :source:grimmory:processDebugNavigationResources UP-TO-DATE
+> Task :source:kavita:processDebugNavigationResources UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :core:database:generateDebugResValues UP-TO-DATE
+> Task :core:database:generateDebugResources UP-TO-DATE
+> Task :core:database:packageDebugResources UP-TO-DATE
+> Task :core:ui-components:generateDebugResValues UP-TO-DATE
+> Task :core:ui-components:generateDebugResources UP-TO-DATE
+> Task :core:ui-components:packageDebugResources UP-TO-DATE
+> Task :core:ui-theme:generateDebugResValues UP-TO-DATE
+> Task :core:ui-theme:generateDebugResources UP-TO-DATE
+> Task :core:ui-theme:packageDebugResources UP-TO-DATE
+> Task :data:repository:generateDebugResValues UP-TO-DATE
+> Task :data:repository:generateDebugResources UP-TO-DATE
+> Task :data:repository:packageDebugResources UP-TO-DATE
+> Task :feature:downloads:generateDebugResValues UP-TO-DATE
+> Task :feature:downloads:generateDebugResources UP-TO-DATE
+> Task :feature:downloads:packageDebugResources UP-TO-DATE
+> Task :feature:journal:generateDebugResValues UP-TO-DATE
+> Task :feature:journal:generateDebugResources UP-TO-DATE
+> Task :feature:journal:packageDebugResources UP-TO-DATE
+> Task :feature:library:generateDebugResValues UP-TO-DATE
+> Task :feature:library:generateDebugResources UP-TO-DATE
+> Task :feature:library:packageDebugResources UP-TO-DATE
+> Task :feature:library-covers:generateDebugResValues UP-TO-DATE
+> Task :feature:library-covers:generateDebugResources UP-TO-DATE
+> Task :feature:library-covers:packageDebugResources UP-TO-DATE
+> Task :feature:library-shelves:generateDebugResValues UP-TO-DATE
+> Task :feature:library-shelves:generateDebugResources UP-TO-DATE
+> Task :feature:library-shelves:packageDebugResources UP-TO-DATE
+> Task :feature:lists:generateDebugResValues UP-TO-DATE
+> Task :feature:lists:generateDebugResources UP-TO-DATE
+> Task :feature:lists:packageDebugResources UP-TO-DATE
+> Task :feature:navigation:generateDebugResValues UP-TO-DATE
+> Task :feature:navigation:generateDebugResources UP-TO-DATE
+> Task :feature:navigation:packageDebugResources UP-TO-DATE
+> Task :feature:reader-comics:generateDebugResValues UP-TO-DATE
+> Task :feature:reader-comics:generateDebugResources UP-TO-DATE
+> Task :feature:reader-comics:packageDebugResources UP-TO-DATE
+> Task :feature:reader-core:generateDebugResValues UP-TO-DATE
+> Task :feature:reader-core:generateDebugResources UP-TO-DATE
+> Task :feature:reader-core:packageDebugResources UP-TO-DATE
+> Task :feature:reader-epub:generateDebugResValues UP-TO-DATE
+> Task :feature:reader-epub:generateDebugResources UP-TO-DATE
+> Task :feature:reader-epub:packageDebugResources UP-TO-DATE
+> Task :feature:reader-pdf:generateDebugResValues UP-TO-DATE
+> Task :feature:reader-pdf:generateDebugResources UP-TO-DATE
+> Task :feature:reader-pdf:packageDebugResources UP-TO-DATE
+> Task :feature:reader-preferences:generateDebugResValues UP-TO-DATE
+> Task :feature:reader-preferences:generateDebugResources UP-TO-DATE
+> Task :feature:reader-preferences:packageDebugResources UP-TO-DATE
+> Task :feature:settings:generateDebugResValues UP-TO-DATE
+> Task :feature:settings:generateDebugResources UP-TO-DATE
+> Task :feature:settings:packageDebugResources UP-TO-DATE
+> Task :feature:translation:generateDebugResValues UP-TO-DATE
+> Task :feature:translation:generateDebugResources UP-TO-DATE
+> Task :feature:translation:packageDebugResources UP-TO-DATE
+> Task :feature:updates:generateDebugResValues UP-TO-DATE
+> Task :feature:updates:generateDebugResources UP-TO-DATE
+> Task :feature:updates:packageDebugResources UP-TO-DATE
+> Task :source:core:generateDebugResValues UP-TO-DATE
+> Task :source:core:generateDebugResources UP-TO-DATE
+> Task :source:core:packageDebugResources UP-TO-DATE
+> Task :source:grimmory:generateDebugResValues UP-TO-DATE
+> Task :source:grimmory:generateDebugResources UP-TO-DATE
+> Task :source:grimmory:packageDebugResources UP-TO-DATE
+> Task :source:kavita:generateDebugResValues UP-TO-DATE
+> Task :source:kavita:generateDebugResources UP-TO-DATE
+> Task :source:kavita:packageDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :core:database:extractDeepLinksDebug UP-TO-DATE
+> Task :core:database:processDebugManifest UP-TO-DATE
+> Task :core:ui-components:extractDeepLinksDebug UP-TO-DATE
+> Task :core:ui-components:processDebugManifest UP-TO-DATE
+> Task :core:ui-theme:extractDeepLinksDebug UP-TO-DATE
+> Task :core:ui-theme:processDebugManifest UP-TO-DATE
+> Task :data:repository:extractDeepLinksDebug UP-TO-DATE
+> Task :data:repository:processDebugManifest UP-TO-DATE
+> Task :feature:downloads:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:downloads:processDebugManifest UP-TO-DATE
+> Task :feature:journal:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:journal:processDebugManifest UP-TO-DATE
+> Task :feature:library:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:library:processDebugManifest UP-TO-DATE
+> Task :feature:library-covers:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:library-covers:processDebugManifest UP-TO-DATE
+> Task :feature:library-shelves:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:library-shelves:processDebugManifest UP-TO-DATE
+> Task :feature:lists:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:lists:processDebugManifest UP-TO-DATE
+> Task :feature:navigation:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:navigation:processDebugManifest UP-TO-DATE
+> Task :feature:reader-comics:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:reader-comics:processDebugManifest UP-TO-DATE
+> Task :feature:reader-core:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:reader-core:processDebugManifest UP-TO-DATE
+> Task :feature:reader-epub:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:reader-epub:processDebugManifest UP-TO-DATE
+> Task :feature:reader-pdf:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:reader-pdf:processDebugManifest UP-TO-DATE
+> Task :feature:reader-preferences:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:reader-preferences:processDebugManifest UP-TO-DATE
+> Task :feature:settings:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:settings:processDebugManifest UP-TO-DATE
+> Task :feature:translation:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:translation:processDebugManifest UP-TO-DATE
+> Task :feature:updates:extractDeepLinksDebug UP-TO-DATE
+> Task :feature:updates:processDebugManifest UP-TO-DATE
+> Task :source:core:extractDeepLinksDebug UP-TO-DATE
+> Task :source:core:processDebugManifest UP-TO-DATE
+> Task :source:grimmory:extractDeepLinksDebug UP-TO-DATE
+> Task :source:grimmory:processDebugManifest UP-TO-DATE
+> Task :source:kavita:extractDeepLinksDebug UP-TO-DATE
+> Task :source:kavita:processDebugManifest UP-TO-DATE
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :core:database:mapDebugSourceSetPaths UP-TO-DATE
+> Task :core:database:compileDebugLibraryResources UP-TO-DATE
+> Task :core:database:parseDebugLocalResources UP-TO-DATE
+> Task :core:database:generateDebugRFile UP-TO-DATE
+> Task :core:ui-components:mapDebugSourceSetPaths UP-TO-DATE
+> Task :core:ui-components:compileDebugLibraryResources UP-TO-DATE
+> Task :core:ui-components:parseDebugLocalResources UP-TO-DATE
+> Task :core:ui-components:generateDebugRFile UP-TO-DATE
+> Task :core:ui-theme:mapDebugSourceSetPaths UP-TO-DATE
+> Task :core:ui-theme:compileDebugLibraryResources UP-TO-DATE
+> Task :app:processDebugManifestForPackage
+> Task :core:ui-theme:parseDebugLocalResources UP-TO-DATE
+> Task :core:ui-theme:generateDebugRFile UP-TO-DATE
+> Task :data:repository:mapDebugSourceSetPaths UP-TO-DATE
+> Task :data:repository:compileDebugLibraryResources UP-TO-DATE
+> Task :data:repository:parseDebugLocalResources UP-TO-DATE
+> Task :data:repository:generateDebugRFile UP-TO-DATE
+> Task :feature:downloads:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:downloads:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:downloads:parseDebugLocalResources UP-TO-DATE
+> Task :feature:downloads:generateDebugRFile UP-TO-DATE
+> Task :feature:journal:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:journal:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:journal:parseDebugLocalResources UP-TO-DATE
+> Task :feature:journal:generateDebugRFile UP-TO-DATE
+> Task :feature:library:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:library:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:library:parseDebugLocalResources UP-TO-DATE
+> Task :feature:library:generateDebugRFile UP-TO-DATE
+> Task :feature:library-covers:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:library-covers:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:library-covers:parseDebugLocalResources UP-TO-DATE
+> Task :feature:library-covers:generateDebugRFile UP-TO-DATE
+> Task :feature:library-shelves:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:library-shelves:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:library-shelves:parseDebugLocalResources UP-TO-DATE
+> Task :feature:library-shelves:generateDebugRFile UP-TO-DATE
+> Task :feature:lists:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:lists:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:lists:parseDebugLocalResources UP-TO-DATE
+> Task :feature:lists:generateDebugRFile UP-TO-DATE
+> Task :feature:navigation:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:navigation:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:navigation:parseDebugLocalResources UP-TO-DATE
+> Task :feature:navigation:generateDebugRFile UP-TO-DATE
+> Task :feature:reader-comics:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:reader-comics:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:reader-comics:parseDebugLocalResources UP-TO-DATE
+> Task :feature:reader-comics:generateDebugRFile UP-TO-DATE
+> Task :feature:reader-core:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:reader-core:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:reader-core:parseDebugLocalResources UP-TO-DATE
+> Task :feature:reader-core:generateDebugRFile UP-TO-DATE
+> Task :feature:reader-epub:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:reader-epub:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:reader-epub:parseDebugLocalResources UP-TO-DATE
+> Task :feature:reader-epub:generateDebugRFile UP-TO-DATE
+> Task :feature:reader-pdf:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:reader-pdf:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:reader-pdf:parseDebugLocalResources UP-TO-DATE
+> Task :feature:reader-pdf:generateDebugRFile UP-TO-DATE
+> Task :feature:reader-preferences:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:reader-preferences:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:reader-preferences:parseDebugLocalResources UP-TO-DATE
+> Task :feature:reader-preferences:generateDebugRFile UP-TO-DATE
+> Task :feature:settings:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:settings:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:settings:parseDebugLocalResources UP-TO-DATE
+> Task :feature:settings:generateDebugRFile UP-TO-DATE
+> Task :feature:translation:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:translation:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:translation:parseDebugLocalResources UP-TO-DATE
+> Task :feature:translation:generateDebugRFile UP-TO-DATE
+> Task :feature:updates:mapDebugSourceSetPaths UP-TO-DATE
+> Task :feature:updates:compileDebugLibraryResources UP-TO-DATE
+> Task :feature:updates:parseDebugLocalResources UP-TO-DATE
+> Task :feature:updates:generateDebugRFile UP-TO-DATE
+> Task :source:core:mapDebugSourceSetPaths UP-TO-DATE
+> Task :source:core:compileDebugLibraryResources UP-TO-DATE
+> Task :source:core:parseDebugLocalResources UP-TO-DATE
+> Task :source:core:generateDebugRFile UP-TO-DATE
+> Task :source:grimmory:mapDebugSourceSetPaths UP-TO-DATE
+> Task :source:grimmory:compileDebugLibraryResources UP-TO-DATE
+> Task :source:grimmory:parseDebugLocalResources UP-TO-DATE
+> Task :source:grimmory:generateDebugRFile UP-TO-DATE
+> Task :source:kavita:mapDebugSourceSetPaths UP-TO-DATE
+> Task :source:kavita:compileDebugLibraryResources UP-TO-DATE
+> Task :source:kavita:parseDebugLocalResources UP-TO-DATE
+> Task :source:kavita:generateDebugRFile UP-TO-DATE
+> Task :core:database:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:database:kspDebugKotlin UP-TO-DATE
+> Task :core:database:compileDebugKotlin UP-TO-DATE
+> Task :core:database:javaPreCompileDebug UP-TO-DATE
+> Task :core:database:compileDebugJavaWithJavac UP-TO-DATE
+> Task :core:database:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :core:ui-components:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:ui-theme:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:ui-theme:compileDebugKotlin UP-TO-DATE
+> Task :core:ui-theme:javaPreCompileDebug UP-TO-DATE
+> Task :core:ui-theme:compileDebugJavaWithJavac NO-SOURCE
+> Task :core:ui-theme:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:processDebugResources
+> Task :core:ui-components:javaPreCompileDebug UP-TO-DATE
+> Task :data:repository:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :data:repository:compileDebugKotlin UP-TO-DATE
+> Task :data:repository:javaPreCompileDebug UP-TO-DATE
+> Task :data:repository:compileDebugJavaWithJavac NO-SOURCE
+> Task :data:repository:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:downloads:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:library:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:reader-preferences:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:reader-preferences:compileDebugKotlin UP-TO-DATE
+> Task :feature:reader-preferences:javaPreCompileDebug UP-TO-DATE
+> Task :feature:reader-preferences:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:reader-preferences:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:library:javaPreCompileDebug UP-TO-DATE
+> Task :feature:downloads:javaPreCompileDebug UP-TO-DATE
+> Task :feature:journal:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:journal:javaPreCompileDebug UP-TO-DATE
+> Task :feature:library-covers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:library-covers:compileDebugKotlin UP-TO-DATE
+> Task :feature:library-covers:javaPreCompileDebug UP-TO-DATE
+> Task :feature:library-covers:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:library-covers:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:library-shelves:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:library-shelves:javaPreCompileDebug UP-TO-DATE
+> Task :feature:lists:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:lists:javaPreCompileDebug UP-TO-DATE
+> Task :feature:navigation:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:navigation:javaPreCompileDebug UP-TO-DATE
+> Task :feature:reader-comics:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:reader-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:reader-core:javaPreCompileDebug UP-TO-DATE
+> Task :feature:reader-comics:javaPreCompileDebug UP-TO-DATE
+> Task :feature:reader-epub:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:translation:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:translation:javaPreCompileDebug UP-TO-DATE
+> Task :feature:reader-epub:javaPreCompileDebug UP-TO-DATE
+> Task :feature:reader-pdf:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:reader-pdf:javaPreCompileDebug UP-TO-DATE
+> Task :feature:settings:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:updates:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:updates:javaPreCompileDebug UP-TO-DATE
+> Task :feature:settings:javaPreCompileDebug UP-TO-DATE
+> Task :source:core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :source:core:javaPreCompileDebug UP-TO-DATE
+> Task :core:database:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :core:ui-theme:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :data:repository:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature:library-covers:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature:reader-preferences:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :source:grimmory:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :source:grimmory:javaPreCompileDebug UP-TO-DATE
+> Task :source:kavita:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :source:kavita:javaPreCompileDebug UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :core:database:generateDebugAssets UP-TO-DATE
+> Task :core:database:mergeDebugAssets UP-TO-DATE
+> Task :core:ui-components:generateDebugAssets UP-TO-DATE
+> Task :core:ui-components:mergeDebugAssets UP-TO-DATE
+> Task :core:ui-theme:generateDebugAssets UP-TO-DATE
+> Task :core:ui-theme:mergeDebugAssets UP-TO-DATE
+> Task :data:repository:generateDebugAssets UP-TO-DATE
+> Task :data:repository:mergeDebugAssets UP-TO-DATE
+> Task :feature:downloads:generateDebugAssets UP-TO-DATE
+> Task :feature:downloads:mergeDebugAssets UP-TO-DATE
+> Task :feature:journal:generateDebugAssets UP-TO-DATE
+> Task :feature:journal:mergeDebugAssets UP-TO-DATE
+> Task :feature:library:generateDebugAssets UP-TO-DATE
+> Task :feature:library:mergeDebugAssets UP-TO-DATE
+> Task :feature:library-covers:generateDebugAssets UP-TO-DATE
+> Task :feature:library-covers:mergeDebugAssets UP-TO-DATE
+> Task :feature:library-shelves:generateDebugAssets UP-TO-DATE
+> Task :feature:library-shelves:mergeDebugAssets UP-TO-DATE
+> Task :feature:lists:generateDebugAssets UP-TO-DATE
+> Task :feature:lists:mergeDebugAssets UP-TO-DATE
+> Task :feature:navigation:generateDebugAssets UP-TO-DATE
+> Task :feature:navigation:mergeDebugAssets UP-TO-DATE
+> Task :feature:reader-comics:generateDebugAssets UP-TO-DATE
+> Task :feature:reader-comics:mergeDebugAssets UP-TO-DATE
+> Task :feature:reader-core:generateDebugAssets UP-TO-DATE
+> Task :feature:reader-core:mergeDebugAssets UP-TO-DATE
+> Task :feature:reader-epub:generateDebugAssets UP-TO-DATE
+> Task :feature:reader-epub:mergeDebugAssets UP-TO-DATE
+> Task :feature:reader-pdf:generateDebugAssets UP-TO-DATE
+> Task :feature:reader-pdf:mergeDebugAssets UP-TO-DATE
+> Task :feature:reader-preferences:generateDebugAssets UP-TO-DATE
+> Task :feature:reader-preferences:mergeDebugAssets UP-TO-DATE
+> Task :feature:settings:generateDebugAssets UP-TO-DATE
+> Task :feature:settings:mergeDebugAssets UP-TO-DATE
+> Task :feature:translation:generateDebugAssets UP-TO-DATE
+> Task :feature:translation:mergeDebugAssets UP-TO-DATE
+> Task :feature:updates:generateDebugAssets UP-TO-DATE
+> Task :feature:updates:mergeDebugAssets UP-TO-DATE
+> Task :source:core:generateDebugAssets UP-TO-DATE
+> Task :source:core:mergeDebugAssets UP-TO-DATE
+> Task :source:grimmory:generateDebugAssets UP-TO-DATE
+> Task :source:grimmory:mergeDebugAssets UP-TO-DATE
+> Task :source:kavita:generateDebugAssets UP-TO-DATE
+> Task :source:kavita:mergeDebugAssets UP-TO-DATE
+> Task :core:ui-components:compileDebugKotlin
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :core:ui-components:compileDebugJavaWithJavac NO-SOURCE
+> Task :core:ui-components:bundleLibRuntimeToJarDebug
+> Task :core:ui-components:bundleLibCompileToJarDebug
+> Task :feature:navigation:compileDebugKotlin
+> Task :feature:navigation:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:navigation:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:reader-core:compileDebugKotlin
+> Task :feature:reader-core:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:reader-core:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:reader-comics:compileDebugKotlin
+> Task :feature:reader-comics:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:reader-comics:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:translation:compileDebugKotlin
+> Task :feature:translation:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:translation:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:reader-epub:compileDebugKotlin
+> Task :feature:reader-epub:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:reader-epub:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:reader-pdf:compileDebugKotlin
+> Task :feature:reader-pdf:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:reader-pdf:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:library:compileDebugKotlin
+> Task :feature:library:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:updates:compileDebugKotlin
+> Task :feature:updates:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:updates:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:library:bundleLibCompileToJarDebug
+> Task :feature:downloads:compileDebugKotlin
+> Task :feature:downloads:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:downloads:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:journal:compileDebugKotlin
+> Task :feature:journal:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:journal:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:library-shelves:compileDebugKotlin
+> Task :feature:library-shelves:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:library-shelves:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:lists:compileDebugKotlin
+> Task :feature:lists:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:lists:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:downloads:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature:settings:compileDebugKotlin
+> Task :feature:settings:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:library:bundleLibRuntimeToJarDebug
+> Task :feature:lists:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature:navigation:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature:reader-comics:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature:reader-core:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature:settings:bundleLibCompileToJarDebug
+> Task :feature:settings:bundleLibRuntimeToJarDebug
+> Task :source:core:compileDebugKotlin UP-TO-DATE
+> Task :source:core:compileDebugJavaWithJavac NO-SOURCE
+> Task :source:core:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :feature:translation:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature:updates:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :source:core:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature:reader-epub:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :source:grimmory:kspDebugKotlin
+> Task :source:kavita:kspDebugKotlin
+> Task :source:grimmory:compileDebugKotlin
+> Task :source:kavita:compileDebugKotlin
+> Task :source:grimmory:compileDebugJavaWithJavac UP-TO-DATE
+> Task :source:kavita:compileDebugJavaWithJavac UP-TO-DATE
+> Task :source:grimmory:transformDebugClassesWithAsm
+> Task :source:grimmory:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:compressDebugAssets UP-TO-DATE
+> Task :app:generateDebugGlobalSynthetics UP-TO-DATE
+> Task :app:l8DexDesugarLibDebug UP-TO-DATE
+> Task :source:kavita:processDebugJavaRes UP-TO-DATE
+> Task :source:grimmory:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :source:grimmory:processDebugJavaRes UP-TO-DATE
+> Task :source:grimmory:createFullJarDebug UP-TO-DATE
+> Task :source:core:processDebugJavaRes UP-TO-DATE
+> Task :source:core:createFullJarDebug UP-TO-DATE
+> Task :feature:library-covers:processDebugJavaRes UP-TO-DATE
+> Task :feature:library-covers:createFullJarDebug UP-TO-DATE
+> Task :feature:library-shelves:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature:library-shelves:processDebugJavaRes UP-TO-DATE
+> Task :feature:library-shelves:createFullJarDebug UP-TO-DATE
+> Task :feature:downloads:processDebugJavaRes UP-TO-DATE
+> Task :feature:downloads:createFullJarDebug UP-TO-DATE
+> Task :feature:journal:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature:journal:processDebugJavaRes UP-TO-DATE
+> Task :feature:journal:createFullJarDebug UP-TO-DATE
+> Task :feature:lists:processDebugJavaRes UP-TO-DATE
+> Task :feature:lists:createFullJarDebug UP-TO-DATE
+> Task :source:kavita:transformDebugClassesWithAsm
+> Task :feature:library:processDebugJavaRes UP-TO-DATE
+> Task :source:kavita:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :source:kavita:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :source:kavita:createFullJarDebug UP-TO-DATE
+> Task :feature:library:createFullJarDebug
+> Task :feature:settings:processDebugJavaRes UP-TO-DATE
+> Task :feature:settings:createFullJarDebug
+> Task :feature:reader-comics:processDebugJavaRes UP-TO-DATE
+> Task :feature:reader-comics:createFullJarDebug UP-TO-DATE
+> Task :feature:reader-pdf:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :feature:reader-pdf:processDebugJavaRes UP-TO-DATE
+> Task :feature:reader-pdf:createFullJarDebug UP-TO-DATE
+> Task :feature:reader-epub:processDebugJavaRes UP-TO-DATE
+> Task :feature:reader-epub:createFullJarDebug UP-TO-DATE
+> Task :feature:reader-core:processDebugJavaRes UP-TO-DATE
+> Task :feature:reader-core:createFullJarDebug UP-TO-DATE
+> Task :feature:navigation:processDebugJavaRes UP-TO-DATE
+> Task :feature:navigation:createFullJarDebug UP-TO-DATE
+> Task :feature:updates:processDebugJavaRes UP-TO-DATE
+> Task :feature:updates:createFullJarDebug UP-TO-DATE
+> Task :feature:translation:processDebugJavaRes UP-TO-DATE
+> Task :feature:translation:createFullJarDebug UP-TO-DATE
+> Task :core:ui-components:processDebugJavaRes UP-TO-DATE
+> Task :core:ui-components:createFullJarDebug
+> Task :core:ui-theme:processDebugJavaRes UP-TO-DATE
+> Task :core:ui-theme:createFullJarDebug UP-TO-DATE
+> Task :data:repository:processDebugJavaRes UP-TO-DATE
+> Task :data:repository:createFullJarDebug UP-TO-DATE
+> Task :core:database:processDebugJavaRes UP-TO-DATE
+> Task :core:database:createFullJarDebug UP-TO-DATE
+> Task :feature:reader-preferences:processDebugJavaRes UP-TO-DATE
+> Task :feature:reader-preferences:createFullJarDebug UP-TO-DATE
+> Task :app:checkDebugDuplicateClasses UP-TO-DATE
+> Task :app:desugarDebugFileDependencies UP-TO-DATE
+> Task :app:mergeExtDexDebug UP-TO-DATE
+> Task :source:kavita:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :source:grimmory:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :source:core:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :feature:library-covers:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :feature:library-shelves:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :feature:downloads:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :feature:journal:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :feature:lists:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :feature:library:bundleLibRuntimeToDirDebug
+> Task :feature:settings:bundleLibRuntimeToDirDebug
+> Task :feature:reader-comics:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :feature:reader-pdf:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :feature:reader-epub:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :feature:reader-core:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :feature:navigation:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :feature:updates:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :feature:translation:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :core:ui-components:bundleLibRuntimeToDirDebug
+> Task :core:ui-theme:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :data:repository:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :core:database:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :feature:reader-preferences:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+> Task :core:database:mergeDebugJniLibFolders UP-TO-DATE
+> Task :core:database:mergeDebugNativeLibs NO-SOURCE
+> Task :core:database:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :core:ui-components:mergeDebugJniLibFolders UP-TO-DATE
+> Task :core:ui-components:mergeDebugNativeLibs NO-SOURCE
+> Task :core:ui-components:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :core:ui-theme:mergeDebugJniLibFolders UP-TO-DATE
+> Task :core:ui-theme:mergeDebugNativeLibs NO-SOURCE
+> Task :core:ui-theme:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :data:repository:mergeDebugJniLibFolders UP-TO-DATE
+> Task :data:repository:mergeDebugNativeLibs NO-SOURCE
+> Task :data:repository:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:downloads:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:downloads:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:downloads:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:journal:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:journal:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:journal:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:library:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:library:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:library:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:library-covers:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:library-covers:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:library-covers:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:library-shelves:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:library-shelves:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:library-shelves:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:lists:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:lists:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:lists:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:navigation:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:navigation:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:navigation:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:reader-comics:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:reader-comics:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:reader-comics:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:reader-core:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:reader-core:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:reader-core:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:reader-epub:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:reader-epub:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:reader-epub:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:reader-pdf:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:reader-pdf:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:reader-pdf:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:reader-preferences:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:reader-preferences:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:reader-preferences:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:settings:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:settings:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:settings:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:translation:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:translation:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:translation:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :feature:updates:mergeDebugJniLibFolders UP-TO-DATE
+> Task :feature:updates:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:updates:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :source:core:mergeDebugJniLibFolders UP-TO-DATE
+> Task :source:core:mergeDebugNativeLibs NO-SOURCE
+> Task :source:core:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :source:grimmory:mergeDebugJniLibFolders UP-TO-DATE
+> Task :source:grimmory:mergeDebugNativeLibs NO-SOURCE
+> Task :source:grimmory:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :source:kavita:mergeDebugJniLibFolders UP-TO-DATE
+> Task :source:kavita:mergeDebugNativeLibs NO-SOURCE
+> Task :source:kavita:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :app:mergeDebugNativeLibs UP-TO-DATE
+> Task :app:stripDebugDebugSymbols UP-TO-DATE
+> Task :app:validateSigningDebug UP-TO-DATE
+> Task :app:writeDebugAppMetadata UP-TO-DATE
+> Task :app:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :app:checkDebugAndroidTestAarMetadata UP-TO-DATE
+> Task :app:generateDebugAndroidTestResValues UP-TO-DATE
+> Task :app:mapDebugAndroidTestSourceSetPaths UP-TO-DATE
+> Task :app:processDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :app:compileDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :app:generateDebugAndroidTestResources UP-TO-DATE
+> Task :app:mergeDebugAndroidTestResources UP-TO-DATE
+> Task :app:processDebugAndroidTestManifest UP-TO-DATE
+> Task :app:processDebugAndroidTestResources UP-TO-DATE
+> Task :app:javaPreCompileDebugAndroidTest UP-TO-DATE
+> Task :app:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :app:mergeDebugAndroidTestAssets UP-TO-DATE
+> Task :app:compressDebugAndroidTestAssets UP-TO-DATE
+> Task :app:generateDebugAndroidTestGlobalSynthetics UP-TO-DATE
+> Task :app:checkDebugAndroidTestDuplicateClasses UP-TO-DATE
+> Task :app:desugarDebugAndroidTestFileDependencies UP-TO-DATE
+> Task :app:mergeExtDexDebugAndroidTest UP-TO-DATE
+> Task :app:mergeLibDexDebugAndroidTest UP-TO-DATE
+> Task :app:mergeDebugAndroidTestJniLibFolders UP-TO-DATE
+> Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
+> Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :app:validateSigningDebugAndroidTest UP-TO-DATE
+> Task :app:writeDebugAndroidTestSigningConfigVersions UP-TO-DATE
+> Task :core:ui-components:detekt
+> Task :feature:library:detekt
+> Task :feature:navigation:detekt UP-TO-DATE
+> Task :app:kspDebugKotlin
+> Task :app:detekt
+> Task :feature:library:preDebugUnitTestBuild UP-TO-DATE
+> Task :feature:library:generateDebugUnitTestStubRFile UP-TO-DATE
+> Task :feature:library:compileDebugUnitTestKotlin
+> Task :feature:library:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :feature:library:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :feature:library:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:compileDebugKotlin
+> Task :feature:library:testDebugUnitTest
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:hiltAggregateDepsDebug UP-TO-DATE
+> Task :app:hiltJavaCompileDebug UP-TO-DATE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:mergeDebugJavaResource UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:transformDebugClassesWithAsm
+> Task :app:dexBuilderDebug
+> Task :app:kspDebugAndroidTestKotlin
+> Task :app:mergeProjectDexDebug
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+> Task :app:hiltAggregateDepsDebugAndroidTest UP-TO-DATE
+> Task :app:hiltJavaCompileDebugAndroidTest NO-SOURCE
+> Task :app:processDebugAndroidTestJavaRes UP-TO-DATE
+> Task :app:mergeDebugAndroidTestJavaResource UP-TO-DATE
+> Task :app:transformDebugAndroidTestClassesWithAsm
+> Task :app:dexBuilderDebugAndroidTest UP-TO-DATE
+> Task :app:mergeProjectDexDebugAndroidTest UP-TO-DATE
+> Task :app:packageDebugAndroidTest UP-TO-DATE
+> Task :app:createDebugAndroidTestApkListingFileRedirect UP-TO-DATE
+> Task :app:assembleDebugAndroidTest UP-TO-DATE
+> Task :core:ui-components:preDebugUnitTestBuild UP-TO-DATE
+> Task :core:ui-components:generateDebugUnitTestStubRFile UP-TO-DATE
+> Task :core:ui-components:compileDebugUnitTestKotlin
+> Task :core:ui-components:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :core:ui-components:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core:ui-components:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :core:ui-components:testDebugUnitTest
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+
+[Incubating] Problems report is available at: file:///Users/bostan/Documents/yabai/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 31s
+572 actionable tasks: 56 executed, 516 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html

@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Yabai — Reference board</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#141416;--rule:#38383d;--grey:#b0b0b6;--lime:#d8fd67}
+body{margin:0;font:15px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:#fafafa}
+button,input,textarea{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0}
+button,a{cursor:pointer;touch-action:manipulation}
+button:hover,a:hover{color:var(--lime)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--lime);outline-offset:1px}
+header{position:sticky;z-index:2;top:0;background:#141416fa;border-bottom:1px solid var(--rule)}
+.bar,main{max-width:1640px;padding-inline:clamp(14px,3vw,60px);margin:auto}
+.bar,.actions,.meta,.votes,.topline,.between,.title{display:flex;align-items:center}
+.bar,.meta,.between{justify-content:space-between}
+.bar{min-height:70px;gap:14px}
+.title{gap:15px;align-items:baseline}
+h1,h2,p{margin:0}
+h1{font-size:25px;letter-spacing:-.06em;font-weight:650}
+.title span{font-size:15px;color:var(--grey)}
+.actions{gap:12px}
+.actions button,.solid{padding:10px 15px;border-radius:6px;border:1px solid var(--rule);font-size:14px;font-weight:550;min-height:40px}
+button.solid{background:#eeeef0;color:#151518;border:0}
+button.solid:hover,button[aria-pressed=true].solid{background:var(--lime)}
+#progress,.index,.chapter,.number{font:500 12px/1.25 ui-monospace,Menlo,monospace;letter-spacing:.035em}
+#progress{color:var(--grey);margin-right:8px}
+main{padding-bottom:32px}
+.topline{padding:24px 0 16px;justify-content:space-between;gap:12px}
+.topline h2{font-size:18px;font-weight:500;letter-spacing:-.03em}
+.chapter{color:#9898a2;margin-right:13px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+section+section{border-top:1px solid var(--rule);margin-top:24px}
+article{min-width:0}
+.photo{display:block;width:100%;aspect-ratio:1.26;position:relative;background:#09090b;overflow:hidden;cursor:zoom-in;border-radius:5px}
+.photo img{height:100%;width:100%;display:block;object-fit:contain}
+.photo img[data-kind="full"]{object-fit:cover}
+.photo img[data-kind="light"]{background:#eee}
+.photo .index,.zoom{position:absolute;top:12px;left:12px;background:#111114e6;color:#f8f8ff;padding:6px 9px;border-radius:4px;box-shadow:0 0 0 1px #fff3}
+.zoom{left:auto;right:12px;font-size:18px;line-height:1;opacity:0}
+.photo:hover .zoom,.photo:focus .zoom{opacity:1}
+.meta{gap:10px;align-items:flex-start;padding:14px 0 8px;flex-wrap:wrap}
+.meta h2{font-weight:550;font-size:17px;letter-spacing:-.03em;line-height:1.25}
+a{display:inline-block;font-size:12px;margin-top:4px;text-decoration:none;color:var(--grey)}
+.votes{gap:3px}
+.votes button{padding:8px 11px;background:#242427;color:#cfcfd6;font-size:13px;border-radius:5px;min-height:36px}
+.votes button:hover{background:#39393c;color:#fff}
+button[data-vote][aria-pressed=true]{color:#111;background:#e8e8ee;font-weight:600}
+button[data-vote=keep][aria-pressed=true],article[data-status=keep] .index{background:var(--lime);color:#16170c}
+button[data-vote=pass][aria-pressed=true],article[data-status=pass] .index{background:#ff9880;color:#23171a}
+article[data-status=maybe] .index{background:#e8e8ee;color:#111}
+.note{width:100%;min-height:38px;border-bottom:1px solid #353539;color:#fafafa;font-size:14px}
+.note::placeholder{color:#909099}
+.note:focus{outline:none;border-color:var(--lime)}
+#toggle[aria-pressed=true]{color:var(--lime)}
+small,.fine{color:#aba9b1;font-size:13px}
+footer{padding:26px 0;line-height:1.6}
+dialog{background:#17171b;border:1px solid #ffffff24;border-radius:10px;color:inherit;width:min(94vw,1320px);padding:16px;max-height:96dvh}
+dialog::backdrop{background:#030305ed}
+dialog .between{gap:12px}
+dialog .between button{height:40px;min-width:44px;font-size:21px;border-radius:5px;background:#26262a}
+dialog .number{color:var(--grey)}
+#large{width:100%;height:min(62dvh,780px);display:block;object-fit:contain;margin:10px 0;background:#080809}
+#large.light{background:#efefef}
+#prompt{color:#c3c4cb;margin-bottom:8px}
+#reply{width:min(540px,94vw);padding:22px}
+#reply textarea{display:block;width:100%;min-height:225px;padding:14px;resize:vertical;background:#0e0e10;margin:18px 0;line-height:1.55;border-radius:6px}
+#reply h2{font-size:19px}
+#reply .solid{margin-top:16px;width:100%}
+[hidden]{display:none!important}
+@media(min-width:1051px){#sec2 .photo{aspect-ratio:1/1.12}}
+@media(max-width:1050px){.photo{aspect-ratio:1}.meta{display:block}.votes{margin-top:10px}.grid{gap:12px}.votes button{flex:1}.title span{display:none}#sec2 .photo{aspect-ratio:1/1.3}}
+@media(max-width:720px){.bar{min-height:58px}.actions{gap:5px}.actions button{padding:8px;font-size:12px}#progress{margin-right:3px;font-size:11px}.grid{grid-template-columns:1fr;gap:24px}h1{font-size:21px}.photo{aspect-ratio:1.24}#sec2 .photo{aspect-ratio:1}.votes button{min-height:44px}.note{font-size:16px}.topline{padding-block:21px 12px}.topline small{display:none}.zoom{opacity:1}dialog{padding:10px}#large{height:46dvh}}
+</style>
+<header><div class="bar"><div class="title"><h1>Yabai</h1><span>Visual references</span></div>
+<div class="actions"><span id="progress"></span><button id="toggle" aria-pressed="false">Shortlist</button><button class="solid" id="review">Your picks ↗</button></div></div></header>
+<main><div id="board"></div><p id="empty" hidden style="padding:48px 0">Keep or Maybe adds a reference here. Select Shortlist again to see all 12.</p>
+<footer class="fine">Select an image for a closer look. Use ← and → to browse. Your choices stay in this browser.<br>Images load from the linked publishers. Sony MZ-RH1 photograph by Zlois, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</footer></main>
+<dialog id="detail"><div class="between"><div class="number"></div><div class="actions"><button id="prev" aria-label="Previous reference">←</button><button id="next" aria-label="Next reference">→</button><button data-close aria-label="Close">×</button></div></div><img id="large" alt=""><div id="caption"></div></dialog>
+<dialog id="reply"><div class="between"><h2>Your picks</h2><button data-close aria-label="Close">×</button></div><textarea id="response" aria-label="Your feedback"></textarea><p class="fine">Paste this into the chat to share your picks. Nothing is sent automatically.</p><button id="copy" class="solid">Copy feedback</button></dialog>
+<script>
+const refs=[
+ [
+  "Apple Music",
+  "9to5Mac",
+  "https://9to5mac.com/2025/06/09/ios-26-lock-screen-liquid-glass-animations/",
+  "https://9to5mac.com/wp-content/uploads/sites/6/2025/06/ios26-lock-screen-now-playing.jpg",
+  "How much of the screen would you give to a single cover?",
+  "Artwork behind translucent playback controls on the iOS lock screen",
+  "https://9to5mac.com/wp-content/uploads/sites/6/2025/06/apple-music-ios-26-lock-screen-artwork.jpg?quality=82&strip=all&w=1600"
+ ],
+ [
+  "Oakley Eye Jacket",
+  "16.88 Studio",
+  "https://16-88studio.com/products/oakley-eye-jacket-g1-fmj-5-56-black-iridium-1994-2004",
+  "https://16-88studio.com/cdn/shop/files/IMG_7906.png?v=1758967754",
+  "The curve where silver meets black. Does that shape feel right for Yabai?",
+  "Silver Oakley Eye Jacket frames with dark lenses"
+ ],
+ [
+  "WipEout: Futurism",
+  "Volume",
+  "https://vol.co/products/wipeout-futurism",
+  "https://vol.co/cdn/shop/files/w_set_crop_5251e9e6-b179-4ce0-8a6e-7650fbe8e8e5.jpg?v=1695304463&width=1500",
+  "How far can the lettering go before it gets in the way?",
+  "Read-Only Memory’s WipEout art book, graphic identities and typography",
+  "https://readonlymemory.com/cdn/shop/files/wf_ltd_5.avif?v=1757259557&width=3000"
+ ],
+ [
+  "TP–7",
+  "Teenage Engineering",
+  "https://teenage.engineering/store/tp-7",
+  "https://assets.teenage.engineering/_img/store/5687aa9ecee59b1626024180dc31b043bcb3072fc08fed3f1cd58220ca6bfe18.webp",
+  "One oversized control, very little labelling. Would you want that restraint?",
+  "Teenage Engineering TP–7 aluminium field recorder"
+ ],
+ [
+  "Sony MZ-RH1",
+  "Zlois · Wikimedia Commons",
+  "https://commons.wikimedia.org/wiki/File%3ASony_mz_rh1.jpg",
+  "https://upload.wikimedia.org/wikipedia/commons/3/3a/Sony_mz_rh1.jpg",
+  "Look at the scale of the display against the body. Too dense or just right?",
+  "Black Sony MiniDisc Walkman with an integrated display"
+ ],
+ [
+  "Vision Pro",
+  "Apple",
+  "https://www.apple.com/newsroom/2023/06/introducing-apple-vision-pro/",
+  "https://www.apple.com/newsroom/images/media/introducing-apple-vision-pro/Apple-WWDC23-Vision-Pro-glass-230605_big.jpg.large.jpg",
+  "What do you think of glass that reads almost black until the light hits it?",
+  "Close view of the polished curved glass on Apple Vision Pro"
+ ],
+ [
+  "Flighty",
+  "Apple Design Awards",
+  "https://www.apple.com/newsroom/2023/06/apple-announces-winners-of-the-2023-apple-design-awards/",
+  "https://www.apple.com/newsroom/images/live-action/wwdc-2023/standard/ada/Apple-WWDC23-Design-Awards-Flighty-230605_inline.jpg.large.jpg",
+  "How quickly can you spot the most important information?",
+  "Flighty on iPhone, shown by Apple"
+ ],
+ [
+  "(Not Boring) Habits",
+  "Apple Design Awards",
+  "https://www.apple.com/newsroom/2022/06/apple-announces-winners-of-the-2022-apple-design-awards/",
+  "https://www.apple.com/newsroom/images/live-action/wwdc-2022/Apple-Design-Awards-WWDC22-Not-Boring-Habits-220606_inline.jpg.large.jpg",
+  "How much personality should a control have?",
+  "Habits by Not Boring on iPhone, shown by Apple"
+ ],
+ [
+  "Any Distance",
+  "Apple Design Awards",
+  "https://www.apple.com/newsroom/2023/06/apple-announces-winners-of-the-2023-apple-design-awards/",
+  "https://www.apple.com/newsroom/images/live-action/wwdc-2023/standard/ada/Apple-WWDC23-Design-Awards-Any-Distance-230605_inline.jpg.large.jpg",
+  "Would you want the Journal to feel like a graphic you could share?",
+  "Any Distance on iPhone, shown by Apple"
+ ],
+ [
+  "Linear",
+  "Linear",
+  "https://linear.app/now/how-we-redesigned-the-linear-ui",
+  "https://webassets.linear.app/images/ornj730p/production/fbe1a0ae325c93e6ae1c9ec94a63607940408e05-2352x1344.png?auto=format&dpr=2&q=95",
+  "How quiet should the navigation be next to a dense collection?",
+  "Linear’s redesigned workspace"
+ ],
+ [
+  "NASA Graphics Standards Manual",
+  "Standards Manual",
+  "https://standardsmanual.com/products/nasa-graphics-standards-manual",
+  "https://s3.amazonaws.com/standardsmanualimages/product-nasa/001_NASA-1200.jpg",
+  "Could a single mark carry the identity?",
+  "NASA Graphics Standards Manual reissue, designed by Richard Danne and Bruce Blackburn"
+ ],
+ [
+  "Darkroom",
+  "Darkroom",
+  "https://darkroom.co/",
+  "https://darkroom.co/_next/image?url=%2Fassets%2Fimages%2Fposts%2F2022-12-06-color-grading-header.jpg&w=3840&q=70",
+  "How close should the tools sit to the artwork?",
+  "Colour grading controls and a photograph of a rocky coast"
+ ]
+]
+const groups=['First impression','Materials and form','How the interface feels','Type, spacing and colour']
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)],num=i=>String(i+1).padStart(2,'0')
+const key='yabai.references.01',labels={keep:'Keep',maybe:'Maybe',pass:'Pass'}
+let state={},only=false,index=0
+try{state=JSON.parse(localStorage.getItem(key))||{}}catch{}
+const note=i=>state[i]?.note||''
+const votes=i=>`<div class="votes">${Object.entries(labels).map(([v,label])=>`<button data-index="${i}" data-vote="${v}" aria-label="${label} ${refs[i][0]}">${label}</button>`).join('')}</div>`
+const box=(i,expanded=false)=>`<div class="meta"><div><h2>${refs[i][0]}</h2><a href="${refs[i][2]}" target="_blank" rel="noopener noreferrer">${refs[i][1]} ↗</a></div>${votes(i)}</div>${expanded?'<p id="prompt">'+refs[i][4]+'</p>':''}<input data-index="${i}" class="note" aria-label="Note for ${refs[i][0]}" placeholder="What works or feels off?" maxlength="350">`
+const light=i=>[1,3,7].includes(i)
+const card=i=>`<article data-ref="${i}"><button class="photo" data-open="${i}"><img data-kind="${light(i)?'light':[0,4,5].includes(i)?'full':''}" src="${refs[i][3]}" alt="${refs[i][5]}" referrerpolicy="no-referrer"><span class="index">${num(i)}</span><span class="zoom">⤢</span></button>${box(i)}</article>`
+$('#board').innerHTML=groups.map((g,n)=>`<section id="sec${n}"><div class="topline"><h2><span class="chapter">${num(n*3)}–${num(n*3+2)}</span>${g}</h2>${n===0?'<small>Select any image to enlarge it.</small>':''}</div><div class="grid">${[0,1,2].map(k=>card(k+n*3)).join('')}</div></section>`).join('')
+function refresh(){
+ let count=0,visible=0
+ $$('article').forEach((a,i)=>{
+   const v=state[i]?.vote||''
+   a.dataset.status=v
+   if(v)count++
+   a.hidden=only&&v!=='keep'&&v!=='maybe'
+   if(!a.hidden)visible++
+ })
+ $$('section').forEach(s=>s.hidden=!s.querySelector('article:not([hidden])'))
+ $('#empty').hidden=!!visible
+ $('#progress').textContent=count+' / '+refs.length
+ $('#toggle').setAttribute('aria-pressed',String(only))
+ $$('[data-vote]').forEach(b=>b.setAttribute('aria-pressed',String(state[b.dataset.index]?.vote===b.dataset.vote)))
+ $$('.note').forEach(el=>{if(el!==document.activeElement)el.value=note(el.dataset.index)})
+}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(state))}catch{}
+ refresh()
+}
+function show(i){
+ index=i
+ const r=refs[i],large=$('#large')
+ large.src=$$('article img')[i].src;large.alt=r[5];large.className=light(i)?'light':''
+ $('.number').textContent=num(i)+' / '+refs.length
+ $('#caption').innerHTML=box(i,true)
+ if(!$('#detail').open)$('#detail').showModal()
+ refresh()
+}
+function step(n){
+ for(let k=1;k<=refs.length;k++){
+  const i=(index+n*k+refs.length)%refs.length
+  if(!$$('article')[i].hidden)return show(i)
+ }
+}
+$('#prev').onclick=()=>step(-1)
+$('#next').onclick=()=>step(1)
+$('#toggle').onclick=()=>{only=!only;refresh()}
+document.addEventListener('keydown',e=>{
+ if(!$('#detail').open||e.target.matches('input'))return
+ if(e.key==='ArrowRight')step(1)
+ if(e.key==='ArrowLeft')step(-1)
+})
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ if(b.hasAttribute('data-close'))return b.closest('dialog').close()
+ if(b.hasAttribute('data-open'))return show(+b.dataset.open)
+ if(b.dataset.vote){
+  const i=b.dataset.index
+  const s=state[i]??={}
+  s.vote=s.vote===b.dataset.vote?'':b.dataset.vote;save()
+ }
+})
+document.addEventListener('input',e=>{
+ if(!e.target.matches('.note'))return
+ const s=state[e.target.dataset.index]??={}
+ s.note=e.target.value;save()
+})
+$('#review').onclick=()=>{
+ const lines=refs.map(([title],i)=>{
+  const v=state[i]?.vote
+  return v||note(i).trim()?num(i)+' '+title+' — '+[labels[v],note(i).trim()].filter(Boolean).join(' · '):''
+ }).filter(Boolean)
+ $('#response').value=lines.join(String.fromCharCode(10))
+ $('#response').placeholder='Choose references or write your feedback here.'
+ $('#copy').textContent='Copy feedback'
+ $('#reply').showModal()
+}
+$('#copy').onclick=async()=>{
+ const area=$('#response')
+ area.focus();area.select()
+ try{await navigator.clipboard.writeText(area.value);$('#copy').textContent='Copied'}catch{
+  $('#copy').textContent=document.execCommand('copy')?'Copied':'Press ⌘C or Ctrl+C'
+ }
+}
+$$('article img').forEach((img,i)=>{
+ function fail(){
+   if(refs[i][6]&&img.src!==refs[i][6]){img.src=refs[i][6];return}
+   img.alt='Image unavailable. Open the source below for '+refs[i][0]+'.'
+ }
+ img.onerror=fail
+ if(img.complete&&!img.naturalWidth)fail()
+})
+refresh()
+</script>
+</html>

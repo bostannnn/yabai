@@ -17,13 +17,6 @@ struct ReadingHeaderKey: PreferenceKey {
   }
 }
 
-struct ReadingAction: ViewModifier {
-  func body(content: Content) -> some View {
-    content.frame(width: AppLayout.iconTouchSize, height: AppLayout.iconTouchSize)
-      .modifier(LoopReadingControl())
-  }
-}
-
 /// Resolve the card bounds outside the scroll clip so a single field spans the status area,
 /// controls and book. The artwork leaves with the book while the controls remain reachable.
 struct ReadingHeaderBar<Controls: View>: ViewModifier {
@@ -40,7 +33,7 @@ struct ReadingHeaderBar<Controls: View>: ViewModifier {
         .environment(\.loopOverReadingArt, bright)
         .appContentColor(bright ? LoopLight.ink : colors.onBackground)
         .padding(.horizontal, AppLayout.gutter)
-        .padding(.vertical, AppLayout.headingGap)
+        .padding(.top, AppLayout.tinyGap)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
       // A full-height safe-area overlay lets the moving resume button intercept
@@ -49,7 +42,7 @@ struct ReadingHeaderBar<Controls: View>: ViewModifier {
         GeometryReader { proxy in
           LinearGradient(colors: [.clear, colors.onBackground],
                          startPoint: .top, endPoint: .init(x: 0.5,
-                           y: AppLayout.gutter / max(1, proxy.size.height + proxy.safeAreaInsets.bottom)))
+                           y: AppLayout.contentTop / max(1, proxy.size.height + proxy.safeAreaInsets.bottom)))
             // Continue the mask under the native tab bar, including its safe area.
             .padding(.bottom, -proxy.safeAreaInsets.bottom)
         }

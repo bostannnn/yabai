@@ -6,7 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -31,11 +31,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
- * A selectable pill for filters and sort options: 36 dp, a hairline edge, filled with the
- * selected container and no edge while [selected]. An optional [count] follows the label. It
+ * A selectable pill for filters and sort options: 36 dp, a hairline edge, with an accent wash
+ * and edge while [selected]. An optional [count] follows the label. It
  * shrinks a little while pressed. With [onLongClick], holding it runs that instead of [onClick]
  * (Browse's tag chips open the tag's sort sheet); [onLongClickLabel] names it for TalkBack.
  */
@@ -86,7 +86,7 @@ fun AppChip(
         modifier = modifier
             .then(longPress)
             .appPressScale(interactionSource)
-            .height(AppChipDefaults.height),
+            .heightIn(min = AppChipDefaults.height),
         enabled = enabled,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
@@ -107,29 +107,30 @@ object AppChipDefaults {
     /** Quiet text on a clear pill; the selected chip is the selected container. */
     @Composable
     fun colors(): SelectableChipColors {
-        val semanticColors = UnifiedReaderThemeTokens.colors
         val joined = LocalJoinedChips.current
-        val loop = com.example.unifiedreader.ui.theme.LocalLoopColors.current
+        val loop = LocalLoopColors.current
         return FilterChipDefaults.filterChipColors(
             containerColor = Color.Transparent,
-            labelColor = if (joined) loop.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
-            iconColor = if (joined) loop.highlight else MaterialTheme.colorScheme.onSurfaceVariant,
-            selectedContainerColor = semanticColors.surfaceSelected,
-            selectedLabelColor = semanticColors.onSurfaceSelected,
-            selectedLeadingIconColor = semanticColors.onSurfaceSelected,
-            selectedTrailingIconColor = semanticColors.onSurfaceSelected,
+            labelColor = if (joined) loop.onBackground else loop.muted,
+            iconColor = if (joined) loop.highlight else loop.muted,
+            selectedContainerColor = loop.wash,
+            selectedLabelColor = loop.onWash,
+            selectedLeadingIconColor = loop.onWash,
+            selectedTrailingIconColor = loop.onWash,
         )
     }
 
-    /** A 1 dp `outlineVariant` edge, none while selected. */
+    /** Joined chips share the enclosing edge. */
     @Composable
-    fun border(enabled: Boolean, selected: Boolean): BorderStroke? = if (selected || LocalJoinedChips.current) {
+    fun border(enabled: Boolean, selected: Boolean): BorderStroke? = if (LocalJoinedChips.current) {
         null
     } else {
         FilterChipDefaults.filterChipBorder(
             enabled = enabled,
-            selected = false,
-            borderColor = MaterialTheme.colorScheme.outlineVariant,
+            selected = selected,
+            borderColor = LocalLoopColors.current.hair,
+            selectedBorderColor = LocalLoopColors.current.edge,
+            selectedBorderWidth = 1.dp,
             borderWidth = 1.dp,
         )
     }

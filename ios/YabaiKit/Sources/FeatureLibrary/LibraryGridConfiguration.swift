@@ -92,6 +92,12 @@ public enum LibraryCoverSize: String, CaseIterable, Hashable, Sendable {
     }
   }
   public var showsTitle: Bool { self != .Tiny }
+
+  // Reflow titled covers at accessibility sizes without changing the saved
+  // density or its metadata rules. Tiny has no text to accommodate.
+  package func layoutCellSize(largeText: Bool) -> Int {
+    largeText && showsTitle ? max(cellSizeDp, Self.Medium.cellSizeDp) : cellSizeDp
+  }
   public static func of(gridCellSizeDp: Int) -> Self {
     allCases.first { $0.cellSizeDp == sanitizeLibraryGridCellSizeDp(value: gridCellSizeDp) }
       ?? .Large

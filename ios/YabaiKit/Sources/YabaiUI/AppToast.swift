@@ -113,6 +113,7 @@ public struct AppToastHost: View {
     }
 }
 public struct AppToast: View {
+    @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var drag = CGSize.zero
@@ -127,14 +128,14 @@ public struct AppToast: View {
     }
     public var body: some View {
         HStack(spacing: AppLayout.controlInset) {
-            AppIcon(icon, size: 20).foregroundStyle(theme.colors[message.isError ? .error : .onSurfaceVariant].color)
+            AppIcon(icon, size: 20).foregroundStyle(message.isError ? loop.alert : loop.muted)
             VStack(alignment: .leading, spacing: 0) {
                 Text(message.text).appTextStyle(DesignTokens.Typography.bodyMedium.adjusted(size: 14, lineHeight: 18, weight: 600)).lineLimit(2)
                 if let line = message.supportingText { Text(line).appTextStyle(DesignTokens.Typography.bodySmall.adjusted(size: 12, weight: 500)).foregroundStyle(theme.colors[.onSurfaceVariant].color).lineLimit(2) }
             }.frame(maxWidth: .infinity, alignment: .leading)
             if let label = message.actionLabel {
-                AppButton(label, height: AppToastDefaults.actionHeight, horizontalPadding: 14, containerColor: theme.colors[.primary].color.opacity(0.14),
-                          contentColor: theme.colors[.primary].color, textStyle: DesignTokens.Typography.button.adjusted(size: 14, weight: 600), action: onAction)
+                AppButton(label, height: AppToastDefaults.actionHeight, horizontalPadding: 14, containerColor: loop.wash,
+                          contentColor: loop.action, textStyle: DesignTokens.Typography.button.adjusted(size: 14, weight: 600), action: onAction)
             }
         }.foregroundStyle(theme.colors[.onSurface].color).padding(.leading, 16).padding(.trailing, message.actionLabel == nil ? 20 : 6).padding(.vertical, 6)
             .frame(minHeight: AppToastDefaults.minHeight)

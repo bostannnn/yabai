@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -30,29 +29,32 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-val LoopReadingInk = Color(0xFF13111C)
+val LoopReadingInk = Color(0xFF141213)
 
 private const val MinimumChroma = 0.075f
 private const val MinimumContrast = 5.5
 private const val LightnessLimit = 0.96f
 private const val LightnessStep = 0.025f
 private const val SimilarHue = 10f
-private const val SecondaryOffset = 18f
-private const val ShadowOffset = 12f
-private const val ReflectionOffset = 9f
+private const val FullCircle = 360f
 private const val PaperThreshold = 0.5f
 private val Silver = Hsl(205f, 0.10f, 0.81f)
 private val Pewter = Silver.copy(l = 0.64f)
 private val Ivory = Hsl(44f, 0.24f, 0.98f)
 private val Steel = Hsl(208f, 0.13f, 0.56f)
 private val WarmFoil = Hsl(37f, 0.34f, 0.80f)
+private const val BlueStart = 204f
+private const val BlueEnd = 304f
+private const val GlowShift = 22f
+private const val ShadeShift = 19f
+private const val WashShift = 7f
+private const val InkSaturation = 0.95f
+private class LightLevels(val base: Float, val glow: Float, val shade: Float, val wash: Float)
+private val BlueLevels = LightLevels(0.76f, 0.88f, 0.70f, 0.82f)
+private val RoseLevels = LightLevels(0.72f, 0.82f, 0.67f, 0.78f)
+private val DefaultLevels = LightLevels(0.64f, 0.82f, 0.64f, 0.78f)
+private const val RedEnd = 15f
 private const val FoilSaturation = 0.68f
-private const val MinimumSaturation = 0.45f
-private const val MaximumSaturation = 0.94f
-private const val GroundLight = 0.74f
-private const val GlowLight = 0.95f
-private const val ShadowLight = 0.59f
-private const val ReflectionLight = 0.80f
 
 private fun Hsl.muted() = s * (1f - abs(2f * l - 1f)) < MinimumChroma
 
@@ -62,6 +64,22 @@ private fun Hsl.readableTone(): Color {
         color = color.copy(l = color.l + LightnessStep)
     }
     return Color(color.toArgb())
+}
+
+// Use Loop's four light sources. Preserve a distinct second jacket colour in the glow.
+private fun jacketLight(hue: Float, second: Hsl): List<Color> {
+    val distance = abs(hue - second.h)
+    val related = minOf(distance, FullCircle - distance) <= SimilarHue
+    val glowHue = if (second.muted() || related) hue + GlowShift else second.h
+    val light = when {
+        hue > BlueStart && hue < BlueEnd -> BlueLevels
+        hue < RedEnd || hue >= BlueEnd -> RoseLevels
+        else -> DefaultLevels
+    }
+    return listOf(
+        Hsl(hue, InkSaturation, light.base), Hsl(glowHue, 1f, light.glow),
+        Hsl(hue - ShadeShift, 1f, light.shade), Hsl(hue + WashShift, 1f, light.wash),
+    ).map { it.readableTone() }
 }
 
 internal fun readingLightTones(cover: AppCoverSwatches?, fallback: Color): List<Color> {
@@ -74,16 +92,10 @@ internal fun readingLightTones(cover: AppCoverSwatches?, fallback: Color): List<
         val foil = if (accent == null) WarmFoil else WarmFoil.copy(h = accent.h, s = FoilSaturation)
         return listOf(ground, Ivory, Steel, foil).map { it.readableTone() }
     }
-    val base = if (main.muted()) second else main
-    val other = if (!second.muted() && abs(second.h - base.h) > SimilarHue) second.h else accent?.h ?: base.h + SecondaryOffset
-    val chroma = base.s.coerceIn(MinimumSaturation, MaximumSaturation)
-    return listOf(
-        Hsl(base.h, chroma, GroundLight), Hsl(other, chroma, GlowLight),
-        Hsl(base.h - ShadowOffset, chroma, ShadowLight), Hsl(other + ReflectionOffset, chroma, ReflectionLight),
-    ).map { it.readableTone() }
+    return jacketLight(if (main.muted()) second.h else main.h, second)
 }
 
-/** Cache the four shaders. Only their transforms change on each frame. */
+/** Cache the three radial gradients. Only their transforms change on each frame. */
 @Composable
 fun LoopAmbientField(cover: AppCoverSwatches?, modifier: Modifier = Modifier, active: Boolean = true) {
     val colors = LocalLoopColors.current
@@ -93,29 +105,20 @@ fun LoopAmbientField(cover: AppCoverSwatches?, modifier: Modifier = Modifier, ac
     val allowMotion = !colors.highContrast && ValueAnimator.areAnimatorsEnabled()
     val foreground = visible && active && focused
     val light = if (foreground && allowMotion) rememberInfiniteTransition(label = "Reading light") else null
-    // Separate periods keep the slower reflection continuous when the pools complete a turn.
+    // One revolution at Loop’s 0.89 radians per second.
     val drift = light?.animateFloat(
         initialValue = 0f, targetValue = (2 * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(6684, easing = LinearEasing)), label = "Light position",
-    )
-    val reflection = light?.animateFloat(
-        initialValue = 0f, targetValue = (2 * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(10610, easing = LinearEasing)), label = "Reflection",
+        animationSpec = infiniteRepeatable(tween(7060, easing = LinearEasing)), label = "Light position",
     )
     Box(
         modifier.onVisibilityChanged(minFractionVisible = 0.1f) { visible = it }.drawWithCache {
             fun pool(color: Color, radius: Float) = Brush.radialGradient(
-                0f to color, 0.32f to color.copy(alpha = 0.82f), 1f to color.copy(alpha = 0f),
+                0f to color, 1f to color.copy(alpha = 0f),
                 center = Offset.Zero, radius = radius,
             )
-            val glow = pool(tones[1], 0.53f)
-            val heat = pool(tones[2], 0.73f)
-            val wash = pool(tones[3], 0.62f)
-            val clear = tones[1].copy(alpha = 0f)
-            val shine = Brush.linearGradient(
-                listOf(clear, tones[1].copy(alpha = 0.52f), clear),
-                start = Offset(-0.26f, 0.40f), end = Offset(0.26f, 0.60f),
-            )
+            val glow = pool(tones[1], 0.49f * 1.55f)
+            val heat = pool(tones[2], 0.48f * 1.38f)
+            val wash = pool(tones[3], 0.45f * 1.23f)
             onDrawBehind {
                 drawRect(if (colors.highContrast) colors.raised else tones[0])
                 if (!colors.highContrast) {
@@ -128,14 +131,9 @@ fun LoopAmbientField(cover: AppCoverSwatches?, modifier: Modifier = Modifier, ac
                             scale(size.width, size.height, Offset.Zero)
                         }) { drawCircle(brush, radius = 1f, center = Offset.Zero) }
                     }
-                    poolAt(heat, 0.43f * y, -0.38f * x)
-                    poolAt(wash, -0.47f * y, 0.36f * x)
-                    poolAt(glow, 0.44f * x, 0.35f * y)
-                    val sweep = 0.5f + 0.64f * sin(reflection?.value ?: 0f)
-                    withTransform({
-                        translate(size.width * sweep, 0f)
-                        scale(size.width, size.height, Offset.Zero)
-                    }) { drawRect(shine, topLeft = Offset(-sweep, 0f), size = Size(1f, 1f)) }
+                    poolAt(glow, 0.36f * y, 0.34f * x)
+                    poolAt(heat, 0.39f * x, -0.35f * y)
+                    poolAt(wash, -0.39f * x, 0.33f * y)
                 }
             }
         },

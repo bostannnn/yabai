@@ -27,56 +27,27 @@ public struct LibraryFiltersChip: View {
         self.appliedCount = appliedCount; self.enabled = enabled; self.selected = selected; self.onClick = onClick
     }
     public var body: some View {
-        AppChip("Filters", selected: selected, enabled: enabled, badgeCount: appliedCount, leadingIcon: .FilterList, onClick: onClick)
+        LoopCatalogCommand("Filters", icon: .FilterList, count: appliedCount, active: selected, action: onClick)
+            .disabled(!enabled)
             .accessibilityLabel(appliedCount > 0 ? "Filters, \(appliedCount) applied" : "Filters")
     }
 }
 @MainActor @ViewBuilder func libraryHeadingContent(_ heading: LibraryGridHeading?, actions: AnyView?) -> some View {
     if let heading, let actions {
-        LibraryHeadingLayout {
+        LoopCommandPair(spread: true) {
             ViewThatFits(in: .horizontal) {
-                AppSectionHeading(heading.title, count: heading.count).fixedSize()
-                AppSectionHeading(heading.title, count: heading.count, countBelow: true).fixedSize()
+                AppSectionHeading(heading.title, count: heading.count, titleStyle: LoopReadingLayout.catalogHeading).fixedSize()
+                AppSectionHeading(heading.title, count: heading.count, countBelow: true, titleStyle: LoopReadingLayout.catalogHeading).fixedSize()
             }
             actions
         }
     } else if let heading {
-        AppSectionHeading(heading.title, count: heading.count).fixedSize()
+        AppSectionHeading(heading.title, count: heading.count, titleStyle: LoopReadingLayout.catalogHeading).fixedSize()
     } else {
         actions
     }
 }
 
-/// Keep a single instance of the actions (including the sort sheet) as the count changes.
-/// Offer the heading the space left by the ideal chips. Keep spare space between the two groups.
-private struct LibraryHeadingLayout: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let heading = subviews.first, let actions = subviews.last else { return .zero }
-        let chips = actions.sizeThatFits(.unspecified)
-        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil }
-        let title = heading.sizeThatFits(headingProposal(width: width, chips: chips.width))
-        let ideal = title.width + AppLayout.controlInset + chips.width
-        return CGSize(width: width ?? ideal, height: max(title.height, chips.height))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard let heading = subviews.first, let actions = subviews.last else { return }
-        let ideal = actions.sizeThatFits(.unspecified).width
-        let offer = headingProposal(width: bounds.width, chips: ideal)
-        let remaining = bounds.width - heading.sizeThatFits(offer).width - AppLayout.controlInset
-        heading.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: offer)
-        // A wider scroll viewport relies on platform-specific alignment of undersized content.
-        // Put the viewport itself next to Sort and shrink it only when the chip doesn't fit.
-        actions.place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing,
-                      proposal: ProposedViewSize(width: min(ideal, max(0, remaining)), height: nil))
-    }
-
-    private func headingProposal(width: CGFloat?, chips: CGFloat) -> ProposedViewSize {
-        ProposedViewSize(width: width.map { max(0, $0 - AppLayout.controlInset - chips) }, height: nil)
-    }
-}
-
-/// Only the Filters viewport yields width. The sort selector keeps its full label.
 public struct LibraryFilterRow: View {
     @Environment(\.libraryCoverAsPrinted) private var printed
     let state: LibraryScreenState
@@ -135,25 +106,18 @@ public struct LibraryAppliedFiltersRow: View {
 }
 
 struct LibraryFilterChips: View {
-    @Environment(\.loopColors) private var colors
     let state: LibraryScreenState
     let browse: LibraryBrowseControlsState
 
     var body: some View {
-        HStack(spacing: .zero) {
-            ScrollView(.horizontal) {
-                LibraryFiltersChip(appliedCount: state.appliedFilterCount, enabled: state.filtersEnabled) { state.openFilters(nil) }
-                    .fixedSize(horizontal: true, vertical: false)
-            }
-            .scrollIndicators(.never)
-            Rectangle().fill(colors.hair).frame(width: AppLayout.hairline, height: AppLayout.smallIcon)
-                .frame(width: AppLayout.headingGap)
-            LibraryBrowseOptionsSelector(state: browse).fixedSize(horizontal: true, vertical: false)
+        LoopCommandPair {
+            LibraryFiltersChip(appliedCount: state.appliedFilterCount, enabled: state.filtersEnabled,
+                               selected: state.saved.isFilterSheetOpen) { state.openFilters(nil) }
+            LibraryBrowseOptionsSelector(state: browse, catalogCommand: true)
                 .environment(\.loopScaleJacket, state.renderedItems.first.map { item in
                     AnyView(ResolvedLibraryCover(item: item, coverImageUrlProvider: state.coverURL,
                                                  imageVariant: .ShelfRow, showReadBadge: false))
                 })
-        }.environment(\.joinedChips, true)
-            .background(colors.raised, in: Capsule())
+        }
     }
 }

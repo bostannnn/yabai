@@ -13,6 +13,21 @@ public struct LibraryShelvesSavedState: Codable, Equatable, Sendable {
   public private(set) var browseContextKey: String
   public package(set) var saved: LibraryShelvesSavedState
   public private(set) var actionContext: LibraryItemActionContext
+  // Keep the leading jacket, not its pixel offset, so a size change can reflow
+  // the strip without losing position. The three tabs share no scroll state.
+  private var leadingJackets: [LibraryShelfTab: [UInt16]] = [:]
+
+  func leadingJacket(for tab: LibraryShelfTab) -> [UInt16]? {
+    guard selectedTab == tab, let id = leadingJackets[tab],
+          strip.contains(where: { $0.id == id }) else { return nil }
+    return id
+  }
+  func rememberLeadingJacket(_ id: [UInt16]?, for tab: LibraryShelfTab) {
+    // SwiftUI can clear the outgoing tab's position while removing its view.
+    guard let id, selectedTab == tab, leadingJackets[tab] != id else { return }
+    leadingJackets[tab] = id
+  }
+
   public let prefetch = LibraryShelvesPreviewCoverPrefetcher()
   @ObservationIgnored public var onItemSelected: (ReadableItem) -> Void
   @ObservationIgnored package var canSelectItem: ((ReadableItem) -> Bool)?
@@ -37,7 +52,10 @@ public struct LibraryShelvesSavedState: Codable, Equatable, Sendable {
     browseContextKey: String, state: LibraryShelvesState,
     actionContext: LibraryItemActionContext = .init()
   ) {
-    if !textEquals(self.browseContextKey, browseContextKey) { saved = .init() }
+    if !textEquals(self.browseContextKey, browseContextKey) {
+      saved = .init()
+      leadingJackets.removeAll()
+    }
     self.browseContextKey = browseContextKey
     shelves = state
     self.actionContext = actionContext
@@ -138,6 +156,7 @@ struct ShelfStripEntry {
 }
 
 public struct LibraryShelvesZone: View {
+  @Environment(\.loopReadingPane) private var pane
   @Environment(\.libraryCoverGeneration) private var generation
   let state: LibraryShelvesZoneState
   let provider: LibraryCoverURLProvider
@@ -161,7 +180,7 @@ public struct LibraryShelvesZone: View {
   }
   public var body: some View {
     if state.shelves.hasContent {
-      VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
+      VStack(alignment: .leading, spacing: pane ? AppLayout.sectionGap : LoopReadingLayout.shelfGap) {
         if let item = state.cardItem {
           let order = state.actionContext.readingOrderCard
           LoopReadingCard(LibraryReadingCard(

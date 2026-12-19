@@ -175,7 +175,7 @@ def phone_tab(icon, label, selected=False):
 
 
 PHONE_GLASS = ("position:absolute;bottom:20px;height:56px;border-radius:28px;display:flex;align-items:center;"
-               "background:color-mix(in srgb, var(--background) 86%, transparent);box-shadow:0 2px 6px rgb(0 0 0 / 0.18)")
+               "background:color-mix(in srgb, var(--background) 76%, transparent);backdrop-filter:blur(22px) saturate(1.55);box-shadow:inset 0 1px 1px #ffffff57,0 4px 16px #0003")
 
 
 def phone_bottom(caption, inner):
@@ -184,33 +184,29 @@ def phone_bottom(caption, inner):
   <div>
     <div class="yb yb-ground" style="position:relative;width:393px;height:260px;border:1px solid var(--outline-variant);border-radius:12px 12px 40px 40px;overflow:hidden">
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:16px 16px 0">{tiles}{tiles}</div>
-      {inner}
+      {inner or "<!-- Dock hidden -->"}
     </div>
     <div class="yb-caption" style="margin-top:8px">{caption}</div>
   </div>"""
 
 
 comp("AppTabBar", "Navigation", 760, """
-# AppTabBar (iPhone)
+# AppTabBar · phone navigation
 
-The navigation on the iPhone: the system's floating tab bar, in place of the drawer. Decided 2026-12-07 for the iOS port; the Android app keeps the drawer on Compact.
+Use a floating glass capsule with labelled Library, Lists, Journal and Settings tabs. Place a separate circular Search button beside it, with a spoken label. Show the selected tab with a tinted inset and stronger type. Preserve the active destination when resuming the app.
 
-- **Tabs:** Library, Lists, Journal, Settings, in that order. The app opens on Library.
-- **Search** is the round button beside the capsule (the system's search tab). A tap turns the bar into the search field at the bottom, above the keyboard, and searches the tab you were on: the current source's library, or the lists. On a series page it searches the series; on Journal and Settings, the current source's library.
-- **Sources** are not tabs. The Library tab's top bar starts with the source button (the source's icon and name, `keyboard_arrow_down`); its menu lists the connected sources in the user's order, then "Add a server" while one is unconnected. The Library tab remembers its source.
-- **It shrinks while you scroll down** to the current tab's icon, and comes back on a scroll up or a tap. It is hidden in the readers and on first launch.
-- **No "continue reading" strip above it** (the system's accessory slot stays empty). The reading card on the library home does that job; adding the strip later touches nothing else.
-- **It is the screen's name**, like the rail: nothing on a top-level screen repeats it, and a page you opened keeps Back and its name in the top bar while the tab bar stays.
-- **Sizes and glass are the system's** (`TabView`, a search-role tab, minimise on scroll down, as of iOS 26; check the names at the slice). The app sets only the tint: the selected tab takes `primary-container` (in a character theme `primary`). Content scrolls under it and ends `content-bottom` 24 above it.
-- The top-level screens are portrait only; see `layout.md` ("The iPhone").
+- **Library scroll.** Hide both surfaces completely when scrolling down through the catalogue. Reveal both on upward scroll and at the top. Ignore small changes of direction. Loop uses 24 px down and 8 px up as review thresholds. Avoid a sudden jump when the dock returns.
+- **Interaction.** Keep the dock visible for High Contrast, reduced motion and keyboard navigation. Restore it when focus returns, when switching tabs and when returning to the top. Hide it in the reader and during first launch. Selection actions replace the dock.
+- **Glass.** Use native glass where supported, with a legible opaque surface for high contrast and reduced transparency. Content scrolls under the glass. Leave at least 24 units above the expanded dock at the end of the list and keep the last title clear of Back to top.
+- **Search.** Preserve each platform’s existing search scope and return path. On iPhone the search-role tab opens the field above the keyboard. On Android Search opens the Library search panel.
+- **Sources.** Keep source switching in the iPhone Library toolbar and Android drawer. On expanded tablets keep the fixed navigation rail and its original source order. The phone scroll behaviour applies only to the dock.
+- **Examples.** See the [interactive Library](../../../../loop-system/screens/Yabai.html?view=library&mode=graphite&os=iOS&size=0) and [Small iPhone grid](../../../../loop-system/screens/Yabai.html?view=small&mode=graphite&os=iOS&size=0).
 """, f"""
 <div style="display:flex;flex-wrap:wrap;gap:24px">
 {phone_bottom("At rest: four tabs and the search button", f"""
       <div style="{PHONE_GLASS};left:16px;right:88px;padding:0 4px">{phone_tab("collections_bookmark", "Library", True)}{phone_tab("view_list", "Lists")}{phone_tab("history", "Journal")}{phone_tab("settings", "Settings")}</div>
       <div style="{PHONE_GLASS};right:16px;width:56px;justify-content:center">{ic("search")}</div>""")}
-{phone_bottom("While scrolling down: the current tab's icon and search", f"""
-      <div style="{PHONE_GLASS};left:16px;width:56px;justify-content:center">{ic("collections_bookmark")}</div>
-      <div style="{PHONE_GLASS};right:16px;width:56px;justify-content:center">{ic("search")}</div>""")}
+{phone_bottom("Scrolling down in Library hides the dock and Search", "")}
 {phone_bottom("Search tapped: the field at the bottom (the keyboard lifts it)", f"""
       <div style="{PHONE_GLASS};left:16px;width:56px;justify-content:center">{ic("collections_bookmark")}</div>
       <div style="{PHONE_GLASS};left:88px;right:16px;padding:0 16px;gap:12px;color:var(--on-surface-variant)">{ic("search")}<span style="flex:1;font-size:16px">Search Kavita</span>{ic("close")}</div>""")}

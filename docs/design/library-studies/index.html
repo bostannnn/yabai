@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yabai — Library studies</title>
+<link rel="stylesheet" href="study.css">
+</head>
+<body>
+<header id="desk">
+ <div class="brand"><svg viewBox="0 0 32 28" width="31" height="27" fill="currentColor"><path d="M1 3h6v22H1zm9 0h6v22h-6zm8 1 6-2 7 22-6 2z"/></svg>Yabai <span>Library</span></div>
+ <div class="switch" id="variants" aria-label="Layout">
+  <button data-dir="all">Compare</button><button data-dir="a">A · Wide</button><button data-dir="b">B · Stack</button><button data-dir="loop">Loop</button>
+ </div>
+ <div id="tools">
+  <div class="switch" aria-label="Device">
+   <button data-device="phone">iPhone</button><button data-device="side" aria-label="iPhone landscape" title="iPhone landscape"></button><button data-device="tablet">Android tablet</button>
+  </div>
+  <button id="zoom" aria-label="Actual size" title="Actual size"></button>
+  <button id="reset" title="Reset sample" aria-label="Reset sample"></button>
+ </div>
+</header>
+<main id="stage"></main>
+<footer id="hint">Swipe the featured book or use ← → &nbsp; · &nbsp; Tap a jacket for details &nbsp; · &nbsp; Press 1, 2 or 3 for a single view</footer>
+<script src="../directions/loop-data.js"></script>
+<script src="study.js"></script>
+</body></html>

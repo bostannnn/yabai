@@ -6,6 +6,14 @@ import YabaiUI
 @testable import FeatureLibrary
 
 struct LibraryCoverPlaceholderTest {
+  @Test func readingFieldUsesTheVisibleJacket() {
+    let book = seriesIssue(series: "Signal Flags", issue: "1")
+    let generated = libraryCoverPlaceholderSpec(book).palette.container.toArgb()
+    #expect(libraryReadingSwatches(book, artwork: nil).ambient == generated)
+    let art = AppCoverSwatches(ambient: -1, ambientSecond: -16777216, accent: nil)
+    #expect(libraryReadingSwatches(book, artwork: art) == art)
+  }
+
   @Test("epub gets a title cover with its author") func test0() throws {
     let spec = libraryCoverPlaceholderSpec(
       item(

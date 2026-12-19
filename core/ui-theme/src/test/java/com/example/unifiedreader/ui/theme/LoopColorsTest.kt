@@ -3,6 +3,7 @@ package com.example.unifiedreader.ui.theme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -26,6 +27,18 @@ class LoopColorsTest {
             }
             assertTrue(key, contrast(palette.action, palette.onAction) >= 4.5f)
             assertTrue(key, contrast(palette.primary, palette.onPrimary) >= 4.5f)
+        }
+    }
+
+    @Test
+    fun controlsRetainContrastOnSoftSurfacesAndSelectedTracks() {
+        for ((key, palette) in loopPalettes) {
+            assertTrue("$key secondary action", contrast(palette.key, palette.soft) >= 4.5f)
+            assertTrue("$key placeholder", contrast(palette.muted, palette.soft) >= 4.5f)
+            for (surface in listOf(palette.background, palette.soft, palette.raised)) {
+                val selected = palette.wash.compositeOver(surface)
+                assertTrue("$key selected label", contrast(palette.onWash, selected) >= 4.5f)
+            }
         }
     }
 

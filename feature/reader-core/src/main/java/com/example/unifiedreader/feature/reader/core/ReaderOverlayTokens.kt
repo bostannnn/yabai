@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.reader.core
 
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -59,7 +60,7 @@ fun readerOverlayTokens(): ReaderOverlayTokens {
             mutedText = colorScheme.outline,
             track = colorScheme.outlineVariant,
             progress = colorScheme.onSurface,
-            accent = colorScheme.primary,
+            accent = LocalLoopColors.current.action,
             fallbackPage = colorScheme.background,
         ),
         shapes = ReaderOverlayShapes(

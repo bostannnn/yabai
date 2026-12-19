@@ -76,9 +76,9 @@ public struct UserListPage: View {
     .appDialog(isPresented: $state.renameOpen) {
       AppDialogCard("Rename") {
         VStack(spacing: AppLayout.gridGap) {
-          AppTextField("Name", value: $state.renameName, focusRequest: true, singleLine: true)
+          LoopNameField("Name", value: $state.renameName, focusRequest: true)
           if state.list.server == nil && state.list.smart == nil {
-            AppTextField("Description", value: $state.renameDescription)
+            LoopDescriptionField("Description", value: $state.renameDescription)
           }
         }
       } actions: {
@@ -256,12 +256,8 @@ private struct ListBookCoverFace: View {
           AppRoundCheck(checked: selection, ringBackdrop: .surface)
             .padding(UserListPageDefaults.badgeInset)
         } else if book.isFinished {
-          AppCoverBadge(color: .primary, round: true) {
-            AppIcon(.Check, size: UserListPageDefaults.checkIconSize).foregroundStyle(
-              theme.colors.onPrimary.color
-            )
-            .frame(width: UserListPageDefaults.checkSize, height: UserListPageDefaults.checkSize)
-          }.padding(UserListPageDefaults.badgeInset).accessibilityLabel("Finished")
+          AppFinishedCheck(size: UserListPageDefaults.checkSize, iconSize: UserListPageDefaults.checkIconSize)
+            .padding(UserListPageDefaults.badgeInset).accessibilityLabel("Finished")
         }
       }
   }

@@ -1,3 +1,4 @@
+import CoreModel
 import SwiftUI
 import YabaiUI
 
@@ -6,10 +7,29 @@ public struct LibraryBrowseOptionsMenu: View {
     let state: LibraryBrowseControlsState
     let iconOnly: Bool
     let icon: AppIcons
-    public init(state: LibraryBrowseControlsState, iconOnly: Bool = false, icon: AppIcons = .Tune) { self.state = state; self.iconOnly = iconOnly; self.icon = icon }
+    let catalogCommand: Bool
+
+    public init(state: LibraryBrowseControlsState, iconOnly: Bool = false, icon: AppIcons = .Tune,
+                catalogCommand: Bool = false) {
+        self.state = state
+        self.iconOnly = iconOnly
+        self.icon = icon
+        self.catalogCommand = catalogCommand
+    }
+
+    @ViewBuilder private var catalogButton: some View {
+        let order = state.catalogOrder
+        LoopCatalogCommand(state.label, icon: order?.icon ?? (state.lockedOption == nil ? .Tune : .Lock),
+                           prefix: order == nil ? nil : "Sort", action: state.open)
+            .accessibilityLabel(state.label)
+            .accessibilityValue(order?.description ?? state.lockedOption?.label ?? "")
+            .accessibilityHint("Open sort and display")
+    }
+
     public var body: some View {
         Group {
             if iconOnly { AppIconButton(icon, label: "Sort and view: \(state.label)", action: state.open) }
+            else if catalogCommand { catalogButton }
             else { AppChip(state.label, selected: state.selected, leadingIcon: .Tune, onClick: state.open) }
         }.modifier(AppSideSheet(isPresented: Binding(get: { state.saved.expanded }, set: { state.saved.expanded = $0 }),
                    title: "Sort and display", height: .content, loop: true) {

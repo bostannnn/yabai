@@ -32,6 +32,12 @@ Make action, preference and navigation affordances distinct. Choose an underline
 
 Run `node build.cjs` here after editing. Only Node’s standard library is needed. The command writes screens/Yabai.html, studio/tokens.js, checks/contrast.csv, implementation/ROADMAP.md and implementation/coverage.csv. Run `node build.cjs --owners` to validate the local owner paths. Keep generated files with their sources. The build rejects duplicated or missing scene assignments, forward or missing dependencies, missing specimen routes and reference pairs below the chosen contrast thresholds. Browser evidence requires a separate run.
 
+## Phone navigation
+
+In [Library](screens/Yabai.html?view=library&mode=graphite&size=0), scroll down to hide the whole glass dock and Search. Scroll up or return to the top to reveal both. Keyboard focus, High Contrast and reduced motion keep the controls available. The [landscape tablet](screens/Yabai.html?view=library&mode=graphite&size=2&os=Android) retains its rail. Use the [Small fixture](screens/Yabai.html?view=small&size=0&os=iOS) for iPhone default density and the original Large scene for comparisons. See [the dock rules](../system/project/components/AppTabBar/README.md) and [Library layout](../system/project/components/LibraryHome/README.md).
+
+From `screens/`, run `node dock.cjs` with Playwright and local Chrome to check phone navigation, final-row clearance, keyboard access, reduced motion and tablet rails.
+
 ## Migration and limits
 
 Loop 06 and the final full study remain frozen references. Their editable content has been copied into this system and adapted to use shared values. No runtime import points to either study. The earlier [before and after gallery](../loop-full/compare.html), [native survey](../loop-full/SOURCES.md) and [original captures](../loop-06/reference/current-app/) remain in their original locations. The older Shelf system remains intact for existing tooling. Loop is the new visual direction.
