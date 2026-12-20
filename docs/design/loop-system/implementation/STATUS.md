@@ -2,6 +2,16 @@
 
 [Native comparison gallery](native/index.html) · [Roadmap](ROADMAP.md) · [Coverage](coverage.csv) · [Theme contract](../foundations/THEMES.md) · [Design evidence](../checks/README.md)
 
+## iPhone shelf tabs
+
+20 December 2026 · [Phase 1.3](../../../plans/LOOP_NATIVE_PLAN.md#first-review--library) · Awaiting visual review on a physical iPhone. Open `output/captures/loop-shelves-13/Compare.html` locally. The recordings use the native SwiftUI shelf and shelf browser in a simulator test host with Loop artwork and the reported counts of 16, 21 and 154. The surrounding catalogue and navigation are omitted.
+
+On the 440 pt iPhone 16 Pro Max simulator, XCTest reported the right edge of Finished at 392.3 pt before the fix and 337 pt after it. See all begins at 379 pt in both cases. A 13.3 pt overlap became a 42 pt gap between tap areas. Each button is 44 pt high at the default text size.
+
+The shelf header measures its labels and counts in the space left by See all. It reduces horizontal padding first. Counts fit beside the labels at widths of 375, 390, 402 and 440 pt. At 320 pt the counts sit under the labels. At accessibility sizes See all has a separate line. The narrow samples use constrained widths on the same simulator. The covers still scroll independently of the heading.
+
+The [Loop Library](../screens/Yabai.html?view=library&mode=graphite) shows In progress and Finished. [Reading shelves](../screens/Yabai.html?view=next&mode=graphite) adds Up next. The app keeps direct access to Up next. The close-up video shows switching to Finished and back at half speed. The full sequence compares both routes to Up next. XCTest verified the native selection and the 21-item shelf after tapping See all. The simulator build and 87 focused Swift tests passed. Android was unchanged.
+
 ## Backgrounds and visual depth
 
 **iPhone delivery · 20 December 2026.** The installer built Release 26 from a clean checkout of `b0b404a5`, verified signing and the provisioning profile, updated build 25 in place and read back build 26 from the paired iPhone. Visual approval and physical motion checks remain open.

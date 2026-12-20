@@ -8,6 +8,7 @@
 
 ## Current progress
 
+- **1.3 · iPhone shelf tabs.** The three-tab layout now reserves space for See all. The [shelf comparison](../design/loop-system/implementation/STATUS.md#iphone-shelf-tabs) covers five widths, larger text, tab switching and the full shelf. Review the change on an iPhone after installation.
 - **Foundations and navigation.** Implemented the shared themes, phone dock and tablet rail. Keep the approved glass dock and hide-on-scroll behavior. Broader device and accessibility checks remain open.
 - **Shared components.** The owner accepted the revised controls after reviewing build 18 on iPhone. The installer verified build 18 in place. Android was checked on emulators. The flatter Library toolbar buttons are acceptable for now. Keep the difference documented and use Loop’s reader-specific materials when reviewing EPUB.
 - **Sheets.** Both platforms use the shared sheet presentation. The owner confirmed that Filter and Sort now look right on iPhone 16 Pro Max with build 23. Keep the [remaining device and accessibility checks](../design/loop-system/implementation/STATUS.md#sheet-stabilization) in the regression checklist.
@@ -180,7 +181,7 @@ Review the controls first and then check the same code in its real screen. Recor
 
 - [ ] **1.1 Frame.** Match gutters, safe areas, scroll position, toolbar and navigation. Check the first and last rows with the dock expanded and hidden.
 - [ ] **1.2 Continue reading.** Compare cover scale, ambient colour, title, author, progress and time remaining. Try neutral art, missing art, long names and large type.
-- [ ] **1.3 Shelves.** Check In progress, Up next and Finished, counts, order, See all, single-book cases and independent scroll positions.
+- [ ] **1.3 Shelves.** Open `output/captures/loop-shelves-13/Compare.html` locally. Verify that In progress, Up next and Finished show their full counts, the rounded end stays visible and See all opens the selected shelf. Check larger text, single-book cases and independent scroll positions.
 - [ ] **1.4 Grid.** Compare cover proportions, type hierarchy, metadata, progress, badges and actions at each density. Verify large text and long translated titles.
 - [ ] **1.5 Toolbar.** Check source switching, shelf visibility, menus, search, filters, sort and selection entry points. Full results and editing flows belong to phase 5.
 - [ ] **1.6 Tablet.** Verify reading pane and grid alignment, rail, docked filters, rotation and the transition to stacked content.

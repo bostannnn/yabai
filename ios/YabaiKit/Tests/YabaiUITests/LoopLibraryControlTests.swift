@@ -3,6 +3,31 @@ import Testing
 @testable import YabaiUI
 
 @MainActor struct LoopLibraryControlTests {
+    @Test func shelfTabsFitBesideSeeAll() throws {
+        let link = Text("See all").loopText(LoopReadingLayout.shelfTab).frame(minWidth: 44)
+        let linkWidth = try #require(ImageRenderer(content: link).cgImage).width
+        let reserved = 2 * AppLayout.gutter + AppLayout.controlInset + CGFloat(linkWidth)
+        for width: CGFloat in [320, 375, 390, 402, 440] {
+            let available = width - reserved
+            var sizes: [CGSize] = []
+            for selection in 0..<3 {
+                let group = LoopShelfSegments {
+                    LoopShelfSegment("In progress", count: "16", selected: selection == 0) {}
+                    LoopShelfSegment("Up next", count: "21", selected: selection == 1) {}
+                    LoopShelfSegment("Finished", count: "154", selected: selection == 2) {}
+                }
+                let renderer = ImageRenderer(content: group.dynamicTypeSize(.large))
+                renderer.proposedSize = ProposedViewSize(width: available, height: nil)
+                let image = try #require(renderer.cgImage)
+                #expect(CGFloat(image.width) <= available)
+                // Narrow phones may place counts below labels, but keep a single row of buttons.
+                #expect((44...56).contains(image.height))
+                sizes.append(CGSize(width: image.width, height: image.height))
+            }
+            #expect(sizes.allSatisfy { $0 == sizes.first })
+        }
+    }
+
     @Test func activeQueueWinsAndPreservesAccessibleProgress() {
         let active = LoopDownloadsButton(activeCount: 2, progress: 0.33, hasFailed: true) {}
         #expect(active.busy && !active.failed)

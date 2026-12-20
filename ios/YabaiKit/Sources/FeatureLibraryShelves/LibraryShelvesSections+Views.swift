@@ -42,19 +42,21 @@ struct LibraryShelfTabsBand: View {
       }
     }
   }
+  private var heading: some View {
+    let layout = typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .trailing, spacing: AppLayout.smallGap))
+      : AnyLayout(HStackLayout(spacing: AppLayout.controlInset))
+    return layout {
+      shelfTabs.frame(maxWidth: .infinity, alignment: .leading)
+      AppCoverButton("See all", action: state.seeAll) {
+        Text("See all").loopText(LoopReadingLayout.shelfTab)
+          .foregroundStyle(colors.muted).frame(minWidth: 44, minHeight: AppLayout.menuItemHeight)
+      }.fixedSize().layoutPriority(1)
+    }
+  }
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.controlInset) {
-      HStack(spacing: AppLayout.smallGap) {
-        if typeSize > .large || state.tabs.count == 1 {
-          shelfTabs.frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-          ScrollView(.horizontal) { shelfTabs }.scrollIndicators(.hidden)
-        }
-        AppCoverButton("See all", action: state.seeAll) {
-          Text("See all").loopText(LoopReadingLayout.shelfTab)
-            .foregroundStyle(colors.muted).frame(minHeight: AppLayout.menuItemHeight)
-        }.layoutPriority(1)
-      }
+      heading
       Group {
         if pane {
           LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AppLayout.gridGap), count: 4),

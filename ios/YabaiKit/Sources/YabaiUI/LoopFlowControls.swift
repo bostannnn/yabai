@@ -137,23 +137,47 @@ package extension View {
     }
 }
 
+private enum ShelfSpacing {
+    case regular, fitted, compact, stacked
+
+    var inset: CGFloat {
+        switch self {
+        case .regular: 16
+        case .fitted: 10
+        case .compact: 4
+        case .stacked: 6
+        }
+    }
+}
+
+private extension EnvironmentValues {
+    @Entry var shelfSpacing = ShelfSpacing.regular
+}
+
 package struct LoopShelfSegments<Content: View>: View {
-    @Environment(\.dynamicTypeSize) private var type
     @Environment(\.loopColors) private var colors
     let content: Content
     package init(@ViewBuilder content: () -> Content) { self.content = content() }
     package var body: some View {
-        let layout = type > .large ? AnyLayout(AppFlowRow()) : AnyLayout(HStackLayout(spacing: 0))
-        layout { content }.padding(.horizontal, 3)
+        // Measure the actual labels and counts in the space left by See all.
+        // Compact the insets before moving counts below their labels.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) { content }
+            HStack(spacing: 0) { content }.environment(\.shelfSpacing, .fitted)
+            HStack(spacing: 0) { content }.environment(\.shelfSpacing, .compact)
+            HStack(spacing: 0) { content }.environment(\.shelfSpacing, .stacked)
+            AppFlowRow { content }.environment(\.shelfSpacing, .stacked)
+        }.padding(.horizontal, LoopReadingLayout.segmentInset)
             .background {
                 RoundedRectangle(cornerRadius: 12).fill(colors.onBackground.opacity(0.1))
-                    .padding(.vertical, 3)
+                    .padding(.vertical, LoopReadingLayout.segmentInset)
             }
     }
 }
 
 package struct LoopShelfSegment: View {
     @Environment(\.loopColors) private var colors
+    @Environment(\.shelfSpacing) private var spacing
     let label: String
     let count: String
     let selected: Bool
@@ -165,15 +189,21 @@ package struct LoopShelfSegment: View {
         self.action = action
     }
     package var body: some View {
+        let stacked = spacing == .stacked
+        let layout = stacked
+            ? AnyLayout(VStackLayout(spacing: 0))
+            : AnyLayout(HStackLayout(spacing: spacing == .compact ? 3 : 5))
         AppCoverButton("\(label), \(count)", action: action) {
-            HStack(spacing: 5) {
+            layout {
                 Text(label).loopText(LoopReadingLayout.shelfTab)
                 Text(count).loopText(LoopReadingLayout.shelfCount).monospacedDigit().opacity(0.8)
             }.foregroundStyle(selected ? colors.onBackground : colors.muted)
-                .padding(.horizontal, 16).frame(minWidth: 122, minHeight: 32)
+                .padding(.horizontal, spacing.inset)
+                .padding(.vertical, stacked ? 2 : 0)
+                .frame(minWidth: spacing == .regular ? 122 : 44, minHeight: 32)
                 .background(selected ? colors.onBackground.opacity(0.16) : .clear,
                             in: RoundedRectangle(cornerRadius: 9))
-                .frame(minHeight: 44)
+                .padding(.vertical, 2 * LoopReadingLayout.segmentInset)
         }.accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
