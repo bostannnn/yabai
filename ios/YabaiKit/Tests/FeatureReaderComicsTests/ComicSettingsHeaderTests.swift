@@ -4,13 +4,14 @@ import CoreCommon
 import FeatureReaderCore
 import SwiftUI
 import Testing
-import YabaiUI
+@testable import YabaiUI
 @testable import FeatureReaderComics
 
 @MainActor struct ComicSettingsHeaderTests {
   @Test func readingSettingsStaysAboveScrollingChoices() throws {
     // Three rows per tab. Use a short panel to force scrolling while the header remains fixed.
     let panelHeight: CGFloat = 216
+    let handle: CGFloat = 13
     let slot = ReaderPanelSlot(sheetMaxHeight: panelHeight, windowHeight: 667)
     var dismissed = false
     let sheet = ComicsReaderPreferencesSheet(reader: ComicsReaderState(initialPage: 0, pageCount: 3),
@@ -20,11 +21,20 @@ import YabaiUI
     dump(sheet.body, to: &tree, maxDepth: 18, maxItems: 500)
     #expect(tree.contains("comics-preferences-sheet-close"))
 
-    // Mount a reference in the unused space above the capped sheet.
+    // The gradient starts above the header, behind the handle. Composite it
+    // at the full sheet height before clipping the reference to the header.
+    let depth = LoopSurfaceDepth(colors: EnvironmentValues().loopColors, oled: false, increasedContrast: false, readerPhone: true)
     let content = sheet.environment(\.readerGlassEnabled, false)
       .overlay(alignment: .top) {
         AppPanelHeader("Reading settings", onClose: {}).environment(\.loopSheet, true)
-          .foregroundStyle(EnvironmentValues().loopColors.onBackground).background(EnvironmentValues().loopColors.raised)
+          .foregroundStyle(EnvironmentValues().loopColors.onBackground)
+          .background(alignment: .top) {
+            LoopPanelFill()
+              .clipShape(RoundedRectangle(cornerRadius: AppSheetMetrics.radius, style: .circular))
+              .shadow(color: depth.shadow, radius: depth.radius, y: depth.offset)
+              .frame(height: panelHeight).offset(y: -handle)
+          }
+          .clipped().allowsHitTesting(false)
       }.frame(width: 375, height: 667).appTheme(DesignTokens.graphite)
     let host = NSHostingView(rootView: content)
     let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 375, height: 667),
@@ -39,7 +49,7 @@ import YabaiUI
     }
     let scroll = try #require(scrollView(host))
     let rows = try #require(scroll.documentView)
-    let top: CGFloat = 667 - panelHeight + 13 // portrait handle
+    let top: CGFloat = 667 - panelHeight + handle
     let header = CGRect(x: 12, y: top, width: 351, height: 64)
     #expect(scroll.convert(scroll.bounds, to: host).minY == header.maxY)
     func pixels(_ rect: CGRect) throws -> Data {

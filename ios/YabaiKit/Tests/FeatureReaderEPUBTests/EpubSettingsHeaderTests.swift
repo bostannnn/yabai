@@ -3,7 +3,7 @@ import AppKit
 import FeatureReaderCore
 import SwiftUI
 import Testing
-import YabaiUI
+@testable import YabaiUI
 @testable import FeatureReaderEPUB
 
 @MainActor struct EpubSettingsHeaderTests {
@@ -17,14 +17,20 @@ import YabaiUI
         let sheet = EpubPreferencesSheet(screen: screen, slot: .init(sheetMaxHeight: 350, topBarInset: 64))
         let panelWidth = ReaderChromeDefaults.settingsWidth
         // In landscape the panel begins below the bar. Put the reference in that space.
+        let depth = LoopSurfaceDepth(colors: EnvironmentValues().loopColors, oled: false, increasedContrast: false, readerPhone: false)
         let content = sheet.environment(\.readerGlassEnabled, false)
             .overlay(alignment: .topTrailing) {
                 AppPanelHeader("Reading settings", actions: { EpubSettingsDone(action: {}) })
                     .environment(\.loopSheet, true).frame(width: panelWidth)
                     .foregroundStyle(EnvironmentValues().loopColors.onBackground)
-                    // Sample the top of a full-height gradient, then clip the
-                    // reference to avoid obscuring the panel under test.
-                    .background(alignment: .top) { LoopPanelFill().frame(height: 393 - 64) }
+                    // Clipping and shadow change gradient compositing on 1x displays.
+                    // Apply both at full panel height before cropping the reference.
+                    .background(alignment: .top) {
+                        LoopPanelFill()
+                            .clipShape(RoundedRectangle(cornerRadius: AppSheetMetrics.radius, style: .circular))
+                            .shadow(color: depth.shadow, radius: depth.radius, y: depth.offset)
+                            .frame(height: 393 - 64)
+                    }
                     .clipped().allowsHitTesting(false)
             }.frame(width: 852, height: 393).appTheme(DesignTokens.graphite)
         let host = NSHostingView(rootView: content)
@@ -48,7 +54,7 @@ import YabaiUI
             host.cacheDisplay(in: rect, to: bitmap)
             return Data(bytes: try #require(bitmap.bitmapData), count: bitmap.bytesPerRow * bitmap.pixelsHigh)
         }
-        // The panel has rounded top corners and a hairline. Compare the title and Close inside them.
+        // The panel has rounded top corners and a hairline. Compare the title and Done inside them.
         let band = header.insetBy(dx: 4, dy: 12)
         let expected = try pixels(band.offsetBy(dx: 0, dy: -64))
         func checkHeader() throws {
