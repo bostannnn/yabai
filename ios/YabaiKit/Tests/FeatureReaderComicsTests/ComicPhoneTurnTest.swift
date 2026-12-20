@@ -68,6 +68,18 @@ import Testing
     }
   }
 
+  // The animation clock can advance seconds while the background renderer is
+  // preparing one spread. Keep its deadline on the same real clock as that work.
+  private func tapSleep(_ clock: ComicManualClock) -> ComicReaderSleep {
+    { milliseconds in
+      if milliseconds == ComicPageCurlPreparationTimeoutMillis {
+        try await comicReaderSleep(milliseconds)
+      } else {
+        try await clock.sleep(milliseconds)
+      }
+    }
+  }
+
   @Test(arguments: [PageTurnStyle.Slide, .Curl])
   func rightTapSurvivesLateWidePageMetadata(style: PageTurnStyle) async throws {
     let scope = TaskScope(), clock = ComicManualClock()
@@ -75,15 +87,7 @@ import Testing
     let source = try ScreensPageSource(count: 202, delayedIndex: 78)
     let screen = ComicsReaderScreenState(item: screenItem(count: 202), pageSource: source,
       progressStore: ScreensProgress(initial: 77), preferencesStore: ScreensPreferences(spread: .Auto, turn: style),
-      scope: scope, clock: clock, sleep: { milliseconds in
-        // Composite rendering runs on real worker threads. Advancing its timeout
-        // with simulated animation frames can expire five seconds in milliseconds.
-        if milliseconds == ComicPageCurlPreparationTimeoutMillis {
-          try await comicReaderSleep(milliseconds)
-        } else {
-          try await clock.sleep(milliseconds)
-        }
-      }, onBack: {})
+      scope: scope, clock: clock, sleep: tapSleep(clock), onBack: {})
     try screen.installPages()
     let reader = try #require(screen.reader)
     let size = ReaderIntSize(width: 440, height: 956)
@@ -153,7 +157,7 @@ import Testing
     let source = try ScreensPageSource(count: 100)
     let screen = ComicsReaderScreenState(item: screenItem(count: 100), pageSource: source,
       progressStore: ScreensProgress(initial: 77), preferencesStore: ScreensPreferences(spread: .Auto, turn: style),
-      scope: scope, clock: clock, sleep: { try await clock.sleep($0) }, onBack: {})
+      scope: scope, clock: clock, sleep: tapSleep(clock), onBack: {})
     try screen.installPages()
     let reader = try #require(screen.reader)
     #expect(reader.readerMode == .paged)
