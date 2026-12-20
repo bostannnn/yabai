@@ -1,18 +1,21 @@
 # Yabai · Loop on iOS and Android
 
-**20 December 2026 · Phase 3.4 · EPUB typography and paper under review**
+**20 December 2026 · Phase 0.5 implemented on iOS and Android · iPhone build 26 installed · Visual review pending**
 
-**Resume at [Phase 3.4 · EPUB typography and paper](#phase-3--epub-reader).** Open `output/captures/loop-epub-34/Compare.html` locally. Compare the Text, Font, Spacing and Page controls, then check the reopened book. The previous controls and page layouts in 3.2–3.3 still await visual review. Selection, notes and translation follow in 3.5. [Book details](#phase-2--book-details) and Library [motion and recovery](../design/loop-system/implementation/STATUS.md#library-motion-and-recovery) and [controls](../design/loop-system/implementation/STATUS.md#library-controls) also await review. Finish adaptive, device and accessibility checks before closing Library.
+**Review [Phase 0.5 · Backgrounds and visual depth](#phase-05--backgrounds-and-visual-depth).** Open `output/captures/loop-depth-05/Compare.html` locally. Compare Graphite panels in Library, Book details and reading settings against build 25 and Loop. Use Motion to check the panel edges while opening, scrolling and closing.
+
+**Next implementation is [3.5 · Selection, notes and translation](#phase-3--epub-reader).** Library 1.1–1.7, Book details and EPUB 3.2–3.4 still await visual review. The [3.4 comparison](../design/loop-system/implementation/STATUS.md#epub-typography-and-paper) covers text scaling and publisher styles.
 
 ## Current progress
 
 - **Foundations and navigation.** Implemented the shared themes, phone dock and tablet rail. Keep the approved glass dock and hide-on-scroll behavior. Broader device and accessibility checks remain open.
 - **Shared components.** The owner accepted the revised controls after reviewing build 18 on iPhone. The installer verified build 18 in place. Android was checked on emulators. The flatter Library toolbar buttons are acceptable for now. Keep the difference documented and use Loop’s reader-specific materials when reviewing EPUB.
 - **Sheets.** Both platforms use the shared sheet presentation. The owner confirmed that Filter and Sort now look right on iPhone 16 Pro Max with build 23. Keep the [remaining device and accessibility checks](../design/loop-system/implementation/STATUS.md#sheet-stabilization) in the regression checklist.
+- **Backgrounds and visual depth.** Commit `b0b404a5` adds shaded panels, reader tabs, shadows and edge highlights. The [comparison log](../design/loop-system/implementation/STATUS.md#backgrounds-and-visual-depth) covers 27 states and six motion sequences. All 88 Graphite samples along the Text panel on each platform matched Loop within one level per RGB channel.
 - **Library.** The 1.1–1.4 follow-up landed in `57a69020` with grid tests in `03a052b0`. Open `output/captures/loop-library-15/Compare.html` for toolbar and tablet controls and `output/captures/loop-library-17/Compare.html` for motion, loading and retry. The latter covers opening and closing Details from the grid.
 - **Book details.** Both platforms now have a [comparison with Loop](../design/loop-system/implementation/STATUS.md#book-details) for each of the 14 reference states. Review the pinned action, metadata, membership and series flows with the motion captures.
 - **EPUB.** Recorded the 3.0 baseline. Both apps now support [full-height scrolling](../design/loop-system/implementation/STATUS.md#epub-continuous-reading), [tap-to-show controls and Contents](../design/loop-system/implementation/STATUS.md#epub-controls-and-contents), [pages and spreads](../design/loop-system/implementation/STATUS.md#epub-pages-and-spreads) and revised [typography and paper](../design/loop-system/implementation/STATUS.md#epub-typography-and-paper). Use the 3.3 gallery for page turns and the 3.4 gallery for the current reading settings.
-- **Code state.** Local commit `3948d1e8` covers the revised components and EPUB through 3.2. The iPhone installer verified build 19 from that commit and build 20 with the subsequent Library fixes. Build 21 introduced Phase 0.4. Build 22 introduced Phase 0.4.1. Build 23 moves the iOS dim layer to the presenting window. See the [verification log](../design/loop-system/implementation/STATUS.md#sheet-stabilization).
+- **Installed build.** The installer verified iPhone build 26 from `b0b404a5` after an in-place update. Build 25 (`4672a0fa`) is the comparison baseline and includes Library, Book details and EPUB through 3.4. See the [sheet history](../design/loop-system/implementation/STATUS.md#sheet-stabilization) for the dimming and motion fixes in earlier builds.
 
 ## What governs the work
 
@@ -31,6 +34,7 @@ Rows reflect the current priority. A check records acceptance for the stated sco
 | [x] | 0.3 · Shared components | Revised on both platforms and accepted for the current scope. Keep the regression checklist below. | Cross-screen |
 | [x] | **0.4 · Unified sheets and overlays** | Shared presentation implemented on both platforms. Reader controls and Contents remain in 3.2. | Cross-screen |
 | [x] | **0.4.1 · Sheet stabilization** | Filter and Sort accepted on iPhone build 23. Android verified on emulators. Physical Android checks remain open. | Cross-screen |
+| [ ] | **0.5 · Backgrounds and visual depth · under review** | Implemented and tested on both platforms. Review the device appearance and motion checks below. | Cross-screen |
 | [ ] | **1 · Library · in progress** | Review the 1.1–1.7 captures. Verify resizing, assistive focus and motion on devices. | 2.1–2.3 |
 | [ ] | **2 · Book details · under review** | Reversible cover transition, title hierarchy, primary action, download, membership, issues and adaptive sheets. Return to the same shelf position. | 1.1–1.3 |
 | [ ] | 3 · EPUB reader · 3.4 under review | Review controls, Contents, page layouts, type and paper. Notes, translation and recovery follow. | 6.1–6.3, 6.6 |
@@ -85,6 +89,19 @@ Build 21 and the follow-up review exposed transition and sizing problems in Phas
 | Nested panels | Check Details → Add to list → New list, Fonts and the DeepL key prompt. Dim the page once. Restore the parent on Back. Reject dismissal during validation without leaving the dialog offset. |
 | Interrupted transitions | Cancel a selection during dismissal. A later action must never replay it. Check Search, reversed drags and Journal removal confirmation. Only show the confirmation once the previous sheet is gone. |
 | Delivery | Run platform tests, replay the Library and reader scenarios, inspect the motion recording and verify an in-place installation on the paired iPhone. Record the checks and remaining physical-device coverage. |
+
+## Phase 0.5 · Backgrounds and visual depth
+
+The simulator and emulator walkthroughs passed. Remaining checks include Paper, OLED and High Contrast on iPhone, the compact reader shadow on Android, and motion on physical devices. Keep this phase open until visual approval.
+
+Use [Loop filters](../design/loop-system/screens/Yabai.html?view=filters&mode=graphite), [Sort](../design/loop-system/screens/Yabai.html?view=sort&mode=graphite), [Book details](../design/loop-system/screens/Yabai.html?view=book&mode=graphite) and [reading settings](../design/loop-system/screens/Yabai.html?view=text&mode=graphite). Open `output/captures/loop-depth-05/Compare.html` to see the original, revised and reference screens. [Verification notes](../design/loop-system/implementation/STATUS.md#backgrounds-and-visual-depth) distinguish the visual target from existing platform decisions.
+
+| Area | Acceptance checks |
+|---|---|
+| Shared panels | In Graphite, a subtle 168° gradient fades to the canvas color by 46% along the slope. Look for an uninterrupted surface behind the title, content and lower safe area. The shadow follows the moving panel. Keep the 0.4.1 single dim layer. |
+| Reading settings | The stationary tab strip has its own 167° gradient. Switch Text → Spacing → Page and close. Check both edges over Black paper. Verify the paper, passage and floating controls after dismissal. |
+| Library and details | Open and dismiss Filter and Sort. Check the tablet rail, flat docked filters and floating Sort panel. Open a cover, scroll past About and close. The top light should stay with the sheet while its contents scroll. |
+| Themes | Check the light Paper app theme as well as Graphite. Preserve clear edges on solid OLED and High Contrast surfaces. Keep the app canvas, cover-derived Library light and book paper independent. |
 
 ## Phase 2 · Book details
 
@@ -199,6 +216,7 @@ Existing local evidence is in `output/library-controls-review/native/index.html`
 |---|---|---|---|---|---|
 | Shared components | [Examples](../design/loop-system/components/specimens.js) | Simulator gallery and iPhone build 18 | Compose emulator gallery | 0.3 accepted | Carry remaining checks into the relevant screens. |
 | Unified sheets | [Book settings](../design/loop-system/screens/Yabai.html?view=text) · [Contents](../design/loop-system/screens/Yabai.html?view=chapters) | iPhone · bottom edge | Tablet · adaptive sides and compact phone | 0.4.1 · iPhone fix accepted | Check physical Android motion and predictive Back. |
+| Backgrounds and visual depth | [Graphite](../design/loop-system/screens/Yabai.html?view=text&mode=graphite&paper=Black) | iPhone 17 simulator · 12 states | Landscape tablet · 15 states | 0.5 under review | Check phone themes and shadows, then verify the fixed header while scrolling Book details. |
 | EPUB reader | [Text](../design/loop-system/screens/Yabai.html?view=text) · [Page colors](../design/loop-system/screens/Yabai.html?view=paper) | iPhone 17 · bottom sheet | Android tablet · trailing panel | 3.2–3.4 under review | Check controls, Contents, turns, reflow and the same choices after reopening. |
 | Library | [Loop Library](../design/loop-system/screens/Yabai.html?view=library) | iPhone 16 Pro Max · Large | Landscape tablet · Large | Phase 1 active | Review controls, motion and recovery. Check rotation, text scaling and screen readers. |
 | Book details | [Loop book](../design/loop-system/screens/Yabai.html?view=book&mode=graphite) | iPhone 16 Pro Max · full sheet | Landscape tablet · trailing panel | Phase 2 under review | Compare all 14 states, open and close, scrolling and membership. |

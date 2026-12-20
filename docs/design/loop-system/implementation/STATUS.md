@@ -2,6 +2,30 @@
 
 [Native comparison gallery](native/index.html) · [Roadmap](ROADMAP.md) · [Coverage](coverage.csv) · [Theme contract](../foundations/THEMES.md) · [Design evidence](../checks/README.md)
 
+## Backgrounds and visual depth
+
+**iPhone delivery · 20 December 2026.** The installer built Release 26 from a clean checkout of `b0b404a5`, verified signing and the provisioning profile, updated build 25 in place and read back build 26 from the paired iPhone. Visual approval and physical motion checks remain open.
+
+20 December 2026 · [Phase 0.5](../../../plans/LOOP_NATIVE_PLAN.md#phase-05--backgrounds-and-visual-depth) · Awaiting visual review. Open `output/captures/loop-depth-05/Compare.html` in the working tree. Compare build 25 source (`4672a0fa`), the revised app and the [Loop prototype](../screens/Yabai.html?view=text&mode=graphite&paper=Black). Motion covers Text → Spacing → Page → Done, Filter and Sort, and opening, scrolling and closing Book details. On the tablet, switch between the full screen and panel close-ups.
+
+| Graphite reading settings on Black paper | Before | After | Loop |
+|---|---|---|---|
+| iPhone 17 · 8% → 80% down the panel | `#23232A` → `#23232A` | `#1B1C21` → `#101214` | `#1B1C21` → `#101214` |
+| Android tablet · 8% → 80% | `#26282A` → `#26282A` | `#1B1C21` → `#101214` | `#1B1C21` → `#101214` |
+| Mean absolute channel difference from Loop · iPhone | 16.11 | 0.03 | 0 |
+| Mean absolute channel difference from Loop · tablet | 18.78 | 0.06 | 0 |
+
+The gallery samples 88 clear areas from 6% to 93% of the Text sheet height, 11 logical units inside its left edge. Each sample is the median sRGB color in a 4 × 4 pt or dp box. The maximum difference after the change was one level out of 255 per channel. This measures the background along one line. It excludes text, controls, shadows and the rest of the screen.
+
+The Book details header also stayed the same color before and after scrolling. A 4 × 4 sample at screen coordinates (14, 108) on iPhone measured `#1C1D22` in the revised app and `#1C1C22` in Loop. At (738, 74) on Android it measured `#1C1D21` and `#1C1D22`. At the same horizontal positions and a height of 484, all four measured `#101214`.
+
+- **Surfaces.** Sheets start with 70% raised color over the canvas and fade to the canvas at 46% along a 168° slope. Reader tabs have a separate 167° gradient. Edges and shadows move with the panel, and the light stays in place when content scrolls. The tablet rail has a subtle highlight. Docked filters remain flat. The app canvas, cover lighting and reader paper remain independent.
+- **Platform choices.** The native reader keeps tabs at a stable height. Native overlays retain the single 22% dim layer without blur from 0.4.1. Loop varies height and backdrop by screen. OLED and High Contrast keep solid native surfaces and stronger edges. Paper reverses the light transition.
+- **Evidence.** The gallery covers 12 Graphite states on an iPhone 17 simulator and the same 12 on a landscape Android 13 emulator. Android also shows Paper, OLED and High Contrast. The iPhone simulator stalled on the first theme change. The reader shows the same chapter of Glass Meridian. Book details uses a long Kavita title on iPhone and Glass Meridian on Android and in Loop. The revised iPhone clip begins with Quick actions already open. The videos align equivalent actions and hold settled frames between steps. Dropped frames under load limit timing comparisons. Physical device performance remains unverified.
+- **iOS checks.** The simulator build, primary capture runs and 50 focused Swift tests passed. Tests cover gradient placement, shadows, solid theme fallbacks and the pinned header while scrolling. OLED and High Contrast still need visual checks on iPhone.
+- **Android checks.** All 634 unit tests passed. The emulator passed 10 reader checks and 9 Book details checks. The final compact Android reader shadow adjustment passed the debug build, shared UI tests and Detekt. It does not affect the tablet recording and still needs a phone check.
+- **Comparison checks.** The native palette check passed for 11 app palettes and five reader papers. Chrome verified 27 states, 163 local links, playback, frame stepping and tablet close-ups. The gallery fit widths of 390, 768 and 1480 pixels.
+
 ## EPUB typography and paper
 
 20 December 2026 · [Phase 3.4](../../../plans/LOOP_NATIVE_PLAN.md#phase-3--epub-reader) · Awaiting visual review. Open `output/captures/loop-epub-34/Compare.html` in the working tree for 34 states and two motion sequences per platform. The baseline includes the local Phase 3.3 changes. The main walkthrough compares the same chapter with the [live Loop reader](../screens/Yabai.html?view=epub&mode=graphite&paper=Black). The extra native checks use a styled book, different app themes and larger text. Choose **Motion** to play the steps side by side or **Overlay** to compare placement.
