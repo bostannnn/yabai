@@ -41,7 +41,7 @@ import com.example.unifiedreader.ui.components.AppWindowHeight
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.LoopReaderDefaults as Reader
-import com.example.unifiedreader.ui.components.appGlass
+import com.example.unifiedreader.ui.components.loopReaderBar
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.LoopType
@@ -184,16 +184,8 @@ private fun EpubHeader(title: String, subtitle: String?, onBack: () -> Unit, onP
 }
 
 @Composable
-internal fun Modifier.epubGlassBar(): Modifier {
-    val colors = LocalLoopColors.current
-    return fillMaxWidth().heightIn(min = Reader.barHeight).appGlass(
-        shape = Reader.barShape,
-        containerColor = colors.background,
-        edgeColor = colors.onBackground.copy(alpha = 0.15f),
-        tintAlpha = 0.88f,
-        blurRadius = Reader.blurRadius,
-    ).padding(Reader.barPadding)
-}
+internal fun Modifier.epubGlassBar(): Modifier =
+    fillMaxWidth().heightIn(min = Reader.barHeight).loopReaderBar().padding(Reader.barPadding)
 
 @Composable
 internal fun EpubControlIcon(

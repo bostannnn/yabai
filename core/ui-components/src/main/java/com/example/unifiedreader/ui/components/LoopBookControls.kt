@@ -75,7 +75,7 @@ fun LoopBookHeading(
         val wide = maxWidth >= 450.dp
         val stack = maxWidth < 310.dp || LocalDensity.current.fontScale > 1.3f
         val jacket = Modifier.width(maxWidth * 0.4f).aspectRatio(2f / 3)
-        val art = @Composable { cover(jacket.then(LocalSheetZoom.current?.target ?: Modifier)) }
+        val art = @Composable { cover(jacket.then(LocalSheetZoom.current?.target ?: Modifier).detailJacketDepth()) }
         val details = @Composable {
             Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
                 Text(
@@ -130,7 +130,8 @@ fun LoopPrimaryAction(
     val colors = LocalLoopColors.current
     AppButton(
         onClick = onClick, enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = if (bookAction) 56.dp else AppButtonDefaults.height),
+        modifier = modifier.fillMaxWidth().heightIn(min = if (bookAction) 56.dp else AppButtonDefaults.height)
+            .primaryActionDepth(enabled),
         colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
     ) {
         if (bookAction) {

@@ -98,7 +98,6 @@ package struct LoopFooterButton: View {
             }
         }
         .environment(\.appButtonFullWidth, true)
-        .shadow(color: colors.action.opacity(colors.highContrast ? 0 : 0.12), radius: 12, y: 6)
     }
 }
 

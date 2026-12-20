@@ -193,7 +193,6 @@ extension EnvironmentValues {
 
 struct AppSheetSurface<Body: View>: View {
     @Environment(\.loopSheetOrigin) private var origin
-    @Environment(\.loopBookSheet) private var bookSheet
     @Environment(\.dimParentSheet) private var dimParent
     @State private var nested = false
     @Environment(\.loopColors) private var colors
@@ -214,6 +213,7 @@ struct AppSheetSurface<Body: View>: View {
     var windowHeight: CGFloat?
     var maxHeight: CGFloat?
     var showsScrim = true
+    var reader = false
     var identifier: String?
     var windowBackdrop: AppSheetBackdrop?
     var backdropID: UUID?
@@ -227,9 +227,6 @@ struct AppSheetSurface<Body: View>: View {
     private func requestDismiss() {
         if !dismissDisabled { dismiss() }
     }
-    private var paper: Color { theme.id == .oled ? colors.surfaceContainer : colors.raised }
-    private var edge: Color { colors.onBackground.opacity(contrast == .increased || colors.highContrast ? 0.75 : 0.18) }
-
     var body: some View {
         GeometryReader { proxy in
             let metrics = AppSheetMetrics(size: proxy.size, safe: proxy.safeAreaInsets, height: height,
@@ -302,6 +299,8 @@ struct AppSheetSurface<Body: View>: View {
     }
 
     private func panel(_ metrics: AppSheetMetrics) -> some View {
+        let depth = LoopSurfaceDepth(colors: colors, oled: theme.id == .oled, increasedContrast: contrast == .increased,
+                                     readerPhone: reader && !metrics.side)
         let radius = AppSheetMetrics.radius
         let shape = UnevenRoundedRectangle(topLeadingRadius: radius, bottomLeadingRadius: metrics.side ? radius : 0,
             bottomTrailingRadius: metrics.side ? radius : 0, topTrailingRadius: radius, style: .circular)
@@ -309,7 +308,7 @@ struct AppSheetSurface<Body: View>: View {
                             lift: drag.lift(expandable: expandable(metrics), expanded: expanded)) {
             VStack(spacing: 0) {
                 if !metrics.side {
-                    Capsule().fill(colors.onBackground.opacity(0.26))
+                    Capsule().fill(depth.handle)
                         .frame(width: 38, height: 4).padding(.top, 9)
                         .accessibilityHidden(true)
                 }
@@ -324,22 +323,29 @@ struct AppSheetSurface<Body: View>: View {
         .environment(\.loopSheet, true)
         .environment(\.loopOverReadingArt, false)
         .environment(\.loopMastButton, false)
-        .environment(\.loopBookSheet, false)
-        .background {
-            if bookSheet && !colors.highContrast && theme.id != .oled {
-                LinearGradient(colors: [colors.surfaceContainer, colors.background, colors.background],
-                               startPoint: .top, endPoint: .bottom)
-            } else { paper }
-        }
         .clipShape(shape)
-        .overlay { shape.strokeBorder(edge, lineWidth: 1).allowsHitTesting(false) }
+        .background {
+            // Only the opaque silhouette casts a shadow. Scrolling text and
+            // cover images never become part of the shadow's source.
+            LoopPanelFill().clipShape(shape)
+                .shadow(color: depth.shadow, radius: depth.radius, y: depth.offset)
+                .allowsHitTesting(false)
+        }
+        .overlay {
+            shape.strokeBorder(depth.edge, lineWidth: 1)
+                .overlay {
+                    if !depth.flat {
+                        shape.inset(by: 1).strokeBorder(depth.highlight, lineWidth: 1)
+                            .mask(alignment: .top) { Rectangle().frame(height: 2) }
+                    }
+                }.allowsHitTesting(false)
+        }
         .overlay {
             shape.fill(LoopColors.rgb(0x080713)).opacity(nested ? AppSheetMetrics.dim : 0)
                 .animation(reduced ? nil : AppSheetMetrics.animation, value: nested)
                 .allowsHitTesting(false)
         }
         .contentShape(shape)
-        .shadow(color: .black.opacity(0.2), radius: 16, y: -3)
         .offset(y: metrics.side ? 0 : drag.offset)
         .onPreferenceChange(SheetScrollTop.self) { atTop = $0 }
         .onPreferenceChange(SheetDismissDisabled.self) { dismissDisabled = $0 }

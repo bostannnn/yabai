@@ -73,7 +73,7 @@ public struct AppFloatingPanel<Content: View>: View {
     public var body: some View {
         AppSheetSurface(visible: visible, height: height, placement: placement, width: width,
                         topInset: topBarInset, windowHeight: windowHeight, maxHeight: maxHeight,
-                        showsScrim: showsScrim, identifier: testTag, dismiss: onDismissRequest) {
+                        showsScrim: showsScrim, reader: true, identifier: testTag, dismiss: onDismissRequest) {
             if let title {
                 AppPanelHeader(title, subtitle: subtitle, onBack: onBack, onClose: onDismissRequest,
                                closeIdentifier: testTag.map { $0 + "-close" })

@@ -21,7 +21,7 @@ struct ComicsReaderPreferencesSheet: View {
           HStack(spacing: AppLayout.inset) {
             LoopViewTab("Reading", selected: !display) { display = false }
             LoopViewTab("Display", selected: display) { display = true }
-          }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, AppLayout.inset)
+          }.frame(maxWidth: .infinity, alignment: .leading).loopReaderTabs().padding(.horizontal, AppLayout.inset)
           if display {
             AppChoiceRow("Page turn", options: PageTurnStyle.allCases, selected: reader.pageTurnStyle,
               onSelected: { reader.onPageTurnStyleChanged(pageTurnStyle: $0) }, optionLabel: { $0.label }, enabled: paged)

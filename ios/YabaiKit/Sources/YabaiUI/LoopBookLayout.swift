@@ -21,7 +21,6 @@ package enum LoopBookLayout {
 }
 
 extension EnvironmentValues {
-    @Entry package var loopBookSheet = false
     @Entry package var bookFactLinks = false
 }
 

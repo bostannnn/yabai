@@ -22,7 +22,7 @@ struct EpubPreferencesPaneContent: View {
                 ViewThatFits(in: .horizontal) {
                     tabs
                     ScrollView(.horizontal, showsIndicators: false) { tabs.fixedSize(horizontal: true, vertical: false) }
-                }.padding(.horizontal, LoopControlType.inset)
+                }.loopReaderTabs().padding(.horizontal, LoopControlType.inset)
                 AppDivider().padding(.horizontal, LoopControlType.inset)
                 ScrollView {
                     VStack(spacing: ReaderChromeDefaults.noGap) {

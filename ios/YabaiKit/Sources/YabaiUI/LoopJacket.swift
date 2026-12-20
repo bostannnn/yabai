@@ -2,6 +2,7 @@ import SwiftUI
 
 extension EnvironmentValues {
     @Entry var jacketPressed = false
+    @Entry var detailJacket = false
     @Entry package var featuredJacket = false
 }
 
@@ -19,6 +20,7 @@ enum LoopJacketDepth {
 /// Shadow the silhouette instead of rasterizing the image, progress and badges.
 package struct LoopJacket: ViewModifier {
     @Environment(\.featuredJacket) private var featured
+    @Environment(\.detailJacket) private var detail
     @Environment(\.jacketPressed) private var pressed
     @Environment(\.loopColors) private var colors
     @Environment(\.colorSchemeContrast) private var contrast
@@ -43,7 +45,9 @@ package struct LoopJacket: ViewModifier {
                 }
             }
             .background {
-                if !strong {
+                if detail && !strong {
+                    shape.fill(Color.black).shadow(color: .black.opacity(4.0 / 15), radius: 12, y: 10)
+                } else if !strong {
                     shape.fill(shade)
                         .shadow(color: shade.opacity(0.32), radius: min(2, lift), y: min(2, lift))
                         .shadow(color: shade.opacity(featured ? 0.31 : 0.23),

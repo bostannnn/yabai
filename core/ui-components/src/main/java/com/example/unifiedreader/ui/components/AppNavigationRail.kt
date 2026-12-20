@@ -41,6 +41,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -63,7 +65,7 @@ val LocalRailStatusColor = compositionLocalOf { Color.Unspecified }
 
 /**
  * The navigation of expanded windows uses at least 88 dp at the start edge, on the screen's own
- * background with a hairline at its end. [content] (the destinations) runs from the top and
+ * background with a subtle light along the leading edge. [content] (the destinations) runs from the top and
  * scrolls when the window is short; [footer] sits at the bottom.
  */
 @Composable
@@ -72,21 +74,25 @@ fun AppNavigationRail(
     footer: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val lineColor = LocalLoopColors.current.hair
+    val colors = LocalLoopColors.current
+    val lineColor = colors.hair
     val statusColor = LocalRailStatusColor.current
     val statusBars = WindowInsets.statusBars
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .background(LocalLoopColors.current.background)
+            .background(colors.background)
+            .railLight()
             .appGroundPattern()
             .drawBehind {
                 if (statusColor != Color.Unspecified) {
                     drawRect(statusColor, size = Size(size.width, statusBars.getTop(this).toFloat()))
                 }
-                val stroke = AppNavigationRailDefaults.lineWidth.toPx()
-                val x = if (layoutDirection == LayoutDirection.Ltr) size.width - stroke / 2f else stroke / 2f
-                drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
+                if (colors.highContrast) {
+                    val stroke = AppNavigationRailDefaults.lineWidth.toPx()
+                    val x = if (layoutDirection == LayoutDirection.Ltr) size.width - stroke / 2f else stroke / 2f
+                    drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
+                }
             }
             .windowInsetsPadding(
                 WindowInsets.appSystemBars.union(WindowInsets.ime).only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
@@ -223,15 +229,32 @@ object AppNavigationRailDefaults {
     val lineWidth: Dp = 1.dp
 }
 
-private fun Modifier.railMarker(selected: Boolean, color: Color, glow: Boolean) = drawBehind {
-    if (selected) {
-        if (glow) {
-            drawRect(Brush.radialGradient(listOf(color.copy(alpha = 0.12f), Color.Transparent), radius = size.width / 2))
+private const val RailLight = 0.03f
+private const val RailWash = 0.11f
+
+@Composable
+private fun Modifier.railLight(): Modifier {
+    val colors = LocalLoopColors.current
+    if (colors.solidPanels) return this
+    val lit = colors.onBackground.copy(alpha = RailLight).compositeOver(colors.background)
+    return drawWithCache {
+        val stops = if (layoutDirection == LayoutDirection.Ltr) listOf(lit, colors.background) else listOf(colors.background, lit)
+        val brush = Brush.horizontalGradient(stops)
+        onDrawBehind { drawRect(brush) }
+    }
+}
+
+private fun Modifier.railMarker(selected: Boolean, color: Color, glow: Boolean): Modifier {
+    if (!selected) return this
+    return drawWithCache {
+        val wash = Brush.radialGradient(listOf(color.copy(alpha = RailWash), color.copy(alpha = 0f)))
+        onDrawBehind {
+            if (glow) drawRect(wash)
+            val stroke = 4.dp.toPx()
+            val x = if (layoutDirection == LayoutDirection.Ltr) stroke / 2 else size.width - stroke / 2
+            val inset = 10.dp.toPx()
+            drawLine(color, Offset(x, inset), Offset(x, size.height - inset), stroke, StrokeCap.Round)
         }
-        val stroke = 4.dp.toPx()
-        val x = if (layoutDirection == LayoutDirection.Ltr) stroke / 2 else size.width - stroke / 2
-        val inset = 10.dp.toPx()
-        drawLine(color, Offset(x, inset), Offset(x, size.height - inset), stroke, StrokeCap.Round)
     }
 }
 

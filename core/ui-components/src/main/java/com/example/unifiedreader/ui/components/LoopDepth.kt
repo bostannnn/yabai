@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** The spotlight jacket alone gets a separate cast shadow. Its mask stays fixed as the
+/** The spotlight jacket responds to pressure. Its mask stays fixed as the
  * press shortens the throw. Scrolling grids keep a single platform elevation layer. */
 @Composable
 fun Modifier.loopCoverDepth(shape: Shape, pressure: (() -> Float)?): Modifier {
@@ -50,6 +50,63 @@ fun Modifier.loopCoverDepth(shape: Shape, pressure: (() -> Float)?): Modifier {
             drawOutline(outline, light, style = rim)
         }
     }
+}
+
+private const val DetailAlpha = 0.267f
+private const val ActionAlpha = 0.09f
+private const val ActionHighlight = 0.20f
+private const val ReaderCast = 1f / 15
+private const val ReaderRim = 0.15f
+private const val ReaderTint = 0.88f
+
+/** The large detail jacket has space for a longer cast than a grid or shelf cover. */
+@Composable
+internal fun Modifier.detailJacketDepth(): Modifier {
+    if (LocalLoopColors.current.solidPanels) return this
+    return dropShadow(AppCoverShape.shape) {
+        radius = 12.dp.toPx()
+        offset = Offset(0f, 10.dp.toPx())
+        alpha = DetailAlpha
+    }
+}
+
+@Composable
+internal fun Modifier.primaryActionDepth(enabled: Boolean): Modifier {
+    val colors = LocalLoopColors.current
+    if (!enabled || colors.solidPanels) return this
+    return dropShadow(CircleShape) {
+        radius = 12.dp.toPx()
+        offset = Offset(0f, 6.dp.toPx())
+        color = colors.action
+        alpha = ActionAlpha
+    }.drawWithCache {
+        val rim = Color.White.copy(alpha = ActionHighlight)
+        val y = 0.5.dp.toPx()
+        val inset = size.height / 2
+        onDrawWithContent {
+            drawContent()
+            drawLine(rim, Offset(inset, y), Offset(size.width - inset, y), 1.dp.toPx())
+        }
+    }
+}
+
+/** An edge and short cast around the reader bars. Contrast mode stays opaque. */
+@Composable
+fun Modifier.loopReaderBar(): Modifier {
+    val colors = LocalLoopColors.current
+    val shape = LoopReaderDefaults.barShape
+    if (colors.solidPanels) return background(colors.background, shape).border(1.dp, colors.sheetEdge(), shape)
+    return dropShadow(shape) {
+        radius = 13.dp.toPx()
+        offset = Offset(0f, 6.dp.toPx())
+        alpha = ReaderCast
+    }.appGlass(
+        shape = shape,
+        containerColor = colors.background,
+        edgeColor = colors.onBackground.copy(alpha = ReaderRim),
+        tintAlpha = ReaderTint,
+        blurRadius = LoopReaderDefaults.blurRadius,
+    )
 }
 
 private const val ReadingGlassShadowAlpha = 0.047f

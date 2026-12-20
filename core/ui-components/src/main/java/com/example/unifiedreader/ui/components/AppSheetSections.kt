@@ -72,7 +72,6 @@ private fun AppSheetLabelText(
 fun AppSheetDivider(modifier: Modifier = Modifier) {
     AppDivider(
         modifier = modifier.padding(horizontal = AppLayout.inset),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = AppDividerDefaults.alpha),
     )
 }
 

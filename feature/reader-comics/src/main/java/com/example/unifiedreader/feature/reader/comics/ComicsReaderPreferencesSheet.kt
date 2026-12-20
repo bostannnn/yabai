@@ -4,6 +4,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -28,6 +29,7 @@ import com.example.unifiedreader.ui.components.AppFloatingPanelPlacement
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.LoopViewTab
+import com.example.unifiedreader.ui.components.readerTabLight
 
 /** Reading and display choices. Keep paged-only options visible but disabled while scrolling. */
 @Composable
@@ -61,8 +63,8 @@ internal fun ComicsReaderPreferencesSheet(
         var display by rememberSaveable { mutableStateOf(false) }
         AppPanelHeader(title = "Reading settings", prominent = true, onClose = onDismissRequest)
         Row(
-            modifier = Modifier.padding(horizontal = AppLayout.inset)
-                .horizontalScroll(rememberScrollState()).selectableGroup(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.inset)
+                .readerTabLight().horizontalScroll(rememberScrollState()).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(AppLayout.inset),
         ) {
             LoopViewTab(label = "Reading", selected = !display, onClick = { display = false })

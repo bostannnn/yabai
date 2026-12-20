@@ -21,7 +21,11 @@ import YabaiUI
             .overlay(alignment: .topTrailing) {
                 AppPanelHeader("Reading settings", actions: { EpubSettingsDone(action: {}) })
                     .environment(\.loopSheet, true).frame(width: panelWidth)
-                    .foregroundStyle(EnvironmentValues().loopColors.onBackground).background(EnvironmentValues().loopColors.raised)
+                    .foregroundStyle(EnvironmentValues().loopColors.onBackground)
+                    // Sample the top of a full-height gradient, then clip the
+                    // reference to avoid obscuring the panel under test.
+                    .background(alignment: .top) { LoopPanelFill().frame(height: 393 - 64) }
+                    .clipped().allowsHitTesting(false)
             }.frame(width: 852, height: 393).appTheme(DesignTokens.graphite)
         let host = NSHostingView(rootView: content)
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 852, height: 393),

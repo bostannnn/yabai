@@ -31,8 +31,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
@@ -43,7 +41,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.ui.components.R
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.theme.LoopColors
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -81,10 +78,11 @@ internal fun AppBottomSheet(
     val colors = LocalLoopColors.current
     val zoom = LocalSheetZoom.current
     ModalBottomSheet(
-        modifier = zoom?.motion(state) ?: Modifier,
+        modifier = (zoom?.motion(state) ?: Modifier)
+            .sheetShadow(AppSheetDefaults.shape, colors, readerBottom = options.immersive),
         onDismissRequest = { if (canDismiss) exit.complete() },
         sheetState = state,
-        containerColor = options.containerColor ?: colors.sheetSurface(),
+        containerColor = colors.sheetBase(options.containerColor),
         contentColor = colors.onBackground,
         shape = AppSheetDefaults.shape,
         // Material animates this layer. Multiplying it by offset adds a second fade.
@@ -101,6 +99,7 @@ internal fun AppBottomSheet(
                 .sheetTag(options)
                 .sheetShade(layer.covered)
                 .border(1.dp, colors.sheetEdge(), AppSheetDefaults.shape)
+                .sheetLight(colors, options.containerColor, readerBottom = options.immersive)
                 .then(if (expandable && max != Dp.Unspecified) Modifier.visibleSheetBody(state) else Modifier)
                 .sheetInsets(zoom != null),
         ) {
@@ -184,17 +183,6 @@ private fun ColumnScope.AppSheetHandle(enabled: Boolean, hide: () -> Unit) {
             ),
     )
 }
-
-/** OLED's raised token is almost black. Keep a distinct floor even against a black reader. */
-internal fun LoopColors.sheetSurface(): Color {
-    val floor = onBackground.copy(alpha = SurfaceFloor).compositeOver(background)
-    return if (raised.luminance() < floor.luminance() && background.luminance() < SurfaceFloor) floor else raised
-}
-
-private const val SurfaceFloor = 0.1f
-private const val ContrastEdge = 0.65f
-private const val StandardEdge = 0.16f
-internal fun LoopColors.sheetEdge(): Color = onBackground.copy(alpha = if (highContrast) ContrastEdge else StandardEdge)
 
 object AppSheetDefaults {
     const val dim = 0.22f

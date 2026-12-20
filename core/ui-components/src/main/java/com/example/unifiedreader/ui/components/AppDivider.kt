@@ -6,12 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 @Composable
 fun AppDivider(
     modifier: Modifier = Modifier,
     thickness: Dp = DividerDefaults.Thickness,
-    color: Color = DividerDefaults.color,
+    color: Color = LocalLoopColors.current.hair,
 ) {
     HorizontalDivider(
         modifier = modifier,

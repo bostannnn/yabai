@@ -59,7 +59,7 @@ public struct LibraryFilterSheet: View {
                     footer.padding(.horizontal, AppLayout.gridGap)
                 }
                 .padding(.vertical, AppLayout.gridGap)
-                .background(colors.raised)
+                .loopDockedPanel()
             } else {
                 Rectangle().opacity(0).frame(width: .zero, height: .zero)
                     .modifier(AppSideSheet(isPresented: Binding(get: { state.isPresented }, set: { if !$0 { state.dismiss() } }),

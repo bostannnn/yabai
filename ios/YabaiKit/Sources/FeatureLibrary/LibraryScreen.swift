@@ -80,7 +80,7 @@ public struct LibraryScreen: View {
               if docked { slots.dockedPanel?(state) }
             }
             .overlay(alignment: .trailing) {
-              Rectangle().fill(colors.hair).frame(width: AppLayout.hairline).accessibilityHidden(true)
+              if !docked { Rectangle().fill(colors.hair).frame(width: AppLayout.hairline).accessibilityHidden(true) }
             }
         }
         let railVisible = state.railVisible

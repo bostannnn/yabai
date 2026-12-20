@@ -37,6 +37,7 @@ import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.LoopLayout
 import com.example.unifiedreader.ui.components.LoopViewTab
+import com.example.unifiedreader.ui.components.readerTabLight
 import com.example.unifiedreader.ui.components.appScreenTransform
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.AppMotion
@@ -134,6 +135,7 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = LoopLayout.bookWideInset)
+                        .readerTabLight()
                         .horizontalScroll(rememberScrollState()).selectableGroup(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {

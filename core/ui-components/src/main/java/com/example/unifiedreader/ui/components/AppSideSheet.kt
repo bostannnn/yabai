@@ -74,7 +74,9 @@ fun AppAdaptiveSheet(
     } else {
         AppEdgeSheet(exit::complete, layer, options, layout, dismissEnabled) { visible, back, dismiss ->
             EdgeSurface(options, layout, visible, back, modifier) {
-                Column(Modifier.sheetShade(layer.covered)) { body(dismiss) }
+                Column(Modifier.sheetShade(layer.covered).sheetLight(LocalLoopColors.current, options.containerColor)) {
+                    body(dismiss)
+                }
             }
         }
     }
@@ -188,20 +190,21 @@ private fun EdgeSurface(
     val atStart = layout.alignment == Alignment.CenterStart
     val direction = if (atStart == rtl) 1f else -1f
     val colors = LocalLoopColors.current
+    val shape = RoundedCornerShape(AppSideSheetDefaults.cornerRadius)
     AppPanel(
         modifier = modifier
             .width(options.width)
             .then(if (layout.fillHeight && !options.fitContent) Modifier.fillMaxHeight() else Modifier)
             .sheetTag(options)
             .graphicsLayer {
-                alpha = visibility()
                 translationX = direction * (12.dp.toPx() * (1f - visibility()) + AppMotion.predictiveBackShift.toPx() * back())
-            },
-        shape = RoundedCornerShape(AppSideSheetDefaults.cornerRadius),
-        color = options.containerColor ?: colors.sheetSurface(),
+            }
+            .sheetShadow(shape, colors, visibility)
+            .graphicsLayer { alpha = visibility() },
+        shape = shape,
+        color = colors.sheetBase(options.containerColor),
         contentColor = colors.onBackground,
         border = BorderStroke(1.dp, colors.sheetEdge()),
-        shadowElevation = 16.dp,
         content = content,
     )
 }

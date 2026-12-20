@@ -131,7 +131,8 @@ public struct LoopGraphicChoice<Graphic: View>: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, AppLayout.headingGap)
             .frame(minHeight: 62)
-            .background(selected ? colors.wash : (compact ? Color.clear : colors.soft), in: shape)
+            .background(selected ? colors.wash : Color.clear, in: shape)
+            .background(compact ? Color.clear : colors.soft, in: shape)
             .overlay { if selected { shape.strokeBorder(colors.edge) } }
         }.accessibilityAddTraits(selected ? .isSelected : [])
     }

@@ -1,8 +1,9 @@
 # AppNavigationRail
 
-The rail on Expanded windows whose height is not Compact: 88 wide, a hairline at its edge, sources at the top and Journal and Settings at the bottom.
+Expanded windows with sufficient height use a rail at least 88 dp wide. Sources sit at the top and Journal and Settings at the bottom.
 
 - Kit: `AppNavigationRail` + `AppNavigationRailItem`; `SourceNavigationRail` in feature:navigation chooses it (`sourceNavigationUsesRail()`).
-- The selected item's indicator is `primary-container` (in a character theme `primary`, its icon `on-primary`); labels are 12 Medium.
-- Content beside the rail starts `gutter` after its hairline.
+- A horizontal gradient blends 3% foreground into the canvas at the leading edge and fades to the canvas at the inner edge. Mirror it in right-to-left layouts. OLED and High Contrast use a solid canvas. High Contrast keeps the separator.
+- The active destination has a leading marker and a radial glow in the selected color. Keep the marker visible without the glow in High Contrast.
+- Content beside the rail starts `gutter` after its inner edge.
 - The rail is the screen's name: nothing on the screen repeats it.

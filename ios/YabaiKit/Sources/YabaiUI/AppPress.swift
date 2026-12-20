@@ -35,6 +35,9 @@ public struct AppPress: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var enabled
     @Environment(\.appTheme) private var theme
+    @Environment(\.loopSheet) private var sheet
+    @Environment(\.loopColors) private var colors
+    @Environment(\.colorSchemeContrast) private var contrast
     public var container: AppColorToken?
     public var foreground: AppColorToken?
     public var containerColor: Color?
@@ -50,7 +53,12 @@ public struct AppPress: ButtonStyle {
             .modifier(AppForegroundColor(color: contentColor ?? foreground.map { theme.colors[$0].color }))
             .background {
                 if let color = containerColor ?? container.map({ theme.colors[$0].color }) {
-                    AppPressShape(fraction: morphPill && !reduceMotion && configuration.isPressed ? 1 : 0).fill(color)
+                    let shape = AppPressShape(fraction: morphPill && !reduceMotion && configuration.isPressed ? 1 : 0)
+                    if sheet && morphPill && enabled && color == colors.action
+                        && theme.id != .oled && !colors.highContrast && contrast != .increased {
+                        shape.fill(color.shadow(.inner(color: .white.opacity(0.20), radius: 0, y: 1)))
+                            .shadow(color: color.opacity(0.09), radius: 12, y: 6)
+                    } else { shape.fill(color) }
                 }
             }
             .contentShape(AppPressShape(fraction: 0))

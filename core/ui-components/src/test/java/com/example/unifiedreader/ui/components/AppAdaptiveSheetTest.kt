@@ -2,6 +2,8 @@ package com.example.unifiedreader.ui.components
 
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.example.unifiedreader.ui.theme.loopColors
@@ -96,7 +98,42 @@ class AppAdaptiveSheetTest {
             val palette = loopColors(key, darkColorScheme())
             assertEquals(1f, palette.sheetSurface().alpha, 0f)
             assertTrue(palette.sheetSurface().luminance() > palette.background.luminance())
-            assertTrue(palette.sheetEdge().alpha >= 0.15f)
+            assertTrue(palette.sheetEdge().alpha >= palette.hair.alpha)
+        }
+    }
+
+    @Test
+    fun `sheet and tabs use the Loop sRGB tint and settle at the opaque ground`() {
+        val colors = loopColors("graphite", darkColorScheme())
+        assertEquals(0xFF1D1E23.toInt(), colors.sheetSurface().toArgb())
+        assertEquals(0xFF191A1E.toInt(), colors.tabSurface().toArgb())
+        assertEquals(colors.background, colors.sheetBase())
+        assertEquals(0.11f, colors.sheetEdge().alpha, 0.005f)
+        val paper = loopColors("paper", darkColorScheme())
+        assertTrue(paper.sheetSurface().luminance() < paper.sheetBase().luminance())
+        assertEquals(paper.background, paper.sheetBase())
+    }
+
+    @Test
+    fun `OLED and high contrast panels use a visible floor without reducing the rim`() {
+        val oled = loopColors("oled_reader", darkColorScheme())
+        assertTrue(oled.sheetBase().luminance() > oled.raised.luminance())
+        assertTrue(oled.sheetEdge().alpha >= 0.15f)
+        assertEquals(oled.sheetBase(), oled.sheetBase(oled.background))
+        assertEquals(Color.Blue, oled.sheetBase(Color.Blue))
+        val contrast = loopColors("high_contrast", darkColorScheme())
+        assertEquals(contrast.sheetBase(), contrast.tabSurface())
+        assertEquals(contrast.sheetBase(), contrast.sheetSurface())
+        assertTrue(contrast.sheetEdge().alpha >= 0.6f)
+    }
+
+    @Test
+    fun `slope stays centered across sheet and tab aspect ratios`() {
+        for (size in listOf(Size(395f, 514f), Size(345f, 44f))) {
+            val (start, end) = size.gradientAxis(12.0)
+            assertEquals(size.width, start.x + end.x, 0.001f)
+            assertEquals(size.height, start.y + end.y, 0.001f)
+            assertEquals(0.21256f, (end.x - start.x) / (end.y - start.y), 0.0001f)
         }
     }
 }

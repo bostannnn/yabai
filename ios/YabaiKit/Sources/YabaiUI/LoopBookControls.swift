@@ -106,6 +106,7 @@ public struct LoopBookHeading<Cover: View>: View {
     public var body: some View {
         JacketLayout(largeText: type >= .xxxLarge) {
             ZStack { cover }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                .environment(\.detailJacket, true)
             VStack(alignment: .leading, spacing: AppLayout.headingGap) {
                 Text(metadata).loopText(LoopBookLayout.overline).foregroundStyle(colors.action)
                 ViewThatFits(in: .horizontal) {

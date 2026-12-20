@@ -168,7 +168,9 @@ internal fun LibraryFilterDockedPanel(
         shape = RoundedCornerShape(DockedPanelRadius),
         color = LocalLoopColors.current.run { onBackground.copy(alpha = 0.035f).compositeOver(background) },
         contentColor = LocalLoopColors.current.onBackground,
-        border = BorderStroke(DockedPanelBorder, LocalLoopColors.current.hair),
+        border = BorderStroke(DockedPanelBorder, LocalLoopColors.current.run {
+            if (highContrast) hair else onBackground.copy(alpha = DockedPanelEdge)
+        }),
     ) {
         LibraryFilterContent(
             docked = true,
@@ -659,5 +661,6 @@ private val OverviewBottomPadding = 8.dp
 private val FacetRowVerticalPadding = 6.dp
 private val FacetSummaryMaxWidth = 168.dp
 private const val DisabledFacetRowAlpha = 0.38f
+private const val DockedPanelEdge = 0.15f
 private val DockedPanelBorder = 1.dp
 private val DockedPanelRadius = 24.dp
