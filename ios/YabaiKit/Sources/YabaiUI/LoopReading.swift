@@ -16,6 +16,8 @@ public enum LoopReadingLayout {
     public static let resumePlace = resumeOverline.adjusted(weight: 600)
     public static let resumePercent = LoopType.caption.adjusted(lineHeight: 16, weight: 800)
     public static let resumeTime = resumePlace.adjusted(lineHeight: 16, weight: 650)
+    public static let titleAuthorGap: CGFloat = 10
+    public static let authorPlaceGap: CGFloat = 12
     public static let jacketGap: CGFloat = 18
     public static let shelfGap: CGFloat = 14
     public static let catalogHeading = LoopType.section.adjusted(size: 22, lineHeight: 28)

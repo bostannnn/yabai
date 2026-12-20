@@ -66,6 +66,8 @@ object LoopLayout {
     val readingJacketTop = 28.dp
     val readingFooterInset = 14.dp
     val readingLabelGap = 4.dp
+    val readingTitleAuthorGap = 10.dp
+    val readingAuthorPlaceGap = 12.dp
     val controlRadius = 12.dp
     val segmentInset = 3.dp
     val tabVerticalInset = 14.dp

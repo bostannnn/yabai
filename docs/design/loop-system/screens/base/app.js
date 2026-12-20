@@ -895,6 +895,8 @@ if(!el||!el.offsetWidth)return
 el.style.removeProperty('font-size')
 let size=parseFloat(getComputedStyle(el).fontSize)
 while((el.offsetHeight>el.parentNode.offsetHeight||el.scrollWidth>el.clientWidth+1)&&size>19){el.style.fontSize=--size+'px'}
+// Landscape keeps the shelves fixed directly below the measured card.
+if(D(n).classList.contains('work'))D(n).style.setProperty('--resume-height',get(n,'.hero').offsetHeight+'px')
 }
 const n=2
 let applied=null,openId=null,moving=false,started=0,token=0,temp=[],isDemo=false,heroActive=true

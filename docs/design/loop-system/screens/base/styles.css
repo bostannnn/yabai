@@ -1431,7 +1431,7 @@ body.paused .issue *,body.paused .issue *:before,body.paused .issue *:after{anim
 .device.s2 .story .win:only-child .book img{aspect-ratio:2/3}
 .device.s2 .issue .jrbook{scroll-snap-stop:normal}
 .magnify,.endQuery{display:none!important}
-.device.s2.pad.wide.work{--xread:114px;--xgrid:504px;--read:360px;--catalog:752px;--rowStart:98px;--barY:38px;--divider:489px;--sY:calc(var(--rowStart) + var(--hh))}
+.device.s2.pad.wide.work{--xread:114px;--xgrid:504px;--read:360px;--catalog:752px;--rowStart:98px;--barY:38px;--divider:489px;--sY:calc(var(--rowStart) + var(--resume-height,var(--hh)))}
 .device.s2.pad.wide.work .railnav:after{top:12px}
 .device.s2.pad.wide.work .mast{pointer-events:none;left:var(--xgrid);height:44px;top:var(--barY);padding:0 24px 0 0;background:none}
 .device.s2.pad.wide.work .mast .row{pointer-events:auto;gap:6px}
@@ -1712,3 +1712,22 @@ body:not(.inJournal) main aside #views{display:flex}
 .device.s2.phone[data-design=aurora] .issue .daysBox{order:2}
 .device.s2.phone .hourCard6 .slim{font-size:14px}
 .device.s2 .hourCard6 .hour6.chosen6 i{opacity:1;background:var(--lit)}
+
+/* Continue reading. Keep title fitting independent of the number of byline and location lines. */
+.device.s2.phone .hero{height:auto;padding:98px 20px 19px}
+.device.s2.phone .hero .feature{width:100%;padding:37px 142px 0 0}
+.device.s2.pad.tall .hero{height:auto}
+.device.s2.pad.tall .hero .feature{min-height:268px;padding:49px 32px 22px 205px}
+.device.s2.pad.wide.work .hero{height:auto}
+.device.s2.pad.wide.work .hero .feature{min-height:var(--hh);padding:calc(var(--hh)*.074) calc(var(--bookSize) + 32px) 13px 18px}
+.device.s2:is(.phone,.pad) .hero .feature{
+  position:relative;inset:auto;height:auto;display:flex;flex-direction:column;text-align:left;
+}
+.device.s2 .hero .feature :is(.name,.author,.pageNo,.track,.stats){
+  position:static;flex:none;min-width:0;overflow-wrap:anywhere;
+}
+.device.s2 .hero .feature .author:not(:empty){margin-top:10px}
+.device.s2 .hero .feature .pageNo{margin-top:4px;margin-bottom:auto}
+.device.s2 .hero .feature .author:not(:empty) + .pageNo:not(:empty){margin-top:12px}
+.device.s2 .hero .feature .track{margin-top:8px}
+.device.s2 .hero .feature .stats{margin-top:7px}

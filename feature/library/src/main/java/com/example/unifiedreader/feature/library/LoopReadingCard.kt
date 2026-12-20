@@ -211,7 +211,11 @@ private fun ReadingSummary(
             ReadingTitle(item.libraryPrimaryText(), ink, compact, pane)
             val author = item.librarySecondaryText()
             val lines = libraryReadingCardLines(author, progress, footnote, tall = true)
-            Column(Modifier.padding(top = LoopLayout.readingLabelGap)) {
+            val titleGap = if (author == null) LoopLayout.readingLabelGap else LoopLayout.readingTitleAuthorGap
+            Column(
+                Modifier.padding(top = titleGap),
+                verticalArrangement = Arrangement.spacedBy(LoopLayout.readingAuthorPlaceGap),
+            ) {
                 lines.forEachIndexed { index, line ->
                     val byline = index == 0 && author != null
                     Text(
@@ -220,7 +224,7 @@ private fun ReadingSummary(
                             fontSize = if (byline) 15.sp else 13.sp, lineHeight = if (byline) 21.sp else 18.sp,
                             letterSpacing = (-0.25).sp,
                         ),
-                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        maxLines = if (byline) 3 else 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

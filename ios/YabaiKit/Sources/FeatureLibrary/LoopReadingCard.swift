@@ -36,36 +36,42 @@ public struct LoopReadingCard: View {
       .modifier(LoopSheetSource(origin: source))
   }
   private var stack: Bool { type >= .xxxLarge }
+  @ViewBuilder private var readingTitle: some View {
+    if pane && type <= .large {
+      let title = LoopReadingLayout.title
+      AppAutoSizedText(card.item.libraryPrimaryText(),
+        styles: [title, LoopType.scaled(title, by: 0.85), LoopType.scaled(title, by: 0.7)],
+        maxLines: LoopReadingLayout.titleLines)
+    } else if !pane && type <= .large {
+      LoopPhoneReadingTitle(card.item.libraryPrimaryText())
+    } else if pane {
+      Text(card.item.libraryPrimaryText())
+        .loopText(LoopType.scaled(LoopReadingLayout.title, by: 0.8), naturalHeight: true)
+    } else {
+      Text(card.item.libraryPrimaryText())
+        .modifier(LoopReadingTitle())
+        .lineLimit(type.isAccessibilitySize ? nil : LoopReadingLayout.titleLines)
+    }
+  }
   private var summary: some View {
     VStack(alignment: .leading, spacing: AppLayout.smallGap) {
       if !pane {
         Text(card.headline).loopText(LoopReadingLayout.resumeOverline)
           .padding(.trailing, stack ? .zero : AppLayout.statusHeight)
       }
-      Group {
-        if pane && type <= .large {
-          let title = LoopReadingLayout.title
-          AppAutoSizedText(card.item.libraryPrimaryText(),
-            styles: [title, LoopType.scaled(title, by: 0.85), LoopType.scaled(title, by: 0.7)],
-            maxLines: LoopReadingLayout.titleLines)
-        } else if !pane && type <= .large {
-          LoopPhoneReadingTitle(card.item.libraryPrimaryText())
-        } else if pane {
-          Text(card.item.libraryPrimaryText())
-            .loopText(LoopType.scaled(LoopReadingLayout.title, by: 0.8), naturalHeight: true)
-        } else {
-          Text(card.item.libraryPrimaryText())
-            .modifier(LoopReadingTitle())
-            .lineLimit(type.isAccessibilitySize ? nil : LoopReadingLayout.titleLines)
+      VStack(alignment: .leading, spacing: .zero) {
+        let author = card.item.librarySecondaryText()
+        readingTitle.frame(maxWidth: .infinity, alignment: .leading)
+        if let author {
+          Text(author).loopText(LoopReadingLayout.resumeAuthor).lineLimit(type.isAccessibilitySize ? nil : 3)
+            .padding(.top, LoopReadingLayout.titleAuthorGap)
         }
-      }.frame(maxWidth: .infinity, alignment: .leading)
-      if let author = card.item.librarySecondaryText() {
-        Text(author).loopText(LoopReadingLayout.resumeAuthor).lineLimit(type.isAccessibilitySize ? nil : 2)
-      }
-      if !pane && !stack { Spacer(minLength: .zero) }
-      if let place = libraryReadingCardLines(author: nil, progress: card.progress,
-        footnote: card.footnote, tall: true).first {
-        Text(place).loopText(LoopReadingLayout.resumePlace).lineLimit(type.isAccessibilitySize ? nil : 2)
+        if !pane && !stack { Spacer(minLength: .zero) }
+        if let place = libraryReadingCardLines(author: nil, progress: card.progress,
+          footnote: card.footnote, tall: true).first {
+          Text(place).loopText(LoopReadingLayout.resumePlace).lineLimit(type.isAccessibilitySize ? nil : 2)
+            .padding(.top, author == nil ? AppLayout.smallGap : LoopReadingLayout.authorPlaceGap)
+        }
       }
       LoopProgress(fraction: Double(card.progress?.fraction ?? 0), ink: ink)
         .padding(.top, AppLayout.smallGap)

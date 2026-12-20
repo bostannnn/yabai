@@ -68,6 +68,29 @@ private final class ShelfManualClock: Sendable {
     #expect(card.barLabel == "30%")
     #expect(try #require(ImageRenderer(content: LoopReadingCard(card).frame(width: 361)).cgImage).height > 160)
   }
+  @Test func stackedReadingCardReservesSpaceAroundMultilineAuthor() throws {
+    let author = "Алексей\nКонстантинович\nТолстой"
+    let chapter = "Chapter 1 of 13 · Упырь"
+    func height(_ view: some View) throws -> Int {
+      try #require(ImageRenderer(content: view.frame(width: 440).dynamicTypeSize(.xxxLarge)).cgImage).height
+    }
+    func cardHeight(_ byline: String?, _ place: String?) throws -> Int {
+      let item = ReadableItem(
+        id: "resume", sourceType: .GRIMMORY, libraryId: "books", remoteId: "1",
+        title: "Семья вурдалака", format: .EPUB, bookMetadata: .init(author: byline))
+      return try height(LoopReadingCard(LibraryReadingCard(
+        item: item, progress: nil, overline: "Continue reading", coverImageUrlProvider: { _, _ in nil },
+        onCoverVisible: { _, _ in }, onContinue: {}, footnote: place)))
+    }
+    let titleOnly = try cardHeight(nil, nil)
+    let withAuthor = try cardHeight(author, nil)
+    let withChapter = try cardHeight(author, chapter)
+    let authorHeight = try height(Text(author).loopText(LoopReadingLayout.resumeAuthor))
+    let placeHeight = try height(Text(chapter).loopText(LoopReadingLayout.resumePlace))
+    // ImageRenderer rounds each of these independent measurements to whole pixels.
+    #expect(abs(withAuthor - titleOnly - authorHeight - 10) <= 1)
+    #expect(abs(withChapter - withAuthor - placeHeight - 12) <= 1)
+  }
   @Test func loading_state_with_content_shows_placeholder_instead_of_ready_shelves() {
     let slot = LibraryShelvesTopSlotState(
       shouldReserveSlot: true, zone: .init(state: shelfState(chapter: 8, page: 4).asLoading()))

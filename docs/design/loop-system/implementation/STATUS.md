@@ -2,6 +2,16 @@
 
 [Native comparison gallery](native/index.html) · [Roadmap](ROADMAP.md) · [Coverage](coverage.csv) · [Theme contract](../foundations/THEMES.md) · [Design evidence](../checks/README.md)
 
+## Continue reading spacing
+
+21 December 2026 · [Phase 1.2](../../../plans/LOOP_NATIVE_PLAN.md#first-review--library) · Awaiting physical device review. Open `output/captures/loop-card-12/Compare.html` locally. Compare *Семья вурдалака* at 1%, chapter 1 of 13, with the full author name Алексей Константинович Толстой.
+
+The title block and author are separated by 10 pt on iOS, 10 dp on Android and 10 px in [Loop](../screens/Yabai.html?view=library&mode=graphite). Leave at least 12 units between the last author line and the chapter or page. The native cards allow a third author line when needed. The prototype now lays out these elements in sequence and measures the landscape card before positioning the shelf.
+
+The 390 dp emulator reported gaps of 4 and 0 dp before, then 10 and 12 dp. On the 390 px Loop phone, the chapter previously started 20.5 px before the end of the author block. It now starts 12 px below it. The comparison also covers the iPhone 16 Pro Max simulator, a 375 pt content width, enlarged text, a 360 dp Android phone and both Loop tablet orientations.
+
+The recordings use local fixtures with the native reading card and the same cropped jacket in Chrome. The iPhone fixture simplifies the toolbar and catalog. The comparison videos align scroll gestures and compress emulator delays. Original recordings are linked in the gallery.
+
 ## iPhone shelf tabs
 
 20 December 2026 · [Phase 1.3](../../../plans/LOOP_NATIVE_PLAN.md#first-review--library) · Awaiting visual review on a physical iPhone. Open `output/captures/loop-shelves-13/Compare.html` locally. The recordings use the native SwiftUI shelf and shelf browser in a simulator test host with Loop artwork and the reported counts of 16, 21 and 154. The surrounding catalogue and navigation are omitted.
