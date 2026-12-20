@@ -1,5 +1,6 @@
 import CoreGraphics
 import FeatureLibrary
+import FeatureLibraryCovers
 import Foundation
 import ImageIO
 
@@ -7,7 +8,18 @@ import ImageIO
 /// supplies the display URL, including any authorized remote fallback.
 public final class AppCoverLoader: LibraryCoverImageLoader, LibraryCoverPixelSource {
   private let http: URLSession
-  init(http: URLSession) { self.http = http }
+  private let cache: DecodedCoverCache
+  private let resolver: RemoteCoverCacheResolver?
+  init(http: URLSession, resolver: RemoteCoverCacheResolver? = nil) {
+    cache = resolver?.decoded ?? DecodedCoverCache()
+    self.http = http
+    self.resolver = resolver
+  }
+
+  public func cachedImage(_ request: LibraryCoverImageRequest) -> CGImage? {
+    guard let file = URL(string: request.imageURL), file.isFileURL else { return nil }
+    return cache.hint(file: file, width: request.size.width, height: request.size.height)
+  }
 
   @concurrent public func load(_ request: LibraryCoverImageRequest) async throws -> CGImage? {
     try await image(request.imageURL, width: request.size.width, height: request.size.height)
@@ -16,6 +28,15 @@ public final class AppCoverLoader: LibraryCoverImageLoader, LibraryCoverPixelSou
   private func image(_ address: String, width: Int, height: Int) async throws -> CGImage? {
     try Task.checkCancellation()
     guard let url = URL(string: address), width > 0, height > 0 else { return nil }
+    if url.isFileURL {
+      return try await cache.image(file: url, width: width, height: height, resolver: resolver) {
+        try await self.decode(url, width: width, height: height)
+      }
+    }
+    return try await decode(url, width: width, height: height)
+  }
+
+  private func decode(_ url: URL, width: Int, height: Int) async throws -> CGImage? {
     let source: CGImageSource?
     if url.isFileURL {
       source = CGImageSourceCreateWithURL(url as CFURL, nil)

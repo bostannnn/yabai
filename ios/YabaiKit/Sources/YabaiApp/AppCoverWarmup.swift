@@ -1,0 +1,103 @@
+import AppCore
+import CoreModel
+import DataRepository
+import FeatureLibrary
+import FeatureLists
+import Foundation
+import Observation
+
+/// Prepare only the initial viewport, never the entire catalog. This path does
+/// not call getCoverUri or depend on a server session becoming reachable.
+struct AppCoverWarmup: Sendable {
+  let sources: [SourceType: any RemoteCoverDataSource]
+  let loader: any LibraryCoverImageLoader
+
+  @concurrent func prepare(_ items: [ReadableItem], variant: LibraryCoverImageVariant) async throws {
+    // Leave enough of the shared budget for list previews and on-screen requests.
+    let limit = variant == .GridExtraLarge ? 4 : (variant == .GridLarge ? 7 : 12)
+    for item in items.prefix(limit) {
+      try Task.checkCancellation()
+      let address: String?
+      if item.sourceType == .LOCAL {
+        address = item.coverUrl
+      } else {
+        address = sources[item.sourceType]?.cachedCover(item: item, variant: variant)?.uri.absoluteString
+      }
+      guard let address, URL(string: address)?.isFileURL == true else { continue }
+      do {
+        _ = try await loader.load(.init(imageURL: address, variant: variant))
+      } catch {
+        try Task.checkCancellation()
+        if error is CancellationError { throw error }
+        // An unreadable file shouldn't prevent warming the remaining rows.
+      }
+    }
+  }
+
+  @concurrent func library(_ state: AppUiState, catalog: DatabaseRemoteCatalogRepository) async throws {
+    let source = state.selectedSource
+    let items: [ReadableItem]
+    if LibraryPagingFeature.isPageable(state) {
+      let page = try await catalog.gridRootsPagingData(
+        source: source, sortMode: state.selectedLibrarySortMode, filters: state.selectedLibraryFilters
+      ).makeSource()
+      items = try await page.load(loadSize: 12).data
+    } else {
+      let ids = Array((state.coldStartOrderedItemIdsBySource[source] ?? []).prefix(12))
+      let rows = try await catalog.getItemsByIds(itemIds: ids)
+      let byID = ModelStringMap(rows.filter { $0.sourceType == source }.map { ($0.id, $0) })
+      items = ids.compactMap { byID[$0] }
+    }
+    try await prepare(items, variant: libraryGridCoverImageVariant(gridCellSizeDp: state.libraryGridCellSizeDp))
+  }
+
+  @concurrent func lists(_ lists: [UserList], catalog: DatabaseRemoteCatalogRepository) async throws {
+    let entries = lists.prefix(2).flatMap { $0.sortedEntries().prefix(4) }
+    let ids = entries.filter { $0.sourceType != .LOCAL }.map(\.itemId)
+    let rows = try await catalog.getItemsByIds(itemIds: ids)
+    let byID = ModelStringMap(rows.map { ($0.id, $0) })
+    let books = entries.compactMap { entry in
+      entry.sourceType == .LOCAL ? entry.asReadableItem() : byID[entry.itemId]
+    }
+    try await prepare(books, variant: .Grid)
+  }
+}
+
+extension YabaiAppGraph {
+  func prepareInitialCovers() {
+    let state = owner.uiState
+    let warmup = AppCoverWarmup(sources: stores.contributions.covers, loader: coverLoader)
+    let catalog = stores.remoteCatalog
+    if state.topLevel == .Library {
+      owner.prepareCoverSource(state.selectedSource)
+      applicationScope.launch { @MainActor [owner] in
+        if LibraryPagingFeature.isPageable(state)
+          || state.coldStartOrderedItemIdsBySource[state.selectedSource]?.isEmpty == false {
+          try await warmup.library(state, catalog: catalog)
+        } else {
+          // Local imports and first launches may have no saved order yet.
+          for await current in Observations({ owner.uiState }) {
+            try Task.checkCancellation()
+            guard current.selectedSource == state.selectedSource, current.topLevel == .Library else { return }
+            if !current.visibleItems.isEmpty {
+              let variant = libraryGridCoverImageVariant(gridCellSizeDp: current.libraryGridCellSizeDp)
+              try await warmup.prepare(current.visibleItems, variant: variant)
+              return
+            }
+            if current.isSelectedSourceHydrated { return }
+          }
+        }
+      }
+    }
+    if state.topLevel == .Lists || state.topLevel == .Library {
+      applicationScope.launch { @MainActor [lists] in
+        let changes = Observations { lists.lists }
+        for await rows in changes where !rows.isEmpty {
+          try Task.checkCancellation()
+          try await warmup.lists(rows, catalog: catalog)
+          return
+        }
+      }
+    }
+  }
+}

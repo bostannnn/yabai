@@ -90,7 +90,7 @@ public struct LibraryCover: View {
       selection: selection, issueCount: pile ? item.issueCount : nil)
   }
   @ViewBuilder private var artwork: some View {
-    if let image = state.image {
+    if let image = state.image ?? (item.sourceType == .LOCAL ? nil : request.flatMap(loader.cachedImage)) {
       GeometryReader { proxy in
         Image(decorative: image, scale: 1).resizable().scaledToFill().frame(
           width: proxy.size.width, height: proxy.size.height

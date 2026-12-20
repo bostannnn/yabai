@@ -32,6 +32,8 @@ class AppLibraryActionsCoordinator @Inject constructor(
         variant: LibraryCoverImageVariant,
     ): String? = remoteCoverController.coverImageUrlFor(item, variant)
 
+    fun onCoverConnectivityChanged() = remoteCoverController.onConnectivityChanged()
+
     fun prepareCoverSource(
         sourceType: SourceType,
     ) {

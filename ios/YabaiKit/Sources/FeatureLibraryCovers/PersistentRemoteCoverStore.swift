@@ -38,7 +38,7 @@ public final class PersistentRemoteCoverStore: Sendable {
     var warmedLegacy = Set<[UInt16]>()
   }
   private let state = Mutex(State())
-  private let filesDirectory: URL
+  let filesDirectory: URL
   private let cacheDirectory: URL
   public init(filesDirectory: URL, cacheDirectory: URL) {
     self.filesDirectory = filesDirectory
@@ -82,7 +82,14 @@ public final class PersistentRemoteCoverStore: Sendable {
     }
     guard !warmed else { return nil }
     let file = existingStorageDirectory(thumbnailDirectoryName).appendingPathComponent(fileName)
-    return isNonemptyCoverFile(file) ? file : nil
+    guard isNonemptyCoverFile(file) else { return nil }
+    // A targeted cold-start lookup can seed the display index before the full scan.
+    state.withLock {
+      if !$0.warmed.contains(key), $0.persistent[key]?[name] == nil {
+        $0.persistent[key, default: [:]][name] = IndexedFile(file)
+      }
+    }
+    return file
   }
   public func persistentCoverFile(storageDirectoryName: String, fileName: String) -> URL {
     storageDirectory(storageDirectoryName).appendingPathComponent(fileName)

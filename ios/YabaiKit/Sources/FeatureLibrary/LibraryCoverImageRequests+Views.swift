@@ -25,7 +25,12 @@ extension LibraryCoverImageRequest {
 }
 
 public protocol LibraryCoverImageLoader: Sendable {
+  /// Memory only. Called during view construction for remote covers.
+  func cachedImage(_ request: LibraryCoverImageRequest) -> CGImage?
   func load(_ request: LibraryCoverImageRequest) async throws -> CGImage?
+}
+extension LibraryCoverImageLoader {
+  public func cachedImage(_ request: LibraryCoverImageRequest) -> CGImage? { nil }
 }
 public struct EmptyLibraryCoverImageLoader: LibraryCoverImageLoader {
   public init() {}

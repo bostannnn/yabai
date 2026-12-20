@@ -7,6 +7,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.unifiedreader.core.common.AppDispatchers
 import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,6 +37,26 @@ class RemoteCoverCacheResolverTest {
             .orEmpty()
             .filter { file -> file.name.startsWith(thumbnailDirectoryPrefix(STORAGE.storageDirectoryName)) }
             .forEach(File::deleteRecursively)
+    }
+
+    @Test
+    fun `concurrent shelf requests and index warmup share one persistent thumbnail`() = runTest {
+        val base = "shelf-book.cover"
+        val variant = LibraryCoverVariant.Shelf
+        val directory = thumbnailDirectoryName(STORAGE.storageDirectoryName, variant)
+        store.persistentCoverFile(STORAGE.storageDirectoryName, base).writeBytes(validCoverBytes())
+        val requests = List(8) {
+            async(Dispatchers.IO) {
+                resolver.resolveCoverFile(STORAGE, base, variant) { error("original is cached") }
+            }
+        }
+        store.warmStorageDirectoryIndex(directory)
+        val results = requests.awaitAll().distinct()
+        val thumbnail = store.thumbnailCoverFile(directory, thumbnailFileName(base, variant))
+        assertEquals(listOf(thumbnail), results)
+        assertEquals(thumbnail, resolver.cachedCover(STORAGE, base, variant)?.file)
+        assertEquals(listOf(thumbnail), thumbnail.parentFile!!.listFiles()!!.toList())
+        assertTrue(thumbnail.length() > 0L)
     }
 
     @Test

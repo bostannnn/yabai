@@ -40,7 +40,7 @@ extension AppStores {
     let covers = RemoteCoverController(
       coverDataSources: contributions.covers, coverAccess: contributions.coverAccess,
       remoteSourceConnectivityPolicy: policy, visibleLibraryCoverRegistry: .init(),
-      applicationScope: applicationScope)
+      applicationScope: applicationScope, lookup: remoteCatalog.getItemById)
     let library = AppLibraryActionsCoordinator(
       importDocumentUseCase: .init(localDocumentRepository: documents),
       deleteImportedItemUseCase: .init(importedItemDeletionService: DefaultImportedItemDeletionService(

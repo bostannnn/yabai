@@ -211,10 +211,12 @@ class PersistentRemoteCoverStore @Inject constructor(
             withContext(appDispatchers.io) {
                 storageDirectory(storageDirectoryName).deleteRecursively()
                 legacyDirectoryName?.let(::legacyStorageDirectory)?.deleteRecursively()
-                additionalStorageDirectories.forEach { directoryName ->
-                    storageDirectory(directoryName).deleteRecursively()
-                    indexedPersistentFilesByDirectory[directoryName] = ConcurrentHashMap()
-                    warmedStorageDirectories += directoryName
+                additionalStorageDirectories.filterNot { it == storageDirectoryName }.forEach { directoryName ->
+                    withStorageLock(directoryName) {
+                        storageDirectory(directoryName).deleteRecursively()
+                        indexedPersistentFilesByDirectory[directoryName] = ConcurrentHashMap()
+                        warmedStorageDirectories += directoryName
+                    }
                 }
                 indexedPersistentFilesByDirectory[storageDirectoryName] = ConcurrentHashMap()
                 warmedStorageDirectories += storageDirectoryName

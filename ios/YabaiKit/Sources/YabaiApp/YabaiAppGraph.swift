@@ -47,7 +47,7 @@ import YabaiUI
       let stores = try await AppStores.open(config, scope: scope)
       try Task.checkCancellation()
       self.stores = stores
-      coverLoader = AppCoverLoader(http: stores.http)
+      coverLoader = AppCoverLoader(http: stores.http, resolver: stores.coverResolver)
       palettes = .init(cacheDirectory: config.caches, pixelSource: coverLoader)
       preparer = SwiftUITranslationModelPreparer()
       translation = stores.translationService(scope: scope, preparer: preparer)
@@ -106,6 +106,7 @@ import YabaiUI
       cancel()
       throw error
     }
+    prepareInitialCovers()
   }
 
   public func cancel() {

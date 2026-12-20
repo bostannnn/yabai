@@ -21,7 +21,10 @@ fun VisibleResolvedLibraryCover(
     modifier: Modifier = Modifier,
     emptyCoverContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
-    LaunchedEffect(item.id, item.coverUrl, imageVariant, LocalLibraryCoverGeneration.current) {
+    LaunchedEffect(
+        item.id, item.coverUrl, item.remoteId, item.remoteFileId, item.remoteFileType,
+        imageVariant, LocalLibraryCoverGeneration.current,
+    ) {
         onCoverVisible(item, imageVariant)
     }
     ResolvedLibraryCover(

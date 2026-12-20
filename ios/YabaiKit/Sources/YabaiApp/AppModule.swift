@@ -46,6 +46,7 @@ public struct AppStores: Sendable {
   public let comicSession: ComicsReaderSessionAdapter
   public let availability: RemoteItemLocalAvailability
   public let checks: RemoteSourceConnectivityStartupCoordinator
+  let coverResolver: RemoteCoverCacheResolver
   let remoteDao: RemoteCatalogDao
   let startup: AppStartupInitializer
   let storage: any SessionSecureStorage
@@ -75,11 +76,12 @@ public struct AppStores: Sendable {
       rootDirectory: config.caches.appendingPathComponent("comic-page-previews"))
     let invalidations = DownloadedRemoteComicCacheInvalidationDispatcher()
     let covers = PersistentRemoteCoverStore(filesDirectory: config.applicationSupport, cacheDirectory: config.caches)
+    let resolver = RemoteCoverCacheResolver(coverStore: covers, thumbnailGenerator: .init())
     let http = config.client()
     let storage = config.secureStorage ?? KeychainSessionSecureStorage(service: config.keychainService)
     let sources = RemoteSourceContributions(.init(
       config: config, scope: scope, http: http, storage: storage, catalog: remote, sessions: sessions,
-      journal: journal, policy: policy, covers: .init(coverStore: covers, thumbnailGenerator: .init()),
+      journal: journal, policy: policy, covers: resolver,
       invalidations: invalidations, previews: previews, work: work, serverLists: ServerListDao(database: database)))
 
     let downloads = DatabaseDownloadQueueStore(downloadQueueDao: DownloadQueueDao(database: database), timeProvider: now)
@@ -135,6 +137,6 @@ public struct AppStores: Sendable {
         readerModePreferencesStore: preferences.mode, scope: scope),
       availability: .init(remoteDownloadDataSources: data, documentReadCaches: sources.documentReadCaches),
       checks: .init(healthChecks: sources.healthChecks.inSourceOrder, remoteSourceConnectivityPolicy: policy),
-      remoteDao: remoteDao, startup: startup, storage: storage, http: http, deepLHTTP: config.client(deepL: true), downloadSources: data)
+      coverResolver: resolver, remoteDao: remoteDao, startup: startup, storage: storage, http: http, deepLHTTP: config.client(deepL: true), downloadSources: data)
   }
 }

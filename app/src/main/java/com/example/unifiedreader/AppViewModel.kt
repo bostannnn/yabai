@@ -928,9 +928,8 @@ class AppViewModel @Inject constructor(
         )
         viewModelScope.launch {
             remoteSourceConnectivityPolicy.reachabilityFlow.collect { connectivityBySource ->
-                updateUiState { state ->
-                    state.copy(sourceConnectivityBySource = connectivityBySource)
-                }
+                updateUiState { it.copy(sourceConnectivityBySource = connectivityBySource) }
+                libraryActionsCoordinator.onCoverConnectivityChanged()
                 remoteDownloadController.scheduleQueuedDownloads(
                     scope = viewModelScope,
                     canScheduleSource = remoteSourceConnectivityPolicy::canScheduleDownload,

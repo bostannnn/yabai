@@ -12,8 +12,9 @@ public struct CachedCoverAsset: Hashable, Sendable {
   }
 }
 public final class RemoteCoverCacheResolver: Sendable {
-  private let coverStore: PersistentRemoteCoverStore
-  private let thumbnailGenerator: LibraryCoverThumbnailGenerator
+  package let decoded = DecodedCoverCache()
+  let coverStore: PersistentRemoteCoverStore
+  let thumbnailGenerator: LibraryCoverThumbnailGenerator
   public init(
     coverStore: PersistentRemoteCoverStore, thumbnailGenerator: LibraryCoverThumbnailGenerator
   ) {
@@ -120,6 +121,7 @@ public final class RemoteCoverCacheResolver: Sendable {
     storage: RemoteCoverStorageDirectory,
     variants: [LibraryCoverVariant] = LibraryCoverVariant.allCases
   ) async throws {
+    defer { decoded.clear() }
     try await coverStore.clearStorageDirectory(
       storageDirectoryName: storage.storageDirectoryName,
       legacyDirectoryName: storage.legacyDirectoryName,
@@ -132,13 +134,17 @@ public final class RemoteCoverCacheResolver: Sendable {
     sourceFile: URL, thumbnailDirectory: String, thumbnailName: String,
     destinationThumbnailFile: URL, variant: LibraryCoverVariant
   ) async throws -> URL {
-    let generated = try await thumbnailGenerator.ensureThumbnail(
-      sourceFile: sourceFile, destinationFile: destinationThumbnailFile, variant: variant)
-    if let generated {
-      coverStore.recordThumbnailFile(
-        thumbnailDirectoryName: thumbnailDirectory, fileName: thumbnailName, file: generated)
+    // Generation uses a deterministic staging name. Serialize it with index sweeps
+    // and repairs for this variant, including simultaneous shelf preview/row requests.
+    return try await coverStore.withStorageLock(storageDirectoryName: thumbnailDirectory) { [self] in
+      let generated = try await thumbnailGenerator.ensureThumbnail(
+        sourceFile: sourceFile, destinationFile: destinationThumbnailFile, variant: variant)
+      if let generated {
+        coverStore.recordThumbnailFile(
+          thumbnailDirectoryName: thumbnailDirectory, fileName: thumbnailName, file: generated)
+      }
+      return generated ?? sourceFile
     }
-    return generated ?? sourceFile
   }
   private func findLegacyCachedCover(
     storage: RemoteCoverStorageDirectory, baseFileName: String, legacyBaseFileNames: [String]

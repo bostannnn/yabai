@@ -44,6 +44,7 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
   }
   private let coverDataSources: [SourceType: any RemoteCoverDataSource]
   private let coverAccess: [SourceType: any SourceCoverAccess]
+  private let lookup: (@Sendable (String) async throws -> ReadableItem?)?
   private let policy: RemoteSourceConnectivityPolicy
   private let registry: VisibleLibraryCoverRegistry
   private let applicationScope: TaskScope
@@ -65,8 +66,10 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
     coverDataSources: [SourceType: any RemoteCoverDataSource],
     coverAccess: [SourceType: any SourceCoverAccess],
     remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy? = nil,
-    visibleLibraryCoverRegistry: VisibleLibraryCoverRegistry, applicationScope: TaskScope
+    visibleLibraryCoverRegistry: VisibleLibraryCoverRegistry, applicationScope: TaskScope,
+    lookup: (@Sendable (String) async throws -> ReadableItem?)? = nil
   ) {
+    self.lookup = lookup
     self.coverDataSources = coverDataSources
     self.coverAccess = coverAccess
     policy = remoteSourceConnectivityPolicy ?? defaultOnlineCoverConnectivityPolicy()
@@ -74,14 +77,22 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
     self.applicationScope = applicationScope
   }
 
+  // List entries retain a URL but omit the file key and remote ID. Keep their pending
+  // lookups separate so a late miss cannot clear a hydrated item's successful lookup.
+  private func displayIdentity(_ item: ReadableItem) -> String? {
+    let identity = item.coverIdentityFileSegment()
+    if lookup != nil && item.remoteId == nil { return "snapshot:" + (identity ?? "") }
+    return identity
+  }
+
   public func coverImageUrlFor(item: ReadableItem, variant: LibraryCoverImageVariant) -> String? {
     let source = item.sourceType
     if source == .LOCAL { return nonblank(item.coverUrl) }
     let asset = variant.toCoverAssetVariant()
-    let identity = item.coverIdentityFileSegment()
+    let identity = displayIdentity(item)
     sourceTypeByItemId[item.id] = source
     let online = policy.canFetchCover(source)
-    if online { scheduleCacheWarmup(source) }
+    scheduleCacheWarmup(source)
     let visible = online
       ? registry.presentedUriFor(itemId: item.id, variant: asset, coverIdentity: identity)
       : registry.resolvedUriFor(itemId: item.id, variant: asset, coverIdentity: identity)
@@ -93,7 +104,8 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
       if registry.beginDisplayLookup(itemId: item.id, variant: asset, coverIdentity: identity) {
         requestCover(item, variant, identity, dataSource, scope: applicationScope, onError: nil)
       }
-      if let cached = nonblank(dataSource.indexedCoverURL(item: item, variant: variant)?.absoluteString) {
+      if (item.remoteId != nil || lookup == nil),
+        let cached = nonblank(dataSource.indexedCoverURL(item: item, variant: variant)?.absoluteString) {
         registry.promoteResolvedUriImmediately(itemId: item.id, variant: asset, uri: cached, coverIdentity: identity)
         return cached
       }
@@ -107,7 +119,7 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
 
   public func coverPrefetchKeyFor(item: ReadableItem, variant: LibraryCoverImageVariant) -> String? {
     guard item.sourceType != .LOCAL else { return nil }
-    let identity = item.coverIdentityFileSegment()
+    let identity = displayIdentity(item)
     let base = "remote-cover:\(rootLower(item.sourceType.rawValue)):\(item.id):\(rootLower(String(describing: variant)))"
       + ":cover=\(identity ?? noCoverIdentityPrefetchSegment):coverv=\(sourceResetVersion(item.sourceType))"
     // A local-only pass must not consume the next online signal.
@@ -121,10 +133,10 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
     onError: @escaping @MainActor @Sendable (String) -> Void
   ) {
     let source = item.sourceType
-    let identity = item.coverIdentityFileSegment()
+    let identity = displayIdentity(item)
     sourceTypeByItemId[item.id] = source
     let online = policy.canFetchCover(source)
-    if online { scheduleCacheWarmup(source) }
+    scheduleCacheWarmup(source)
     guard let dataSource = coverDataSources[source], !sourcesBeingReset.contains(source) else { return }
     if !online {
       // Connectivity can drop during the stagger after the grid saved an online key.
@@ -173,8 +185,23 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
     }
     defer { if requests[key]?.nonce == nonce { requests[key] = nil } }
     do {
+      let snapshot = item.remoteId == nil && lookup != nil
+      let resolved: ReadableItem
+      if snapshot, let lookup {
+        let row = try await semaphore.withPermit { try await lookup(item.id) }
+        try Task.checkCancellation()
+        guard isActiveRequest() else { return }
+        // A removed book can still have an old local file. Never fetch using partial metadata.
+        if let row, row.sourceType == source, textEquals(row.id, item.id) {
+          resolved = row
+        } else {
+          resolved = item
+        }
+      } else {
+        resolved = item
+      }
       let cached = try await semaphore.withPermit {
-        await dataSource.validatedCover(item: item, variant: key.variant)
+        await dataSource.validatedCover(item: resolved, variant: key.variant)
       }
       try Task.checkCancellation()
       guard isActiveRequest() else { return }
@@ -187,12 +214,12 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
       } else {
         registry.discardMissingFile(itemId: item.id, variant: asset, coverIdentity: identity)
       }
-      guard onError != nil else { return }
+      guard onError != nil, !snapshot || resolved.remoteId != nil else { return }
       let uri = try await retryPolicy.load {
         guard isActiveRequest() else { throw CancellationError() }
         return try await semaphore.withPermit { [policy] in
           guard policy.canFetchCover(source) else { throw CancellationError() }
-          return try await dataSource.getCoverUri(item: item, variant: key.variant)?.absoluteString
+          return try await dataSource.getCoverUri(item: resolved, variant: key.variant)?.absoluteString
         }
       }
       try Task.checkCancellation()
@@ -218,7 +245,7 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
   }
 
   public func prepareSource(sourceType: SourceType) {
-    if policy.canFetchCover(sourceType) { scheduleCacheWarmup(sourceType) }
+    scheduleCacheWarmup(sourceType)
   }
 
   public func onLibraryViewportScrollingChanged(isScrolling: Bool) {
@@ -292,7 +319,7 @@ public struct CoverResetGeneration: AsyncSequence, Sendable {
   }
 
   private func scheduleCacheWarmup(_ source: SourceType) {
-    guard source != .LOCAL, !warmedSources.contains(source), warmups[source] == nil,
+    guard source != .LOCAL, !sourcesBeingReset.contains(source), !warmedSources.contains(source), warmups[source] == nil,
       let dataSource = coverDataSources[source] else { return }
     let nonce = nextRequestNonce
     nextRequestNonce &+= 1

@@ -224,7 +224,9 @@ class RemoteCoverCacheResolver @Inject constructor(
         thumbnailName: String,
         destinationThumbnailFile: File,
         variant: LibraryCoverVariant,
-    ): File {
+    ): File = coverStore.withStorageLock(thumbnailDirectory) {
+        // Shelf rows and previews share a destination and its .tmp file. Serialize writes
+        // with each other and with the directory's index scan, repair and reset.
         val generatedThumbnail = thumbnailGenerator.ensureThumbnail(
             sourceFile = sourceFile,
             destinationFile = destinationThumbnailFile,
@@ -237,7 +239,7 @@ class RemoteCoverCacheResolver @Inject constructor(
                 file = it,
             )
         }
-        return generatedThumbnail ?: sourceFile
+        generatedThumbnail ?: sourceFile
     }
 
     private fun findLegacyCachedCover(

@@ -9,10 +9,12 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.covers.VisibleLibraryCoverRegistry
 import java.net.URI
+import java.util.concurrent.ConcurrentHashMap
 import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,23 +34,24 @@ class RemoteCoverController @Inject constructor(
     private val visibleLibraryCoverRegistry: VisibleLibraryCoverRegistry,
     private val appDispatchers: AppDispatchers = AppDispatchers(),
     @ApplicationScope applicationScope: CoroutineScope,
+    private val readableItemLookup: ReadableItemLookup? = null,
 ) {
     private val sourceTypeByItemId = mutableMapOf<String, SourceType>()
     private val pendingCoverKeys = mutableSetOf<RemoteCoverRequestKey>()
     private val activeRequestNonceByKey = mutableMapOf<RemoteCoverRequestKey, Long>()
     private val coverRequestJobsByKey = mutableMapOf<RemoteCoverRequestKey, Job>()
+    private val waitingForConnection = mutableSetOf<SourceType>()
+    private val prefetchVersion = mutableMapOf<SourceType, Long>()
     private val sourceResetVersionBySource = mutableMapOf<SourceType, Long>()
     private val _coverResetGeneration = MutableStateFlow(0L)
 
     /**
-     * Ticks whenever a source's covers are reset or refreshed after a catalog sync, so the
-     * library's prefetchers ask again for the covers on screen: those requests were cancelled or
-     * their cached files removed, and the keys they were signaled under no longer apply.
+     * Ask for visible covers again after a reset, a catalog refresh or a deferred request
+     * becoming eligible to fetch. Connectivity changes leave existing files and requests intact.
      */
     val coverResetGeneration: StateFlow<Long> = _coverResetGeneration.asStateFlow()
     private val sourcesBeingReset = mutableSetOf<SourceType>()
-    private val warmedSources = mutableSetOf<SourceType>()
-    private val sourceWarmupJobs = mutableMapOf<SourceType, Job>()
+    private val sourceWarmupJobs = ConcurrentHashMap<SourceType, Job>()
     private var lastErrorMessageBySource = mutableMapOf<SourceType, String>()
     private var nextRequestNonce: Long = 0L
     private val backgroundScope = applicationScope + appDispatchers.io
@@ -65,18 +68,17 @@ class RemoteCoverController @Inject constructor(
         }
         val coverVariant = variant.toCoverAssetVariant()
 
-        val coverIdentity = item.coverIdentityFileSegment()
+        val coverIdentity = item.displayCoverIdentity()
         sourceTypeByItemId[item.id] = item.sourceType
         val canFetchRemoteCover = remoteSourceConnectivityPolicy.canFetchCover(item.sourceType)
-        if (canFetchRemoteCover) {
-            scheduleCacheWarmup(item.sourceType)
-        }
+        scheduleCacheWarmup(item.sourceType)
         val presentedUri = if (canFetchRemoteCover) {
             visibleLibraryCoverRegistry.presentedUriFor(item.id, coverVariant, coverIdentity)
         } else {
             visibleLibraryCoverRegistry.resolvedUriFor(item.id, coverVariant, coverIdentity)
         }
         presentedUri?.let { return it }
+        if (item.isListSnapshot()) return null
         if (item.sourceType !in sourcesBeingReset) {
             cachedCoverUri(item, variant)?.let { cachedUri ->
                 visibleLibraryCoverRegistry.promoteResolvedUriImmediately(item.id, coverVariant, cachedUri, coverIdentity)
@@ -104,8 +106,9 @@ class RemoteCoverController @Inject constructor(
         variant: LibraryCoverImageVariant,
     ): String? {
         if (item.sourceType == SourceType.LOCAL) return null
-        val coverIdentity = item.coverIdentityFileSegment() ?: NO_COVER_IDENTITY_PREFETCH_SEGMENT
-        return "remote-cover:${item.sourceType.name.lowercase()}:${item.id}:${variant.name.lowercase()}:cover=$coverIdentity:coverv=${sourceResetVersion(item.sourceType)}"
+        val coverIdentity = item.displayCoverIdentity() ?: NO_COVER_IDENTITY_PREFETCH_SEGMENT
+        return "remote-cover:${item.sourceType.name.lowercase()}:${item.id}:${variant.name.lowercase()}" +
+            ":cover=$coverIdentity:coverv=${prefetchVersion[item.sourceType] ?: 0L}"
     }
 
     fun ensureCoverCached(
@@ -115,12 +118,10 @@ class RemoteCoverController @Inject constructor(
         onError: (String) -> Unit,
     ) {
         val coverVariant = variant.toCoverAssetVariant()
-        val coverIdentity = item.coverIdentityFileSegment()
+        val coverIdentity = item.displayCoverIdentity()
         sourceTypeByItemId[item.id] = item.sourceType
         val canFetchRemoteCover = remoteSourceConnectivityPolicy.canFetchCover(item.sourceType)
-        if (canFetchRemoteCover) {
-            scheduleCacheWarmup(item.sourceType)
-        }
+        scheduleCacheWarmup(item.sourceType)
         val dataSource = coverDataSources[item.sourceType] ?: return
         if (item.sourceType in sourcesBeingReset) return
         val requestKey = RemoteCoverRequestKey(
@@ -128,7 +129,8 @@ class RemoteCoverController @Inject constructor(
             variant = variant,
             coverIdentity = coverIdentity,
         )
-        val cachedCover = dataSource.cachedCover(item, variant)
+        val snapshot = item.isListSnapshot()
+        val cachedCover = if (snapshot) null else dataSource.cachedCover(item, variant)
         cachedCover?.uri?.toString()
             ?.takeIf(String::isNotBlank)
             ?.let { cachedUri ->
@@ -138,7 +140,10 @@ class RemoteCoverController @Inject constructor(
                     return
                 }
             }
-        if (!canFetchRemoteCover) return
+        if (!canFetchRemoteCover && !snapshot) {
+            waitingForConnection += item.sourceType
+            return
+        }
         if (requestKey in pendingCoverKeys) return
         pendingCoverKeys += requestKey
         val requestNonce = nextRequestNonce++
@@ -146,17 +151,27 @@ class RemoteCoverController @Inject constructor(
         activeRequestNonceByKey[requestKey] = requestNonce
         val job = scope.launch {
             try {
-                val cachedUri = withContext(appDispatchers.io) {
+                val (resolved, cached) = withContext(appDispatchers.io) {
                     coverRequestSemaphore.withPermit {
-                        val refreshedCachedCover = dataSource.cachedCover(item, variant)
-                        if (refreshedCachedCover?.isPersistent == true &&
-                            refreshedCachedCover.matchesRequestedVariant
-                        ) {
-                            refreshedCachedCover.uri.toString().takeIf(String::isNotBlank)
-                        } else {
-                            dataSource.getCoverUri(item, variant)?.toString()
-                        }
+                        val row = resolveCatalogItem(item)
+                        row to dataSource.cachedCover(row, variant)
                     }
+                }
+                if (!isActiveRequest(item, variant, requestNonce, requestSourceResetVersion)) return@launch
+                if (cached != null) {
+                    visibleLibraryCoverRegistry.promoteResolvedUriWhenViewportIdle(
+                        item.id, coverVariant, cached.uri.toString(), coverIdentity,
+                    )
+                    lastErrorMessageBySource.remove(item.sourceType)
+                    if (cached.isPersistent && cached.matchesRequestedVariant) return@launch
+                }
+                if (snapshot && resolved.remoteId == null) return@launch
+                if (!remoteSourceConnectivityPolicy.canFetchCover(item.sourceType)) {
+                    waitingForConnection += item.sourceType
+                    return@launch
+                }
+                val cachedUri = withContext(appDispatchers.io) {
+                    coverRequestSemaphore.withPermit { dataSource.getCoverUri(resolved, variant)?.toString() }
                 }
                 if (!cachedUri.isNullOrBlank() && isActiveRequest(item, variant, requestNonce, requestSourceResetVersion)) {
                     val currentUri = visibleLibraryCoverRegistry.presentedUriFor(item.id, coverVariant, coverIdentity)
@@ -194,10 +209,31 @@ class RemoteCoverController @Inject constructor(
         }
     }
 
+    // A saved list entry lacks the source's file key. Keep it separate until the catalog
+    // arrives so a late snapshot lookup cannot mask the complete item's request.
+    private fun ReadableItem.isListSnapshot() = remoteId == null && readableItemLookup != null
+
+    private fun ReadableItem.displayCoverIdentity(): String? {
+        val identity = coverIdentityFileSegment()
+        return if (isListSnapshot()) "snapshot:${identity.orEmpty()}" else identity
+    }
+
+    private suspend fun resolveCatalogItem(item: ReadableItem): ReadableItem {
+        if (!item.isListSnapshot()) return item
+        return readableItemLookup?.getItemById(item.id)
+            ?.takeIf { it.id == item.id && it.sourceType == item.sourceType } ?: item
+    }
+
+    /** Retry visible misses after the startup probe, without invalidating files or in-flight requests. */
+    fun onConnectivityChanged() {
+        val ready = waitingForConnection.filter(remoteSourceConnectivityPolicy::canFetchCover)
+        waitingForConnection.removeAll(ready.toSet())
+        ready.forEach(::retryVisibleCovers)
+    }
+
     fun prepareSource(
         sourceType: SourceType,
     ) {
-        if (!remoteSourceConnectivityPolicy.canFetchCover(sourceType)) return
         scheduleCacheWarmup(sourceType)
     }
 
@@ -212,7 +248,7 @@ class RemoteCoverController @Inject constructor(
     ) {
         val dataSource = coverDataSources[sourceType] ?: return
         sourcesBeingReset += sourceType
-        warmedSources -= sourceType
+        waitingForConnection -= sourceType
         sourceWarmupJobs.remove(sourceType)?.cancel()
         bumpSourceResetVersion(sourceType)
         cancelRequestsForSource(sourceType)
@@ -275,25 +311,20 @@ class RemoteCoverController @Inject constructor(
     private fun scheduleCacheWarmup(
         sourceType: SourceType,
     ) {
-        if (sourceType == SourceType.LOCAL) return
-        if (sourceType in warmedSources) return
-        if (sourceWarmupJobs[sourceType]?.isActive == true) return
+        if (sourceType == SourceType.LOCAL || sourceType in sourcesBeingReset) return
         val dataSource = coverDataSources[sourceType] ?: return
-        sourceWarmupJobs[sourceType] = backgroundScope.launch {
-            runSuspendCatching { dataSource.warmCacheIndexes() }
-                .onSuccess {
-                    warmedSources += sourceType
-                }
-                .onFailure { throwable ->
-                    Log.w(LOG_TAG, "Unable to warm ${sourceType.name.lowercase()} cover cache indexes.", throwable)
-                }
-        }.also { job ->
-            job.invokeOnCompletion {
-                if (sourceWarmupJobs[sourceType] === job) {
-                    sourceWarmupJobs.remove(sourceType)
-                }
+        // Warmup only reads local storage. Keep the successful job until reset, and let
+        // failures retry. Completion runs on IO and can race reset or a new request.
+        val job = sourceWarmupJobs.computeIfAbsent(sourceType) {
+            backgroundScope.launch(start = CoroutineStart.LAZY) {
+                runSuspendCatching { dataSource.warmCacheIndexes() }
+                    .onFailure { throwable ->
+                        sourceWarmupJobs.remove(sourceType, requireNotNull(coroutineContext[Job]))
+                        Log.w(LOG_TAG, "Unable to warm ${sourceType.name.lowercase()} cover cache indexes.", throwable)
+                    }
             }
         }
+        job.start()
     }
 
     private fun isActiveRequest(
@@ -301,7 +332,7 @@ class RemoteCoverController @Inject constructor(
         variant: LibraryCoverImageVariant,
         requestNonce: Long,
         requestSourceResetVersion: Long,
-    ): Boolean = activeRequestNonceByKey[RemoteCoverRequestKey(item.id, variant, item.coverIdentityFileSegment())] == requestNonce &&
+    ): Boolean = activeRequestNonceByKey[RemoteCoverRequestKey(item.id, variant, item.displayCoverIdentity())] == requestNonce &&
         sourceResetVersion(item.sourceType) == requestSourceResetVersion &&
         sourceTypeByItemId[item.id] == item.sourceType
 
@@ -313,6 +344,11 @@ class RemoteCoverController @Inject constructor(
         sourceType: SourceType,
     ) {
         sourceResetVersionBySource[sourceType] = sourceResetVersion(sourceType) + 1L
+        retryVisibleCovers(sourceType)
+    }
+
+    private fun retryVisibleCovers(sourceType: SourceType) {
+        prefetchVersion[sourceType] = (prefetchVersion[sourceType] ?: 0L) + 1L
         _coverResetGeneration.update { generation -> generation + 1L }
     }
 
