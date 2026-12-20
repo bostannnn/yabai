@@ -21,10 +21,19 @@ import SwiftUI
 struct EpubPreferencesSheet: View {
     let screen: EpubReaderScreenState
     let slot: ReaderPanelSlot
+    @Environment(\.dynamicTypeSize) private var type
+    private var panelSlot: ReaderPanelSlot {
+        // Keep the tab strip stationary across all settings, including
+        // publisher mode. Only the body scrolls when the viewport is short.
+        guard let height = slot.windowHeight else { return slot }
+        let preferred = type > .large ? height * 0.7 : min(516, height * 0.61)
+        return .init(sheetMaxHeight: min(slot.sheetMaxHeight, preferred),
+                     topBarInset: slot.topBarInset, windowHeight: height)
+    }
     var body: some View {
         ReaderPanel(visible: screen.panels.isPreferencesOpen, placement: .end, width: ReaderChromeDefaults.settingsWidth,
-                    slot: slot, onDismissRequest: screen.panels.close, testTag: EpubPreferencesSheetTag,
-                    height: screen.panels.fontPickerOpen ? .full : .settings) {
+                    slot: panelSlot, onDismissRequest: screen.panels.close, testTag: EpubPreferencesSheetTag,
+                    height: screen.panels.fontPickerOpen ? .full : .reader) {
             EpubPreferencesPaneContent(screen: screen)
         }
     }

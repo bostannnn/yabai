@@ -18,12 +18,12 @@ public struct LibraryBookPage: View {
       .modifier(AppSideSheet(
         // SwiftUI writes false before it snapshots the reverse transition.
         // Keep the displayed book until onDismiss so the sheet never collapses empty.
-        isPresented: Binding(get: { state.isPresented && !dismissing }, set: { dismissing = !$0 }),
+        isPresented: Binding(get: { state.isPresented && !state.openingDownloads && !dismissing }, set: { dismissing = !$0 }),
         title: nil, height: .full, scrollsContent: false,
         headerContent: AnyView(LibraryBookPageHeader(state: state)),
         onDismiss: {
           origin?.wrappedValue = nil
-          state.close()
+          state.finishDismissal()
           dismissing = false
         }, loop: true, trailingOnTablet: true) {
           LibraryBookPageContent(state: state)
@@ -33,6 +33,7 @@ public struct LibraryBookPage: View {
           LibraryBookPagePrimaryAction(state: state)
         })
       .environment(\.loopSheetOrigin, origin?.wrappedValue)
+      .environment(\.loopBookSheet, true)
       .task { await state.observeOpenRequests() }
   }
 }
@@ -42,12 +43,51 @@ public struct LibraryBookPagePrimaryAction: View {
   let state: LibraryBookPageState
   public init(state: LibraryBookPageState) { self.state = state }
   public var body: some View {
-    if let label = state.primaryLabel {
+    if let label = state.primaryDisplayLabel {
       LoopPrimaryAction(label, icon: state.item?.isSeriesContainer == true ? .GridView : .MenuBook,
                         bookAction: true, action: state.openPrimary)
+        .accessibilityLabel(state.primaryLabel ?? label)
         .accessibilityIdentifier("book-page-primary")
         .padding(.bottom, toasts?.bottomObstruction ?? .zero)
     }
+  }
+}
+
+private struct BookScrollRestoration: ViewModifier {
+  private struct Viewport: Equatable {
+    let maximum: CGFloat
+    let offset: CGFloat
+  }
+  let state: LibraryBookPageState
+  let id: [UInt16]?
+  @State private var position = ScrollPosition(edge: .top)
+  @State private var target: CGFloat?
+
+  init(state: LibraryBookPageState) {
+    self.state = state
+    id = state.item.map { textKey($0.id) }
+    _target = State(initialValue: state.scrollOffset > 0 ? state.scrollOffset : nil)
+  }
+
+  func body(content: Content) -> some View {
+    content.scrollPosition($position)
+      .onScrollPhaseChange { _, phase in
+        if phase == .tracking || phase == .interacting { target = nil }
+      }
+      .onScrollGeometryChange(for: Viewport.self) { geometry in
+        let insets = geometry.contentInsets
+        return Viewport(maximum: geometry.contentSize.height - geometry.containerSize.height + insets.top + insets.bottom,
+                        offset: geometry.contentOffset.y + insets.top)
+      } action: { _, metrics in
+        guard id == state.item.map({ textKey($0.id) }) else { return }
+        // Related rows arrive asynchronously. Retry as the scrollable range grows.
+        if let target {
+          if metrics.maximum >= target { self.target = nil }
+          position.scrollTo(y: min(target, max(0, metrics.maximum)))
+        } else {
+          state.scrollOffset = max(0, metrics.offset)
+        }
+      }
   }
 }
 
@@ -59,7 +99,9 @@ public struct LibraryBookPageContent: View {
   public var body: some View {
     ScrollView(.vertical, showsIndicators: true) {
       if let item = state.item { bookBody(item) }
-    }.appSheetScrollContent().id(state.item.map { textKey($0.id) })
+    }.appSheetScrollContent()
+      .modifier(BookScrollRestoration(state: state))
+      .id(state.item.map { textKey($0.id) })
       .task(id: state.revision) { try? await state.resolveRelated() }
       .task(id: state.item.map { textKey($0.id) }) {
         guard let item = state.item, let description = state.description else { return }
@@ -96,7 +138,7 @@ public struct LibraryBookPageContent: View {
         LibraryBookPageRow(title: "More by \(author)", books: state.related.moreByAuthor, state: state)
       }
       if !state.related.similar.isEmpty {
-        LibraryBookPageRow(title: "Similar", books: state.related.similar, state: state)
+        LibraryBookPageRow(title: "Similar titles", books: state.related.similar, state: state)
       }
       if !state.removals.isEmpty {
         AppSheetDivider().padding(.top, AppLayout.controlInset)
@@ -109,7 +151,7 @@ public struct LibraryBookPageContent: View {
 }
 
 private enum LibraryBookPageMetrics {
-  static let titleStyle = LoopType.title
+  static let titleStyle = LoopBookLayout.title
 }
 
 public struct LibraryBookPageTop: View {
@@ -123,7 +165,7 @@ public struct LibraryBookPageTop: View {
     if !item.isSeriesContainer, let count = libraryItemPageCount(item: item, progress: state.progress) {
       parts.append(count == 1 ? "1 page" : "\(count) pages")
     }
-    if partial == nil && !item.isLocalImport && state.actionContext.isDownloaded(item: item) { parts.append("On device") }
+    if partial == nil && !item.isLocalImport && state.onDownloads == nil && state.actionContext.isDownloaded(item: item) { parts.append("On device") }
     return parts.joined(separator: " · ")
   }
 
@@ -134,11 +176,12 @@ public struct LibraryBookPageTop: View {
 
   public var body: some View {
     if let item = state.item, let text = try? state.pageText() {
-      VStack(alignment: .leading, spacing: AppLayout.inset) {
+      VStack(alignment: .leading, spacing: LoopBookLayout.sectionGap) {
         let partial = state.related.partialDownloadLabel(state.actionContext.locallyAvailableItemIds)
         LoopBookHeading(title: text.title, titleStyle: LibraryBookPageMetrics.titleStyle,
-                        metadata: metadata(item, partial: partial), byline: text.creators,
-                        series: text.seriesLine, onSeries: onSeries,
+                        metadata: item.isSeriesContainer ? text.seriesLine ?? "Series" : metadata(item, partial: partial),
+                        byline: text.creators ?? state.related.seriesByline, series: item.isSeriesContainer ? nil : text.seriesLine,
+                        onSeries: onSeries,
                         onTitleVisibilityChange: { above in
                           guard state.item.map({ textKey($0.id) }) == textKey(item.id) else { return }
                           state.heroTitleAboveViewport = above
@@ -146,19 +189,27 @@ public struct LibraryBookPageTop: View {
           LibraryCover(item: item, coverURL: state.coverURL(item, .GridLarge),
                        pile: item.isSeriesContainer, imageVariant: .GridLarge)
         }
-        if let partial { Text(partial).loopText(LoopType.caption).foregroundStyle(colors.muted) }
-        if let line = text.progressLine, let progress = state.progress {
-          VStack(spacing: AppLayout.smallGap) {
-            HStack(spacing: AppLayout.headingGap) {
-              VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
-                Text(line).loopText(LoopType.section, naturalHeight: true).monospacedDigit()
-                if let pages = text.progressPages {
-                  Text(pages).loopText(LoopType.caption).foregroundStyle(colors.muted).monospacedDigit()
-                }
-              }
-              Spacer(minLength: .zero)
+        if let partial { Text(partial).loopText(LoopControlType.hint).foregroundStyle(colors.muted) }
+        if !item.isSeriesContainer, let line = text.progressLine, let progress = state.progress,
+           let percent = try? progress.percentLabel {
+          let day = libraryLastReadLabel(lastReadAtEpochMillis: progress.lastReadAtEpochMillis,
+                                         nowMillis: state.nowMillis(), zone: .current)
+          let status = progress.isComplete ? "Finished" : day.map { $0.prefix(1).uppercased() + $0.dropFirst() }
+          VStack(spacing: .zero) {
+            let layout = type >= .xxxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.smallGap))
+              : AnyLayout(HStackLayout(spacing: AppLayout.headingGap))
+            layout {
+              HStack(alignment: .firstTextBaseline, spacing: AppLayout.headingGap) {
+                Text(percent).loopText(LoopBookLayout.percentage).monospacedDigit()
+                if let status { Text(status).loopText(LoopBookLayout.label).foregroundStyle(colors.muted) }
+              }.frame(maxWidth: .infinity, minHeight: AppLayout.iconTouchSize, alignment: .leading)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel([line, text.progressPages].compactMap { $0 }.joined(separator: ", "))
               if state.showsMarkUnread {
-                AppTextButton("Mark unread", contentColor: colors.muted) { state.perform(.markUnread) }
+                AppCoverButton("Mark unread", action: { state.perform(.markUnread) }) {
+                  Text("Mark unread").loopText(LoopBookLayout.link).foregroundStyle(colors.muted)
+                    .frame(minHeight: AppLayout.iconTouchSize)
+                }
               }
             }
             LoopProgress(fraction: Double(progress.fraction))
@@ -173,7 +224,9 @@ public struct LibraryBookPageTop: View {
             }
           }
         }
-      }.padding(AppLayout.inset).foregroundStyle(colors.onBackground)
+      }.padding(.horizontal, LoopBookLayout.inset)
+        .padding(.top, item.isSeriesContainer ? AppLayout.gridGap : AppLayout.tinyGap)
+        .padding(.bottom, AppLayout.inset).foregroundStyle(colors.onBackground)
     }
   }
 }
@@ -200,20 +253,28 @@ private struct LibraryBookPageRow: View {
     VStack(alignment: .leading, spacing: AppLayout.headingGap) {
       AppSheetDivider()
       HStack {
-        LoopSectionTitle(title)
+        Text(title).loopText(LoopBookLayout.heading).accessibilityAddTraits(.isHeader)
         Spacer(minLength: .zero)
         if let onSeeAll { AppTextButton("See all", action: onSeeAll) }
-      }
+      }.padding(.horizontal, LoopBookLayout.inset)
       ScrollView(.horizontal) {
-        LazyHStack(spacing: AppLayout.gridGap) {
+        HStack(alignment: .top, spacing: AppLayout.gridGap) {
           ForEach(books, id: \.id) { book in
             AppCoverButton(book.libraryDisplayLabel(), action: { state.showRelated(book) }) {
-              LibraryCover(item: book, coverURL: state.coverURL(book, .Grid), imageVariant: .Grid)
-                .frame(width: CGFloat(LibraryCoverSize.Small.cellSizeDp),
-                       height: CGFloat(LibraryCoverSize.Small.cellSizeDp) / CGFloat(LibraryCoverAspectRatio))
+              VStack(alignment: .leading, spacing: AppLayout.smallGap) {
+                LibraryCover(item: book, coverURL: state.coverURL(book, .Grid),
+                             isDownloaded: state.actionContext.isDownloaded(item: book),
+                             imageVariant: .Grid)
+                  .aspectRatio(CGFloat(LibraryCoverAspectRatio), contentMode: .fit)
+                Text(book.libraryPrimaryText()).loopText(LoopBookLayout.fact).lineLimit(2)
+                if let supporting = book.librarySecondaryText() {
+                  Text(supporting).loopText(LoopControlType.caption).lineLimit(2)
+                }
+              }.frame(width: CGFloat(LibraryCoverSize.Small.cellSizeDp), alignment: .leading)
+                .multilineTextAlignment(.leading)
             }
           }
-        }.padding(.horizontal, AppLayout.inset)
+        }.padding(.horizontal, LoopBookLayout.inset)
       }
       AppSheetSectionEnd()
     }
@@ -226,10 +287,15 @@ struct LibraryBookPageHeader: View {
   @Environment(\.loopColors) private var colors
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let state: LibraryBookPageState
+  private var context: String? {
+    guard let item = state.item else { return nil }
+    if item.isSeriesContainer { return "Series" }
+    return item.isLocalImport ? "Local file" : item.sourceType.displayName()
+  }
   private var onBack: (() -> Void)? { state.canGoBack ? { state.back() } : nil }
   var body: some View {
     // Retain the source until the book title scrolls out of view, then pin the title.
-    AppPanelHeader(state.headerTitle ?? state.item?.sourceType.displayName(),
+    AppPanelHeader(state.headerTitle ?? context,
       onBack: onBack, onClose: { if let presentation { presentation.wrappedValue = false } else { dismiss() } },
       backContentDescription: "Previous book", closeContentDescription: "Close book page",
       contentColor: colors.onBackground)

@@ -28,15 +28,14 @@ internal data class LibraryBookPageText(
     val seriesLine: String?,
     /** Authors, or a comic's writers and artists. */
     val creators: String?,
-    /** "Continue · page 3 of 8", "Start reading", "Read again", "Show issues". */
+    /** "Continue · page 3", "Start reading", "Read again", "Show issues". */
     val primaryAction: String,
-    /** "38% · read yesterday", while the book is under way or done. */
-    val progressLine: String?,
-    /** "3 / 8". */
-    val progressPages: String?,
+    /** The caption beside the percentage. A book with no last-read date has none. */
+    val progressCaption: String?,
     val description: String?,
     val genres: List<String>,
     val tags: List<String>,
+    val moods: List<String>,
     /** Where a comic is set, as its server lists it (Kavita's Locations). */
     val locations: List<String> = emptyList(),
     /** Label to value: Format, Pages, Chapters, Language, Publisher, Published, Added. */
@@ -112,20 +111,17 @@ internal fun libraryBookPageText(
         started -> listOfNotNull("Continue", progress?.positionLabel()).joinToString(" · ")
         else -> "Start reading"
     }
-    val progressLine = progress?.takeIf { started || finished }?.let { summary ->
-        listOfNotNull(
-            summary.percentLabel,
-            libraryLastReadLabel(summary.lastReadAtEpochMillis, nowMillis, zone),
-        ).joinToString(" · ")
+    val progressCaption = when {
+        finished -> "Finished"
+        started && progress != null -> libraryLastReadLabel(progress.lastReadAtEpochMillis, nowMillis, zone)
+            ?.replaceFirstChar { it.titlecase() }
+        else -> null
     }
-    val progressPages = progress?.takeIf { (started || finished) && !item.isSeriesContainer }
-        ?.pageProgressLabel
-        ?.replace("/", " / ")
     val facts = buildList {
-        add("Format" to item.format.name)
+        if (!item.isSeriesContainer) add("Format" to item.format.name)
         // A comic or a PDF has its pages. An EPUB has its printed edition's when its server knows
         // them, and its chapters once its reader has counted them.
-        libraryItemPageCount(item, progress)?.let { count -> add("Pages" to count.toString()) }
+        if (!item.isSeriesContainer) libraryItemPageCount(item, progress)?.let { count -> add("Pages" to count.toString()) }
         if (item.format == FormatType.EPUB) {
             progress?.chapterCount?.takeIf { it > 0 }?.let { count -> add("Chapters" to count.toString()) }
         }
@@ -141,11 +137,11 @@ internal fun libraryBookPageText(
         seriesLine = seriesLine?.ifEmpty { null },
         creators = creators,
         primaryAction = primaryAction,
-        progressLine = progressLine,
-        progressPages = progressPages,
+        progressCaption = progressCaption,
         description = description?.let(::plainTextDescription)?.ifEmpty { null },
         genres = facets.genres,
         tags = facets.tags,
+        moods = facets.moods,
         locations = facets.locations,
         facts = facts,
     )
@@ -209,14 +205,12 @@ internal data class LibrarySeriesPosition(
     val count: Int,
 )
 
-/** "chapter 4 of 6" for an EPUB its reader placed, else "page 3 of 8". */
+/** Only name a page the reader actually recorded. A percentage alone does not identify a location. */
 private fun ItemProgressSummary.positionLabel(): String? {
     val chapter = chapter
     val chapterCount = chapterCount
     if (chapter != null && chapterCount != null && chapterCount > 0) return "chapter $chapter of $chapterCount"
-    val count = pageCount?.takeIf { it > 0 } ?: return null
-    val page = (currentPage ?: (fraction.coerceIn(0f, 1f) * count).toInt()).coerceIn(1, count)
-    return "page $page of $count"
+    return currentPage?.takeIf { it > 0 && (pageCount == null || it <= pageCount) }?.let { "page $it" }
 }
 
 /** "read today", "read yesterday", "read 3 days ago", "read on 12 Oct" (with the year when not this one). */

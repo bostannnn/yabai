@@ -23,6 +23,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.offset
+import com.example.unifiedreader.ui.components.LoopReaderDefaults
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,6 +57,9 @@ import com.example.unifiedreader.feature.translation.rememberTranslationSession
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
+import org.readium.r2.shared.publication.ReadingProgression
+import org.readium.r2.shared.publication.epub.EpubLayout
+import org.readium.r2.shared.publication.presentation.presentation
 
 @Composable
 fun EpubReaderScreen(
@@ -428,6 +434,12 @@ fun EpubReaderScreen(
                     onCompletionRequested()
                 }
             }
+            val fixedLayout = state.publication.metadata.presentation.layout == EpubLayout.FIXED
+            // Shift the preview into the free space without changing pagination or the saved locator.
+            val previewBesidePanel = isPreferencesPaneOpen && layoutMode == EpubReaderLayoutMode.SinglePage &&
+                !fixedLayout && configuration.screenWidthDp >= 1100
+            val previewOffset = if (previewBesidePanel) -(LoopReaderDefaults.settingsWidth + 36.dp) / 2 else 0.dp
+            val showPageFrame = fixedLayout || (!overlayState.isVisible && layoutMode != EpubReaderLayoutMode.Scroll)
             ImmersiveReaderOverlay(
                 overlayState = overlayState,
                 autoHideDelayMillis = 0L,
@@ -435,7 +447,7 @@ fun EpubReaderScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag(EpubReaderViewportTag),
-                pageIndicator = if (pageNumbersVisible) {
+                pageIndicator = if (pageNumbersVisible && showPageFrame) {
                     {
                         EpubPageFrameLabels(
                             publication = state.publication,
@@ -476,6 +488,7 @@ fun EpubReaderScreen(
                         publication = state.publication,
                         initialLocator = resolvedInitialLocator,
                         preferences = readerPreferences,
+                        previewOpen = isPreferencesPaneOpen,
                         onLocationChanged = { reportedLocator, resourcePage, isAtBookEnd ->
                             val locator = reportedLocator.withReadingOrderIndex(
                                 state.publication.readingOrderIndexOf(reportedLocator),
@@ -514,8 +527,8 @@ fun EpubReaderScreen(
                                     ?: currentProgress
                                 ).coerceIn(0.0, 1.0)
                             val moved = readingProgress.record(
-                                locator = locator,
-                                page = currentPage,
+                                locator = resourcePage.passage ?: locator,
+                                page = resourcePage.passage?.locations?.position ?: currentPage,
                                 isAtBookEnd = isAtBookEnd,
                                 readerTouched = wasShowingBook && readerTouched,
                                 visitingNote = noteReturn != null,
@@ -542,7 +555,8 @@ fun EpubReaderScreen(
                         onNavigationRequestConsumed = {
                             navigationRequest = null
                         },
-                        modifier = Modifier.fillMaxSize().onEveryTouchDown { readerTouched = true },
+                        modifier = Modifier.fillMaxSize().background(theme.colors.page)
+                            .offset(x = previewOffset).onEveryTouchDown { readerTouched = true },
                     )
                 },
                 overlay = {
@@ -555,6 +569,8 @@ fun EpubReaderScreen(
                             currentPage = currentPage,
                             pageCount = pageCount,
                             continuous = state.publication.isEpubContinuousScroll(layoutMode),
+                            secondSpreadPage = secondSpreadPage.takeIf { state.publication.isEpubReflowableSpread(layoutMode) },
+                            isRightToLeft = state.publication.metadata.readingProgression == ReadingProgression.RTL,
                             onFinish = finishBook,
                             isTocOpen = isTocSheetOpen,
                             isPreferencesOpen = isPreferencesPaneOpen,

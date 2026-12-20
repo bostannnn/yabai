@@ -47,15 +47,22 @@ extension LibraryRoute {
 
   func configure(_ page: LibraryBookPageState) {
     let owner = graph.owner
-    let items = ui.libraryShelvesState.allItems()
+    var items = ui.libraryShelvesState.allItems()
+    // Inside a series, sourceItems contains issues only. The series page owns the
+    // freshly derived container, including when a related issue is on top of it.
+    if let current = series?.series, page.stack.contains(where: { textEquals($0.id, current.id) }) {
+      items.insert(current, at: 0)
+    }
     page.update(
       sourceItems: ui.sourceItems, items: ui.items, shelfItems: items, actionContext: itemActions(bookPage: page))
     guard let item = page.item else { return }
     page.coverURL = owner.coverImageUrlFor
+    page.onDownloads = owner.showDownloadsSheet
     page.onDeleteImported = owner.onDeleteImportedItem
     page.onOpen = { [weak self] item in
       self?.closeShelf()
       owner.hideDownloadsSheet()
+      if let current = self?.series?.series, textEquals(current.id, item.id) { return }
       owner.onItemSelected(item)
     }
     page.canFilterByTag = { chip in

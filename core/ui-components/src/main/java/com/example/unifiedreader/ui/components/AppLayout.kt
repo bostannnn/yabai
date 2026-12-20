@@ -60,6 +60,8 @@ object LoopLayout {
     val readingRadius = 32.dp
     val libraryHeaderRadius = 34.dp
     val readingPaneRadius = 22.dp
+    val paperSampleRadius = 5.dp
+    val paperSelectionRadius = 8.dp
     val readingTextInset = 18.dp
     val readingJacketTop = 28.dp
     val readingFooterInset = 14.dp
@@ -68,6 +70,7 @@ object LoopLayout {
     val segmentInset = 3.dp
     val tabVerticalInset = 14.dp
     val bookActionTopInset = 12.dp
+    val bookWideInset = 25.dp
     val fieldHintInset = 4.dp
     val fieldHintTopGap = 14.dp
 }

@@ -215,6 +215,7 @@ fun LibraryScreen(
     // lookup then has nothing to add.
     windowBadgesNeeded: Boolean = true,
     onSyncLibrary: (() -> Unit)? = null,
+    onOpenDownloads: (() -> Unit)? = null,
 ) {
     val pagedItems = pagedGridItems?.collectAsLazyPagingItems()
     val isPaged = pagedItems != null
@@ -227,8 +228,7 @@ fun LibraryScreen(
         if (filterPanelRequest == 0) return@LaunchedEffect
         if (dockFilters) filterDock.show() else isFilterSheetOpen = true
     }
-    // Keep the Library shelves in place when the dock fits beside them. Reserve the dock
-    // through the closing animation so the grid widens only after the panel has left.
+    // Filters replace the reading pane. Reserve their space until the closing animation finishes.
     val filterDockTransition = remember(filterDock.loaded) { MutableTransitionState(dockFilters && filterDock.open) }
     filterDockTransition.targetState = dockFilters && filterDock.open
     val filtersDocked = filterDockTransition.targetState || !filterDockTransition.isIdle
@@ -312,6 +312,7 @@ fun LibraryScreen(
         onSetReadStatus = onSetReadStatus,
         onOpenItemPage = onOpenItemPage,
         onAddToList = onAddToList,
+        onOpenDownloads = onOpenDownloads,
     )
     val availableSortModes = remember(renderedItems, sortMode, pageCountByItemId) {
         librarySortModesAvailableFor(items = renderedItems, selectedSortMode = sortMode, pageCountByItemId = pageCountByItemId)
@@ -352,6 +353,12 @@ fun LibraryScreen(
     // When paged, the grid body's emptiness/loading come from the paging flow, not [items].
     val gridIsEmpty = if (isPaged) pagedItems!!.itemCount == 0 else visibleItems.isEmpty()
     val showGridLoading = isLoadingSource || (isPaged && pagedItems!!.loadState.refresh is LoadState.Loading)
+    val emptyReason = libraryEmptyReason(
+        searchActive = searchQuery.isNotBlank(),
+        filtersActive = !filterState.isEmpty,
+        sourceUnreachable = sourceUnreachable,
+        sourceNotConnected = sourceNotConnected,
+    )
     val listSelection = if (selectAnyItem) LocalLibraryListSelection.current else null
     val selectableDownloadItems = remember(renderedItems, selectedSource, downloadableItemIds, downloadingItemIds, selectAnyItem) {
         renderedItems.filter { item ->
@@ -629,13 +636,14 @@ fun LibraryScreen(
                 onFilterStateChanged = onFilterStateChanged,
                 onClearFilters = onClearFilters,
                 onHide = filterDock::hide,
-                onSaveAsList = onSaveFiltersAsList?.takeIf { !filterState.isEmpty }?.let { save -> { save(filterState) } },
+                onSaveAsList = onSaveFiltersAsList?.let { save -> { save(filterState) } },
                 listMode = filterListMode,
                 seriesCovers = filterSeriesCovers,
                 modifier = filterFrame,
             )
         }
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            val gridStart = if (tools != null && maxWidth < undockedMaxWidth) AppLayout.gridGap else gutter
             val gridEndPadding = if (alphabetRailVisible) {
                 libraryGridNavigationEndPaddingDp
             } else {
@@ -643,14 +651,14 @@ fun LibraryScreen(
             }
             // Loop preserves the nearest full-catalog jacket width beside either pane.
             val fontScale = LocalDensity.current.fontScale
-            val gridPresentation = remember(maxWidth, undockedMaxWidth, gutter, gridEndPadding, gridCellSizeDp, fontScale) {
+            val gridPresentation = remember(maxWidth, undockedMaxWidth, gridStart, gridEndPadding, gridCellSizeDp, fontScale) {
                 libraryGridPresentation(
                     maxWidth = maxWidth,
-                    startPadding = gutter,
+                    startPadding = gridStart,
                     endPadding = gridEndPadding,
                     requestedGridCellSizeDp = gridCellSizeDp,
                     undockedMaxWidth = undockedMaxWidth,
-                ).forTextScale(fontScale, maxWidth - gutter - gridEndPadding)
+                ).forTextScale(fontScale, maxWidth - gridStart - gridEndPadding)
             }
             val gridCoverImageVariant = libraryGridCoverImageVariant(
                 gridPresentation.selectedGridSize.cellSizeDp,
@@ -738,6 +746,9 @@ fun LibraryScreen(
                 val sample = renderedItems.firstOrNull()
                 LibraryFilterRow(
                     tools = tools,
+                    // Leave a single retry target when the empty state already has Try again.
+                    showConnectionStatus = !gridIsEmpty || showGridLoading || onRetrySource == null ||
+                        emptyReason != LibraryEmptyReason.SourceUnreachable,
                     scaleJacket = if (sample == null) null else { bounds ->
                         ResolvedLibraryCover(
                             sample, coverImageUrlProvider, imageVariant = LibraryCoverImageVariant.ShelfRow,
@@ -804,7 +815,7 @@ fun LibraryScreen(
                 state = gridState,
                 modifier = Modifier.fillMaxSize().observeLibraryDock(dockScroll),
                 contentPadding = PaddingValues(
-                    start = gutter,
+                    start = gridStart,
                     top = gridInset,
                     end = gridEndPadding,
                     bottom = libraryGridBottomPadding(reserveBack) + dockInset,
@@ -881,12 +892,7 @@ fun LibraryScreen(
                                 LoadingLibraryState(columns = gridPresentation.selectedGridSize.columnCount)
                             } else {
                                 LibraryEmptyState(
-                                    reason = libraryEmptyReason(
-                                        searchActive = searchQuery.isNotBlank(),
-                                        filtersActive = !filterState.isEmpty,
-                                        sourceUnreachable = sourceUnreachable,
-                                        sourceNotConnected = sourceNotConnected,
-                                    ),
+                                    reason = emptyReason,
                                     selectedSource = selectedSource,
                                     onClearFilters = onClearFilters,
                                     onClearSearch = onClearSearch,
@@ -922,7 +928,7 @@ fun LibraryScreen(
                 Box(
                     Modifier.fillMaxWidth().background(LocalLoopColors.current.background)
                         .onSizeChanged { commandHeight = with(density) { it.height.toDp() } }
-                        .padding(start = gutter, end = gutter, top = TabletCommandTop),
+                        .padding(start = gridStart, end = gutter, top = TabletCommandTop),
                 ) { catalogCommands() }
             }
             val scrolled by remember(gridState) {

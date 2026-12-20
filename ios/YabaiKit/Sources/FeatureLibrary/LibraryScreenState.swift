@@ -134,8 +134,8 @@ public struct LibraryScrollCommand: Equatable {
   public private(set) var tagSuggestions: [LibrarySearchTagSuggestion] = []
   public private(set) var alphabetSections: [LibraryAlphabetSection] = []
   public private(set) var revision = 0
-  var sortSheetOpen = false
-  weak var activeSort: LibraryBrowseControlsState?
+  // More and the lazy catalogue row share one selector, even when the row is off screen.
+  @ObservationIgnored private(set) lazy var browseControls = makeBrowseControls()
   var quickBook: ReadableItem?
   public var deleteImportedItem: ReadableItem?
   @ObservationIgnored public var callbacks: LibraryScreenCallbacks
@@ -526,7 +526,11 @@ public struct LibraryScrollCommand: Equatable {
     commandSerial += 1
     scrollCommand = .init(serial: commandSerial, position: .init(), animated: false, targetsTopEdge: true)
   }
-  public func backToTop() { requestScroll(.init(), animated: scrollPosition.index <= 80) }
+  public func backToTop() {
+    // The shelf and header can both be absent while the grid is selecting.
+    if selectionMode { requestScrollToTop() }
+    else { requestScroll(.init(), animated: scrollPosition.index <= 80) }
+  }
   public func jump(to letter: String) {
     let offset: Int?
     if paging != nil {

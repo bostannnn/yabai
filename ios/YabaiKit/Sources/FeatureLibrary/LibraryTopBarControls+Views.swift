@@ -99,27 +99,41 @@ struct LibraryOptionRows: View {
     }
   }
 }
+extension LibraryScreenState {
+  // Keep the scope of a search or filtered selection visible, including the removable chips.
+  var showsSelectionGridOnly: Bool {
+    selectionMode && input.addingToList == nil && input.filters.isEmpty && trimmed(input.searchQuery).isEmpty
+  }
+}
+
 public struct LibrarySelectionTopBar: View {
   let state: LibraryScreenState
   public init(state: LibraryScreenState) { self.state = state }
   public var body: some View {
-    HStack(spacing: AppLayout.smallGap) {
-      if let name = state.input.addingToList {
+    if let name = state.input.addingToList {
+      HStack(spacing: AppLayout.smallGap) {
         AppIconButton(.Close, label: "Stop adding") { state.callbacks.onCancelAdding?() }
         Text("Adding to “\(name)”").appTextStyle(DesignTokens.Typography.sectionHeading).lineLimit(1)
-      } else {
-        AppIconButton(.ArrowBack, label: "Cancel selection", action: state.closeSelection)
-          .keyboardShortcut(.cancelAction)
-        Text("\(state.selectedIds.count) selected").appTextStyle(
-          DesignTokens.Typography.sectionHeading)
-        Spacer(minLength: AppLayout.smallGap)
-        AppTextButton(
+      }
+    } else {
+      LoopCommandPair(spread: true) {
+        HStack(spacing: AppLayout.countGap) {
+          LoopRoundButton("left", label: "Cancel selection", action: state.closeSelection)
+            .keyboardShortcut(.cancelAction)
+          Text("\(state.selectedIds.count) picked")
+            .loopText(LoopControlType.heading, naturalHeight: true, relativeTo: .title)
+            .accessibilityAddTraits(.isHeader)
+        }
+        AppButton(
           "Select all", enabled: state.selectedIds.count < state.allSelectableItems.count,
-          action: state.selectAll).keyboardShortcut("a", modifiers: .command)
+          kind: .text, height: AppLayout.menuItemHeight, horizontalPadding: .zero,
+          textStyle: LoopControlType.headerLink, action: state.selectAll
+        ).appDynamicType().keyboardShortcut("a", modifiers: .command)
       }
     }
   }
 }
+
 public struct LibrarySelectionBottomBar: View {
   @Environment(\.loopColors) private var colors
   let state: LibraryScreenState
@@ -129,23 +143,23 @@ public struct LibrarySelectionBottomBar: View {
     let count = state.selectedIds.count
     let canAdd = state.callbacks.onAddSelectionToList != nil
     let canDownload = state.input.source != .LOCAL
-    HStack(spacing: AppLayout.headingGap) {
+    HStack(spacing: LoopSelectionLayout.actionGap) {
       if canAdd || canDownload {
-        LoopPrimaryAction(canAdd ? "Add to list" : "Download \(count)", icon: canAdd ? .Checklist : .Download,
-                          enabled: count > 0) {
+        LoopFooterButton(canAdd ? "Add to list" : "Download \(count)", icon: "next") {
           state.performSelection(canAdd ? .addToList : .download)
-        }
+        }.disabled(count == 0)
       }
       if canAdd && canDownload {
-        AppIconButton(.Download, label: "Download \(count)", enabled: count > 0, contentColor: colors.onBackground) {
+        LoopRoundButton("download", label: "Download \(count)", showsDisc: false) {
           state.performSelection(.download)
-        }
+        }.disabled(count == 0)
       }
       if state.callbacks.onMarkSelectionRead != nil {
-        AppIconButton(.MoreHoriz, label: "More for the selected books", enabled: count > 0,
-                      contentColor: colors.onBackground) { expanded = true }
+        LoopRoundButton("more", label: "More for the selected books", showsDisc: false) {
+          expanded = true
+        }.disabled(count == 0)
       }
-    }.padding(.horizontal, AppLayout.gutter).padding(.vertical, AppLayout.headingGap)
+    }.padding(.horizontal, LoopSelectionLayout.inset).padding(.vertical, LoopSelectionLayout.footerInset)
       .background(colors.background)
       .modifier(AppSideSheet(isPresented: $expanded, title: "Selected titles", subtitle: "\(count) selected",
                              height: .content, loop: true) {

@@ -39,10 +39,10 @@ internal data class EpubReaderPreferences(
     val typographyMode: EpubTypographyMode = EpubTypographyMode.Custom,
     val fontFamily: EpubReaderFontFamily = EpubReaderFontFamily.Serif,
     val fontSize: Double = 1.0,
-    val lineHeight: Double = 1.5,
+    val lineHeight: Double = 1.45,
     val pageMargins: Double = 1.0,
-    val paragraphSpacing: Double = 0.0,
-    val paragraphIndent: Double = 1.0,
+    val paragraphSpacing: Double = 0.5,
+    val paragraphIndent: Double = 0.0,
     val textAlign: EpubReaderTextAlign = EpubReaderTextAlign.Default,
     val theme: ReaderPageColor = ReaderPageColor.Paper,
     // Whether the book has its own page colour; without, it opens on the last one picked in any book.
@@ -56,6 +56,7 @@ internal fun restoreEpubPreferences(
     session: ReaderSessionSnapshot?,
 ): EpubReaderPreferences {
     val preferences = session?.preferences.orEmpty()
+    val defaults = EpubReaderPreferences()
     return EpubReaderPreferences(
         typographyMode = preferences[EpubTypographyModeKey]
             ?.enumValueOrNull<EpubTypographyMode>()
@@ -65,25 +66,30 @@ internal fun restoreEpubPreferences(
             ?: EpubReaderFontFamily.Serif,
         fontSize = preferences[EpubFontSizeKey]
             ?.toDoubleOrNull()
-            ?.coerceIn(0.8, 2.4)
-            ?: 1.0,
+            ?.takeIf(Double::isFinite)
+            ?.coerceIn(EpubFontSizeMin, EpubLegacyFontSizeMax)
+            ?: defaults.fontSize,
         // Values saved by the sliders before 9.6 snap to the steps the settings now offer.
         lineHeight = preferences[EpubLineHeightKey]
             ?.toDoubleOrNull()
+            ?.takeIf(Double::isFinite)
             ?.let(::snapEpubLineHeight)
-            ?: 1.5,
+            ?: defaults.lineHeight,
         pageMargins = preferences[EpubPageMarginsKey]
             ?.toDoubleOrNull()
+            ?.takeIf(Double::isFinite)
             ?.let { EpubMarginSteps.nearest(it).value }
-            ?: 1.0,
+            ?: defaults.pageMargins,
         paragraphSpacing = preferences[EpubParagraphSpacingKey]
             ?.toDoubleOrNull()
+            ?.takeIf(Double::isFinite)
             ?.let { EpubParagraphSpacingSteps.nearest(it).value }
-            ?: 0.0,
+            ?: defaults.paragraphSpacing,
         paragraphIndent = preferences[EpubParagraphIndentKey]
             ?.toDoubleOrNull()
+            ?.takeIf(Double::isFinite)
             ?.let { EpubParagraphIndentSteps.nearest(it).value }
-            ?: 1.0,
+            ?: defaults.paragraphIndent,
         textAlign = preferences[EpubTextAlignKey]
             ?.enumValueOrNull<EpubReaderTextAlign>()
             ?: EpubReaderTextAlign.Default,
@@ -217,17 +223,26 @@ internal enum class EpubReaderFontFamily(
     val previewAssetPath: String? = null,
 ) : EpubLabeledOption {
     Serif("Serif", FontFamily.SERIF.name, EpubReaderFontCategory.System),
-    Sans("Sans", FontFamily.SANS_SERIF.name, EpubReaderFontCategory.System),
+    Sans("Sans", "Manrope", EpubReaderFontCategory.System, "manrope.ttf"),
     Monospace("Monospace", FontFamily.MONOSPACE.name, EpubReaderFontCategory.System),
-    OpenDyslexic("OpenDyslexic", FontFamily.OPEN_DYSLEXIC.name, EpubReaderFontCategory.Accessibility),
-    AccessibleDfa("AccessibleDfA", FontFamily.ACCESSIBLE_DFA.name, EpubReaderFontCategory.Accessibility),
+    OpenDyslexic(
+        "OpenDyslexic", FontFamily.OPEN_DYSLEXIC.name, EpubReaderFontCategory.Accessibility,
+        "readium/fonts/OpenDyslexic-Regular.otf",
+    ),
+    AccessibleDfa(
+        "AccessibleDfA", FontFamily.ACCESSIBLE_DFA.name, EpubReaderFontCategory.Accessibility,
+        "readium/readium-css/fonts/AccessibleDfA.otf",
+    ),
+    IaWriterDuospace(
+        "iA Writer Duospace", FontFamily.IA_WRITER_DUOSPACE.name, EpubReaderFontCategory.Reader,
+        "readium/readium-css/fonts/iAWriterDuospace-Regular.ttf",
+    ),
     AtkinsonHyperlegible(
         "Atkinson Hyperlegible",
         "Atkinson Hyperlegible",
         EpubReaderFontCategory.Accessibility,
         "fonts/atkinson-hyperlegible/AtkinsonHyperlegible-Regular.ttf",
     ),
-    IaWriterDuospace("iA Writer Duospace", FontFamily.IA_WRITER_DUOSPACE.name, EpubReaderFontCategory.Reader),
     Literata("Literata", "Literata", EpubReaderFontCategory.Reader, "fonts/literata/Literata-Variable.ttf"),
     SourceSerif4(
         "Source Serif 4",

@@ -42,6 +42,8 @@ internal data class EpubResourcePage(
     val pageIndex: Int,
     val totalPages: Int?,
     val isSecondColumnBlank: Boolean = false,
+    val nextResource: Int? = null,
+    val passage: Locator? = null,
 )
 
 /**
@@ -91,11 +93,16 @@ internal fun Publication.epubSecondSpreadPage(
     locator: Locator,
     resourcePage: EpubResourcePage,
     resourcePositions: List<EpubResourcePositions>,
-): Int? = epubSecondSpreadPage(
-    locator = locator,
-    resourcePage = resourcePage,
-    resource = readingOrderIndexOf(locator)?.let(resourcePositions::getOrNull),
-)
+): Int? {
+    resourcePage.nextResource?.let {
+        return resourcePositions.getOrNull(it)?.firstPosition?.takeIf { number -> number > 0 }
+    }
+    return epubSecondSpreadPage(
+        locator = locator,
+        resourcePage = resourcePage,
+        resource = readingOrderIndexOf(locator)?.let(resourcePositions::getOrNull),
+    )
+}
 
 /**
  * The numbers under the text: one in the middle, or on a spread one under each page, the
@@ -153,6 +160,17 @@ internal const val EpubPageNumbersTag = "epub-page-numbers"
 /** True when the resource ends on the empty column Readium appends after an odd last column of a spread. */
 internal val EpubSecondColumnBlankScript = """
     (function() {
-      return document.getElementById('readium-virtual-page') !== null;
+      if (document.getElementById('readium-virtual-page') !== null) return true;
+      const css = getComputedStyle(document.documentElement);
+      if (css.columnCount !== '2') return true;
+      if (document.documentElement.scrollWidth > innerWidth + 1) return false;
+      const range = document.createRange();
+      range.selectNodeContents(document.body);
+      const box = range.getBoundingClientRect();
+      return css.direction === 'rtl' ? box.left >= innerWidth / 2 : box.right <= innerWidth / 2;
     })();
 """.trimIndent()
+
+/** The RTL pager counts from the left. Progress and book-end checks count from the reading start. */
+internal fun epubLogicalPageIndex(index: Int, count: Int, rtl: Boolean): Int =
+    if (rtl && index in 0 until count) count - 1 - index else index

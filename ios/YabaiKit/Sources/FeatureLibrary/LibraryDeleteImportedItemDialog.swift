@@ -20,7 +20,7 @@ public struct LibraryDeleteImportedItemDialog: View {
   public var body: some View {
     AppDialogCard("Remove from library?") {
       Text(
-        "This removes \(item.libraryDisplayLabel()) from your library and clears local reading state."
+        "\(item.libraryDisplayLabel()) will leave Local. Reading progress on this device will be cleared. The original file stays in Files."
       )
     } leading: {
       if let provider {

@@ -150,6 +150,15 @@ import YabaiUI
     state.update(series: series, issues: issues, input: input)
     #expect(state.header.summary == "1 issue" && state.next?.item == issues[2])
     #expect(state.issues.count == 3) // Filtering does not narrow the series search pool.
+    #expect(!screen.input.hasTopContent) // An unstarted issue opens directly on the grid.
+    input.items = [issues[1]]
+    input.searchQuery = "2"
+    state.update(series: series, issues: issues, input: input)
+    #expect(!screen.input.hasTopContent && screen.input.header == nil)
+    #expect(state.searchContext.results == [issues[1]])
+    input.searchQuery = ""
+    state.update(series: series, issues: issues, input: input)
+    #expect(screen.input.hasTopContent && screen.input.header != nil)
     input.initialScrollPosition = .init(index: 8, offset: 0)
     let restored = LibraryScreenState(input: input)
     #expect(!restored.headerTitleVisible)

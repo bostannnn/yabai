@@ -23,9 +23,9 @@ class EpubReaderPreferencesModelTest {
     }
 
     @Test
-    fun `text size steps by a tenth on clean values and stops at the ends`() {
-        assertEquals(1.1, stepEpubFontSize(1.0, +1), 1e-9)
-        assertEquals(0.9, stepEpubFontSize(1.0, -1), 1e-9)
+    fun `text size steps by five percent on clean values and stops at the ends`() {
+        assertEquals(1.05, stepEpubFontSize(1.0, +1), 1e-9)
+        assertEquals(0.95, stepEpubFontSize(1.0, -1), 1e-9)
         assertEquals(1.2, stepEpubFontSize(1.14, +1), 1e-9)
         assertEquals(EpubFontSizeMax, stepEpubFontSize(EpubFontSizeMax, +1), 1e-9)
         assertEquals(EpubFontSizeMin, stepEpubFontSize(EpubFontSizeMin, -1), 1e-9)
@@ -62,10 +62,10 @@ class EpubReaderPreferencesModelTest {
     }
 
     @Test
-    fun `line height moves in tenths inside its range and reads as a multiple`() {
-        assertEquals(1.5, snapEpubLineHeight(1.54), 1e-9)
+    fun `line height moves in five hundredth increments and uses two digits`() {
+        assertEquals(1.55, snapEpubLineHeight(1.54), 1e-9)
         assertEquals(EpubLineHeightMin, snapEpubLineHeight(0.4), 1e-9)
         assertEquals(EpubLineHeightMax, snapEpubLineHeight(3.0), 1e-9)
-        assertEquals("1.5\u00d7", formatEpubLineHeight(1.5))
+        assertEquals(String.format(java.util.Locale.getDefault(), "%.2f", 1.5), formatEpubLineHeight(1.5))
     }
 }

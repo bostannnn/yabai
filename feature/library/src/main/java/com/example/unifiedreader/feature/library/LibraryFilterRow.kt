@@ -36,13 +36,15 @@ import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.ui.components.LoopAppliedFilter
 import com.example.unifiedreader.ui.components.AppSectionHeading
-import com.example.unifiedreader.ui.components.AppChipDefaults
+import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.currentAppWindowWidth
 
 /** Keep Filters and Sort together, wrapping below the heading when both controls no longer fit. */
 @Composable
 internal fun LibraryFilterRow(
     heading: LibraryGridHeading? = null,
     tools: TabletLibraryTools? = null,
+    showConnectionStatus: Boolean = true,
     scaleJacket: (@Composable (Modifier) -> Unit)? = null,
     filterPanels: List<LibraryFilterPanel>,
     filterState: LibraryFilterState,
@@ -90,7 +92,7 @@ internal fun LibraryFilterRow(
                     verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    tools?.search?.invoke()
+                    tools?.search?.invoke(showConnectionStatus)
                     LoopCatalogCommands(
                         filter = {
                             LibraryFiltersChip(
@@ -134,6 +136,7 @@ fun LibraryFiltersChip(
 ) {
     val colors = LocalLoopColors.current
     LoopCatalogCommand(
+        expandedMinWidth = 96.dp,
         active = selected,
         enabled = enabled,
         onClick = onClick,
@@ -143,11 +146,13 @@ fun LibraryFiltersChip(
         },
     ) {
         Icon(LoopIcons.CatalogFilter, null, Modifier.size(18.dp), tint = colors.spot)
+        val inline = currentAppWindowWidth() == AppWindowWidth.Expanded && appliedCount > 0
         Text(
-            "Filter", Modifier.clearAndSetSemantics {}, color = colors.onBackground,
+            if (inline) "Filter $appliedCount" else "Filter",
+            Modifier.clearAndSetSemantics {}, color = colors.onBackground,
             fontSize = 14.sp, letterSpacing = (-0.25).sp, fontWeight = FontWeight(680),
         )
-        if (appliedCount > 0) {
+        if (appliedCount > 0 && !inline) {
             Text(
                 appliedCount.toString(), modifier = Modifier.clearAndSetSemantics {},
                 fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.spot,
@@ -164,7 +169,7 @@ internal fun AppliedFilterChips(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
     ) {
         filters.forEach { filter ->

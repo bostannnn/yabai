@@ -107,24 +107,24 @@ public struct LoopBookHeading<Cover: View>: View {
         JacketLayout(largeText: type >= .xxxLarge) {
             ZStack { cover }.frame(maxWidth: .infinity, maxHeight: .infinity)
             VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-                Text(metadata).loopText(LoopType.caption).foregroundStyle(colors.action)
+                Text(metadata).loopText(LoopBookLayout.overline).foregroundStyle(colors.action)
                 ViewThatFits(in: .horizontal) {
                     Text(title).loopText(LoopType.wideTitle, naturalHeight: true).frame(minWidth: 250)
-                    Text(title).loopText(phoneTitle, naturalHeight: true)
+                    Text(title).loopText(phoneTitle)
                 }.accessibilityAddTraits(.isHeader)
                 .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).maxY <= 0 } action: { above in
                     onTitleVisibilityChange?(above)
                 }
-                if let byline { Text(byline).loopText(LoopType.body) }
+                if let byline { Text(byline).loopText(LoopBookLayout.byline) }
                 if let series {
                     if let onSeries {
                         Button(action: onSeries) {
                             HStack(spacing: AppLayout.smallGap) {
-                                Text(series).loopText(LoopType.caption)
-                                AppIcon(.ArrowForward, size: AppLayout.smallIcon)
+                                Text(series).loopText(LoopBookLayout.link)
+                                LoopGlyph("right", size: 13)
                             }.frame(minHeight: 44)
                         }.buttonStyle(AppPress(contentColor: colors.action))
-                    } else { Text(series).loopText(LoopType.caption).foregroundStyle(colors.action) }
+                    } else { Text(series).loopText(LoopBookLayout.link).foregroundStyle(colors.action) }
                 }
             }.foregroundStyle(colors.onBackground).frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -148,12 +148,13 @@ public struct LoopPrimaryAction: View {
     public var body: some View {
         Button(action: action) {
             HStack(spacing: AppLayout.actionGap) {
-                if bookAction { AppIcon(icon, size: 21).accessibilityHidden(true) }
-                Text(label).loopText(LoopType.action).multilineTextAlignment(bookAction ? .leading : .center)
+                if bookAction { LoopGlyph(icon == .GridView ? "grid" : "book", size: 21) }
+                Text(label).loopText(bookAction ? LoopControlType.action : LoopType.action).multilineTextAlignment(bookAction ? .leading : .center)
                 if bookAction { Spacer(minLength: .zero) }
-                AppIcon(icon == .Check ? .Check : .ArrowForward, size: AppLayout.fieldIcon).accessibilityHidden(true)
-            }.padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.headingGap)
-             .frame(maxWidth: .infinity, minHeight: 52)
+                if bookAction { LoopGlyph("next", size: 19) }
+                else { AppIcon(icon == .Check ? .Check : .ArrowForward, size: AppLayout.fieldIcon).accessibilityHidden(true) }
+            }.padding(.horizontal, bookAction ? LoopBookLayout.inset : AppLayout.inset).padding(.vertical, AppLayout.headingGap)
+             .frame(maxWidth: .infinity, minHeight: bookAction ? 56 : 52)
         }.buttonStyle(AppPress(morphPill: true, containerColor: colors.action, contentColor: colors.onAction))
             .disabled(!enabled)
     }
@@ -171,12 +172,24 @@ public struct LoopActionKey: View {
         self.enabled = enabled
         self.action = action
     }
+    @ViewBuilder private var glyph: some View {
+        switch icon {
+        case .Check: LoopGlyph("finish", size: 23)
+        case .History: LoopGlyph("redo", size: 23)
+        case .Download: LoopGlyph("download", size: 23)
+        case .DownloadDone: LoopGlyph("saved", size: 23)
+        case .HourglassTop: LoopGlyph("history", size: 23)
+        case .Checklist: LoopGlyph("addlist", size: 23)
+        default: AppIcon(icon, size: 23)
+        }
+    }
+
     public var body: some View {
         Button(action: action) {
-            VStack(spacing: AppLayout.countGap) {
-                AppIcon(icon, size: 22).foregroundStyle(colors.action).frame(width: 48, height: 48)
-                    .background(colors.raised, in: Circle()).overlay { Circle().stroke(colors.hair) }
-                Text(label).loopText(LoopType.caption).multilineTextAlignment(.center)
+            VStack(spacing: 8) {
+                glyph.foregroundStyle(colors.action).frame(width: 47, height: 47)
+                    .background(colors.soft, in: Circle()).overlay { Circle().strokeBorder(colors.hair) }
+                Text(label).loopText(LoopBookLayout.link).multilineTextAlignment(.center)
             }.frame(maxWidth: .infinity)
         }.buttonStyle(AppPress(contentColor: colors.onBackground)).disabled(!enabled)
     }

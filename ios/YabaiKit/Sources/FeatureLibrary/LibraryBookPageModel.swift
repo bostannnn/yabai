@@ -270,6 +270,8 @@ internal struct LibraryBookPageRelated: Hashable, Sendable {
   var moreByAuthor: [ReadableItem] = []
   var similar: [ReadableItem] = []
   var issueIds: ModelStringSet = []
+  var issues: [ReadableItem] = []
+  var seriesByline: String?
 
   func partialDownloadLabel(_ available: ModelStringSet) -> String? {
     let count = issueIds.count(where: available.contains)
@@ -278,12 +280,13 @@ internal struct LibraryBookPageRelated: Hashable, Sendable {
   }
 }
 
-private func seriesMemberIds(_ item: ReadableItem, _ pool: [ReadableItem]) -> ModelStringSet {
+private func seriesMembers(_ item: ReadableItem, _ pool: [ReadableItem]) -> [ReadableItem] {
   guard item.isSeriesContainer, let key = item.remoteId else { return [] }
-  let members = ModelStringSet(pool.lazy.filter {
+  let members = distinctBy(pool.filter {
     $0.sourceType == item.sourceType && $0.belongsToSeries(key)
-  }.map(\.id))
-  return members.count == item.issueCount ? members : []
+  }) { textKey($0.id) }
+  guard members.count == item.issueCount else { return [] }
+  return members.sortedInCanonicalSeriesIssueOrder()
 }
 internal func libraryBookPageRelated(item: ReadableItem, pool: [ReadableItem])
   -> LibraryBookPageRelated
@@ -341,10 +344,18 @@ internal func libraryBookPageRelated(item: ReadableItem, pool: [ReadableItem])
         textKey($0.facetMetadata().series.first.map(rootLower) ?? $0.id)
       }.prefix(8))
   }
+  let issues = seriesMembers(item, pool)
+  let seriesByline = issues.first.flatMap { first -> String? in
+    let writers = first.facetMetadata().writers
+    guard !writers.isEmpty, issues.dropFirst().allSatisfy({
+      $0.facetMetadata().writers.map(textKey) == writers.map(textKey)
+    }) else { return nil }
+    return writers.joined(separator: ", ")
+  }
   return LibraryBookPageRelated(
     seriesName: seriesName, seriesPosition: position, moreInSeries: more,
     authorName: byAuthor.isEmpty ? nil : author, moreByAuthor: byAuthor, similar: similar,
-    issueIds: seriesMemberIds(item, pool))
+    issueIds: ModelStringSet(issues.map(\.id)), issues: Array(issues.prefix(6)), seriesByline: seriesByline)
 }
 
 extension LibraryBookPageFact {
@@ -407,6 +418,8 @@ extension LibraryBookPageRelated {
       && lhs.moreByAuthor == rhs.moreByAuthor
       && lhs.similar == rhs.similar
       && lhs.issueIds == rhs.issueIds
+      && lhs.issues == rhs.issues
+      && lhs.seriesByline.map(textKey) == rhs.seriesByline.map(textKey)
   }
   func hash(into hasher: inout Hasher) {
     hasher.combine(self.seriesName.map(textKey))
@@ -416,5 +429,7 @@ extension LibraryBookPageRelated {
     hasher.combine(self.moreByAuthor)
     hasher.combine(self.similar)
     hasher.combine(self.issueIds)
+    hasher.combine(self.issues)
+    hasher.combine(self.seriesByline.map(textKey))
   }
 }

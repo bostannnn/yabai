@@ -5,27 +5,32 @@ import YabaiUI
 struct EpubPreferencesPaneContent: View {
     let screen: EpubReaderScreenState
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.loopColors) private var colors
     private var p: EpubReaderPreferences { screen.preferences }
     var body: some View {
         VStack(spacing: ReaderChromeDefaults.noGap) {
             if screen.panels.fontPickerOpen {
                 AppPanelHeader("Font", onBack: { screen.panels.fontPickerOpen = false }, onClose: screen.panels.close,
                                closeIdentifier: EpubPreferencesSheetTag + "-close").environment(\.loopSheet, true)
-                ScrollView { EpubFontPicker(screen: screen).padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.inset) }
+                ScrollView { EpubFontPicker(screen: screen).padding(.horizontal, LoopControlType.inset).padding(.bottom, AppLayout.inset) }
                     .appSheetScrollContent()
             } else {
-                AppPanelHeader("Reading settings", onClose: screen.panels.close, closeIdentifier: EpubPreferencesSheetTag + "-close").environment(\.loopSheet, true)
+                AppPanelHeader("Reading settings", actions: {
+                    EpubSettingsDone(action: screen.panels.close).accessibilityIdentifier(EpubPreferencesSheetTag + "-close")
+                }).environment(\.loopSheet, true)
                 ViewThatFits(in: .horizontal) {
-                    tabs.fixedSize(horizontal: true, vertical: false)
-                    ScrollView(.horizontal, showsIndicators: false) { tabs }
-                }.padding(.horizontal, AppLayout.inset)
+                    tabs
+                    ScrollView(.horizontal, showsIndicators: false) { tabs.fixedSize(horizontal: true, vertical: false) }
+                }.padding(.horizontal, LoopControlType.inset)
+                AppDivider().padding(.horizontal, LoopControlType.inset)
                 ScrollView {
                     VStack(spacing: ReaderChromeDefaults.noGap) {
                         switch screen.panels.selectedTab {
                         case .Text: textSection
                         case .Spacing: spacingSection
                         case .Page: pageSection
-                        case .Layout: layoutSection
+                        case .Layout: EpubLayoutControls(screen: screen)
                         }
                     }.padding(.bottom, AppLayout.gridGap)
                 }.appSheetScrollContent()
@@ -35,124 +40,175 @@ struct EpubPreferencesPaneContent: View {
         }.animation(reduced ? nil : AppMotion.spatial, value: screen.panels.fontPickerOpen)
     }
     private var tabs: some View {
-        HStack(spacing: AppLayout.inset) {
+        HStack(spacing: AppLayout.headingGap) {
             ForEach(EpubPreferencesTab.allCases, id: \.self) { tab in
+                if tab != .Text { Spacer(minLength: AppLayout.headingGap) }
                 LoopViewTab(tab.label, selected: screen.panels.selectedTab == tab) {
                     screen.panels.selectedTab = tab
-                }
+                }.fixedSize()
             }
         }
     }
 
     private var textSection: some View {
         VStack(spacing: ReaderChromeDefaults.noGap) {
-            AppChoiceRow("Typography", options: EpubTypographyMode.allCases, selected: p.typographyMode,
-                onSelected: { value in screen.editPreferences { $0.typographyMode = value } }, optionLabel: epubTypographyModeLabel)
-            if p.typographyMode == .Original {
-                EpubPublisherSummary(labels: ["Font", "Text size", "Line height", "Alignment"])
-            } else {
-                AppReaderChoiceRow(action: { screen.panels.fontPickerOpen = true }) {
-                    HStack {
-                        Text("Font"); Spacer()
-                        Text(p.fontFamily.label).font(EpubFontPreview.font(p.fontFamily, directory: screen.fontsDirectory, size: DesignTokens.Typography.bodyMedium.size))
-                        AppIcon(.NavigateNext)
-                    }.appTextStyle(DesignTokens.Typography.bodyMedium)
-                }.padding(.horizontal, AppLayout.inset)
-                AppSliderRow("Text size", value: Binding(get: { p.fontSize }, set: { value in
-                    if let size = try? stepEpubFontSize(value, direction: 0) { screen.editPreferences { $0.fontSize = size } }
-                }), valueLabel: formatEpubFontSizeValue(p.fontSize), valueRange: EpubFontSizeMin...EpubFontSizeMax,
-                    steps: EpubFontSizeSliderSteps, onStep: step)
-                AppSliderRow("Line height", value: Binding(get: { p.lineHeight }, set: { value in
-                    if let snapped = try? snapEpubLineHeight(value) { screen.editPreferences { $0.lineHeight = snapped } }
-                }), valueLabel: formatEpubLineHeight(p.lineHeight), valueRange: EpubLineHeightMin...EpubLineHeightMax, steps: 10,
-                    onStep: { direction in
-                        if let height = try? snapEpubLineHeight(p.lineHeight + Double(direction) / 10) {
-                            screen.editPreferences { $0.lineHeight = height }
-                        }
-                    })
-                AppChoiceRow("Alignment", options: EpubReaderTextAlign.allCases, selected: p.textAlign,
-                    onSelected: { value in screen.editPreferences { $0.textAlign = value } }, optionLabel: epubTextAlignLabel, stacked: true)
-            }
-        }
-    }
-    private func step(_ direction: Int) {
-        if let value = try? stepEpubFontSize(p.fontSize, direction: direction) { screen.editPreferences { $0.fontSize = value } }
-    }
-    private var pageSection: some View {
-        VStack(spacing: ReaderChromeDefaults.noGap) {
-            AppFormRow("Page colour", stacked: true) {
-                HStack(spacing: AppLayout.actionGap) {
-                    ForEach(ReaderPageColor.allCases, id: \.self) { color in
-                        AppReaderColorSwatch(title: color.label, selected: p.theme == color,
-                            page: color.colors.page.color, text: color.colors.text.color,
-                            font: EpubFontPreview.font(p.typographyMode == .Custom ? p.fontFamily : .Serif,
-                                directory: screen.fontsDirectory, size: EpubBaseTextSize) ?? AppReaderFont.serif(size: EpubBaseTextSize)) { screen.pickColor(color) }
+            let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout(spacing: AppLayout.controlInset))
+            layout {
+                ForEach(EpubTypographyMode.allCases, id: \.self) { mode in
+                    LoopTypeSource(epubTypographyModeLabel(mode), selected: mode == p.typographyMode) {
+                        screen.editPreferences { $0.typographyMode = mode }
                     }
                 }
             }
-            ReaderPageNumberChoiceRow(visible: screen.pageNumbersVisible, onVisibleChanged: screen.setPageNumbers, label: "Page number and chapter")
+            if p.typographyMode == .Original {
+                publisherHint
+            } else {
+                customControls
+            }
         }
-    }
-    private var layoutSection: some View {
-        VStack(spacing: ReaderChromeDefaults.noGap) {
-            AppChoiceRow("Pages", options: EpubPagesChoice.allCases,
-                selected: epubPagesChoice(useOrientationLayoutDefault: !p.layoutModeOverride, layoutMode: p.layoutMode),
-                onSelected: screen.pickPages, optionLabel: { $0.label }, supportingText: "Auto: page in portrait, spread in landscape", stacked: true)
-            AppChoiceRow("Page turn", options: PageTurnStyle.allCases, selected: p.pageTurnStyle,
-                onSelected: { value in screen.editPreferences { $0.pageTurnStyle = value } }, optionLabel: { $0.label }, enabled: p.layoutMode != .Scroll)
-        }
+        .padding(.horizontal, LoopControlType.inset)
+        .padding(.top, AppLayout.headingGap)
     }
 
-    private var spacingSection: some View {
-        VStack(spacing: ReaderChromeDefaults.noGap) {
-            if p.typographyMode == .Original {
-                EpubPublisherSummary(labels: ["Margins", "Paragraph spacing", "Paragraph indent"])
-            } else {
-                EpubMarginRow(value: p.pageMargins) { value in screen.editPreferences { $0.pageMargins = value } }
-                spacingRow("Paragraph spacing", EpubParagraphSpacingSteps, p.paragraphSpacing) { value in screen.editPreferences { $0.paragraphSpacing = value } }
-                spacingRow("Paragraph indent", EpubParagraphIndentSteps, p.paragraphIndent) { value in screen.editPreferences { $0.paragraphIndent = value } }
+    private var publisherHint: some View {
+        Text("The publisher sets the typeface, size and line height. Choose Custom to adjust them for this book.")
+            .loopText(LoopControlType.hint).foregroundStyle(colors.muted)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, LoopReaderTypography.sectionGap)
+    }
+
+    private var customControls: some View {
+        VStack(alignment: .leading, spacing: AppLayout.countGap) {
+            AppCoverButton("Font, " + p.fontFamily.label, action: { screen.panels.fontPickerOpen = true }) {
+                HStack(spacing: AppLayout.headingGap) {
+                    Text("Font").loopText(LoopReaderTypography.row)
+                    Spacer()
+                    Text(p.fontFamily.label).font(EpubFontPreview.font(p.fontFamily, directory: screen.fontsDirectory,
+                        size: LoopReaderTypography.fontName)).foregroundStyle(colors.action)
+                    LoopGlyph("right", size: AppLayout.smallIcon).foregroundStyle(colors.action)
+                }.frame(minHeight: LoopReaderTypography.fontRow)
+                    .overlay(alignment: .top) { AppDivider() }
+                    .overlay(alignment: .bottom) { AppDivider() }
+            }
+            .padding(.top, AppLayout.smallGap)
+            .padding(.bottom, AppLayout.headingGap)
+            LoopReaderSlider("Text size", valueLabel: formatEpubFontSizeValue(p.fontSize),
+                value: Binding(get: { p.fontSize }, set: { changeSize($0, direction: 0) }),
+                range: EpubFontSizeMin...EpubFontSizeMax, steps: EpubFontSizeSliderSteps) {
+                    changeSize(p.fontSize, direction: $0)
+                }
+            LoopReaderSlider("Line height", valueLabel: formatEpubLineHeight(p.lineHeight),
+                value: Binding(get: { p.lineHeight }, set: changeHeight),
+                range: EpubLineHeightMin...EpubLineHeightMax, steps: EpubLineHeightSliderSteps) {
+                    changeHeight(p.lineHeight + Double($0) / 20)
+                }
+            heading("Alignment").padding(.top, AppLayout.headingGap)
+            let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout(spacing: AppLayout.headingGap))
+            layout {
+                ForEach(EpubReaderTextAlign.allCases, id: \.self) { align in
+                    LoopGraphicChoice(epubTextAlignLabel(align), selected: p.textAlign == align, action: {
+                        screen.editPreferences { $0.textAlign = align }
+                    }) {
+                        LoopGlyph(align == .Default ? "autoY" : align == .Start ? "alignY" : "justifyY", size: AppLayout.smallIcon)
+                    }
+                }
             }
         }
     }
-    @ViewBuilder private func spacingRow(_ label: String, _ steps: [EpubStep], _ value: Double, _ selected: @escaping (Double) -> Void) -> some View {
-        if let nearest = try? steps.nearest(value) {
-            AppChoiceRow(label, options: steps, selected: nearest, onSelected: { selected($0.value) }, optionLabel: { $0.label }, stacked: true)
+
+    private func changeSize(_ raw: Double, direction: Int) {
+        if let size = try? stepEpubFontSize(raw, direction: direction), size != p.fontSize {
+            screen.editPreferences { $0.fontSize = size }
         }
+    }
+
+    private func changeHeight(_ raw: Double) {
+        if let height = try? snapEpubLineHeight(raw), height != p.lineHeight {
+            screen.editPreferences { $0.lineHeight = height }
+        }
+    }
+
+    private var pageSection: some View {
+        VStack(spacing: AppLayout.headingGap) {
+            let count = type >= .xxLarge ? 3 : 5
+            let column = GridItem(.flexible(), spacing: AppLayout.headingGap)
+            LazyVGrid(columns: Array(repeating: column, count: count), spacing: AppLayout.headingGap) {
+                ForEach(ReaderPageColor.allCases, id: \.self) { paper in
+                    LoopPaperSample(paper, selected: p.theme == paper) { screen.pickColor(paper) }
+                }
+            }
+            HStack {
+                Text("Hide page numbers").loopText(LoopControlType.row).accessibilityHidden(true)
+                Spacer()
+                AppSwitch(checked: !screen.pageNumbersVisible, label: "Hide page numbers") { screen.setPageNumbers(!$0) }
+            }
+        }
+        .padding(.horizontal, LoopControlType.inset)
+        .padding(.top, LoopReaderTypography.sectionGap)
+    }
+
+    private var spacingSection: some View {
+        VStack(alignment: .leading, spacing: AppLayout.gridGap) {
+            if p.typographyMode == .Original {
+                publisherHint
+                AppCoverButton("Use Custom", action: { screen.editPreferences { $0.typographyMode = .Custom } }) {
+                    Text("Use Custom").loopText(LoopControlType.row).foregroundStyle(colors.action).frame(minHeight: AppLayout.menuItemHeight)
+                }
+            } else {
+                heading("Margins")
+                EpubMarginRow(value: p.pageMargins) { value in screen.editPreferences { $0.pageMargins = value } }
+                heading("Paragraph spacing").padding(.top, AppLayout.countGap)
+                spacingRow([EpubParagraphSpacingSteps[1], EpubParagraphSpacingSteps[0]] + EpubParagraphSpacingSteps.dropFirst(2),
+                           p.paragraphSpacing, label: { $0.label }) { value in screen.editPreferences { $0.paragraphSpacing = value } }
+                heading("First line indent · em").padding(.top, AppLayout.countGap)
+                spacingRow(EpubParagraphIndentSteps, p.paragraphIndent, label: { String(Int($0.value)) }) { value in
+                    screen.editPreferences { $0.paragraphIndent = value }
+                }
+            }
+        }
+        .padding(.horizontal, LoopControlType.inset)
+        .padding(.top, AppLayout.inset)
+    }
+
+    private func heading(_ title: String) -> some View {
+        Text(title).loopText(LoopControlType.label).foregroundStyle(colors.muted).accessibilityAddTraits(.isHeader)
+    }
+
+    private func spacingRow(_ steps: [EpubStep], _ value: Double, label: @escaping (EpubStep) -> String,
+                            onSelect: @escaping (Double) -> Void) -> some View {
+        AppSegmentedRow {
+            ForEach(steps, id: \.self) { step in
+                AppSegment(label(step), selected: step.value == value) { onSelect(step.value) }
+            }
+        }.environment(\.loopSheet, true)
     }
 }
 
 private struct EpubMarginRow: View {
-    @Environment(\.loopColors) private var colors
+    @Environment(\.dynamicTypeSize) private var type
     let value: Double
     let onSelected: (Double) -> Void
 
     var body: some View {
-        AppFormRow("Margins", stacked: true) {
-            HStack(spacing: AppLayout.headingGap) {
-                ForEach(EpubMarginSteps, id: \.self) { step in
-                    let selected = (try? EpubMarginSteps.nearest(value)) == step
-                    let ink = selected ? colors.action : colors.muted
-                    AppButton(kind: .tonal, height: AppLayout.menuSupportingHeight + AppLayout.controlInset,
-                              horizontalPadding: AppLayout.smallGap, containerColor: selected ? colors.wash : colors.hair,
-                              contentColor: ink, action: { onSelected(step.value) }) {
-                        VStack(spacing: AppLayout.smallGap) {
-                            Canvas { context, size in
-                                let inset = size.width * (0.05 + 0.1 * CGFloat(step.value))
-                                var lines = Path(CGRect(origin: .zero, size: size))
-                                for line in 1...4 {
-                                    let y = size.height * CGFloat(line) / 5
-                                    lines.move(to: CGPoint(x: inset, y: y))
-                                    lines.addLine(to: CGPoint(x: size.width - inset, y: y))
-                                }
-                                context.stroke(lines, with: .color(ink), lineWidth: AppLayout.hairline)
-                            }.frame(width: AppLayout.gridGap * 2, height: AppLayout.gridGap + AppLayout.headingGap)
-                            .accessibilityHidden(true)
-                            Text(step.label).loopText(LoopType.caption).lineLimit(1).minimumScaleFactor(0.8)
-                        }
-                    }.environment(\.appButtonFullWidth, true)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
+        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout(spacing: AppLayout.headingGap))
+        layout {
+            ForEach([EpubMarginSteps[1], EpubMarginSteps[0], EpubMarginSteps[2]], id: \.self) { step in
+                let inset = step.value == 1 ? 10 : step.value < 1 ? 5 : 15
+                let drawing = "M2 3H44V33H2Z" + [9, 15, 21, 27].map { "M\(inset) \($0)H\(46 - inset)" }.joined()
+                EpubDiagramOption(label: step.label, drawing: drawing, selected: value == step.value) { onSelected(step.value) }
             }
+        }
+    }
+}
+
+struct EpubSettingsDone: View {
+    @Environment(\.loopColors) private var colors
+    let action: () -> Void
+    var body: some View {
+        AppCoverButton("Done", action: action) {
+            HStack(spacing: AppLayout.countGap) {
+                Text("Done").loopText(LoopControlType.headerLink)
+                LoopGlyph("check", size: AppLayout.smallIcon)
+            }.frame(minHeight: AppLayout.menuItemHeight).foregroundStyle(colors.action)
         }
     }
 }

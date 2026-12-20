@@ -30,6 +30,8 @@ internal fun epubNavigatorFragmentConfiguration(
         )
         useReadiumCssFontSize = false
         servedAssets += "fonts/.*"
+        // Readium uses Android's simple glob, where a literal period must be escaped.
+        servedAssets += "manrope\\.ttf"
         addBundledReaderFontDeclarations()
         onSameFileLink?.let { onLink ->
             registerJavascriptInterface(EpubSameFileLinkBridgeName) { resource ->
@@ -38,10 +40,20 @@ internal fun epubNavigatorFragmentConfiguration(
         }
     }
 
+private val ManropeWeightRange = 200..800
 private const val SelectionBackgroundProperty = "--RS__selectionBackgroundColor"
 
 @OptIn(ExperimentalReadiumApi::class)
 private fun EpubNavigatorFragment.Configuration.addBundledReaderFontDeclarations() {
+    addFontFamilyDeclaration(
+        fontFamily = EpubReaderFontFamily.Sans.toReadiumFontFamily(),
+        alternates = listOf(FontFamily.SANS_SERIF),
+    ) {
+        addFontFace {
+            addSource("manrope.ttf")
+            setFontWeight(ManropeWeightRange)
+        }
+    }
     addVariableReaderFont(
         family = EpubReaderFontFamily.Literata,
         romanSource = "fonts/literata/Literata-Variable.ttf",

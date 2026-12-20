@@ -61,7 +61,7 @@ struct EpubReaderSessionCodecTest {
     @Test("slider values from before the steps snap to the nearest step")
     func test8() throws {
         let restored = try restoreEpubPreferences(ReaderSessionSnapshot(itemId: "epub-1", preferences: [EpubLineHeightKey: "1.57", EpubPageMarginsKey: "1.4", EpubParagraphSpacingKey: "0.3", EpubParagraphIndentKey: "2.6"]))
-        #expect(abs(restored.lineHeight - 1.6) < 0.0001)
+        #expect(abs(restored.lineHeight - 1.55) < 0.0001)
         #expect(abs(restored.pageMargins - 1) < 0.0001)
         #expect(abs(restored.paragraphSpacing - 0.5) < 0.0001)
         #expect(abs(restored.paragraphIndent - 3) < 0.0001)

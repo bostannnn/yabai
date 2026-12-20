@@ -152,6 +152,7 @@ extension LibraryCoverSize {
 
 public struct LibraryCoverActionCard: View {
   @Environment(\.loopReadingPane) private var pane
+  @Environment(\.loopColors) private var colors
   @Environment(\.appTheme) private var theme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -252,7 +253,7 @@ public struct LibraryCoverActionCard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: pane || gridSize == .Large || gridSize == .Huge ? style.lineHeight * 2 : nil, alignment: .top)
             }
-          }.foregroundStyle(theme.colors[.onSurface].color)
+          }.foregroundStyle(selection == true ? colors.action : theme.colors[.onSurface].color)
             .frame(maxWidth: .infinity, alignment: shelfPreview ? .center : .leading)
             .padding(.top, shelfPreview ? AppLayout.countGap : .zero)
         }

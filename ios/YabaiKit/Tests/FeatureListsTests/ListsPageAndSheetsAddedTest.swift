@@ -140,7 +140,9 @@ import YabaiUI
     let state = AddToListState(items: [listBook("6")], lists: [list], serverLists: [server])
     let row = try #require(state.sections.first?.rows.first)
     #expect(row.checked)
-    #expect(row.line == "Number 7 of 14")
+    #expect(list.checkRowLine([listBook("6")]) == "Number 7 of 14")
+    #expect(row.line == "Your lists · Number 7 of 14")
+    #expect(state.sections.last?.rows.first?.line == "Kavita · Number 7 of 14")
     #expect(row.covers.map(\.id) == ["0", "1", "2", "3"])
     #expect(state.sections.count == 2)
     var tick: Bool?
@@ -149,12 +151,27 @@ import YabaiUI
     #expect(row.checked)
     state.update(items: [listBook("6"), listBook("absent")], lists: [list], serverLists: [server])
     #expect(state.sections.first?.rows.first?.checked == false)
+    #expect(state.sections.first?.rows.first?.line == "Your lists · 14 books")
     state.update(
       items: [listBook("6"), listBook("7", source: .GRIMMORY)], lists: [list], serverLists: [server]
     )
     #expect(state.sections.count == 1)
     state.update(items: [listBook("6"), listBook("7")], lists: [list], serverLists: [server])
     #expect(state.sections.first?.rows.first?.checked == true)
+  }
+  @Test func membershipDestinationsFollowConfirmedUpdates() throws {
+    let list = testList()
+    let book = listBook("a")
+    let state = AddToListState(items: [book], lists: [list])
+    let row = try #require(state.sections.first?.rows.first)
+    #expect(row.line == "Your lists")
+    state.toggle(row) { _, adding in #expect(adding) }
+    #expect(state.sections.first?.rows.first?.checked == false)
+    state.update(items: [book], lists: [testList(entries: [entry("a", 0)])])
+    #expect(state.sections.first?.rows.first?.line == "Your lists · Number 1 of 1")
+    #expect(state.sections.first?.rows.first?.checked == true)
+    state.update(items: [book], lists: [testList(kind: .WantToRead)], wantToReadNote: "Also on Kavita")
+    #expect(state.sections.first?.rows.first?.line == "Your lists · Also on Kavita")
   }
   @Test func addedNewListKeepItFocusEmptyNameAndSnapshot() throws {
     let state = NewListDialogState(servers: [.readingList(.KAVITA), .shelf(.GRIMMORY)])

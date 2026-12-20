@@ -108,14 +108,16 @@ internal suspend fun applyEpubViewportPadding(
     publication: Publication,
     paddingPx: Int,
     textScale: Double,
+    singlePage: Boolean = false,
 ) {
     if (publication.metadata.presentation.layout == EpubLayout.FIXED) return
-    navigator.evaluateJavascript(buildEpubViewportPaddingScript(paddingPx, textScale))
+    navigator.evaluateJavascript(buildEpubViewportPaddingScript(paddingPx, textScale, singlePage))
 }
 
 internal fun buildEpubViewportPaddingScript(
     paddingPx: Int,
     textScale: Double = 1.0,
+    singlePage: Boolean = false,
 ): String {
     val clampedPaddingPx = paddingPx.coerceAtLeast(0)
     // Readium sets the cap on the root, and on the body when scrolled; an inline !important wins over both.
@@ -133,6 +135,23 @@ internal fun buildEpubViewportPaddingScript(
           body.style.paddingBottom = padding;
           root.style.setProperty('--RS__maxLineLength', '$lineLength', 'important');
           body.style.setProperty('--RS__maxLineLength', '$lineLength', 'important');
+          if ($singlePage && window.innerWidth >= 960) {
+            root.style.setProperty('--RS__maxLineLength', '640px', 'important');
+            body.style.setProperty('--RS__maxLineLength', '640px', 'important');
+          }
+          if ($singlePage && !document.getElementById('yabai-tablet-type')) {
+            // Readium turns off --USER__advancedSettings for publisher styles. The selector drops
+            // the overrides instantly, even when a preferences submission finishes asynchronously.
+            var type = document.createElement('style');
+            type.id = 'yabai-tablet-type';
+            type.textContent = '@media (min-width: 960px) {' +
+              ':root[style*="readium-advanced-on"] { font-size: 125% !important; }' +
+              ':root[style*="readium-advanced-on"] body :is(h1,h2,h3,h4,h5,h6) {' +
+              ' font-family: var(--USER__fontFamily, inherit) !important; }' +
+              ':root[style*="readium-advanced-on"] body p:first-child + :is(h1,h2,h3) {' +
+              ' margin-block: .8rem 1.15rem !important; letter-spacing: -.025em; } }';
+            document.head.appendChild(type);
+          }
           return padding;
         })();
     """.trimIndent()

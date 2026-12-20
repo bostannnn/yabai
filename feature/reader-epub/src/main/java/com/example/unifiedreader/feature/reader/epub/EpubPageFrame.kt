@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,10 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.components.AppWindowHeight
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.currentAppWindowHeight
@@ -25,6 +29,8 @@ import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.ReaderPageColor
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.ReadingProgression
+import org.readium.r2.shared.publication.epub.EpubLayout
+import org.readium.r2.shared.publication.presentation.presentation
 
 /**
  * The page's frame: [containerInset] is the strip above the text and the one below it, in the
@@ -118,8 +124,8 @@ internal data class EpubFrameLocation(
 )
 
 /**
- * The page number in the bottom strip with the pages left in the chapter at its corner, and the
- * chapter line in the top one, in the page's number colour.
+ * Reflowable pages use a single centered folio. Fixed layouts retain their running heads
+ * and chapter counter. Scroll leaves all the progress information to the controls.
  */
 @Composable
 internal fun BoxScope.EpubPageFrameLabels(
@@ -134,8 +140,12 @@ internal fun BoxScope.EpubPageFrameLabels(
     // The page-colour strip beside each outer edge of a spread: the labels centre over the pages inside it.
     sideStrip: Dp,
 ) {
-    // In continuous reading the tap-to-show controls own all progress information.
-    if (publication.isEpubContinuousScroll(layoutMode)) return
+    if (publication.metadata.presentation.layout != EpubLayout.FIXED) {
+        if (layoutMode != EpubReaderLayoutMode.Scroll) {
+            EpubFolio(location, layoutMode, pageColor, stripHeight)
+        }
+        return
+    }
     val color = pageColor.colors.number
     EpubPageNumbers(
         numbers = publication.buildEpubPageNumbers(
@@ -183,6 +193,32 @@ internal fun BoxScope.EpubPageFrameLabels(
         sideInset = sideStrip,
         isRightToLeft = isRightToLeft,
     )
+}
+
+@Composable
+private fun BoxScope.EpubFolio(
+    location: EpubFrameLocation,
+    layoutMode: EpubReaderLayoutMode,
+    pageColor: ReaderPageColor,
+    stripHeight: Dp,
+) {
+    val second = location.secondSpreadPage.takeIf {
+        layoutMode == EpubReaderLayoutMode.DoublePage && !location.resourcePage.isSecondColumnBlank
+    }
+    epubFolioLabel(location.currentPage, location.pageCount, second)?.let { label ->
+        Text(
+            text = label,
+            color = pageColor.colors.text,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontSize = 12.sp, lineHeight = 17.sp, letterSpacing = (-0.3).sp,
+                fontWeight = FontWeight(520), fontFeatureSettings = "tnum",
+                textDirection = TextDirection.Ltr,
+            ),
+            maxLines = 1,
+            modifier = Modifier.align(Alignment.BottomCenter).height(stripHeight)
+                .wrapContentHeight(Alignment.CenterVertically).testTag(EpubPageNumbersTag),
+        )
+    }
 }
 
 // Keeps a long chapter title, and the pages left in the chapter, inside the page's side margins.

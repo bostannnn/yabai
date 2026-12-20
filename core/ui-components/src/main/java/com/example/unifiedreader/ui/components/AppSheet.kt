@@ -84,7 +84,7 @@ internal fun AppBottomSheet(
         modifier = zoom?.motion(state) ?: Modifier,
         onDismissRequest = { if (canDismiss) exit.complete() },
         sheetState = state,
-        containerColor = colors.sheetSurface(),
+        containerColor = options.containerColor ?: colors.sheetSurface(),
         contentColor = colors.onBackground,
         shape = AppSheetDefaults.shape,
         // Material animates this layer. Multiplying it by offset adds a second fade.

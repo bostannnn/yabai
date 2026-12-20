@@ -3,7 +3,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const {resolve} = require('../foundations/resolve.cjs')
-const {palettes} = resolve(require('../foundations/tokens.json'))
+const {palettes, papers} = resolve(require('../foundations/tokens.json'))
 const keys = ['background','onBackground','raised','muted','primary','onPrimary','action','onAction','positive','highlight','alert','danger','surfaceContainerHigh','surfaceContainer','spot']
 // screens/base/styles.css resolves the catalogue accent from tertiary with
 // explicit palette overrides on the designed Library surface.
@@ -44,3 +44,17 @@ ${palettes.map(p=>`      .${p.iosID.replace(/-(.)/g,(_,s)=>s.toUpperCase())}: Lo
 }
 `)
 console.log(palettes.length+' palettes × '+keys.length+' roles on both platforms')
+
+// Reader paper is independent of the app theme. Check only the two Loop roles.
+// The quieter page number and raised note surface are native reader colors.
+function checkPapers(file, pair) {
+  const source = fs.readFileSync(file, 'utf8')
+  const actual = Array.from(source.matchAll(pair), ([, name, page, ink]) =>
+    [name, ['#'+page.toLowerCase(), '#'+ink.toLowerCase()]])
+  require('node:assert/strict').deepEqual(actual, Object.entries(papers), 'Reader paper drift in '+file)
+}
+checkPapers(path.join(android, 'ReaderPageColors.kt'),
+  /\b(\w+)\(\s*"\1",\s*ReaderPageColors\(\s*page\s*=\s*Color\(0xFF([0-9A-F]{6})\),\s*text\s*=\s*Color\(0xFF([0-9A-F]{6})\)/gi)
+checkPapers(path.join(swift, 'ReaderPageColors.swift'),
+  /case\s+\.(\w+):\s*\(0x([0-9A-F]{6}),\s*0x([0-9A-F]{6}),/gi)
+console.log(Object.keys(papers).length+' reader papers × background and text on both platforms')

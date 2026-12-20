@@ -55,6 +55,8 @@ android {
     }
 
     sourceSets {
+        // Readium serves web fonts through AssetManager. Share Manrope with the app's R.font input.
+        getByName("main").assets.srcDir("src/main/res/font")
         getByName("test").java.setSrcDirs(listOf("src/test/java", "src/sharedTest/java"))
         getByName("androidTest").java.setSrcDirs(listOf("src/androidTest/java", "src/sharedTest/java"))
     }

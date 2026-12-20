@@ -22,10 +22,10 @@ struct EpubReaderPreferences: Hashable, Sendable {
     var typographyMode: EpubTypographyMode = .Custom
     var fontFamily: EpubReaderFontFamily = .Serif
     var fontSize: Double = 1
-    var lineHeight: Double = 1.5
+    var lineHeight: Double = 1.45
     var pageMargins: Double = 1
-    var paragraphSpacing: Double = 0
-    var paragraphIndent: Double = 1
+    var paragraphSpacing: Double = 0.5
+    var paragraphIndent: Double = 0
     var textAlign: EpubReaderTextAlign = .Default
     var theme: ReaderPageColor = .Paper
     var themeOverride = false
@@ -39,12 +39,12 @@ func restoreEpubPreferences(_ session: ReaderSessionSnapshot?) throws -> EpubRea
         typographyMode: p[EpubTypographyModeKey].flatMap(EpubTypographyMode.init(rawValue:)) ?? .Custom,
         fontFamily: p[EpubFontFamilyKey].flatMap(EpubReaderFontFamily.init(rawValue:)) ?? .Serif,
         fontSize: p[EpubFontSizeKey].flatMap(epubDoubleOrNull).map {
-            $0.isNaN ? 1 : clamped($0, EpubFontSizeMin, EpubFontSizeMax)
+            $0.isNaN ? 1 : clamped($0, EpubFontSizeMin, EpubLegacyFontSizeMax)
         } ?? 1,
-        lineHeight: p[EpubLineHeightKey].flatMap(epubDoubleOrNull).map(snapEpubLineHeight) ?? 1.5,
+        lineHeight: p[EpubLineHeightKey].flatMap(epubDoubleOrNull).map(snapEpubLineHeight) ?? 1.45,
         pageMargins: p[EpubPageMarginsKey].flatMap(epubDoubleOrNull).map { try EpubMarginSteps.nearest($0).value } ?? 1,
-        paragraphSpacing: p[EpubParagraphSpacingKey].flatMap(epubDoubleOrNull).map { try EpubParagraphSpacingSteps.nearest($0).value } ?? 0,
-        paragraphIndent: p[EpubParagraphIndentKey].flatMap(epubDoubleOrNull).map { try EpubParagraphIndentSteps.nearest($0).value } ?? 1,
+        paragraphSpacing: p[EpubParagraphSpacingKey].flatMap(epubDoubleOrNull).map { try EpubParagraphSpacingSteps.nearest($0).value } ?? 0.5,
+        paragraphIndent: p[EpubParagraphIndentKey].flatMap(epubDoubleOrNull).map { try EpubParagraphIndentSteps.nearest($0).value } ?? 0,
         textAlign: p[EpubTextAlignKey].flatMap(EpubReaderTextAlign.init(rawValue:)) ?? .Default,
         theme: p[EpubThemeKey].flatMap(readerPageColorOrNull) ?? .Paper,
         themeOverride: p[EpubThemeOverrideKey].map { textEquals($0, "true") } ?? false,
@@ -97,7 +97,7 @@ enum EpubReaderFontCategory: String, CaseIterable, Sendable {
     var sectionLabel: String { switch self { case .System: "Publisher and system"; case .Accessibility: "Accessibility"; case .Reader: "Reader fonts" } }
 }
 enum EpubReaderFontFamily: String, CaseIterable, Codable, EpubLabeledOption {
-    case Serif, Sans, Monospace, OpenDyslexic, AccessibleDfa, AtkinsonHyperlegible, IaWriterDuospace, Literata, SourceSerif4, LibreBaskerville, CrimsonPro, CormorantGaramond, Merriweather
+    case Serif, Sans, Monospace, OpenDyslexic, AccessibleDfa, IaWriterDuospace, AtkinsonHyperlegible, Literata, SourceSerif4, LibreBaskerville, CrimsonPro, CormorantGaramond, Merriweather
     var label: String {
         switch self {
         case .AccessibleDfa: "AccessibleDfA"
@@ -111,7 +111,7 @@ enum EpubReaderFontFamily: String, CaseIterable, Codable, EpubLabeledOption {
         }
     }
     var readiumName: String {
-        switch self { case .Serif: "serif"; case .Sans: "sans-serif"; case .Monospace: "monospace"; case .IaWriterDuospace: "IA Writer Duospace"; default: label }
+        switch self { case .Serif: "Georgia"; case .Sans: "Manrope"; case .Monospace: "monospace"; case .IaWriterDuospace: "IA Writer Duospace"; default: label }
     }
     var category: EpubReaderFontCategory {
         switch self { case .Serif, .Sans, .Monospace: .System; case .OpenDyslexic, .AccessibleDfa, .AtkinsonHyperlegible: .Accessibility; default: .Reader }

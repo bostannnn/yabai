@@ -9,13 +9,14 @@ public struct LoadingLibraryState: View {
   public var body: some View {
     LazyVGrid(
       columns: Array(repeating: GridItem(.flexible(), spacing: AppLayout.gridGap), count: columns),
-      spacing: AppLayout.gridGap
+      spacing: LoopReadingLayout.gridRowGap
     ) {
-      ForEach(0..<(columns * 3), id: \.self) { _ in
-        Rectangle().fill(colors.raised).aspectRatio(CGFloat(LibraryCoverAspectRatio), contentMode: .fit)
-          .appSkeletonPulse().accessibilityHidden(true)
+      ForEach(0..<max(12, columns * 3), id: \.self) { _ in
+        Rectangle().fill(colors.soft).aspectRatio(CGFloat(LibraryCoverAspectRatio), contentMode: .fit)
+          .accessibilityHidden(true)
       }
     }
+    .appSkeletonPulse()
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Loading books")
     .accessibilityIdentifier(LibraryGridLoadingTag)

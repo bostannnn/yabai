@@ -8,11 +8,11 @@ import YabaiUI
 extension EpubReaderScreenState {
     func configure(window: CGSize, safeArea: ReaderFrameInsets, appBackgroundIsLight: Bool) {
         let changed = self.window != window || self.safeArea != safeArea
-        if changed { navigator?.pagination.relayout() }
+        if changed { navigator?.pagination.relayout(preserving: initialRestoreLocked && reflowablePages ? currentLocator : nil) }
         self.window = window; self.safeArea = safeArea; landscape = window.width > window.height
         self.appBackgroundIsLight = appBackgroundIsLight
         var next = preferences
-        if !next.layoutModeOverride { next.layoutMode = defaultEpubLayoutMode(landscape) }
+        if !next.layoutModeOverride { next.layoutMode = automaticLayout }
         if !next.themeOverride { next.theme = defaultEpubPageColor(lastPicked: display.pageColor.pickFlow.value.name, appBackgroundIsLight: appBackgroundIsLight) }
         if next != preferences { setPreferences(next) }
         navigator?.insets = contentInsets
@@ -20,11 +20,15 @@ extension EpubReaderScreenState {
     }
     func setPreferences(_ next: EpubReaderPreferences) {
         let layoutChanged = preferences.layoutMode != next.layoutMode || preferences.pageTurnStyle != next.pageTurnStyle
-        if preferences != next { navigator?.pagination.relayout() }
+        let needsReflow = preferences.navigatorPreferencesModel() != next.navigatorPreferencesModel()
+        if needsReflow {
+            let preserve = initialRestoreLocked && publication?.model.metadata.layout != .FIXED
+            navigator?.pagination.relayout(preserving: preserve ? (navigator?.currentLocation ?? currentLocator) : nil)
+        }
         preferences = next
         if next.typographyMode == .Original { panels.fontPickerOpen = false }
         if layoutChanged { curl.cancel() }
-        navigator?.submitPreferences(next); navigator?.insets = contentInsets
+        if needsReflow { navigator?.submitPreferences(next); navigator?.insets = contentInsets }
         updateCurl(); persistPreferences()
     }
     func editPreferences(_ edit: (inout EpubReaderPreferences) -> Void) { var next = preferences; edit(&next); setPreferences(next) }
@@ -33,13 +37,13 @@ extension EpubReaderScreenState {
         display.pageColor.setLastPicked(name: color.rawValue)
     }
     func pickPages(_ choice: EpubPagesChoice) {
-        editPreferences { $0.layoutModeOverride = choice.layoutMode != nil; $0.layoutMode = choice.layoutMode ?? defaultEpubLayoutMode(landscape) }
+        editPreferences { $0.layoutModeOverride = choice.layoutMode != nil; $0.layoutMode = choice.layoutMode ?? automaticLayout }
     }
     func setPageNumbers(_ visible: Bool) { pageNumbersVisible = visible; display.pageNumbers.setVisible(visible: visible) }
     func updateCurl() {
-        curl.enabled = preferences.pageTurnStyle == .Curl && preferences.layoutMode != .Scroll && publication?.model.metadata.layout != .FIXED
+        curl.enabled = !reduceMotion && preferences.pageTurnStyle == .Curl && preferences.layoutMode != .Scroll && publication?.model.metadata.layout != .FIXED
         curl.twoPageSpread = preferences.layoutMode == .DoublePage
-        curl.rightToLeft = publication?.model.metadata.readingProgression == .RTL
+        curl.rightToLeft = (navigator?.effectiveReadingProgression ?? publication?.model.metadata.readingProgression) == .RTL
         curl.bounds = .init(left: 0, top: 0, right: Int(window.width), bottom: Int(window.height))
     }
     func persistPreferences() {
@@ -117,8 +121,8 @@ extension EpubReaderScreenState {
         if curl.enabled, try await curl.tapTurner.turn(target: target) { return }
         guard let navigator else { return }
         switch target {
-        case .Next: _ = try await navigator.goForward(animated: true)
-        case .Previous: _ = try await navigator.goBackward(animated: true)
+        case .Next: _ = try await navigator.goForward(animated: !reduceMotion)
+        case .Previous: _ = try await navigator.goBackward(animated: !reduceMotion)
         }
     }
     func seek(_ progress: Float) async throws {

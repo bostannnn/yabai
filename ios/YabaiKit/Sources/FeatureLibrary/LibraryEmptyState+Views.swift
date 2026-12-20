@@ -43,17 +43,10 @@ public struct LibraryEmptyState: View {
         : "Books added to \(source.displayName()) will appear after the next sync."
     }
   }
-  private func recovery(_ title: String, secondary: Bool = false, action: @escaping () -> Void) -> some View {
-    AppButton(
-      height: AppLayout.buttonHeight + AppLayout.headingGap,
-      containerColor: secondary ? colors.raised : colors.action,
-      contentColor: secondary ? colors.onBackground : colors.onAction, action: action
-    ) {
-      HStack(spacing: AppLayout.headingGap) {
-        Text(title).loopText(LoopType.action)
-        if !secondary { AppIcon(.ArrowForward, size: AppLayout.smallIcon) }
-      }
-    }.environment(\.appButtonFullWidth, true).padding(.top, AppLayout.headingGap)
+  private func recovery(_ title: String, action: @escaping () -> Void) -> some View {
+    LoopFooterButton(title, icon: "next", action: action)
+      .frame(maxWidth: LoopRecoveryLayout.primaryWidth)
+      .padding(.top, AppLayout.gridGap - LoopRecoveryLayout.headingGap)
   }
 
   public var body: some View {
@@ -66,10 +59,11 @@ public struct LibraryEmptyState: View {
         }
       }).foregroundStyle(colors.onBackground)
     } else {
-      VStack(spacing: AppLayout.headingGap) {
-        Text(title).loopText(LoopType.section.adjusted(size: 28, lineHeight: 34))
+      VStack(spacing: LoopRecoveryLayout.headingGap) {
+        Text(title).loopText(LoopRecoveryLayout.title)
           .foregroundStyle(colors.onBackground).accessibilityAddTraits(.isHeader)
-        Text(message).loopText(LoopType.body).foregroundStyle(colors.muted)
+        Text(message).loopText(LoopRecoveryLayout.message).foregroundStyle(colors.muted)
+          .frame(maxWidth: LoopRecoveryLayout.primaryWidth)
         switch reason {
         case .NoFilterMatches: recovery("Show all titles", action: callbacks.onClearFilters)
         case .SourceUnreachable:
@@ -80,15 +74,24 @@ public struct LibraryEmptyState: View {
           if source == .LOCAL {
             if let action = callbacks.onImportFile { recovery("Import a file", action: action) }
             if let action = callbacks.onConnectServer {
-              recovery("Connect a server", secondary: callbacks.onImportFile != nil, action: action)
+              if callbacks.onImportFile == nil {
+                recovery("Connect a server", action: action)
+              } else {
+                AppButton("Connect a server", kind: .tonal, height: LoopRecoveryLayout.actionHeight,
+                          containerColor: colors.soft, contentColor: colors.onBackground,
+                          textStyle: LoopControlType.minor, action: action)
+                  .appDynamicType().environment(\.appButtonFullWidth, true)
+                  .padding(.top, LoopRecoveryLayout.actionGap - LoopRecoveryLayout.headingGap)
+              }
             }
           } else if let onSyncLibrary {
             recovery("Sync now", action: onSyncLibrary)
           }
         case .NoSearchMatches: EmptyView()
         }
-      }.multilineTextAlignment(.center).padding(.horizontal, AppLayout.headingGap)
-        .padding(.vertical, AppLayout.rowHeight + AppLayout.headingGap).frame(maxWidth: 480).frame(maxWidth: .infinity)
+      }.multilineTextAlignment(.center)
+        .padding(.vertical, AppLayout.rowHeight)
+        .frame(maxWidth: LoopRecoveryLayout.secondaryWidth).frame(maxWidth: .infinity)
     }
   }
 }

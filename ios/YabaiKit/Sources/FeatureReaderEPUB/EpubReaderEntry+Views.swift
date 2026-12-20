@@ -7,6 +7,7 @@ import YabaiUI
 
 public struct EpubReaderScreen: View {
     @State private var state: EpubReaderScreenState
+    @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.appTheme) private var theme
     private let translationOverlay: @MainActor (TranslationSession) -> AnyView
     public init(item: ReadableItem, scope: ReaderTaskScope, sessionStore: any ReaderSessionStore,
@@ -36,7 +37,9 @@ public struct EpubReaderScreen: View {
                                 location: .init(currentHref: state.currentHref, currentProgress: state.currentProgress,
                                     currentPage: state.currentPage, pageCount: state.pageCount, secondSpreadPage: state.secondSpreadPage, resourcePage: state.framePage),
                                 layoutMode: state.preferences.layoutMode, pageColor: state.preferences.theme,
-                                stripHeight: CGFloat(epubViewportSpacing(isLandscape: state.landscape, isCompact: true).containerInset), sideStrip: CGFloat(state.sideStrip))
+                                stripHeight: state.reflowablePages ? 62 : CGFloat(epubViewportSpacing(isLandscape: state.landscape, isCompact: true).containerInset),
+                                sideStrip: CGFloat(state.sideStrip))
+                                .ignoresSafeArea(.container, edges: state.reflowablePages ? .bottom : [])
                         } }, sheet: {
                             EpubFootnoteCard(footnote: state.footnote, type: epubFootnoteType(state.preferences),
                                 fontsDirectory: state.fontsDirectory, onDismiss: state.dismissFootnote,
@@ -67,6 +70,11 @@ public struct EpubReaderScreen: View {
         }.environment(\.appToastState, state.toast)
             .task(id: state.openAttempt) { do { try await state.open() } catch { state.report(error) } }
             .task { do { try await state.observeStores() } catch { state.report(error) } }
+            .onChange(of: reduced, initial: true) { _, value in
+                state.reduceMotion = value
+                state.curl.cancel()
+                state.updateCurl()
+            }
             .onChange(of: state.selection.isSelecting) { _, value in state.curl.isSelectingText = value }
             .onChange(of: state.overlay.isVisible) { _, visible in if !visible { state.panels.close() } }
             .onDisappear { state.lifecycle.disappear(); state.dispose() }
@@ -104,7 +112,7 @@ struct EpubStripTapSurface: View {
                     side(width: proxy.size.width)
                     Spacer(minLength: ReaderChromeDefaults.noGap)
                     side(width: proxy.size.width, trailing: true)
-                }
+                }.ignoresSafeArea(.container, edges: screen.reflowablePages ? .horizontal : [])
                 strip(size: proxy.size, bottom: true)
             }
         }
@@ -113,16 +121,17 @@ struct EpubStripTapSurface: View {
         try await screen.tap(x: Float(point.x), width: Float(size.width))
     }
     private func strip(size: CGSize, bottom: Bool = false) -> some View {
-        screen.preferences.theme.colors.page.color
-            .frame(height: CGFloat(epubViewportSpacing(isLandscape: screen.landscape, isCompact: true).containerInset))
+        let height = bottom ? screen.contentInsets.bottom - screen.safeArea.bottom : screen.contentInsets.top - screen.safeArea.top
+        return screen.preferences.theme.colors.page.color
+            .frame(height: height)
             .onTapGesture { point in
-                let height = CGFloat(epubViewportSpacing(isLandscape: screen.landscape, isCompact: true).containerInset)
                 let viewportPoint = CGPoint(x: point.x, y: point.y + (bottom ? size.height - height : 0))
                 screen.perform { try await tap(at: viewportPoint, in: size) }
             }
     }
     private func side(width: CGFloat, trailing: Bool = false) -> some View {
-        screen.preferences.theme.colors.page.color.frame(width: CGFloat(screen.sideStrip))
-            .onTapGesture { point in screen.perform { try await screen.tap(x: Float(point.x + (trailing ? width - CGFloat(screen.sideStrip) : 0)), width: Float(width)) } }
+        let inset = trailing ? screen.safeArea.trailing : screen.safeArea.leading
+        return screen.preferences.theme.colors.page.color.frame(width: CGFloat(screen.sideStrip) + (screen.reflowablePages ? inset : 0))
+            .onTapGesture { screen.perform { try await screen.tap(x: trailing ? Float(width) : 0, width: Float(width)) } }
     }
 }

@@ -19,23 +19,23 @@ struct EpubReaderPreferencesModelTest {
     func test3() throws {
         for (value, direction, expected) in [
             (1.0, 1, 1.05), (1.0, -1, 0.95), (1.14, 1, 1.19),
-            (2.4, 1, 2.4), (0.8, -1, 0.8), (2.35, 1, 2.4),
-            (2.39, 1, 2.4), (0.81, -1, 0.8)
+            (2.0, 1, 2.0), (0.5, -1, 0.5), (1.95, 1, 2.0),
+            (2.39, -1, 2.0), (0.51, -1, 0.5)
         ] {
             #expect(try stepEpubFontSize(value, direction: direction) == expected)
         }
     }
-    @Test("all 33 iOS sizes are reachable in both directions without drift")
+    @Test("all 31 iOS sizes are reachable in both directions without drift")
     func fullSizeRange() throws {
-        var value = 0.8
+        var value = 0.5
         let locale = Locale(identifier: "en_US")
         for direction in [1, -1] {
-            let start = direction == 1 ? 80 : 240
-            for index in 0...32 {
+            let start = direction == 1 ? 50 : 200
+            for index in 0...30 {
                 let percent = start + direction * index * 5
                 #expect(value == Double(percent) / 100)
                 #expect(formatEpubFontSizeValue(value, locale: locale) == "\(percent)%")
-                #expect(try canStepEpubFontSize(value, direction: direction) == (index < 32))
+                #expect(try canStepEpubFontSize(value, direction: direction) == (index < 30))
                 value = try stepEpubFontSize(value, direction: direction)
             }
         }
@@ -55,7 +55,7 @@ struct EpubReaderPreferencesModelTest {
     }
     @Test("typography mode wording")
     func test6() throws {
-        #expect(epubTypographyModeLabel(.Original) == "Book's own")
+        #expect(epubTypographyModeLabel(.Original) == "Book’s own")
         #expect(epubTypographyModeLabel(.Custom) == "Custom")
     }
     @Test("a value between steps shows as the nearest step")
@@ -65,11 +65,11 @@ struct EpubReaderPreferencesModelTest {
         #expect(try EpubParagraphSpacingSteps.nearest(0.4).label == "Small")
         #expect(try EpubParagraphIndentSteps.nearest(2.6).label == "Large")
     }
-    @Test("line height moves in tenths inside its range and reads as a multiple")
+    @Test("line height moves in twentieths inside its range and displays two decimals")
     func test8() throws {
-        #expect(abs(try snapEpubLineHeight(1.54) - 1.5) < 1e-9)
+        #expect(abs(try snapEpubLineHeight(1.54) - 1.55) < 1e-9)
         #expect(try snapEpubLineHeight(0.4) == EpubLineHeightMin)
         #expect(try snapEpubLineHeight(3) == EpubLineHeightMax)
-        #expect(formatEpubLineHeight(1.5, locale: Locale(identifier: "en_US")) == "1.5×")
+        #expect(formatEpubLineHeight(1.5, locale: Locale(identifier: "en_US")) == "1.50")
     }
 }

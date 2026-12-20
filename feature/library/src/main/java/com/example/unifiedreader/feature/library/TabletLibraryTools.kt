@@ -6,7 +6,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
-import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.ui.components.LoopIconButton
@@ -23,22 +22,22 @@ import androidx.compose.ui.unit.dp
 /** The app owns the source, Search and download actions. Only lend them to a wide
  * catalog while its reading pane has room for a parallel heading. */
 internal class TabletLibraryTools(
-    val search: @Composable () -> Unit,
+    val search: @Composable (showStatus: Boolean) -> Unit,
     val actions: @Composable () -> Unit,
 )
 
 @Composable
 fun bindTabletLibraryTools(
     source: SourceType,
-    connectivity: SourceConnectivityState,
+    status: @Composable () -> Unit,
     onSearch: () -> Unit,
     onBounds: (Rect) -> Unit,
     actions: @Composable () -> Unit,
 ): Boolean {
-    if (connectivity == SourceConnectivityState.Offline || connectivity == SourceConnectivityState.Checking) return false
     return registerTabletTools(
-        search = {
+        search = { showStatus ->
             val ink = LocalLoopColors.current.onBackground
+            if (showStatus) status()
             ReadingShelfButton(ink)
             LoopIconButton(
                 icon = LoopIcons.ToolbarSearch,
@@ -55,11 +54,14 @@ fun bindTabletLibraryTools(
 }
 
 @Composable
-private fun registerTabletTools(search: @Composable () -> Unit, actions: @Composable () -> Unit): Boolean {
+private fun registerTabletTools(
+    search: @Composable (Boolean) -> Unit,
+    actions: @Composable () -> Unit,
+): Boolean {
     val header = LocalHeader.current ?: return false
     val currentSearch = rememberUpdatedState(search)
     val currentActions = rememberUpdatedState(actions)
-    val tools = remember { TabletLibraryTools({ currentSearch.value() }, { currentActions.value() }) }
+    val tools = remember { TabletLibraryTools({ currentSearch.value(it) }, { currentActions.value() }) }
     DisposableEffect(header, tools) {
         header.tools = tools
         onDispose { if (header.tools === tools) header.tools = null }

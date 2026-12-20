@@ -45,7 +45,7 @@ struct LoopConnectivityReviewTests {
       let badge = LibraryConnectionBadge(name: SourceType.GRIMMORY.displayName(), retry: retry)
       let top = LibraryPhoneTopBar(state: state, downloads: AnyView(DownloadsButton(state: .init(), open: {}))) {
         LibrarySourceHeading(badge: badge, menu:
-          SourceNavigationMenu(sourceOrder: [.GRIMMORY, .LOCAL], currentSource: .GRIMMORY) { _ in })
+          SourceNavigationMenu(sourceOrder: [.GRIMMORY, .LOCAL], currentSource: .GRIMMORY) { _ in }, screen: state)
       }
       let image = try await mount(
         LibraryScreen(state: state, slots: slots).modifier(top), offline ? "offline" : "checking")

@@ -171,6 +171,30 @@ import YabaiUI
     }
   }
 
+  @Test func seriesDetailsSurviveIssueProjectionAndReturnToTheSameGrid() async throws {
+    try await withFrame { frame, _ in
+      let owner = frame.graph.owner
+      let route = frame.library
+      let issue = book("Salt", format: .CBZ)
+      try await install([issue], in: frame)
+      owner.onItemSelected(
+        try buildSeriesContainer(sourceType: .KAVITA, seriesKey: "lib::Salt", issues: [issue]))
+      try await eventually { owner.uiState.isSeriesBrowseActive }
+      frame.update(owner.uiState)
+      let grid = try #require(route.series)
+      route.book.open(grid.series)
+      route.updateBooks()
+      #expect(route.book.item?.id == grid.series.id)
+      route.book.showRelated(issue)
+      route.updateBooks()
+      route.book.back()
+      #expect(route.book.item?.id == grid.series.id)
+      route.book.openPrimary()
+      #expect(!route.book.isPresented && owner.uiState.isSeriesBrowseActive)
+      #expect(route.series === grid)
+    }
+  }
+
   @Test func downloadsBrowseLeavesSeriesOnTheSameSourceWhileCloseKeepsIt() async throws {
     try await withFrame { frame, _ in
       let owner = frame.graph.owner

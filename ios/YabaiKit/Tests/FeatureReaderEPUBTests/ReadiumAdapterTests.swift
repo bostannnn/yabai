@@ -70,7 +70,7 @@ struct ReadiumAdapterTests {
         let source = EpubReaderPreferences(typographyMode: .Custom, fontFamily: .IaWriterDuospace, fontSize: 1.25, lineHeight: 1.75, pageMargins: 1.5, paragraphSpacing: 0.8, paragraphIndent: 0, textAlign: .Justify, theme: .Sepia, layoutMode: .DoublePage)
         let values = source.toNavigatorPreferences()
         #expect(values.fontFamily == .iaWriterDuospace)
-        #expect(values.fontSize == 1.25)
+        #expect(values.fontSize == nil)
         #expect(values.lineHeight == 1.75)
         #expect(values.pageMargins == 1.5)
         #expect(values.paragraphSpacing == 0.8)

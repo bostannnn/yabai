@@ -6,6 +6,7 @@ package enum LoopControlType {
         AppTextStyle(size: size, lineHeight: size * 1.38, weight: weight,
                      letterSpacingEm: tracking / size, family: .sans, group: "Loop")
     }
+    package static let headerLink = style(15, 690, -0.8)
     package static let heading = style(21, 780, -0.8)
     package static let row = style(16, 690, -0.36)
     package static let hint = style(15, 540, -0.24)
@@ -28,10 +29,12 @@ package struct LoopRoundButton: View {
     @Environment(\.loopColors) private var colors
     let icon: String
     let label: String
+    let showsDisc: Bool
     let action: () -> Void
-    package init(_ icon: String, label: String, action: @escaping () -> Void) {
+    package init(_ icon: String, label: String, showsDisc: Bool = true, action: @escaping () -> Void) {
         self.icon = icon
         self.label = label
+        self.showsDisc = showsDisc
         self.action = action
     }
 
@@ -39,7 +42,7 @@ package struct LoopRoundButton: View {
         Button(action: action) {
             LoopGlyph(icon, size: icon == "close" ? 17 : 21)
                 .frame(width: 36, height: 36)
-                .background(colors.soft, in: Circle())
+                .background(showsDisc ? colors.soft : .clear, in: Circle())
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }.buttonStyle(AppPress(contentColor: colors.onBackground)).accessibilityLabel(label)
     }

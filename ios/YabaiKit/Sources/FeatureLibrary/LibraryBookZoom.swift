@@ -17,6 +17,21 @@ extension EnvironmentValues {
   @Entry var gridNamespace: Namespace.ID? = nil
 }
 
+/// Wait for the native presenter to restore the library's accessibility hierarchy.
+struct GridCoverFocus: ViewModifier {
+  @Environment(\.loopSheetSelection) private var origin
+  @Environment(\.gridNamespace) private var grid
+  @AccessibilityFocusState private var focused: Bool
+  let id: String
+
+  func body(content: Content) -> some View {
+    content.accessibilityFocused($focused)
+      .onChange(of: origin?.matches(namespace: grid, key: textKey(id)) == true) { wasOrigin, _ in
+        if wasOrigin && origin == nil { focused = true }
+      }
+  }
+}
+
 struct GridJacketOrigin: ViewModifier {
   @Environment(\.gridNamespace) private var namespace
   let id: String?

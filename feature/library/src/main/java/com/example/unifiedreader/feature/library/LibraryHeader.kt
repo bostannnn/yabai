@@ -12,7 +12,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.theme.LoopType
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.example.unifiedreader.ui.components.AppWindowWidth
@@ -35,7 +34,7 @@ data class LibraryHeader(
     val hasSummaryLine: Boolean = true,
 )
 
-/** The large title and its summary; it scrolls with the grid. [compact] (phones) sets the title at 32 sp instead of 40. */
+/** The large title and its summary; it scrolls with the grid. [compact] (phones) sets the title at 32 sp instead of 46. */
 @Composable
 internal fun LibraryHeaderBlock(
     header: LibraryHeader,
@@ -46,7 +45,10 @@ internal fun LibraryHeaderBlock(
         val colors = LocalLoopColors.current
         Text(
             text = header.title,
-            style = if (compact) LoopType.title else LoopType.wideTitle,
+            style = MaterialTheme.typography.displaySmall.copy(
+                fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 32.sp else 46.sp,
+                lineHeight = if (compact) 36.sp else 52.sp, letterSpacing = if (compact) (-1).sp else (-1.6).sp,
+            ),
             color = colors.onBackground,
             modifier = Modifier.semantics { heading() },
         )

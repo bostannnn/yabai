@@ -1,22 +1,11 @@
 package com.example.unifiedreader.feature.reader.epub
 
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import com.example.unifiedreader.ui.components.AppScreenTransition
-import com.example.unifiedreader.ui.components.appScreenTransform
-import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.theme.AppMotion
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -24,33 +13,33 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.feature.reader.core.ReaderPageNumberChoiceRow
 import com.example.unifiedreader.feature.reader.core.curl.PageTurnStyle
-import com.example.unifiedreader.feature.reader.core.readerOverlayTokens
-import com.example.unifiedreader.ui.components.AppChoiceRow
-import com.example.unifiedreader.ui.components.AppFormRow
-import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.AppScreenTransition
+import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.components.LoopLayout
 import com.example.unifiedreader.ui.components.LoopViewTab
-import com.example.unifiedreader.ui.components.AppSliderRow
+import com.example.unifiedreader.ui.components.appScreenTransform
+import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.theme.AppMotion
 import com.example.unifiedreader.ui.theme.ReaderPageColor
 
 /**
@@ -92,10 +81,13 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
+    // Keep the tabs pinned across all four sections, including shorter publisher and paper settings.
+    val compact = currentAppWindowWidth() == AppWindowWidth.Compact
+    val height = if (isFontPickerOpen || density.fontScale > 1.15f) 602.dp else 514.dp
     // The font picker is one level deeper: it slides in from the end and back out, as a settings page does.
     AnimatedContent(
         targetState = isFontPickerOpen,
-        modifier = Modifier.fillMaxHeight(),
+        modifier = if (compact) Modifier.fillMaxHeight() else Modifier.height(height),
         transitionSpec = {
             appScreenTransform(
                 if (targetState) AppScreenTransition.Forward else AppScreenTransition.Backward,
@@ -118,7 +110,7 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
                         .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = AppLayout.inset)
-                        .padding(bottom = 20.dp),
+                        .padding(bottom = AppLayout.inset),
                 ) {
                     EpubFontPicker(
                         selected = fontFamily,
@@ -129,24 +121,28 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
                     )
                 }
             } else {
-                AppPanelHeader(
-                    title = "Reading settings",
-                    prominent = true,
-                    onClose = onDismissRequest,
-                )
+                AppPanelHeader(title = if (density.fontScale > 1.4f) "Settings" else "Reading settings", prominent = true) {
+                    AppTextButton(
+                        onClick = onDismissRequest,
+                        modifier = Modifier.semantics { contentDescription = "Close" },
+                    ) {
+                        Text("Done", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Icon(LoopIcons.ActionCheck, null, Modifier.padding(start = AppLayout.headingGap).size(16.dp))
+                    }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = AppLayout.inset, end = AppLayout.inset, top = 2.dp, bottom = 6.dp)
+                        .padding(horizontal = LoopLayout.bookWideInset)
                         .horizontalScroll(rememberScrollState()).selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     EpubPreferencesTab.entries.forEach { tab ->
                         LoopViewTab(
                             label = tab.label,
                             selected = tab == selectedTab,
                             onClick = { onSelectedTabChanged(tab) },
-                            modifier = Modifier.padding(horizontal = AppLayout.headingGap),
+                            modifier = Modifier.padding(horizontal = LoopLayout.segmentInset),
                         )
                     }
                 }
@@ -160,7 +156,7 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
                     Column(
                         modifier = Modifier
                             .verticalScroll(rememberScrollState())
-                            .padding(bottom = 16.dp),
+                            .padding(bottom = AppLayout.gridGap),
                     ) {
                         if (tab == EpubPreferencesTab.Text) {
                             EpubTextSection(
@@ -188,20 +184,11 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
                             )
                         }
                         if (tab == EpubPreferencesTab.Page) {
-                            AppFormRow(label = "Page colour", stacked = true) { controlModifier ->
-                                EpubPageColorSwatches(
-                                    selected = theme,
-                                    // "Aa" in the font the book is read in; the book's own font is a serif.
-                                    fontFamily = rememberEpubFontPreviewFamily(fontFamily)
-                                        .takeIf { typographyMode == EpubTypographyMode.Custom } ?: FontFamily.Serif,
-                                    onSelected = onThemeChanged,
-                                    modifier = controlModifier,
-                                )
-                            }
-                            ReaderPageNumberChoiceRow(
-                                visible = pageNumbersVisible,
-                                onVisibleChanged = onPageNumbersVisibleChanged,
-                                label = "Page number and chapter",
+                            EpubPaperSection(
+                                selected = theme,
+                                onSelected = onThemeChanged,
+                                pageNumbersVisible = pageNumbersVisible,
+                                onPageNumbersVisibleChanged = onPageNumbersVisibleChanged,
                             )
                         }
                         if (tab == EpubPreferencesTab.Layout) {
@@ -218,252 +205,6 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun EpubTextSection(
-    typographyMode: EpubTypographyMode,
-    fontFamily: EpubReaderFontFamily,
-    fontSize: Double,
-    lineHeight: Double,
-    textAlign: EpubReaderTextAlign,
-    onTypographyModeChanged: (EpubTypographyMode) -> Unit,
-    onFontPickerRequested: () -> Unit,
-    onFontSizeChanged: (Double) -> Unit,
-    onLineHeightChanged: (Double) -> Unit,
-    onTextAlignChanged: (EpubReaderTextAlign) -> Unit,
-) {
-    AppChoiceRow(
-        label = "Typography",
-        options = EpubTypographyMode.entries,
-        selected = typographyMode,
-        onSelected = onTypographyModeChanged,
-        optionLabel = ::epubTypographyModeLabel,
-    )
-    if (typographyMode == EpubTypographyMode.Original) {
-        Box(modifier = Modifier.padding(horizontal = AppLayout.inset, vertical = 6.dp)) {
-            EpubPublisherTypographySummary()
-        }
-        return
-    }
-    EpubFontRow(
-        selected = fontFamily,
-        onClick = onFontPickerRequested,
-    )
-    AppSliderRow(
-        label = "Text size",
-        value = fontSize.toFloat(),
-        onValueChange = { onFontSizeChanged(stepEpubFontSize(it.toDouble(), 0)) },
-        valueLabel = formatEpubFontSizeValue(fontSize),
-        valueRange = EpubFontSizeMin.toFloat()..EpubFontSizeMax.toFloat(),
-        steps = 15,
-        onStep = { onFontSizeChanged(stepEpubFontSize(fontSize, it)) },
-    )
-    AppSliderRow(
-        label = "Line height",
-        value = lineHeight.toFloat(),
-        onValueChange = { onLineHeightChanged(snapEpubLineHeight(it.toDouble())) },
-        valueLabel = formatEpubLineHeight(lineHeight),
-        valueRange = EpubLineHeightMin.toFloat()..EpubLineHeightMax.toFloat(),
-        // Tenths: 1.1× to 2.2× is twelve stops, ten between the ends.
-        steps = 10,
-        onStep = { onLineHeightChanged(snapEpubLineHeight(lineHeight + it / 10.0)) },
-    )
-    AppChoiceRow(
-        label = "Alignment",
-        options = EpubReaderTextAlign.entries,
-        selected = textAlign,
-        onSelected = onTextAlignChanged,
-        optionLabel = ::epubTextAlignLabel,
-        stacked = true,
-    )
-}
-
-@Composable
-private fun EpubLayoutSection(
-    layoutMode: EpubReaderLayoutMode,
-    useOrientationLayoutDefault: Boolean,
-    pageTurnStyle: PageTurnStyle,
-    onLayoutModeChanged: (EpubReaderLayoutMode) -> Unit,
-    onUseOrientationLayoutDefault: () -> Unit,
-    onPageTurnStyleChanged: (PageTurnStyle) -> Unit,
-) {
-    AppChoiceRow(
-        label = "Pages",
-        supportingText = "Auto: page in portrait, spread in landscape",
-        options = EpubPagesChoice.entries,
-        selected = epubPagesChoice(useOrientationLayoutDefault, layoutMode),
-        onSelected = { choice ->
-            val mode = choice.layoutMode
-            if (mode == null) onUseOrientationLayoutDefault() else onLayoutModeChanged(mode)
-        },
-        optionLabel = { it.label },
-        // Four segments do not fit beside a label; the control takes the full width below it.
-        stacked = true,
-    )
-    AppChoiceRow(
-        label = "Page turn",
-        options = PageTurnStyle.entries,
-        selected = pageTurnStyle,
-        onSelected = onPageTurnStyleChanged,
-        optionLabel = { it.label },
-        enabled = layoutMode != EpubReaderLayoutMode.Scroll,
-    )
-}
-
-@Composable
-private fun EpubSpacingSection(
-    typographyMode: EpubTypographyMode,
-    pageMargins: Double,
-    paragraphSpacing: Double,
-    paragraphIndent: Double,
-    onPageMarginsChanged: (Double) -> Unit,
-    onParagraphSpacingChanged: (Double) -> Unit,
-    onParagraphIndentChanged: (Double) -> Unit,
-) {
-    if (typographyMode == EpubTypographyMode.Original) {
-        Box(modifier = Modifier.padding(horizontal = AppLayout.inset, vertical = 6.dp)) {
-            EpubPublisherSpacingSummary()
-        }
-        return
-    }
-    EpubMarginRow(pageMargins, onPageMarginsChanged)
-    EpubStepRow(label = "Paragraph spacing", steps = EpubParagraphSpacingSteps, value = paragraphSpacing, onSelected = onParagraphSpacingChanged)
-    EpubStepRow(label = "Paragraph indent", steps = EpubParagraphIndentSteps, value = paragraphIndent, onSelected = onParagraphIndentChanged)
-}
-
-/** A spacing setting as named steps under its label; a value between steps shows as the nearest. */
-@Composable
-private fun EpubStepRow(
-    label: String,
-    steps: List<EpubStep>,
-    value: Double,
-    onSelected: (Double) -> Unit,
-) {
-    AppChoiceRow(
-        label = label,
-        options = steps,
-        selected = steps.nearest(value),
-        onSelected = { step -> onSelected(step.value) },
-        optionLabel = { step -> step.label },
-        stacked = true,
-    )
-}
-
-/** "Font    Literata ›", with the value set in that typeface. */
-@Composable
-private fun EpubFontRow(
-    selected: EpubReaderFontFamily,
-    onClick: () -> Unit,
-) {
-    val tokens = readerOverlayTokens()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = AppLayout.inset, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = "Font",
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium,
-            color = tokens.colors.primaryText,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = selected.label,
-            style = MaterialTheme.typography.bodyMedium,
-            fontFamily = rememberEpubFontPreviewFamily(selected),
-            color = tokens.colors.secondaryText,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Icon(
-            imageVector = AppIcons.NavigateNext,
-            contentDescription = null,
-            tint = tokens.colors.tertiaryText,
-        )
-    }
-}
-
-/** The page colours as tiles of the page with "Aa" in the reading [fontFamily], the name under each. */
-@Composable
-private fun EpubPageColorSwatches(
-    selected: ReaderPageColor,
-    fontFamily: FontFamily,
-    onSelected: (ReaderPageColor) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        ReaderPageColor.entries.forEach { color ->
-            EpubPageColorSwatch(
-                color = color,
-                fontFamily = fontFamily,
-                selected = color == selected,
-                onClick = { onSelected(color) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun EpubPageColorSwatch(
-    color: ReaderPageColor,
-    fontFamily: FontFamily,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val tokens = readerOverlayTokens()
-    val shape = RoundedCornerShape(12.dp)
-    Column(
-        modifier = modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(44.dp)
-                .then(
-                    // The chosen one is ringed in the accent, 2 dp clear of the tile.
-                    if (selected) {
-                        Modifier
-                            .border(2.dp, LocalLoopColors.current.action, RoundedCornerShape(16.dp))
-                            .padding(4.dp)
-                    } else {
-                        Modifier
-                    },
-                )
-                .clip(shape)
-                .background(color.colors.page)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), shape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "Aa",
-                fontFamily = fontFamily,
-                fontSize = 20.sp,
-                color = color.colors.text,
-            )
-        }
-        Text(
-            text = color.label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) tokens.colors.primaryText else tokens.colors.secondaryText,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

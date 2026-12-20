@@ -20,7 +20,9 @@ import com.example.unifiedreader.feature.library.menu.LibraryItemMenuButton
 import com.example.unifiedreader.feature.library.menu.LibraryItemMenuButtonStyle
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowLine
-import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppSheetOptions
+import com.example.unifiedreader.ui.components.AppSideSheetDefaults
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppSettingsRow
@@ -28,6 +30,7 @@ import com.example.unifiedreader.ui.components.AppSheetDivider
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.LoopLayout
 import com.example.unifiedreader.ui.theme.LoopType
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** Tap for details. Holding the inline button exposes actions without changing long-press selection on the cover. */
 @Composable
@@ -49,7 +52,10 @@ fun LibraryItemPageButton(
         style = buttonStyle,
     )
     if (showActions && onRead != null) {
-        LoopDetailSheet(onDismissRequest = { showActions = false }) {
+        LoopDetailSheet(
+            onDismissRequest = { showActions = false },
+            options = AppSheetOptions(width = AppSideSheetDefaults.optionsWidth, containerColor = LocalLoopColors.current.background),
+        ) {
             AppPanelHeader("Book actions", prominent = true, onClose = { dismiss() })
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 AppBookRow(
@@ -65,13 +71,22 @@ fun LibraryItemPageButton(
                             modifier = Modifier.width(64.dp).aspectRatio(2f / 3f),
                         )
                     },
-                    supporting = { AppBookRowLine(itemSecondaryText(item) ?: item.format.name) },
+                    supporting = {
+                        val progress = actionContext.progressByItemId[item.id]
+                        val status = when {
+                            item.isSeriesContainer -> null
+                            progress?.isComplete == true -> "Finished"
+                            progress?.hasStarted == true -> progress.percentLabel
+                            else -> "Unread"
+                        }
+                        AppBookRowLine(listOfNotNull(itemSecondaryText(item) ?: item.format.name, status).joinToString(" · "))
+                    },
                 )
                 val actions = listOf(
-                    BookPageAction("Book details", AppIcons.Description, onClick = details),
-                    BookPageAction(if (item.isSeriesContainer) "Show issues" else "Read", AppIcons.MenuBook, onClick = onRead),
+                    BookPageAction("Book details", LoopIcons.PageY, onClick = details),
+                    BookPageAction(if (item.isSeriesContainer) "Show issues" else "Read", LoopIcons.Book, onClick = onRead),
                 ) + bookPageActions(item, actionContext.progressByItemId[item.id], actionContext) +
-                    listOfNotNull(onSelect?.let { BookPageAction("Select", AppIcons.SelectAll, onClick = it) })
+                    listOfNotNull(onSelect?.let { BookPageAction("Select", LoopIcons.Finish, onClick = it) })
                 actions.forEach { action ->
                     AppSheetDivider()
                     AppSettingsRow(

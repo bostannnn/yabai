@@ -47,13 +47,14 @@ fun LoopDetailSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     origin: (() -> Rect?)? = null,
+    options: AppSheetOptions = AppSheetOptions(width = AppSideSheetDefaults.detailWidth),
     content: @Composable AppSideSheetScope.() -> Unit,
 ) {
     SheetZoomHost(origin) {
         AppAdaptiveSheet(
             onDismissRequest = onDismissRequest,
             modifier = modifier,
-            options = AppSheetOptions(width = AppSideSheetDefaults.detailWidth),
+            options = options,
             content = content,
         )
     }
@@ -77,21 +78,28 @@ fun LoopBookHeading(
         val art = @Composable { cover(jacket.then(LocalSheetZoom.current?.target ?: Modifier)) }
         val details = @Composable {
             Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-                Text(metadata, color = colors.action, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 Text(
-                    title, color = colors.onBackground, style = if (wide) LoopType.wideTitle else LoopType.title,
+                    metadata, color = colors.action, style = MaterialTheme.typography.labelLarge,
+                    fontSize = 13.sp, fontWeight = FontWeight(690),
+                )
+                Text(
+                    title, color = colors.onBackground,
+                    style = if (wide) LoopType.wideTitle.copy(lineHeight = 49.sp, letterSpacing = (-1.45).sp) else LoopType.title,
                     modifier = Modifier.semantics { heading() },
                 )
-                byline?.let { Text(it, color = colors.onBackground, style = MaterialTheme.typography.bodyLarge) }
+                byline?.let {
+                    Text(it, color = colors.onBackground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight(510))
+                }
                 if (series != null) {
                     val link = if (onSeries == null) Modifier else Modifier
-                        .clickable(role = Role.Button, onClick = onSeries).heightIn(min = 48.dp)
-                    Row(link, verticalAlignment = Alignment.CenterVertically) {
+                        .clickable(role = Role.Button, onClick = onSeries).heightIn(min = 44.dp)
+                    Row(link, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            series, color = colors.action, style = MaterialTheme.typography.labelLarge,
+                            series, color = colors.key, style = MaterialTheme.typography.labelLarge,
+                            fontSize = 13.sp, fontWeight = FontWeight(620),
                             modifier = Modifier.weight(1f, fill = false),
                         )
-                        if (onSeries != null) Icon(LoopIcons.Next, null, Modifier.size(16.dp), colors.action)
+                        if (onSeries != null) Icon(LoopIcons.Right, null, Modifier.size(13.dp), colors.key)
                     }
                 }
             }
@@ -122,7 +130,7 @@ fun LoopPrimaryAction(
     val colors = LocalLoopColors.current
     AppButton(
         onClick = onClick, enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = AppButtonDefaults.height),
+        modifier = modifier.fillMaxWidth().heightIn(min = if (bookAction) 56.dp else AppButtonDefaults.height),
         colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
     ) {
         if (bookAction) {
@@ -160,16 +168,17 @@ fun LoopActionKey(label: String, icon: ImageVector, enabled: Boolean, onClick: (
     Column(
         modifier = modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
     ) {
         Box(
-            Modifier.size(48.dp).background(colors.raised, CircleShape).border(1.dp, colors.hair, CircleShape),
+            Modifier.size(47.dp).background(colors.soft, CircleShape).border(1.dp, colors.hair, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, null, Modifier.size(22.dp), if (enabled) colors.action else colors.muted)
+            Icon(icon, null, Modifier.size(23.dp), if (enabled) colors.key else colors.muted)
         }
         Text(
-            label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+            label, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp, lineHeight = 16.sp,
+            fontWeight = FontWeight(640), letterSpacing = (-0.25).sp,
             textAlign = TextAlign.Center, color = if (enabled) colors.onBackground else colors.muted,
         )
     }

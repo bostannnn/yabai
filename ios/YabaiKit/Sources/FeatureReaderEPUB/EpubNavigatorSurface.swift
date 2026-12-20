@@ -48,6 +48,33 @@ private func viewportScript(clampedPaddingPx: Int, lineLength: String) -> String
     """#
 }
 
+/// Readium injects its default stylesheet only for resources without author CSS.
+/// Keep this override reversible for every loaded page, including adjacent chapters.
+func epubFallbackHeadingScript(custom: Bool, singlePage: Bool) -> String {
+    let style = custom ? """
+      if (!document.querySelector('link[href$="ReadiumCSS-default.css"]')) return;
+      const style = document.createElementNS(document.documentElement.namespaceURI, 'style');
+      style.setAttribute('data-yabai-headings', '');
+      style.textContent = `
+        body :is(h1,h2,h3,h4,h5,h6):not([style]) { font-family: inherit; }
+        \(singlePage ? """
+        /* Readium's advanced-mode h2 scale is also !important. */
+        :root body h2:not([style]) {
+          font-size: 1.87em !important; font-weight: 800; line-height: 1.13;
+          margin-block: .5em .8em; letter-spacing: -.03em; overflow-wrap: anywhere;
+        }
+        """ : "")
+      `;
+      document.head.appendChild(style);
+    """ : ""
+    return """
+    (() => {
+      document.querySelector('style[data-yabai-headings]')?.remove();
+      \(style)
+    })();
+    """
+}
+
 /// Android uses WebView.textZoom without replacing the publisher's root font size.
 /// Readium Swift always emits a --USER__fontSize rule. Remove only that toolkit rule,
 /// preserve the publisher's CSS, and use WebKit's text-only scaling instead.

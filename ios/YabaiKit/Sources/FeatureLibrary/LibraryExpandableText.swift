@@ -22,8 +22,8 @@ public struct LibraryExpandableTextSavedState: Codable, Equatable, Sendable {
     guard !textEquals(self.text, text) else { return }
     self.text = text; saved = .init(); overflows = false
   }
-  public func measured(lineCount: Int) {
-    if !saved.expanded { overflows = lineCount > Self.collapsedLines }
+  public func measured(lineCount: Int, limit: Int = LibraryExpandableTextState.collapsedLines) {
+    if !saved.expanded { overflows = lineCount > limit }
   }
   public func toggle() { if showsToggle { saved.expanded.toggle() } }
 }
@@ -33,20 +33,22 @@ public struct LibraryExpandableText: View {
   let state: LibraryExpandableTextState
   let horizontalPadding: CGFloat
   let style: AppTextStyle
+  private var limit: Int { style == LoopBookLayout.synopsis ? 7 : LibraryExpandableTextState.collapsedLines }
   @ScaledMetric private var scale: CGFloat = 1
   public init(state: LibraryExpandableTextState, horizontalPadding: CGFloat = .zero, style: AppTextStyle = DesignTokens.Typography.bodyMedium) {
     self.style = style
     self.state = state; self.horizontalPadding = horizontalPadding
   }
   public var body: some View {
-    let factor = style == LoopType.synopsis ? scale : 1
+    let factor = style == LoopType.synopsis || style == LoopBookLayout.synopsis ? scale : 1
     let measured = LoopType.scaled(style, by: factor)
     VStack(alignment: .leading, spacing: .zero) {
       Text(state.text).appTextStyle(measured).foregroundStyle(theme.colors[.onSurface].color)
-        .lineLimit(state.saved.expanded ? nil : LibraryExpandableTextState.collapsedLines)
+        .lineLimit(state.saved.expanded ? nil : limit)
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-          state.measured(lineCount: appMeasuredTextLines(state.text, style: measured, width: width).count)
+          state.measured(lineCount: appMeasuredTextLines(state.text, style: measured, width: width).count, limit: limit)
         }
         .padding(.horizontal, horizontalPadding)
       if state.showsToggle {

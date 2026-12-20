@@ -13,6 +13,7 @@ import com.example.unifiedreader.feature.library.bindTabletLibraryTools
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -24,7 +25,6 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import com.example.unifiedreader.ui.theme.LocalBrightHeader
@@ -45,7 +45,6 @@ import com.example.unifiedreader.feature.library.LibraryBrowseTopBarSearchField
 import com.example.unifiedreader.feature.library.LibraryRefreshAction
 import com.example.unifiedreader.feature.library.LibrarySelectionTopBar
 import com.example.unifiedreader.feature.library.LibraryTopBarMoreMenu
-import com.example.unifiedreader.ui.components.AppIconButton
 import androidx.compose.ui.platform.testTag
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.feature.library.LibraryBrowseTopBarSearchFieldTag
@@ -109,7 +108,13 @@ fun LibraryTopBar(
     }
     val home = contextTitle == null && searchQuery.isBlank()
     if (rail && home && !selecting) {
-        val joined = bindTabletLibraryTools(selectedSource, sourceConnectivity, onSearchFieldClick, onSearchFieldBounds) {
+        // Keep the grid in place through Offline → Checking → Online on a wide tablet.
+        val joined = bindTabletLibraryTools(
+            source = selectedSource,
+            status = { SourceConnectivityBadge(selectedSource, sourceConnectivity, onSourceConnectivityClick, wide = true) },
+            onSearch = onSearchFieldClick,
+            onBounds = onSearchFieldBounds,
+        ) {
             actions(null, false)
         }
         if (joined) return
@@ -198,7 +203,7 @@ private fun LibraryBrowseBar(
         LibraryBrowseTopBarSearchField(
             query = searchQuery,
             onQueryChanged = onSearchQueryChanged,
-            placeholder = "Search",
+            placeholder = if (contextTitle == null) "Search" else "Title or number",
             trailingContent = if (searchQuery.isEmpty()) {
                 { SourceConnectivityBadge(selectedSource, sourceConnectivity, onSourceConnectivityClick) }
             } else null,
@@ -213,9 +218,7 @@ private fun LibraryBrowseBar(
 @Composable
 private fun LibraryLeadingAction(contextTitle: String?, onLeaveSeries: () -> Unit, onDrawerClick: (() -> Unit)?) {
     when {
-        contextTitle != null -> AppIconButton(onClick = onLeaveSeries) {
-            Icon(imageVector = LoopIcons.Prev, contentDescription = "Back to source library")
-        }
+        contextTitle != null -> LoopIconButton(LoopIcons.Left, "Back to source library", onLeaveSeries)
         onDrawerClick != null -> DrawerMenuButton(onClick = onDrawerClick)
     }
 }
@@ -269,6 +272,7 @@ private fun SourceConnectivityBadge(
     state: SourceConnectivityState,
     onClick: () -> Unit,
     ink: Color? = null,
+    wide: Boolean = false,
 ) {
     if (sourceType == SourceType.LOCAL) return
     val offline = when (state) {
@@ -279,7 +283,11 @@ private fun SourceConnectivityBadge(
     }
     // Offline is a state, not an error: a dot and a word like Checking (design system, AppStatusPill).
     AppStatusPill(
-        label = if (offline) "Offline" else "Checking",
+        label = when {
+            !offline -> "Checking"
+            wide -> "Offline · Retry"
+            else -> "Offline"
+        },
         tone = AppStatusTone.Neutral,
         ink = ink,
         modifier = Modifier

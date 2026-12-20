@@ -8,7 +8,7 @@ struct EpubFontSizeTests {
     @Test func restoreKeepsOldScalesAndClampsInvalidValues() throws {
         for (stored, expected) in [
             ("1.0", 1.0), ("1.1", 1.1), ("1.14", 1.14), ("1.125", 1.125),
-            ("0.1", 0.8), ("3", 2.4), ("NaN", 1.0), ("bad", 1.0)
+            ("0.1", 0.5), ("3", 2.4), ("NaN", 1.0), ("bad", 1.0)
         ] {
             let session = ReaderSessionSnapshot(itemId: "epub", preferences: [EpubFontSizeKey: stored])
             let restored = try restoreEpubPreferences(session)
@@ -38,7 +38,7 @@ struct EpubFontSizeTests {
         let navigator = EpubFakeNavigator()
         reopened.attach(navigator)
         #expect(navigator.submitted.last?.fontSize == 1.05)
-        reopened.configure(window: .init(width: 852, height: 393), safeArea: .init(), appBackgroundIsLight: true)
+        reopened.configure(window: .init(width: 1180, height: 820), safeArea: .init(), appBackgroundIsLight: true)
         let rotated = try #require(navigator.submitted.last)
         #expect(rotated.layoutMode == .DoublePage)
         let scale = try #require(rotated.navigatorPreferencesModel().fontSize)
@@ -46,7 +46,7 @@ struct EpubFontSizeTests {
         #expect(epubNativeTextScaleScript(scale * 100).contains("'105.0%'"))
         #expect(epubFootnoteType(rotated).fontSize == 1.05)
         #if canImport(ReadiumNavigator)
-        #expect(rotated.toNavigatorPreferences().fontSize == 1.05)
+        #expect(rotated.toNavigatorPreferences().fontSize == nil)
         #endif
 
         reopened.editPreferences { $0.typographyMode = .Original }

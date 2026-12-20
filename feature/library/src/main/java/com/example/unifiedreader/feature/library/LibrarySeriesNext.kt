@@ -11,7 +11,7 @@ data class LibrarySeriesNext(
 /**
  * The issue to read next in a series whose [issues] are in reading order: the most recently read
  * issue that is started and not finished; otherwise the first issue not yet started after the
- * last finished one. Null when every issue is finished.
+ * last finished one. No card for an untouched or fully finished series.
  */
 fun librarySeriesNextIssue(
     issues: List<ReadableItem>,
@@ -22,7 +22,7 @@ fun librarySeriesNextIssue(
         .maxByOrNull { issue -> progressByItemId.getValue(issue.id).lastReadAtEpochMillis }
         ?.let { reading -> return LibrarySeriesNext(reading, inProgress = true) }
     val lastFinished = issues.indexOfLast { issue -> progressByItemId[issue.id]?.isComplete == true }
-    return issues
+    return if (lastFinished < 0) null else issues
         .drop(lastFinished + 1)
         .firstOrNull { issue -> progressByItemId[issue.id]?.isComplete != true }
         ?.let { next -> LibrarySeriesNext(next, inProgress = false) }

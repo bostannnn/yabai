@@ -101,7 +101,8 @@ public struct LibraryScreen: View {
     }
     .environment(\.libraryMarqueesEnabled, marqueeEnabled
       && (frontScreen == nil || frontScreen == ObjectIdentifier(state))
-      && !state.saved.isFilterSheetOpen && !state.sortSheetOpen && state.quickBook == nil && state.deleteImportedItem == nil)
+      && !state.saved.isFilterSheetOpen && !state.browseControls.saved.expanded && state.quickBook == nil && state.deleteImportedItem == nil)
+    .modifier(LibraryBrowseSynchronization(state: state))
     .modifier(LibraryQuickActions(state: state))
     .appDialog(
       isPresented: Binding(
@@ -169,14 +170,16 @@ public struct LibraryScreen: View {
             }
           }.id(LibraryRowID.top).modifier(measure(state.input.header == nil ? 0 : 1))
         }
-        VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-          HStack {
-            libraryHeadingContent(state.gridHeading(), actions: slots.headingActions?(state))
-          }
-          if state.appliedFilterCount > 0 { slots.appliedFilters?(state).id(LibraryRowID.filters) }
-          if !state.tagSuggestions.isEmpty { slots.searchTagStrip?(state).id(LibraryRowID.tags) }
-        }.padding(.bottom, LibrarySeriesStackRaise).id(LibraryRowID.heading).modifier(
-          measure(state.leadingCount - 1))
+        if !slots.homeShelves || !state.showsSelectionGridOnly {
+          VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+            HStack {
+              libraryHeadingContent(state.gridHeading(), actions: slots.headingActions?(state))
+            }
+            if state.appliedFilterCount > 0 { slots.appliedFilters?(state).id(LibraryRowID.filters) }
+            if !state.tagSuggestions.isEmpty { slots.searchTagStrip?(state).id(LibraryRowID.tags) }
+          }.padding(.bottom, LibrarySeriesStackRaise).id(LibraryRowID.heading).modifier(
+            measure(state.leadingCount - 1))
+        }
         if state.itemCount == 0 {
           emptyGridContent(columns: columns)
             .id(LibraryRowID.empty).modifier(measure(state.leadingCount))
@@ -404,7 +407,7 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
       onImportFile: { state.callbacks.onImportFile?() },
       refresh: state.input.source == .LOCAL ? nil : state.refresh.action,
       shelvesHidden: state.input.hasTopContent ? hidden : nil,
-      browse: state.activeSort
+      browse: state.browseControls
     ) { state.startSelection() }
   }
 }
@@ -432,7 +435,7 @@ private struct LibraryGridTiles: View {
             LibraryGridCoverCard(
               model: .init(item: item, state: state, context: context),
               state: state, source: slot.source, index: slot.index
-            ).equatable()
+            ).equatable().modifier(GridCoverFocus(id: item.id))
           } else {
             LibraryGridPlaceholderCard()
           }

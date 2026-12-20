@@ -24,8 +24,8 @@ import YabaiUI
         #expect(EpubNavigatorConfiguration(fontsDirectory: URL(fileURLWithPath: "/fonts")).fonts.count == 7)
         #expect(EpubFontPreview.font(.Literata, directory: nil, size: 16) == nil)
         #if canImport(ReadiumNavigator)
-        #expect(EpubNavigatorConfiguration().readium(preferences: .init()).fontFamilyDeclarations.isEmpty)
-        #expect(EpubNavigatorConfiguration(fontsDirectory: URL(fileURLWithPath: "/fonts")).readium(preferences: .init()).fontFamilyDeclarations.count == 7)
+        #expect(EpubNavigatorConfiguration().readium(preferences: .init()).fontFamilyDeclarations.count == 1)
+        #expect(EpubNavigatorConfiguration(fontsDirectory: URL(fileURLWithPath: "/fonts")).readium(preferences: .init()).fontFamilyDeclarations.count == 8)
         #endif
     }
     @Test("Added: ImageRenderer renders page frame labels in LTR and RTL", arguments: [false, true])

@@ -91,8 +91,8 @@ struct EpubAddedParityTests {
         #expect(formatEpubFontSizeValue(1.124999, locale: locale) == "112%")
         #expect(formatEpubFontSizeValue(1.125, locale: locale) == "113%")
         #expect(formatEpubFontSizeValue(1.005, locale: locale) == "100%")
-        #expect(formatEpubLineHeight(1.25, locale: locale) == "1.3×")
-        #expect(formatEpubLineHeight(1.5, locale: Locale(identifier: "de_DE")) == "1,5×")
+        #expect(formatEpubLineHeight(1.25, locale: locale) == "1.25")
+        #expect(formatEpubLineHeight(1.5, locale: Locale(identifier: "de_DE")) == "1,50")
         #expect(throws: EpubModelError.self) { try buildEpubPercentLabel(.nan) }
         #expect(throws: EpubModelError.self) { try snapEpubLineHeight(.nan) }
         #expect(throws: EpubModelError.self) { try [EpubStep]().nearest(1) }

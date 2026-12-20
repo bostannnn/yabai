@@ -258,6 +258,39 @@ class EpubReaderEdgeTapSmokeTest {
     }
 
     @Test
+    fun customTypographySurvivesPublisherModeAndSavesTheNewSteps() {
+        val item = sampleEpubItem("epub-type")
+        val document = sampleEpubUri(item)
+        val store = FakeReaderSessionStore()
+        composeRule.setContent {
+            LightThemeTestSurface {
+                EpubReaderScreen(item = item, sessionStore = store, documentUri = document, onBack = {})
+            }
+        }
+        waitForReaderReady()
+        composeRule.onNodeWithContentDescription("Reader preferences").performClick()
+        composeRule.onNodeWithText("Font").performScrollTo().performClick()
+        composeRule.onNodeWithText("Sans").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Increase Text size").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Decrease Line height").performScrollTo().performClick()
+        composeRule.onNodeWithText("Book's own").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Line height").assertDoesNotExist()
+        composeRule.onNodeWithText("Custom").performClick()
+        composeRule.onNodeWithText("Sans").assertExists()
+        composeRule.onNodeWithText("105%").assertExists()
+        composeRule.onNodeWithText("Spacing").performClick()
+        composeRule.onNodeWithText("Wide").performScrollTo().performClick()
+        composeRule.onNodeWithText("2").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Close").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val preferences = store.sessionByItemIdFlow.value[item.id]?.preferences.orEmpty()
+            preferences[EpubFontSizeKey] == "1.05" && preferences[EpubLineHeightKey] == "1.4" &&
+                preferences[EpubFontFamilyKey] == "Sans" && preferences[EpubParagraphIndentKey] == "2.0" &&
+                preferences[EpubPageMarginsKey] == "2.0"
+        }
+    }
+
+    @Test
     fun autoLayoutClearsPersistedLayoutOverride() {
         val item = sampleEpubItem(id = "epub-layout-reset")
         val documentUri = sampleEpubUri(item)
@@ -345,11 +378,16 @@ class EpubReaderEdgeTapSmokeTest {
             composeRule.waitForIdle()
             val bounds = panel.assertIsDisplayed().fetchSemanticsNode().boundsInWindow
             if (tag == EpubPreferencesSheetTag) {
+                slider.assertDoesNotExist()
+                composeRule.onNodeWithContentDescription("Reader preferences").assertDoesNotExist()
                 val tab = composeRule.onAllNodes(hasText("Page") and hasClickAction()).onFirst()
                 val tabTop = tab.assertIsDisplayed().fetchSemanticsNode().boundsInWindow.top
-                tab.performClick()
-                composeRule.onNodeWithText("Page colour").assertIsDisplayed()
-                assertEquals("Page tab must stay put", tabTop, tab.fetchSemanticsNode().boundsInWindow.top, 1f)
+                listOf("Spacing", "Layout", "Page").forEach { label ->
+                    composeRule.onAllNodes(hasText(label) and hasClickAction()).onFirst().performClick()
+                    composeRule.waitForIdle()
+                    assertEquals("$label must keep tabs pinned", tabTop, tab.fetchSemanticsNode().boundsInWindow.top, 1f)
+                }
+                composeRule.onNodeWithContentDescription("Page colour").assertIsDisplayed()
             } else {
                 composeRule.onNodeWithText("Opening").assertIsDisplayed()
             }

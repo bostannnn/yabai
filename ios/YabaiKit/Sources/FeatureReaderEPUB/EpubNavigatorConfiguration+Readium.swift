@@ -3,6 +3,7 @@ import Foundation
 @preconcurrency import ReadiumNavigator
 @preconcurrency import ReadiumShared
 import UIKit
+import YabaiUI
 
 @MainActor enum EpubEditingActions {
     static let translate = EditingAction(title: "Translate", action: #selector(EpubNavigatorContainer.translateSelection))
@@ -11,7 +12,7 @@ import UIKit
 
 extension EpubNavigatorConfiguration {
     @MainActor func readium(preferences: EpubReaderPreferences) -> EPUBNavigatorViewController.Configuration {
-        let declarations: [AnyHTMLFontFamilyDeclaration] = fonts.compactMap { declaration in
+        var declarations: [AnyHTMLFontFamilyDeclaration] = fonts.compactMap { declaration in
             guard let fontsDirectory else { return nil }
             let faces = declaration.faces.compactMap { face -> CSSFontFace? in
                 guard let file = FileURL(url: fontsDirectory.appendingPathComponent(face.file)) else { return nil }
@@ -21,6 +22,11 @@ extension EpubNavigatorConfiguration {
             }
             return CSSFontFamilyDeclaration(fontFamily: declaration.family.toReadiumFontFamily(),
                 alternates: [FontFamily(rawValue: declaration.alternate)], fontFaces: faces).eraseToAnyHTMLFontFamilyDeclaration()
+        }
+        if let url = AppFonts.readerSansURL, let file = FileURL(url: url) {
+            let face = CSSFontFace(file: file, style: .normal, weight: .variable(200...800))
+            declarations.append(CSSFontFamilyDeclaration(fontFamily: EpubReaderFontFamily.Sans.toReadiumFontFamily(),
+                alternates: [FontFamily(rawValue: "sans-serif")], fontFaces: [face]).eraseToAnyHTMLFontFamilyDeclaration())
         }
         return EPUBNavigatorViewController.Configuration(preferences: preferences.toNavigatorPreferences(),
             editingActions: [EpubEditingActions.translate, EpubEditingActions.copy],

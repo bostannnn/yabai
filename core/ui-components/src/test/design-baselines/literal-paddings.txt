@@ -11,7 +11,7 @@
 11 feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalWhatYouRead.kt
 2 feature/library-shelves/src/main/java/com/example/unifiedreader/feature/library/shelves/LibraryShelvesPlaceholders.kt
 4 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryBookDescription.kt
-8 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryBookPage.kt
+7 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryBookPage.kt
 5 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryFilterFacetPage.kt
 2 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryFilterSheet.kt
 1 feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryHeader.kt
@@ -29,8 +29,6 @@
 3 feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderPageNumbers.kt
 1 feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderPanelFooter.kt
 4 feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubFootnoteSheet.kt
-4 feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubReaderPreferencesControls.kt
-8 feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubReaderPreferencesPane.kt
 3 feature/reader-pdf/src/main/java/com/example/unifiedreader/feature/reader/pdf/PdfReaderChrome.kt
 1 feature/reader-pdf/src/main/java/com/example/unifiedreader/feature/reader/pdf/PdfReaderEntry.kt
 1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/FilterChipsSettingsPage.kt

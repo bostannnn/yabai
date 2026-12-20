@@ -18,11 +18,13 @@ class LibraryBookPageTagRowsTest {
             tags = listOf("China", "World War II", "Espionage"),
             locations = emptyList(),
             sorting = LibraryTagSorting(),
+            moods = listOf("Dark", "dark"),
         )
         assertEquals(
             listOf(
-                LibraryBrowseRow.ABOUT to listOf("China", "World War II", "Espionage"),
                 LibraryBrowseRow.GENRE to listOf("Historical Fiction"),
+                LibraryBrowseRow.ABOUT to listOf("China", "World War II", "Espionage"),
+                LibraryBrowseRow.MOOD to listOf("Dark"),
             ),
             unsorted,
         )

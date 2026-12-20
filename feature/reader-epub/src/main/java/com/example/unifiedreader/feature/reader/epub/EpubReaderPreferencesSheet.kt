@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.reader.epub
 
 import androidx.activity.compose.BackHandler
+import com.example.unifiedreader.ui.components.AppSideSheetDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,8 +58,8 @@ internal fun EpubPreferencesSheet(
     ReaderPanel(
         visible = isOpen,
         placement = AppFloatingPanelPlacement.End,
-        width = LoopReaderDefaults.settingsWidth,
-        fitContent = false,
+        width = if (isFontPickerOpen) AppSideSheetDefaults.optionsWidth else LoopReaderDefaults.settingsWidth,
+        fitContent = true,
         slot = slot,
         onDismissRequest = onDismissRequest,
         testTag = EpubPreferencesSheetTag,

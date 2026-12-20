@@ -69,7 +69,9 @@ extension EpubReaderPreferences {
         let values = navigatorPreferencesModel()
         return EPUBPreferences(backgroundColor: .init(rawValue: values.backgroundColor),
             columnCount: ColumnCount(rawValue: values.columnCount),
-            fontFamily: values.fontFamily.map { FontFamily(rawValue: $0) }, fontSize: values.fontSize,
+            // WebKit applies the text scale in epubNativeTextScaleScript. A second
+            // multiplier on the root would turn 150% into 225% after reflow.
+            fontFamily: values.fontFamily.map { FontFamily(rawValue: $0) }, fontSize: nil,
             lineHeight: values.lineHeight, pageMargins: values.pageMargins,
             paragraphIndent: values.paragraphIndent, paragraphSpacing: values.paragraphSpacing,
             publisherStyles: values.publisherStyles, scroll: values.scroll, spread: Spread(rawValue: values.spread),

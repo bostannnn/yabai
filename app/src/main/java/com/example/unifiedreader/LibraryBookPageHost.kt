@@ -59,7 +59,7 @@ internal fun LibraryBookPageHost(
     LibraryBookPage(
         item = item,
         relatedPool = pool,
-        actionContext = actionContext,
+        actionContext = actionContext.copy(bookFilterPanels = panels),
         coverImageUrlProvider = coverImageUrlProvider,
         onOpen = onItemSelected,
         onShowBook = onShowItem,

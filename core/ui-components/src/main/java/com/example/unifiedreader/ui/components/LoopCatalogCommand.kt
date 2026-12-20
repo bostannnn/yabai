@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,6 +22,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
@@ -51,12 +53,14 @@ fun LoopCatalogCommands(
 fun LoopCatalogCommand(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    expandedMinWidth: Dp = 0.dp,
     active: Boolean = false,
     enabled: Boolean = true,
     onClickLabel: String? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = LocalLoopColors.current
+    val minimum = if (currentAppWindowWidth() == AppWindowWidth.Expanded) expandedMinWidth else 0.dp
     val highlight = when {
         colors.highContrast -> Modifier.border(2.dp, colors.onBackground, CircleShape)
         active -> Modifier.background(colors.spot.copy(alpha = 0.12f), CircleShape)
@@ -65,9 +69,9 @@ fun LoopCatalogCommand(
     Row(
         modifier.alpha(if (enabled) 1f else 0.5f)
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
-            .heightIn(min = 48.dp)
+            .widthIn(min = minimum).heightIn(min = 48.dp)
             .padding(vertical = 5.dp).then(highlight).padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

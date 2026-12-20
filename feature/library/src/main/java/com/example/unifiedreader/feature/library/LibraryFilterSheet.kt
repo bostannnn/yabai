@@ -1,10 +1,7 @@
 package com.example.unifiedreader.feature.library
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.ui.unit.IntOffset
 import com.example.unifiedreader.ui.theme.AppMotion
 import androidx.compose.foundation.BorderStroke
@@ -12,8 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
@@ -41,7 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,26 +47,20 @@ import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.ui.components.AppButton
-import com.example.unifiedreader.ui.components.AppCheckbox
-import com.example.unifiedreader.ui.components.AppChip
 import com.example.unifiedreader.ui.components.AppGroupLabel
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.appCount
 import com.example.unifiedreader.ui.components.AppPanel
-import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppScreenBack
 import com.example.unifiedreader.ui.components.AppScreenBackHandler
 import com.example.unifiedreader.ui.components.AppScreenHost
 import com.example.unifiedreader.ui.components.AppScreenTransition
 import com.example.unifiedreader.ui.components.AppSheetDivider
 import com.example.unifiedreader.ui.components.AppSheetSectionEnd
-import com.example.unifiedreader.ui.components.AppSheetLabel
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTonalButton
 
@@ -206,24 +196,6 @@ private fun initialFilterPage(
     panels: List<LibraryFilterPanel>,
 ): LibraryFilterPanel? = panel?.takeIf { (it.opensAsPage || it == LibraryFilterPanel.Pages) && it in panels }
 
-@Composable
-private fun FilterDetailDone(range: Boolean, onDone: () -> Unit) {
-    val focus = LocalFocusManager.current
-    AppButton(
-        onClick = {
-            focus.clearFocus()
-            onDone()
-        },
-        modifier = Modifier.fillMaxWidth().padding(AppLayout.inset).heightIn(min = LibraryFilterSheetButtonHeight),
-        colors = AppButtonDefaults.filledColors(
-            containerColor = LocalLoopColors.current.action, contentColor = LocalLoopColors.current.onAction,
-        ),
-    ) {
-        Text(if (range) "Apply range" else "Done", fontWeight = FontWeight.Bold)
-        Icon(if (range) LoopIcons.Next else LoopIcons.Check, null, Modifier.padding(start = AppLayout.headingGap))
-    }
-}
-
 /** AppScreenHost fills its window. A sheet detail instead measures only its current rows. */
 @Composable
 private fun FilterPageHost(
@@ -282,6 +254,7 @@ private fun LibraryFilterContent(
     }
     // Kept out here so the overview comes back where it was left.
     val overviewListState = rememberLazyListState()
+    val saveInHeader = docked && listMode == null && LocalDensity.current.fontScale <= 1.3f
     Column(modifier = modifier.fillMaxWidth()) {
         FilterPageHost(
             page = page,
@@ -308,6 +281,7 @@ private fun LibraryFilterContent(
                         page = panel
                     },
                     onClose = onClose,
+                    onHeaderSave = onSaveAsList.takeIf { saveInHeader },
                     title = listMode?.title ?: "Filters",
                     countBefore = listMode?.countBefore,
                     seriesCovers = seriesCovers,
@@ -352,16 +326,7 @@ private fun LibraryFilterContent(
             return@Column
         }
         if (docked) {
-            if (onSaveAsList != null) {
-                Box(modifier = Modifier.fillMaxWidth().padding(AppLayout.inset)) {
-                    AppTonalButton(
-                        onClick = onSaveAsList,
-                        modifier = Modifier.fillMaxWidth().height(LibraryFilterSheetButtonHeight),
-                    ) {
-                        Text(text = "Save as list", fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
+            if (!saveInHeader) DockedSaveFooter(filterState, onSaveAsList)
             return@Column
         }
         Column(
@@ -404,7 +369,6 @@ private fun LibraryFilterContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LibraryFilterOverview(
     docked: Boolean,
@@ -420,6 +384,7 @@ private fun LibraryFilterOverview(
     onFilterStateChanged: (LibraryFilterState) -> Unit,
     onClearFilters: () -> Unit,
     onOpenPage: (LibraryFilterPanel, String?) -> Unit,
+    onHeaderSave: (() -> Unit)?,
     onClose: () -> Unit,
     title: String,
     countBefore: Int? = null,
@@ -444,30 +409,15 @@ private fun LibraryFilterOverview(
         libraryFilterFindGroups(findQuery, filterPanels, filterState, filterFacets, libraryTitlesById)
     }
     Column(modifier = Modifier.fillMaxSize()) {
-        AppPanelHeader(
-            title = title,
-            prominent = !docked,
-            subtitle = countBefore?.let { before -> "${appCount(shownCount)} match now · ${appCount(before)} before" }
-                ?: libraryFilterShowingLabel(shownCount, totalCount),
-            onClose = onClose,
-            closeContentDescription = if (docked) "Hide filters" else "Close filters",
-        ) {
-            AnimatedVisibility(
-                visible = anyApplied,
-                enter = fadeIn(AppMotion.effects()),
-                exit = fadeOut(AppMotion.effects()),
-            ) {
-                AppTextButton(onClick = onClearFilters) {
-                    Text(text = "Clear all", fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
+        FilterOverviewHeader(
+            title, docked, countBefore, shownCount, totalCount, anyApplied, !filterState.isEmpty,
+            onHeaderSave, onClose, onClearFilters,
+        )
         FilterOverviewSearch(findQuery, onFindQueryChanged)
         if (docked && anyApplied) {
-            AppliedFilterChips(
+            DockedFilterChoices(
                 appliedLibraryFilters(filterState, filterPanels, libraryTitlesById),
-                { panel -> if (panel != null) onOpenPage(panel, null) },
-                onFilterStateChanged, modifier = Modifier.padding(horizontal = AppLayout.inset),
+                onOpenPage, onFilterStateChanged, onClearFilters,
             )
         }
         LazyColumn(
@@ -483,42 +433,60 @@ private fun LibraryFilterOverview(
             }
             sections.forEachIndexed { index, panel ->
                 item(key = "section:${panel.name}") {
-                    // A pick that adds or drops sections moves the ones below instead of cutting.
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateItem(
-                                fadeInSpec = AppMotion.effects(),
-                                placementSpec = AppMotion.spatial(IntOffset.VisibilityThreshold),
-                                fadeOutSpec = AppMotion.effects(),
-                            ),
-                    ) {
-                        if (index > 0) AppSheetDivider()
-                        groupHeadings[index]?.let { heading ->
-                            AppGroupLabel(
-                                text = heading,
-                                modifier = Modifier
-                                    .padding(horizontal = AppLayout.inset)
-                                    .padding(top = AppLayout.gridGap),
-                            )
-                        }
-                        LibraryFilterOverviewSection(
-                            panel = panel,
-                            filterState = filterState,
-                            filterFacets = filterFacets,
-                            libraryTitlesById = libraryTitlesById,
-                            seriesCovers = seriesCovers,
-                            onFilterStateChanged = onFilterStateChanged,
-                            onOpenPage = onOpenPage,
-                        )
-                        AppSheetSectionEnd()
-                    }
+                    OverviewSectionItem(
+                        index, panel, groupHeadings[index], filterState, filterFacets, libraryTitlesById,
+                        seriesCovers, onFilterStateChanged, onOpenPage,
+                    )
                 }
             }
             if (sections.isNotEmpty()) {
                 item(key = "end") { AppSheetDivider() }
             }
         }
+    }
+}
+
+@Composable
+private fun LazyItemScope.OverviewSectionItem(
+    index: Int,
+    panel: LibraryFilterPanel,
+    heading: String?,
+    filterState: LibraryFilterState,
+    filterFacets: LibraryFilterFacets,
+    libraryTitlesById: Map<String, String>,
+    seriesCovers: LibraryFilterSeriesCovers?,
+    onFilterStateChanged: (LibraryFilterState) -> Unit,
+    onOpenPage: (LibraryFilterPanel, String?) -> Unit,
+) {
+    // A pick that adds or drops sections moves the ones below instead of cutting.
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateItem(
+                fadeInSpec = AppMotion.effects(),
+                placementSpec = AppMotion.spatial(IntOffset.VisibilityThreshold),
+                fadeOutSpec = AppMotion.effects(),
+            ),
+    ) {
+        if (index > 0) AppSheetDivider()
+        heading?.let {
+            AppGroupLabel(
+                text = heading,
+                modifier = Modifier
+                    .padding(horizontal = AppLayout.inset)
+                    .padding(top = AppLayout.gridGap),
+            )
+        }
+        LibraryFilterOverviewSection(
+            panel = panel,
+            filterState = filterState,
+            filterFacets = filterFacets,
+            libraryTitlesById = libraryTitlesById,
+            seriesCovers = seriesCovers,
+            onFilterStateChanged = onFilterStateChanged,
+            onOpenPage = onOpenPage,
+        )
+        AppSheetSectionEnd()
     }
 }
 
@@ -685,12 +653,11 @@ internal fun LibraryFilterState.clearing(panel: LibraryFilterPanel): LibraryFilt
 }
 
 internal val LibraryFilterSheetRowHeight = 52.dp
-private val LibraryFilterSheetButtonHeight = 46.dp
-private val DockedPanelBorder = 1.dp
+internal val LibraryFilterSheetButtonHeight = 46.dp
 private val FooterVerticalPadding = 12.dp
 private val OverviewBottomPadding = 8.dp
 private val FacetRowVerticalPadding = 6.dp
 private val FacetSummaryMaxWidth = 168.dp
 private const val DisabledFacetRowAlpha = 0.38f
-
+private val DockedPanelBorder = 1.dp
 private val DockedPanelRadius = 24.dp

@@ -3,6 +3,13 @@ import SwiftUI
 import YabaiUI
 
 extension LibraryScreenState {
+  /// Only replace the toolbar retry when the same action is visible in the empty grid.
+  package var showsInlineConnectionRetry: Bool {
+    itemCount == 0 && !loading && pagingRetry == nil && input.sourceUnreachable
+      && !input.sourceNotConnected && callbacks.onRetrySource != nil
+      && input.filters.isEmpty && trimmed(input.searchQuery).isEmpty
+  }
+
   var showsEmptyCatalog: Bool {
     itemCount == 0 && input.source != .LOCAL && input.showSortControl
       && !input.sourceNotConnected && !input.sourceUnreachable

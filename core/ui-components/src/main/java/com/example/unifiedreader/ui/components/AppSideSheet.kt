@@ -31,6 +31,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -88,6 +89,7 @@ data class AppSheetOptions(
     val immersive: Boolean = false,
     val expandable: Boolean = false,
     val testTag: String? = null,
+    val containerColor: Color? = null,
 )
 
 /** Only the first command wins while the surface is exiting. */
@@ -196,7 +198,7 @@ private fun EdgeSurface(
                 translationX = direction * (12.dp.toPx() * (1f - visibility()) + AppMotion.predictiveBackShift.toPx() * back())
             },
         shape = RoundedCornerShape(AppSideSheetDefaults.cornerRadius),
-        color = colors.sheetSurface(),
+        color = options.containerColor ?: colors.sheetSurface(),
         contentColor = colors.onBackground,
         border = BorderStroke(1.dp, colors.sheetEdge()),
         shadowElevation = 16.dp,

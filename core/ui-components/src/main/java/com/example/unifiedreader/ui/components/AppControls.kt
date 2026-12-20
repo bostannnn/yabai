@@ -94,12 +94,13 @@ fun AppSlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
+    reading: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val alpha = if (enabled) 1f else AppSliderDefaults.disabledAlpha
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha)
     val fillColor = LocalLoopColors.current.action.copy(alpha = alpha)
-    val handleColor = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
+    val handleColor = if (reading) fillColor else MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Slider(
         value = value,
@@ -112,7 +113,10 @@ fun AppSlider(
         thumb = {
             Box(
                 modifier = Modifier
-                    .size(width = AppSliderDefaults.handleWidth, height = AppSliderDefaults.handleHeight)
+                    .size(
+                        width = if (reading) 10.dp else AppSliderDefaults.handleWidth,
+                        height = if (reading) 20.dp else AppSliderDefaults.handleHeight,
+                    )
                     .background(handleColor, RoundedCornerShape(AppSliderDefaults.handleCornerRadius)),
             )
         },
@@ -122,7 +126,7 @@ fun AppSlider(
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(AppSliderDefaults.trackHeight),
+                    .height(if (reading) 3.dp else AppSliderDefaults.trackHeight),
             ) {
                 val pill = Path().apply {
                     addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(size.height / 2f)))

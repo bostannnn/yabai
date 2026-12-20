@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The Loop EPUB toolbar sits above the reading surface and never sizes it.
 package enum LoopReaderLayout {
+    package static let folio = LoopReaderType.style(12, 17, 520)
     package static let gutter: CGFloat = 14
     package static let safeOverlap: CGFloat = 15
     package static let barHeight: CGFloat = 56

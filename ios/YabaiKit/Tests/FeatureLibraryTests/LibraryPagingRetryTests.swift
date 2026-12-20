@@ -43,6 +43,30 @@ private final class RetryCatalog: LibraryGridRootsPagingSource {
     try #require(condition())
   }
 
+  @Test func offlineToolbarRetryOnlyYieldsToTheSameActionInTheEmptyGrid() {
+    var input = LibraryScreenInput(source: .GRIMMORY, browseContextKey: "offline")
+    input.sourceUnreachable = true
+    let screen = LibraryScreenState(input: input)
+    #expect(!screen.showsInlineConnectionRetry)
+    screen.callbacks.onRetrySource = {}
+    #expect(screen.showsInlineConnectionRetry)
+    input.items = [slice55Book()]
+    screen.update(input)
+    #expect(!screen.showsInlineConnectionRetry)
+    input.items = []
+    input.filters = .init(tags: ["Historical"])
+    screen.update(input)
+    #expect(!screen.showsInlineConnectionRetry)
+    input.filters = .init()
+    input.sourceNotConnected = true
+    screen.update(input)
+    #expect(!screen.showsInlineConnectionRetry)
+    input.sourceNotConnected = false
+    input.isLoadingSource = true
+    screen.update(input)
+    #expect(!screen.showsInlineConnectionRetry)
+  }
+
   @Test func firstPageFailureReplacesEmptyStateAndRestoresAfterOneRetry() async throws {
     let source = RetryCatalog()
     let window = LibraryGridPagingWindow(config: .init(sortMode: .LAST_READ)) { source }

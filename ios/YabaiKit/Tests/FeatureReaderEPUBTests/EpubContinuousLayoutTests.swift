@@ -206,7 +206,7 @@ struct EpubContinuousLayoutTests {
         h.screen.setPageNumbers(true)
         #expect(h.screen.showsPageFrame)
         let page = h.screen.contentInsets
-        #expect(page == ReaderFrameInsets(top: 99, bottom: 74))
+        #expect(page == ReaderFrameInsets(top: 79, bottom: 62))
         h.screen.pickPages(.Scroll)
         #expect(h.screen.continuousReading)
         #expect(!h.screen.showsPageFrame)
@@ -218,7 +218,7 @@ struct EpubContinuousLayoutTests {
         h.book.model.metadata.layout = .FIXED
         #expect(!h.screen.continuousReading)
         #expect(h.screen.showsPageFrame)
-        #expect(h.screen.contentInsets == page)
+        #expect(h.screen.contentInsets == ReaderFrameInsets(top: 99, bottom: 74))
         h.book.model.metadata.layout = .REFLOWABLE
         h.screen.pickPages(.Page)
         #expect(h.screen.contentInsets == page)

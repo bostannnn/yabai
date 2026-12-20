@@ -142,7 +142,8 @@ private suspend fun androidx.compose.foundation.lazy.LazyListState.revealActiveE
     androidx.compose.runtime.snapshotFlow { layoutInfo.visibleItemsInfo }.first { it.isNotEmpty() }
     val row = layoutInfo.visibleItemsInfo.find { it.index == index }
     if (row == null || row.offset + row.size > layoutInfo.viewportEndOffset) {
-        scrollToItem(index)
+        // The layout snapshot can arrive during measurement. Reveal the row on the next pass.
+        requestScrollToItem(index)
     }
 }
 

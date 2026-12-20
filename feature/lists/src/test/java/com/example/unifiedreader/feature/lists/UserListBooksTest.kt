@@ -111,6 +111,23 @@ class UserListBooksTest {
         assertEquals("Your list · 1 book", memberships[2].line)
     }
 
+    @Test
+    fun `membership captions name the destination and number only a book in reading order`() {
+        val ordered = list(entries = listOf(entry("b", 1), entry("a", 0)))
+        val server = ordered.copy(
+            kind = UserListKind.ServerReadingList,
+            server = ServerListRef(SourceType.KAVITA, remoteId = "one", isOwned = true),
+        )
+        val selected = listOf(item("b"))
+        assertEquals("Your lists · Number 2 of 2", ordered.membershipCaption(selected))
+        assertEquals("Kavita · Number 2 of 2", server.membershipCaption(selected))
+        assertEquals("Kavita", server.copy(order = UserListOrder.Title).membershipCaption(selected))
+        assertEquals("Your lists", ordered.membershipCaption(listOf(item("other"))))
+        assertEquals("Your lists · 2 books", ordered.membershipCaption(selected + item("a")))
+        val want = ordered.copy(kind = UserListKind.WantToRead)
+        assertEquals("Your lists · Also on Kavita", want.membershipCaption(selected, "Also on Kavita"))
+    }
+
     private fun list(
         id: String = "list:a",
         entries: List<UserListEntry> = emptyList(),

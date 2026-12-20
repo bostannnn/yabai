@@ -12,7 +12,7 @@ public struct LibraryBookPageLists: View {
   public var body: some View {
     if !memberships.isEmpty {
       VStack(alignment: .leading, spacing: .zero) {
-        AppSheetLabel("In your lists")
+        LoopSectionTitle("In your lists")
         ForEach(memberships, id: \.listId) { membership in
           AppSettingsRow(membership.name, supporting: membership.line, onClick: { onOpenList(membership.listId) })
         }
@@ -21,24 +21,47 @@ public struct LibraryBookPageLists: View {
   }
 }
 struct LibraryBookPageReading: View {
+  @Environment(\.dynamicTypeSize) private var type
+  @Environment(\.loopColors) private var colors
   let state: LibraryBookPageState
+
   var body: some View {
     if let item = state.item {
       let direction = state.actionContext.seriesReadingDirectionFor(item)
       let mode = state.actionContext.seriesReaderModeFor(item)
       if direction != nil || mode != nil {
-        VStack(alignment: .leading, spacing: .zero) {
-          AppSheetLabel("Reading")
+        VStack(alignment: .leading, spacing: LoopBookLayout.sectionGap) {
           if let direction {
-            AppChoiceRow("Direction", options: ComicReadingDirection.allCases, selected: direction,
-                         onSelected: { state.actionContext.onSeriesDirectionSelected(item, $0) }, optionLabel: { $0.wordsLabel })
+            choices("Direction") {
+              ForEach(ComicReadingDirection.allCases, id: \.self) { option in
+                LoopBookChoice(option.wordsLabel, icon: option == .ltr ? .ArrowForward : .ArrowBack,
+                               selected: direction == option) {
+                  state.actionContext.onSeriesDirectionSelected(item, option)
+                }
+              }
+            }
           }
           if let mode {
-            AppChoiceRow("Open as", options: ComicReaderMode.allCases, selected: mode,
-                         onSelected: { state.actionContext.onSeriesReaderModeSelected(item, $0) }, optionLabel: { $0.label })
+            choices("Open as") {
+              ForEach(ComicReaderMode.allCases, id: \.self) { option in
+                LoopBookChoice(option.label, icon: option == .paged ? .Description : .SwapVert,
+                               selected: mode == option) {
+                  state.actionContext.onSeriesReaderModeSelected(item, option)
+                }
+              }
+            }
           }
-        }.padding(.top, AppLayout.headingGap)
+        }.padding(.horizontal, LoopBookLayout.inset).padding(.bottom, AppLayout.inset)
       }
+    }
+  }
+
+  private func choices(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+    let layout = type >= .xxxLarge ? AnyLayout(VStackLayout(spacing: AppLayout.headingGap))
+      : AnyLayout(HStackLayout(spacing: AppLayout.headingGap))
+    return VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+      Text(title).loopText(LoopControlType.hint).foregroundStyle(colors.muted)
+      layout { content() }
     }
   }
 }

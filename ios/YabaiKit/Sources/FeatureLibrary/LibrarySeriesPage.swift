@@ -44,7 +44,11 @@ import YabaiUI
       : nil
     input.showSortControl = false; input.preferIssueLabels = true
     input.catalogKind = nil; input.searchPool = []
-    input.hasTopContent = !description.text.isEmpty || librarySeriesNextIssue(issues: input.items, progressByItemId: input.actionContext.progressByItemId) != nil
+    // Keep an active reader's place. An untouched series opens directly on the issue grid.
+    let progress = input.actionContext.progressByItemId
+    input.hasTopContent = trimmed(input.searchQuery).isEmpty
+      && input.items.contains { progress[$0.id]?.hasStarted == true || progress[$0.id]?.isComplete == true }
+      && librarySeriesNextIssue(issues: input.items, progressByItemId: progress) != nil
     screen.update(input)
   }
   /// Feed later coherent result changes through the existing search owner's update method.
@@ -60,22 +64,37 @@ import YabaiUI
 }
 
 public struct LibrarySeriesPage: View {
+  @Environment(\.dynamicTypeSize) private var type
   let state: LibrarySeriesPageState
   let connectivity: AnyView?
   let downloads: AnyView?
   let clearSearch: (() -> Void)?
+  let changeQuery: ((String) -> Void)?
   public init(
     state: LibrarySeriesPageState, connectivity: AnyView? = nil, downloads: AnyView? = nil,
-    clearSearch: (() -> Void)? = nil
+    clearSearch: (() -> Void)? = nil, changeQuery: ((String) -> Void)? = nil
   ) {
     self.state = state
     self.connectivity = connectivity
     self.downloads = downloads
     self.clearSearch = clearSearch
+    self.changeQuery = changeQuery
   }
   private var slots: LibraryScreenSlots {
     var slots = LibraryScreenSlots()
     slots.topContent = { _ in AnyView(LibrarySeriesPageTopContent(state: state)) }
+    if let changeQuery {
+      slots.headingActions = { screen in
+        let layout = type >= .xxxLarge || screen.filtersEnabled
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.headingGap))
+          : AnyLayout(HStackLayout(spacing: AppLayout.headingGap))
+        return AnyView(layout {
+          AppSearchField(query: Binding(get: { screen.input.searchQuery }, set: changeQuery),
+                         placeholder: "Title or number", contentDescription: "Search this series")
+          LibraryFilterRow(state: screen)
+        })
+      }
+    }
     return slots
   }
   public var body: some View {
@@ -92,11 +111,14 @@ private struct LibrarySeriesBar: ViewModifier {
   let clearSearch: (() -> Void)?
 
   func body(content: Content) -> some View {
-    content.appTopBar(title: state.navigationTitle, surfaceVisible: !state.screen.headerTitleVisible) {
+    content.appTopBar(title: state.navigationTitle ?? "Series", surfaceVisible: !state.screen.headerTitleVisible) {
       if state.screen.selectionMode { LibrarySelectionTopBar(state: state.screen) }
       else if let clearSearch { AppIconButton(.ArrowBack, label: "Back", action: clearSearch) }
     } actions: {
       if !state.screen.selectionMode {
+        AppIconButton(.MenuBook, label: "Series details") {
+          state.screen.effectiveContext.onOpenItemPage(state.series)
+        }
         connectivity
         downloads
         LibraryTopBarMoreMenu(onImportFile: { state.screen.callbacks.onImportFile?() }, refresh: state.screen.refresh.action) {
@@ -111,7 +133,6 @@ public struct LibrarySeriesPageTopContent: View {
   public init(state: LibrarySeriesPageState) { self.state = state }
   public var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
-      if !state.description.text.isEmpty { LibraryExpandableText(state: state.description, style: LoopType.synopsis) }
       if let next = state.next {
         LibrarySeriesReadingCard(next: next, progress: state.screen.effectiveContext.progressByItemId[next.item.id],
           gridMetrics: .init(cellSizeDp: LibraryCoverSize.Small.cellSizeDp),

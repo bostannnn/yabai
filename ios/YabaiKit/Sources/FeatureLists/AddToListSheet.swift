@@ -14,6 +14,16 @@ extension UserList {
     }
     return bookCountLabel(entries.count)
   }
+
+  /// Name the destination on every row so it stays visible as the sheet scrolls.
+  func membershipCaption(_ items: [ReadableItem], wantToReadNote: String?) -> String {
+    let destination = server?.sourceType.displayName() ?? "Your lists"
+    if kind == .WantToRead, let note = wantToReadNote { return "\(destination) · \(note)" }
+    if items.count == 1, let item = items.first, !isReadingOrder || !contains(item.id) {
+      return destination
+    }
+    return "\(destination) · \(checkRowLine(items))"
+  }
 }
 
 @MainActor @Observable public final class AddToListState {
@@ -45,7 +55,7 @@ extension UserList {
     func row(_ list: UserList) -> Row {
       Row(
         list: list, checked: !items.isEmpty && items.allSatisfy { list.contains($0.id) },
-        line: (list.kind == .WantToRead ? wantToReadNote : nil) ?? list.checkRowLine(items),
+        line: list.membershipCaption(items, wantToReadNote: wantToReadNote),
         covers: list.sortedEntries().prefix(4).map { itemsById[$0.itemId] ?? $0.asReadableItem() })
     }
     let own = lists.filter { $0.isEditable && ($0.kind == .WantToRead || $0.kind == .User) }
@@ -78,6 +88,7 @@ extension UserList {
 }
 
 public struct AddToListSheetContent: View {
+  @Environment(\.loopColors) private var colors
   let state: AddToListState
   public var cover: ListCover = libraryListCover
   let onSetInList: (UserList, Bool) -> Void, onNewList: () -> Void
@@ -91,23 +102,32 @@ public struct AddToListSheetContent: View {
     self.onNewList = onNewList
   }
   public var body: some View {
-    VStack(spacing: .zero) {
-      ForEach(Array(state.sections.enumerated()), id: \.element.id) { index, section in
-        if index > 0 { AppSheetDivider() }
-        LoopSectionTitle(section.title)
+    VStack(alignment: .leading, spacing: .zero) {
+      Text(state.subtitle).loopText(LoopControlType.hint)
+        .foregroundStyle(colors.muted)
+        .padding(.horizontal, LoopControlType.inset)
+        .padding(.top, AppLayout.headingGap)
+        .padding(.bottom, AppLayout.gridGap)
+      ForEach(state.sections) { section in
         ForEach(section.rows) { row in
           LoopMembershipRow(
             row.list.name, supporting: row.line, checked: row.checked,
-            leading: { ListJackets(items: row.covers, cover: cover).frame(width: 36) }
+            leading: { ListJackets(items: row.covers, cover: cover).frame(width: 38) }
           ) {
             state.toggle(row, onSetInList: onSetInList)
           }
         }
       }
-      AppSheetDivider()
-      AppSettingsRow("New list", icon: .Add, onClick: onNewList, showChevron: false,
-                     buttonLabel: "New list")
-    }.appDynamicType()
+      AppCoverButton("New list", action: onNewList) {
+        HStack(spacing: AppLayout.controlInset) {
+          LoopGlyph("plus", size: 23).frame(width: 38).accessibilityHidden(true)
+          Text("New list").loopText(LoopControlType.row)
+        }
+        .padding(.horizontal, LoopControlType.inset)
+        .frame(maxWidth: .infinity, minHeight: 57, alignment: .leading)
+        .foregroundStyle(colors.action)
+      }
+    }.padding(.bottom, AppLayout.gridGap).appDynamicType()
   }
 }
 
@@ -133,13 +153,13 @@ public struct AddToListSheet: ViewModifier {
   public func body(content: Content) -> some View {
     content.modifier(
       AppSideSheet(
-        isPresented: $isPresented, title: "Add to list", subtitle: state.subtitle,
+        isPresented: $isPresented, title: "Add to list",
         height: .content, onBack: onBack, onDismiss: onDismiss, loop: true
       ) {
         AddToListSheetContent(state: state, onSetInList: onSetInList, onNewList: onNewList, cover: cover)
           .background { dialog }
       } primaryAction: {
-        LoopPrimaryAction("Done", icon: .Check) { isPresented = false }
+        LoopFooterButton("Done") { isPresented = false }
       })
   }
 }

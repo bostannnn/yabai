@@ -53,7 +53,7 @@ import YabaiUI
       items: [listBook("6")], lists: [fixture.wantToRead, list], serverLists: [fixture.readingList])
     try render(
       VStack(spacing: 0) {
-        AppPanelHeader("Add to list", subtitle: state.subtitle, onClose: {})
+        AppPanelHeader("Add to list", onClose: {})
         AddToListSheetContent(state: state, onSetInList: { _, _ in }, onNewList: {})
       }, name: "add-to-list")
   }

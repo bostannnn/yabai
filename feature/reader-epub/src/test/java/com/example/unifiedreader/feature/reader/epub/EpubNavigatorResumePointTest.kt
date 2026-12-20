@@ -28,6 +28,27 @@ class EpubNavigatorResumePointTest {
         assertEquals(readTo, resumePoint.startLocator(openedAt))
     }
 
+    @Test
+    fun spreadKeepsTheSecondPageOfAPairUntilTheReaderTurns() {
+        val page = locator("/chapter-5.xhtml", 0.25)
+        val rounded = locator("/chapter-5.xhtml", 0.5)
+        val reflow = EpubReflowPoint(page)
+        assertEquals(0.0, reflow.correction(rounded, 1, 2)?.locations?.progression)
+        val firstSpread = locator("/chapter-5.xhtml", 0.0)
+        assertEquals(null, reflow.correction(firstSpread, 0, 2))
+        assertEquals(page, reflow.passage(firstSpread))
+        assertEquals(null, reflow.correction(rounded, 1, 2))
+        assertEquals(rounded, reflow.passage(rounded))
+    }
+
+    @Test
+    fun reflowDoesNotRedirectAnExplicitLink() {
+        val target = locator("/chapter-5.xhtml", 0.25)
+        val reflow = EpubReflowPoint(target)
+        assertEquals(null, reflow.correction(openedAt, 0, 4))
+        assertEquals(openedAt, reflow.passage(openedAt))
+    }
+
     private fun locator(href: String, progression: Double) = Locator(
         href = requireNotNull(Url.fromDecodedPath(href)),
         mediaType = MediaType.XHTML,

@@ -550,6 +550,7 @@ fun UnifiedReaderScaffold(
                                 onSeriesReaderModeSelected = viewModel::onSeriesReaderModeSelected,
                                 onDeleteImportedItem = viewModel::onDeleteImportedItem,
                                 onDownloadRemoteItem = viewModel::onDownloadRemoteItem,
+                                onOpenDownloads = viewModel::showDownloadsSheet,
                                 onDeleteRemoteLocalFile = viewModel::onDeleteRemoteLocalFile,
                                 onSetReadStatus = viewModel::onSetReadStatus,
                                 onFilterStateChanged = { filters -> viewModel.onLibraryFiltersChanged(filters, persist = listMode == null) },

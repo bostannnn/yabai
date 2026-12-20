@@ -50,7 +50,7 @@ class LoopIssuesTest {
                 comicMetadata = ComicMetadata(series = series, issueNumber = number.toString()),
             )
         }
-        val next = requireNotNull(librarySeriesNextIssue(issues, emptyMap()))
+        val next = librarySeriesNextIssue(issues, emptyMap())
         val header = LibraryHeader(series, librarySeriesSummary(issues, emptyMap()))
         var opened: ReadableItem? = null
         var left = false
@@ -70,7 +70,7 @@ class LoopIssuesTest {
                             viewMode = LibraryViewMode.Grid, totalItemCount = issues.size, header = header,
                             preferIssueLabels = true, showSortControl = false, gridCellSizeDp = 140,
                             onItemSelected = { opened = it },
-                            topContent = { metrics ->
+                            topContent = if (next == null) null else { metrics ->
                                 LibrarySeriesReadingCard(
                                     next, null, metrics, { _, _ -> null }, { _, _ -> }, { opened = it },
                                 )
@@ -84,6 +84,7 @@ class LoopIssuesTest {
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
         rule.onNode(heading and hasText(series)).assertIsDisplayed()
         rule.onNodeWithText("3 issues").assertIsDisplayed()
+        rule.onNodeWithText("Up next in this series").assertDoesNotExist()
         rule.onNodeWithContentDescription("Library search query").assertExists()
         rule.onNodeWithTag("library-grid-card-${issues[1].id}").performScrollTo().performTouchInput { click() }
         rule.runOnIdle { assertEquals(issues[1], opened) }

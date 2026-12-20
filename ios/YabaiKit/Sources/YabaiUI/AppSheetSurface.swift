@@ -193,6 +193,7 @@ extension EnvironmentValues {
 
 struct AppSheetSurface<Body: View>: View {
     @Environment(\.loopSheetOrigin) private var origin
+    @Environment(\.loopBookSheet) private var bookSheet
     @Environment(\.dimParentSheet) private var dimParent
     @State private var nested = false
     @Environment(\.loopColors) private var colors
@@ -247,16 +248,25 @@ struct AppSheetSurface<Body: View>: View {
                 .accessibilityHidden(true)
                 .frame(width: proxy.size.width, height: proxy.size.height + metrics.bottom)
                 .overlay(alignment: alignment) {
-                    if visible {
+                    if let zoom = bookZoom(metrics, in: proxy.frame(in: .global)) {
+                        // Lay out the book once while the transparent host mounts.
+                        // Building it on insertion consumes the first frames of the zoom.
+                        panel(metrics)
+                            .scaleEffect(visible ? 1 : zoom.scale, anchor: zoom.anchor)
+                            .opacity(visible ? 1 : 0)
+                            .disabled(!visible)
+                            .allowsHitTesting(visible)
+                            .accessibilityHidden(!visible)
+                    } else if visible {
                         panel(metrics)
                             .padding(.top, metrics.side ? topInset : 0)
-                            .transition(transition(metrics, in: proxy.frame(in: .global)))
+                            .transition(reduced ? .opacity : .offset(metrics.offset(for: placement)).combined(with: .opacity))
                     }
                 }
             .onChange(of: opacity) { _, value in
                 if let backdropID { windowBackdrop?.track(backdropID, opacity: value) }
             }
-            .animation(reduced ? nil : AppSheetMetrics.animation, value: visible)
+            .animation(visibilityAnimation(metrics), value: visible)
             .animation(reduced ? nil : AppSheetMetrics.animation, value: height)
         }
         .onChange(of: visible && showsScrim, initial: true) { _, dim in dimParent?.wrappedValue = dim }
@@ -268,18 +278,27 @@ struct AppSheetSurface<Body: View>: View {
         #endif
     }
 
-    private func transition(_ metrics: AppSheetMetrics, in bounds: CGRect) -> AnyTransition {
-        if reduced { return .opacity }
+    private func visibilityAnimation(_ metrics: AppSheetMetrics) -> Animation? {
+        guard !reduced else { return nil }
+        // A cover travels much farther than the standard sheet's short offset.
+        // Ease into that travel and keep the standard brisk dismissal.
+        if visible, !metrics.side, origin?.frame != nil {
+            return .timingCurve(0.35, 0, 0.2, 1, duration: 0.32)
+        }
+        return AppSheetMetrics.animation
+    }
+
+    private func bookZoom(_ metrics: AppSheetMetrics, in bounds: CGRect) -> (scale: CGFloat, anchor: UnitPoint)? {
         // A native presentation zoom transforms the backdrop as well. Animate
         // only the foreground, anchored at the selected cover, in either direction.
-        if !metrics.side, let cover = origin?.frame, bounds.intersects(cover),
+        if !reduced, !metrics.side, let cover = origin?.frame, bounds.intersects(cover),
            metrics.width > 0, metrics.full > 0 {
             let top = bounds.maxY + metrics.bottom - metrics.full
             let anchor = UnitPoint(x: (cover.midX - bounds.minX) / metrics.width,
                                    y: (cover.midY - top) / metrics.full)
-            return .scale(scale: min(1, cover.width / metrics.width), anchor: anchor).combined(with: .opacity)
+            return (min(1, cover.width / metrics.width), anchor)
         }
-        return .offset(metrics.offset(for: placement)).combined(with: .opacity)
+        return nil
     }
 
     private func panel(_ metrics: AppSheetMetrics) -> some View {
@@ -305,7 +324,13 @@ struct AppSheetSurface<Body: View>: View {
         .environment(\.loopSheet, true)
         .environment(\.loopOverReadingArt, false)
         .environment(\.loopMastButton, false)
-        .background(paper)
+        .environment(\.loopBookSheet, false)
+        .background {
+            if bookSheet && !colors.highContrast && theme.id != .oled {
+                LinearGradient(colors: [colors.surfaceContainer, colors.background, colors.background],
+                               startPoint: .top, endPoint: .bottom)
+            } else { paper }
+        }
         .clipShape(shape)
         .overlay { shape.strokeBorder(edge, lineWidth: 1).allowsHitTesting(false) }
         .overlay {

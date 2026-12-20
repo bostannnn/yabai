@@ -35,6 +35,28 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(seed.waitForExistence(timeout: 15), "Requires the disposable Kavita catalog")
   }
 
+  @MainActor func testCatalogSortFromScrolledMenu() throws {
+    try openCatalog()
+    defer { if button("Show shelves").isHittable { open("Show shelves") } }
+    // Scroll well past the lazy row that contains the direct Sort button.
+    app.swipeUp()
+    app.swipeUp()
+    XCTAssertFalse(button("Filters").isHittable)
+    let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'"))
+    let anchor = try XCTUnwrap(cards.allElementsBoundByIndex.first { $0.isHittable })
+    let identifier = anchor.identifier
+    let position = anchor.frame.minY
+    open("More options")
+    open("Sort and display")
+    XCTAssertTrue(element("Cover size").waitForExistence(timeout: 10))
+    open("Done")
+    let restored = button(identifier)
+    XCTAssertTrue(restored.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertEqual(restored.frame.minY, position, accuracy: 1)
+    open("Back to top")
+    XCTAssertTrue(button("Filters").wait(for: \.isHittable, toEqual: true, timeout: 10))
+  }
+
   @MainActor func testCatalogHiddenShelvesStayPut() throws {
     try openCatalog()
     defer { if button("Show shelves").isHittable { open("Show shelves") } }
@@ -61,12 +83,38 @@ extension LoopAcceptanceTests {
     XCTAssertEqual(sameBook.frame.minY, original.minY, accuracy: 1)
   }
 
+  @MainActor func testCatalogDirectBookPageReturnsToTheSameCover() throws {
+    try openCatalog()
+    defer { if button("Show shelves").isHittable { open("Show shelves") } }
+    app.swipeUp()
+    let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'"))
+    let card = try XCTUnwrap(cards.allElementsBoundByIndex.first {
+      $0.isHittable && $0.frame.midY > app.frame.height * 0.25 && $0.frame.midY < app.frame.height * 0.75
+    })
+    let original = card.frame
+    let identifier = card.identifier
+    card.press(forDuration: 0.8)
+    open("Book page")
+    XCTAssertTrue(button("Close book page").waitForExistence(timeout: 10))
+    open("Close book page")
+    let restored = button(identifier)
+    XCTAssertTrue(restored.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertEqual(restored.frame.minX, original.minX, accuracy: 1)
+    XCTAssertEqual(restored.frame.minY, original.minY, accuracy: 1)
+    if button("Back to top").isHittable { open("Back to top") }
+  }
+
   @MainActor func testCatalogBookDetails() throws {
     try openCatalog()
     defer { if button("Show shelves").isHittable { open("Show shelves") } }
     let long = gridBook("A Natural History")
     XCTAssertTrue(long.waitForExistence(timeout: 10))
     openGridBookActions(long)
+    let details = button("Book details")
+    let read = button("Read")
+    XCTAssertTrue(details.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertTrue(read.isHittable)
+    XCTAssertLessThanOrEqual(details.frame.maxY, read.frame.minY)
     open("Book details")
     XCTAssertTrue(button("Close book page").waitForExistence(timeout: 10))
     let byline = app.staticTexts["Clara North"].firstMatch
@@ -85,11 +133,15 @@ extension LoopAcceptanceTests {
     captureCatalog("about")
     let matches = app.buttons.matching(NSPredicate(format: "label == 'Northern Passage Chronicles 1, Vol. 4'"))
     let volume = try XCTUnwrap(matches.allElementsBoundByIndex.last(where: { $0.isHittable }))
+    let originalY = volume.frame.minY
     volume.tap()
     XCTAssertTrue(button("Previous book").waitForExistence(timeout: 10))
     captureCatalog("related")
     open("Previous book")
     XCTAssertTrue(button("Previous book").waitForNonExistence(timeout: 10))
+    captureCatalog("related-return")
+    let restored = try XCTUnwrap(matches.allElementsBoundByIndex.last(where: { $0.isHittable }))
+    XCTAssertEqual(restored.frame.minY, originalY, accuracy: 2)
     open("Close book page")
   }
 

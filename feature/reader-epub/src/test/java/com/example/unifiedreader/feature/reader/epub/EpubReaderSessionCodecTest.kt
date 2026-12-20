@@ -110,6 +110,39 @@ class EpubReaderSessionCodecTest {
     }
 
     @Test
+    fun `every size and leading tick round trips to the navigator without rounding off a half step`() {
+        val defaults = restoreEpubPreferences(null)
+        assertEquals(1.45, defaults.lineHeight, 0.0)
+        assertEquals(0.5, defaults.paragraphSpacing, 0.0)
+        assertEquals(0.0, defaults.paragraphIndent, 0.0)
+        for (size in 50..200 step 5) {
+            for (height in 110..220 step 5) {
+                val expected = defaults.copy(fontSize = size / 100.0, lineHeight = height / 100.0)
+                val session = ReaderSessionSnapshot(itemId = "epub", preferences = buildEpubPreferencesMap(expected))
+                val restored = restoreEpubPreferences(session)
+                assertEquals(expected, restored)
+                val navigator = restored.toNavigatorPreferences()
+                assertEquals(expected.fontSize, navigator.fontSize)
+                assertEquals(expected.lineHeight, navigator.lineHeight)
+            }
+        }
+    }
+
+    @Test
+    fun `legacy size remains when only the paper changes and nonfinite sizes use defaults`() {
+        val snapshot = ReaderSessionSnapshot(
+            itemId = "epub",
+            preferences = mapOf(EpubFontSizeKey to "2.35", EpubLineHeightKey to "NaN"),
+        )
+        val settings = restoreEpubPreferences(snapshot).copy(theme = ReaderPageColor.Sepia)
+        val saved = buildEpubPreferencesMap(settings)
+        assertEquals("2.35", saved[EpubFontSizeKey])
+        assertEquals("1.45", saved[EpubLineHeightKey])
+        val invalid = restoreEpubPreferences(snapshot.copy(preferences = mapOf(EpubFontSizeKey to "NaN")))
+        assertEquals(1.0, invalid.fontSize, 0.0)
+    }
+
+    @Test
     fun `restore epub preferences clamps values`() {
         val restored = restoreEpubPreferences(
             ReaderSessionSnapshot(
@@ -162,7 +195,7 @@ class EpubReaderSessionCodecTest {
             ),
         )
 
-        assertEquals(1.6, restored.lineHeight, 0.0001)
+        assertEquals(1.55, restored.lineHeight, 0.0001)
         assertEquals(1.0, restored.pageMargins, 0.0001)
         assertEquals(0.5, restored.paragraphSpacing, 0.0001)
         assertEquals(3.0, restored.paragraphIndent, 0.0001)

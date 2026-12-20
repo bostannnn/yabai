@@ -1,7 +1,6 @@
 package com.example.unifiedreader.feature.reader.epub
 
 import android.graphics.Typeface
-import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +22,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LoopLayout
 import com.example.unifiedreader.feature.reader.core.readerOverlayTokens
 import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppIcons
@@ -55,13 +58,12 @@ internal fun rememberEpubFontPreviewFamily(
     return remember(context, entry) {
         when (entry) {
             EpubReaderFontFamily.Serif -> FontFamily.Serif
-            EpubReaderFontFamily.Sans -> FontFamily.SansSerif
             EpubReaderFontFamily.Monospace -> FontFamily.Monospace
             else -> entry.previewAssetPath
                 ?.let { path ->
                     runCatching {
                         FontFamily(Typeface.createFromAsset(context.assets, path))
-                    }.getOrNull()
+                    }.getOrElse { FontFamily.SansSerif }
                 }
         }
     }
@@ -69,37 +71,22 @@ internal fun rememberEpubFontPreviewFamily(
 
 @Composable
 internal fun EpubPublisherTypographySummary() {
-    EpubSelectableRowGroup {
-        EpubSummaryRow(label = "Font", value = "From book")
-        EpubSummaryRow(label = "Text size", value = "From book")
-        EpubSummaryRow(label = "Line height", value = "From book")
-        EpubSummaryRow(label = "Alignment", value = "From book")
-    }
+    PublisherSummary("The publisher sets the typeface, size and line height. Choose Custom to adjust them for this book.")
 }
 
 @Composable
 internal fun EpubPublisherSpacingSummary() {
-    EpubSelectableRowGroup {
-        EpubSummaryRow(label = "Margins", value = "From book")
-        EpubSummaryRow(label = "Paragraph spacing", value = "From book")
-        EpubSummaryRow(label = "Paragraph indent", value = "From book")
-    }
+    PublisherSummary("The publisher sets the spacing. Choose Custom under Text to adjust it for this book.")
 }
 
 @Composable
-internal fun EpubSelectableRowGroup(
-    content: @Composable () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                color = readerOverlayTokens().colors.elevatedContainer,
-                shape = readerOverlayTokens().shapes.controlBar,
-            ),
-    ) {
-        content()
-    }
+private fun PublisherSummary(text: String) {
+    Text(
+        text = text,
+        color = readerOverlayTokens().colors.secondaryText,
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.padding(vertical = AppLayout.gridGap),
+    )
 }
 
 @Composable
@@ -113,20 +100,22 @@ private fun EpubFontRow(
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
             .selectable(selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = LoopLayout.readingLabelGap, vertical = AppLayout.headingGap),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = "Aa",
-            style = MaterialTheme.typography.headlineSmall,
+            fontSize = 27.sp,
+            fontWeight = FontWeight.Medium,
             color = if (selected) colors.accent else colors.secondaryText,
             fontFamily = preview,
             modifier = Modifier.widthIn(min = 38.dp).clearAndSetSemantics {},
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
+            fontSize = 15.sp,
+            fontWeight = FontWeight(690),
             color = if (selected) colors.accent else colors.primaryText,
             modifier = Modifier.weight(1f),
         )
@@ -142,37 +131,11 @@ private fun EpubFontRow(
 }
 
 @Composable
-private fun EpubSummaryRow(
-    label: String,
-    value: String,
-) {
-    val tokens = readerOverlayTokens()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = tokens.colors.primaryText,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelMedium,
-            color = tokens.colors.tertiaryText,
-        )
-    }
-}
-
-@Composable
 internal fun EpubSectionLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelLarge,
+        fontSize = 14.sp,
+        fontWeight = FontWeight(650),
         color = readerOverlayTokens().colors.secondaryText,
     )
 }

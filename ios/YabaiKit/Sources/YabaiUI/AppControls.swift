@@ -102,27 +102,43 @@ public struct AppSlider: View {
         if steps > 0 { f = (f * (Double(steps) + 1)).rounded() / (Double(steps) + 1) }
         value = range.lowerBound + f * (range.upperBound - range.lowerBound)
     }
+    private var readerValue: String?
+    package func readerStyle(valueLabel: String) -> Self {
+        var slider = self
+        slider.readerValue = valueLabel
+        return slider
+    }
+    private var hitHeight: CGFloat { readerValue == nil ? AppLayout.iconButtonSize : 44 }
+    private var handleWidth: CGFloat { readerValue == nil ? AppLayout.sliderHandleWidth : 11 }
+    private var trackHeight: CGFloat { readerValue == nil ? AppLayout.sliderTrackHeight : 3 }
     public var body: some View {
         GeometryReader { proxy in
-            let width = max(0, proxy.size.width - AppLayout.sliderHandleWidth)
+            let width = max(0, proxy.size.width - handleWidth)
             let x = width * (direction == .rightToLeft ? 1 - fraction : fraction)
             ZStack(alignment: .leading) {
-                Capsule().fill(theme.colors[.surfaceContainerHighest].color).frame(height: AppLayout.sliderTrackHeight)
-                Capsule().fill(loop.action).frame(width: proxy.size.width * fraction, height: AppLayout.sliderTrackHeight)
+                Capsule().fill(readerValue == nil ? theme.colors[.surfaceContainerHighest].color : loop.onBackground.opacity(0.18)).frame(height: trackHeight)
+                Capsule().fill(loop.action).frame(width: proxy.size.width * fraction, height: trackHeight)
                     .frame(maxWidth: .infinity, alignment: direction == .rightToLeft ? .trailing : .leading)
-                RoundedRectangle(cornerRadius: AppLayout.sliderHandleRadius).fill(theme.colors[.onSurface].color)
-                    .frame(width: AppLayout.sliderHandleWidth, height: AppLayout.sliderHandleHeight).offset(x: x)
+                if readerValue != nil {
+                    RoundedRectangle(cornerRadius: 5).fill(loop.action)
+                        .frame(width: handleWidth, height: 20)
+                        .background { RoundedRectangle(cornerRadius: 8).fill(loop.raised).padding(-3) }
+                        .offset(x: x)
+                } else {
+                    RoundedRectangle(cornerRadius: AppLayout.sliderHandleRadius).fill(theme.colors[.onSurface].color)
+                        .frame(width: handleWidth, height: AppLayout.sliderHandleHeight).offset(x: x)
+                }
                 // All drawing and pointer locations use physical left-to-right coordinates.
                 // The caller's direction is applied once, in x and the fill alignment above.
             }.environment(\.layoutDirection, .leftToRight)
-                .frame(height: AppLayout.iconButtonSize).contentShape(Rectangle())
+                .frame(height: hitHeight).contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0).onChanged { event in
                     guard enabled, width > 0 else { return }; editing = true
-                    let f = (event.location.x - AppLayout.sliderHandleWidth / 2) / width
+                    let f = (event.location.x - handleWidth / 2) / width
                     update(direction == .rightToLeft ? 1-f : f)
                 }.onEnded { _ in if editing { editing = false; onValueChangeFinished?() } })
-        }.frame(height: AppLayout.iconButtonSize).opacity(enabled ? 1 : AppLayout.disabledAlpha)
-            .accessibilityElement().accessibilityLabel(label).accessibilityValue(value.formatted())
+        }.frame(height: hitHeight).opacity(enabled ? 1 : AppLayout.disabledAlpha)
+            .accessibilityElement().accessibilityLabel(label).accessibilityValue(readerValue ?? value.formatted())
             .accessibilityAdjustableAction { direction in
                 guard enabled else { return }
                 let step = steps > 0 ? 1 / (Double(steps) + 1) : 0.01

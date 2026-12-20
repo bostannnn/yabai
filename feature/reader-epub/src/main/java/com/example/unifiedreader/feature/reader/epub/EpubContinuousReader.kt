@@ -103,7 +103,11 @@ internal class EpubContinuousReader(
             anchor = EpubScrollAnchor(index, offset.coerceIn(0, current.height - 1))
             pending = null
             pages.post(sendLocation)
-        } else if (old != null && old != current.height) {
+        } else if (old == null) {
+            // A WebView remeasure can briefly remove the target from the window just as the
+            // queued location is published. Retry when it returns without resetting the anchor.
+            pages.post(sendLocation)
+        } else if (old != current.height) {
             anchor = existing.copy(offset = (existing.offset.toDouble() / old * current.height).roundToInt())
             pages.post(sendLocation)
         }

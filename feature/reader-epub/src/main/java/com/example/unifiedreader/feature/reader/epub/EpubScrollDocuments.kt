@@ -48,7 +48,7 @@ internal fun View.findReaderPager(): ViewPager? = when (this) {
     else -> null
 }
 
-private fun View.findReaderWebView(): WebView? = when (this) {
+internal fun View.findReaderWebView(): WebView? = when (this) {
     is WebView -> this
     is ViewGroup -> children.firstNotNullOfOrNull { it.findReaderWebView() }
     else -> null

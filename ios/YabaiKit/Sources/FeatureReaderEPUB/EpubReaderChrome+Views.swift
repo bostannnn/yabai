@@ -92,8 +92,8 @@ struct EpubReadingSlider: View {
         screen.perform {
             screen.readerTouched = true
             switch direction {
-            case .increment: _ = try await screen.navigator?.goForward(animated: true)
-            case .decrement: _ = try await screen.navigator?.goBackward(animated: true)
+            case .increment: _ = try await screen.navigator?.goForward(animated: !screen.reduceMotion)
+            case .decrement: _ = try await screen.navigator?.goBackward(animated: !screen.reduceMotion)
             @unknown default: break
             }
         }

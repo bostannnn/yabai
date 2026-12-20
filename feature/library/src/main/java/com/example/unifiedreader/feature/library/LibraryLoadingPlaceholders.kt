@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.appSkeletonPulse
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -20,7 +26,11 @@ internal const val LibraryGridLoadingTag = "library-grid-loading"
 @Composable
 internal fun LoadingLibraryState(columns: Int, modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.fillMaxWidth().testTag(LibraryGridLoadingTag),
+        modifier = modifier.fillMaxWidth().testTag(LibraryGridLoadingTag).semantics {
+            contentDescription = "Loading library"
+            progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+            liveRegion = LiveRegionMode.Polite
+        },
         verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
     ) {
         repeat(GridLoadingRowCount) {
@@ -28,7 +38,7 @@ internal fun LoadingLibraryState(columns: Int, modifier: Modifier = Modifier) {
                 repeat(columns) {
                     Box(
                         Modifier.weight(1f).aspectRatio(LibraryCoverAspectRatio)
-                            .appSkeletonPulse().background(LocalLoopColors.current.raised),
+                            .appSkeletonPulse().background(LocalLoopColors.current.soft),
                     )
                 }
             }

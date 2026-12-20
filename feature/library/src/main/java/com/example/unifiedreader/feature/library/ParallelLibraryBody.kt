@@ -37,6 +37,7 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 val LocalLibraryReadingPane = staticCompositionLocalOf { false }
 
+private val TabletFilterInset = 14.dp
 private const val PaneFontLimit = 1.3f
 // Leave four Large columns at 1280 dp after the rail, gutters and grid gaps.
 // The width bounds still protect narrow panes and keep wide screens adaptive.
@@ -100,12 +101,19 @@ internal fun ParallelLibraryBody(
                     }
                 }
             }
-            val panel = Modifier.width(side).fillMaxHeight()
-                .padding(start = gutter, end = AppLayout.gridGap, top = paneTop, bottom = AppLayout.contentBottom)
+            val panel = filterFrame(side, gutter, paneTop, tools != null)
             content(slot, tools, panel, this@BoxWithConstraints.maxWidth)
         }
     }
 }
+
+private fun filterFrame(side: Dp, gutter: Dp, paneTop: Dp, joined: Boolean): Modifier =
+    Modifier.width(side).fillMaxHeight().padding(
+        start = gutter,
+        end = AppLayout.gridGap,
+        top = if (joined) TabletFilterInset else paneTop,
+        bottom = if (joined) TabletFilterInset else AppLayout.contentBottom,
+    )
 
 private fun occupiedPaneWidth(filters: Boolean, beside: Boolean, width: Dp?, fallback: Dp): Dp =
     if (filters || beside) width ?: fallback else 0.dp

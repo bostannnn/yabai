@@ -24,7 +24,7 @@ func epubSliderSpeaksDistinctVisibleFramePositionsInReadingOrder(direction: Epub
     harness.navigator.effectiveReadingProgression = direction
     let screen = harness.screen
     let chrome = EpubReaderChrome(screen: screen)
-    screen.configure(window: .init(width: 852, height: 393), safeArea: .init(), appBackgroundIsLight: true)
+    screen.configure(window: .init(width: 1180, height: 820), safeArea: .init(), appBackgroundIsLight: true)
     #expect(screen.preferences.layoutMode == .DoublePage)
     func update(_ position: Int, blank: Bool = false) throws {
         try screen.acceptLocation(.init(locator: epubScreenLocator(position),

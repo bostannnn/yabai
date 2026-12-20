@@ -38,6 +38,7 @@ internal fun EpubDock(
     onSeek: (Float) -> Unit,
     onContents: () -> Unit,
     onFinish: () -> Unit,
+    isRightToLeft: Boolean,
 ) {
     val colors = LocalLoopColors.current
     val style = MaterialTheme.typography.labelMedium.copy(
@@ -51,7 +52,7 @@ internal fun EpubDock(
     ) {
         EpubControlIcon(LoopIcons.List, "Table of contents", onContents)
         Text(label, color = colors.onBackground, style = style, fontWeight = FontWeight.Bold, maxLines = 1)
-        EpubSlider(progress.toFloat().coerceIn(0f, 1f), label, onPreview, onSeek, Modifier.weight(1f))
+        EpubSlider(progress.toFloat().coerceIn(0f, 1f), label, isRightToLeft, onPreview, onSeek, Modifier.weight(1f))
         Text(position, color = colors.onBackground, style = style, fontWeight = FontWeight(520), maxLines = 1)
         EpubControlIcon(LoopIcons.ActionCheck, "Finish book", onFinish, tint = colors.action)
     }
@@ -61,6 +62,7 @@ internal fun EpubDock(
 private fun EpubSlider(
     progress: Float,
     label: String,
+    isRightToLeft: Boolean,
     onPreview: (Float?) -> Unit,
     onSeek: (Float) -> Unit,
     modifier: Modifier = Modifier,
@@ -77,17 +79,17 @@ private fun EpubSlider(
                 seek(it.coerceIn(0f, 1f))
                 true
             }
-        }.pointerInput(Unit) {
+        }.pointerInput(isRightToLeft) {
             awaitEachGesture {
                 val down = awaitFirstDown()
                 down.consume()
                 val width = size.width.coerceAtLeast(1)
-                preview((down.position.x / width).coerceIn(0f, 1f))
+                preview(epubSliderFraction(down.position.x / width, isRightToLeft))
                 try {
                     do {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id && !it.isConsumed } ?: break
                         change.consume()
-                        val fraction = (change.position.x / width).coerceIn(0f, 1f)
+                        val fraction = epubSliderFraction(change.position.x / width, isRightToLeft)
                         if (change.pressed) preview(fraction) else seek(fraction)
                     } while (change.pressed)
                 } finally {
@@ -99,10 +101,11 @@ private fun EpubSlider(
         val track = Size(size.width, 4.dp.toPx())
         val start = Offset(0f, center.y - track.height / 2)
         drawRect(colors.onBackground.copy(alpha = 0.15f), start, track)
-        drawRect(colors.action, start, track.copy(width = track.width * progress))
+        val offset = if (isRightToLeft) track.width * (1f - progress) else 0f
+        drawRect(colors.action, start.copy(x = offset), track.copy(width = track.width * progress))
         val thumb = Size(9.dp.toPx(), 23.dp.toPx())
         val pad = Offset(2.dp.toPx(), 2.dp.toPx())
-        val origin = Offset((size.width - thumb.width) * progress, center.y - thumb.height / 2)
+        val origin = Offset((size.width - thumb.width) * epubSliderFraction(progress, isRightToLeft), center.y - thumb.height / 2)
         val radius = CornerRadius(6.dp.toPx())
         drawRoundRect(colors.edge, origin - Offset(1.dp.toPx(), 1.dp.toPx()), Size(thumb.width + pad.x, thumb.height + pad.y), radius)
         drawRoundRect(colors.raised, origin, thumb, radius)

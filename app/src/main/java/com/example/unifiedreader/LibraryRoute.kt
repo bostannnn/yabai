@@ -125,6 +125,7 @@ internal fun LibraryRoute(
     onBookPageRequestHandled: () -> Unit = {},
     contentTopInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
+    onOpenDownloads: (() -> Unit)? = null,
 ) {
     LaunchedEffect(uiState.selectedSource) {
         onPrepareCoverSource(uiState.selectedSource)
@@ -158,6 +159,12 @@ internal fun LibraryRoute(
         listsContaining = listsContaining,
         onOpenList = onOpenList,
         readingOrderCard = readingOrderCard,
+        onOpenDownloads = onOpenDownloads?.let { show ->
+            {
+                bookPageStack = emptyList()
+                show()
+            }
+        },
     )
     // One screen for See all whichever shelf it shows: its tabs switch in place.
     val homeShelves = shelfBrowserViewState ?: rememberLibraryShelfBrowserViewState(browseContextKey)
@@ -372,6 +379,7 @@ internal fun LibraryRoute(
                     onDeleteDownloadedItem = onDeleteRemoteLocalFile,
                     onSetReadStatus = onSetReadStatus,
                     onAddToList = onAddToList,
+                    onOpenDownloads = onOpenDownloads,
                     pagedGridItems = frame.pagedGridFlow,
                     pagedWindowBadgeResolver = pagedWindowBadgeResolver,
                     pagedAlphabetSectionsProvider = pagedAlphabetSectionsProvider,

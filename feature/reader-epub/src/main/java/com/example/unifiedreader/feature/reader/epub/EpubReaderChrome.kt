@@ -65,6 +65,8 @@ internal fun EpubReaderChrome(
     onDismissPanels: () -> Unit,
     onProgressSelected: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    secondSpreadPage: Int? = null,
+    isRightToLeft: Boolean = false,
     panels: @Composable BoxScope.(ReaderPanelSlot) -> Unit,
 ) {
     var preview by remember { mutableStateOf<Float?>(null) }
@@ -85,7 +87,8 @@ internal fun EpubReaderChrome(
         dock = {
             EpubDock(
                 progress = progress,
-                position = buildEpubDockPositionLabel(page, pageCount),
+                position = buildEpubDockPositionLabel(page, pageCount, secondSpreadPage.takeIf { preview == null && !continuous }),
+                isRightToLeft = isRightToLeft,
                 onPreview = { preview = it },
                 onSeek = onProgressSelected,
                 onContents = onTocClick,
@@ -115,15 +118,18 @@ private fun EpubControlsFrame(
     val sides = Modifier.padding(horizontal = Reader.barMargin)
     BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
         val short = maxHeight < AppWindowHeight.MediumMinDp.dp
-        val panelOpen = preferences || contents
-        val hideDock = panelOpen && (phone || short)
+        // Settings preview the page without the reader bars. Contents keeps
+        // the position visible on a tablet when there's room for both.
+        val hideDock = preferences || (contents && (phone || short))
         val slot = rememberReaderPanelSlot(
             sheetMaxHeight = epubPanelHeight(maxHeight, phone, preferences),
             bottomClearance = if (hideDock) 0.dp else Reader.dockInset + Reader.barHeight,
             wideInsets = if (short) Reader.shortPanelClearance else Reader.panelClearance,
             onDismissPanel = onDismiss,
         )
-        if (!short || !panelOpen) Box(sides.align(Alignment.TopCenter).padding(top = top)) { header() }
+        if (!preferences && (!short || !contents)) {
+            Box(sides.align(Alignment.TopCenter).padding(top = top)) { header() }
+        }
         if (!hideDock) {
             Box(sides.align(Alignment.BottomCenter).padding(bottom = Reader.dockInset)) { dock() }
         }

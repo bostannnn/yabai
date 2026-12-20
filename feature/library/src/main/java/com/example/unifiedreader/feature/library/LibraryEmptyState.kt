@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,13 +20,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppEmptyState
 import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.AppLayout
 
 /** Why the grid is empty, which decides what the empty state says and offers. */
@@ -84,18 +88,26 @@ internal fun LibraryEmptyState(
         return
     }
     val colors = LocalLoopColors.current
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        // Loop's empty state starts 14% of the catalogue width below the heading.
+        // Bound its offset on extra-wide windows and leave room for enlarged text to wrap.
+        val inset = (maxWidth * 0.14f).coerceAtMost(160.dp)
         Column(
-            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()
-                .padding(horizontal = AppLayout.headingGap, vertical = AppLayout.sectionGap * 3),
+            modifier = Modifier.widthIn(max = 370.dp).fillMaxWidth()
+                .padding(top = inset + AppLayout.sectionGap, bottom = AppLayout.sectionGap),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
         ) {
             Text(
-                title, Modifier.semantics { heading() }, color = colors.onBackground, textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+                title, Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite },
+                color = colors.onBackground, textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold,
+                fontSize = 29.sp, lineHeight = 34.sp, letterSpacing = (-1.9).sp,
             )
-            Text(body, color = colors.muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                body, color = colors.muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge,
+                fontSize = 15.sp, lineHeight = 23.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight(570),
+            )
             when (reason) {
                 LibraryEmptyReason.NoFilterMatches -> RecoveryAction("Show all titles", onClearFilters)
                 LibraryEmptyReason.SourceUnreachable -> onRetry?.let { RecoveryAction("Try again", it) }
@@ -128,15 +140,16 @@ private fun LibraryEmptyReason.copyFor(source: String, local: Boolean): Pair<Str
 private fun RecoveryAction(label: String, onClick: () -> Unit, secondary: Boolean = false) {
     val colors = LocalLoopColors.current
     AppButton(
-        modifier = Modifier.padding(top = AppLayout.headingGap).fillMaxWidth().heightIn(min = 52.dp),
+        modifier = Modifier.padding(top = if (secondary) AppLayout.gridGap else AppLayout.headingGap)
+            .fillMaxWidth().heightIn(min = 52.dp),
         onClick = onClick,
         colors = AppButtonDefaults.filledColors(
-            containerColor = if (secondary) colors.raised else colors.action,
-            contentColor = if (secondary) colors.onBackground else colors.onAction,
+            containerColor = if (secondary) colors.soft else colors.action,
+            contentColor = if (secondary) colors.action else colors.onAction,
         ),
     ) {
-        Text(label, fontWeight = FontWeight.Bold)
-        if (!secondary) Icon(AppIcons.ArrowForward, null, Modifier.padding(start = AppLayout.headingGap).size(20.dp))
+        Text(label, fontWeight = FontWeight.ExtraBold)
+        if (!secondary) Icon(LoopIcons.ActionNext, null, Modifier.padding(start = AppLayout.headingGap).size(20.dp))
     }
 }
 

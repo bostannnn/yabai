@@ -101,6 +101,8 @@ struct LibraryGridCellModel: Equatable {
 }
 
 public struct LibraryGridCoverCard: View, Equatable {
+  @Environment(\.bookOrigin) private var origin
+  @Environment(\.gridNamespace) private var grid
   let model: LibraryGridCellModel
   let state: LibraryScreenState
   // Borrow the page's storage for the existing cover renderer. Neither the page nor
@@ -140,7 +142,11 @@ public struct LibraryGridCoverCard: View, Equatable {
       state.quickBook = currentItem()
     }
     return [quick] + libraryContextActions(model.menu) { action in
-      if let item = currentItem() { state.perform(action, item: item) }
+      guard let item = currentItem() else { return }
+      if action == .bookPage, let grid {
+        origin?.wrappedValue = LoopSheetOrigin(namespace: grid, key: textKey(item.id))
+      }
+      state.perform(action, item: item)
     }
   }
 

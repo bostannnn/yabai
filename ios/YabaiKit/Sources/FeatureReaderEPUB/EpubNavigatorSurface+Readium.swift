@@ -38,6 +38,7 @@ import YabaiUI
     // A preference change must reach those documents before the next turn.
     private let surfaces = NSHashTable<WKWebView>.weakObjects()
     private var installedStyle: String?
+    private var firstLine: (locator: EpubLocator, offset: Int)?
     private var styleRevision = 0
     var insets = ReaderFrameInsets() {
         didSet {
@@ -79,7 +80,8 @@ import YabaiUI
         }
     }
     func submitPreferences(_ preferences: EpubReaderPreferences) {
-        let saved = currentLocation ?? screen?.currentLocator ?? screen?.initialLocator
+        let settled = continuous?.location ?? pagination.visible?.locator ?? screen?.currentLocator
+        let saved = pagination.passage ?? settled ?? currentLocation ?? screen?.initialLocator
         let changed = self.preferences != preferences
         if changed { continuous?.rememberPassage() }
         self.preferences = preferences
@@ -112,7 +114,8 @@ import YabaiUI
                 } catch { screen.report(error); return }
             }
             controller.delegate = nil
-            continuous = EpubContinuousController(driver: self, model: model, initial: saved, config: config)
+            let textOffset = firstLine?.locator == saved ? firstLine?.offset : nil
+            continuous = EpubContinuousController(driver: self, model: model, initial: saved, textOffset: textOffset, config: config)
         } else {
             do {
                 controller = try EPUBNavigatorViewController(publication: controller.publication,
@@ -219,6 +222,11 @@ import YabaiUI
                 var page = event.page
                 page.isSecondColumnBlank = blank == "true" || blank == "1"
                 try pagination.receive(.init(locator: event.locator, page: page, isAtBookEnd: event.isAtBookEnd))
+                if pagination.passage == nil, page.pageIndex > 0,
+                   let value = try await probe(Self.firstLineScript), let offset = Int(value), offset > 0,
+                   generation == pagination.layoutGeneration, pagination.visible?.locator == event.locator {
+                    firstLine = (event.locator, offset)
+                }
             } else {
                 let locator = try ReadiumEpubAdapter.epubLocator(native)
                 let scroll = controller.settings.scroll
@@ -324,8 +332,37 @@ import YabaiUI
               let padding = applyEpubViewportPadding(publication: publication,
                 paddingPx: epubViewportSpacing(isLandscape: screen.landscape, isCompact: true).contentPaddingPx,
                 textScale: scale) else { return nil }
-        return padding + "\n" + epubNativeTextScaleScript(scale * 100)
+        // Readium applies horizontal insets only to fixed pages. Set the CSS
+        // gutter on the body so pageMargins still multiplies the reader default.
+        let portraitPage = screen.reflowablePages && !screen.landscape && screen.window.width < 600
+            && preferences.layoutMode == .SinglePage && preferences.typographyMode == .Custom
+        let gutter = portraitPage
+            ? "document.body?.style.setProperty('--RS__pageGutter', '\(preferences.pageMargins == 2 ? 7 : 8)vw', 'important');"
+            : "document.body?.style.removeProperty('--RS__pageGutter');"
+        let headings = epubFallbackHeadingScript(custom: preferences.typographyMode == .Custom,
+            singlePage: screen.reflowablePages && preferences.layoutMode == .SinglePage)
+        return [padding, gutter, headings, epubNativeTextScaleScript(scale * 100)].joined(separator: "\n")
     }
+    // A paginated column and a continuous chapter have different heights. A
+    // text offset survives that change without storing or copying book text.
+    private static let firstLineScript = #"""
+    (() => {
+      if (!document.caretRangeFromPoint || !document.body) return null;
+      const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+      const x = innerWidth * (rtl ? 0.75 : 0.25);
+      for (let y = 6; y < 72; y += 14) {
+        const caret = document.caretRangeFromPoint(x, y);
+        if (!caret || caret.startContainer.nodeType !== Node.TEXT_NODE) continue;
+        const rect = caret.getBoundingClientRect();
+        if (!rect.height || rect.top < -1 || rect.top > 80) continue;
+        const before = document.createRange();
+        before.selectNodeContents(document.body);
+        before.setEnd(caret.startContainer, caret.startOffset);
+        return before.toString().length;
+      }
+      return null;
+    })();
+    """#
     // Scroll (including VoiceOver) and fixed layout have no paginated column range.
     private struct Page: Decodable { let index: Int; let total: Int; let end: Bool }
     private static let paginationScript = #"""

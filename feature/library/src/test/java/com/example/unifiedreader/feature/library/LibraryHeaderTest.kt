@@ -43,7 +43,8 @@ class LibraryHeaderTest {
             LibrarySeriesNext(issues[2], inProgress = false),
             librarySeriesNextIssue(issues, mapOf("1" to finished(), "2" to finished())),
         )
-        assertEquals(LibrarySeriesNext(issues[0], inProgress = false), librarySeriesNextIssue(issues, emptyMap()))
+        assertNull(librarySeriesNextIssue(issues, emptyMap()))
+        assertNull(librarySeriesNextIssue(issues, mapOf("1" to started(0f, 10), "other" to finished())))
         assertNull(librarySeriesNextIssue(issues, issues.associate { it.id to finished() }))
     }
 

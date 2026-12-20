@@ -40,7 +40,8 @@ fun LibraryDeleteImportedItemDialog(
         title = { Text(text = "Remove from library?") },
         text = {
             Text(
-                text = "This removes ${item.libraryDisplayLabel()} from your library and clears local reading state.",
+                text = "${item.libraryDisplayLabel()} will leave Local. Reading progress on this device will be cleared. " +
+                    "The original file stays in place.",
             )
         },
         confirmButton = {

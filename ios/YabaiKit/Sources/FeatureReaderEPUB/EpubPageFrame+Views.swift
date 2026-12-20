@@ -19,6 +19,25 @@ struct EpubPageFrameLabels: View {
     let stripHeight: CGFloat; let sideStrip: CGFloat
     private var rtl: Bool { publication.metadata.readingProgression == .RTL }
     var body: some View {
+        if publication.metadata.layout == .FIXED {
+            fixedLabels
+        } else if layoutMode != .Scroll {
+            let spread = layoutMode == .DoublePage && !location.resourcePage.isSecondColumnBlank
+            if let label = epubFolioLabel(location.currentPage, total: location.pageCount,
+                                         second: spread ? location.secondSpreadPage : nil) {
+                Text(label)
+                    .loopText(LoopReaderLayout.folio, relativeTo: .caption)
+                    .foregroundStyle(pageColor.colors.text.color)
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(height: stripHeight)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .accessibilityIdentifier(EpubPageNumbersTag)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    private var fixedLabels: some View {
         VStack(spacing: ReaderChromeDefaults.noGap) {
             EpubPageHeads(heads: buildEpubPageHeads(bookTitle,
                 progress.tocEntries.currentEpubChapterTitle(currentProgress: location.currentProgress, currentHref: location.currentHref),

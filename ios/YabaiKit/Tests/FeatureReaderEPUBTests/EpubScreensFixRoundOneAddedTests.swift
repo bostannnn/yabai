@@ -154,7 +154,7 @@ import Testing
             try await EpubStripTapSurface(screen: h.screen).tap(at: .init(x: 1, y: 1), in: h.screen.window)
         } else { try await h.screen.tap(x: 1, width: 393) }
         #expect(h.navigator.currentLocation?.locations.position == 6)
-        #expect(!h.screen.curl.rightToLeft) // Kotlin still uses metadata for curl/frame geometry.
+        #expect(h.screen.curl.rightToLeft) // Curl and tap direction follow the same resolved progression.
     }
 
     @Test("Added fix round 1: remote document reports Fetching until it is obtained")

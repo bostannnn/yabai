@@ -66,11 +66,11 @@ import YabaiUI
     func addedPhoneLayout() throws {
         let h = try EpubScreenHarness(); defer { h.close() }
         #expect(h.screen.preferences.layoutMode == .SinglePage)
-        #expect(h.screen.contentInsets == .init(top: 99, bottom: 74))
+        #expect(h.screen.contentInsets == .init(top: 79, bottom: 62))
         #expect(epubViewportSpacing(isLandscape: false, isCompact: true).containerInset == 40)
         h.screen.configure(window: .init(width: 852, height: 393), safeArea: .init(bottom: 21, leading: 59, trailing: 59), appBackgroundIsLight: true)
-        #expect(h.screen.preferences.layoutMode == .DoublePage)
-        #expect(h.screen.contentInsets == .init(top: 40, bottom: 61, leading: 59, trailing: 59))
+        #expect(h.screen.preferences.layoutMode == .SinglePage)
+        #expect(h.screen.contentInsets == .init(top: 18, bottom: 49, leading: 59, trailing: 59))
         #expect(h.screen.sideStrip == 0)
         h.screen.pickPages(.Page)
         h.screen.configure(window: .init(width: 393, height: 852), safeArea: .init(), appBackgroundIsLight: true)

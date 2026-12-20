@@ -30,6 +30,20 @@ class LibraryBookPageModelTest {
         assertNull(libraryBookPageRelated(series, listOf(first, other)).partialDownloadLabel(available))
     }
 
+    @Test
+    fun readingActionOnlyNamesARecordedLocation() {
+        val title = book("g", "Glass Meridian")
+        val percent = ItemProgressSummary("33%", 0.33f, pageCount = 684)
+        fun action(progress: ItemProgressSummary) = libraryBookPageText(title, progress, null).primaryAction
+        assertEquals("Continue", action(percent))
+        assertEquals("Continue", action(percent.copy(currentPage = 685)))
+        assertEquals("Continue · page 225", action(percent.copy(currentPage = 225)))
+        assertEquals("Continue · chapter 4 of 10", action(percent.copy(chapter = 4, chapterCount = 10)))
+        val finished = libraryBookPageText(title, percent.copy(isFinished = true), null)
+        assertEquals("Finished", finished.progressCaption)
+        assertEquals("Read again", finished.primaryAction)
+    }
+
     private val zone = ZoneOffset.UTC
     private val now = LocalDateTime.of(2026, 10, 23, 15, 0).toInstant(zone).toEpochMilli()
     private val yesterday = LocalDateTime.of(2026, 10, 22, 21, 0).toInstant(zone).toEpochMilli()
@@ -44,9 +58,8 @@ class LibraryBookPageModelTest {
         assertEquals("Neon Ronin #2", text.title)
         assertEquals("Neon Ronin · 2 of 3", text.seriesLine)
         assertEquals("Kira Vance, Dax Moreno", text.creators)
-        assertEquals("Continue · page 3 of 8", text.primaryAction)
-        assertEquals("38% · read yesterday", text.progressLine)
-        assertEquals("3 / 8", text.progressPages)
+        assertEquals("Continue · page 3", text.primaryAction)
+        assertEquals("Read yesterday", text.progressCaption)
         assertEquals(listOf("Format" to "CBZ", "Pages" to "8"), text.facts.take(2))
     }
 

@@ -20,22 +20,27 @@ struct LibraryQuickActions: ViewModifier {
       }, loop: true
     ) {
       if let item = state.quickBook {
-        AppBookRow(item.libraryPrimaryText(), titleStyle: LoopType.compactTitle,
-                   coverWidth: 64, titleLineLimit: nil) {
-          ResolvedLibraryCover(item: item, coverImageUrlProvider: state.coverURL, showReadBadge: false)
-        } supporting: {
-          if let line = item.librarySecondaryText() { AppBookRowLine(line, maxLines: 2) }
-        }
-        .appDynamicType()
-        .padding(.horizontal, AppLayout.inset)
-        row("Book details", .MenuBook) {
-          origin?.wrappedValue = LoopSheetOrigin(namespace: grid, key: textKey(item.id))
-          state.perform(.bookPage, item: item)
-        }
-        row(item.isSeriesContainer ? "Show issues" : "Read", .ArrowForward) { state.tap(item) }
-        ForEach(Array(state.menuEntries(for: item).enumerated()), id: \.offset) { _, entry in
-          if let icon = icon(entry.action) {
-            row(entry.title, icon, enabled: entry.enabled) { state.perform(entry.action, item: item) }
+        VStack(spacing: .zero) {
+          AppBookRow(item.libraryPrimaryText(), titleStyle: LoopType.compactTitle,
+                     coverWidth: 54, titleLineLimit: nil) {
+            ResolvedLibraryCover(item: item, coverImageUrlProvider: state.coverURL, showReadBadge: false)
+          } supporting: {
+            let progress = state.effectiveContext.progressByItemId[item.id]
+            let status = progress?.isComplete == true ? "Finished" : try? progress?.tileLabel
+            let line = [item.librarySecondaryText(), status].compactMap { $0 }.joined(separator: " · ")
+            if !line.isEmpty { AppBookRowLine(line, maxLines: 2) }
+          }
+          .appDynamicType()
+          .padding(.horizontal, LoopBookLayout.inset)
+          row("Book details", .MenuBook) {
+            origin?.wrappedValue = LoopSheetOrigin(namespace: grid, key: textKey(item.id))
+            state.perform(.bookPage, item: item)
+          }
+          row(item.isSeriesContainer ? "Show issues" : "Read", .ArrowForward) { state.tap(item) }
+          ForEach(Array(state.menuEntries(for: item).enumerated()), id: \.offset) { _, entry in
+            if let icon = icon(entry.action) {
+              row(entry.title, icon, enabled: entry.enabled) { state.perform(entry.action, item: item) }
+            }
           }
         }
       }
@@ -54,11 +59,12 @@ struct LibraryQuickActions: ViewModifier {
 
   private func key(_ icon: AppIcons) -> String {
     switch icon {
-    case .Add: "list"
+    case .Add: "addlist"
+    case .History: "redo"
     case .Download: "download"
-    case .ArrowForward: "next"
+    case .ArrowForward: "book"
     case .Check, .Checklist: "finish"
-    default: "book"
+    default: "pageY"
     }
   }
 

@@ -39,6 +39,8 @@ import com.example.unifiedreader.ui.components.LocalAppGlassState
 import com.example.unifiedreader.ui.components.appGlassSource
 import com.example.unifiedreader.ui.components.rememberAppGlassState
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -444,6 +446,7 @@ class LoopShelvesTest {
     )
     private val refreshState = LibraryRefreshTopBarState(isVisible = true, isEnabled = true)
     private var filters by mutableStateOf(LibraryFilterState())
+    private var savedFilters: LibraryFilterState? = null
     private val titles = mapOf("collected" to "Collected works", "fiction" to "Fiction")
     private val filterPool = listOf(
         listOf("Fantasy", "Historical"), listOf("Science Fiction", "Mystery"), listOf("Literary Fiction", "Essays"),
@@ -501,7 +504,7 @@ class LoopShelvesTest {
                                         viewMode = LibraryViewMode.Grid, catalogKind = LibraryCatalogKind.Books,
                                         totalItemCount = catalog.size, onItemSelected = { opened = it },
                                         filterPanels = filterPanels, filterFacets = facets, libraryTitlesById = titles,
-                                        filterPool = filterPool, onSaveFiltersAsList = {},
+                                        filterPool = filterPool, onSaveFiltersAsList = { savedFilters = it },
                                         filterState = filters, onFilterStateChanged = { filters = it },
                                         onClearFilters = { filters = LibraryFilterState() },
                                         progressByItemId = progress, gridCellSizeDp = size.intValue,
@@ -554,15 +557,21 @@ class LoopShelvesTest {
 
     private fun checkHomeFilters() {
         if (InstrumentationRegistry.getArguments().getString("wide") == "true") {
+            val first = rule.onNodeWithTag("library-grid-card-book-0").fetchSemanticsNode().boundsInRoot
             rule.onNodeWithContentDescription("Filters").performClick()
             val panel = rule.onNodeWithContentDescription("Hide filters").assertIsDisplayed()
             rule.onNodeWithTag("library-reading-card").assertDoesNotExist()
             val catalog = rule.onNodeWithTag("library-grid-card-book-0").assertIsDisplayed()
             assertTrue(panel.fetchSemanticsNode().boundsInRoot.right < catalog.fetchSemanticsNode().boundsInRoot.left)
+            if (joinedTablet()) {
+                assertEquals(first, catalog.fetchSemanticsNode().boundsInRoot)
+                rule.onNodeWithText("Save as list").assertIsNotEnabled()
+            }
             rule.onRoot().captureLoop("wide-filters")
             checkActiveFilters(wide = true)
             rule.onNodeWithContentDescription("Hide filters").performClick()
             rule.onNodeWithTag("library-reading-card").assertIsDisplayed()
+            assertEquals(first, catalog.fetchSemanticsNode().boundsInRoot)
         } else if (InstrumentationRegistry.getArguments().getString("reviewFilters") == "true") {
             rule.onNodeWithContentDescription("Filters").performClick()
             rule.onNodeWithContentDescription("Close filters").assertIsDisplayed()
@@ -572,11 +581,24 @@ class LoopShelvesTest {
         }
     }
 
+    private fun joinedTablet(): Boolean {
+        val config = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
+        return config.screenWidthDp == 1280 && config.screenWidthDp > config.screenHeightDp && config.fontScale == 1f
+    }
+
     private fun checkActiveFilters(wide: Boolean) {
         rule.onNode(hasText("In progress") and SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).performClick()
         rule.runOnIdle { assertTrue(LibraryReadingStatus.IN_PROGRESS in filters.readingStatuses) }
         rule.onNodeWithText("Clear all").assertIsDisplayed()
         if (wide) rule.onRoot().captureLoop("wide-filters-active") else captureWindow("phone-filters-active")
+        if (wide && joinedTablet()) {
+            val save = rule.onNodeWithText("Save as list").assertIsEnabled().assertIsDisplayed()
+            val close = rule.onNodeWithContentDescription("Hide filters").fetchSemanticsNode().boundsInRoot
+            assertEquals(close.center.y, save.fetchSemanticsNode().boundsInRoot.center.y, 1f)
+            assertTrue(rule.onNodeWithText("Clear all").fetchSemanticsNode().boundsInRoot.top > close.bottom)
+            save.performClick()
+            rule.runOnIdle { assertEquals(filters, savedFilters) }
+        }
         rule.onNodeWithText("Clear all").performClick()
         rule.runOnIdle { assertTrue(filters.isEmpty) }
     }
@@ -667,8 +689,7 @@ class LoopShelvesTest {
             assertEquals(position.center.y, search.center.y, 1f)
             rule.onNodeWithTag("library-search-field").performClick()
             rule.runOnIdle { assertTrue(searchOpened) }
-            val config = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
-            if (config.screenWidthDp == 1280 && config.fontScale == 1f) {
+            if (joinedTablet()) {
                 val filters = rule.onNodeWithContentDescription("Filters").fetchSemanticsNode().boundsInRoot
                 val details = rule.onNodeWithContentDescription("Details").fetchSemanticsNode().boundsInRoot
                 assertEquals(details.center.y, filters.center.y, 1f)

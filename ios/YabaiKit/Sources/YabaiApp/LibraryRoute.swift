@@ -223,7 +223,15 @@ extension AppUiState {
   func seriesPage(_ series: LibrarySeriesPageState) -> LibrarySeriesPage {
     LibrarySeriesPage(
       state: series, connectivity: connectionBadge.map { AnyView($0) },
-      downloads: downloadsButton, clearSearch: clearSearch)
+      downloads: downloadsButton, clearSearch: clearSearch,
+      changeQuery: { [weak self, weak series, seriesKey = key.seriesKey] query in
+        guard let self, let series, self.series === series else { return }
+        let current = graph.owner.routeState
+        guard current.topLevel == .Library, current.activeReader == nil,
+              current.selectedSource == series.series.sourceType, current.isSeriesBrowseActive,
+              current.selectedSeriesKeys[current.selectedSource].map(textKey) == seriesKey else { return }
+        graph.owner.onLibrarySearchQueryChanged(query)
+      })
   }
 
   @discardableResult func leaveSeries() -> Task<Void, Error>? {

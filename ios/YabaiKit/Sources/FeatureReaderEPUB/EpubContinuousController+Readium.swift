@@ -51,6 +51,7 @@ import WebKit
     private var preloadScheduled = false
     private var target: Int
     private var destination: EpubLocator?
+    private var initialTextOffset: Int?
     private var focused: Int?
     private var updating = false
     private var visible: EpubNavigatorLocation?
@@ -66,7 +67,7 @@ import WebKit
     }
     var selectionOwner: EPUBNavigatorViewController? { chapters.values.first { $0.navigator.currentSelection != nil }?.navigator }
 
-    init(driver: ReadiumEpubNavigatorDriver, model: EpubPublicationModel, initial: EpubLocator?,
+    init(driver: ReadiumEpubNavigatorDriver, model: EpubPublicationModel, initial: EpubLocator?, textOffset: Int? = nil,
          config: EPUBNavigatorViewController.Configuration) {
         self.driver = driver
         self.model = model
@@ -76,6 +77,7 @@ import WebKit
         self.config.disablePageTurnsWhileScrolling = true
         target = initial.flatMap(model.readingOrderIndexOf) ?? 0
         destination = initial
+        initialTextOffset = textOffset
         super.init(nibName: nil, bundle: nil)
     }
     required init?(coder: NSCoder) { return nil }
@@ -134,6 +136,7 @@ import WebKit
 
     func go(to locator: EpubLocator) -> Bool {
         guard let resolved = model.resolveEpubRestoredLocator(locator) else { return false }
+        leaveInitialPassage()
         reload(resolved)
         return true
     }
@@ -143,6 +146,7 @@ import WebKit
         let step = layout.viewport * (forward ? 0.9 : -0.9)
         let y = layout.clamp(readingY + step) - edges.top
         guard y != scroll.contentOffset.y else { return false }
+        leaveInitialPassage()
         focused = nil
         scroll.setContentOffset(CGPoint(x: 0, y: y), animated: animated)
         if !animated { report() }
@@ -198,6 +202,7 @@ import WebKit
 
     func script(for navigator: EPUBNavigatorViewController) -> String? {
         guard let index = chapters.first(where: { $0.value.navigator === navigator })?.key else { return nil }
+        let textOffset = index == target ? initialTextOffset : nil
         let fragment = index == target ? destination?.locations.fragments.first ?? "" : ""
         guard let quoted = try? JSONEncoder().encode(fragment) else { return nil }
         // scrollHeight has a one-viewport floor. Use the actual body for short documents.
@@ -205,6 +210,22 @@ import WebKit
         (() => {
           const body = document.body || document.documentElement;
           const id = \#(String(decoding: quoted, as: UTF8.self));
+          const firstLine = () => {
+            let offset = \#(textOffset ?? -1);
+            if (offset <= 0) return null;
+            const walk = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+            for (let node; (node = walk.nextNode());) {
+              if (offset < node.length) {
+                const range = document.createRange();
+                range.setStart(node, offset);
+                range.collapse(true);
+                return range;
+              }
+              offset -= node.length;
+            }
+            return null;
+          };
+          const initial = firstLine();
           let passage;
           window.yabaiRememberPassage = (hidden, offset) => {
             passage = null;
@@ -227,7 +248,9 @@ import WebKit
             const full = (document.scrollingElement || document.documentElement).scrollHeight;
             const height = full > innerHeight + 1 ? full : Math.max(bottom, body.scrollHeight);
             const tag = id && (document.getElementById(id) || document.getElementsByName(id)[0]);
-            const top = tag ? tag.getBoundingClientRect().top + window.scrollY : '';
+            const line = initial?.getBoundingClientRect();
+            const top = tag ? tag.getBoundingClientRect().top + window.scrollY
+              : line?.height ? line.top + window.scrollY - 6 : '';
             window.webkit.messageHandlers.yabaiEpub.postMessage({
               kind:'measure', height:String(height), width:String(innerWidth), anchor:String(top),
               oldOffset:passage ? String(passage.offset) : '',
@@ -396,7 +419,13 @@ import WebKit
         }
     }
 
+    private func leaveInitialPassage() {
+        initialTextOffset = nil
+        driver?.pagination.movedFromPassage()
+    }
+
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        leaveInitialPassage()
         focused = nil
         driver?.screen?.hideChrome()
         driver?.screen?.touched(true)

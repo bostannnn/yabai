@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.library
 
+import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
@@ -26,6 +27,9 @@ data class LibraryItemActionContext(
     val onOpenList: (listId: String) -> Unit = {},
     // The home's reading card when it follows a reading order; null: it shows the book read last.
     val readingOrderCard: LibraryReadingOrderCard? = null,
+    // The book page can link only to filters currently enabled on its source.
+    val bookFilterPanels: List<LibraryFilterPanel>? = null,
+    val onOpenDownloads: (() -> Unit)? = null,
 )
 
 /**

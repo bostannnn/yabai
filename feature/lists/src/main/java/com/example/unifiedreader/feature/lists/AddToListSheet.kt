@@ -2,29 +2,39 @@ package com.example.unifiedreader.feature.lists
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.LibraryCover
 import com.example.unifiedreader.feature.library.libraryBookTitle
+import com.example.unifiedreader.ui.components.AppAdaptiveSheet
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
-import com.example.unifiedreader.ui.components.AppSettingsRow
-import com.example.unifiedreader.ui.components.AppSheetDivider
+import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppWindowWidth
-import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.LoopMembershipRow
 import com.example.unifiedreader.ui.components.LoopPrimaryAction
-import com.example.unifiedreader.ui.components.LoopSectionTitle
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
  * Adds [items] to the user's lists: Want to read, then their own lists, then a server's lists
@@ -47,47 +57,44 @@ fun AddToListSheet(
     itemsById: Map<String, ReadableItem> = emptyMap(),
     cover: ListCover = { item, modifier -> LibraryCover(item, modifier = modifier) },
 ) {
-    val ownServerLists = serverLists.filter(UserList::isEditable)
-    val serverSections = ownServerLists
-        .groupBy { list -> list.kind to list.server?.sourceType?.displayName().orEmpty() }
-        .map { (key, lists) -> (if (key.first == UserListKind.ServerShelf) "${key.second} shelves" else "${key.second} reading lists") to lists }
     // Smart lists and magic shelves pick their own books, so they are not offered here.
     val own = lists
         .filter { list -> list.isEditable && (list.kind == UserListKind.WantToRead || list.kind == UserListKind.User) }
         .sortedBy { list -> if (list.kind == UserListKind.WantToRead) 0 else 1 }
     val sidePanel = currentAppWindowWidth() != AppWindowWidth.Compact
-    LoopDetailSheet(onDismissRequest = onDismiss) {
-        AppPanelHeader(
-            title = "Add to list",
-            subtitle = items.singleOrNull()?.libraryBookTitle() ?: bookCountLabel(items.size),
-            onBack = onBack?.let { back -> { back() } },
-            onClose = { dismiss() },
-        )
-        Column(modifier = Modifier.weight(1f, fill = sidePanel).verticalScroll(rememberScrollState())) {
-            if (own.isNotEmpty()) {
-                LoopSectionTitle("Your lists")
-                own.forEach { list ->
-                    ListCheckRow(
-                        list, items, onSetInList, itemsById, cover,
-                        note = wantToReadNote.takeIf { list.kind == UserListKind.WantToRead },
-                    )
-                }
-            }
-            serverSections.forEach { (title, lists) ->
-                AppSheetDivider()
-                LoopSectionTitle(title)
-                lists.forEach { list -> ListCheckRow(list, items, onSetInList, itemsById, cover) }
-            }
-            AppSheetDivider()
-            AppSettingsRow(
-                title = "New list",
-                icon = AppIcons.Add,
-                onClick = onNewList,
-                showChevron = false,
+    val inset = if (sidePanel) 25.dp else 22.dp
+    AppAdaptiveSheet(onDismissRequest = onDismiss) {
+        AppPanelHeader(title = "Add to list", onBack = onBack, onClose = { dismiss() })
+        Column(
+            Modifier.weight(1f, fill = sidePanel).verticalScroll(rememberScrollState())
+                .padding(horizontal = inset).padding(bottom = AppLayout.gridGap),
+        ) {
+            Text(
+                items.singleOrNull()?.libraryBookTitle() ?: bookCountLabel(items.size),
+                Modifier.padding(top = AppLayout.headingGap, bottom = AppLayout.gridGap),
+                color = LocalLoopColors.current.muted, fontSize = 15.sp, lineHeight = 23.sp,
+                fontWeight = FontWeight(510), letterSpacing = (-0.1).sp,
             )
+            own.forEach { list ->
+                ListCheckRow(list, items, onSetInList, itemsById, cover, wantToReadNote)
+            }
+            serverLists.filter(UserList::isEditable).forEach { list ->
+                ListCheckRow(list, items, onSetInList, itemsById, cover)
+            }
+            AppTextButton(
+                onClick = onNewList,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 57.dp),
+                contentPadding = PaddingValues(vertical = AppLayout.headingGap),
+            ) {
+                Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) {
+                    Icon(LoopIcons.Plus, null, Modifier.size(23.dp))
+                }
+                Spacer(Modifier.width(13.dp))
+                Text("New list", Modifier.weight(1f), fontSize = 16.sp, lineHeight = 22.sp)
+            }
         }
-        Box(Modifier.padding(AppLayout.inset)) {
-            LoopPrimaryAction("Done", AppIcons.Check, onClick = { this@LoopDetailSheet.dismiss() })
+        Box(Modifier.padding(horizontal = inset, vertical = AppLayout.gridGap)) {
+            LoopPrimaryAction("Done", AppIcons.Check, onClick = { this@AppAdaptiveSheet.dismiss() })
         }
     }
 }
@@ -103,16 +110,25 @@ private fun ListCheckRow(
 ) {
     val inList = items.isNotEmpty() && items.all { item -> list.contains(item.id) }
     LoopMembershipRow(
-        list.name, note ?: list.checkRowLine(items), inList,
+        list.name, list.membershipCaption(items, note), inList,
         onChange = { checked -> onSetInList(list, checked) },
-        leading = { ListCoverOf(list, itemsById, cover, Modifier.width(36.dp).clearAndSetSemantics {}) },
+        horizontalInset = 0.dp,
+        leading = { ListCoverOf(list, itemsById, cover, Modifier.width(38.dp).clearAndSetSemantics {}) },
     )
 }
 
-/** "Number 7 of 14" for the one book in a list in Your order, else the list's size. */
-private fun UserList.checkRowLine(items: List<ReadableItem>): String {
-    val single = items.singleOrNull()
-    val ordered = entries.sortedBy(UserListEntry::position)
-    val index = single?.let { item -> ordered.indexOfFirst { it.itemId == item.id } } ?: -1
-    return if (index >= 0 && isReadingOrder) "Number ${index + 1} of ${ordered.size}" else bookCountLabel(entries.size)
+/** Keep the destination visible even when the list picker has scrolled. */
+internal fun UserList.membershipCaption(items: List<ReadableItem>, wantToReadNote: String? = null): String {
+    val destination = server?.sourceType?.displayName() ?: "Your lists"
+    val item = items.singleOrNull()
+    val detail = when {
+        kind == UserListKind.WantToRead && wantToReadNote != null -> wantToReadNote
+        item == null -> bookCountLabel(entries.size)
+        !isReadingOrder || !contains(item.id) -> null
+        else -> {
+            val index = entries.sortedBy(UserListEntry::position).indexOfFirst { it.itemId == item.id }
+            "Number ${index + 1} of ${entries.size}"
+        }
+    }
+    return listOfNotNull(destination, detail).joinToString(" · ")
 }

@@ -101,11 +101,11 @@ class LoopReaderReviewTest {
     fun preferencesAndFonts() {
         launchReaderControls()
         rule.onNodeWithContentDescription("Reader preferences").performClick()
-        capture("text", "Typography")
+        capture("text", "Custom")
         rule.onNodeWithText("Spacing").performClick()
         capture("spacing", "Margins")
         rule.onNodeWithText("Page").performClick()
-        capture("paper", "Page colour")
+        capture("paper", "Hide page numbers")
         rule.onNodeWithText("Layout").performClick()
         capture("layout", "Pages")
         rule.onNodeWithText("Text").performClick()

@@ -26,6 +26,10 @@ extension EpubNavigatorLocation {
     private(set) var visible: EpubNavigatorLocation?
     private var candidate: EpubNavigatorLocation?
     private var restore: EpubLocator?
+    // Page boundaries are rounded down during each reflow. Carry the original
+    // unrounded passage through consecutive changes until the reader navigates.
+    private(set) var passage: EpubLocator?
+
     private var awaitingLateCorrection = false
     private var hardLimit: Task<Void, any Error>?
     private var correction: Task<Void, any Error>?
@@ -55,14 +59,18 @@ extension EpubNavigatorLocation {
         }
     }
 
+    func movedFromPassage() { passage = nil }
+
     private func clearPending() {
         deadline?.cancel(); deadline = nil
         correction?.cancel(); correction = nil
         candidate = nil; destination = nil; edge = nil; restore = nil
     }
 
-    func relayout() {
-        let unmeasured = candidate == nil ? restore : nil
+    /// Retain the last settled passage until Readium reports the new page count.
+    func relayout(preserving passage: EpubLocator? = nil) {
+        if let passage, self.passage == nil { self.passage = passage }
+        let unmeasured = self.passage ?? (candidate == nil ? restore : nil)
         layoutGeneration = UUID()
         accepted = issued
         clearPending()
@@ -73,7 +81,7 @@ extension EpubNavigatorLocation {
     func dispose() {
         relayout()
         hardLimit?.cancel(); hardLimit = nil
-        restore = nil; awaitingLateCorrection = false
+        restore = nil; passage = nil; awaitingLateCorrection = false
         screen = nil
     }
 
@@ -82,6 +90,12 @@ extension EpubNavigatorLocation {
         clearPending()
         hardLimit?.cancel(); hardLimit = nil
         guard event != visible else { return }
+        // Native swipes can settle without going through navigate(to:). A
+        // repeated report for the same window is still part of the reflow.
+        if let visible, !isSameEpubResource(visible.locator.href, event.locator.href)
+            || (event.page.totalPages != nil && visible.page.pageIndex != event.page.pageIndex) {
+            movedFromPassage()
+        }
         visible = event
         if screen.readerTouched { awaitingLateCorrection = false }
         try screen.acceptLocation(event, restoring: awaitingLateCorrection)
@@ -139,7 +153,7 @@ extension EpubNavigatorLocation {
         guard let screen else { return }
         reports += 1
         guard paginated else { return try commit(event) }
-        if let restore, !screen.initialRestoreLocked, correctionTarget(restore, event) != nil {
+        if let restore, correctionTarget(restore, event) != nil {
             candidate = event
             expire(after: 1_500)
             if correction == nil {
@@ -173,6 +187,7 @@ extension EpubNavigatorLocation {
         let moved = try await move()
         guard moved, id > accepted, screen != nil else { return moved }
         accepted = id
+        movedFromPassage()
         // A report may arrive inside the await. Re-evaluate only that report,
         // never the preceding request's candidate, against the new target.
         let duringMove = reports == before ? nil : candidate ?? visible

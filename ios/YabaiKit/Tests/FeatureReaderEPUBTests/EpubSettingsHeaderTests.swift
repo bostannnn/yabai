@@ -19,7 +19,7 @@ import YabaiUI
         // In landscape the panel begins below the bar. Put the reference in that space.
         let content = sheet.environment(\.readerGlassEnabled, false)
             .overlay(alignment: .topTrailing) {
-                AppPanelHeader("Reading settings", onClose: {})
+                AppPanelHeader("Reading settings", actions: { EpubSettingsDone(action: {}) })
                     .environment(\.loopSheet, true).frame(width: panelWidth)
                     .foregroundStyle(EnvironmentValues().loopColors.onBackground).background(EnvironmentValues().loopColors.raised)
             }.frame(width: 852, height: 393).appTheme(DesignTokens.graphite)

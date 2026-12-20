@@ -12,12 +12,14 @@ func epubPagesChoice(useOrientationLayoutDefault: Bool, layoutMode: EpubReaderLa
     if useOrientationLayoutDefault { return .Auto }
     switch layoutMode { case .Scroll: return .Scroll; case .SinglePage: return .Page; case .DoublePage: return .Spread }
 }
-func epubTypographyModeLabel(_ mode: EpubTypographyMode) -> String { mode == .Original ? "Book's own" : "Custom" }
+func epubTypographyModeLabel(_ mode: EpubTypographyMode) -> String { mode == .Original ? "Book’s own" : "Custom" }
 func epubTextAlignLabel(_ align: EpubReaderTextAlign) -> String {
     switch align { case .Default: "Auto"; case .Start: "Left"; case .Justify: "Justify" }
 }
-private let EpubFontSizePercentRange = 80...240
+private let EpubFontSizePercentRange = 50...200
 private let EpubFontSizeStepPercent = 5
+/// Older installations supported 240%. Keep the stored size until the size control is touched.
+let EpubLegacyFontSizeMax = 2.4
 let EpubFontSizeSliderSteps = (EpubFontSizePercentRange.count - 1) / EpubFontSizeStepPercent - 1
 let EpubFontSizeMin = Double(EpubFontSizePercentRange.lowerBound) / 100
 let EpubFontSizeMax = Double(EpubFontSizePercentRange.upperBound) / 100
@@ -27,6 +29,7 @@ private func epubFontSizePercent(_ value: Double) throws -> Int {
     try epubRoundToInt(clamped(value, EpubFontSizeMin, EpubFontSizeMax) * 100)
 }
 func stepEpubFontSize(_ value: Double, direction: Int) throws -> Double {
+    if value > EpubFontSizeMax && direction < 0 { return EpubFontSizeMax }
     let percent = try epubFontSizePercent(value) + clamped(direction, -1, 1) * EpubFontSizeStepPercent
     return Double(clamped(percent, EpubFontSizePercentRange.lowerBound, EpubFontSizePercentRange.upperBound)) / 100
 }
@@ -53,8 +56,11 @@ let EpubParagraphSpacingSteps = [EpubStep(label: "None", value: 0), EpubStep(lab
 let EpubParagraphIndentSteps = [EpubStep(label: "None", value: 0), EpubStep(label: "Small", value: 1), EpubStep(label: "Medium", value: 2), EpubStep(label: "Large", value: 3)]
 let EpubLineHeightMin = 1.1
 let EpubLineHeightMax = 2.2
-func snapEpubLineHeight(_ value: Double) throws -> Double { clamped(Double(try epubRoundToInt(value * 10)) / 10, EpubLineHeightMin, EpubLineHeightMax) }
-func formatEpubLineHeight(_ value: Double, locale: Locale = .current) -> String { epubFormatDecimal(value, places: 1, locale: locale) + "×" }
+let EpubLineHeightSliderSteps = 21
+func snapEpubLineHeight(_ value: Double) throws -> Double {
+    clamped(Double(try epubRoundToInt(value * 20)) / 20, EpubLineHeightMin, EpubLineHeightMax)
+}
+func formatEpubLineHeight(_ value: Double, locale: Locale = .current) -> String { epubFormatDecimal(value, places: 2, locale: locale) }
 
 /// Kotlin roundToInt throws for NaN, saturates to Int32, and rounds ties toward positive infinity.
 func epubRoundToInt(_ value: Double) throws -> Int {

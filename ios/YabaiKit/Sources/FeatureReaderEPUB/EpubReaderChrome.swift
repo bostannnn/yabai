@@ -17,9 +17,7 @@ struct EpubChromePosition {
     let subtitle: String?
 
     var counter: String {
-        guard page > 0 else { return total > 0 ? "\(total) pages" : "" }
-        let range = second.map { "\(page)–\($0)" } ?? String(page)
-        return total > 0 ? "\(range) / \(total)" : range
+        epubPositionCounter(page, total: total, second: second)
     }
 }
 

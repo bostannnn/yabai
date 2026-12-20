@@ -37,18 +37,22 @@ internal fun epubTextAlignLabel(align: EpubReaderTextAlign): String = when (alig
     EpubReaderTextAlign.Justify -> "Justify"
 }
 
-internal const val EpubFontSizeMin = 0.8
-internal const val EpubFontSizeMax = 2.4
-internal const val EpubFontSizeStep = 0.1
+internal const val EpubFontSizeMin = 0.5
+internal const val EpubFontSizeMax = 2.0
+internal const val EpubLegacyFontSizeMax = 2.4
+internal const val EpubFontSizeStops = 29
+internal const val EpubLineHeightStops = 21
+internal const val EpubTypeStep = 0.05
+private const val StepsPerUnit = 20
 
-/** One stepper tap: moves [value] by [EpubFontSizeStep] in [direction] (+1 or -1), on a clean tenth, inside the range. */
+/** Work in integer ticks so the 5% and 0.05 settings survive a save and reload exactly. */
 internal fun stepEpubFontSize(value: Double, direction: Int): Double {
-    val tenths = (value * 10).roundToInt() + direction.coerceIn(-1, 1)
-    return (tenths / 10.0).coerceIn(EpubFontSizeMin, EpubFontSizeMax)
+    val ticks = (value * StepsPerUnit).roundToInt() + direction.coerceIn(-1, 1)
+    return (ticks.toDouble() / StepsPerUnit).coerceIn(EpubFontSizeMin, EpubFontSizeMax)
 }
 
 internal fun canStepEpubFontSize(value: Double, direction: Int): Boolean =
-    stepEpubFontSize(value, direction) != (value * 10).roundToInt() / 10.0
+    if (direction > 0) value < EpubFontSizeMax else value > EpubFontSizeMin
 
 /** One step of a spacing setting: what the reader reads ("Wide") and what Readium gets. */
 internal data class EpubStep(
@@ -60,12 +64,12 @@ internal data class EpubStep(
 internal fun List<EpubStep>.nearest(value: Double): EpubStep = minBy { step -> abs(step.value - value) }
 
 // Readium's page margins are a multiple of its side gutter: 100, 120 and 160 dp of side space on an 800 dp page.
-internal val EpubMarginSteps = listOf(EpubStep("Narrow", 0.5), EpubStep("Normal", 1.0), EpubStep("Wide", 2.0))
+internal val EpubMarginSteps = listOf(EpubStep("Normal", 1.0), EpubStep("Narrow", 0.5), EpubStep("Wide", 2.0))
 
 // Space between paragraphs, in rem.
 internal val EpubParagraphSpacingSteps = listOf(
-    EpubStep("None", 0.0),
     EpubStep("Small", 0.5),
+    EpubStep("None", 0.0),
     EpubStep("Medium", 1.0),
     EpubStep("Large", 1.5),
 )
@@ -81,9 +85,7 @@ internal val EpubParagraphIndentSteps = listOf(
 internal const val EpubLineHeightMin = 1.1
 internal const val EpubLineHeightMax = 2.2
 
-/** Line height in tenths, inside its range. */
 internal fun snapEpubLineHeight(value: Double): Double =
-    ((value * 10).roundToInt() / 10.0).coerceIn(EpubLineHeightMin, EpubLineHeightMax)
+    ((value * StepsPerUnit).roundToInt().toDouble() / StepsPerUnit).coerceIn(EpubLineHeightMin, EpubLineHeightMax)
 
-/** "1.5×". */
-internal fun formatEpubLineHeight(value: Double): String = String.format(Locale.getDefault(), "%.1f\u00d7", value)
+internal fun formatEpubLineHeight(value: Double): String = String.format(Locale.getDefault(), "%.2f", value)

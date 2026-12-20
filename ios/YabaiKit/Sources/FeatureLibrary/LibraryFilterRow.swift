@@ -48,44 +48,55 @@ public struct LibraryFiltersChip: View {
     }
 }
 
-public struct LibraryFilterRow: View {
-    @Environment(\.libraryCoverAsPrinted) private var printed
-    let state: LibraryScreenState
-    @State private var browse: LibraryBrowseControlsState
-    public init(state: LibraryScreenState) {
-        self.state = state
-        let input = state.input
-        _browse = State(initialValue: LibraryBrowseControlsState(sortMode: input.sortMode, gridCellSizeDp: input.gridCellSizeDp,
-            fadeReadItems: input.fadeReadItems, showSortOptions: input.showSortControl, availableSortModes: state.availableSortModes,
-            lockedSortLabel: input.lockedSortLabel, onSortModeChanged: { state.callbacks.onSortModeChanged($0) },
-            onGridCellSizeDpChanged: { state.callbacks.onGridCellSizeDpChanged($0) }, onFadeReadItemsChanged: { state.callbacks.onFadeReadItemsChanged($0) },
-            onCoverAsPrintedChanged: state.callbacks.onCoverAsPrintedChanged))
-    }
-    public var body: some View {
-        LibraryFilterChips(state: state, browse: browse)
-            .onChange(of: state.revision, initial: true) { _, _ in synchronize() }
-            .onChange(of: state.paging?.revision ?? 0) { _, _ in synchronize() }
-            .onChange(of: browse.saved.expanded, initial: true) { _, open in state.sortSheetOpen = open }
-            .onAppear { state.activeSort = browse }
-            .onDisappear {
-                if state.activeSort === browse {
-                    state.activeSort = nil
-                    state.sortSheetOpen = false
-                }
-            }
-            .onChange(of: printed) { _, _ in synchronize() }
-    }
-    private func synchronize() {
-        let input = state.input
-        browse.updateView(gridCellSizeDp: input.gridCellSizeDp, fadeReadItems: input.fadeReadItems, coverAsPrinted: printed)
-        browse.updateSort(sortMode: input.sortMode, showSortOptions: input.showSortControl, availableSortModes: state.availableSortModes, lockedSortLabel: input.lockedSortLabel)
-        browse.onOptionSelected = { section, option in
-            if textEquals(section, "sort"), let mode = state.availableSortModes.first(where: { textEquals($0.rawValue, option) }) { state.callbacks.onSortModeChanged(mode) }
+extension LibraryScreenState {
+    func makeBrowseControls() -> LibraryBrowseControlsState {
+        let controls = LibraryBrowseControlsState(
+            sortMode: input.sortMode, gridCellSizeDp: input.gridCellSizeDp,
+            fadeReadItems: input.fadeReadItems, showSortOptions: input.showSortControl,
+            availableSortModes: availableSortModes, lockedSortLabel: input.lockedSortLabel,
+            onGridCellSizeDpChanged: { [weak self] in self?.callbacks.onGridCellSizeDpChanged($0) },
+            onFadeReadItemsChanged: { [weak self] in self?.callbacks.onFadeReadItemsChanged($0) })
+        controls.onOptionSelected = { [weak self] section, option in
+            guard let self, textEquals(section, "sort"),
+                  let mode = availableSortModes.first(where: { textEquals($0.rawValue, option) }) else { return }
+            callbacks.onSortModeChanged(mode)
         }
-        browse.onViewModeChanged = { state.callbacks.onViewModeChanged($0) }
-        browse.onCoverAsPrintedChanged = state.callbacks.onCoverAsPrintedChanged
+        controls.onViewModeChanged = { [weak self] in self?.callbacks.onViewModeChanged($0) }
+        return controls
+    }
+
+    func synchronizeBrowseControls(printed: Bool) {
+        browseControls.updateView(gridCellSizeDp: input.gridCellSizeDp, fadeReadItems: input.fadeReadItems,
+                                  coverAsPrinted: printed)
+        browseControls.updateSort(sortMode: input.sortMode, showSortOptions: input.showSortControl,
+                                  availableSortModes: availableSortModes, lockedSortLabel: input.lockedSortLabel)
+        browseControls.onCoverAsPrintedChanged = callbacks.onCoverAsPrintedChanged
     }
 }
+
+struct LibraryBrowseSynchronization: ViewModifier {
+    @Environment(\.libraryCoverAsPrinted) private var printed
+    let state: LibraryScreenState
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: state.revision, initial: true) { _, _ in synchronize() }
+            .onChange(of: state.paging?.revision ?? 0) { _, _ in synchronize() }
+            .onChange(of: printed) { _, _ in synchronize() }
+    }
+
+    private func synchronize() { state.synchronizeBrowseControls(printed: printed) }
+}
+
+public struct LibraryFilterRow: View {
+    let state: LibraryScreenState
+    public init(state: LibraryScreenState) { self.state = state }
+    public var body: some View {
+        LibraryFilterChips(state: state, browse: state.browseControls)
+            .onDisappear { state.browseControls.dismiss() }
+    }
+}
+
 public struct LibraryAppliedFiltersRow: View {
     let state: LibraryScreenState
     public init(state: LibraryScreenState) { self.state = state }
@@ -111,8 +122,10 @@ struct LibraryFilterChips: View {
 
     var body: some View {
         LoopCatalogGroup {
-            LibraryFiltersChip(appliedCount: state.appliedFilterCount, enabled: state.filtersEnabled,
-                               selected: state.saved.isFilterSheetOpen) { state.openFilters(nil) }
+            if !state.input.preferIssueLabels || state.filtersEnabled || state.appliedFilterCount > 0 {
+                LibraryFiltersChip(appliedCount: state.appliedFilterCount, enabled: state.filtersEnabled,
+                                   selected: state.saved.isFilterSheetOpen) { state.openFilters(nil) }
+            }
             LibraryBrowseOptionsSelector(state: browse, catalogCommand: true)
                 .environment(\.loopScaleJacket, state.renderedItems.first.map { item in
                     AnyView(ResolvedLibraryCover(item: item, coverImageUrlProvider: state.coverURL,

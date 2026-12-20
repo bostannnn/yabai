@@ -31,6 +31,7 @@ public struct AppSheet<Body: View, PrimaryAction: View>: ViewModifier {
 /// isolation. Only the shared surface animates, including nested presentations.
 package struct AppSheetPresentation<Panel: View>: ViewModifier {
     @Binding var isPresented: Bool
+    @Environment(\.loopSheetOrigin) private var origin
     @Environment(\.appSheetBackdrop) private var backdrop
     @Environment(\.dimParentSheet) private var parent
     @State private var backdropID = UUID()
@@ -79,7 +80,22 @@ package struct AppSheetPresentation<Panel: View>: ViewModifier {
         }
         .overlay { AppToastHost() }
         .presentationBackground(.clear)
-        .onAppear { showing = isPresented }
+        .background {
+            #if os(iOS)
+            if origin != nil {
+                // SwiftUI's onAppear runs before the transparent fullScreenCover
+                // finishes moving. Keep it empty until the cover anchor and the
+                // panel share window coordinates, including under Reduce Motion.
+                SheetWindowReady { showing = isPresented }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            } else {
+                Color.clear.onAppear { showing = isPresented }
+            }
+            #else
+            Color.clear.onAppear { showing = isPresented }
+            #endif
+        }
         .onDisappear { windowBackdrop?.hide(backdropID) }
     }
 
@@ -109,6 +125,23 @@ package struct AppSheetPresentation<Panel: View>: ViewModifier {
         #endif
     }
 }
+
+#if os(iOS)
+private struct SheetWindowReady: UIViewControllerRepresentable {
+    let ready: () -> Void
+
+    func makeUIViewController(context: Context) -> Observer { Observer() }
+    func updateUIViewController(_ observer: Observer, context: Context) { observer.ready = ready }
+
+    final class Observer: UIViewController {
+        var ready: (() -> Void)?
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            ready?()
+        }
+    }
+}
+#endif
 
 extension EnvironmentValues {
     @Entry package var appSheetPresentation: Binding<Bool>? = nil

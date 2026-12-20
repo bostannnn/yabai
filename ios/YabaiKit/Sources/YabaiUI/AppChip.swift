@@ -10,6 +10,7 @@ public struct AppChip: View {
     @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.bookFactLinks) private var bookFact
     @GestureState private var pressed = false
     let prefix: String?; let badgeCount: Int?
     let label: String; let selected: Bool; let enabled: Bool; let count: Int32?
@@ -23,7 +24,17 @@ public struct AppChip: View {
         self.leadingIcon = leadingIcon; self.trailingIcon = trailingIcon; self.onClick = onClick
         self.onLongClick = onLongClick; self.onLongClickLabel = onLongClickLabel
     }
-    private var face: some View {
+    @ViewBuilder private var face: some View {
+        if bookFact {
+            HStack(spacing: AppLayout.countGap) {
+                Text(label).loopText(LoopBookLayout.fact)
+                if trailingIcon != nil { LoopGlyph("diagonal", size: 12).opacity(0.75) }
+            }
+            .foregroundStyle(trailingIcon != nil ? loop.action : loop.onBackground)
+            .frame(minHeight: AppLayout.iconTouchSize)
+        } else { standardFace }
+    }
+    private var standardFace: some View {
         HStack(spacing: AppLayout.countGap) {
             if let leadingIcon {
                 AppIcon(leadingIcon, size: AppLayout.smallIcon)

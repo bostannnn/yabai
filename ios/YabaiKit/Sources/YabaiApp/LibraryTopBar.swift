@@ -33,17 +33,17 @@ extension LibraryRoute {
 struct LibraryConnectionBadge: View {
   let name: String
   let retry: (() -> Void)?
-  @Environment(\.appContentColor) private var ink
+  @Environment(\.loopColors) private var colors
 
   private var label: some View {
     Text(retry == nil ? "Checking…" : "Offline · Retry")
-      .appTextStyle(DesignTokens.Typography.button)
-      .foregroundStyle(ink)
+      .loopText(LoopRecoveryLayout.status)
+      .foregroundStyle(colors.onPrimary)
       .fixedSize(horizontal: false, vertical: true)
-      .padding(.horizontal, AppLayout.actionGap)
+      .padding(.horizontal, LoopRecoveryLayout.statusInset)
       .padding(.vertical, AppLayout.smallGap)
-      .frame(minHeight: AppLayout.statusHeight)
-      .background(LoopLight.controlHighlight, in: Capsule())
+      .frame(minHeight: LoopRecoveryLayout.statusHeight)
+      .background(colors.primary, in: RoundedRectangle(cornerRadius: LoopRecoveryLayout.statusRadius))
       .frame(minHeight: AppLayout.iconTouchSize)
   }
 
@@ -64,11 +64,15 @@ struct LibraryConnectionBadge: View {
 struct LibrarySourceHeading: View {
   let badge: LibraryConnectionBadge?
   let menu: SourceNavigationMenu
+  let screen: LibraryScreenState
 
   var body: some View {
-    VStack(alignment: .leading, spacing: .zero) {
-      menu.alignmentGuide(VerticalAlignment.center) { $0[VerticalAlignment.center] }
-      badge
+    // Keep an open source menu mounted when a background connection check finishes.
+    let showStatus = badge != nil && (badge?.retry == nil || !screen.showsInlineConnectionRetry)
+    let layout = showStatus ? AnyLayout(LoopCommandPair()) : AnyLayout(VStackLayout(spacing: .zero))
+    layout {
+      menu
+      if showStatus { badge }
     }
   }
 }
@@ -103,7 +107,7 @@ struct LibraryTopBar: ViewModifier {
             case .addSource: route.start.request = .init(mode: .addSource)
             case .settings, .journal, .lists: break
             }
-          })
+          }, screen: screen)
       })
   }
 }

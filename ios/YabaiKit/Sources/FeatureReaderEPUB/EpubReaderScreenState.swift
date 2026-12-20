@@ -41,6 +41,7 @@ import YabaiUI
     // Completion belongs to the place we resume, which can differ from a visible endnote.
     var resumeIsFinished = false
     var pageNumbersVisible: Bool
+    var reduceMotion = false
     var landscape = false
     var window = CGSize.zero
     var safeArea = ReaderFrameInsets()
@@ -101,6 +102,14 @@ import YabaiUI
         translationSession.map { epubSelectionTranslation(session: $0, state: translation?.state.value,
             isOpen: translationShown, hideChrome: { [weak self] in self?.hideChrome() }) }
     }
+    var automaticLayout: EpubReaderLayoutMode {
+        // Split-view iPads with phone-size windows also need a single readable column.
+        defaultEpubLayoutMode(landscape && (window.height >= 600 || publication?.model.metadata.layout == .FIXED))
+    }
+    var reflowablePages: Bool {
+        guard let publication else { return false }
+        return preferences.layoutMode != .Scroll && publication.model.metadata.layout != .FIXED
+    }
     var sideStrip: Float {
         epubSpreadSideStrip(usesSpreadMargins: usesEpubSpreadMargins(
             isReflowableSpread: publication?.model.isEpubReflowableSpread(preferences.layoutMode) ?? false,
@@ -113,7 +122,11 @@ import YabaiUI
     var showsPageFrame: Bool { pageNumbersVisible && !continuousReading }
 
     var contentInsets: ReaderFrameInsets {
-        continuousReading ? safeArea : epubPhoneContentInsets(safeArea: safeArea, landscape: landscape, sideStrip: sideStrip)
+        if reflowablePages {
+            return ReaderFrameInsets(top: safeArea.top + (landscape ? 18 : 20), bottom: max(44, safeArea.bottom + 28),
+                                     leading: safeArea.leading + CGFloat(sideStrip), trailing: safeArea.trailing + CGFloat(sideStrip))
+        }
+        return continuousReading ? safeArea : epubPhoneContentInsets(safeArea: safeArea, landscape: landscape, sideStrip: sideStrip)
     }
     func restore() throws {
         guard store.isHydratedFlow.value, display.pageColor.pickFlow.value.isLoaded else { return }
@@ -130,7 +143,7 @@ import YabaiUI
                 let color = resolveRestoredPageColor(restoredPreferences: preferences, rawPreferences: session?.preferences ?? [:],
                     defaultColor: defaultEpubPageColor(lastPicked: display.pageColor.pickFlow.value.name, appBackgroundIsLight: appBackgroundIsLight))
                 preferences.theme = color.color; preferences.themeOverride = color.isBookOwn
-                if !preferences.layoutModeOverride { preferences.layoutMode = defaultEpubLayoutMode(landscape) }
+                if !preferences.layoutModeOverride { preferences.layoutMode = automaticLayout }
                 restoredSessionState = true
             }
         }
@@ -160,6 +173,7 @@ import YabaiUI
                 do {
                     try Task.checkCancellation()
                     publication?.close(); publication = opened
+                    if !preferences.layoutModeOverride { preferences.layoutMode = automaticLayout }
                     if continuousReading { hideChrome() }
                     bookProgress = opened.model.buildEpubBookProgress()
                     if bookProgress.pageCount > 0 { pageCount = bookProgress.pageCount }
@@ -200,7 +214,8 @@ import YabaiUI
         let page = locator.locations.position ?? model.readingOrderPositionFor(locator) ?? event.page.pageIndex + 1
         if page > 0 { currentPage = page }
         if readerTouched { positionMovedSinceOpen = true }
-        if event.page.totalPages != nil { secondSpreadPage = model.epubSecondSpreadPage(locator: locator, resourcePage: event.page, resourcePositions: bookProgress.resourcePositions) }
+        secondSpreadPage = event.page.totalPages == nil ? nil : model.epubSecondSpreadPage(
+            locator: locator, resourcePage: event.page, resourcePositions: bookProgress.resourcePositions)
         currentProgress = CoreModel.clamped(locator.locations.totalProgression ?? locator.locations.progression
             ?? (pageCount > 0 ? Double(page) / Double(pageCount) : currentProgress), 0, 1)
         curl.onPageChanged(isAtBookStart: event.page.pageIndex == 0 && model.readingOrderIndexOf(locator) == 0, isAtBookEnd: event.isAtBookEnd)

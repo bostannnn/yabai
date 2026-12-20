@@ -15,10 +15,25 @@ struct LibraryBookPageModelTest {
     other.remoteFileType = "8"
     let available: ModelStringSet = [first.id, other.id, series.id]
     let rows = libraryBookPageRelated(item: series, pool: [first, first, second, other, series])
+    #expect(Set(rows.issues.map(\.id)) == [first.id, second.id])
+    #expect(libraryBookPageRelated(item: series, pool: [first, other]).issues.isEmpty)
     #expect(rows.partialDownloadLabel(available) == "1 of 2 issues on device")
     #expect(rows.partialDownloadLabel([]) == nil)
     #expect(rows.partialDownloadLabel([first.id, second.id]) == nil)
     #expect(libraryBookPageRelated(item: series, pool: [first, other]).partialDownloadLabel(available) == nil)
+  }
+
+  @Test func seriesBylineRequiresTheSameWritersAcrossEveryIssue() throws {
+    var first = kavitaIssue(id: "1")
+    first.comicMetadata?.writers = ["Aster"]
+    var second = kavitaIssue(id: "2")
+    second.comicMetadata?.writers = ["Aster"]
+    let series = try buildSeriesContainer(
+      sourceType: .KAVITA, seriesKey: "kavita:library:k::7", issues: [first, second])
+    #expect(libraryBookPageRelated(item: series, pool: [first, second]).seriesByline == "Aster")
+    #expect(libraryBookPageRelated(item: series, pool: [first]).seriesByline == nil)
+    second.comicMetadata?.writers = ["Another"]
+    #expect(libraryBookPageRelated(item: series, pool: [first, second]).seriesByline == nil)
   }
 
   private let zone = TimeZone.gmt

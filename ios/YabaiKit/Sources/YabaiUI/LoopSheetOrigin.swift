@@ -11,6 +11,10 @@ import SwiftUI
         self.key = key
     }
 
+    package func matches(namespace: Namespace.ID?, key: [UInt16]) -> Bool {
+        self.namespace == namespace && self.key == key
+    }
+
     func capture(_ bounds: CGRect) {
         if frame == nil, !bounds.isEmpty { frame = bounds }
     }
@@ -27,7 +31,7 @@ package struct LoopSheetSource: ViewModifier {
     package init(origin: LoopSheetOrigin?) { self.origin = origin }
     package func body(content: Content) -> some View {
         content.background {
-            if let selected, let origin, origin.namespace == selected.namespace, origin.key == selected.key {
+            if let selected, let origin, selected.matches(namespace: origin.namespace, key: origin.key) {
                 GeometryReader { proxy in
                     Color.clear.onAppear { selected.capture(proxy.frame(in: .global)) }
                 }

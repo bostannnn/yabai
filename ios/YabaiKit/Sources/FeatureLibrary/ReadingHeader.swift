@@ -32,8 +32,9 @@ struct ReadingHeaderBar<Controls: View>: ViewModifier {
       HStack(spacing: .zero) { controls() }
         .environment(\.loopOverReadingArt, bright)
         .appContentColor(bright ? LoopLight.ink : colors.onBackground)
-        .padding(.horizontal, AppLayout.gutter)
-        .padding(.top, AppLayout.tinyGap)
+        .padding(.horizontal, selecting ? LoopSelectionLayout.inset : AppLayout.gutter)
+        .padding(.top, selecting ? .zero : AppLayout.tinyGap)
+        .frame(minHeight: selecting ? LoopSelectionLayout.headerHeight : nil)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
       // A full-height safe-area overlay lets the moving resume button intercept

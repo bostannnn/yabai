@@ -61,6 +61,7 @@ import org.readium.r2.shared.publication.Locator
  */
 internal class EpubPageCurlHost {
     var pageView: View? = null
+    var facingPages: EpubFacingPages? = null
     var navigator: EpubNavigatorFragment? = null
     var isSelectingText = false
         private set
@@ -77,7 +78,7 @@ internal class EpubPageCurlHost {
         }
     }
     /** Whether Readium shows two columns: a spread is asked for, but narrow screens still get one. */
-    var showsTwoColumns: Boolean? = null
+    var showsTwoColumns by mutableStateOf<Boolean?>(null)
         private set
     private var isAtBookStart = false
     private var isAtBookEnd = false
@@ -112,7 +113,7 @@ internal class EpubPageCurlHost {
     suspend fun moveAndAwait(target: PageCurlTarget, onMoved: () -> Unit): Boolean {
         val navigator = navigator ?: return false
         val before = pageChanges.value
-        val moved = when (target) {
+        val moved = facingPages?.turn(navigator, target, animated = false) == true || when (target) {
             PageCurlTarget.Next -> navigator.goForward(animated = false)
             PageCurlTarget.Previous -> navigator.goBackward(animated = false)
         }

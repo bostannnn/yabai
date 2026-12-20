@@ -176,6 +176,7 @@ private fun CatalogOrder(label: String, mode: LibrarySortMode?, locked: LibraryB
     val order = mode?.orderDescription ?: locked?.label
     val compact = currentAppWindowWidth() == AppWindowWidth.Compact
     LoopCatalogCommand(
+        expandedMinWidth = 122.dp,
         onClick = open,
         onClickLabel = "Open sort and display",
         modifier = Modifier.semantics {
