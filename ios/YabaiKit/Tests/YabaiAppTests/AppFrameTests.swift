@@ -284,7 +284,7 @@ import Testing
     }
   }
 
-  @Test func addedAllBooksAndSeriesStartWithThreeColumnsAt393Points() async throws {
+  @Test func allBooksAndSeriesStartWithLargeCoversAt393Points() async throws {
     try await withFrame { frame, _ in
       let route = frame.library
       let issue = ReadableItem(
@@ -297,15 +297,20 @@ import Testing
       ui.selectedSeriesKeys[.KAVITA] = "lib::Salt"
       route.update(ui)
       let series = try #require(route.series)
+      let width = 393 - Float(AppLayout.gutter * 2)
       for screen in [home, series.screen] {
+        #expect(screen.input.gridCellSizeDp == LibraryCoverSize.Large.cellSizeDp)
         let columns = try libraryGridColumns(
-          availableWidth: 393 - Float(AppLayout.gutter * 2),
-          metrics: .init(cellSizeDp: screen.input.gridCellSizeDp), pixelsPerPoint: 3)
-        #expect(columns.count == 3)
+          availableWidth: width, metrics: .init(cellSizeDp: screen.input.gridCellSizeDp), pixelsPerPoint: 3)
+        #expect(columns.count == 2)
       }
-      ui.libraryGridCellSizeDp = LibraryCoverSize.Large.cellSizeDp
+      ui.libraryGridCellSizeDp = LibraryCoverSize.Small.cellSizeDp
       route.update(ui)
-      #expect(route.series?.screen.input.gridCellSizeDp == 176)
+      let updated = try #require(route.series)
+      #expect(updated.screen.input.gridCellSizeDp == LibraryCoverSize.Small.cellSizeDp)
+      let small = try libraryGridColumns(
+        availableWidth: width, metrics: .init(cellSizeDp: updated.screen.input.gridCellSizeDp), pixelsPerPoint: 3)
+      #expect(small.count == 3)
     }
   }
 

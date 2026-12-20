@@ -552,6 +552,26 @@ class LoopShelvesTest {
         )
     }
 
+    private fun checkHomeFilters() {
+        if (InstrumentationRegistry.getArguments().getString("wide") == "true") {
+            rule.onNodeWithContentDescription("Filters").performClick()
+            val panel = rule.onNodeWithContentDescription("Hide filters").assertIsDisplayed()
+            rule.onNodeWithTag("library-reading-card").assertDoesNotExist()
+            val catalog = rule.onNodeWithTag("library-grid-card-book-0").assertIsDisplayed()
+            assertTrue(panel.fetchSemanticsNode().boundsInRoot.right < catalog.fetchSemanticsNode().boundsInRoot.left)
+            rule.onRoot().captureLoop("wide-filters")
+            checkActiveFilters(wide = true)
+            rule.onNodeWithContentDescription("Hide filters").performClick()
+            rule.onNodeWithTag("library-reading-card").assertIsDisplayed()
+        } else if (InstrumentationRegistry.getArguments().getString("reviewFilters") == "true") {
+            rule.onNodeWithContentDescription("Filters").performClick()
+            rule.onNodeWithContentDescription("Close filters").assertIsDisplayed()
+            captureWindow("phone-filters")
+            checkActiveFilters(wide = false)
+            rule.onNodeWithContentDescription("Close filters").performClick()
+        }
+    }
+
     private fun checkActiveFilters(wide: Boolean) {
         rule.onNode(hasText("In progress") and SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).performClick()
         rule.runOnIdle { assertTrue(LibraryReadingStatus.IN_PROGRESS in filters.readingStatuses) }
@@ -590,23 +610,7 @@ class LoopShelvesTest {
             rule.onNodeWithContentDescription("Hide shelves").assertDoesNotExist()
             return
         }
-        if (InstrumentationRegistry.getArguments().getString("wide") == "true") {
-            rule.onNodeWithContentDescription("Filters").performClick()
-            val panel = rule.onNodeWithContentDescription("Hide filters").assertIsDisplayed()
-            rule.onNodeWithTag("library-reading-card").assertDoesNotExist()
-            val catalog = rule.onNodeWithTag("library-grid-card-book-0").assertIsDisplayed()
-            assertTrue(panel.fetchSemanticsNode().boundsInRoot.right < catalog.fetchSemanticsNode().boundsInRoot.left)
-            rule.onRoot().captureLoop("wide-filters")
-            checkActiveFilters(wide = true)
-            rule.onNodeWithContentDescription("Hide filters").performClick()
-            rule.onNodeWithTag("library-reading-card").assertIsDisplayed()
-        } else if (InstrumentationRegistry.getArguments().getString("reviewFilters") == "true") {
-            rule.onNodeWithContentDescription("Filters").performClick()
-            rule.onNodeWithContentDescription("Close filters").assertIsDisplayed()
-            captureWindow("phone-filters")
-            checkActiveFilters(wide = false)
-            rule.onNodeWithContentDescription("Close filters").performClick()
-        }
+        checkHomeFilters()
         rule.onNodeWithContentDescription("Details").assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(books.first(), details) }
         rule.onNodeWithText("Continue reading").assertIsDisplayed()

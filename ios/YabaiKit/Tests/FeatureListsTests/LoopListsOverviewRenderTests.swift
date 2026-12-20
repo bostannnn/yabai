@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import CoreModel
+import FeatureLibrary
 import SwiftUI
 import Testing
 import YabaiUI
@@ -29,13 +30,15 @@ import YabaiUI
 
   @Test func gridRespondsToWidthAndSavedSize() async throws {
     let state = try ListsScreenState(catalog: ListsBrowseTest().catalog(), actions: listsScreenActions())
-    try await capture(ListsScreen(state: state, contentTopInset: .zero), "lists-compact")
+    let small = ListsScreen(state: state, contentTopInset: .zero, cellSizeDp: LibraryCoverSize.Small.cellSizeDp)
+    try await capture(small, "lists-compact")
     let compact = state.columns
     let size = CGSize(width: 1080, height: 730)
-    try await capture(ListsScreen(state: state, contentTopInset: .zero), "lists-wide", size: size)
+    try await capture(small, "lists-wide", size: size)
     let wide = state.columns
     #expect(wide > compact)
-    try await capture(ListsScreen(state: state, contentTopInset: .zero, cellSizeDp: 176), "lists-wide-large", size: size)
+    let large = ListsScreen(state: state, contentTopInset: .zero, cellSizeDp: LibraryCoverSize.Large.cellSizeDp)
+    try await capture(large, "lists-wide-large", size: size)
     #expect(state.columns < wide && state.columns > compact)
     let revision = state.revision
     try state.resizeGrid(columns: state.columns)
