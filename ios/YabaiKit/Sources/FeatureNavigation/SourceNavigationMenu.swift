@@ -86,17 +86,19 @@ public struct SourceNavigationMenu: View {
         pending = nil
         action?()
       }, loop: true) {
-        ForEach(sourceOrder, id: \.self) { source in
-          sourceRow(source)
-        }
-        AppSheetDivider()
-        if showAddSource {
-          AppSettingsRow("Add a server", icon: .Add, onClick: {
-            choose { onDestinationSelected(.addSource) }
-          })
-        }
-        if let onOrder {
-          AppSettingsRow("Source order", icon: .SwapVert, onClick: { choose(onOrder) })
+        VStack(spacing: .zero) {
+          ForEach(sourceOrder, id: \.self) { source in
+            sourceRow(source)
+          }
+          if showAddSource || onOrder != nil { AppSheetDivider() }
+          if showAddSource {
+            AppSettingsRow("Add a server", icon: .Add, onClick: {
+              choose { onDestinationSelected(.addSource) }
+            })
+          }
+          if let onOrder {
+            AppSettingsRow("Source order", icon: .SwapVert, onClick: { choose(onOrder) })
+          }
         }
       })
   }

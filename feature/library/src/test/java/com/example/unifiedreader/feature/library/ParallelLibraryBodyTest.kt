@@ -39,10 +39,16 @@ class ParallelLibraryBodyTest {
     fun landscapeTabletFitsFourLargeCoversWithoutChangingTheSavedSize() {
         val content = 1192.dp // 1280 dp display minus the navigation rail.
         val pane = requireNotNull(readingPaneWidth(content, 716.dp, 1f))
-        val grid = libraryGridPresentation(content - pane, 24.dp, 24.dp, defaultLibraryGridCellSizeDp)
+        // 24 dp leading gutter and 16 dp against the divider leave a 360 dp reading card.
+        assertEquals(360f, pane.value - 40f, 0.6f)
+        fun besidePane(size: LibraryCoverSize) = libraryGridPresentation(
+            content - pane, 24.dp, 24.dp, size.cellSizeDp, undockedMaxWidth = content,
+        )
+        val grid = besidePane(LibraryCoverSize.Large)
         assertEquals(LibraryGridSizeOption(176, 4), grid.selectedGridSize)
-        assertFalse(grid.fixedColumns)
-        val largeArt = libraryGridPresentation(content - pane, 24.dp, 24.dp, LibraryCoverSize.Huge.cellSizeDp)
+        assertTrue(grid.fixedColumns)
+        assertEquals(LibraryGridSizeOption(96, 7), besidePane(LibraryCoverSize.Small).selectedGridSize)
+        val largeArt = besidePane(LibraryCoverSize.Huge)
         assertEquals(LibraryGridSizeOption(240, 3), largeArt.selectedGridSize)
     }
 

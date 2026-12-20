@@ -38,24 +38,31 @@ import YabaiUI
     let zone = LibraryShelvesZoneState(state: shelves)
     #expect(zone.tabs.map(\.0) == [.InProgress, .UpNext, .Finished])
     #expect(zone.tabs.map(\.1) == [5, 5, 5])
+    // The featured item is absent from In progress. Remember three distinct visible entries.
+    let anchors = [books[1], books[2], books[3]]
     for (index, tab) in LibraryShelfTab.allCases.enumerated() {
       zone.select(tab.browserKind)
-      zone.rememberLeadingJacket(textKey(books[index].id), for: tab)
+      #expect(zone.stripItems.contains(anchors[index]))
+      zone.rememberLeadingJacket(textKey(anchors[index].id), for: tab)
     }
     zone.rememberLeadingJacket(nil, for: .Finished)
     zone.update(browseContextKey: zone.browseContextKey, state: shelves)
     for (index, tab) in LibraryShelfTab.allCases.enumerated() {
       zone.select(tab.browserKind)
-      #expect(zone.leadingJacket(for: tab) == textKey(books[index].id))
+      #expect(zone.leadingJacket(for: tab) == textKey(anchors[index].id))
     }
     zone.update(browseContextKey: "another-library", state: shelves)
     #expect(zone.leadingJacket(for: .InProgress) == nil)
   }
 
-  @Test func shortShelfFitsWholeCoversAndLongShelfScrolls() {
+  @Test func shelfKeepsLoopWidthAcrossCountsAndHintsAtOverflow() {
     let available: CGFloat = 402 - 2 * AppLayout.gutter
     let small = shelfJacketWidth(available: available, count: 3)
-    #expect(abs(3 * small + 2 * LoopReadingLayout.shelfColumnGap - available) < 0.01)
+    #expect(small == 135)
+    for width: CGFloat in [available, 440 - 2 * AppLayout.gutter] {
+      let third = 2 * (shelfJacketWidth(available: width, count: 3) + LoopReadingLayout.shelfColumnGap)
+      #expect(third < width && third + small > width)
+    }
     #expect(shelfJacketWidth(available: available, count: 1) == 135)
     #expect(shelfJacketWidth(available: available, count: 12) == 135)
     #expect(shelfJacketWidth(available: 288, count: 3) >= 96)
@@ -63,13 +70,13 @@ import YabaiUI
     #expect(large > small && 2 * large + LoopReadingLayout.shelfColumnGap <= available)
   }
 
-  @Test func activeCardKeepsItsShelfPositionAndTabSurvivesRefresh() {
+  @Test func activeCardStaysOutOfMultiBookPreviewAndTabSurvivesRefresh() {
     let books = ["a","b","c"].map { shelfComic($0) }
     let entries = books.map { ContinueReadingShelfItem(item: $0, progress: shelfProgress(fraction: 0.3)) }
     let zone = LibraryShelvesZoneState(state: .init(continueReading: entries,
       recentlyFinished: [.init(item: shelfComic("z"), progress: shelfProgress(fraction: 1, isFinished: true))]))
     #expect(zone.cardItem == books.first)
-    #expect(zone.stripItems == books)
+    #expect(zone.stripItems == Array(books.dropFirst()))
     zone.select(.RecentlyFinished)
     #expect(zone.stripItems == [shelfComic("z")])
     zone.update(browseContextKey: zone.browseContextKey, state: zone.shelves)
@@ -96,11 +103,12 @@ import YabaiUI
         .appTheme(DesignTokens.graphite)
       return try #require(ImageRenderer(content: view).cgImage)
     }
-    let oneRow = try pane(4)
-    let twoRows = try pane(8)
+    // The first entry is in the reading card, leaving four jackets from five books.
+    let oneRow = try pane(5)
+    let twoRows = try pane(9)
     #expect(oneRow.width == 350 && twoRows.width == 350)
-    #expect(try pane(3).height == oneRow.height)
-    #expect(try pane(5).height == twoRows.height)
+    #expect(try pane(4).height == oneRow.height)
+    #expect(try pane(6).height == twoRows.height)
     #expect(twoRows.height > oneRow.height)
     let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
       .deletingLastPathComponent().appendingPathComponent(".build/tablet-shelf.png")
@@ -122,6 +130,18 @@ import YabaiUI
     let jacket = LoopReadingLayout.jacketWidth / CGFloat(LibraryCoverAspectRatio)
     #expect(abs(CGFloat(standard) - jacket - AppLayout.sectionGap) <= 1)
     #expect(try height(.accessibility3) > standard)
+  }
+
+  @Test func longPhoneTitleFitsTheSameReadingCardAsAShortTitle() throws {
+    let title = "The Lighthouse at the Far End of the Northern Passage"
+    let item = shelfBook(id: "long", title: title, author: "Clara North", series: "", addedAtEpochMillis: 0)
+    let card = LibraryReadingCard(item: item, progress: .init(label: "Resume", fraction: 0.15),
+      overline: "Continue reading", coverImageUrlProvider: { _, _ in nil }, onCoverVisible: { _, _ in }, onContinue: {})
+    let view = LoopReadingCard(card).frame(width: 440 - 2 * AppLayout.gutter)
+      .dynamicTypeSize(.large).appTheme(DesignTokens.graphite)
+    let height = try #require(ImageRenderer(content: view).cgImage).height
+    let jacket = LoopReadingLayout.jacketWidth / CGFloat(LibraryCoverAspectRatio)
+    #expect(abs(CGFloat(height) - jacket - AppLayout.sectionGap) <= 1)
   }
 
   @Test func longTitleAndPaceReflowOnNarrowPhones() throws {

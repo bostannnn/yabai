@@ -17,7 +17,7 @@ public struct ShelfCoverLayout: Hashable, Sendable {
   }
 }
 extension View {
-  /// Keep short shelves fully visible. Longer shelves use Loop's wider jackets.
+  /// Keep jacket width stable as the shelf count changes.
   @ViewBuilder func shelfColumn(width: CGFloat, pane: Bool = false, count: Int = 3, largeText: Bool = false) -> some View {
     if pane {
       self
@@ -34,10 +34,9 @@ extension View {
 func shelfJacketWidth(available: CGFloat, count: Int, largeText: Bool = false) -> CGFloat {
   let gap = LoopReadingLayout.shelfColumnGap
   if largeText { return min(CGFloat(LibraryCoverSize.Large.cellSizeDp), max(0, (available - gap) / 2)) }
-  let minimum = CGFloat(LibraryCoverSize.Small.cellSizeDp)
-  let canFitThree = available >= 3 * minimum + 2 * gap
-  let columns: CGFloat = count == 3 && canFitThree ? 3 : 2
-  return min(LoopReadingLayout.stripWidth, max(minimum, (available + gap) / columns - gap))
+  // The next jacket peeks in at the edge. Never shrink a short shelf to fit three.
+  let limit = count <= 1 ? available : (available - gap) / 2
+  return min(LoopReadingLayout.stripWidth, max(CGFloat(LibraryCoverSize.Small.cellSizeDp), limit))
 }
 
 public struct ShelfPreviewCard: View {

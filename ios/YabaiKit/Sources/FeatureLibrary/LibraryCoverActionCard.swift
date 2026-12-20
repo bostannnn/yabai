@@ -242,39 +242,36 @@ public struct LibraryCoverActionCard: View {
         AppCoverButton(title, action: action) {
           let style = titleStyle
           Group {
-            if typeSize <= .large && !reduceMotion && title.utf16.count >= 32 {
-              // Grid labels stay still when the tab becomes active again.
-              Group {
-                if gridSize != nil {
-                  Text(title).font(style.font).lineLimit(1)
-                } else {
-                  LibraryCardTitle(title: title, style: style)
-                }
-              }.frame(height: style.lineHeight).clipped()
+            if !shelfPreview && gridSize == nil && typeSize <= .large && !reduceMotion && title.utf16.count >= 32 {
+              LibraryCardTitle(title: title, style: style)
+                .frame(height: style.lineHeight).clipped()
             } else {
               Text(title).appTextStyle(style).appDynamicType()
                 .multilineTextAlignment(shelfPreview ? .center : .leading)
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: pane ? style.lineHeight * 2 : nil, alignment: .top)
+                .frame(minHeight: pane || gridSize == .Large || gridSize == .Huge ? style.lineHeight * 2 : nil, alignment: .top)
             }
           }.foregroundStyle(theme.colors[.onSurface].color)
             .frame(maxWidth: .infinity, alignment: shelfPreview ? .center : .leading)
             .padding(.top, shelfPreview ? AppLayout.countGap : .zero)
         }
       }
-      if let supporting, !shelfPreview || !textEquals(title, supporting) {
-        Text(supporting).appTextStyle(shelfPreview || gridSize != nil ? LoopReadingLayout.shelfByline : DesignTokens.Typography.bodySmall)
-          .multilineTextAlignment(shelfPreview ? .center : .leading)
-          .appDynamicType().foregroundStyle(theme.colors[.onSurfaceVariant].color)
-          .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-      }
-      if gridSize != .Tiny && (trailing != nil || reserveTrailing && !shelfPreview && showTitle) {
-        Text(trailing ?? "\u{00a0}")
-          .appTextStyle(reserveTrailing ? LoopReadingLayout.bookProgress : DesignTokens.Typography.labelSmall)
-          .appDynamicType().monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color)
-          .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-          .accessibilityHidden(trailing == nil)
+      if let gridSize, typeSize <= .large, gridSize == .Large || gridSize == .Huge {
+        HStack(alignment: .firstTextBaseline, spacing: AppLayout.smallGap) {
+          if let supporting {
+            Text(supporting).loopText(LoopReadingLayout.gridByline).lineLimit(1)
+          }
+          Spacer(minLength: .zero)
+          if let trailing {
+            Text(trailing).loopText(LoopReadingLayout.bookProgress).monospacedDigit()
+              .lineLimit(1).layoutPriority(1)
+          }
+        }
+        .foregroundStyle(theme.colors[.onSurfaceVariant].color)
+        .frame(minHeight: LoopReadingLayout.gridByline.lineHeight)
+      } else {
+        stackedMetadata
       }
     }
     // Cover and title share the same tap handler. Keep a single focus target even in cover-only mode.
@@ -285,6 +282,34 @@ public struct LibraryCoverActionCard: View {
     .accessibilityAction { action() }
     .appContextMenu(menu)
   }
+
+  // Hide only the percentage that duplicates Small’s progress track.
+  // VoiceOver still gets the full value, including any page or issue count.
+  var showsTrailingLabel: Bool {
+    guard gridSize != .Tiny else { return false }
+    if gridSize == .Small {
+      guard let trailing else { return false }
+      return progress == nil || !trailing.hasSuffix("%") || item.issueCount != nil
+    }
+    return trailing != nil || reserveTrailing && !shelfPreview && showTitle
+  }
+
+  @ViewBuilder private var stackedMetadata: some View {
+    if let supporting, !shelfPreview || !textEquals(title, supporting) {
+      Text(supporting).appTextStyle(shelfPreview || gridSize != nil ? LoopReadingLayout.shelfByline : DesignTokens.Typography.bodySmall)
+        .multilineTextAlignment(shelfPreview ? .center : .leading)
+        .appDynamicType().foregroundStyle(theme.colors[.onSurfaceVariant].color)
+        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+    }
+    if showsTrailingLabel {
+      Text(trailing ?? "\u{00a0}")
+        .appTextStyle(reserveTrailing ? LoopReadingLayout.bookProgress : DesignTokens.Typography.labelSmall)
+        .appDynamicType().monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color)
+        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+        .accessibilityHidden(trailing == nil)
+    }
+  }
+
   @ViewBuilder private var cover: some View {
     let face = LibraryCover(
       item: item, coverURL: provider(item, variant), isDownloaded: downloaded, isRead: read,

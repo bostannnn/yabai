@@ -20,7 +20,20 @@ struct LibraryShelfTabsBand: View {
     }
   }
   @Environment(\.dynamicTypeSize) private var typeSize
-  private var shelfTabs: some View {
+  @ViewBuilder private var shelfTabs: some View {
+    if state.tabs.count == 1, let (tab, count) = state.tabs.first {
+      let value = appCount(Int32(clamping: count))
+      AppCoverButton("\(tab.label), \(value)", action: state.seeAll) {
+        HStack(spacing: AppLayout.headingGap) {
+          Text(tab.label).loopText(LoopReadingLayout.singleShelf)
+          Text(value).loopText(LoopReadingLayout.shelfCount).monospacedDigit().foregroundStyle(colors.muted)
+        }.frame(minHeight: AppLayout.menuItemHeight)
+      }.accessibilityAddTraits([.isSelected, .isHeader])
+    } else {
+      segments
+    }
+  }
+  private var segments: some View {
     LoopShelfSegments {
       ForEach(state.tabs, id: \.0) { tab, count in
         LoopShelfSegment(tab.label, count: appCount(Int32(clamping: count)), selected: state.selectedTab == tab) {
@@ -32,8 +45,8 @@ struct LibraryShelfTabsBand: View {
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.controlInset) {
       HStack(spacing: AppLayout.smallGap) {
-        if typeSize > .large {
-          shelfTabs
+        if typeSize > .large || state.tabs.count == 1 {
+          shelfTabs.frame(maxWidth: .infinity, alignment: .leading)
         } else {
           ScrollView(.horizontal) { shelfTabs }.scrollIndicators(.hidden)
         }

@@ -130,7 +130,7 @@ private final class ShelfManualClock: Sendable {
             progress: .init(
               label: "Finished", fraction: 1, lastReadAtEpochMillis: 100, isFinished: true))
         ]))
-    #expect(state.stripItems == [shelfComic("card"), strip])
+    #expect(state.stripItems == [strip])
     #expect(!state.stripItems.contains(finished))
     state.select(.RecentlyFinished)
     #expect(state.stripItems == [finished])

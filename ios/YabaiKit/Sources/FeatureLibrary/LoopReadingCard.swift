@@ -48,6 +48,8 @@ public struct LoopReadingCard: View {
           AppAutoSizedText(card.item.libraryPrimaryText(),
             styles: [title, LoopType.scaled(title, by: 0.85), LoopType.scaled(title, by: 0.7)],
             maxLines: LoopReadingLayout.titleLines)
+        } else if !pane && type <= .large {
+          LoopPhoneReadingTitle(card.item.libraryPrimaryText())
         } else if pane {
           Text(card.item.libraryPrimaryText())
             .loopText(LoopType.scaled(LoopReadingLayout.title, by: 0.8), naturalHeight: true)

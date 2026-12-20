@@ -97,7 +97,7 @@ internal fun readingLightTones(cover: AppCoverSwatches?, fallback: Color): List<
 
 /** Cache the three radial gradients. Only their transforms change on each frame. */
 @Composable
-fun LoopAmbientField(cover: AppCoverSwatches?, modifier: Modifier = Modifier, active: Boolean = true) {
+fun LoopAmbientField(cover: AppCoverSwatches?, modifier: Modifier = Modifier, active: Boolean = true, pane: Boolean = false) {
     val colors = LocalLoopColors.current
     val tones = remember(cover, colors.action) { readingLightTones(cover, colors.action) }
     var visible by remember { mutableStateOf(false) }
@@ -117,8 +117,8 @@ fun LoopAmbientField(cover: AppCoverSwatches?, modifier: Modifier = Modifier, ac
                 center = Offset.Zero, radius = radius,
             )
             val glow = pool(tones[1], 0.49f * 1.55f)
-            val heat = pool(tones[2], 0.48f * 1.38f)
-            val wash = pool(tones[3], 0.45f * 1.23f)
+            val heat = pool(tones[2], 0.48f * if (pane) 1.65f else 1.38f)
+            val wash = pool(tones[3], 0.45f * if (pane) 0.96f else 1.23f)
             onDrawBehind {
                 drawRect(if (colors.highContrast) colors.raised else tones[0])
                 if (!colors.highContrast) {

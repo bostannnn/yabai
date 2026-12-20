@@ -12,7 +12,7 @@ struct AppUiStateAddedTest {
     id: "book", sourceType: .GRIMMORY, libraryId: "a", title: "Book", format: .EPUB)
 
   @Test func addedIPhoneLibraryStartsAtSmall() {
-    #expect(AppUiState().libraryGridCellSizeDp == 96)
+    #expect(AppUiState().libraryGridCellSizeDp == 176)
   }
 
   @Test func addedDefaultsAndSourceSpecificSelections() {

@@ -40,7 +40,7 @@ val LocalLibraryReadingPane = staticCompositionLocalOf { false }
 private const val PaneFontLimit = 1.3f
 // Leave four Large columns at 1280 dp after the rail, gutters and grid gaps.
 // The width bounds still protect narrow panes and keep wide screens adaptive.
-private const val PaneShare = 0.325f
+private const val PaneShare = 0.336f
 
 internal fun readingPaneWidth(width: Dp, height: Dp, fontScale: Float, dockWidth: Dp = 0.dp): Dp? {
     if (width < AppWindowWidth.ExpandedMinDp.dp || width <= height || fontScale > PaneFontLimit) return null
@@ -59,7 +59,7 @@ internal fun ParallelLibraryBody(
     topInset: Dp,
     dockWidth: Dp,
     top: (@Composable (LibraryGridMetrics) -> Unit)?,
-    content: @Composable RowScope.((@Composable (LibraryGridMetrics) -> Unit)?, TabletLibraryTools?, Modifier) -> Unit,
+    content: @Composable RowScope.((@Composable (LibraryGridMetrics) -> Unit)?, TabletLibraryTools?, Modifier, Dp) -> Unit,
 ) {
     var hidden by rememberSaveable { mutableStateOf(false) }
     val paneScroll = rememberScrollState()
@@ -77,7 +77,7 @@ internal fun ParallelLibraryBody(
         val inHeader = LocalHeader.current != null
         val side = occupiedPaneWidth(filters, beside, width, dockWidth)
         val tools = joinedTabletTools(combineTools && width != null, 0.dp, maxWidth - side - gutter * 2)
-        val paneTop = if (tools != null) TabletHeadingTop else topInset + AppLayout.contentTop
+        val paneTop = if (tools != null) 0.dp else topInset + AppLayout.contentTop
         Row(Modifier.fillMaxSize()) {
             if (beside) {
                 Column(
@@ -102,7 +102,7 @@ internal fun ParallelLibraryBody(
             }
             val panel = Modifier.width(side).fillMaxHeight()
                 .padding(start = gutter, end = AppLayout.gridGap, top = paneTop, bottom = AppLayout.contentBottom)
-            content(slot, tools, panel)
+            content(slot, tools, panel, this@BoxWithConstraints.maxWidth)
         }
     }
 }

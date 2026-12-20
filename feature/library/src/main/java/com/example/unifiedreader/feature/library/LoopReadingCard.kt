@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.libraryPrimaryText
@@ -121,7 +124,7 @@ fun LoopReadingCard(
             interactionSource = interaction, indication = LocalIndication.current,
             onClickLabel = continueLabel, role = Role.Button, onClick = onContinue,
         )) {
-            if (header == null) LoopAmbientField(cover, Modifier.matchParentSize(), LocalLibraryAmbientActive.current)
+            if (header == null) LoopAmbientField(cover, Modifier.matchParentSize(), LocalLibraryAmbientActive.current, pane = pane)
             val inset = if (header == null) LoopLayout.readingTextInset else LoopLayout.readingLabelGap
             val top = if (header == null) AppLayout.inset else 0.dp
             val bottom = if (header == null) AppLayout.gridGap else LoopLayout.readingFooterInset
@@ -167,7 +170,7 @@ fun LoopReadingCard(
 private fun ReadingPaneHeading(headline: String, onDetails: () -> Unit) {
     // Match the catalog header after its reserved top row, including the gap above the jackets.
     Row(
-        Modifier.fillMaxWidth().padding(vertical = AppLayout.gridGap),
+        Modifier.fillMaxWidth().padding(top = TabletCommandTop, bottom = AppLayout.gridGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppSectionHeading(text = headline, prominent = true, modifier = Modifier.weight(1f))
@@ -233,13 +236,20 @@ private fun ReadingTitle(title: String, ink: Color, compact: Boolean, pane: Bool
         pane -> 36
         else -> 42
     }
-    Box(Modifier.heightIn(min = if (pane) 109.dp else 87.dp), contentAlignment = Alignment.CenterStart) {
-        Text(
-            title, color = ink, style = MaterialTheme.typography.displaySmall.copy(
-                fontWeight = FontWeight.ExtraBold, fontSize = size.sp, lineHeight = if (pane || compact) (size + 1).sp else 39.sp,
-                letterSpacing = if (pane) (-1.45).sp else (-2).sp,
+    val titleHeight = if (pane) 109.dp else 87.dp
+    // Fit within Loop’s title area at normal text sizes. Larger type may grow the card.
+    val grow = LocalDensity.current.fontScale > 1f
+    Box(Modifier.heightIn(min = titleHeight), contentAlignment = Alignment.CenterStart) {
+        BasicText(
+            text = title,
+            modifier = if (grow) Modifier else Modifier.heightIn(max = titleHeight),
+            style = MaterialTheme.typography.displaySmall.copy(
+                color = ink, fontWeight = FontWeight.ExtraBold, fontSize = size.sp,
+                lineHeight = 1.02.em, letterSpacing = (-0.04).em,
             ),
-            maxLines = 4, overflow = TextOverflow.Ellipsis,
+            autoSize = if (grow) null else TextAutoSize.StepBased(19.sp, size.sp, 1.sp),
+            maxLines = if (grow) Int.MAX_VALUE else 4,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

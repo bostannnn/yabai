@@ -76,8 +76,9 @@ fun LibraryCoverActionCard(
     // Pressing the cover shrinks it a little.
     val coverInteractionSource = remember { MutableInteractionSource() }
     val jacket = remember(item.id) { BookJacket(item.id) }
-    val grid = captionStyle == LibraryCaptionStyle.Grid
-    val hasCaption = showTitle && captionStyle != LibraryCaptionStyle.ReadingShelfCompact
+    val captionTitle = title.takeIf { showTitle && captionStyle != LibraryCaptionStyle.ReadingShelfCompact }
+    val catalog = captionStyle != LibraryCaptionStyle.Standard
+    val overlayMenu = catalog && (captionStyle != LibraryCaptionStyle.Grid || showTitle)
     Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
@@ -88,7 +89,10 @@ fun LibraryCoverActionCard(
                     onClick = onClick,
                     onLongClick = onLongClick,
                 )
-                .then(if (hasCaption && !item.coverUrl.isNullOrBlank()) Modifier else Modifier.semantics { contentDescription = title }),
+                .then(
+                    if (captionTitle != null && !item.coverUrl.isNullOrBlank()) Modifier
+                    else Modifier.semantics { contentDescription = title },
+                ),
         ) {
             ResolvedLibraryCover(
                 item = item,
@@ -100,27 +104,23 @@ fun LibraryCoverActionCard(
                 modifier = coverModifier.then(jacket.modifier),
                 showReadBadge = showReadBadge,
                 pile = coverPile,
-                jacketOverlay = if (grid) {
-                    { GridJacketOverlay(jacket, coverOverlay, menuContent.takeIf { showTitle }) }
+                jacketOverlay = if (catalog) {
+                    { CatalogJacketOverlay(jacket, coverOverlay, menuContent.takeIf { overlayMenu }) }
                 } else null,
-                emptyCoverContent = emptyCoverContent ?: if (grid) {
-                    {
-                        LibraryCoverPlaceholder(item, reserveTopBadge = menuContent != null || isRead || isDownloaded)
-                    }
-                } else null,
+                emptyCoverContent = emptyCoverContent ?: catalogPlaceholder(item, catalog, menuContent != null || isRead || isDownloaded),
             )
-            if (!grid) coverOverlay?.invoke(this)
+            if (!catalog) coverOverlay?.invoke(this)
         }
         CompositionLocalProvider(LocalBookJacket provides jacket) {
-            if (captionStyle != LibraryCaptionStyle.Standard) {
+            if (catalog) {
                 CatalogCaption(
-                    title = title.takeIf { hasCaption },
+                    title = captionTitle,
                     onClick = onClick, onLongClick = onLongClick,
                     comic = item.isComic, byline = supportingText,
                     progress = trailingText,
                     fraction = progressFraction, style = captionStyle,
                     variant = imageVariant,
-                    menuContent = if (grid && showTitle) null else menuContent,
+                    menuContent = if (overlayMenu) null else menuContent,
                 )
             } else {
                 StandardCaption(
@@ -133,8 +133,16 @@ fun LibraryCoverActionCard(
     }
 }
 
+private fun catalogPlaceholder(
+    item: ReadableItem,
+    catalog: Boolean,
+    reserveBadge: Boolean,
+): (@Composable BoxScope.() -> Unit)? = if (catalog) {
+    { LibraryCoverPlaceholder(item, reserveTopBadge = reserveBadge) }
+} else null
+
 @Composable
-private fun BoxScope.GridJacketOverlay(
+private fun BoxScope.CatalogJacketOverlay(
     jacket: BookJacket,
     overlay: (@Composable BoxScope.() -> Unit)?,
     menuContent: (@Composable () -> Unit)?,

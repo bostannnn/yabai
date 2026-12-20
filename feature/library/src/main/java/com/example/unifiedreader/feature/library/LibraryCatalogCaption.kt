@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LoopReadingProgressBar
-import com.example.unifiedreader.ui.components.LoopLayout
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.LoopType
 
@@ -43,6 +42,10 @@ internal fun CatalogCaption(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
 ) {
+    if (style == LibraryCaptionStyle.ReadingShelfCompact) {
+        CompactShelfProgress(progress, fraction)
+        return
+    }
     val shelf = style != LibraryCaptionStyle.Grid
     val small = !shelf && variant == LibraryCoverImageVariant.Grid
     val largeText = LocalDensity.current.fontScale >= LibraryLargeFontScale
@@ -75,6 +78,31 @@ internal fun CatalogCaption(
     }
 }
 
+@Composable
+private fun CompactShelfProgress(label: String?, fraction: Float?) {
+    if (label == null && fraction == null) return
+    val style = MaterialTheme.typography.labelMedium.copy(
+        fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum",
+    )
+    val inline = label == null || LocalDensity.current.fontScale <= 1.15f && label.length <= PercentMaxLength
+    Column(Modifier.fillMaxWidth()) {
+        if (!inline && fraction != null) {
+            LoopReadingProgressBar(fraction, Modifier.fillMaxWidth().padding(top = CaptionGap))
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(top = AppLayout.headingGap),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap, Alignment.CenterHorizontally),
+        ) {
+            if (inline && fraction != null) LoopReadingProgressBar(fraction, Modifier.weight(1f))
+            if (label != null) {
+                Text(label, style = style, color = LocalLoopColors.current.action, maxLines = 2,
+                    textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
 // Short percentages can share an author line. Page, issue and next-in-series labels need the width.
 private fun captionNeedsRow(largeText: Boolean, label: String?): Boolean =
     largeText || (label?.length ?: 0) > PercentMaxLength
@@ -83,10 +111,9 @@ private fun captionNeedsRow(largeText: Boolean, label: String?): Boolean =
 private fun CaptionTrack(style: LibraryCaptionStyle, fraction: Float?, hasTitle: Boolean) {
     if (style == LibraryCaptionStyle.ReadingShelf) return
     if (fraction != null) {
-        val inset = if (style == LibraryCaptionStyle.ReadingShelfCompact) LoopLayout.readingLabelGap else CaptionGap
         LoopReadingProgressBar(
             fraction = fraction,
-            modifier = Modifier.fillMaxWidth().padding(top = inset),
+            modifier = Modifier.fillMaxWidth().padding(top = CaptionGap),
         )
     } else if (hasTitle) {
         Spacer(Modifier.height(TrackHeight + CaptionGap))
@@ -96,13 +123,13 @@ private fun CaptionTrack(style: LibraryCaptionStyle, fraction: Float?, hasTitle:
 @Composable
 private fun catalogTitleStyle(shelf: Boolean, small: Boolean, comic: Boolean): TextStyle {
     if (shelf && !comic) {
-        return LoopType.title.copy(fontSize = 17.sp, lineHeight = 18.sp, letterSpacing = (-0.4).sp)
+        return LoopType.title.copy(fontSize = 18.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)
     }
     return MaterialTheme.typography.titleSmall.copy(
-        fontWeight = if (comic) FontWeight.Medium else FontWeight.Bold,
+        fontWeight = if (shelf && comic) FontWeight.Medium else FontWeight.ExtraBold,
         fontSize = if (small) 14.sp else if (shelf) 16.sp else 17.sp,
         lineHeight = if (small) 16.sp else 19.sp,
-        letterSpacing = (-0.4).sp,
+        letterSpacing = (-0.55).sp,
     )
 }
 

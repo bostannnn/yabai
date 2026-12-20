@@ -124,7 +124,7 @@ import YabaiUI
     await task.value
     #expect(completed)
   }
-  @Test func added_rail_three_sorts_only_small_grid_at_393_and_pages_metadata() throws {
+  @Test func added_rail_three_sorts_only_large_grid_at_393_and_pages_metadata() throws {
     let book = screenItem(title: "Batman", format: .EPUB)
     var input = LibraryScreenInput(source: .KAVITA, browseContextKey: "rail", items: [book])
     for sort in LibrarySortMode.allCases {
@@ -135,8 +135,8 @@ import YabaiUI
     let columns = try libraryGridColumns(
       availableWidth: 393 - Float(AppLayout.gutter * 2),
       metrics: .init(cellSizeDp: input.gridCellSizeDp), pixelsPerPoint: 3)
-    #expect(columns.count == 3)
-    #expect(input.gridCellSizeDp == 96)
+    #expect(columns.count == 2)
+    #expect(input.gridCellSizeDp == 176)
     input.sortMode = .PAGES
     input.pageCounts = [book.id: 212]
     #expect(LibraryGridCoverCard(item: book, state: .init(input: input)).metaLabel == "212 pages")

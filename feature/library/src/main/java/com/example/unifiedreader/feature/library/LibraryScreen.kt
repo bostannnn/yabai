@@ -608,7 +608,7 @@ fun LibraryScreen(
         topInset = contentTopInset,
         dockWidth = dockWidth,
         top = shownTopContent,
-    ) { gridTop, tools, filterFrame ->
+    ) { gridTop, tools, filterFrame, undockedMaxWidth ->
         AnimatedVisibility(
             visibleState = filterDockTransition,
             enter = slideInHorizontally(AppMotion.spatial(IntOffset.VisibilityThreshold)) { width -> -width / 3 } +
@@ -641,8 +641,7 @@ fun LibraryScreen(
             } else {
                 gutter
             }
-            // The docked panel takes its width and the gutter after it; the covers keep the size they had without it.
-            val undockedMaxWidth = if (tools != null) maxWidth else maxWidth + dockWidth
+            // Loop preserves the nearest full-catalog jacket width beside either pane.
             val fontScale = LocalDensity.current.fontScale
             val gridPresentation = remember(maxWidth, undockedMaxWidth, gutter, gridEndPadding, gridCellSizeDp, fontScale) {
                 libraryGridPresentation(
@@ -656,7 +655,7 @@ fun LibraryScreen(
             val gridCoverImageVariant = libraryGridCoverImageVariant(
                 gridPresentation.selectedGridSize.cellSizeDp,
             )
-            val showGridTitles = LibraryCoverSize.of(gridPresentation.selectedGridSize.cellSizeDp).showsTitle
+            val coverSize = LibraryCoverSize.of(gridPresentation.selectedGridSize.cellSizeDp)
             VisibleRemoteCoverPrefetcher(
                 browseContextKey = browseContextKey,
                 gridState = gridState,
@@ -694,7 +693,7 @@ fun LibraryScreen(
                         preferIssueLabels -> itemSeriesBrowsePrimaryText(item)
                         else -> itemPrimaryText(item)
                     },
-                    showTitle = showGridTitles,
+                    coverSize = coverSize,
                     isSelectionMode = isDownloadSelectionMode,
                     isSelected = listSelection?.isSelected(item.id) ?: (item.id in selectedDownloadItemIdSet),
                     onClick = { onItemSelected(item) },

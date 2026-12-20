@@ -130,6 +130,18 @@ import YabaiUI
     #expect(try columns(.Huge, largeText: true) == 1)
   }
 
+  @Test func smallGridKeepsTheProgressTrackAndFullSpokenValue() {
+    func card(_ label: String, issues: Int? = nil) -> LibraryCoverActionCard {
+      let book = screenItem(title: "Night Ferry", issues: issues)
+      return LibraryCoverActionCard(item: book, title: book.title, coverImageUrlProvider: { _, _ in nil },
+        trailingText: label, gridSize: .Small, progress: 0.42, onClick: {})
+    }
+    #expect(!card("42%").showsTrailingLabel)
+    #expect(card("42%").spokenDetails == "42%")
+    #expect(card("212 pages").showsTrailingLabel)
+    #expect(card("12 issues · 42%", issues: 12).showsTrailingLabel)
+  }
+
   @Test func densityControlsGridCaptionsAndPreservesBookActions() throws {
     let title = "Три товарища в городе, где никогда не заканчивается лето"
     let book = ReadableItem(id: "book", sourceType: .KAVITA, libraryId: "library",

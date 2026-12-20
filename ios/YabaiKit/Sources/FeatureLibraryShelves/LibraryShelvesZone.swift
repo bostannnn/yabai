@@ -114,15 +114,13 @@ public struct LibraryShelvesSavedState: Codable, Equatable, Sendable {
   var strip: [ShelfStripEntry] {
     switch selectedTab {
     case .InProgress:
-      // User choice (2026-12-13): keep the reading card's book in the strip in shelf order.
+      // Keep the full count and See all list. Only the preview omits the featured book.
       let entries = shelves.continueReading
-      var preview = entries.prefix(ShelfStripItemLimit)
-      if entries.count > ShelfStripItemLimit, let id = actionContext.readingOrderCard?.item.id,
-        !preview.contains(where: { textEquals($0.item.id, id) }),
-        let card = entries.dropFirst(ShelfStripItemLimit).first(where: { textEquals($0.item.id, id) })
-      {
-        preview = preview.dropLast() + [card]
-      }
+      let featured = entries.count > 1 ? cardItem?.id : nil
+      let preview = entries.lazy.filter { entry in
+        guard let featured else { return true }
+        return !textEquals(entry.item.id, featured)
+      }.prefix(ShelfStripItemLimit)
       return preview.map {
         .init(
           item: $0.item, supporting: $0.tileSupportingText(),

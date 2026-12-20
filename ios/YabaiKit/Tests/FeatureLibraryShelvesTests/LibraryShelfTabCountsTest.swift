@@ -16,7 +16,7 @@ struct LibraryShelfTabCountsTest {
     #expect(result.map(\.0) == [.InProgress])
     #expect(result.map(\.1) == [3])
   }
-  @MainActor @Test("In progress hides when the reading card holds its only book") func onlyBook() {
+  @MainActor @Test("In progress stays visible when the reading card holds its only book") func onlyBook() {
     // On iPhone the user chose to keep the tab and the card's book visible (2026-12-13).
     let entry = reading("a")
     let zone = LibraryShelvesZoneState(state: .init(continueReading: [entry]))
@@ -49,12 +49,12 @@ struct LibraryShelfTabCountsTest {
     #expect(zone.tabs.first?.1 == 8)
     #expect(zone.cardItem == eligible.first)
     #expect(resumed == eligible.first)
-    #expect(zone.stripItems == eligible)
+    #expect(zone.stripItems == Array(eligible.dropFirst()))
     #expect(opened == .ContinueReading)
     let browser = try LibraryShelfItemsBrowserState(shelves: shelves, kind: #require(opened))
-    #expect(browser.visibleItems == zone.stripItems)
+    #expect(browser.visibleItems == eligible)
   }
-  @MainActor @Test("Added: the oldest of thirteen books keeps the last strip slot when on the reading card")
+  @MainActor @Test("Preview fills all twelve slots when the featured book is last")
   func addedReadingOrderCardBeyondStripLimit() throws {
     let entries = (1...13).reversed().map { number in
       ContinueReadingShelfItem(
@@ -69,7 +69,7 @@ struct LibraryShelfTabCountsTest {
     let zone = LibraryShelvesZoneState(state: shelves, actionContext: .init(readingOrderCard: order))
     #expect(zone.cardItem == oldest.item)
     #expect(zone.tabs.first?.1 == 13)
-    #expect(zone.stripItems == entries.prefix(11).map(\.item) + [oldest.item])
+    #expect(zone.stripItems == entries.prefix(12).map(\.item))
     #expect(shelves.browserState(.ContinueReading).books == entries.map(\.item))
   }
 }

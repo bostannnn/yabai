@@ -103,7 +103,7 @@ internal fun shelfCoverGap(pane: Boolean): Dp = if (pane) ShelfRowGap else 10.dp
 
 @Composable
 internal fun shelfCoverWidth(available: Dp, spacing: Dp, pane: Boolean): Dp {
-    // Fit three books on a typical phone, keeping room for the catalog commands above the dock.
+    // Use the Loop strip width on phones. A partially visible jacket cues horizontal scrolling.
     // Round down in pixels so the last cover never wraps on fractional densities.
     val columns = if (pane) PaneColumns else StripColumns
     return with(LocalDensity.current) {
@@ -112,7 +112,7 @@ internal fun shelfCoverWidth(available: Dp, spacing: Dp, pane: Boolean): Dp {
         when {
             pane -> width
             fontScale > 1.15f -> width.coerceIn(135.dp, 180.dp)
-            else -> width.coerceIn(104.dp, 135.dp)
+            else -> minOf(135.dp, (available - spacing) / 2)
         }
     }
 }

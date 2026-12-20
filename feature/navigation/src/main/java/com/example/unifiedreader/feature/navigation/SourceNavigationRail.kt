@@ -78,6 +78,7 @@ fun SourceNavigationRail(
             AppNavigationRailItem(
                 label = "Add",
                 icon = LoopIcons.RailPlus,
+                circularIcon = true,
                 selected = false,
                 onClick = { onDestinationSelected(SourceNavigationDestination.AddSource) },
             )

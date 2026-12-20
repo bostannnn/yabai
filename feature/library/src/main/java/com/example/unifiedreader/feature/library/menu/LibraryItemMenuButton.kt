@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.library.menu
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import com.example.unifiedreader.ui.components.LoopIcons
@@ -29,11 +30,14 @@ import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppTonalIconButton
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
+private val ShelfInset = 5.dp
+
 enum class LibraryItemMenuButtonStyle {
     Tonal,
     CompactOverlay,
     CompactInline,
     GridOverlay,
+    ShelfOverlay,
 }
 
 @Composable
@@ -52,9 +56,11 @@ fun LibraryItemMenuButton(
             onClick = onClick,
             modifier = modifier,
         )
+        LibraryItemMenuButtonStyle.ShelfOverlay,
         LibraryItemMenuButtonStyle.GridOverlay,
         LibraryItemMenuButtonStyle.CompactInline -> CompactInlineLibraryItemMenuButton(
-            overlay = style == LibraryItemMenuButtonStyle.GridOverlay,
+            overlay = style != LibraryItemMenuButtonStyle.CompactInline,
+            shelf = style == LibraryItemMenuButtonStyle.ShelfOverlay,
             onLongClick = onInlineLongClick,
             onClick = onClick,
             modifier = modifier,
@@ -138,6 +144,7 @@ private fun CompactOverlayLibraryItemMenuButton(
 @Composable
 private fun CompactInlineLibraryItemMenuButton(
     overlay: Boolean,
+    shelf: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -151,7 +158,7 @@ private fun CompactInlineLibraryItemMenuButton(
                 contentDescription = "More actions"
                 role = Role.Button
             }
-            .clip(CircleShape)
+            .then(if (shelf) Modifier else Modifier.clip(CircleShape))
             .combinedClickable(
                 onLongClick = onLongClick,
                 onLongClickLabel = "Book actions",
@@ -160,13 +167,17 @@ private fun CompactInlineLibraryItemMenuButton(
                 role = Role.Button,
                 onClick = onClick,
             ),
-        contentAlignment = Alignment.Center,
+        contentAlignment = if (shelf) Alignment.TopEnd else Alignment.Center,
     ) {
         Box(
-            modifier = if (overlay) Modifier.size(33.dp).background(LoopCoverScrim, CircleShape) else Modifier,
+            modifier = when {
+                shelf -> Modifier.padding(ShelfInset).size(22.dp)
+                overlay -> Modifier.size(33.dp)
+                else -> Modifier
+            }.then(if (overlay) Modifier.background(LoopCoverScrim, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(LoopIcons.CoverMore, null, Modifier.size(18.dp), tint = dotColor)
+            Icon(LoopIcons.CoverMore, null, Modifier.size(if (shelf) 14.dp else 18.dp), tint = dotColor)
         }
     }
 }

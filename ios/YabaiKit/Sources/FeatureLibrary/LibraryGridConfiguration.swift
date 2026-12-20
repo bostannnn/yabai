@@ -73,8 +73,8 @@ struct LibraryGridPresentation: Hashable, Sendable, ModelCopying {
   }
 }
 
-// The iPhone starts at Small (layout.md). Large remains the Android thumbnail threshold and legacy preset.
-public let defaultLibraryGridCellSizeDp = LibraryCoverSize.Small.cellSizeDp
+// Use Loop’s starting density only when the preference is absent.
+public let defaultLibraryGridCellSizeDp = LibraryCoverSize.Large.cellSizeDp
 internal let largeLibraryGridCellSizeDp = 176
 public let minLibraryGridCellSizeDp = 70
 public let maxLibraryGridCellSizeDp = 240

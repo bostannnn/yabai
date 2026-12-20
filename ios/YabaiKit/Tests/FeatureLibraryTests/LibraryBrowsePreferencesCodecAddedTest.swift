@@ -6,25 +6,25 @@ import Testing
 @testable import FeatureLibrary
 
 struct LibraryBrowsePreferencesCodecAddedTest {
-  @Test func addedMissingGridKeyReadsSmallAndPickingLargePersistsInBothStores() async throws {
-    #expect(LibraryBrowsePreferences().gridCellSizeDp == 96)
-    #expect(LibraryBrowseState().gridCellSizeDp == 96)
+  @Test func missingGridKeyReadsLargeAndPickingSmallPersistsInBothStores() async throws {
+    #expect(LibraryBrowsePreferences().gridCellSizeDp == 176)
+    #expect(LibraryBrowseState().gridCellSizeDp == 176)
     try await withLibraryStore { fixture in
       let key = "library_grid_cell_size_dp"
       let store = try await fixture.readyStore()
       let empty = try await librarySnapshot(fixture.dataStore)
       #expect(empty.int(key) == nil)
-      #expect(empty.toLibraryBrowsePreferences().gridCellSizeDp == 96)
+      #expect(empty.toLibraryBrowsePreferences().gridCellSizeDp == 176)
       #expect(fixture.startup.getInt(key) == nil)
-      #expect(loadStartupLibraryBrowsePreferences(startupPreferences: fixture.startup).gridCellSizeDp == 96)
-      #expect(store.preferencesFlow.value.gridCellSizeDp == 96)
-
-      try await store.setGridCellSizeDp(gridCellSizeDp: LibraryCoverSize.Large.cellSizeDp)
-      let saved = try await librarySnapshot(fixture.dataStore)
-      #expect(saved.int(key) == 176)
-      #expect(saved.toLibraryBrowsePreferences().gridCellSizeDp == 176)
-      #expect(fixture.startup.getInt(key) == 176)
       #expect(loadStartupLibraryBrowsePreferences(startupPreferences: fixture.startup).gridCellSizeDp == 176)
+      #expect(store.preferencesFlow.value.gridCellSizeDp == 176)
+
+      try await store.setGridCellSizeDp(gridCellSizeDp: LibraryCoverSize.Small.cellSizeDp)
+      let saved = try await librarySnapshot(fixture.dataStore)
+      #expect(saved.int(key) == 96)
+      #expect(saved.toLibraryBrowsePreferences().gridCellSizeDp == 96)
+      #expect(fixture.startup.getInt(key) == 96)
+      #expect(loadStartupLibraryBrowsePreferences(startupPreferences: fixture.startup).gridCellSizeDp == 96)
     }
   }
 
@@ -50,7 +50,7 @@ struct LibraryBrowsePreferencesCodecAddedTest {
       "library_filter_panels_known_kavita": .string(
         "Rm9ybWF0,TGlicmFyeQ,TG9jYXRpb24,UmVhZGluZ1N0YXR1cw,UGFnZXM,QXV0aG9y,U2VyaWVz,UHVibGlzaGVy,R2VucmU,VGFn,TGFuZ3VhZ2U,U2V0SW4,V2hlbg,TW9vZA"
       ),
-      "library_grid_cell_size_dp": .int(176),
+      "library_grid_cell_size_dp": .int(96),
       "library_fade_read_items": .boolean(true),
       "library_cover_as_printed": .boolean(true),
     ]
@@ -69,7 +69,7 @@ struct LibraryBrowsePreferencesCodecAddedTest {
           moods: ["Hopeful"]
         )
       ], sortsBySource: [.KAVITA: .TITLE, .LOCAL: .PAGES],
-      filterPanelsBySource: [.KAVITA: [.Tag, .Format, .Pages]], gridCellSizeDp: 176,
+      filterPanelsBySource: [.KAVITA: [.Tag, .Format, .Pages]], gridCellSizeDp: 96,
       fadeReadItems: true, coverAsPrinted: true)
   }
   @Test func removedSourcePreferencesAreIgnored() {
@@ -105,7 +105,7 @@ struct LibraryBrowsePreferencesCodecAddedTest {
       #expect(snapshot.string("library_filter_formats_kavita") == "Q0Ja,RVBVQg")
       #expect(snapshot.string("library_filter_panels_kavita") == "VGFn,Rm9ybWF0,UGFnZXM")
       #expect(snapshot.string("library_sort_mode_local") == "PAGES")
-      #expect(snapshot.int("library_grid_cell_size_dp") == 176)
+      #expect(snapshot.int("library_grid_cell_size_dp") == 96)
       #expect(snapshot.boolean("library_fade_read_items") == true)
       #expect(snapshot.boolean("library_cover_as_printed") == true)
       #expect(snapshot.string("library_filter_places_kavita") == "SmFwYW4")
@@ -121,7 +121,7 @@ struct LibraryBrowsePreferencesCodecAddedTest {
       #expect(fixture.startup.getString("library_filter_pages_kavita") == "150:300:1")
       #expect(fixture.startup.getString("library_filter_formats_kavita") == "Q0Ja,RVBVQg")
       #expect(fixture.startup.getString("library_filter_panels_kavita") == "VGFn,Rm9ybWF0,UGFnZXM")
-      #expect(fixture.startup.getInt("library_grid_cell_size_dp") == 176)
+      #expect(fixture.startup.getInt("library_grid_cell_size_dp") == 96)
       #expect(fixture.startup.getBoolean("library_cover_as_printed") == true)
       let recording = LibraryRecordingStartupPreferences()
       writeStartupLibraryBrowsePreferences(startupPreferences: recording, preferences: full)
@@ -136,7 +136,7 @@ struct LibraryBrowsePreferencesCodecAddedTest {
       try await fixture.dataStore.edit {
         $0.writeSortMode(sourceType: .KAVITA, sortMode: .TITLE)
         $0.writeFilterPanels(sourceType: .KAVITA, panels: [.Format, .Tag])
-        $0.writeGridCellSizeDp(gridCellSizeDp: 176)
+        $0.writeGridCellSizeDp(gridCellSizeDp: 96)
         $0.writeFadeReadItems(fadeReadItems: true)
         $0.writeCoverAsPrinted(coverAsPrinted: true)
       }

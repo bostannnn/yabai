@@ -72,6 +72,7 @@ import com.example.unifiedreader.feature.library.shelves.LibraryShelvesState
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesTopSlot
 import com.example.unifiedreader.feature.library.shelves.RecentlyFinishedShelfItem
 import com.example.unifiedreader.feature.library.shelves.rememberLibraryShelfBrowserViewState
+import com.example.unifiedreader.feature.navigation.LibrarySourcePicker
 import com.example.unifiedreader.feature.navigation.SourceNavigationDestination
 import com.example.unifiedreader.feature.navigation.SourceNavigationRail
 import com.example.unifiedreader.feature.navigation.sourceNavigationUsesRail
@@ -99,6 +100,27 @@ class LoopShelvesTest {
     private val books = loopLibraryBooks()
 
     @Test
+    fun sourcePickerRowsRemainSeparateAndSelectTheRequestedSource() {
+        var chosen: SourceType? = null
+        rule.setContent {
+            UnifiedReaderTheme(ThemeMode.Graphite) {
+                LibrarySourcePicker(
+                    sources = listOf(SourceType.GRIMMORY, SourceType.LOCAL),
+                    selected = SourceType.GRIMMORY, items = books, cover = { _, _ -> },
+                    onSelect = { chosen = it }, onAdd = { error("Opened Add instead of the source") },
+                    onOrder = { error("Opened Order instead of the source") }, onDismiss = {},
+                )
+            }
+        }
+        val rows = listOf("Grimmory", "Local", "Add a server", "Source order").map {
+            rule.onNodeWithText(it).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        }
+        assertTrue(rows.zipWithNext().all { (above, below) -> above.bottom <= below.top })
+        rule.onNodeWithText("Local").performClick()
+        rule.waitUntil(5_000) { chosen == SourceType.LOCAL }
+    }
+
+    @Test
     fun fullHome() {
         val args = InstrumentationRegistry.getArguments()
         val mode = when (args.getString("theme")) {
@@ -121,6 +143,23 @@ class LoopShelvesTest {
         showHome(mode, shelves)
         rule.mainClock.advanceTimeBy(500)
         checkHome(count)
+    }
+
+    @Test
+    fun shelfOverlayOpensDetailsAndSingleHeadingOpensTheWholeShelf() {
+        val entries = books.take(4).map { ContinueReadingShelfItem(it, ItemProgressSummary("Resume", 0.33f, 66, 200)) }
+        showHome(ThemeMode.Graphite, LibraryShelvesState(continueReading = entries))
+        val strip = hasTestTag("shelf-strip-InProgress")
+        val menu = rule.onAllNodes(hasAnyAncestor(strip) and hasContentDescription("More actions"))[0]
+        menu.performScrollTo().assertIsDisplayed()
+        val bounds = menu.fetchSemanticsNode().boundsInRoot
+        val top = rule.onNode(strip).fetchSemanticsNode().boundsInRoot.top
+        assertEquals(top, bounds.top, 2f)
+        menu.performClick()
+        rule.runOnIdle { assertEquals(books[1], details) }
+        rule.onNodeWithText("In progress").performClick()
+        rule.runOnIdle { assertEquals(LibraryShelfBrowserKind.ContinueReading, browse) }
+        rule.onRoot().captureLoop("single-shelf")
     }
 
     @Test
@@ -323,9 +362,13 @@ class LoopShelvesTest {
                 rule.mainClock.advanceTimeBy(100)
                 val card = rule.onNodeWithTag("library-reading-card").fetchSemanticsNode().boundsInRoot
                 val image = rule.onRoot().captureToImage().asAndroidBitmap()
-                val x = (card.left.toInt() - 3).coerceAtLeast(1)
+                // On landscape tablets only the rounded reading card carries the ambient
+                // color. The phone header extends through the outer gutter and toolbar.
+                val pane = card.width < image.width / 2f
+                val x = (card.left.toInt() + if (pane) 3 else -3).coerceAtLeast(1)
+                val top = if (pane) card.top else 0f
                 (1..4).all { step ->
-                    val pixel = image.getPixel(x, (card.bottom * step / 5).toInt())
+                    val pixel = image.getPixel(x, (top + (card.bottom - top) * step / 5).toInt())
                     val channels = listOf(Color.red(pixel), Color.green(pixel), Color.blue(pixel))
                     channels.min() > 100 && channels.max() - channels.min() < 45
                 }
@@ -540,6 +583,7 @@ class LoopShelvesTest {
         if (InstrumentationRegistry.getArguments().getString("capture") == "true") {
             rule.mainClock.advanceTimeBy(1700)
             rule.onRoot().captureLoop("home-later")
+            captureWindow("home-device")
         }
         rule.mainClock.autoAdvance = true
         if (count == 0) {
@@ -582,6 +626,7 @@ class LoopShelvesTest {
         checkShelfControls()
         rule.runOnIdle { size.intValue = 96 }
         rule.onRoot().captureLoop("small")
+        captureWindow("small-device")
         finishedTab().performScrollTo().performClick()
         rule.onNodeWithContentDescription("Hide shelves").performClick()
         rule.onNodeWithContentDescription("Show shelves").performClick()

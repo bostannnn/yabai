@@ -19,7 +19,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.components.AppLayout
 
 /** The app owns the source, Search and download actions. Only lend them to a wide
  * catalog while its reading pane has room for a parallel heading. */
@@ -68,8 +67,8 @@ private fun registerTabletTools(search: @Composable () -> Unit, actions: @Compos
     return header.joined === tools
 }
 
-internal val TabletHeadingTop = 18.dp
-internal val TabletCommandTop = TabletHeadingTop + AppLayout.gridGap
+// LibraryViewport already applies the real status-bar and cutout insets to both columns.
+internal val TabletCommandTop = 10.dp
 internal val TabletCommandHeight = 48.dp
 internal val TabletCommandWidth = 720.dp
 

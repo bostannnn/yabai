@@ -1,5 +1,7 @@
 package com.example.unifiedreader.ui.components
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.indication
@@ -101,6 +103,11 @@ fun AppNavigationRail(
             verticalArrangement = Arrangement.spacedBy(AppNavigationRailDefaults.itemSpacing),
             content = content,
         )
+        Spacer(
+            Modifier.padding(vertical = AppLayout.headingGap)
+                .size(AppNavigationRailDefaults.indicatorHeight, AppNavigationRailDefaults.lineWidth)
+                .background(lineColor),
+        )
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(AppNavigationRailDefaults.itemSpacing),
@@ -127,6 +134,7 @@ fun AppNavigationRailItem(
     docked: Boolean = false,
     showLabel: Boolean = true,
     role: Role = Role.Tab,
+    circularIcon: Boolean = false,
 ) {
     val (indicatorColor, iconColor) = navigationColors(selected, docked)
     val colors = LocalLoopColors.current
@@ -135,7 +143,7 @@ fun AppNavigationRailItem(
         modifier = modifier
             .width(if (docked) AppNavigationRailDefaults.itemWidth else railItemWidth())
             .heightIn(min = 48.dp)
-            .railMarker(selected && !docked, iconColor)
+            .railMarker(selected && !docked, iconColor, glow = !colors.highContrast)
             .background(indicatorColor, CircleShape)
             .semantics { if (docked || !showLabel) contentDescription = label }
             .selectable(
@@ -152,8 +160,12 @@ fun AppNavigationRailItem(
         Box(
             modifier = Modifier
                 .appPressScale(interactionSource)
-                .size(AppNavigationRailDefaults.indicatorWidth, AppNavigationRailDefaults.indicatorHeight)
+                .size(
+                    if (circularIcon) AppNavigationRailDefaults.indicatorHeight else AppNavigationRailDefaults.indicatorWidth,
+                    AppNavigationRailDefaults.indicatorHeight,
+                )
                 .clip(CircleShape)
+                .then(if (circularIcon) Modifier.background(colors.raised) else Modifier)
                 .indication(interactionSource, ripple()),
             contentAlignment = Alignment.Center,
         ) {
@@ -167,12 +179,12 @@ fun AppNavigationRailItem(
             )
         }
         if (!showLabel) return@Column
-        NavigationLabel(label, docked, iconColor)
+        NavigationLabel(label, docked, iconColor, selected)
     }
 }
 
 @Composable
-private fun NavigationLabel(label: String, docked: Boolean, iconColor: Color) {
+private fun NavigationLabel(label: String, docked: Boolean, iconColor: Color, selected: Boolean) {
     Text(
         text = label,
         modifier = Modifier.padding(top = AppNavigationRailDefaults.labelSpacing)
@@ -181,7 +193,7 @@ private fun NavigationLabel(label: String, docked: Boolean, iconColor: Color) {
         style = MaterialTheme.typography.labelMedium.copy(
             fontSize = if (docked) 11.sp else 12.sp,
             lineHeight = if (docked) 13.sp else MaterialTheme.typography.labelMedium.lineHeight,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = if (selected && !docked) FontWeight.ExtraBold else FontWeight.SemiBold,
         ),
         textAlign = TextAlign.Center,
         maxLines = 1,
@@ -211,8 +223,11 @@ object AppNavigationRailDefaults {
     val lineWidth: Dp = 1.dp
 }
 
-private fun Modifier.railMarker(selected: Boolean, color: Color) = drawBehind {
+private fun Modifier.railMarker(selected: Boolean, color: Color, glow: Boolean) = drawBehind {
     if (selected) {
+        if (glow) {
+            drawRect(Brush.radialGradient(listOf(color.copy(alpha = 0.12f), Color.Transparent), radius = size.width / 2))
+        }
         val stroke = 4.dp.toPx()
         val x = if (layoutDirection == LayoutDirection.Ltr) stroke / 2 else size.width - stroke / 2
         val inset = 10.dp.toPx()

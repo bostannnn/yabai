@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -44,7 +45,7 @@ internal fun GridCoverCard(
     // The tile's length while the grid is sorted by pages; it takes the meta line's place.
     lengthLabel: String? = null,
     title: String = itemPrimaryText(item),
-    showTitle: Boolean = true,
+    coverSize: LibraryCoverSize,
     isSelectionMode: Boolean = false,
     isSelected: Boolean = false,
     onClick: () -> Unit,
@@ -53,10 +54,7 @@ internal fun GridCoverCard(
     menuContent: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val progressLabel = progress?.tileLabel
-    val progressBarFraction = progress?.tileBarFraction
-    val seriesLabel = seriesIssueCount?.let { count -> if (count == 1) "1 issue" else "$count issues" }
-    val metaLabel = lengthLabel ?: listOfNotNull(seriesLabel, progressLabel).joinToString(" · ").ifEmpty { null }
+    val labels = gridLabels(coverSize, progress, lengthLabel, seriesIssueCount)
     // A picked cover steps back a little inside an accent ring.
     val picked = isSelectionMode && isSelected
     val coverScale by animateFloatAsState(
@@ -70,7 +68,7 @@ internal fun GridCoverCard(
     LibraryCoverActionCard(
         item = item,
         title = title,
-        showTitle = showTitle,
+        showTitle = coverSize.showsTitle,
         coverImageUrlProvider = coverImageUrlProvider,
         imageVariant = imageVariant,
         isDownloaded = false, // LibraryCoverMarks resolves status priority on grid jackets.
@@ -79,16 +77,9 @@ internal fun GridCoverCard(
         showReadBadge = false,
         onClick = if (isSelectionMode) onSelectionToggle else onClick,
         onLongClick = onSelectionStart.takeUnless { isSelectionMode },
-        modifier = modifier
-            .fillMaxWidth()
-            .onPreviewKeyEvent { event ->
-                val select = if (isSelectionMode) onSelectionToggle else onSelectionStart
-                if (event.key != Key.Spacebar || select == null) return@onPreviewKeyEvent false
-                if (event.type == KeyEventType.KeyUp) select()
-                true
-            }
-            .testTag("library-grid-card-${item.id}")
-            .then(if (isSelectionMode) Modifier.semantics { selected = isSelected } else Modifier),
+        modifier = modifier.gridInteraction(
+            item.id, isSelected.takeIf { isSelectionMode }, onSelectionToggle, onSelectionStart, labels.spokenProgress,
+        ),
         coverModifier = Modifier
             .fillMaxWidth()
             .aspectRatio(LibraryCoverAspectRatio)
@@ -98,13 +89,9 @@ internal fun GridCoverCard(
                 scaleY = coverScale
             },
         captionStyle = LibraryCaptionStyle.Grid,
-        supportingText = when (imageVariant) {
-            LibraryCoverImageVariant.GridLarge, LibraryCoverImageVariant.GridExtraLarge ->
-                item.librarySecondaryText()?.takeUnless { it == title }
-            else -> null
-        },
-        trailingText = metaLabel,
-        progressFraction = progressBarFraction,
+        supportingText = item.gridByline(imageVariant, title),
+        trailingText = labels.metadata,
+        progressFraction = progress?.tileBarFraction,
         reserveTrailingLine = true,
         menuContent = menuContent.takeUnless { isSelectionMode },
         coverPile = comicPile,
@@ -123,6 +110,49 @@ internal fun GridCoverCard(
         },
     )
 }
+
+private data class GridLabels(val metadata: String?, val spokenProgress: String?)
+
+private fun gridLabels(
+    coverSize: LibraryCoverSize,
+    progress: ItemProgressSummary?,
+    lengthLabel: String?,
+    seriesIssueCount: Int?,
+): GridLabels {
+    // Tiny and Small communicate progress with the bar alone. Keep the spoken value
+    // and preserve labels with other information (page sorting, series or no bar).
+    val barLabel = progress?.tileLabel?.takeIf {
+        coverSize <= LibraryCoverSize.Small && progress.tileBarFraction != null && it.endsWith("%")
+    }
+    val progressLabel = progress?.tileLabel?.takeUnless { it == barLabel }
+    val seriesLabel = seriesIssueCount?.let { count -> if (count == 1) "1 issue" else "$count issues" }
+    val metaLabel = lengthLabel ?: listOfNotNull(seriesLabel, progressLabel).joinToString(" · ").ifEmpty { null }
+    return GridLabels(metaLabel, barLabel)
+}
+
+private fun ReadableItem.gridByline(variant: LibraryCoverImageVariant, title: String): String? =
+    when (variant) {
+        LibraryCoverImageVariant.GridLarge, LibraryCoverImageVariant.GridExtraLarge ->
+            librarySecondaryText()?.takeUnless { it == title }
+        else -> null
+    }
+
+private fun Modifier.gridInteraction(
+    id: String,
+    selection: Boolean?,
+    onSelectionToggle: () -> Unit,
+    onSelectionStart: (() -> Unit)?,
+    spokenProgress: String?,
+): Modifier = fillMaxWidth()
+    .onPreviewKeyEvent { event ->
+        val select = if (selection != null) onSelectionToggle else onSelectionStart
+        if (event.key != Key.Spacebar || select == null) return@onPreviewKeyEvent false
+        if (event.type == KeyEventType.KeyUp) select()
+        true
+    }
+    .testTag("library-grid-card-$id")
+    .then(if (spokenProgress != null) Modifier.semantics { stateDescription = spokenProgress } else Modifier)
+    .then(if (selection != null) Modifier.semantics { selected = selection } else Modifier)
 
 /** Draw inside the printed jacket, including on narrow, non-standard artwork. */
 @Composable

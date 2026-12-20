@@ -10,6 +10,7 @@ public enum LoopReadingLayout {
     public static let segmentInset: CGFloat = 3
     public static let segmentRadius = DesignTokens.Radius.radiusControl - segmentInset
     public static let title = DesignTokens.Typography.panelTitle.adjusted(size: 40, lineHeight: 41, weight: 850)
+    public static let gridByline = LoopType.body.adjusted(size: 13, lineHeight: 17, weight: 420)
     public static let resumeOverline = LoopType.caption.adjusted(size: 12.5, lineHeight: 17, weight: 750)
     public static let resumeAuthor = LoopType.body.adjusted(size: 15, lineHeight: 18, weight: 750)
     public static let resumePlace = resumeOverline.adjusted(weight: 600)
@@ -18,12 +19,13 @@ public enum LoopReadingLayout {
     public static let jacketGap: CGFloat = 18
     public static let shelfGap: CGFloat = 14
     public static let catalogHeading = LoopType.section.adjusted(size: 22, lineHeight: 28)
-    public static let shelfTitle = LoopType.title.adjusted(size: 17, lineHeight: 18, weight: 600)
+    public static let shelfTitle = LoopType.title.adjusted(size: 18, lineHeight: 19, weight: 650)
+    public static let singleShelf = LoopType.section.adjusted(size: 18, lineHeight: 22)
     public static let shelfTab = LoopType.caption.adjusted(size: 14, lineHeight: 19, weight: 700)
     public static let shelfCount = LoopType.caption.adjusted(weight: 600)
-    public static let gridTitle = LoopType.body.adjusted(size: 14, lineHeight: 17, weight: 650)
-    public static let largerGridTitle = gridTitle.adjusted(size: 16, lineHeight: 19)
-    public static let shelfByline = LoopType.caption.adjusted(lineHeight: 17, weight: 500)
+    public static let gridTitle = LoopType.body.adjusted(size: 14, lineHeight: 17, weight: 720)
+    public static let largerGridTitle = gridTitle.adjusted(size: 17, lineHeight: 19)
+    public static let shelfByline = LoopType.caption.adjusted(lineHeight: 17, weight: 450)
     public static let bookProgress = LoopType.caption.adjusted(size: 12, lineHeight: 15, weight: 600)
     public static let shelfColumnGap: CGFloat = 19
     public static let gridRowGap: CGFloat = 22
@@ -57,6 +59,36 @@ package struct LoopReadingTitle: ViewModifier {
             .tracking(-size * 0.05)
             .lineHeight(.exact(points: size * (source ? 1.2 : 1.02)))
             .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Fit the complete title into the two-line display area before falling back to truncation.
+/// Larger Dynamic Type sizes use the reflowing title in the reading card.
+package struct LoopPhoneReadingTitle: View {
+    private let title: String
+    package init(_ title: String) { self.title = title }
+
+    private func candidate(_ size: CGFloat) -> some View {
+        Text(title)
+            .font(.system(size: size, weight: .heavy))
+            .tracking(-size * 0.05)
+            .lineHeight(.exact(points: size * 1.02))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    package var body: some View {
+        ViewThatFits(in: .vertical) {
+            candidate(40)
+            candidate(36)
+            candidate(32)
+            candidate(28)
+            candidate(26)
+            candidate(24)
+            candidate(22)
+            candidate(20)
+            candidate(19).lineLimit(4)
+        }
+        .frame(height: LoopReadingLayout.title.lineHeight * 2, alignment: .topLeading)
     }
 }
 

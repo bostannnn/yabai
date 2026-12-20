@@ -509,8 +509,19 @@ final class LoopAcceptanceTests: XCTestCase {
     try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "Requires the compact source menu")
     launch()
     open("Local")
-    XCTAssertTrue(element("Add a server").waitForExistence(timeout: 10))
+    let local = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Local,")).firstMatch
+    let addServer = button("Add a server")
+    let order = button("Source order")
+    for row in [local, addServer, order] {
+      XCTAssertTrue(row.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    }
+    XCTAssertLessThanOrEqual(local.frame.maxY, addServer.frame.minY)
+    XCTAssertLessThanOrEqual(addServer.frame.maxY, order.frame.minY)
     attachScreen("switcher")
+    local.tap()
+    XCTAssertTrue(order.waitForNonExistence(timeout: 10))
+    XCTAssertTrue(button("Downloads").waitForExistence(timeout: 10))
+    open("Local")
     open("Add a server")
     XCTAssertTrue(element("Kavita").waitForExistence(timeout: 10))
     attachScreen("addsource")

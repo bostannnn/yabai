@@ -1,5 +1,11 @@
 package com.example.unifiedreader.feature.library.shelves
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.clickable
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.appCount
 import com.example.unifiedreader.ui.components.LoopLayout
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
@@ -72,27 +78,50 @@ private fun LibraryShelfTabs(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // A third shelf or larger labels may wrap. No tab is hidden beyond a horizontal clip.
-        val inset = if (tabs.size > 2) 6.dp else 16.dp
-        FlowRow(
-            modifier = Modifier
-                .weight(1f)
-                .selectableGroup()
-                .background(
-                    LocalLoopColors.current.raised,
-                    androidx.compose.foundation.shape.RoundedCornerShape(LoopLayout.controlRadius),
+        if (tabs.size == 1) {
+            Row(
+                Modifier.weight(1f).semantics {
+                    heading()
+                    selected = true
+                }
+                    .clickable { onSeeAll(selectedTab.browserKind) }.padding(vertical = AppLayout.headingGap),
+                horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    selectedTab.label, style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    ),
+                    color = LocalLoopColors.current.onBackground,
                 )
-                .padding(LoopLayout.segmentInset),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            tabs.forEach { (tab, count) ->
-                AppTabPill(
-                    label = tab.label, segmented = true,
-                    contentPadding = PaddingValues(horizontal = inset),
-                    count = count,
-                    selected = tab == selectedTab,
-                    onClick = { onTabSelected(tab) },
+                Text(
+                    appCount(tabs.single().second), style = MaterialTheme.typography.labelMedium,
+                    color = LocalLoopColors.current.muted,
                 )
+            }
+        } else {
+            // A third shelf or larger labels may wrap. No tab is hidden beyond a horizontal clip.
+            val inset = if (tabs.size > 2) 6.dp else 16.dp
+            FlowRow(
+                modifier = Modifier
+                    .weight(1f)
+                    .selectableGroup()
+                    .background(
+                        LocalLoopColors.current.raised,
+                        androidx.compose.foundation.shape.RoundedCornerShape(LoopLayout.controlRadius),
+                    )
+                    .padding(LoopLayout.segmentInset),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                tabs.forEach { (tab, count) ->
+                    AppTabPill(
+                        label = tab.label, segmented = true,
+                        contentPadding = PaddingValues(horizontal = inset),
+                        count = count,
+                        selected = tab == selectedTab,
+                        onClick = { onTabSelected(tab) },
+                    )
+                }
             }
         }
         AppTextButton(onClick = { onSeeAll(selectedTab.browserKind) }) {
@@ -202,7 +231,9 @@ private fun ShelfStripCard(
             LibraryItemPageButton(
                 item = item,
                 actionContext = itemActionContext,
-                buttonStyle = LibraryItemMenuButtonStyle.CompactInline,
+                buttonStyle = LibraryItemMenuButtonStyle.ShelfOverlay,
+                coverImageUrlProvider = coverImageUrlProvider,
+                onRead = { onItemSelected(item) },
             )
         },
         progressFraction = progress?.tileBarFraction,
