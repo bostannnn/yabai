@@ -13,9 +13,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,8 +27,8 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.ui.components.AppAnchoredCard
-import com.example.unifiedreader.ui.components.AppFloatingPanel
-import com.example.unifiedreader.ui.components.AppFloatingPanelPlacement
+import com.example.unifiedreader.ui.components.AppAdaptiveSheet
+import com.example.unifiedreader.ui.components.AppSheetOptions
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 
@@ -56,9 +58,6 @@ fun ReaderTranslationOverlay(
     var expanded by rememberSaveable { mutableStateOf(false) }
     var addingDeepL by remember { mutableStateOf(false) }
     val account = service.deepL
-    if (addingDeepL && account != null) {
-        DeepLKeyDialog(account = account, hasKey = state.deepL.hasKey, onDismissRequest = { addingDeepL = false })
-    }
     val translation = current
     // A new selection starts small again; Open full only applies to the one it was pressed on.
     LaunchedEffect(translation?.selection) { expanded = false }
@@ -72,7 +71,11 @@ fun ReaderTranslationOverlay(
         onOpenFull = { expanded = true },
         onAddDeepL = { addingDeepL = true },
     )
-    TranslationSurface(translation, state, actions, expanded, modifier, onCollapse = { expanded = false })
+    TranslationSurface(translation, state, actions, expanded, modifier, onCollapse = { expanded = false }) {
+        if (addingDeepL && account != null) {
+            DeepLKeyDialog(account = account, hasKey = state.deepL.hasKey, onDismissRequest = { addingDeepL = false })
+        }
+    }
 }
 
 @Composable
@@ -83,7 +86,10 @@ internal fun TranslationSurface(
     expanded: Boolean,
     modifier: Modifier = Modifier,
     onCollapse: (() -> Unit)? = null,
+    keyDialog: @Composable () -> Unit = {},
 ) {
+    val latestKeyDialog by rememberUpdatedState(keyDialog)
+    val showKeyDialog = remember { movableContentOf { latestKeyDialog() } }
     val asCard = translation != null && !expanded &&
         (translation.selection.isShort || translation.selection.followsSelection)
     // The selection's bounds come in window pixels; the card is placed in this slot's.
@@ -92,16 +98,21 @@ internal fun TranslationSurface(
         if (translation != null && asCard) {
             TranslationCard(translation, state, actions, origin)
         }
-        AppFloatingPanel(
-            visible = translation != null && !asCard,
-            placement = AppFloatingPanelPlacement.End,
+        if (translation == null || asCard) {
+            showKeyDialog()
+            return@Box
+        }
+        AppAdaptiveSheet(
             onDismissRequest = actions.onClose,
+            options = AppSheetOptions(immersive = true),
         ) {
-            val shown = translation ?: return@AppFloatingPanel
+            // Present inside the full translation sheet so both use its single backdrop.
+            showKeyDialog()
+            val shown = translation
             AppPanelHeader(
                 title = TranslationCopy.Translation,
                 onBack = onCollapse.takeIf { expanded },
-                onClose = actions.onClose,
+                onClose = { dismiss() },
                 prominent = true,
             )
             Column(

@@ -36,8 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.feature.reader.core.ReaderPanelSlot
 import com.example.unifiedreader.feature.reader.core.rememberReaderPanelSlot
-import com.example.unifiedreader.ui.components.AppFloatingPanelScrim
 import com.example.unifiedreader.ui.components.AppIconButton
+import com.example.unifiedreader.ui.components.AppWindowHeight
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.LoopReaderDefaults as Reader
@@ -114,20 +114,37 @@ private fun EpubControlsFrame(
     val top = if (phone) Reader.phoneTopInset else Reader.topInset
     val sides = Modifier.padding(horizontal = Reader.barMargin)
     BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
-        val compact = phone || maxHeight < 450.dp
+        val short = maxHeight < AppWindowHeight.MediumMinDp.dp
+        val panelOpen = preferences || contents
+        val hideDock = panelOpen && (phone || short)
         val slot = rememberReaderPanelSlot(
-            sheetMaxHeight = if (compact) maxHeight * 0.73f else Dp.Unspecified,
-            bottomClearance = Reader.dockInset + Reader.barHeight,
+            sheetMaxHeight = epubPanelHeight(maxHeight, phone, preferences),
+            bottomClearance = if (hideDock) 0.dp else Reader.dockInset + Reader.barHeight,
+            wideInsets = if (short) Reader.shortPanelClearance else Reader.panelClearance,
+            onDismissPanel = onDismiss,
         )
-        AppFloatingPanelScrim(visible = preferences, onDismissRequest = onDismiss)
-        Box(sides.align(Alignment.TopCenter).padding(top = top)) { header() }
-        if (!compact || !preferences) {
+        if (!short || !panelOpen) Box(sides.align(Alignment.TopCenter).padding(top = top)) { header() }
+        if (!hideDock) {
             Box(sides.align(Alignment.BottomCenter).padding(bottom = Reader.dockInset)) { dock() }
         }
-        AppFloatingPanelScrim(visible = contents, onDismissRequest = onDismiss, color = Color.Black.copy(alpha = 0.2f))
-        val bounds = if (compact) Modifier else Modifier.padding(Reader.panelClearance)
-        Box(Modifier.fillMaxSize().then(bounds)) { panels(slot) }
+        panels(slot)
     }
+}
+
+private const val ShortPanelFraction = 0.92f
+private const val ReadingSettingsFraction = 0.61f
+private const val ContentsFraction = 0.73f
+
+/** The available height also determines when Contents can afford its cover header. */
+internal fun epubPanelHeight(height: Dp, phone: Boolean, preferences: Boolean): Dp {
+    val short = height < AppWindowHeight.MediumMinDp.dp
+    if (phone) return height * when {
+        short -> ShortPanelFraction
+        preferences -> ReadingSettingsFraction
+        else -> ContentsFraction
+    }
+    val space = if (short) Reader.shortPanelClearance else Reader.panelClearance
+    return (height - space.calculateTopPadding() - space.calculateBottomPadding()).coerceAtLeast(0.dp)
 }
 
 @Composable

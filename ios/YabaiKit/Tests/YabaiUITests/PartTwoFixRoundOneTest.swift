@@ -152,26 +152,16 @@ struct PartTwoFixRoundOneTest {
     }
     #endif
 
-    @Test func panelTransitionUsesPanelSizedOffsetsAndSeparateSprings() throws {
-        // As in the review: production geometry plus the transition wiring, not a
-        // claim of sampled animation frames or phone gesture coverage.
-        let portrait = appFloatingPanelFrame(container: CGSize(width: 393, height: 852), contentHeight: 280)
-        #expect(portrait == CGRect(x: 0, y: 572, width: 393, height: 280))
-        #expect(appFloatingPanelFrame(container: CGSize(width: 852, height: 393), contentHeight: 280, topBarInset: 64)
-                == CGRect(x: 492, y: 64, width: 360, height: 329))
-        let source = try componentSource("AppFloatingPanel")
-        #expect(!source.contains(".move(edge:"))
-        #expect(source.contains(".opacity.animation(AppMotion.effects)"))
-        #expect(source.contains(".animation(AppMotion.spatial)"))
-        // Exercise the actual transition modifier at its endpoints and halfway.
-        for (bottom, size, offset) in [(true, CGSize(width: 393, height: 280), CGSize(width: 0, height: 93)),
-                                       (false, CGSize(width: 360, height: 329), CGSize(width: 28, height: 0))] {
-            for progress: CGFloat in [0, 0.5, 1] {
-                let transform = FloatingPanelOffset(progress: progress, bottom: bottom).effectValue(size: size)
-                #expect(transform.m31 == offset.width * progress)
-                #expect(transform.m32 == offset.height * progress)
-            }
-        }
+    @Test func panelTransitionFollowsPresentationEdge() {
+        let portrait = AppSheetMetrics(size: .init(width: 393, height: 852), safe: .init(), height: .reader,
+                                       expanded: false, topInset: 0, width: 360, windowHeight: nil, maxHeight: nil)
+        #expect(portrait.height(fitting: 280) == 280)
+        #expect(portrait.offset(for: .end) == CGSize(width: 0, height: 12))
+        let landscape = AppSheetMetrics(size: .init(width: 852, height: 393), safe: .init(), height: .reader,
+                                        expanded: false, topInset: 64, width: 360, windowHeight: nil, maxHeight: nil)
+        #expect(landscape.height(fitting: 280) == 329)
+        #expect(landscape.offset(for: .end) == CGSize(width: 12, height: 0))
+        #expect(landscape.offset(for: .start) == CGSize(width: -12, height: 0))
     }
     private func componentSource(_ name: String) throws -> String {
         try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

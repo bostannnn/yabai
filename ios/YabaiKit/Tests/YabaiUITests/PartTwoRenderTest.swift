@@ -149,26 +149,30 @@ struct PartTwoRenderTest {
     }
     @Test func floatingPanelPortraitAndLandscapeFrames() throws {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
-            let portrait = try render(AppFloatingPanel(visible: true, title: "Settings", onDismissRequest: {}, glass: false, scrimColor: .clear) {
+            let portrait = try render(AppFloatingPanel(visible: true, title: "Settings", onDismissRequest: {}, showsScrim: false) {
                 Color(red: 1, green: 0, blue: 0).frame(height: 200)
             }.environment(\.layoutDirection, direction), width: 393, height: 852)
             #expect(portrait.width == 393 && portrait.height == 852)
-            #expect(portrait.pixel(190, 571)[3] == 0)
-            #expect(portrait.pixel(190, 573)[3] > 0)
+            #expect(portrait.pixel(190, 574)[3] < 64)
+            #expect(portrait.pixel(190, 576)[3] == 255)
             #expect(portrait.pixel(190, 800) == [255, 0, 0, 255])
-            let landscape = try render(AppFloatingPanel(visible: true, title: "Settings", onDismissRequest: {}, topBarInset: 64, glass: false, scrimColor: .clear) {
+            let landscape = try render(AppFloatingPanel(visible: true, title: "Settings", onDismissRequest: {}, topBarInset: 64, showsScrim: false) {
                 Color(red: 1, green: 0, blue: 0).frame(height: 200)
             }.environment(\.layoutDirection, direction), width: 852, height: 393)
-            #expect(landscape.pixel(490, 200)[3] == 0); #expect(landscape.pixel(494, 200)[3] > 0)
-            #expect(landscape.pixel(670, 63)[3] == 0); #expect(landscape.pixel(670, 65)[3] > 0)
-            #expect(landscape.pixel(670, 200) == [255, 0, 0, 255])
+            let right = direction == .leftToRight
+            let center = right ? 670 : 182
+            #expect(landscape.pixel(right ? 490 : 362, 200)[3] < 64)
+            #expect(landscape.pixel(right ? 494 : 358, 200)[3] == 255)
+            #expect(landscape.pixel(center, 63)[3] < 64)
+            #expect(landscape.pixel(center, 65)[3] == 255)
+            #expect(landscape.pixel(center, 200) == [255, 0, 0, 255])
         }
     }
     @Test func floatingPanelCapsLongContentAtSeventyPercent() throws {
-        let image = try render(AppFloatingPanel(visible: true, title: "Contents", onDismissRequest: {}, glass: false, scrimColor: .clear) {
+        let image = try render(AppFloatingPanel(visible: true, title: "Contents", onDismissRequest: {}, showsScrim: false) {
             Color(red: 1, green: 0, blue: 0).frame(height: 1000)
         }, width: 393, height: 852)
-        #expect(image.pixel(190, 254)[3] == 0); #expect(image.pixel(190, 257)[3] > 0)
+        #expect(image.pixel(190, 254)[3] < 64); #expect(image.pixel(190, 257)[3] == 255)
     }
     @Test func anchoredCardRendersAtMeasuredPlacement() throws {
         let image = try render(AppAnchoredCard(anchor: CGRect(x: 180, y: 100, width: 40, height: 20), onDismissRequest: {}) {

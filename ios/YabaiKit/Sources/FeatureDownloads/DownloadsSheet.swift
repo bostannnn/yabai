@@ -221,13 +221,14 @@ public struct DownloadsSheet<Presentation: View>: ViewModifier {
   }
 
   public func body(content: Content) -> some View {
-    let fitEmptyQueue = typeSize.isAccessibilitySize && inputs.snapshot.entries.isEmpty && downloadedItems.isEmpty
-    content.modifier(
-      AppSideSheet(
+    let empty = inputs.snapshot.entries.isEmpty && downloadedItems.isEmpty
+    let fitEmptyQueue = typeSize.isAccessibilitySize && empty
+    content
+      .appSheet(
         isPresented: $isPresented, title: "Downloads",
-        height: voiceOver || typeSize.isAccessibilitySize ? .full : .contentToFull,
+        height: voiceOver || typeSize.isAccessibilitySize ? .full : (empty ? .content : .contentToFull),
         scrollsContent: !fitEmptyQueue,
-        onDismiss: { state.dismissed(actions) }, loop: true
+        onDismiss: { state.dismissed(actions) }
       ) {
         let list = DownloadsList(state: state, context: context, actions: actions,
           downloadedItems: downloadedItems, browse: {
@@ -239,14 +240,13 @@ public struct DownloadsSheet<Presentation: View>: ViewModifier {
             // Keep the header fixed if the largest text requires scrolling.
             ViewThatFits(in: .vertical) {
               list.fixedSize(horizontal: false, vertical: true)
-              ScrollView { list }
+              ScrollView { list }.appSheetScrollContent()
             }
           } else {
             list
           }
         }.background { bookPagePresentation() }
       }
-    )
     .onChange(of: isPresented ? inputs : nil, initial: true) { previous, next in
       guard let next else { return }
       if let previous, previous.snapshot == next.snapshot,

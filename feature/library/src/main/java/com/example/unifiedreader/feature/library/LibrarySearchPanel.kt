@@ -13,10 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -78,10 +76,8 @@ fun LibrarySearchPanel(
     anchor: Rect? = null,
 ) {
     val panelState = rememberAppSearchPanelState()
-    var outcome by remember { mutableStateOf<LibrarySearchPanelOutcome>(LibrarySearchPanelOutcome.Cancel) }
     fun leave(next: LibrarySearchPanelOutcome) {
-        outcome = next
-        panelState.dismiss()
+        panelState.dismiss { onClosed(next) }
     }
     val searching = query.isNotBlank()
     val tagSuggestions = searchSuggestions(query, tagPool, selectedSource)
@@ -96,7 +92,7 @@ fun LibrarySearchPanel(
         query = query,
         onQueryChange = onQueryChange,
         placeholder = placeholder,
-        onDismissRequest = { onClosed(outcome) },
+        onDismissRequest = { onClosed(LibrarySearchPanelOutcome.Cancel) },
         anchor = anchor,
         state = panelState,
         listState = listState,

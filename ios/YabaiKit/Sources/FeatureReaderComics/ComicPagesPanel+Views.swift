@@ -23,7 +23,7 @@ struct ComicPagesPanel: View {
               }.id(page.pageIndex)
             }
           }.padding(.horizontal, AppLayout.gutter).padding(.top, AppLayout.smallGap).padding(.bottom, AppLayout.controlInset)
-        }.onChange(of: isOpen, initial: true) { _, value in
+        }.appSheetScrollContent().onChange(of: isOpen, initial: true) { _, value in
           if value, let first = currentPageIndexes.min() { proxy.scrollTo(max(0, first - PagesGridColumns), anchor: .top) }
         }
       }

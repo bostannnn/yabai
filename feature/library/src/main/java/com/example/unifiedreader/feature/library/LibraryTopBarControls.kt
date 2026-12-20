@@ -2,7 +2,7 @@ package com.example.unifiedreader.feature.library
 
 import android.content.Context
 import com.example.unifiedreader.ui.components.LoopOptionRow
-import com.example.unifiedreader.ui.components.LoopOptionsPanel
+import com.example.unifiedreader.ui.components.AppAdaptiveSheet
 import com.example.unifiedreader.ui.components.LoopIcons
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -92,14 +91,13 @@ fun LibraryTopBarMoreMenu(
             busy = refreshing,
         )
         if (expanded) {
-            LoopOptionsPanel(onDismissRequest = { expanded = false }) {
+            AppAdaptiveSheet(onDismissRequest = { expanded = false }) {
                 AppPanelHeader("Library options", onClose = { dismiss() })
                 Column(
                     Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = OptionsInset),
                 ) {
                     LibraryOptionRows(onImportFile, refresh, onSelect) { action ->
-                        expanded = false
-                        action()
+                        this@AppAdaptiveSheet.dismissThen(action)
                     }
                     if (showSelectionTip) {
                         Text(

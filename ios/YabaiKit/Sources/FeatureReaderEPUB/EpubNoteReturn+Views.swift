@@ -42,18 +42,3 @@ import YabaiUI
     }
     func dispose() { markTask?.cancel(); markedNavigator?.unmarkNote(); clear() }
 }
-
-/// The card consumes only scroll left over at the top; upward motion first pays back its drag.
-@MainActor @Observable final class EpubFootnoteDrag {
-    private(set) var offset: Float = 0
-    func scroll(unconsumedY: Float, userInput: Bool = true) {
-        guard userInput else { return }
-        if unconsumedY > 0 { offset += unconsumedY }
-        else if offset > 0 { offset = max(0, offset + unconsumedY) }
-    }
-    func release(velocity: Float) -> Bool {
-        let dismiss = offset > 0 && (offset > EpubFootnoteDismissDistance || velocity > EpubFootnoteDismissVelocity)
-        offset = 0
-        return dismiss
-    }
-}

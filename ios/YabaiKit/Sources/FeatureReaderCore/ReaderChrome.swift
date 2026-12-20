@@ -237,7 +237,6 @@ public struct ReaderChromeFrame<TopBar: View, Dock: View, Panels: View>: View {
           top: insets.top, bottom: insets.bottom, leading: insets.leading, trailing: insets.trailing
         ), dockHeight: dockHeight, panelOpen: panelOpen)
       ZStack(alignment: .top) {
-        AppFloatingPanelScrim(visible: panelOpen, onDismissRequest: onDismissPanel)
         // A group spanning both bars can retain its portrait accessibility bounds
         // after rotation, leaving the trailing action outside its parent. Refresh
         // just that group when its width changes. Panels and the page keep their state.
@@ -275,41 +274,36 @@ public struct ReaderChromeFrame<TopBar: View, Dock: View, Panels: View>: View {
   }
 }
 public struct ReaderPanel<Content: View>: View {
-  @Environment(\.readerGlassEnabled) private var glass
   let visible: Bool
   let placement: AppFloatingPanelPlacement
+  let width: CGFloat
   let slot: ReaderPanelSlot
   let title: String?
   let onDismissRequest: () -> Void
   let testTag: String?
+  let height: AppSheetHeight
   let content: Content
-  @Environment(\.appTheme) private var theme
   public init(
     visible: Bool, placement: AppFloatingPanelPlacement, width: CGFloat, slot: ReaderPanelSlot,
     title: String? = nil, onDismissRequest: @escaping () -> Void, testTag: String? = nil,
-    @ViewBuilder content: () -> Content
+    height: AppSheetHeight = .reader, @ViewBuilder content: () -> Content
   ) {
     self.visible = visible
     self.placement = placement
+    self.width = width
     self.slot = slot
     self.title = title
     self.onDismissRequest = onDismissRequest
     self.testTag = testTag
+    self.height = height
     self.content = content()
-    // Width is retained for source compatibility; the phone resolver chooses full / 360.
   }
   public var body: some View {
-    GeometryReader { proxy in
-      AppFloatingPanel(
-        visible: visible, placement: placement, title: title, onDismissRequest: onDismissRequest,
-        topBarInset: slot.topBarInset,
-        maxHeight: proxy.size.width > proxy.size.height ? nil : slot.sheetMaxHeight,
-        glass: glass,
-        containerColor: readerOverlayTokens(theme: theme).containerToken,
-        windowHeight: slot.windowHeight, showsScrim: false,
-        testTag: testTag
-      ) { content }
-    }
+    AppFloatingPanel(
+      visible: visible, placement: placement, width: width, title: title, onDismissRequest: onDismissRequest,
+      topBarInset: slot.topBarInset, maxHeight: slot.sheetMaxHeight,
+      windowHeight: slot.windowHeight, testTag: testTag, height: height
+    ) { content }
   }
 }
 private struct ReaderChromeSurface: ViewModifier {

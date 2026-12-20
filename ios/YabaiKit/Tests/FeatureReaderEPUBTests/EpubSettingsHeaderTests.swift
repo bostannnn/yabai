@@ -15,12 +15,13 @@ import YabaiUI
         // Layout no longer overflows after the spacing controls moved to their own tab.
         screen.panels.selectedTab = .Text
         let sheet = EpubPreferencesSheet(screen: screen, slot: .init(sheetMaxHeight: 350, topBarInset: 64))
+        let panelWidth = ReaderChromeDefaults.settingsWidth
         // In landscape the panel begins below the bar. Put the reference in that space.
         let content = sheet.environment(\.readerGlassEnabled, false)
             .overlay(alignment: .topTrailing) {
                 AppPanelHeader("Reading settings", onClose: {})
-                    .environment(\.loopSheet, true).frame(width: 360)
-                    .background(readerOverlayTokens(theme: DesignTokens.graphite).colors.container.color)
+                    .environment(\.loopSheet, true).frame(width: panelWidth)
+                    .foregroundStyle(EnvironmentValues().loopColors.onBackground).background(EnvironmentValues().loopColors.raised)
             }.frame(width: 852, height: 393).appTheme(DesignTokens.graphite)
         let host = NSHostingView(rootView: content)
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 852, height: 393),
@@ -36,7 +37,7 @@ import YabaiUI
         }
         let scroll = try #require(scrollView(host))
         let rows = try #require(scroll.documentView)
-        let header = CGRect(x: 492 + 8, y: 64, width: 344, height: 64)
+        let header = CGRect(x: 852 - panelWidth + 8, y: 64, width: panelWidth - 16, height: 64)
         #expect(scroll.convert(scroll.bounds, to: host).minY > header.maxY) // Tabs above the rows.
         func pixels(_ rect: CGRect) throws -> Data {
             let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: rect))
@@ -44,7 +45,7 @@ import YabaiUI
             return Data(bytes: try #require(bitmap.bitmapData), count: bitmap.bytesPerRow * bitmap.pixelsHigh)
         }
         // The panel has rounded top corners and a hairline. Compare the title and Close inside them.
-        let band = header.insetBy(dx: 0, dy: 12)
+        let band = header.insetBy(dx: 4, dy: 12)
         let expected = try pixels(band.offsetBy(dx: 0, dy: -64))
         func checkHeader() throws {
             let actual = try pixels(band)
@@ -66,6 +67,36 @@ import YabaiUI
                 context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
         }
         #expect(!screen.panels.isPreferencesOpen)
+    }
+
+    @Test func settingsTabsStayAtOneHeight() throws {
+        let harness = try EpubScreenHarness()
+        defer { harness.close() }
+        let screen = harness.screen
+        screen.panels.toggle(.preferences)
+        let size = CGSize(width: 402, height: 874)
+        let sheet = EpubPreferencesSheet(screen: screen, slot: .init(sheetMaxHeight: 610, windowHeight: size.height))
+            .frame(width: size.width, height: size.height)
+            .environment(\._accessibilityReduceMotion, true)
+        let host = NSHostingView(rootView: sheet)
+        let window = NSWindow(contentRect: CGRect(origin: .zero, size: size),
+                              styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        defer { window.orderOut(nil); window.contentView = nil }
+        window.orderFront(nil)
+        func scrollBody(_ view: NSView) -> NSScrollView? {
+            if let scroll = view as? NSScrollView, scroll.bounds.height > 100 { return scroll }
+            return view.subviews.lazy.compactMap { scrollBody($0) }.first
+        }
+        var frames: [CGRect] = []
+        for tab in EpubPreferencesTab.allCases {
+            screen.panels.selectedTab = tab
+            host.layoutSubtreeIfNeeded()
+            let scroll = try #require(scrollBody(host))
+            frames.append(scroll.convert(scroll.bounds, to: host))
+        }
+        #expect(Set(frames.map(\.minY)).count == 1)
+        #expect(Set(frames.map(\.height)).count == 1)
     }
 
     @Test func closeIdentifiers() throws {

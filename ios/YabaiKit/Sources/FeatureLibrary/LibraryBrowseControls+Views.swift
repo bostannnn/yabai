@@ -39,7 +39,11 @@ public struct LibraryBrowseOptionsMenu: View {
 }
 public struct LibraryBrowseOptionsContent: View {
     let state: LibraryBrowseControlsState
-    public init(state: LibraryBrowseControlsState) { self.state = state }
+    let onSelection: () -> Void
+    public init(state: LibraryBrowseControlsState, onSelection: @escaping () -> Void = {}) {
+        self.state = state
+        self.onSelection = onSelection
+    }
     @Environment(\.dynamicTypeSize) private var type
     private var columns: [GridItem] {
         Array(repeating: GridItem(.flexible(), spacing: AppLayout.headingGap), count: type >= .xxLarge ? 1 : 2)
@@ -70,6 +74,7 @@ public struct LibraryBrowseOptionsContent: View {
                         ForEach(Array(section.options.enumerated()), id: \.offset) { _, option in
                             LoopChoice(option.label, icon: icon(option.id), selected: option.selected, enabled: option.enabled) {
                                 state.select(sectionID: section.id, optionID: option.id)
+                                onSelection()
                             }
                         }
                     }.padding(.horizontal, AppLayout.inset)

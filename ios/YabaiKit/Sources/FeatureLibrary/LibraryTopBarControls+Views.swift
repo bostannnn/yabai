@@ -11,6 +11,7 @@ public struct LibraryTopBarMoreMenu: View {
   let shelvesHidden: Binding<Bool>?
   let browse: LibraryBrowseControlsState?
   @State private var expanded = false
+  @State private var sorting: LibraryBrowseControlsState?
   @State private var pending: (() -> Void)?
   public init(
     onImportFile: @escaping () -> Void, refresh: LibraryRefreshAction? = nil,
@@ -33,20 +34,31 @@ public struct LibraryTopBarMoreMenu: View {
         AppIconButton(.MoreHoriz, label: "More options") { expanded = true }
       }
     }
-    .loopMenuSheet("Library options", isPresented: $expanded, onDismiss: {
+    .modifier(AppSheetPresentation(isPresented: $expanded, height: .content, onDismiss: {
+      sorting = nil
       let action = pending
       pending = nil
       action?()
     }) {
-      LibraryOptionRows(refresh: refresh, onImportFile: onImportFile, onSelect: onSelect,
-        shelvesHidden: shelvesHidden, browse: browse) { action in
-        pending = action
-        expanded = false
+      // Sort is a page in the open menu. Keep the same presenter and backdrop.
+      if let sorting {
+        AppSheetLayout(title: "Sort and display", height: .content, onBack: { self.sorting = nil }) {
+          LibraryBrowseOptionsContent(state: sorting, onSelection: { expanded = false })
+        } primaryAction: { LoopDoneButton { expanded = false } }
+      } else {
+        AppSheetLayout(title: "Library options", height: .content) {
+          LibraryOptionRows(refresh: refresh, onImportFile: onImportFile, onSelect: onSelect,
+            shelvesHidden: shelvesHidden, browse: browse, showSort: { sorting = $0 }) { action in
+              pending = action
+              expanded = false
+            }
+            .padding(.horizontal, LoopControlType.inset)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Library options")
+            .appDynamicType()
+        } primaryAction: { EmptyView() }
       }
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel("Library options")
-      .appDynamicType()
-    }
+    })
   }
 }
 
@@ -56,6 +68,7 @@ struct LibraryOptionRows: View {
   let onSelect: () -> Void
   var shelvesHidden: Binding<Bool>? = nil
   var browse: LibraryBrowseControlsState? = nil
+  var showSort: ((LibraryBrowseControlsState) -> Void)? = nil
   let choose: (@escaping () -> Void) -> Void
 
   var body: some View {
@@ -66,9 +79,9 @@ struct LibraryOptionRows: View {
         }
         AppDivider()
       }
-      if let browse {
+      if let browse, let showSort {
         LoopMenuLink("Sort and display", key: "sequenceY", supporting: "\(browse.label) · \(browse.coverSize.label) covers") {
-          choose(browse.open)
+          showSort(browse)
         }
         AppDivider()
       }

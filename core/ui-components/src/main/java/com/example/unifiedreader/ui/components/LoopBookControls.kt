@@ -24,8 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,10 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.LoopType
 
-internal val LocalLoopDetail = staticCompositionLocalOf { false }
-
-/** The outer width sets the panel constraint before the utility sheet's default.
- * Compact windows keep the system bottom sheet and its insets. */
+/** Book artwork can use a cover transition. Other details use the same presentation. */
 @Composable
 fun LoopDetailSheet(
     onDismissRequest: () -> Unit,
@@ -55,11 +50,12 @@ fun LoopDetailSheet(
     content: @Composable AppSideSheetScope.() -> Unit,
 ) {
     SheetZoomHost(origin) {
-        CompositionLocalProvider(LocalLoopDetail provides true) {
-            AppSideSheet(onDismissRequest, modifier.width(540.dp)) {
-                CompositionLocalProvider(LocalLoopDetail provides false) { content() }
-            }
-        }
+        AppAdaptiveSheet(
+            onDismissRequest = onDismissRequest,
+            modifier = modifier,
+            options = AppSheetOptions(width = AppSideSheetDefaults.detailWidth),
+            content = content,
+        )
     }
 }
 

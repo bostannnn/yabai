@@ -243,8 +243,14 @@ public struct LibraryCoverActionCard: View {
           let style = titleStyle
           Group {
             if typeSize <= .large && !reduceMotion && title.utf16.count >= 32 {
-              LibraryCardTitle(title: title, style: style)
-                .frame(height: style.lineHeight).clipped()
+              // Grid labels stay still when the tab becomes active again.
+              Group {
+                if gridSize != nil {
+                  Text(title).font(style.font).lineLimit(1)
+                } else {
+                  LibraryCardTitle(title: title, style: style)
+                }
+              }.frame(height: style.lineHeight).clipped()
             } else {
               Text(title).appTextStyle(style).appDynamicType()
                 .multilineTextAlignment(shelfPreview ? .center : .leading)

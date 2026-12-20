@@ -90,11 +90,11 @@ public struct KitGalleryPartTwo: View {
                 Color.clear
                 if showAnchor || snapshot { AppAnchoredCard(anchor: CGRect(x: 120, y: 30, width: 60, height: 20), onDismissRequest: { showAnchor = false }) { AppBookRowLine("A small translation at the word.") } }
             }.frame(height: 160)
-            AppFloatingPanel(visible: showPanel || snapshot, title: "Reading settings", onDismissRequest: { showPanel = false }, glass: false) {
+            AppFloatingPanel(visible: showPanel || snapshot, title: "Reading settings", onDismissRequest: { showPanel = false }) {
                 AppSettingsRow("Direction", value: "Left to right", sheetValue: true)
             }.frame(height: 500)
             if snapshot {
-                AppFloatingPanel(visible: true, title: "Contents", onDismissRequest: {}, topBarInset: 56, glass: false) {
+                AppFloatingPanel(visible: true, title: "Contents", onDismissRequest: {}, topBarInset: 56) {
                     AppSettingsRow("Chapter one", sheetValue: true)
                 }.frame(height: 300)
             }

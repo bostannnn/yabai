@@ -23,7 +23,8 @@ struct EpubPreferencesSheet: View {
     let slot: ReaderPanelSlot
     var body: some View {
         ReaderPanel(visible: screen.panels.isPreferencesOpen, placement: .end, width: ReaderChromeDefaults.settingsWidth,
-                    slot: slot, onDismissRequest: screen.panels.close, testTag: EpubPreferencesSheetTag) {
+                    slot: slot, onDismissRequest: screen.panels.close, testTag: EpubPreferencesSheetTag,
+                    height: screen.panels.fontPickerOpen ? .full : .settings) {
             EpubPreferencesPaneContent(screen: screen)
         }
     }

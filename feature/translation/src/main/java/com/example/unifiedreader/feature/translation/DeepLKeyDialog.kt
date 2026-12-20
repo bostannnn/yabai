@@ -27,14 +27,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.example.unifiedreader.ui.components.AppButtonSpinner
 import com.example.unifiedreader.ui.components.AppPanelHeader
-import com.example.unifiedreader.ui.components.AppSheetLayout
+import com.example.unifiedreader.ui.components.AppAdaptiveSheet
 import com.example.unifiedreader.ui.components.AppDialogDismissButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTextField
 import com.example.unifiedreader.ui.components.LoopPrimaryAction
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.LoopType
 import kotlinx.coroutines.launch
 
@@ -75,12 +74,11 @@ fun DeepLKeyEntry(
             }
         }
     }
-    AppSheetLayout(
+    AppAdaptiveSheet(
         onDismissRequest = onDismissRequest,
         dismissEnabled = !checking,
-        skipPartiallyExpanded = true,
-        containerColor = LocalLoopColors.current.background,
-    ) { hide ->
+    ) {
+        val hide = { dismiss() }
         AppPanelHeader("DeepL key", onClose = if (checking) null else hide)
         Column(
             modifier = modifier.fillMaxWidth().weight(1f, fill = false)

@@ -10,6 +10,12 @@ extension LoopAcceptanceTests {
     attachScreen(name)
   }
 
+  @MainActor private func catalogTab(_ label: String) -> XCUIElement {
+    // The native tab bar can expose only the localized label on iPhone.
+    let dock = button("loop-dock-" + label.lowercased())
+    return dock.exists ? dock : app.tabBars.buttons[label].firstMatch
+  }
+
   @MainActor private func openCatalog(facets: Bool = false) throws {
     guard ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Loop QA ") == true else {
       throw XCTSkip("Use a fresh Loop QA Catalog simulator")
@@ -20,13 +26,39 @@ extension LoopAcceptanceTests {
     if facets { app.launchArguments.append("-YabaiLoopFacetCatalog") }
     app.launch()
     wait(for: [ready], timeout: 120)
-    let library = button("loop-dock-library")
+    let library = catalogTab("Library")
     XCTAssertTrue(library.waitForExistence(timeout: 20))
     if !library.isSelected { library.tap() }
     XCTAssertTrue(element("Downloads").waitForExistence(timeout: 20), "Requires a populated library")
     if button("Hide shelves").exists { open("Hide shelves") }
     let seed = app.descendants(matching: .any)["library-grid-card-kavita:item:synthetic-1"].firstMatch
     XCTAssertTrue(seed.waitForExistence(timeout: 15), "Requires the disposable Kavita catalog")
+  }
+
+  @MainActor func testCatalogHiddenShelvesStayPut() throws {
+    try openCatalog()
+    defer { if button("Show shelves").isHittable { open("Show shelves") } }
+    let book = button("library-grid-card-kavita:item:synthetic-1")
+    XCTAssertTrue(book.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    let id = book.identifier
+    let original = book.frame
+    catalogTab("Journal").tap()
+    XCTAssertTrue(catalogTab("Journal").wait(for: \.isSelected, toEqual: true, timeout: 10))
+    catalogTab("Library").tap()
+    XCTAssertTrue(button("Show shelves").waitForExistence(timeout: 10))
+    let sameBook = button(id)
+    XCTAssertTrue(sameBook.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertEqual(sameBook.frame.minX, original.minX, accuracy: 1)
+    XCTAssertEqual(sameBook.frame.minY, original.minY, accuracy: 1)
+    open("More options")
+    XCTAssertTrue(button("Show Continue reading").waitForExistence(timeout: 10))
+    open("Close")
+    open("Downloads")
+    XCTAssertTrue(element("Nothing in the queue").waitForExistence(timeout: 10))
+    open("Browse library")
+    XCTAssertTrue(sameBook.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    XCTAssertEqual(sameBook.frame.minX, original.minX, accuracy: 1)
+    XCTAssertEqual(sameBook.frame.minY, original.minY, accuracy: 1)
   }
 
   @MainActor func testCatalogBookDetails() throws {
@@ -150,7 +182,7 @@ extension LoopAcceptanceTests {
     captureCatalog("tag")
     open("Done")
     backOrClose()
-    button("loop-dock-library").tap()
+    catalogTab("Library").tap()
   }
 }
 
@@ -242,7 +274,7 @@ extension LoopAcceptanceTests {
       XCTAssertTrue(accept.waitForNonExistence(timeout: 12))
     }
     backOrClose()
-    button("loop-dock-library").tap()
+    catalogTab("Library").tap()
     open("Filters")
     let periods = element("All periods")
     let places = app.buttons.matching(NSPredicate(format: "label MATCHES 'All [0-9]+ places'")).firstMatch

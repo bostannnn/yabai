@@ -1,6 +1,7 @@
 package com.example.unifiedreader.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -8,159 +9,203 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.dismiss
-import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.ui.components.R
-import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopColors
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-/**
- * The app's modal bottom sheet: 34 dp top corners and the kit's own drag handle, on [containerColor] (the
- * theme's base surface when unspecified, or a cover's first tint). With [skipPartiallyExpanded] a tall sheet
- * opens all the way instead of stopping halfway. The content gets a `hide` that slides the sheet away before
- * dismissing it: a button that closes the sheet calls it instead of removing the sheet, so it leaves the way
- * it came. [AppSideSheet] opens as one on Compact windows.
+/** Material owns drag, nested scrolling, keyboard animation, focus and Back on compact windows.
+ * Constrain the body only. The surface extends behind navigation, with safe padding inside it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppSheetLayout(
-    onDismissRequest: () -> Unit,
-    skipPartiallyExpanded: Boolean = false,
-    containerColor: Color = Color.Unspecified,
-    dismissEnabled: Boolean = true,
-    content: @Composable ColumnScope.(hide: () -> Unit) -> Unit,
+internal fun AppBottomSheet(
+    exit: SheetExit,
+    layer: SheetLayer,
+    options: AppSheetOptions,
+    dismissEnabled: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
 ) {
-    val semanticColors = UnifiedReaderThemeTokens.colors
-    val canDismiss = rememberUpdatedState(dismissEnabled)
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = skipPartiallyExpanded,
-        confirmValueChange = { target -> target != SheetValue.Hidden || canDismiss.value },
+    val canDismiss by rememberUpdatedState(dismissEnabled)
+    val expandable = options.expandable && currentAppWindowHeight() != AppWindowHeight.Compact
+    val state = rememberModalBottomSheetState(
+        skipPartiallyExpanded = !expandable,
+        confirmValueChange = { target -> target != SheetValue.Hidden || canDismiss },
     )
     val scope = rememberCoroutineScope()
-    val sheetShape = RoundedCornerShape(
-        topStart = AppSheetDefaults.cornerRadius,
-        topEnd = AppSheetDefaults.cornerRadius,
-    )
     val hide: () -> Unit = {
-        scope.launch {
-            sheetState.hide()
-            if (!sheetState.isVisible) onDismissRequest()
+        if (canDismiss) scope.launch {
+            try {
+                state.hide()
+                if (!state.isVisible) exit.complete()
+            } finally {
+                // A reverse drag or a layout change may cancel hide before Hidden.
+                exit.cancel()
+            }
         }
     }
-
-    val zoom = LocalSheetZoom.current.takeIf { LocalLoopDetail.current }
+    val colors = LocalLoopColors.current
+    val zoom = LocalSheetZoom.current
     ModalBottomSheet(
-        modifier = zoom?.motion(sheetState) ?: Modifier,
-        onDismissRequest = { if (canDismiss.value) onDismissRequest() },
-        sheetState = sheetState,
-        containerColor = containerColor.takeOrElse { semanticColors.surfaceBase },
-        shape = sheetShape,
-        scrimColor = Color(0x66080713),
+        modifier = zoom?.motion(state) ?: Modifier,
+        onDismissRequest = { if (canDismiss) exit.complete() },
+        sheetState = state,
+        containerColor = colors.sheetSurface(),
+        contentColor = colors.onBackground,
+        shape = AppSheetDefaults.shape,
+        // Material animates this layer. Multiplying it by offset adds a second fade.
+        scrimColor = AppSheetDefaults.scrimFor(layer.nested),
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
-        LoopPanelWindow()
-        // The sheet is its own window, so toasts raised from it show inside it.
-        Box(zoom?.body ?: Modifier) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .sheetInsets(zoom != null),
-            ) {
-                AppSheetHandle(sheetState, dismissEnabled, hide)
-                content(hide)
-            }
-            AppToastHost(modifier = Modifier.matchParentSize())
+        LoopPanelWindow(options.immersive)
+        val max = options.maxBottomHeight
+        Column(
+            modifier.fillMaxWidth()
+                .then(zoom?.body ?: Modifier)
+                .then(if (max != Dp.Unspecified) Modifier.heightIn(max = max) else Modifier)
+                .sheetTag(options)
+                .sheetShade(layer.covered)
+                .border(1.dp, colors.sheetEdge(), AppSheetDefaults.shape)
+                .then(if (expandable && max != Dp.Unspecified) Modifier.visibleSheetBody(state) else Modifier)
+                .sheetInsets(zoom != null),
+        ) {
+            AppSheetHandle(dismissEnabled) { if (exit.schedule()) hide() }
+            content(hide)
         }
     }
 }
 
-// Material consumes the status inset as the sheet slides down. The zoom
-// cancels that slide, so its header needs the expanded top inset throughout.
-@OptIn(ExperimentalMaterial3Api::class)
+/** Material moves a full-size sheet below the window at its half-height stop. Keep the
+ * outer height (and therefore the anchors) fixed, but let a bounded list measure just
+ * its visible area so reveal/scroll-to-item can reach the selected row on opening.
+ */
 @Composable
-private fun Modifier.sheetInsets(zoom: Boolean): Modifier {
-    val insets = BottomSheetDefaults.windowInsets
-    if (!zoom) return windowInsetsPadding(insets)
-    val top = insets.only(WindowInsetsSides.Top)
-    return padding(top.asPaddingValues()).consumeWindowInsets(top).windowInsetsPadding(insets)
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ColumnScope.AppSheetHandle(sheetState: SheetState, dismissEnabled: Boolean, hide: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val dismissLabel = stringResource(R.string.app_sheet_dismiss)
-    val expandLabel = stringResource(R.string.app_sheet_expand)
-    val collapseLabel = stringResource(R.string.app_sheet_collapse)
-    Box(
-        modifier = Modifier
-            .align(Alignment.CenterHorizontally)
-            .semantics(mergeDescendants = true) {
-                if (dismissEnabled) dismiss(dismissLabel) {
-                    hide()
-                    true
-                }
-                when (sheetState.currentValue) {
-                    SheetValue.PartiallyExpanded -> expand(expandLabel) {
-                        scope.launch { sheetState.expand() }
-                        true
-                    }
-                    SheetValue.Expanded -> {
-                        if (sheetState.hasPartiallyExpandedState) {
-                            collapse(collapseLabel) {
-                                scope.launch { sheetState.partialExpand() }
-                                true
-                            }
-                        }
-                    }
-                    SheetValue.Hidden -> Unit
-                }
-            },
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(vertical = if (LocalLoopDetail.current) 6.dp else AppSheetDefaults.handleVerticalPadding)
-                .size(width = AppSheetDefaults.handleWidth, height = AppSheetDefaults.handleHeight)
-                .background(
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f),
-                    RoundedCornerShape(AppSheetDefaults.handleCornerRadius),
-                ),
-        )
+private fun Modifier.visibleSheetBody(state: SheetState): Modifier {
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    return layout { measurable, constraints ->
+        val offset = if (state.hasExpandedState) state.requireOffset().roundToInt() else windowHeight
+        val visible = sheetViewportHeight(windowHeight, constraints.maxHeight, offset)
+        val child = measurable.measure(constraints.copy(minHeight = 0, maxHeight = visible))
+        layout(child.width, constraints.maxHeight) { child.place(0, 0) }
     }
 }
 
+internal fun sheetViewportHeight(window: Int, maximum: Int, offset: Int): Int =
+    if (window <= 0) maximum else (window - offset).coerceAtLeast(window / 2).coerceAtMost(maximum)
+
+internal val LocalSheetPresented = staticCompositionLocalOf { false }
+
+@Composable
+internal fun SheetBody(
+    exit: SheetExit,
+    hide: () -> Unit,
+    dismissEnabled: Boolean,
+    content: @Composable AppSideSheetScope.() -> Unit,
+) {
+    CompositionLocalProvider(LocalSheetPresented provides true, LocalAppScreenBackGesture provides null) {
+        Box(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth()) {
+                val body = object : AppSideSheetScope, ColumnScope by this {
+                    override fun dismiss() {
+                        if (dismissEnabled && exit.schedule()) hide()
+                    }
+                    override fun dismissThen(action: () -> Unit) {
+                        if (dismissEnabled && exit.schedule(action)) hide()
+                    }
+                }
+                body.content()
+            }
+            AppToastHost(modifier = Modifier.matchParentSize(), aboveNavigationBar = false)
+        }
+    }
+}
+
+@Composable
+private fun Modifier.sheetInsets(zoom: Boolean): Modifier {
+    val safe = WindowInsets.safeDrawing
+    if (!zoom) return windowInsetsPadding(safe)
+    val top = safe.only(WindowInsetsSides.Top)
+    return padding(top.asPaddingValues()).consumeWindowInsets(top).windowInsetsPadding(safe)
+}
+
+@Composable
+private fun ColumnScope.AppSheetHandle(enabled: Boolean, hide: () -> Unit) {
+    val dismissLabel = stringResource(R.string.app_sheet_dismiss)
+    Box(
+        Modifier.align(Alignment.CenterHorizontally)
+            .testTag("app-sheet-grabber")
+            .semantics {
+                if (enabled) dismiss(dismissLabel) {
+                    hide()
+                    true
+                }
+            }
+            .padding(vertical = AppSheetDefaults.handleVerticalPadding)
+            .size(width = AppSheetDefaults.handleWidth, height = AppSheetDefaults.handleHeight)
+            .background(
+                LocalLoopColors.current.onBackground.copy(alpha = 0.28f),
+                RoundedCornerShape(AppSheetDefaults.handleCornerRadius),
+            ),
+    )
+}
+
+/** OLED's raised token is almost black. Keep a distinct floor even against a black reader. */
+internal fun LoopColors.sheetSurface(): Color {
+    val floor = onBackground.copy(alpha = SurfaceFloor).compositeOver(background)
+    return if (raised.luminance() < floor.luminance() && background.luminance() < SurfaceFloor) floor else raised
+}
+
+private const val SurfaceFloor = 0.1f
+private const val ContrastEdge = 0.65f
+private const val StandardEdge = 0.16f
+internal fun LoopColors.sheetEdge(): Color = onBackground.copy(alpha = if (highContrast) ContrastEdge else StandardEdge)
+
 object AppSheetDefaults {
+    const val dim = 0.22f
+    val scrim = Color.Black.copy(alpha = dim)
+    // Keep a specified color on child sheets so Material still intercepts outside taps.
+    internal fun scrimFor(nested: Boolean): Color = if (nested) Color.Transparent else scrim
+
     val cornerRadius: Dp = 34.dp
+    val shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius)
     val handleWidth: Dp = 38.dp
     val handleHeight: Dp = 4.dp
     val handleCornerRadius: Dp = 2.dp
-
-    /** Space above and below the handle (Material's is 22 dp, which left a tall empty band). */
-    val handleVerticalPadding: Dp = 5.dp
+    val handleVerticalPadding: Dp = 7.dp
 }

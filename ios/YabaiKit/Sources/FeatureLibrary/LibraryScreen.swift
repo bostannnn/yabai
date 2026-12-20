@@ -40,9 +40,8 @@ public struct LibraryScreen: View {
   @State private var viewport = LibraryViewportTracker()
   @Environment(\.loopColors) private var colors
   @Environment(\.dynamicTypeSize) private var type
-  @State private var localHidden = false
   @Environment(\.readingShelfToggle) private var headerToggle
-  private var shelvesHidden: Bool { headerToggle?.wrappedValue ?? localHidden }
+  private var shelvesHidden: Bool { headerToggle?.wrappedValue ?? state.shelvesHidden }
   public init(
     state: LibraryScreenState, slots: LibraryScreenSlots = .init(), contentTopInset: CGFloat = 0
   ) {
@@ -156,12 +155,18 @@ public struct LibraryScreen: View {
             viewport.schedule(state, inset: contentTopInset, scale: scale)
           }.id(LibraryRowID.header).modifier(measure(0))
         }
-        if state.input.hasTopContent, !state.selectionMode, let top = slots.topContent {
+        // A collapsed LazyVStack child is still a scroll target and consumes a gap.
+        let showTop = !slots.homeShelves || (!shelvesHidden && !beside)
+        let inlineToggle = slots.homeShelves && headerToggle == nil
+        if state.input.hasTopContent, !state.selectionMode, let top = slots.topContent, showTop || inlineToggle {
           VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-            if !slots.homeShelves || (!shelvesHidden && !beside) {
+            if showTop {
               top(.init(cellSizeDp: LibraryCoverSize.Small.cellSizeDp))
             }
-            if slots.homeShelves && headerToggle == nil { LoopShelfToggle(hidden: $localHidden) }
+            if inlineToggle {
+              @Bindable var screen = state
+              LoopShelfToggle(hidden: $screen.shelvesHidden)
+            }
           }.id(LibraryRowID.top).modifier(measure(state.input.header == nil ? 0 : 1))
         }
         VStack(alignment: .leading, spacing: AppLayout.headingGap) {
@@ -179,13 +184,15 @@ public struct LibraryScreen: View {
           LibraryGridTiles(state: state, columns: columns, viewport: viewport)
         }
       }.scrollTargetLayout().coordinateSpace(name: "library-content")
-        .padding(.horizontal, AppLayout.gutter).padding(
-          .top, contentTopInset + AppLayout.contentTop
-        )
         // Clear both floating controls without making the last card a dead target.
         .padding(.bottom, AppLayout.contentBottom + dockHeight + (state.backToTopVisible
           ? AppLayout.iconTouchSize + AppLayout.gridGap + AppLayout.smallGap : .zero))
-    }.modifier(LibraryScrollTracking(state: state, viewport: viewport, contentTopInset: contentTopInset))
+    }
+    // Insets belong to the viewport. A restored scroll target must not
+    // absorb the lazy stack's leading and top padding on tab re-entry.
+    .contentMargins(.horizontal, AppLayout.gutter, for: .scrollContent)
+    .contentMargins(.top, contentTopInset + AppLayout.contentTop, for: .scrollContent)
+    .modifier(LibraryScrollTracking(state: state, viewport: viewport, contentTopInset: contentTopInset))
   }
   private func measure(_ index: Int) -> LibraryMeasure { .init(index: index, viewport: viewport) }
 }
@@ -243,7 +250,7 @@ private struct LibraryScrollTracking: ViewModifier {
     return .placeholder(index - state.leadingCount)
   }
   private func execute(_ command: LibraryScrollCommand) {
-    if command.targetsTopEdge {
+    if command.targetsTopEdge || (state.shelvesHidden && command.position == .init()) {
       // The first row starts below the content padding. Target the actual scroll edge.
       viewport.pendingRestore = nil
       Logger(subsystem: "com.example.unifiedreader", category: "library").debug("Library handling scroll to top")
@@ -356,7 +363,9 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
   let status: String?
   let downloads: AnyView?
   let leading: Leading
-  @State private var hidden = false
+  private var hidden: Binding<Bool> {
+    Binding(get: { state.shelvesHidden }, set: { state.shelvesHidden = $0 })
+  }
   public init(
     state: LibraryScreenState, connectionStatus: String? = nil, downloads: AnyView? = nil, @ViewBuilder leading: () -> Leading
   ) {
@@ -367,7 +376,7 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
   }
   public func body(content: Content) -> some View {
     let toggle = state.input.hasTopContent && !state.selectionMode
-    content.environment(\.readingShelfToggle, toggle ? $hidden : nil)
+    content.environment(\.readingShelfToggle, toggle ? hidden : nil)
       .modifier(ReadingHeaderBar(selecting: state.selectionMode) {
       if state.selectionMode {
         LibrarySelectionTopBar(state: state)
@@ -380,9 +389,9 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
         }
         Spacer(minLength: .zero)
         if toggle {
-          AppIconButton(hidden ? .ShowShelves : .HideShelves,
-            label: hidden ? "Show shelves" : "Hide shelves", action: { hidden.toggle() })
-            .modifier(ReadingAction(shelf: true, active: hidden))
+          AppIconButton(state.shelvesHidden ? .ShowShelves : .HideShelves,
+            label: state.shelvesHidden ? "Show shelves" : "Hide shelves", action: { state.shelvesHidden.toggle() })
+            .modifier(ReadingAction(shelf: true, active: state.shelvesHidden))
         }
         if let downloads { downloads.modifier(ReadingAction()) }
         else { AppIconButton(.Download, label: "Downloads", action: state.callbacks.onDownloads).modifier(ReadingAction()) }
@@ -394,7 +403,7 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
     LibraryTopBarMoreMenu(
       onImportFile: { state.callbacks.onImportFile?() },
       refresh: state.input.source == .LOCAL ? nil : state.refresh.action,
-      shelvesHidden: state.input.hasTopContent ? $hidden : nil,
+      shelvesHidden: state.input.hasTopContent ? hidden : nil,
       browse: state.activeSort
     ) { state.startSelection() }
   }

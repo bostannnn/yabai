@@ -84,6 +84,7 @@ public struct YabaiRoot: View {
         AppBackground { Rectangle().opacity(.zero) }
       }
     }
+    .modifier(AppSheetBackdropHost())
     .unifiedReaderTheme(bootstrap.theme)
     .task { await bootstrap.load() }
   }

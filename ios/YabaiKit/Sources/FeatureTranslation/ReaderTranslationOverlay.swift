@@ -125,16 +125,13 @@ private struct ReaderTranslationBody: View {
   }
 
   var body: some View {
-    GeometryReader { window in
-      GeometryReader { safe in
-        if let panel = owner.panel {
-          TranslationSurface(
-            owner: owner, panel: panel, size: safe.size, origin: safe.frame(in: .global).origin,
-            windowHeight: window.size.height)
-        }
-      }.padding(window.safeAreaInsets)
+    GeometryReader { safe in
+      if let panel = owner.panel {
+        TranslationSurface(
+          owner: owner, panel: panel, size: safe.size, origin: safe.frame(in: .global).origin,
+          windowHeight: safe.size.height + safe.safeAreaInsets.top + safe.safeAreaInsets.bottom)
+      }
     }
-    .deepLKeyDialog($owner.dialog)
     .onAppear { owner.service.refreshInstalledLanguages() }
     .task { await owner.observeSelection() }
     .task { await owner.observeService() }
@@ -142,7 +139,7 @@ private struct ReaderTranslationBody: View {
 }
 
 struct TranslationSurface: View {
-  let owner: ReaderTranslationOverlayState
+  @Bindable var owner: ReaderTranslationOverlayState
   let panel: TranslationPanelModel
   let size: CGSize
   let origin: CGPoint
@@ -165,7 +162,7 @@ struct TranslationSurface: View {
             }
             if panel.showProvider { TranslationCardFooter(owner: owner, panel: panel) }
           }
-        }
+        }.deepLKeyDialog($owner.dialog)
       }
       sheet
     }.foregroundStyle(theme.colors[.onSurface].color)
@@ -178,13 +175,18 @@ struct TranslationSurface: View {
 
   private var sheet: some View {
     AppFloatingPanel(
-      visible: !anchored, title: TranslationCopy.Translation,
-      onBack: backAction,
-      onDismissRequest: owner.pageTapped, glass: !phone,
+      visible: !anchored, onDismissRequest: owner.pageTapped,
       windowHeight: phone ? windowHeight : nil,
-      showsScrim: !panel.asCard || !panel.follows
+      showsScrim: !panel.asCard || !panel.follows || owner.dialog != nil
     ) {
-      sheetBody
+      // The key prompt inherits the sheet's dimming scope. Keep its presenter
+      // outside ViewThatFits so the keyboard cannot swap it out mid-validation.
+      AppPanelHeader(TranslationCopy.Translation, onBack: backAction, onClose: owner.pageTapped)
+        .deepLKeyDialog($owner.dialog)
+      ViewThatFits(in: .vertical) {
+        sheetBody.frame(maxWidth: .infinity, alignment: .leading)
+        ScrollView { sheetBody.frame(maxWidth: .infinity, alignment: .leading) }.appSheetScrollContent()
+      }
     }
   }
 
@@ -218,7 +220,7 @@ struct TranslationSurface: View {
   private func scrollingIfNeeded<Body: View>(@ViewBuilder content: () -> Body) -> some View {
     ViewThatFits(in: .vertical) {
       content().fixedSize(horizontal: false, vertical: true)
-      ScrollView { content() }
+      ScrollView { content() }.appSheetScrollContent()
     }
   }
 }

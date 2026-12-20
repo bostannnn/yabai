@@ -1,13 +1,13 @@
 import SwiftUI
 
 /// Content-to-full fits short lists, opens longer ones at half height, and allows expansion.
-public enum AppSheetHeight: Sendable { case full, halfToFull, half, content, contentToFull }
+public enum AppSheetHeight: Sendable { case full, halfToFull, half, content, contentToFull, reader, contents, settings }
 
 public struct AppSheet<Body: View, PrimaryAction: View>: ViewModifier {
     @Binding var isPresented: Bool
-    @State private var compactLimit: CGFloat = .infinity
     let title: String?; let subtitle: String?; let height: AppSheetHeight
     let scrollsContent: Bool
+    var width: CGFloat = 430
     let onBack: (() -> Void)?; let headerActions: AnyView?; let headerContent: AnyView?
     let onDismiss: (() -> Void)?; let sheetContent: () -> Body; let primaryAction: () -> PrimaryAction
     public init(isPresented: Binding<Bool>, title: String?, subtitle: String? = nil, height: AppSheetHeight = .full, scrollsContent: Bool = true, onBack: (() -> Void)? = nil, headerActions: AnyView? = nil, headerContent: AnyView? = nil,
@@ -17,126 +17,142 @@ public struct AppSheet<Body: View, PrimaryAction: View>: ViewModifier {
         self.scrollsContent = scrollsContent; self.onBack = onBack; self.headerActions = headerActions; self.headerContent = headerContent
         self.onDismiss = onDismiss; sheetContent = content; self.primaryAction = primaryAction
     }
-    func layout(trailingPanel: Bool = false) -> AppSheetLayout<Body, PrimaryAction> {
-        var result = AppSheetLayout(title: title, subtitle: subtitle, height: height, scrollsContent: scrollsContent,
-                                    onBack: onBack, headerActions: headerActions, headerContent: headerContent,
-                                    content: sheetContent, primaryAction: primaryAction)
-        result.trailingPanel = trailingPanel
-        result.compactLimit = compactLimit
-        return result
-    }
     public func body(content: Content) -> some View {
-        content.onGeometryChange(for: CGFloat.self) { proxy in
-            height == .contentToFull ? proxy.size.height / 2 : .infinity
-        } action: { limit in
-            if height == .contentToFull { compactLimit = limit }
-        }
-        .sheet(isPresented: $isPresented, onDismiss: onDismiss) {
-            layout().overlay { AppToastHost() }.modifier(LoopSheetZoom())
-        }
+        content.modifier(AppSheetPresentation(isPresented: $isPresented, height: height, width: width,
+            onDismiss: onDismiss) {
+            AppSheetLayout(title: title, subtitle: subtitle, height: height, scrollsContent: scrollsContent,
+                onBack: onBack, headerActions: headerActions, headerContent: headerContent,
+                content: sheetContent, primaryAction: primaryAction)
+        })
     }
 }
+
+/// A transparent native presenter supplies routing, keyboard handling and focus
+/// isolation. Only the shared surface animates, including nested presentations.
+package struct AppSheetPresentation<Panel: View>: ViewModifier {
+    @Binding var isPresented: Bool
+    @Environment(\.appSheetBackdrop) private var backdrop
+    @Environment(\.dimParentSheet) private var parent
+    @State private var backdropID = UUID()
+    @State private var mounted = false
+    @State private var showing = false
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    let height: AppSheetHeight
+    let width: CGFloat
+    let onDismiss: (() -> Void)?
+    let panel: () -> Panel
+
+    package init(isPresented: Binding<Bool>, height: AppSheetHeight, width: CGFloat = 430,
+                 onDismiss: (() -> Void)? = nil, @ViewBuilder panel: @escaping () -> Panel) {
+        _isPresented = isPresented
+        self.height = height
+        self.width = width
+        self.onDismiss = onDismiss
+        self.panel = panel
+    }
+
+    private func mount(_ value: Bool) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { mounted = value }
+    }
+
+    private var windowBackdrop: AppSheetBackdrop? {
+        #if os(iOS)
+        parent == nil ? backdrop : nil
+        #else
+        nil
+        #endif
+    }
+
+    private func dismissed() {
+        windowBackdrop?.hide(backdropID)
+        showing = false
+        if isPresented { isPresented = false }
+        onDismiss?()
+    }
+
+    private var presented: some View {
+        AppSheetSurface(visible: showing, height: height, width: width,
+                        windowBackdrop: windowBackdrop, backdropID: backdropID, dismiss: { isPresented = false }) {
+            panel().environment(\.appSheetPresentation, $isPresented)
+        }
+        .overlay { AppToastHost() }
+        .presentationBackground(.clear)
+        .onAppear { showing = isPresented }
+        .onDisappear { windowBackdrop?.hide(backdropID) }
+    }
+
+    package func body(content: Content) -> some View {
+        #if os(iOS)
+        content.fullScreenCover(isPresented: $mounted, onDismiss: dismissed) { presented }
+            .transaction(value: mounted) { transaction in
+                transaction.animation = nil
+                transaction.disablesAnimations = true
+            }
+            .onChange(of: isPresented, initial: true) { _, open in
+                if open {
+                    windowBackdrop?.show(backdropID)
+                    if mounted { showing = true } else { mount(true) }
+                } else if mounted {
+                    windowBackdrop?.hide(backdropID)
+                    if reduced { mount(false) }
+                    else {
+                        withAnimation(AppSheetMetrics.animation, completionCriteria: .removed) {
+                            showing = false
+                        } completion: { if !isPresented { mount(false) } }
+                    }
+                }
+            }
+        #else
+        content.sheet(isPresented: $isPresented, onDismiss: onDismiss) { presented.frame(minWidth: 380, minHeight: 440) }
+        #endif
+    }
+}
+
+extension EnvironmentValues {
+    @Entry package var appSheetPresentation: Binding<Bool>? = nil
+}
+
 public struct AppSheetLayout<Content: View, PrimaryAction: View>: View {
-    @Environment(\.appCoverColors) private var coverColors
+    @Environment(\.appSheetPresentation) private var presentation
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.appTheme) private var theme
     let title: String?; let subtitle: String?; let height: AppSheetHeight
     let scrollsContent: Bool
     let onBack: (() -> Void)?; let headerActions: AnyView?; let headerContent: AnyView?
-    @Environment(\.loopSheet) private var loopSheet
-    fileprivate var trailingPanel = false
-    fileprivate var compactLimit: CGFloat = .infinity
-    @Environment(\.loopColors) private var loopColors
-    private var canvas: Color {
-        loopSheet ? loopColors.background : (coverColors?.tintStart ?? theme.colors[.surface]).color
-    }
     let content: Content; let primaryAction: PrimaryAction
-    @State private var selectedDetent: PresentationDetent = .medium
     @State private var contentHeight: CGFloat = AppLayout.rowHeight
-    @State private var headerHeight: CGFloat = 0
-    @State private var actionHeight: CGFloat = 0
-    private var measuredHeight: CGFloat { max(AppLayout.rowHeight, headerHeight + contentHeight + actionHeight) }
     public init(title: String?, subtitle: String? = nil, height: AppSheetHeight = .full, scrollsContent: Bool = true, onBack: (() -> Void)? = nil, headerActions: AnyView? = nil, headerContent: AnyView? = nil,
                 @ViewBuilder content: () -> Content, @ViewBuilder primaryAction: () -> PrimaryAction = { EmptyView() }) {
         self.title = title; self.subtitle = subtitle; self.height = height; self.content = content(); self.primaryAction = primaryAction(); self.scrollsContent = scrollsContent; self.onBack = onBack; self.headerActions = headerActions; self.headerContent = headerContent
-        _selectedDetent = State(initialValue: height == .full ? .large : height == .content ? .height(AppLayout.rowHeight) : .medium)
-    }
-    private var initialDetent: PresentationDetent {
-        switch height {
-        case .full: .large
-        case .half, .halfToFull: .medium
-        case .content: .height(measuredHeight)
-        case .contentToFull:
-            headerHeight > 0 && measuredHeight < compactLimit ? .height(measuredHeight) : .medium
-        }
-    }
-    private var detents: Set<PresentationDetent> {
-        height == .contentToFull || height == .halfToFull ? [initialDetent, .large] : [initialDetent]
-    }
-    @ViewBuilder private var header: some View {
-        if let headerContent {
-            headerContent
-        } else {
-            // The presenting bar can use dark ink over bright cover art. A Loop
-            // sheet has its own canvas and must resolve its title and close icon there.
-            AppPanelHeader(title, subtitle: subtitle, onBack: onBack, onClose: { dismiss() },
-                           contentColor: loopSheet ? loopColors.onBackground : coverColors?.content.color) {
-                headerActions
-            }
-        }
-    }
-    private var panel: some View {
-        VStack(spacing: 0) {
-            header.fixedSize(horizontal: false, vertical: height == .content)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
-                .layoutPriority(height == .content ? 1 : 0)
-            if height == .content {
-                // Measure the full body independently of the viewport, so a small initial detent
-                // can grow. The parent proposal caps this scroll view while the header/footer stay put.
-                ScrollView {
-                    content.frame(maxWidth: .infinity)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-                }.frame(idealHeight: contentHeight, maxHeight: contentHeight)
-            }
-            else if scrollsContent {
-                ScrollView {
-                    content.frame(maxWidth: .infinity, alignment: .leading)
-                        .onGeometryChange(for: CGFloat.self) { height == .contentToFull ? $0.size.height : 0 }
-                        action: { measured in
-                            if height == .contentToFull { contentHeight = measured }
-                        }
-                }
-            }
-            else { content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) }
-            if PrimaryAction.self != EmptyView.self {
-                primaryAction.environment(\.appButtonFullWidth, true).frame(maxWidth: .infinity)
-                    .padding(.horizontal, loopSheet ? LoopControlType.inset : AppLayout.inset)
-                    .padding(.vertical, loopSheet ? 13 : AppLayout.inset)
-                    .fixedSize(horizontal: false, vertical: height == .content)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
-                    .layoutPriority(height == .content ? 1 : 0)
-            }
-        }.background { if height == .content || loopSheet { canvas } }
     }
     public var body: some View {
-        if trailingPanel {
-            panel
-        } else {
-            nativeSheet
+        VStack(spacing: 0) {
+            if let headerContent { headerContent }
+            else {
+                AppPanelHeader(title, subtitle: subtitle, onBack: onBack,
+                               onClose: { if let presentation { presentation.wrappedValue = false } else { dismiss() } }) { headerActions }
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if height == .content || scrollsContent {
+                let fit = height == .content || height == .contentToFull
+                ScrollView {
+                    content.frame(maxWidth: .infinity, alignment: .leading)
+                        .onGeometryChange(for: CGFloat.self) { fit ? $0.size.height : 0 }
+                        action: { if fit { contentHeight = $0 } }
+                }
+                .appSheetScrollContent()
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(idealHeight: fit ? contentHeight : nil, maxHeight: fit ? contentHeight : .infinity)
+            } else {
+                content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+            if PrimaryAction.self != EmptyView.self {
+                primaryAction.environment(\.appButtonFullWidth, true).frame(maxWidth: .infinity)
+                    .padding(.horizontal, LoopControlType.inset).padding(.vertical, 13)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-    }
-    private var nativeSheet: some View {
-        panel.presentationDetents(detents, selection: $selectedDetent)
-        .presentationDragIndicator(.visible)
-        .presentationBackground(canvas)
-        .presentationCornerRadius(loopSheet ? 34 : DesignTokens.Radius.radiusSheet)
-        .onChange(of: height) { _, _ in selectedDetent = initialDetent }
-        .onChange(of: initialDetent) { _, value in
-            if height == .contentToFull && selectedDetent == .large { return }
-            selectedDetent = value
-        }
-        .onAppear { selectedDetent = initialDetent }
     }
 }
 public extension View {

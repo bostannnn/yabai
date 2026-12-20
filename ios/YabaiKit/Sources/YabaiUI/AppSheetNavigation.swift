@@ -23,7 +23,7 @@ public struct AppSheetNavigation<Page: Hashable, PageContent: View>: View {
           Color.clear.frame(height: 0).id("sheet-page-top")
           content(value).frame(maxWidth: .infinity, alignment: .leading)
         }
-      }.onAppear { reader.scrollTo("sheet-page-top", anchor: .top) }
+      }.appSheetScrollContent().onAppear { reader.scrollTo("sheet-page-top", anchor: .top) }
         #if os(iOS)
         .toolbarVisibility(.hidden, for: .navigationBar)
         #endif

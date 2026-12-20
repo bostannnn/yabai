@@ -8,7 +8,7 @@ package struct LibraryBookZoom: ViewModifier {
   @State private var origin: LoopSheetOrigin?
   package init() {}
   package func body(content: Content) -> some View {
-    content.environment(\.bookOrigin, $origin)
+    content.environment(\.bookOrigin, $origin).environment(\.loopSheetSelection, origin)
   }
 }
 

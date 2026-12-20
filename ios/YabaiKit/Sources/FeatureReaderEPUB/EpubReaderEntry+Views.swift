@@ -38,7 +38,7 @@ public struct EpubReaderScreen: View {
                                 layoutMode: state.preferences.layoutMode, pageColor: state.preferences.theme,
                                 stripHeight: CGFloat(epubViewportSpacing(isLandscape: state.landscape, isCompact: true).containerInset), sideStrip: CGFloat(state.sideStrip))
                         } }, sheet: {
-                            EpubFootnoteCard(footnote: state.footnote, pageColor: state.preferences.theme, type: epubFootnoteType(state.preferences),
+                            EpubFootnoteCard(footnote: state.footnote, type: epubFootnoteType(state.preferences),
                                 fontsDirectory: state.fontsDirectory, onDismiss: state.dismissFootnote,
                                 onGoToNote: { link in state.perform { try await state.goToNote(link) } })
                             if let session = state.translationSession { translationOverlay(session) }
@@ -53,8 +53,7 @@ public struct EpubReaderScreen: View {
                                 }
                             }
                             .ignoresSafeArea(.container, edges: state.continuousReading ? .vertical : [])
-                            .blur(radius: state.panels.isContentsOpen ? LoopReaderLayout.sheetBlur : 0)
-                            .accessibilityHidden(state.panels.isContentsOpen)
+                            .accessibilityHidden(state.panels.current != nil || state.footnote != nil)
                         }, overlay: { EpubReaderChrome(screen: state) })
                     .transformPreference(ReaderBarsVisiblePreference.self) { $0 = false }
                     .accessibilityElement(children: .contain).accessibilityIdentifier(EpubReaderViewportTag)

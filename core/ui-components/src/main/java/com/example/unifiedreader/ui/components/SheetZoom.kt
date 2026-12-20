@@ -37,7 +37,7 @@ internal fun SheetZoomHost(origin: (() -> Rect?)?, content: @Composable () -> Un
     val compact = currentAppWindowWidth() == AppWindowWidth.Compact
     val enabled = compact && !colors.highContrast && ValueAnimator.areAnimatorsEnabled()
     val zoom = if (origin != null && enabled) {
-        remember(origin, colors.background) { SheetZoom(origin, colors.background) }
+        remember(origin, colors) { SheetZoom(origin, colors.sheetSurface()) }
     } else {
         null
     }

@@ -1,50 +1,31 @@
 package com.example.unifiedreader.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
-import androidx.compose.ui.window.DialogProperties
-import com.example.unifiedreader.ui.theme.AppMotion
 
 /**
  * Search opens as a full-width sheet on phones. Wider windows keep the field's [anchor]
@@ -72,87 +53,40 @@ fun AppSearchPanel(
     footer: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val latestOnDismissRequest by rememberUpdatedState(onDismissRequest)
-    val visibleState = state.visibleState
-    // The caller removes the panel once its exit has played.
-    if (!visibleState.targetState && !visibleState.currentState && visibleState.isIdle) {
-        LaunchedEffect(Unit) { latestOnDismissRequest() }
-    }
-    AppDialogHost(
-        onDismissRequest = state::dismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        val density = LocalDensity.current
-        val compact = currentAppWindowWidth() == AppWindowWidth.Compact
-        val gutter = if (compact) 0.dp else appGutter()
-        val statusBarTop = with(density) { WindowInsets.appSystemBars.getTop(this).toDp() }
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = state::dismiss,
-                ),
+    val compact = currentAppWindowWidth() == AppWindowWidth.Compact
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val width = min(AppSearchPanelDefaults.maxWidth, (maxWidth - appGutter() * 2).coerceAtLeast(0.dp))
+        val topInset = with(density) { WindowInsets.appSystemBars.getTop(this).toDp() }
+        val centre = anchor?.let { with(density) { it.center.x.toDp() } } ?: (maxWidth / 2)
+        val end = (maxWidth - centre - width / 2).coerceIn(appGutter(), (maxWidth - width - appGutter()).coerceAtLeast(appGutter()))
+        val top = anchor?.let { with(density) { it.top.toDp() } - topInset } ?: AppTopBarDefaults.topMargin
+        val options = AppSheetOptions(
+            width = width,
+            placement = AppFloatingPanelPlacement.TopEnd,
+            wideInsets = PaddingValues(top = top.coerceAtLeast(0.dp), end = end, bottom = appGutter()),
+        )
+        AppAdaptiveSheet(
+            onDismissRequest = { state.finish(onDismissRequest) },
+            options = options,
+            onDismissCancelled = state::cancel,
         ) {
-            val width = min(AppSearchPanelDefaults.maxWidth, maxWidth - gutter * 2)
-            val centreX = anchor?.let { with(density) { it.center.x.toDp() } } ?: (maxWidth / 2)
-            val start = (centreX - width / 2).coerceIn(gutter, (maxWidth - gutter - width).coerceAtLeast(gutter))
-            val top = if (compact) {
-                statusBarTop + AppLayout.sectionGap
-            } else {
-                anchor?.let { with(density) { it.top.toDp() } } ?: (statusBarTop + AppTopBarDefaults.topMargin)
-            }
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
-                    .padding(start = start, top = top, bottom = gutter),
-            ) {
-                val inlineAction = scrollSearchAction(WindowInsets.isImeVisible, compact, maxHeight, density.fontScale)
-                AnimatedVisibility(
-                    visibleState = visibleState,
-                    enter = fadeIn(AppMotion.effects()) +
-                        scaleIn(AppMotion.spatial(), initialScale = AppMotion.fadeThroughInitialScale, transformOrigin = TransformOrigin(0.5f, 0f)),
-                    exit = fadeOut(AppMotion.effects()) +
-                        scaleOut(AppMotion.spatial(), targetScale = AppMotion.fadeThroughInitialScale, transformOrigin = TransformOrigin(0.5f, 0f)),
-                ) {
-                    AppPanel(
-                        modifier = modifier
-                            .width(width)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = {},
-                            ),
-                        shape = if (compact) {
-                            RoundedCornerShape(topStart = AppSideSheetDefaults.cornerRadius, topEnd = AppSideSheetDefaults.cornerRadius)
-                        } else {
-                            RoundedCornerShape(AppSideSheetDefaults.cornerRadius)
-                        },
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shadowElevation = AppSearchPanelDefaults.shadowElevation,
-                    ) {
-                        Column {
-                            AppPanelHeader(
-                                title = placeholder, onClose = state::dismiss, closeContentDescription = "Close search",
-                                compactTop = true, prominent = true,
-                            )
-                            AppSearchField(
-                                query = query,
-                                onQueryChange = onQueryChange,
-                                placeholder = "Title, author or tag",
-                                contentDescription = placeholder,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.inset),
-                                autoFocus = true,
-                                onSearch = onSearch,
-                                showActiveEdge = false,
-                            )
-                            SearchPanelResults(listState, inlineAction, compact, footer, content)
-                        }
-                    }
-                }
-            }
+            LaunchedEffect(state.closing) { if (state.closing) dismiss() }
+            AppPanelHeader(
+                title = placeholder, onClose = { state.dismiss() }, closeContentDescription = "Close search",
+            )
+            AppSearchField(
+                query = query,
+                onQueryChange = onQueryChange,
+                placeholder = "Title, author or tag",
+                contentDescription = placeholder,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.inset),
+                autoFocus = true,
+                onSearch = onSearch,
+                showActiveEdge = false,
+            )
+            val inline = scrollSearchAction(WindowInsets.isImeVisible, compact, this@BoxWithConstraints.maxHeight, density.fontScale)
+            SearchPanelResults(listState, inline, compact, footer, content)
         }
     }
 }
@@ -187,10 +121,27 @@ private fun ColumnScope.SearchPanelResults(
 
 /** Whether an [AppSearchPanel] is showing; [dismiss] plays its exit and then closes it. */
 class AppSearchPanelState internal constructor() {
-    internal val visibleState = MutableTransitionState(false).apply { targetState = true }
+    internal var closing by mutableStateOf(false)
+        private set
 
-    fun dismiss() {
-        visibleState.targetState = false
+    private var selected: (() -> Unit)? = null
+
+    /** A selection replaces the default outside-tap outcome only if this exit completes. */
+    fun dismiss(onClosed: (() -> Unit)? = null) {
+        if (closing) return
+        selected = onClosed
+        closing = true
+    }
+
+    internal fun cancel() {
+        selected = null
+        closing = false
+    }
+
+    internal fun finish(fallback: () -> Unit) {
+        val action = selected ?: fallback
+        cancel()
+        action()
     }
 }
 

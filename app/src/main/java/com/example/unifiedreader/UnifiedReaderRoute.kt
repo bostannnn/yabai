@@ -56,6 +56,8 @@ import com.example.unifiedreader.feature.updates.rememberAppUpdateActions
 import com.example.unifiedreader.ui.components.AppBackground
 import com.example.unifiedreader.ui.components.AppScreenBack
 import com.example.unifiedreader.ui.components.AppScreenHost
+import com.example.unifiedreader.ui.components.AppSheetStack
+import com.example.unifiedreader.ui.components.LocalAppSheetStack
 import com.example.unifiedreader.ui.components.LocalAppToastState
 import com.example.unifiedreader.ui.theme.ApplyLaunchSplashTheme
 import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
@@ -165,7 +167,10 @@ fun UnifiedReaderAppContent(
             onBack = viewModel::onBackPressed,
         )
         // One toast state for the app: the shell, a book and every sheet show it where they are.
-        CompositionLocalProvider(LocalAppToastState provides viewModel.toasts) {
+        CompositionLocalProvider(
+            LocalAppToastState provides viewModel.toasts,
+            LocalAppSheetStack provides remember { AppSheetStack() },
+        ) {
             AppBackground(
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.background,

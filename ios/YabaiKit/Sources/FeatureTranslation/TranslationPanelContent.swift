@@ -285,8 +285,14 @@ private struct ProviderChip: View {
   @Bindable var owner: ReaderTranslationOverlayState
   let shown: TranslationProvider
   var row = false
+  @State private var addKey = false
   var body: some View {
-    AppMenu(expanded: $owner.providerOpen) {
+    AppMenu(expanded: $owner.providerOpen, onDismiss: {
+      if addKey {
+        addKey = false
+        owner.pickProvider(.DeepL)
+      }
+    }) {
       if row {
         AppSettingsRow("Provider",
           supporting: shown == .DeepL ? TranslationCopy.DeepL : TranslationCopy.ThisTablet,
@@ -311,7 +317,10 @@ private struct ProviderChip: View {
       AppMenuChoiceItem(
         owner.state.deepL.hasKey ? TranslationCopy.DeepL : TranslationCopy.AddDeepL,
         selected: owner.state.provider == .DeepL
-      ) { owner.pickProvider(.DeepL) }
+      ) {
+        if owner.state.deepL.hasKey { owner.pickProvider(.DeepL) }
+        else { addKey = true; owner.providerOpen = false }
+      }
       AppMenuItem(
         TranslationCopy.ThisTablet, supporting: "Private, offline",
         leadingIcon: owner.state.provider == .Device ? .Check : nil

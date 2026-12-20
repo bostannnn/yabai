@@ -5,20 +5,23 @@ public struct AppPanelHeader<Actions: View>: View {
     @Environment(\.loopSheet) private var loop
     let containerColor: Color?; let contentColor: Color?
     let title: String?; let subtitle: String?; let onBack: (() -> Void)?; let onClose: (() -> Void)?
-    let closeIdentifier: String?
+    let closeIdentifier: String?; let backIdentifier: String?
     let backLabel: String; let closeLabel: String; let actions: Actions
     public init(_ title: String?, subtitle: String? = nil, onBack: (() -> Void)? = nil, onClose: (() -> Void)? = nil,
-                backContentDescription: String = "Back", closeContentDescription: String = "Close", closeIdentifier: String? = nil,
+                backContentDescription: String = "Back", closeContentDescription: String = "Close", closeIdentifier: String? = nil, backIdentifier: String? = nil,
                 containerColor: Color? = nil, contentColor: Color? = nil,
                 @ViewBuilder actions: () -> Actions = { EmptyView() }) {
         self.containerColor = containerColor; self.contentColor = contentColor
         self.title = title; self.subtitle = subtitle; self.onBack = onBack; self.onClose = onClose
-        self.closeIdentifier = closeIdentifier
+        self.closeIdentifier = closeIdentifier; self.backIdentifier = backIdentifier
         backLabel = backContentDescription; closeLabel = closeContentDescription; self.actions = actions()
     }
     public var body: some View {
         HStack(spacing: AppLayout.smallGap) {
-            if let onBack { AppIconButton(.ArrowBack, label: backLabel, contentColor: contentColor, action: onBack) }
+            if let onBack, loop {
+                let button = LoopRoundButton("left", label: backLabel, action: onBack)
+                if let backIdentifier { button.accessibilityIdentifier(backIdentifier) } else { button }
+            } else if let onBack { AppIconButton(.ArrowBack, label: backLabel, contentColor: contentColor, action: onBack) }
             VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
                 if let title {
                     if loop {
@@ -44,7 +47,7 @@ public struct AppPanelHeader<Actions: View>: View {
                 if let closeIdentifier { button.accessibilityIdentifier(closeIdentifier) } else { button }
             }
         }.modifier(AppForegroundColor(color: contentColor))
-            .padding(.leading, onBack == nil ? (loop ? LoopControlType.inset : AppLayout.inset) : AppLayout.headingGap)
+            .padding(.leading, loop ? LoopControlType.inset : (onBack == nil ? AppLayout.inset : AppLayout.headingGap))
             .padding(.trailing, loop ? LoopControlType.inset : AppLayout.headingGap)
             // The Loop close target grows by 4pt. Preserve the 64pt reader header and its center.
             .padding(.top, loop ? 14 : AppLayout.gridGap)

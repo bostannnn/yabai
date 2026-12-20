@@ -37,20 +37,26 @@ fun AppPanelHeader(
     prominent: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    val raised = LocalSheetPresented.current
+    val large = prominent && !raised
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(
                 start = if (onBack != null) 16.dp else AppPanelHeaderDefaults.horizontalPadding,
                 end = if (onClose != null) 16.dp else AppPanelHeaderDefaults.horizontalPadding,
-                top = if (compactTop) 0.dp else AppPanelHeaderDefaults.topPadding,
+                top = when {
+                    compactTop -> 0.dp
+                    raised && currentAppWindowWidth() != AppWindowWidth.Compact -> 14.dp
+                    else -> AppPanelHeaderDefaults.topPadding
+                },
                 bottom = AppPanelHeaderDefaults.bottomPadding,
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (onBack != null) {
-            LoopIconButton(LoopIcons.Prev, backContentDescription, onBack, style = LoopIconStyle.Plain)
+            LoopIconButton(LoopIcons.Left, backContentDescription, onBack, style = LoopIconStyle.Plain)
         }
         Column(
             modifier = Modifier.weight(1f),
@@ -60,8 +66,8 @@ fun AppPanelHeader(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = if (prominent) 26.sp else 21.sp,
-                        lineHeight = if (prominent) 31.sp else 26.sp, letterSpacing = (-0.8).sp,
+                        fontSize = if (large) 26.sp else 21.sp,
+                        lineHeight = if (large) 31.sp else 26.sp, letterSpacing = (-0.8).sp,
                     ),
                     fontWeight = FontWeight(780),
                     maxLines = 1,

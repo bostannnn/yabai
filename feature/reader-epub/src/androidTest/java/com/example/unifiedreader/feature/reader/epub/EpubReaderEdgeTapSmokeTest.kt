@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.swipeDown
@@ -40,6 +41,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.feature.reader.core.curl.PageTurnStyle
 import com.example.unifiedreader.feature.reader.preferences.InMemoryReaderPageColorPreferencesStore
 import com.example.unifiedreader.feature.reader.preferences.ReaderDisplayPreferences
+import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.theme.ReaderPageColor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -315,6 +317,65 @@ class EpubReaderEdgeTapSmokeTest {
         composeRule.onNodeWithContentDescription("Table of contents").performClick()
         composeRule.onNodeWithTag(EpubTocSheetTag).assertExists()
         composeRule.onNodeWithText("Contents").assertExists()
+    }
+
+    @Test
+    fun contentsAndSettingsShareAdaptiveEdgesAndDismissWithoutMovingTheBook() {
+        val item = sampleEpubItem(id = "epub-sheet-placement")
+        val store = FakeReaderSessionStore()
+        val document = sampleEpubUri(item)
+        composeRule.setContent {
+            LightThemeTestSurface {
+                EpubReaderScreen(item = item, sessionStore = store, documentUri = document, onBack = {})
+            }
+        }
+        waitForReaderReady()
+        val compact = AppWindowWidth.of(composeRule.activity.resources.configuration.screenWidthDp) ==
+            AppWindowWidth.Compact
+        val viewport = composeRule.onNodeWithTag(EpubReaderViewportTag)
+        val frame = viewport.fetchSemanticsNode().boundsInWindow
+        // A non-edge-to-edge test activity insets the book above the system navigation bar.
+        // The modal has its own edge-to-edge window and must cover that inset too.
+        val windowBottom = composeRule.runOnIdle { composeRule.activity.window.decorView.height.toFloat() }
+        val slider = composeRule.onNodeWithContentDescription("Reading position")
+        val initial = slider.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+        fun checkPanel(action: String, tag: String) {
+            composeRule.onNodeWithContentDescription(action).performClick()
+            val panel = composeRule.onNodeWithTag(tag)
+            composeRule.waitForIdle()
+            val bounds = panel.assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+            if (tag == EpubPreferencesSheetTag) {
+                val tab = composeRule.onAllNodes(hasText("Page") and hasClickAction()).onFirst()
+                val tabTop = tab.assertIsDisplayed().fetchSemanticsNode().boundsInWindow.top
+                tab.performClick()
+                composeRule.onNodeWithText("Page colour").assertIsDisplayed()
+                assertEquals("Page tab must stay put", tabTop, tab.fetchSemanticsNode().boundsInWindow.top, 1f)
+            } else {
+                composeRule.onNodeWithText("Opening").assertIsDisplayed()
+            }
+            val handle = composeRule.onNodeWithTag("app-sheet-grabber", useUnmergedTree = true)
+            if (compact) {
+                handle.assertIsDisplayed()
+                assertEquals("$tag left edge", frame.left, bounds.left, 1f)
+                assertEquals("$tag width", frame.width, bounds.width, 1f)
+                assertEquals("$tag bottom edge", windowBottom, bounds.bottom, 1f)
+            } else {
+                handle.assertDoesNotExist()
+                composeRule.onNodeWithTag("app-sheet-scrim", useUnmergedTree = true).assertIsDisplayed()
+                assertTrue("$tag should leave part of the book visible", bounds.width < frame.width)
+                val rtl = composeRule.activity.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
+                assertEquals("$tag side", (tag == EpubTocSheetTag) != rtl, bounds.center.x < frame.center.x)
+            }
+            composeRule.onNodeWithContentDescription("Close").performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()
+            }
+            composeRule.onNodeWithTag("app-sheet-scrim", useUnmergedTree = true).assertDoesNotExist()
+            assertEquals(frame, viewport.fetchSemanticsNode().boundsInWindow)
+            assertEquals(initial, slider.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        }
+        checkPanel("Table of contents", EpubTocSheetTag)
+        checkPanel("Reader preferences", EpubPreferencesSheetTag)
     }
 
     @Test

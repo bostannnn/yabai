@@ -43,7 +43,7 @@ import YabaiUI
     @Test("Added: ImageRenderer renders the footnote card")
     func addedFootnoteRender() throws {
         let renderer = ImageRenderer(content: EpubFootnoteCard(footnote: .init(body: "12. A short footnote from the book.", endnoteLink: .init(href: "notes.xhtml#n12")),
-            pageColor: .Sepia, type: .init(fontFamily: .Serif, fontSize: 1.25, lineHeight: 1.5), fontsDirectory: nil,
+            type: .init(fontFamily: .Serif, fontSize: 1.25, lineHeight: 1.5), fontsDirectory: nil,
             onDismiss: {}, onGoToNote: { _ in }).frame(width: 393, height: 852))
         let image = try #require(renderer.cgImage)
         #expect(image.width == 393 && image.height == 852)

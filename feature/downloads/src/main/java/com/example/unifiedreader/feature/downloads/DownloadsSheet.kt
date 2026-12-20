@@ -51,7 +51,9 @@ import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.appProgressRing
 import com.example.unifiedreader.ui.components.AppSheetLabel
-import com.example.unifiedreader.ui.components.LoopDetailSheet
+import com.example.unifiedreader.ui.components.AppAdaptiveSheet
+import com.example.unifiedreader.ui.components.AppSideSheetDefaults
+import com.example.unifiedreader.ui.components.AppSheetOptions
 import com.example.unifiedreader.ui.components.AppTextButton
 
 /**
@@ -75,20 +77,16 @@ fun DownloadsSheet(
     downloadedItems: List<ReadableItem> = emptyList(),
     onBrowseLibrary: (() -> Unit)? = null,
 ) {
-    // A finished row's book page opens once the sheet has slid away, instead of the sheet vanishing under it.
-    val afterClose = remember { arrayOfNulls<() -> Unit>(1) }
-    LoopDetailSheet(
-        onDismissRequest = {
-            val action = afterClose[0]
-            afterClose[0] = null
-            if (action != null) action() else onDismiss()
-        },
+    AppAdaptiveSheet(
+        onDismissRequest = onDismiss,
+        options = AppSheetOptions(
+            width = AppSideSheetDefaults.downloadsWidth,
+            expandable = snapshot.entries.isNotEmpty() || downloadedItems.isNotEmpty(),
+        ),
     ) {
-        // Plays the sheet's exit before it closes.
         val closeSheet = { dismiss() }
         val openBookPage: (String, SourceType) -> Unit = { itemId, source ->
-            afterClose[0] = { onOpenBookPage(itemId, source) }
-            dismiss()
+            dismissThen { onOpenBookPage(itemId, source) }
         }
         AppPanelHeader(
             title = "Downloads",
@@ -98,7 +96,7 @@ fun DownloadsSheet(
         val rowContext = DownloadRowContext(itemResolver, coverImageUrlProvider, onCoverVisible)
         if (snapshot.entries.isEmpty()) {
             val browse = onBrowseLibrary?.let { navigate ->
-                { afterClose[0] = { onDismiss(); navigate() }; closeSheet() }
+                { dismissThen(navigate) }
             }
             EmptyDownloads(downloadedItems, rowContext, openBookPage, closeSheet, browse)
         } else {

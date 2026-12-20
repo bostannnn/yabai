@@ -24,7 +24,7 @@ import YabaiUI
     let content = sheet.environment(\.readerGlassEnabled, false)
       .overlay(alignment: .top) {
         AppPanelHeader("Reading settings", onClose: {}).environment(\.loopSheet, true)
-          .background(readerOverlayTokens(theme: DesignTokens.graphite).colors.container.color)
+          .foregroundStyle(EnvironmentValues().loopColors.onBackground).background(EnvironmentValues().loopColors.raised)
       }.frame(width: 375, height: 667).appTheme(DesignTokens.graphite)
     let host = NSHostingView(rootView: content)
     let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 375, height: 667),
@@ -39,8 +39,8 @@ import YabaiUI
     }
     let scroll = try #require(scrollView(host))
     let rows = try #require(scroll.documentView)
-    let top: CGFloat = 667 - panelHeight + 16 // portrait handle
-    let header = CGRect(x: 8, y: top, width: 359, height: 64)
+    let top: CGFloat = 667 - panelHeight + 13 // portrait handle
+    let header = CGRect(x: 12, y: top, width: 351, height: 64)
     #expect(scroll.convert(scroll.bounds, to: host).minY == header.maxY)
     func pixels(_ rect: CGRect) throws -> Data {
       let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: rect))

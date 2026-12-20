@@ -26,7 +26,7 @@ public struct LibraryFilterFacetPage: View {
                 LibraryPagesFilterSection(state: state.pagesState).padding(.top, AppLayout.headingGap)
                 Text(state.shownCount == 1 ? "1 book" : "\(state.shownCount) books")
                     .loopText(LoopType.caption).foregroundStyle(colors.action)
-            }
+            }.appSheetScrollContent()
         } else {
             VStack(spacing: AppLayout.headingGap) {
                 search
@@ -36,7 +36,7 @@ public struct LibraryFilterFacetPage: View {
                             Rectangle().opacity(0).frame(height: AppLayout.smallGap).id(0)
                             facetRows
                         }
-                    }.task(id: state.navigationRevision) {
+                    }.appSheetScrollContent().task(id: state.navigationRevision) {
                         if let index = state.letterScrollIndex { proxy.scrollTo(index, anchor: .top) }
                     }
                 }

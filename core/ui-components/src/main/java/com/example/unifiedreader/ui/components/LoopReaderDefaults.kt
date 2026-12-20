@@ -17,11 +17,10 @@ object LoopReaderDefaults {
     val blurRadius = 24.dp
 
     val panelClearance = PaddingValues(horizontal = 16.dp, vertical = 99.dp)
+    val shortPanelClearance = PaddingValues(AppSideSheetDefaults.margin)
     val panelWidth = 440.dp
-    val panelPadding = PaddingValues(start = 25.dp, end = 25.dp, top = 11.dp)
-    val panelShape = RoundedCornerShape(29.dp)
-    val phoneShape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
-    val toolInset = 4.dp
+    val panelPadding = PaddingValues(horizontal = 25.dp)
+    val settingsWidth = 395.dp
     val bookPadding = PaddingValues(top = 12.dp, bottom = 20.dp)
     val coverShape = RoundedCornerShape(4.dp)
     val rowPadding = 8.dp

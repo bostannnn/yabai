@@ -22,7 +22,7 @@ struct JournalSheetPageContent: View {
     case .item(let id):
       if let summary = state.snapshot.itemSummaries.first(where: { textKey($0.item.itemId) == textKey(id) }) {
         JournalItemPage(summary: summary, onSave: onSave, onOpen: onOpenInLibrary.map { open in { item in open(item); state.closeSheet() } },
-          onRemove: { state.closeSheet(); state.deleteItemId = id }).id(textKey(id))
+          onRemove: { state.requestRemoval(id) }).id(textKey(id))
       }
     case .name(let group, let row):
       let count = group.rows.first { textKey($0.row.label) == textKey(row.label) }?.countLabel

@@ -7,8 +7,6 @@ package enum LoopReaderLayout {
     package static let barHeight: CGFloat = 56
     package static let headerOffset: CGFloat = 47
     package static let dockOffset: CGFloat = 22
-    package static let sheetFraction: CGFloat = 0.73
-    package static let sheetBlur: CGFloat = 7
     package static let rowHeight: CGFloat = 53
 }
 

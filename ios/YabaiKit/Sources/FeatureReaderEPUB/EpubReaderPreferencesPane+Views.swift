@@ -4,6 +4,7 @@ import YabaiUI
 
 struct EpubPreferencesPaneContent: View {
     let screen: EpubReaderScreenState
+    @Environment(\.accessibilityReduceMotion) private var reduced
     private var p: EpubReaderPreferences { screen.preferences }
     var body: some View {
         VStack(spacing: ReaderChromeDefaults.noGap) {
@@ -11,6 +12,7 @@ struct EpubPreferencesPaneContent: View {
                 AppPanelHeader("Font", onBack: { screen.panels.fontPickerOpen = false }, onClose: screen.panels.close,
                                closeIdentifier: EpubPreferencesSheetTag + "-close").environment(\.loopSheet, true)
                 ScrollView { EpubFontPicker(screen: screen).padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.inset) }
+                    .appSheetScrollContent()
             } else {
                 AppPanelHeader("Reading settings", onClose: screen.panels.close, closeIdentifier: EpubPreferencesSheetTag + "-close").environment(\.loopSheet, true)
                 ViewThatFits(in: .horizontal) {
@@ -26,10 +28,11 @@ struct EpubPreferencesPaneContent: View {
                         case .Layout: layoutSection
                         }
                     }.padding(.bottom, AppLayout.gridGap)
-                }
+                }.appSheetScrollContent()
+                    .scrollBounceBehavior(.basedOnSize)
+                    .id(screen.panels.selectedTab)
             }
-        }.animation(AppMotion.spatial, value: screen.panels.fontPickerOpen)
-            .animation(AppMotion.effects, value: screen.panels.selectedTab)
+        }.animation(reduced ? nil : AppMotion.spatial, value: screen.panels.fontPickerOpen)
     }
     private var tabs: some View {
         HStack(spacing: AppLayout.inset) {

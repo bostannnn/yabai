@@ -59,7 +59,7 @@ public struct LibraryBookPageContent: View {
   public var body: some View {
     ScrollView(.vertical, showsIndicators: true) {
       if let item = state.item { bookBody(item) }
-    }.id(state.item.map { textKey($0.id) })
+    }.appSheetScrollContent().id(state.item.map { textKey($0.id) })
       .task(id: state.revision) { try? await state.resolveRelated() }
       .task(id: state.item.map { textKey($0.id) }) {
         guard let item = state.item, let description = state.description else { return }
@@ -222,6 +222,7 @@ private struct LibraryBookPageRow: View {
 
 struct LibraryBookPageHeader: View {
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.appSheetPresentation) private var presentation
   @Environment(\.loopColors) private var colors
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let state: LibraryBookPageState
@@ -229,7 +230,7 @@ struct LibraryBookPageHeader: View {
   var body: some View {
     // Retain the source until the book title scrolls out of view, then pin the title.
     AppPanelHeader(state.headerTitle ?? state.item?.sourceType.displayName(),
-      onBack: onBack, onClose: { dismiss() },
+      onBack: onBack, onClose: { if let presentation { presentation.wrappedValue = false } else { dismiss() } },
       backContentDescription: "Previous book", closeContentDescription: "Close book page",
       contentColor: colors.onBackground)
       .animation(reduceMotion ? nil : AppMotion.effects, value: state.heroTitleAboveViewport)

@@ -6,7 +6,6 @@ import YabaiUI
 struct EpubReaderChrome: View {
     let screen: EpubReaderScreenState
     @Environment(\.readerDockReach) private var dockReach
-    @Environment(\.accessibilityReduceTransparency) private var opaque
     @State private var preview: Float?
 
     var body: some View {
@@ -39,11 +38,9 @@ struct EpubReaderChrome: View {
                     .padding(.horizontal, LoopReaderLayout.gutter)
                     .padding(.top, top).padding(.bottom, bottom)
                     .ignoresSafeArea(.container, edges: .vertical)
-                    .blur(radius: open && !opaque ? LoopReaderLayout.sheetBlur : 0)
                     .accessibilityHidden(open)
                     .allowsHitTesting(!open)
                 }
-                AppFloatingPanelScrim(visible: preferences, onDismissRequest: screen.panels.close)
                 panelContent(slot: slot)
             }
             .onChange(of: preferences || open, initial: true) { _, opened in

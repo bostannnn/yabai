@@ -10,14 +10,16 @@ struct EpubTableOfContentsSheet: View {
     let slot: ReaderPanelSlot
 
     var body: some View {
-        let height = slot.windowHeight.map { $0 * LoopReaderLayout.sheetFraction } ?? slot.sheetMaxHeight
-        LoopContentsPanel(visible: screen.panels.isContentsOpen, identifier: EpubTocSheetTag, height: height,
-                          dismiss: screen.panels.close) {
+        ReaderPanel(visible: screen.panels.isContentsOpen, placement: .start, width: ReaderChromeDefaults.contentsWidth,
+                    slot: slot, onDismissRequest: screen.panels.close, testTag: EpubTocSheetTag, height: .contents) {
+            AppPanelHeader("Contents", onBack: screen.panels.close, onClose: screen.panels.close,
+                           backContentDescription: "Back to reader", closeIdentifier: EpubTocSheetTag + "-close",
+                           backIdentifier: EpubTocSheetTag + "-back")
             if screen.panels.isContentsOpen {
-                contents(height: height)
+                contents(height: slot.sheetMaxHeight)
+                    .padding(.horizontal, LoopControlType.inset)
             }
         }
-        .ignoresSafeArea(.container, edges: .vertical)
     }
 
     private func contents(height: CGFloat) -> some View {
@@ -49,8 +51,8 @@ struct EpubTableOfContentsSheet: View {
                         .id(entry.id)
                     }
                 }
-                .padding(.bottom, screen.safeArea.bottom)
             }
+            .appSheetScrollContent()
             .scrollIndicators(.hidden)
             .task(id: active?.id) {
                 guard let active else { return }

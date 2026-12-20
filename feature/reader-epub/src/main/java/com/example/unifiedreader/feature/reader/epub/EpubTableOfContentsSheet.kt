@@ -1,12 +1,9 @@
 package com.example.unifiedreader.feature.reader.epub
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,7 +16,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,13 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -43,7 +36,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.feature.reader.core.LocalReaderCover
+import com.example.unifiedreader.feature.reader.core.ReaderPanel
 import com.example.unifiedreader.feature.reader.core.ReaderPanelSlot
+import com.example.unifiedreader.ui.components.AppFloatingPanelPlacement
+import com.example.unifiedreader.ui.components.AppPanelHeader
+import com.example.unifiedreader.ui.components.AppWindowHeight
+import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.currentAppWindowHeight
+import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.LoopReaderDefaults as Reader
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -62,68 +62,36 @@ internal fun EpubTableOfContentsSheet(
     onEntrySelected: (EpubTocEntry) -> Unit,
 ) {
     if (!isOpen) return
-    BackHandler(onBack = onDismissRequest)
     val active = entries.activeEpubTocEntry(currentProgress, currentHref)
     val chapter = entries.epubTocChapterPosition(active)
     val ordinals = remember(entries) {
         entries.epubTocChapterIndices().mapIndexed { index, row -> row to (index + 1) }.toMap()
     }
     val chapterLabel = chapter?.let { "Chapter ${it.index} of ${it.count}" } ?: epubTocSubtitle("", ordinals.size)
-    val compact = slot.sheetMaxHeight != Dp.Unspecified
-    val shape = if (compact) Reader.phoneShape else Reader.panelShape
-    val colors = LocalLoopColors.current
-    val tint = Brush.verticalGradient(
-        0f to lerp(colors.background, colors.raised, 0.7f),
-        0.46f to colors.background,
-    )
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().fillMaxHeight(),
-        contentAlignment = if (compact) Alignment.BottomCenter else Alignment.CenterStart,
+    ReaderPanel(
+        visible = isOpen,
+        placement = AppFloatingPanelPlacement.Start,
+        width = Reader.panelWidth,
+        expandable = entries.isNotEmpty(),
+        slot = slot,
+        onDismissRequest = onDismissRequest,
+        testTag = EpubTocSheetTag,
     ) {
-        val height = if (compact) slot.sheetMaxHeight else maxHeight
-        Column(
-            Modifier
-                .then(if (compact) Modifier.fillMaxWidth() else Modifier.widthIn(max = Reader.panelWidth))
-                .height(height).clip(shape).background(tint).border(1.dp, colors.hair, shape)
-                .semantics { paneTitle = "Contents" }
-                .pointerInput(Unit) { /* Block taps from falling through panel whitespace to the scrim. */ }
-                .testTag(EpubTocSheetTag)
-                .padding(Reader.panelPadding),
-        ) {
-            EpubTocHeader(onDismissRequest)
-            if (showContentsBook(height, bookTitle, LocalDensity.current.fontScale)) {
+        AppPanelHeader("Contents", onBack = { dismiss() }, onClose = { dismiss() })
+        Column(Modifier.fillMaxWidth().padding(Reader.panelPadding)) {
+            val startsAtHalf = currentAppWindowWidth() == AppWindowWidth.Compact &&
+                currentAppWindowHeight() != AppWindowHeight.Compact && entries.isNotEmpty()
+            val openingHeight = if (startsAtHalf) LocalConfiguration.current.screenHeightDp.dp / 2 else slot.sheetMaxHeight
+            if (showContentsBook(openingHeight, bookTitle, LocalDensity.current.fontScale)) {
                 EpubTocBook(bookTitle, chapterLabel)
             } else {
-                Text(chapterLabel, color = colors.muted, fontSize = 14.sp, modifier = Modifier.padding(bottom = Reader.rowPadding))
+                Text(
+                    chapterLabel, color = LocalLoopColors.current.muted, fontSize = 14.sp,
+                    modifier = Modifier.padding(bottom = Reader.rowPadding),
+                )
             }
-            EpubTocList(entries, active, ordinals, onEntrySelected)
+            EpubTocList(entries, active, ordinals) { entry -> this@ReaderPanel.dismissThen { onEntrySelected(entry) } }
         }
-    }
-}
-
-@Composable
-private fun EpubTocHeader(onDismiss: () -> Unit) {
-    val colors = LocalLoopColors.current
-    Row(Modifier.fillMaxWidth().height(62.dp), verticalAlignment = Alignment.CenterVertically) {
-        EpubTocButton(LoopIcons.Left, "Back", onDismiss)
-        Text(
-            "Contents", modifier = Modifier.weight(1f).padding(start = Reader.barGap),
-            color = colors.onBackground, fontWeight = FontWeight(780), fontSize = 21.sp,
-            letterSpacing = (-0.7).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-        EpubTocButton(LoopIcons.Close, "Close", onDismiss)
-    }
-}
-
-@Composable
-private fun EpubTocButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    val colors = LocalLoopColors.current
-    Box(
-        Modifier.size(44.dp).padding(Reader.toolInset).clip(CircleShape).background(colors.onBackground.copy(alpha = 0.035f))
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, label, tint = colors.onBackground, modifier = Modifier.size(if (icon == LoopIcons.Close) 17.dp else 21.dp))
     }
 }
 

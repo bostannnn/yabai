@@ -107,6 +107,8 @@ public struct LibraryScrollCommand: Equatable {
   public let badges = LibraryWindowBadgesState()
   public let prefetch = LibraryVisibleCoverPrefetcherState()
   public let refresh = LibraryRefreshState()
+  // Keep the shelf choice with the current catalog across view and tab lifetimes.
+  var shelvesHidden = false
   public private(set) var selectionMode = false
   public private(set) var selectedIds: [String] = []
   public private(set) var scrollPosition = LibraryScrollPosition() {

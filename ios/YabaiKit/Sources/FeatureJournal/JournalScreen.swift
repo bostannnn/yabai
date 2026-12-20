@@ -30,7 +30,8 @@ public struct JournalScreen: View {
       .task { do { try await state.time.run() } catch { } }
       .onChange(of: state.time.now) { _, _ in state.clampSelection() }
       .appSheet(isPresented: Binding(get: { !state.pages.isEmpty }, set: { if !$0 { state.closeSheet() } }), title: nil, height: sheetHeight,
-        scrollsContent: false, onBack: state.pages.count > 1 ? { state.back() } : nil) {
+        scrollsContent: false, onBack: state.pages.count > 1 ? { state.back() } : nil,
+        onDismiss: state.sheetDismissed) {
           JournalSheet(state: state, onSave: onSave, onOpenInLibrary: onOpenInLibrary)
       }
       .appDialog(isPresented: Binding(get: { state.deleteItemId != nil }, set: { if !$0 { state.deleteItemId = nil } })) {

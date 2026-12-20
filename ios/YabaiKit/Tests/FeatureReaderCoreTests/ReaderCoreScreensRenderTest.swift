@@ -64,29 +64,28 @@ import YabaiUI
     }
   }
 
-  @Test("Added (review P2): a panel follows the reader's glass-off setting, as the bars do")
-  func panelFollowsGlassSetting() throws {
-    func render(glass: Bool) throws -> Data {
-      let renderer = ImageRenderer(
-        content: ReaderPanel(
-          visible: true, placement: .end, width: 360,
-          slot: .init(sheetMaxHeight: 490, topBarInset: 74, windowHeight: 700),
-          title: "Reading settings", onDismissRequest: {}
-        ) { Text("Layout").frame(height: 120) }
-        .environment(\.readerGlassEnabled, glass)
-        .frame(width: 393, height: 700))
+  @Test("Reader glass affects the toolbar while modal paper and dimming stay consistent")
+  func panelAndToolbarMaterials() throws {
+    func render<V: View>(_ view: V, glass: Bool) throws -> Data {
+      let renderer = ImageRenderer(content: view.environment(\.readerGlassEnabled, glass))
       let image = try #require(renderer.cgImage)
       let data = try #require(image.dataProvider?.data)
       return data as Data
     }
+    let panel = ReaderPanel(
+      visible: true, placement: .end, width: 360,
+      slot: .init(sheetMaxHeight: 490, topBarInset: 74, windowHeight: 700),
+      title: "Reading settings", onDismissRequest: {}
+    ) { Text("Layout").frame(height: 120) }.frame(width: 393, height: 700)
+    let bar = ReaderTopBar(title: "The Lantern Keepers", onBack: {}).frame(width: 377)
     // ImageRenderer dithers gradients by up to 1 per channel between renders (Decisions, slice 48).
     func largestChannelDifference(_ a: Data, _ b: Data) -> Int {
       guard a.count == b.count else { return Int.max }
       return zip(a, b).reduce(0) { max($0, abs(Int($1.0) - Int($1.1))) }
     }
-    let glassOff = try render(glass: false)
-    #expect(largestChannelDifference(glassOff, try render(glass: false)) <= 1)
-    #expect(largestChannelDifference(glassOff, try render(glass: true)) > 1)
+    let glassOff = try render(panel, glass: false)
+    #expect(largestChannelDifference(glassOff, try render(panel, glass: true)) <= 1)
+    #expect(largestChannelDifference(try render(bar, glass: false), try render(bar, glass: true)) > 1)
   }
   @Test("Added: page labels and indicator render on both paper and image") func labels() throws {
     for style: ReaderPageNumberStyle in [

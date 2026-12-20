@@ -51,6 +51,7 @@ public enum JournalSheetPage: Hashable, Sendable {
   public private(set) var saved: JournalScreenSavedState
   public var pages: [JournalSheetPage] = []
   public var deleteItemId: String?
+  private var pendingRemoval: String?
   public let time: JournalCurrentTimeState
   public var sourceOrder: [SourceType]
   public init(snapshot: JournalSnapshot, sourceOrder: [SourceType] = [], saved: JournalScreenSavedState? = nil, time: JournalCurrentTimeState = JournalCurrentTimeState()) {
@@ -96,6 +97,17 @@ public enum JournalSheetPage: Hashable, Sendable {
   }
   public func back() { if pages.count > 1 { pages.removeLast() } }
   public func closeSheet() { pages = [] }
+  func requestRemoval(_ id: String) {
+    guard !pages.isEmpty, pendingRemoval == nil else { return }
+    pendingRemoval = id
+    closeSheet()
+  }
+  func sheetDismissed() {
+    guard let id = pendingRemoval else { return }
+    pendingRemoval = nil
+    guard pages.isEmpty, snapshot.itemSummaries.contains(where: { textKey($0.item.itemId) == textKey(id) }) else { return }
+    deleteItemId = id
+  }
   public var periodName: String { journalDateText(selected, period == .MONTH ? "MMMM" : "yyyy", time.timeZone) }
   public var emptyTarget: Int64? {
     guard let last = snapshot.lastReadAtEpochMillis(), last < overview.periodStartEpochMillis || last >= overview.periodEndEpochMillis else { return nil }

@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.example.unifiedreader.feature.reader.core.curl.PageTurnStyle
-import com.example.unifiedreader.feature.reader.core.ReaderChromeDefaults
+import com.example.unifiedreader.ui.components.LoopReaderDefaults
 import com.example.unifiedreader.feature.reader.core.ReaderPanel
 import com.example.unifiedreader.feature.reader.core.ReaderPanelSlot
 import com.example.unifiedreader.ui.components.AppFloatingPanelPlacement
@@ -57,11 +57,13 @@ internal fun EpubPreferencesSheet(
     ReaderPanel(
         visible = isOpen,
         placement = AppFloatingPanelPlacement.End,
-        width = ReaderChromeDefaults.settingsWidth,
+        width = LoopReaderDefaults.settingsWidth,
+        fitContent = false,
         slot = slot,
         onDismissRequest = onDismissRequest,
         testTag = EpubPreferencesSheetTag,
     ) {
+        BackHandler(enabled = isFontPickerOpen) { isFontPickerOpen = false }
         EpubPreferencesPaneContent(
             typographyMode = typographyMode,
             fontFamily = fontFamily,
@@ -78,7 +80,7 @@ internal fun EpubPreferencesSheet(
             pageNumbersVisible = pageNumbersVisible,
             selectedTab = selectedTab,
             isFontPickerOpen = isFontPickerOpen,
-            onDismissRequest = onDismissRequest,
+            onDismissRequest = { dismiss() },
             onSelectedTabChanged = { selectedTab = it },
             onFontPickerOpenChanged = { isFontPickerOpen = it },
             onTypographyModeChanged = onTypographyModeChanged,
@@ -95,10 +97,5 @@ internal fun EpubPreferencesSheet(
             onPageTurnStyleChanged = onPageTurnStyleChanged,
             onPageNumbersVisibleChanged = onPageNumbersVisibleChanged,
         )
-    }
-    // Registered after the panel's own handler, so it runs first: back leaves the font page
-    // before it closes the panel.
-    BackHandler(enabled = isOpen && isFontPickerOpen) {
-        isFontPickerOpen = false
     }
 }

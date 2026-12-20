@@ -99,87 +99,39 @@ package struct LoopFooterButton: View {
     }
 }
 
-/// A compact phone flow keeps its footer pinned and allows the content to scroll
-/// on small screens or with enlarged type. The scrim can be dismissed independently.
+/// Gallery entry point for the same surface used by live presentations.
 package struct LoopFlowPanel<Body: View, Footer: View>: View {
-    @Environment(\.loopColors) private var colors
-    @Environment(\.accessibilityReduceTransparency) private var opaque
-    @Environment(\.accessibilityReduceMotion) private var reduced
-    @GestureState private var offset: CGFloat = 0
     let title: String
     let dismiss: () -> Void
     let panel: Body
     let footer: Footer
-
     package init(_ title: String, dismiss: @escaping () -> Void,
                  @ViewBuilder panel: () -> Body, @ViewBuilder footer: () -> Footer = { EmptyView() }) {
-        self.title = title
-        self.dismiss = dismiss
-        self.panel = panel()
-        self.footer = footer()
+        self.title = title; self.dismiss = dismiss; self.panel = panel(); self.footer = footer()
     }
 
     package var body: some View {
-        ZStack(alignment: .bottom) {
-            Color.clear.background(opaque ? AnyShapeStyle(colors.background) : AnyShapeStyle(.ultraThinMaterial))
-                .overlay(LoopColors.rgb(0x080713).opacity(0.4))
-                .ignoresSafeArea().contentShape(Rectangle()).onTapGesture(perform: dismiss)
-                .accessibilityHidden(true)
-            let shape = UnevenRoundedRectangle(topLeadingRadius: 34, topTrailingRadius: 34)
-            VStack(spacing: 0) {
-                VStack(spacing: 0) {
-                    Capsule().fill(colors.onBackground.opacity(0.23)).frame(width: 38, height: 4).padding(.top, 9)
-                    HStack {
-                        Text(title).loopText(LoopControlType.heading).accessibilityAddTraits(.isHeader)
-                        Spacer()
-                        LoopRoundButton("close", label: "Close", action: dismiss)
-                    }.frame(minHeight: 62)
-                }.contentShape(Rectangle()).simultaneousGesture(
-                    DragGesture(minimumDistance: 12).updating($offset) { drag, value, _ in
-                        if !reduced { value = max(0, drag.translation.height) }
-                    }.onEnded { if $0.predictedEndTranslation.height > 100 { dismiss() } }
-                )
-                ViewThatFits(in: .vertical) {
-                    panel.fixedSize(horizontal: false, vertical: true)
-                    ScrollView { panel }
-                }
-                if Footer.self != EmptyView.self {
-                    footer.padding(.top, 13)
-                }
+        AppSheetSurface(visible: true, height: .content, dismiss: dismiss) {
+            AppPanelHeader(title, onClose: dismiss)
+            ViewThatFits(in: .vertical) {
+                panel.fixedSize(horizontal: false, vertical: true)
+                ScrollView { panel }
+            }.padding(.horizontal, LoopControlType.inset)
+            if Footer.self != EmptyView.self {
+                footer.padding(.horizontal, LoopControlType.inset).padding(.vertical, 13)
             }
-            .padding(.horizontal, LoopControlType.inset).padding(.bottom, 24)
-            .foregroundStyle(colors.onBackground)
-            .environment(\.loopMastButton, false).environment(\.loopOverReadingArt, false)
-            .environment(\.loopSheet, true)
-            .background {
-                shape.fill(colors.background)
-                    .overlay { shape.fill(LinearGradient(colors: [colors.soft, .clear],
-                                                          startPoint: .topLeading, endPoint: .center)) }
-                    .overlay { shape.strokeBorder(colors.hair, lineWidth: 1) }
-            }
-            .offset(y: offset).animation(reduced ? nil : AppMotion.spatialFast, value: offset == 0)
-            .accessibilityAction(.escape, dismiss)
         }
-        .ignoresSafeArea(.container, edges: .bottom)
     }
 }
 
 package extension View {
-    @ViewBuilder func loopMenuSheet<Panel: View>(
+    func loopMenuSheet<Panel: View>(
         _ title: String, isPresented: Binding<Bool>, onDismiss: @escaping () -> Void,
         @ViewBuilder panel: @escaping () -> Panel
     ) -> some View {
-        #if os(iOS)
-        fullScreenCover(isPresented: isPresented, onDismiss: onDismiss) {
-            LoopFlowPanel(title, dismiss: { isPresented.wrappedValue = false }, panel: panel)
-                .presentationBackground(.clear)
+        appSheet(isPresented: isPresented, title: title, height: .content, onDismiss: onDismiss) {
+            panel().padding(.horizontal, LoopControlType.inset)
         }
-        #else
-        sheet(isPresented: isPresented, onDismiss: onDismiss) {
-            LoopFlowPanel(title, dismiss: { isPresented.wrappedValue = false }, panel: panel)
-                .frame(minWidth: 380, minHeight: 440)
-        }
-        #endif
     }
 }
 

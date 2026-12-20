@@ -24,13 +24,13 @@
 2 feature/reader-comics/src/main/java/com/example/unifiedreader/feature/reader/comics/ComicsContinuousReaderSurface.kt
 1 feature/reader-comics/src/main/java/com/example/unifiedreader/feature/reader/comics/ComicsReaderPreferencesSheet.kt
 1 feature/reader-comics/src/main/java/com/example/unifiedreader/feature/reader/comics/ComicsReaderSpreadLayout.kt
-5 feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderChrome.kt
+4 feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderChrome.kt
 4 feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderOpeningLayer.kt
 3 feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderPageNumbers.kt
 1 feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderPanelFooter.kt
 4 feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubFootnoteSheet.kt
 4 feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubReaderPreferencesControls.kt
-10 feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubReaderPreferencesPane.kt
+8 feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubReaderPreferencesPane.kt
 3 feature/reader-pdf/src/main/java/com/example/unifiedreader/feature/reader/pdf/PdfReaderChrome.kt
 1 feature/reader-pdf/src/main/java/com/example/unifiedreader/feature/reader/pdf/PdfReaderEntry.kt
 1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/FilterChipsSettingsPage.kt

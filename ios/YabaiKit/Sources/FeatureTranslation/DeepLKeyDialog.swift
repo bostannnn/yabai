@@ -126,6 +126,7 @@ public struct DeepLKeyDialog: View {
     }
     .environment(\.loopSheet, true)
     .interactiveDismissDisabled(state.checking)
+    .appSheetDismissDisabled(state.checking)
     .task { await state.observe() }
     .task(id: state.checking) {
       if state.checking { await state.save(onDismiss: onDismissRequest) }
@@ -135,16 +136,16 @@ public struct DeepLKeyDialog: View {
 
 extension View {
   func deepLKeyDialog(_ dialog: Binding<DeepLKeyDialogState?>) -> some View {
-    sheet(
+    modifier(AppSheetPresentation(
       isPresented: Binding(
         get: { dialog.wrappedValue != nil },
         set: { visible in
           if !visible && dialog.wrappedValue?.checking != true { dialog.wrappedValue = nil }
-        })
+        }), height: .content
     ) {
       if let owner = dialog.wrappedValue {
         DeepLKeyDialog(state: owner) { dialog.wrappedValue = nil }
       }
-    }
+    })
   }
 }

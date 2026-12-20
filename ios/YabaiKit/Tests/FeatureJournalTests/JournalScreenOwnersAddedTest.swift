@@ -118,6 +118,23 @@ extension JournalScreenOwnersAddedTest {
     #expect(restored.shownReading.count == 8)
     restored.selectYear(true); #expect(!restored.saved.showAll)
   }
+  @Test func removalWaitsForSheetDismissalAndDoesNotReplay() {
+    let state = JournalScreenState(snapshot: journalScreenSnapshot())
+    state.openItem("read-0")
+    state.requestRemoval("read-0")
+    #expect(state.pages.isEmpty && state.deleteItemId == nil)
+    state.sheetDismissed()
+    #expect(state.deleteItemId == "read-0")
+    state.deleteItemId = nil
+    state.sheetDismissed()
+    #expect(state.deleteItemId == nil)
+
+    state.openItem("read-0")
+    state.requestRemoval("read-0")
+    state.update(JournalSnapshot())
+    state.sheetDismissed()
+    #expect(state.deleteItemId == nil)
+  }
   @Test func addedDaySheetWithSessionsAndEmptyDay() throws {
     let state = JournalScreenState(snapshot: journalScreenSnapshot(), time: JournalCurrentTimeState(timeZone: journalTestZone, clock: { jDate(10, 25) }))
     let day = try #require(state.overview.activityDays.first { $0.dayOfMonth == 20 })

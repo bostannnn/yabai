@@ -31,8 +31,7 @@ import YabaiUI
 
   @Test func linkedFootnote() throws {
     let note = EpubFootnoteContent(body: "12. A short footnote from the book.", endnoteLink: .init(href: "notes.xhtml#n12"))
-    try capture(EpubFootnoteCard(footnote: note, pageColor: .Sepia,
-                                 type: .init(fontFamily: .Serif, fontSize: 1.25, lineHeight: 1.5),
+    try capture(EpubFootnoteCard(footnote: note, type: .init(fontFamily: .Serif, fontSize: 1.25, lineHeight: 1.5),
                                  fontsDirectory: nil, onDismiss: {}, onGoToNote: { _ in }), "note")
   }
 

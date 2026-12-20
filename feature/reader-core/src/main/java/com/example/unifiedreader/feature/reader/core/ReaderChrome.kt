@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -58,9 +57,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.ui.components.AppFloatingPanel
+import com.example.unifiedreader.ui.components.AppAdaptiveSheet
+import com.example.unifiedreader.ui.components.AppSheetOptions
+import com.example.unifiedreader.ui.components.AppSideSheetScope
 import com.example.unifiedreader.ui.components.AppFloatingPanelPlacement
-import com.example.unifiedreader.ui.components.AppFloatingPanelScrim
 import com.example.unifiedreader.ui.components.AppGlassDefaults
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
@@ -212,21 +212,27 @@ fun ReaderBarButton(
 class ReaderPanelSlot internal constructor(
     /** The bottom sheet's height on phones (70% of the screen); unspecified on tablets. */
     val sheetMaxHeight: Dp,
+    internal val wideInsets: PaddingValues,
+    internal val dismissPanel: () -> Unit,
 )
 
 /** Link a custom reader frame to the shared panel layout and the toast clearance above its dock. */
 @Composable
-fun rememberReaderPanelSlot(sheetMaxHeight: Dp, bottomClearance: Dp): ReaderPanelSlot {
+fun rememberReaderPanelSlot(
+    sheetMaxHeight: Dp,
+    bottomClearance: Dp,
+    wideInsets: PaddingValues,
+    onDismissPanel: () -> Unit,
+): ReaderPanelSlot {
     val dockReach = LocalReaderDockReach.current
     DisposableEffect(dockReach) { onDispose { dockReach?.value = 0.dp } }
     SideEffect { dockReach?.value = bottomClearance }
-    return remember(sheetMaxHeight) { ReaderPanelSlot(sheetMaxHeight) }
+    return ReaderPanelSlot(sheetMaxHeight, wideInsets, onDismissPanel)
 }
 
 /**
  * The bars and the panels, laid out the 8.7 way. [topBar] sits at the top and [dock] at the
- * bottom, inside the gesture insets. While [panelOpen], a scrim dims the page (only the page:
- * the bars stay above it and keep working) and a tap on it calls [onDismissPanel]. [panels] open
+ * bottom inside the gesture insets. The modal sheet owns its backdrop and focus. [panels] open
  * in the space between the bars, 10 dp clear of each, so they never cover them; on phones they
  * are bottom sheets under the top bar, and the dock steps aside while one is open.
  */
@@ -263,7 +269,6 @@ fun ReaderChromeFrame(
                 frameBottom = bounds.bottom
             },
     ) {
-        AppFloatingPanelScrim(visible = panelOpen, onDismissRequest = onDismissPanel)
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -296,51 +301,43 @@ fun ReaderChromeFrame(
         } else {
             with(density) { (frameBottom - dockTop).coerceAtLeast(0f).toDp() } + gap
         }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = top, bottom = bottom)
-                .then(
-                    if (compact) {
-                        Modifier
-                    } else {
-                        Modifier
-                            .windowInsetsPadding(WindowInsets.safeGestures.only(WindowInsetsSides.Horizontal))
-                            .padding(horizontal = inset)
-                    },
-                ),
-        ) {
-            panels(rememberReaderPanelSlot(sheetMaxHeight, reach ?: 0.dp))
-        }
+        panels(
+            rememberReaderPanelSlot(
+                sheetMaxHeight, reach ?: 0.dp,
+                PaddingValues(start = inset, end = inset, top = top, bottom = bottom), onDismissPanel,
+            ),
+        )
     }
 }
 
-/**
- * A reader panel in a [ReaderChromeFrame] slot: the kit's floating panel without its own scrim
- * (the frame dims the page) or margins (the slot already keeps it clear of the bars and edges).
- */
+/** A modal reader panel uses the reader's measured bar clearances only on wide windows. */
 @Composable
 fun ReaderPanel(
     visible: Boolean,
     placement: AppFloatingPanelPlacement,
     width: Dp,
     slot: ReaderPanelSlot,
-    onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    onDismissRequest: () -> Unit = slot.dismissPanel,
     testTag: String? = null,
-    content: @Composable ColumnScope.() -> Unit,
+    fitContent: Boolean = placement == AppFloatingPanelPlacement.TopEnd,
+    expandable: Boolean = false,
+    content: @Composable AppSideSheetScope.() -> Unit,
 ) {
-    AppFloatingPanel(
-        visible = visible,
-        placement = placement,
+    if (!visible) return
+    AppAdaptiveSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        width = width,
-        maxHeight = slot.sheetMaxHeight,
-        contentPadding = PaddingValues(0.dp),
-        containerColor = readerOverlayTokens().colors.container,
-        scrimColor = Color.Transparent,
-        testTag = testTag,
+        options = AppSheetOptions(
+            width = width,
+            placement = placement,
+            maxBottomHeight = slot.sheetMaxHeight,
+            wideInsets = slot.wideInsets,
+            fitContent = fitContent,
+            expandable = expandable,
+            immersive = true,
+            testTag = testTag,
+        ),
         content = content,
     )
 }

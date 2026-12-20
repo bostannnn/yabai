@@ -162,7 +162,7 @@ struct LibraryFilterOverview: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: .zero) { sections }.scrollTargetLayout()
-                }.scrollPosition(id: Binding(get: { state.saved.overviewSection }, set: { state.saved.overviewSection = $0 }), anchor: .top)
+                }.appSheetScrollContent().scrollPosition(id: Binding(get: { state.saved.overviewSection }, set: { state.saved.overviewSection = $0 }), anchor: .top)
                 .task(id: state.navigationRevision) {
                     if let section = state.saved.overviewSection { proxy.scrollTo(section, anchor: .top) }
                 }

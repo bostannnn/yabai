@@ -11,7 +11,6 @@ import com.example.unifiedreader.ui.components.AppScreenTransition
 import com.example.unifiedreader.ui.components.appScreenTransform
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.theme.AppMotion
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,14 +51,10 @@ import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.LoopViewTab
 import com.example.unifiedreader.ui.components.AppSliderRow
-import com.example.unifiedreader.ui.components.AppWindowWidth
-import com.example.unifiedreader.ui.components.currentAppWindowWidth
 import com.example.unifiedreader.ui.theme.ReaderPageColor
 
 /**
- * The reading settings: Text, Spacing, Page and Layout. On a wide screen the panel is tall, so the
- * four are sections in one scrolling column; in the phone sheet they are tabs. The font
- * picker is a second page with back in the header.
+ * Text, Spacing, Page and Layout share a single adaptive sheet. The font picker is a nested route.
  */
 @Composable
 internal fun ColumnScope.EpubPreferencesPaneContent(
@@ -95,13 +90,12 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
     onPageTurnStyleChanged: (PageTurnStyle) -> Unit,
     onPageNumbersVisibleChanged: (Boolean) -> Unit,
 ) {
-    val compact = currentAppWindowWidth() == AppWindowWidth.Compact
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
     // The font picker is one level deeper: it slides in from the end and back out, as a settings page does.
     AnimatedContent(
         targetState = isFontPickerOpen,
-        modifier = Modifier.weight(1f, fill = false),
+        modifier = Modifier.fillMaxHeight(),
         transitionSpec = {
             appScreenTransform(
                 if (targetState) AppScreenTransition.Forward else AppScreenTransition.Backward,
@@ -111,7 +105,7 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
         },
         label = "epubFontPicker",
     ) { fontPickerOpen ->
-        Column {
+        Column(Modifier.fillMaxHeight()) {
             if (fontPickerOpen) {
                 AppPanelHeader(
                     title = "Font",
@@ -140,40 +134,35 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
                     prominent = true,
                     onClose = onDismissRequest,
                 )
-                if (compact) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = AppLayout.inset, end = AppLayout.inset, top = 2.dp, bottom = 6.dp)
-                            .horizontalScroll(rememberScrollState()).selectableGroup(),
-                        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap, Alignment.CenterHorizontally),
-                    ) {
-                        EpubPreferencesTab.entries.forEach { tab ->
-                            LoopViewTab(
-                                label = tab.label,
-                                selected = tab == selectedTab,
-                                onClick = { onSelectedTabChanged(tab) },
-                                modifier = Modifier.padding(horizontal = AppLayout.headingGap),
-                            )
-                        }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = AppLayout.inset, end = AppLayout.inset, top = 2.dp, bottom = 6.dp)
+                        .horizontalScroll(rememberScrollState()).selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap, Alignment.CenterHorizontally),
+                ) {
+                    EpubPreferencesTab.entries.forEach { tab ->
+                        LoopViewTab(
+                            label = tab.label,
+                            selected = tab == selectedTab,
+                            onClick = { onSelectedTabChanged(tab) },
+                            modifier = Modifier.padding(horizontal = AppLayout.headingGap),
+                        )
                     }
                 }
-                // The phone's tabs fade into each other, and the pane eases to the new tab's height.
+                // Keep the header and tabs stationary while switching scrollable sections.
                 AnimatedContent(
-                    targetState = if (compact) selectedTab else null,
-                    modifier = Modifier.weight(1f, fill = false),
+                    targetState = selectedTab,
+                    modifier = Modifier.weight(1f),
                     transitionSpec = { fadeIn(AppMotion.effects()) togetherWith fadeOut(AppMotion.effects()) },
                     label = "epubPreferencesTab",
                 ) { tab ->
                     Column(
-                        // Original/Custom typography adds or drops rows: the pane grows and shrinks instead of jumping.
                         modifier = Modifier
-                            .animateContentSize(AppMotion.spatial())
                             .verticalScroll(rememberScrollState())
                             .padding(bottom = 16.dp),
                     ) {
-                        if (!compact || tab == EpubPreferencesTab.Text) {
-                            if (!compact) EpubSettingsSectionLabel("Text")
+                        if (tab == EpubPreferencesTab.Text) {
                             EpubTextSection(
                                 typographyMode = typographyMode,
                                 fontFamily = fontFamily,
@@ -187,8 +176,7 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
                                 onTextAlignChanged = onTextAlignChanged,
                             )
                         }
-                        if (!compact || tab == EpubPreferencesTab.Spacing) {
-                            if (!compact) EpubSettingsSectionLabel("Spacing")
+                        if (tab == EpubPreferencesTab.Spacing) {
                             EpubSpacingSection(
                                 typographyMode = typographyMode,
                                 pageMargins = pageMargins,
@@ -199,8 +187,7 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
                                 onParagraphIndentChanged = onParagraphIndentChanged,
                             )
                         }
-                        if (!compact || tab == EpubPreferencesTab.Page) {
-                            if (!compact) EpubSettingsSectionLabel("Page")
+                        if (tab == EpubPreferencesTab.Page) {
                             AppFormRow(label = "Page colour", stacked = true) { controlModifier ->
                                 EpubPageColorSwatches(
                                     selected = theme,
@@ -217,8 +204,7 @@ internal fun ColumnScope.EpubPreferencesPaneContent(
                                 label = "Page number and chapter",
                             )
                         }
-                        if (!compact || tab == EpubPreferencesTab.Layout) {
-                            if (!compact) EpubSettingsSectionLabel("Layout")
+                        if (tab == EpubPreferencesTab.Layout) {
                             EpubLayoutSection(
                                 layoutMode = layoutMode,
                                 useOrientationLayoutDefault = useOrientationLayoutDefault,
@@ -479,18 +465,6 @@ private fun EpubPageColorSwatch(
             overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-@Composable
-private fun EpubSettingsSectionLabel(text: String) {
-    // Sentence case, as the spec has every section title.
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
-        color = readerOverlayTokens().colors.secondaryText,
-        modifier = Modifier.padding(start = AppLayout.inset, end = AppLayout.inset, top = 14.dp, bottom = 2.dp),
-    )
 }
 
 internal const val EpubPreferencesSheetTag = "epub-preferences-sheet"

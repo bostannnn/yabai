@@ -13,9 +13,4 @@ struct EpubFootnoteType: Hashable, Sendable {
     var lineHeight: Double
 }
 let EpubBaseTextSize = 16.0
-let EpubFootnoteMaxHeightFraction: Float = 0.45
-let EpubFootnoteScrimAlpha: Float = 0.12
-let EpubFootnoteDismissVelocity: Float = 1_200
-let EpubFootnoteMaxWidth: Float = 560
-let EpubFootnoteDismissDistance: Float = 96
 let EpubFootnoteSheetTag = "epub-footnote-sheet"

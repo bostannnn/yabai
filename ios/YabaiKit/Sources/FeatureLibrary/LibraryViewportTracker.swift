@@ -175,8 +175,11 @@ struct LibraryMeasure: ViewModifier {
       visible.append(row.index)
     }
     guard let first = visible.first else { return }
+    // When the shelf is hidden the heading is the first visible row, but
+    // persisting its index at the top would restore past the content inset.
+    let atHiddenTop = state.shelvesHidden && state.input.hasTopContent && geometry.offset <= 0
     state.reportViewport(
-      position: .init(index: first, offset: max(0, Int(((top - firstY) * scale).rounded()))),
+      position: atHiddenTop ? .init() : .init(index: first, offset: max(0, Int(((top - firstY) * scale).rounded()))),
       visible: visible, scrolling: moving,
       headerTitleVisible: frames.first.flatMap { $0.index == 0 ? $0.frame.minY + headerTitleHeight > top : nil })
   }

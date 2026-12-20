@@ -215,6 +215,9 @@ struct UnifiedReaderScaffold: View {
         frame.select(.settings)
         frame.page = .drawerOrder
       }
+        // The native tab bar owns this transition. Do not animate the
+        // returning Library's safe-area and lazy grid layout a second time.
+        .transaction(value: frame.tab) { $0.disablesAnimations = true }
         .environment(\.libraryMarqueesEnabled, frame.libraryMarqueesEnabled)
         .environment(\.libraryFrontScreen,
           library.browser.map(ObjectIdentifier.init) ?? frame.libraryPage.map(ObjectIdentifier.init))

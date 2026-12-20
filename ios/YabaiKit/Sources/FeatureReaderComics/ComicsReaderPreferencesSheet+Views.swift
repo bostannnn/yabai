@@ -43,7 +43,7 @@ struct ComicsReaderPreferencesSheet: View {
             .padding(.horizontal, AppLayout.inset).disabled(!paged).opacity(paged ? 1 : AppLayout.disabledAlpha)
           }
         }.padding(.bottom, AppLayout.controlInset)
-      }
+      }.appSheetScrollContent()
     }
   }
   private var paged: Bool { reader.readerMode == .paged }
