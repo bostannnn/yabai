@@ -60,7 +60,7 @@ fun LoopFacetButton(
                 label, Modifier.weight(1f, fill = expanded), style = MaterialTheme.typography.labelLarge,
                 color = ink, fontWeight = FontWeight.Bold,
             )
-            if (selected) Icon(AppIcons.Check, null, Modifier.size(16.dp), tint = ink)
+            if (selected) Icon(LoopIcons.Check, null, Modifier.size(16.dp), tint = ink)
             if (count != null) Text(appCount(count), style = MaterialTheme.typography.labelMedium, color = colors.muted)
         }
     }

@@ -608,7 +608,33 @@ fun LibraryScreen(
         topInset = contentTopInset,
         dockWidth = dockWidth,
         top = shownTopContent,
-    ) { gridTop, tools ->
+    ) { gridTop, tools, filterFrame ->
+        AnimatedVisibility(
+            visibleState = filterDockTransition,
+            enter = slideInHorizontally(AppMotion.spatial(IntOffset.VisibilityThreshold)) { width -> -width / 3 } +
+                fadeIn(AppMotion.effects()),
+            // The slide ends with the fade, so the covers don't wait beside an empty strip for a spring to settle.
+            exit = slideOutHorizontally(AppMotion.effects(IntOffset.VisibilityThreshold)) { width -> -width / 3 } +
+                fadeOut(AppMotion.effects()),
+        ) {
+            LibraryFilterDockedPanel(
+                filterPanels = filterPanels,
+                filterState = filterState,
+                filterFacets = shownFilterFacets,
+                libraryTitlesById = libraryTitlesById,
+                shownCount = shownItemCount(),
+                totalCount = totalItemCount,
+                initialPanel = openFilterPanel,
+                openRequest = filterDock.openRequest,
+                onFilterStateChanged = onFilterStateChanged,
+                onClearFilters = onClearFilters,
+                onHide = filterDock::hide,
+                onSaveAsList = onSaveFiltersAsList?.takeIf { !filterState.isEmpty }?.let { save -> { save(filterState) } },
+                listMode = filterListMode,
+                seriesCovers = filterSeriesCovers,
+                modifier = filterFrame,
+            )
+        }
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight()) {
             val gridEndPadding = if (alphabetRailVisible) {
                 libraryGridNavigationEndPaddingDp
@@ -616,7 +642,7 @@ fun LibraryScreen(
                 gutter
             }
             // The docked panel takes its width and the gutter after it; the covers keep the size they had without it.
-            val undockedMaxWidth = maxWidth + dockWidth
+            val undockedMaxWidth = if (tools != null) maxWidth else maxWidth + dockWidth
             val fontScale = LocalDensity.current.fontScale
             val gridPresentation = remember(maxWidth, undockedMaxWidth, gutter, gridEndPadding, gridCellSizeDp, fontScale) {
                 libraryGridPresentation(
@@ -960,35 +986,7 @@ fun LibraryScreen(
             }
         }
 
-        AnimatedVisibility(
-            visibleState = filterDockTransition,
-            enter = slideInHorizontally(AppMotion.spatial(IntOffset.VisibilityThreshold)) { width -> width / 3 } +
-                fadeIn(AppMotion.effects()),
-            // The slide ends with the fade, so the covers don't wait beside an empty strip for a spring to settle.
-            exit = slideOutHorizontally(AppMotion.effects(IntOffset.VisibilityThreshold)) { width -> width / 3 } +
-                fadeOut(AppMotion.effects()),
-        ) {
-            LibraryFilterDockedPanel(
-                filterPanels = filterPanels,
-                filterState = filterState,
-                filterFacets = shownFilterFacets,
-                libraryTitlesById = libraryTitlesById,
-                shownCount = shownItemCount(),
-                totalCount = totalItemCount,
-                initialPanel = openFilterPanel,
-                openRequest = filterDock.openRequest,
-                onFilterStateChanged = onFilterStateChanged,
-                onClearFilters = onClearFilters,
-                onHide = filterDock::hide,
-                onSaveAsList = onSaveFiltersAsList?.takeIf { !filterState.isEmpty }?.let { save -> { save(filterState) } },
-                listMode = filterListMode,
-                seriesCovers = filterSeriesCovers,
-                modifier = Modifier
-                    .padding(top = contentTopInset + AppLayout.contentTop, end = gutter, bottom = AppLayout.contentBottom)
-                    .width(AppLayout.sheetWidth)
-                    .fillMaxHeight(),
-            )
-        }
+
     }
 
     if (isFilterSheetOpen && !dockFilters) {

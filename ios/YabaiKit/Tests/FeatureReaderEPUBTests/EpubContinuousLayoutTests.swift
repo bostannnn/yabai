@@ -134,4 +134,75 @@ struct EpubContinuousLayoutTests {
         h.screen.openLink(link, noteContent: "Across chapters", sourceHref: "title.xhtml")
         #expect(h.screen.footnote?.endnoteLink == link)
     }
+
+    @MainActor @Test func onlyReflowableScrollDropsThePrintedFrame() throws {
+        let h = try EpubScreenHarness()
+        defer { h.close() }
+        h.screen.setPageNumbers(true)
+        #expect(h.screen.showsPageFrame)
+        let page = h.screen.contentInsets
+        #expect(page == ReaderFrameInsets(top: 99, bottom: 74))
+        h.screen.pickPages(.Scroll)
+        #expect(h.screen.continuousReading)
+        #expect(!h.screen.showsPageFrame)
+        #expect(h.screen.contentInsets == h.screen.safeArea)
+        h.screen.setPageNumbers(false)
+        #expect(!h.screen.showsPageFrame)
+        #expect(h.screen.contentInsets == h.screen.safeArea)
+        h.screen.setPageNumbers(true)
+        h.book.model.metadata.layout = .FIXED
+        #expect(!h.screen.continuousReading)
+        #expect(h.screen.showsPageFrame)
+        #expect(h.screen.contentInsets == page)
+        h.book.model.metadata.layout = .REFLOWABLE
+        h.screen.pickPages(.Page)
+        #expect(h.screen.contentInsets == page)
+    }
+
+    @MainActor @Test func scrollTapsToggleControlsEvenAtTheEdges() async throws {
+        let h = try EpubScreenHarness()
+        defer { h.close() }
+        h.screen.pickPages(.Scroll)
+        h.screen.hideChrome()
+        for x: Float in [1, 196, 392] {
+            try await h.screen.tap(x: x, width: 393)
+            #expect(h.screen.overlay.isVisible)
+            try await h.screen.tap(x: x, width: 393)
+            #expect(!h.screen.overlay.isVisible)
+        }
+    }
+
+    @Test func bookEdgesKeepTheFirstAndLastLinesClear() throws {
+        let edges = EpubScrollEdges(height: 874, safeArea: .init(top: 62, bottom: 34))
+        #expect(edges.top == 75)
+        #expect(edges.bottom == 46)
+        #expect(edges.viewport == 753)
+        let layout = try #require(EpubContinuousLayout(heights: [0: 1400], anchor: 0,
+                                                       origin: 0, viewport: edges.viewport, count: 1))
+        #expect(layout.clamp(-1000) - edges.top == -75)
+        #expect(layout.clamp(3000) - edges.top + 874 == 1446)
+        let rotated = EpubScrollEdges(height: 402, safeArea: .init(bottom: 21, leading: 62, trailing: 62))
+        #expect(rotated.viewport > 0)
+    }
+
+    @Test(arguments: [EpubReadingProgression.LTR, .RTL])
+    func scrollingAcrossAChapterBreakDoesNotCreditBlankSpace(_ direction: EpubReadingProgression) throws {
+        var model = book(direction)
+        model.tableOfContents = [model.readingOrder[0], model.readingOrder[2]]
+        let breaks = model.scrollChapterStarts(entries: model.buildEpubBookProgress().tocEntries)
+        #expect(breaks == [2])
+        let layout = try #require(EpubContinuousLayout(heights: [0: 700, 1: 500, 2: 900], anchor: 2,
+            origin: 0, viewport: 500, count: 3, chapterStarts: breaks))
+        #expect(layout.sections[1]?.upperBound == -121)
+        #expect(layout.sections[0]?.upperBound == layout.sections[1]?.lowerBound)
+        for offset: CGFloat in [-121, -70, -5, 0, -5, -70, -121] {
+            let atGap = try #require(layout.location(at: offset, in: model))
+            #expect(atGap.locator.href == "b.xhtml")
+            #expect(atGap.locator.locations.progression == 0)
+            #expect(atGap.locator.locations.totalProgression == 0.5)
+            #expect(layout.window(at: offset)?.contains(1) == true)
+        }
+        #expect(layout.index(at: -150) == 1)
+        #expect(layout.location(at: 225, in: model)?.locator.locations.progression == 0.25)
+    }
 }

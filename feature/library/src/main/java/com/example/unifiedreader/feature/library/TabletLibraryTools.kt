@@ -11,7 +11,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
-import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -42,8 +42,9 @@ fun bindTabletLibraryTools(
             val ink = LocalLoopColors.current.onBackground
             ReadingShelfButton(ink)
             LoopIconButton(
-                icon = AppIcons.Search,
+                icon = LoopIcons.ToolbarSearch,
                 label = "Search ${source.displayName()}",
+                iconSize = 21.dp,
                 style = LoopIconStyle.Plain,
                 onClick = onSearch,
                 modifier = Modifier.testTag(LibraryBrowseTopBarSearchFieldTag)

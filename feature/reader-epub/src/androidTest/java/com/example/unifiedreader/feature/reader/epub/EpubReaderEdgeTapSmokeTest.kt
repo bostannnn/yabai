@@ -5,6 +5,11 @@ import android.net.Uri
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -20,6 +25,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeUp
 import androidx.fragment.app.FragmentActivity
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -41,6 +47,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.junit.runner.RunWith
 
@@ -48,6 +55,78 @@ import org.junit.runner.RunWith
 class EpubReaderEdgeTapSmokeTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<FragmentActivity>()
+
+    @Test
+    fun scrollUsesTheWholeViewportAndKeepsChapterProgressWhenLabelsAreHidden() {
+        val item = sampleEpubItem(id = "epub-continuous")
+        val settings = ReaderDisplayPreferences()
+        val session = ReaderSessionSnapshot(
+            itemId = item.id,
+            preferences = mapOf(
+                EpubLayoutModeKey to EpubReaderLayoutMode.Scroll.name,
+                EpubLayoutOverrideKey to "true",
+            ),
+        )
+        val store = FakeReaderSessionStore(mapOf(item.id to session))
+        val document = sampleEpubUri(item)
+        composeRule.setContent {
+            EpubReaderScreen(
+                item = item,
+                sessionStore = store,
+                documentUri = document,
+                displayPreferences = settings,
+                onBack = {},
+            )
+        }
+        waitForReaderReady(expectControls = false)
+        composeRule.onNodeWithTag(EpubReaderOverlayTag).assertDoesNotExist()
+        tapViewportAtCenter()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("Opening", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        hideOverlay()
+        val viewport = composeRule.onNodeWithTag(EpubReaderViewportTag)
+        val height = viewport.fetchSemanticsNode().size.height
+        fun verifyFrame() {
+            composeRule.runOnUiThread {
+                val reader = composeRule.activity.supportFragmentManager.fragments
+                    .filterIsInstance<EpubNavigatorFragment>().single()
+                assertEquals(height, reader.requireView().height)
+            }
+            composeRule.onNodeWithTag(EpubPageHeadsTag).assertDoesNotExist()
+            composeRule.onNodeWithTag(EpubPageNumbersTag).assertDoesNotExist()
+        }
+        verifyFrame()
+        settings.pageNumbers.setVisible(false)
+        verifyFrame()
+        settings.pageNumbers.setVisible(true)
+        verifyFrame()
+
+        tapViewportAtCenter()
+        composeRule.onNodeWithContentDescription("Table of contents").assertExists()
+        // Each chapter is short enough that a single web view would stop at its bottom.
+        repeat(3) { viewport.performTouchInput { swipeUp(durationMillis = 650) } }
+        composeRule.onNodeWithTag(EpubReaderOverlayTag).assertDoesNotExist()
+        tapViewportAtCenter()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            listOf("Edges", "Typography", "Next").any { chapter ->
+                composeRule.onAllNodesWithText(chapter, substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+        composeRule.onNodeWithContentDescription("Table of contents").assertExists()
+        composeRule.onNodeWithContentDescription("Reader preferences").assertExists()
+        val progress = composeRule.onNodeWithContentDescription("Reading position")
+            .fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+        assertTrue(progress.endsWith("%") && progress.removeSuffix("%").toInt() in 1..100)
+        repeat(4) { viewport.performTouchInput { swipeDown(durationMillis = 650) } }
+        composeRule.onNodeWithTag(EpubReaderOverlayTag).assertDoesNotExist()
+        tapViewportAtCenter()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("Opening", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        hideOverlay()
+        verifyFrame()
+    }
 
     @Test
     fun heldCurlAppearsAndCancelledTurnRestoresLiveReadiumLocation() {
@@ -238,7 +317,72 @@ class EpubReaderEdgeTapSmokeTest {
         composeRule.onNodeWithText("Contents").assertExists()
     }
 
-    private fun waitForReaderReady() {
+    @Test
+    fun controlsFollowNestedJumpAndSeekWithoutMovingOnDismiss() {
+        val item = sampleEpubItem("epub-nested-contents")
+        val nested = "Typography and the unusually long title of a subsection that needs several lines in Contents"
+        val document = sampleEpubUri(item, nestedTitle = nested)
+        val session = ReaderSessionSnapshot(
+            itemId = item.id,
+            preferences = mapOf(
+                EpubLayoutModeKey to EpubReaderLayoutMode.Scroll.name,
+                EpubLayoutOverrideKey to "true",
+            ),
+        )
+        val store = FakeReaderSessionStore(mapOf(item.id to session))
+        var finishes = 0
+        composeRule.setContent {
+            EpubReaderScreen(
+                item = item,
+                sessionStore = store,
+                documentUri = document,
+                onBack = {},
+                onCompletionRequested = { finishes++ },
+            )
+        }
+        waitForReaderReady(expectControls = false)
+        tapViewportAtCenter()
+        val contents = composeRule.onNodeWithContentDescription("Table of contents")
+        val slider = composeRule.onNodeWithContentDescription("Reading position")
+        fun percentage(): String = slider.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+        fun awaitTitle(title: String) {
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                composeRule.onAllNodesWithText(title, substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+        awaitTitle("Chapter 1 · Opening")
+        val initial = percentage()
+        contents.performClick()
+        composeRule.onNodeWithText("Opening").assertIsSelected()
+        composeRule.onNodeWithText("Chapter 1 of 3").assertExists()
+        composeRule.onNodeWithContentDescription("Close").performClick()
+        composeRule.onNodeWithTag(EpubTocSheetTag).assertDoesNotExist()
+        assertEquals(initial, percentage())
+        contents.performClick()
+        composeRule.onNodeWithText(nested).performScrollTo().performClick()
+        awaitTitle("Chapter 2")
+        composeRule.waitUntil(timeoutMillis = 10_000) { percentage() != initial }
+        contents.performClick()
+        composeRule.onNodeWithText("Chapter 2 of 3").assertExists()
+        composeRule.onNodeWithText(nested).assertIsSelected()
+        composeRule.onNodeWithContentDescription("Close").performClick()
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+        awaitTitle("Chapter 1 · Opening")
+        assertEquals(initial, percentage())
+        contents.performClick()
+        composeRule.onNodeWithText("Opening").assertIsSelected()
+        composeRule.onNodeWithContentDescription("Close").performClick()
+        composeRule.runOnIdle { assertEquals(0, finishes) }
+        composeRule.onNodeWithContentDescription("Finish book").performClick()
+        composeRule.runOnIdle {
+            assertEquals(1, finishes)
+            val finished = requireNotNull(store.getProgress(item))
+            assertTrue(finished.isFinished)
+            assertEquals(1.0, finished.percent)
+        }
+    }
+
+    private fun waitForReaderReady(expectControls: Boolean = true) {
         composeRule.waitUntil(timeoutMillis = 20_000) {
             // Opening no longer persists progress. Readiness must observe the live navigator.
             composeRule.activity.supportFragmentManager.fragments
@@ -251,7 +395,7 @@ class EpubReaderEdgeTapSmokeTest {
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithTag(EpubReaderViewportTag).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.waitUntil(timeoutMillis = 10_000) {
+        if (expectControls) composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithTag(EpubReaderOverlayTag).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.waitForIdle()
@@ -335,10 +479,11 @@ private fun LightThemeTestSurface(
 }
 
 // The reader no longer stands in a generated book for a missing file, so the tests hand it one.
-private fun sampleEpubUri(item: ReadableItem): Uri = Uri.fromFile(
+private fun sampleEpubUri(item: ReadableItem, nestedTitle: String? = null): Uri = Uri.fromFile(
     runBlocking {
         ensureSampleEpubFile(
             context = InstrumentationRegistry.getInstrumentation().targetContext,
+            nestedTitle = nestedTitle,
             item = item,
         )
     },

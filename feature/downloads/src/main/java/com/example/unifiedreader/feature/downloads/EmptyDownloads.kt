@@ -32,7 +32,7 @@ import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowLine
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.ui.components.LoopSecondaryAction
 import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.LoopType
@@ -69,9 +69,10 @@ internal fun EmptyDownloads(
                 LoopPrimaryAction(if (onBrowse == null) "Done" else "Browse library", AppIcons.MenuBook,
                     onClick = onBrowse ?: onDismiss)
                 if (books.isNotEmpty()) {
-                    AppTextButton(onClick = { expanded = !expanded }) {
-                        Text(if (expanded) "Hide downloaded books" else "Show downloaded books", color = colors.action)
-                    }
+                    LoopSecondaryAction(
+                        if (expanded) "Hide downloaded books" else "Show downloaded books",
+                        onClick = { expanded = !expanded },
+                    )
                 }
             }
         }

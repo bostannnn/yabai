@@ -1,32 +1,62 @@
 package com.example.unifiedreader.feature.reader.epub
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.example.unifiedreader.feature.reader.core.ReaderBarButton
-import com.example.unifiedreader.feature.reader.core.ReaderChromeFrame
-import com.example.unifiedreader.feature.reader.core.ReaderDock
-import com.example.unifiedreader.feature.reader.core.ReaderDockProgress
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.feature.reader.core.ReaderPanelSlot
-import com.example.unifiedreader.feature.reader.core.ReaderTopBar
-import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.feature.reader.core.rememberReaderPanelSlot
+import com.example.unifiedreader.ui.components.AppFloatingPanelScrim
+import com.example.unifiedreader.ui.components.AppIconButton
+import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LoopIcons
+import com.example.unifiedreader.ui.components.LoopReaderDefaults as Reader
+import com.example.unifiedreader.ui.components.appGlass
+import com.example.unifiedreader.ui.components.currentAppWindowWidth
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import com.example.unifiedreader.ui.theme.LoopType
 
-/**
- * The EPUB reader's bars and panels: the title over the chapter and author, Aa at the top end;
- * the contents button, the percentage, the slider with its chapter ticks and the page in the
- * dock. [panels] are the contents and settings panels, placed between the bars.
- */
+/** Reader controls float over the page. A seek previews the target until release. */
 @Composable
 internal fun EpubReaderChrome(
     title: String,
-    author: String?,
-    tocEntries: List<EpubTocEntry>,
+    bookProgress: EpubBookProgress,
     currentHref: String?,
     currentProgress: Double,
     currentPage: Int,
     pageCount: Int,
-    chapterMarks: List<Float>,
+    continuous: Boolean,
+    onFinish: () -> Unit,
     isTocOpen: Boolean,
     isPreferencesOpen: Boolean,
     onBack: () -> Unit,
@@ -37,54 +67,119 @@ internal fun EpubReaderChrome(
     modifier: Modifier = Modifier,
     panels: @Composable BoxScope.(ReaderPanelSlot) -> Unit,
 ) {
-    val chapterTitle = remember(tocEntries, currentHref, currentProgress) {
-        tocEntries.currentEpubChapterTitle(currentProgress = currentProgress, currentHref = currentHref)
+    var preview by remember { mutableStateOf<Float?>(null) }
+    val progress = preview?.toDouble() ?: if (continuous) currentProgress else
+        epubDockProgress(currentProgress, currentPage, pageCount)
+    val page = preview?.let { bookProgress.continuousSeek(it)?.page } ?: currentPage
+    val subtitle = remember(bookProgress, currentHref, progress, preview) {
+        val entries = bookProgress.tocEntries
+        val active = entries.activeEpubTocEntry(progress, currentHref.takeIf { preview == null })
+        epubReaderSubtitle(active?.title, entries.epubTocChapterPosition(active)?.index)
     }
-    ReaderChromeFrame(
-        panelOpen = isTocOpen || isPreferencesOpen,
-        onDismissPanel = onDismissPanels,
+    EpubControlsFrame(
         modifier = modifier,
-        topBar = {
-            ReaderTopBar(
-                title = title,
-                subtitle = epubReaderSubtitle(chapterTitle = chapterTitle, author = author),
-                onBack = onBack,
-            ) {
-                ReaderBarButton(
-                    icon = AppIcons.FormatSize,
-                    contentDescription = "Reader preferences",
-                    active = isPreferencesOpen,
-                    onClick = onPreferencesClick,
-                )
-            }
-        },
+        contents = isTocOpen,
+        preferences = isPreferencesOpen,
+        onDismiss = onDismissPanels,
+        header = { EpubHeader(title, subtitle, onBack, onPreferencesClick) },
         dock = {
-            ReaderDock {
-                ReaderBarButton(
-                    icon = AppIcons.Toc,
-                    contentDescription = "Table of contents",
-                    active = isTocOpen,
-                    onClick = onTocClick,
-                )
-                val dockProgress = epubDockProgress(currentProgress, position = currentPage, pageCount = pageCount)
-                ReaderDockProgress(
-                    progress = dockProgress.toFloat(),
-                    percentLabel = buildEpubPercentLabel(dockProgress),
-                    positionLabel = buildEpubDockPositionLabel(position = currentPage, pageCount = pageCount),
-                    chapterMarks = chapterMarks,
-                    onProgressSelected = onProgressSelected,
-                )
-            }
+            EpubDock(
+                progress = progress,
+                position = buildEpubDockPositionLabel(page, pageCount),
+                onPreview = { preview = it },
+                onSeek = onProgressSelected,
+                onContents = onTocClick,
+                onFinish = onFinish,
+            )
         },
         panels = panels,
     )
 }
 
-/** The top bar's second line: where you are, "Глава 3 · Анна Лесная", never the page. */
-internal fun epubReaderSubtitle(
-    chapterTitle: String?,
-    author: String?,
-): String? = listOfNotNull(
-    chapterTitle?.trim()?.takeIf(String::isNotEmpty),
-    author?.trim()?.takeIf(String::isNotEmpty),
-).joinToString(" · ").ifEmpty { null }
+internal fun epubReaderSubtitle(chapterTitle: String?, number: Int?): String? =
+    listOfNotNull(number?.let { "Chapter $it" }, chapterTitle?.trim()?.takeIf(String::isNotEmpty))
+        .distinct().joinToString(" · ").ifEmpty { null }
+
+@Composable
+private fun EpubControlsFrame(
+    contents: Boolean,
+    preferences: Boolean,
+    onDismiss: () -> Unit,
+    header: @Composable () -> Unit,
+    dock: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    panels: @Composable BoxScope.(ReaderPanelSlot) -> Unit,
+) {
+    val phone = currentAppWindowWidth() == AppWindowWidth.Compact
+    val top = if (phone) Reader.phoneTopInset else Reader.topInset
+    val sides = Modifier.padding(horizontal = Reader.barMargin)
+    BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+        val compact = phone || maxHeight < 450.dp
+        val slot = rememberReaderPanelSlot(
+            sheetMaxHeight = if (compact) maxHeight * 0.73f else Dp.Unspecified,
+            bottomClearance = Reader.dockInset + Reader.barHeight,
+        )
+        AppFloatingPanelScrim(visible = preferences, onDismissRequest = onDismiss)
+        Box(sides.align(Alignment.TopCenter).padding(top = top)) { header() }
+        if (!compact || !preferences) {
+            Box(sides.align(Alignment.BottomCenter).padding(bottom = Reader.dockInset)) { dock() }
+        }
+        AppFloatingPanelScrim(visible = contents, onDismissRequest = onDismiss, color = Color.Black.copy(alpha = 0.2f))
+        val bounds = if (compact) Modifier else Modifier.padding(Reader.panelClearance)
+        Box(Modifier.fillMaxSize().then(bounds)) { panels(slot) }
+    }
+}
+
+@Composable
+private fun EpubHeader(title: String, subtitle: String?, onBack: () -> Unit, onPreferences: () -> Unit) {
+    val colors = LocalLoopColors.current
+    Row(Modifier.epubGlassBar(), verticalAlignment = Alignment.CenterVertically) {
+        EpubControlIcon(LoopIcons.Left, "Back to library", onBack)
+        Column(
+            modifier = Modifier.weight(1f).padding(horizontal = Reader.barGap),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                title, color = colors.onBackground, fontWeight = FontWeight(740), fontSize = 15.sp,
+                lineHeight = 21.sp, letterSpacing = (-0.3).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle != null) {
+                Text(
+                    subtitle, color = colors.muted, fontWeight = FontWeight(510), fontSize = 12.sp,
+                    lineHeight = 17.sp, letterSpacing = (-0.3).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        AppIconButton(modifier = Modifier.size(44.dp), onClick = onPreferences) {
+            Text(
+                "Aa", fontFamily = LoopType.reader, fontWeight = FontWeight(650), fontSize = 22.sp,
+                color = colors.action, modifier = Modifier.clearAndSetSemantics { contentDescription = "Reader preferences" },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun Modifier.epubGlassBar(): Modifier {
+    val colors = LocalLoopColors.current
+    return fillMaxWidth().heightIn(min = Reader.barHeight).appGlass(
+        shape = Reader.barShape,
+        containerColor = colors.background,
+        edgeColor = colors.onBackground.copy(alpha = 0.15f),
+        tintAlpha = 0.88f,
+        blurRadius = Reader.blurRadius,
+    ).padding(Reader.barPadding)
+}
+
+@Composable
+internal fun EpubControlIcon(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    tint: Color = LocalLoopColors.current.onBackground,
+) {
+    AppIconButton(modifier = Modifier.size(44.dp).clip(CircleShape), onClick = onClick) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(21.dp))
+    }
+}

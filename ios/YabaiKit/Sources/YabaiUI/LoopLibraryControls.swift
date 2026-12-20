@@ -2,17 +2,22 @@ import SwiftUI
 
 /// The action disc is shared by the toolbar buttons and the menu.
 package struct ReadingAction: ViewModifier {
-    package init() {}
+    let size: CGFloat
+    let active: Bool
+    package init(shelf: Bool = false, active: Bool = false) {
+        size = shelf ? 42 : 41
+        self.active = active
+    }
     package func body(content: Content) -> some View {
-        content.frame(width: AppLayout.iconTouchSize, height: AppLayout.iconTouchSize)
-            .modifier(LoopReadingControl())
+        content.environment(\.loopMastButton, true)
+            .frame(width: AppLayout.iconTouchSize, height: AppLayout.iconTouchSize)
+            .modifier(LoopReadingControl(size: size, active: active))
     }
 }
 
-/// A full ring communicates queue state. Exact progress is announced even when
-/// several jobs share the same button. A failed queue gets a distinct glyph.
+/// In Graphite, the rendered mast uses the same face for every queue state.
+/// Keep the changing count, progress and failures available to assistive technology.
 package struct LoopDownloadsButton: View {
-    @Environment(\.loopColors) private var colors
     let activeCount: Int
     let progress: Float?
     let hasFailed: Bool
@@ -33,29 +38,23 @@ package struct LoopDownloadsButton: View {
     }
     var value: String {
         guard busy else { return "" }
-        return progress?.formatted(.percent.precision(.fractionLength(0))) ?? "In progress"
+        let status = progress?.formatted(.percent.precision(.fractionLength(0))) ?? "In progress"
+        return hasFailed ? "\(status), a download failed" : status
     }
 
     package var body: some View {
-        AppIconButton(failed ? .ErrorOutline : .Download, label: label, action: action)
-            .overlay {
-                if busy || failed {
-                    Circle().strokeBorder(failed ? colors.danger : colors.action, lineWidth: 2)
-                        .allowsHitTesting(false).accessibilityHidden(true)
-                }
-            }
-            .accessibilityValue(value)
+        AppIconButton(.Download, label: label, action: action).accessibilityValue(value)
     }
 }
 
 /// The backing ink is fixed across themes because a cover can contain any colour.
 package enum LoopCoverMark: Equatable {
-    case downloaded, finished, rating(String, description: String)
+    case downloaded, issues(Int), rating(String, description: String)
 
     var label: String {
         switch self {
         case .downloaded: "Downloaded"
-        case .finished: "Read"
+        case .issues(let count): "\(count) issues"
         case .rating(_, let description): description
         }
     }
@@ -71,89 +70,54 @@ package struct LoopCoverBadge: View {
     package var body: some View {
         let strong = colors.highContrast || contrast == .increased
         let shape = RoundedRectangle(cornerRadius: 6)
-        HStack(spacing: 3) {
-            switch mark {
-            case .downloaded: AppIcon(.Download, size: 14)
-            case .finished: AppIcon(.Check, size: 14)
-            case .rating(let score, _):
-                Text(score).font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75)
-                AppIcon(.Star, size: 12)
-            }
+        let text: String = switch mark {
+        case .downloaded: "↓"
+        case .issues(let count): "\(count) issues"
+        case .rating(let score, _): "\(score) ★"
         }
-        .padding(.horizontal, 6).frame(height: 22)
-        .foregroundStyle(.white)
-        .background(LoopColors.rgb(0x0E1016).opacity(opaque || strong ? 1 : 0.875), in: shape)
-        .overlay { if strong { shape.strokeBorder(.white, lineWidth: AppLayout.hairline) } }
-        .accessibilityElement(children: .ignore).accessibilityLabel(mark.label)
+        Text(text)
+            .font(.system(size: 12, weight: .regular)).frame(height: 13.2)
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .padding(.horizontal, 6).padding(.vertical, 4)
+            .foregroundStyle(.white)
+            .background(LoopColors.rgb(0x0E1016).opacity(opaque || strong ? 1 : 0.875), in: shape)
+            .overlay { if strong { shape.strokeBorder(.white, lineWidth: AppLayout.hairline) } }
+            .accessibilityElement(children: .ignore).accessibilityLabel(mark.label)
     }
 }
 
-/// Keep additional native metadata opposite the leading mark. During selection
-/// even the smallest grid then has independent space for a score and the check.
+/// Grid marks are mutually exclusive. VoiceOver gets every state from
+/// LibraryCoverActionCard, including unscored reads and local downloads.
 package struct LoopJacketMarks: ViewModifier {
     @Environment(\.loopColors) private var colors
     let comic: Bool
-    let downloaded: Bool
-    let finished: Bool
-    let rating: LoopCoverMark?
     let selection: Bool?
-    let bottomInset: CGFloat
+    let leading: LoopCoverMark?
 
     package init(comic: Bool, downloaded: Bool, finished: Bool, rating: LoopCoverMark?,
-                 selection: Bool?, bottomInset: CGFloat = 0) {
+                 selection: Bool?, issueCount: Int? = nil) {
         self.comic = comic
-        self.downloaded = downloaded
-        self.finished = finished
-        self.rating = rating
         self.selection = selection
-        self.bottomInset = bottomInset
+        if selection != nil { leading = nil }
+        else if let issueCount, issueCount > 1 { leading = .issues(issueCount) }
+        else if downloaded { leading = .downloaded }
+        else if finished { leading = rating }
+        else { leading = nil }
     }
 
     package var reserveTop: Bool { leading != nil || selection != nil }
-    package var reserveBottom: Bool { lower != nil }
-    var leading: LoopCoverMark? {
-        if downloaded { return .downloaded }
-        if selection == nil, let rating { return rating }
-        return finished ? .finished : nil
-    }
-    var lower: LoopCoverMark? {
-        if downloaded || selection != nil {
-            return rating ?? (downloaded && finished ? .finished : nil)
-        }
-        return nil
-    }
-
     package func body(content: Content) -> some View {
-        content.overlay {
-            if leading != nil || lower != nil || selection != nil {
-                GeometryReader { proxy in
-                    let compact = proxy.size.width < 84
-                    let small = proxy.size.width < 72
-                    let gap: CGFloat = small ? 3 : 6
-                    let offset: CGFloat = compact ? gap : 9
-                    let diameter: CGFloat = small ? 22 : (compact ? 26 : 30)
-                    ZStack {
-                        if let leading {
-                            LoopCoverBadge(leading)
-                                .padding(gap)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        }
-                        if let selection {
-                            AppRoundCheck(checked: selection, size: diameter,
-                                          ringColor: .onSurfaceSelected, ringBackdrop: .scrim)
-                                .padding(offset)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                        }
-                        if let lower {
-                            LoopCoverBadge(lower).padding(gap).padding(.bottom, bottomInset)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                        }
-                    }
-                }
-                .allowsHitTesting(false)
+        content
+            .overlay(alignment: .topLeading) {
+                if let leading { LoopCoverBadge(leading).padding(6).allowsHitTesting(false) }
             }
-        }
-        .modifier(LoopJacket(comic: comic))
+            .overlay(alignment: .topTrailing) {
+                if let selection {
+                    AppRoundCheck(checked: selection, size: 30, ringColor: .onSurfaceSelected, ringBackdrop: .scrim)
+                        .padding(9).allowsHitTesting(false)
+                }
+            }
+            .modifier(LoopJacket(comic: comic))
         .overlay {
             if selection == true {
                 AppCoverShape(comic: comic).stroke(colors.action, lineWidth: 3)

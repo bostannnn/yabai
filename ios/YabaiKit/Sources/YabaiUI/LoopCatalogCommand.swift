@@ -58,38 +58,41 @@ public struct LoopCatalogCommand: View {
         self.action = action
     }
 
+    @Environment(\.loopReadingPane) private var pane
     public var body: some View {
-        let shape = RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusControl)
+        let filter = count != nil
+        let accent = active || (count ?? 0) > 0
         Button(action: action) {
-            HStack(spacing: AppLayout.countGap) {
-                if count != nil { AppIcon(icon, size: AppLayout.smallIcon) }
-                if let prefix { Text(prefix).foregroundStyle(colors.muted) }
-                Text(label)
-                if let count {
-                    if count > 0 {
-                        Text(String(count)).monospacedDigit().foregroundStyle(colors.onAction)
-                            .padding(.horizontal, AppLayout.countGap)
-                            .background(colors.action, in: Capsule())
-                    }
-                } else {
-                    AppIcon(icon, size: AppLayout.smallIcon).foregroundStyle(colors.action)
+            HStack(spacing: 7) {
+                LoopGlyph(filter ? "refineY" : "sequenceY", size: 18, stroke: 1.9)
+                    .foregroundStyle(colors.spot)
+                Text(filter ? "Filter" : (pane || icon == .Lock ? label : "Sort"))
+                if let count, count > 0 { Text(String(count)).monospacedDigit() }
+            }
+            .loopText(LoopControlType.command)
+            .foregroundStyle(accent ? colors.spot : colors.onBackground)
+            .padding(.horizontal, 12).frame(minHeight: 44).contentShape(Rectangle())
+            .overlay(alignment: .leading) {
+                if !filter {
+                    Rectangle().fill(colors.onBackground.opacity(0.14)).frame(width: 1, height: 16)
                 }
             }
-            .appTextStyle(AppTypography.chip)
-            .appDynamicType()
-            .foregroundStyle(colors.onBackground)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, AppLayout.controlInset)
-            .padding(.vertical, AppLayout.smallGap)
-            .frame(minHeight: AppLayout.menuItemHeight)
-            .background(count == nil ? colors.raised : Color.clear, in: shape)
-            .overlay {
-                if count != nil || colors.highContrast {
-                    shape.strokeBorder(colors.highContrast ? colors.onBackground : active ? colors.action : colors.muted,
-                                       lineWidth: colors.highContrast || active ? AppLayout.progressRingWidth : AppLayout.hairline)
-                }
-            }
-            .contentShape(shape)
         }.buttonStyle(AppPress())
+    }
+}
+
+public struct LoopCatalogGroup<Content: View>: View {
+    @Environment(\.loopColors) private var colors
+    @Environment(\.dynamicTypeSize) private var type
+    let content: Content
+    public init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    public var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 22)
+        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        layout { content }
+            .background(colors.onBackground.opacity(0.07), in: shape.inset(by: 3))
+            .overlay { if colors.highContrast { shape.strokeBorder(colors.muted) } }
+            .accessibilityElement(children: .contain)
     }
 }

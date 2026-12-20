@@ -243,9 +243,9 @@ public struct LoopMembershipRow<Leading: View>: View {
             HStack(spacing: AppLayout.actionGap) {
                 leading.accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
-                    Text(label).loopText(LoopType.body.adjusted(weight: 700))
+                    Text(label).loopText(LoopControlType.row)
                         .foregroundStyle(checked ? colors.action : colors.onBackground)
-                    Text(supporting).loopText(LoopType.caption).foregroundStyle(colors.muted)
+                    Text(supporting).loopText(LoopControlType.caption).foregroundStyle(colors.muted)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 LoopCheckMark(checked: checked)
             }.padding(.horizontal, AppLayout.inset).padding(.vertical, AppLayout.headingGap)

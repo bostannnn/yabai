@@ -101,7 +101,7 @@ fun LibraryCoverActionCard(
                 showReadBadge = showReadBadge,
                 pile = coverPile,
                 jacketOverlay = if (grid) {
-                    { GridJacketOverlay(jacket, coverOverlay, menuContent) }
+                    { GridJacketOverlay(jacket, coverOverlay, menuContent.takeIf { showTitle }) }
                 } else null,
                 emptyCoverContent = emptyCoverContent ?: if (grid) {
                     {
@@ -120,7 +120,7 @@ fun LibraryCoverActionCard(
                     progress = trailingText,
                     fraction = progressFraction, style = captionStyle,
                     variant = imageVariant,
-                    menuContent = if (grid) null else menuContent,
+                    menuContent = if (grid && showTitle) null else menuContent,
                 )
             } else {
                 StandardCaption(

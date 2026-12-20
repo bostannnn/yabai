@@ -24,13 +24,13 @@ internal fun epubDockProgress(
 /** The most a page before the last can show: rounds to 99%. */
 private const val BeforeLastPageMaxProgress = 0.994
 
-/** The dock's position: "p. 37 / 412", or the bare count before the page is known. */
+/** The dock's position: "37 / 412", or the bare count before the page is known. */
 internal fun buildEpubDockPositionLabel(
     position: Int,
     pageCount: Int,
 ): String = when {
-    position > 0 && pageCount > 0 -> "p. $position / $pageCount"
+    position > 0 && pageCount > 0 -> "$position / $pageCount"
     pageCount > 0 -> "$pageCount pages"
-    position > 0 -> "p. $position"
+    position > 0 -> "$position"
     else -> ""
 }

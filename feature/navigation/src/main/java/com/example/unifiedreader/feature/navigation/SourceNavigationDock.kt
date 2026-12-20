@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppNavigationRailItem
 import com.example.unifiedreader.ui.components.AppWindowHeight
@@ -79,7 +79,7 @@ fun SourceNavigationDock(
                 }
                 AppNavigationRailItem(
                     label = "Search",
-                    icon = AppIcons.Search,
+                    icon = LoopIcons.Search,
                     selected = false,
                     onClick = onSearch,
                     role = Role.Button,

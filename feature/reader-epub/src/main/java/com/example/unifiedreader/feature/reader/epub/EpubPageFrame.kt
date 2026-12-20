@@ -134,6 +134,8 @@ internal fun BoxScope.EpubPageFrameLabels(
     // The page-colour strip beside each outer edge of a spread: the labels centre over the pages inside it.
     sideStrip: Dp,
 ) {
+    // In continuous reading the tap-to-show controls own all progress information.
+    if (publication.isEpubContinuousScroll(layoutMode)) return
     val color = pageColor.colors.number
     EpubPageNumbers(
         numbers = publication.buildEpubPageNumbers(
@@ -174,7 +176,6 @@ internal fun BoxScope.EpubPageFrameLabels(
             bookTitle = bookTitle,
             chapterTitle = chapterTitle,
             isSpread = publication.isEpubReflowableSpread(layoutMode),
-            // A scrolled chapter has no pages; its line stays.
             isChapterStart = !isScrolled && location.resourcePage.pageIndex == 0,
         ),
         color = color,

@@ -34,7 +34,7 @@ object AppMotion {
     val sharedAxisOffset: Dp = 30.dp
 
     /** Covers, chips and buttons shrink to this while pressed. */
-    const val pressedScale: Float = 0.96f
+    const val pressedScale: Float = 0.962f
 
     /** A pressed pill button rounds toward a square with corners this size. */
     val pressedCornerRadius: Dp = 14.dp

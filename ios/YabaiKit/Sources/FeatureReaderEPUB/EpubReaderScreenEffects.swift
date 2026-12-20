@@ -102,6 +102,7 @@ extension EpubReaderScreenState {
     func tap(x: Float, width: Float) async throws {
         try Task.checkCancellation()
         readerTouched = true
+        if continuousReading { toggleChrome(); return }
         switch resolveEpubTapAction(readerTapSide(tapX: x, width: width), navigator?.effectiveReadingProgression ?? .LTR) {
         case .ToggleOverlay: toggleChrome()
         case .Next:

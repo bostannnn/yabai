@@ -1,6 +1,10 @@
 package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.ui.components.LoopCatalogCommand
+import com.example.unifiedreader.ui.components.LoopCatalogCommands
+import com.example.unifiedreader.ui.components.LoopIcons
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import com.example.unifiedreader.ui.components.AppLayout
 import androidx.compose.runtime.CompositionLocalProvider
 import com.example.unifiedreader.ui.components.LocalScaleJacket
@@ -10,34 +14,29 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import com.example.unifiedreader.ui.components.AppSearchField
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibrarySortMode
-import com.example.unifiedreader.ui.components.AppBadge
 import com.example.unifiedreader.ui.components.LoopAppliedFilter
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppChipDefaults
-import com.example.unifiedreader.ui.components.AppIcons
 
 /** Keep Filters and Sort together, wrapping below the heading when both controls no longer fit. */
 @Composable
@@ -70,9 +69,7 @@ internal fun LibraryFilterRow(
         appliedLibraryFilters(filterState, filterPanels, libraryTitlesById)
     }
     val filtersEnabled = remember(filterPanels, filterState, filterFacets, libraryTitlesById) {
-        !filterState.isEmpty || filterPanels.any { panel ->
-            panel.isEnabled(filterState = filterState, filterFacets = filterFacets, libraryTitlesById = libraryTitlesById)
-        }
+        !filterState.isEmpty || filterPanels.any { it.isEnabled(filterState, filterFacets, libraryTitlesById) }
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         FlowRow(
@@ -94,36 +91,40 @@ internal fun LibraryFilterRow(
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     tools?.search?.invoke()
-                    LibraryFiltersChip(
-                        appliedCount = appliedFilters.size,
-                        enabled = filtersEnabled,
-                        selected = filtersOpen,
-                        onClick = { onOpenFilterPanel(null) },
-                    )
-                    LibraryBrowseOptionsSelector(
-                        sortMode = sortMode,
-                        gridCellSizeDp = gridCellSizeDp,
-                        fadeReadItems = fadeReadItems,
-                        showSortOptions = showSortControl,
-                        availableSortModes = availableSortModes,
-                        lockedSortLabel = lockedSortLabel,
-                        onSortModeChanged = onSortModeChanged,
-                        onGridCellSizeDpChanged = onGridCellSizeDpChanged,
-                        onFadeReadItemsChanged = onFadeReadItemsChanged,
-                        onCoverAsPrintedChanged = onCoverAsPrintedChanged,
+                    LoopCatalogCommands(
+                        filter = {
+                            LibraryFiltersChip(
+                                appliedCount = appliedFilters.size, enabled = filtersEnabled, selected = filtersOpen,
+                                onClick = { onOpenFilterPanel(null) },
+                            )
+                        },
+                        order = {
+                            LibraryBrowseOptionsSelector(
+                                sortMode = sortMode,
+                                gridCellSizeDp = gridCellSizeDp,
+                                fadeReadItems = fadeReadItems,
+                                showSortOptions = showSortControl,
+                                availableSortModes = availableSortModes,
+                                lockedSortLabel = lockedSortLabel,
+                                onSortModeChanged = onSortModeChanged,
+                                onGridCellSizeDpChanged = onGridCellSizeDpChanged,
+                                onFadeReadItemsChanged = onFadeReadItemsChanged,
+                                onCoverAsPrintedChanged = onCoverAsPrintedChanged,
+                            )
+                        },
                     )
                     tools?.actions?.invoke()
                 }
             }
         }
-        if (appliedFilters.isNotEmpty()) {
+        if (appliedFilters.isNotEmpty() && !filtersOpen) {
             AppliedFilterChips(appliedFilters, onOpenFilterPanel, onFilterStateChanged)
         }
     }
 }
 
 
-/** "Filters", with a 20 dp accent badge counting the applied values. */
+/** Filter command with the number of active values. */
 @Composable
 fun LibraryFiltersChip(
     appliedCount: Int,
@@ -141,30 +142,29 @@ fun LibraryFiltersChip(
             contentDescription = if (appliedCount > 0) "Filters, $appliedCount applied" else "Filters"
         },
     ) {
-        Icon(AppIcons.FilterList, null, Modifier.size(AppChipDefaults.iconSize), tint = colors.onBackground)
-        Text("Filters", Modifier.clearAndSetSemantics {}, color = colors.onBackground, style = MaterialTheme.typography.labelLarge)
+        Icon(LoopIcons.CatalogFilter, null, Modifier.size(18.dp), tint = colors.spot)
+        Text(
+            "Filter", Modifier.clearAndSetSemantics {}, color = colors.onBackground,
+            fontSize = 14.sp, letterSpacing = (-0.25).sp, fontWeight = FontWeight(680),
+        )
         if (appliedCount > 0) {
-            AppBadge(shape = CircleShape, color = colors.action) {
-                Text(
-                    appliedCount.toString(),
-                    modifier = Modifier.defaultMinSize(minWidth = 20.dp, minHeight = 20.dp).clearAndSetSemantics {},
-                    style = MaterialTheme.typography.labelMedium,
-                    textAlign = TextAlign.Center,
-                    color = colors.onAction,
-                )
-            }
+            Text(
+                appliedCount.toString(), modifier = Modifier.clearAndSetSemantics {},
+                fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.spot,
+            )
         }
     }
 }
 
 @Composable
-private fun AppliedFilterChips(
+internal fun AppliedFilterChips(
     filters: List<LibraryAppliedFilter>,
     onOpenFilterPanel: (LibraryFilterPanel?) -> Unit,
     onFilterStateChanged: (LibraryFilterState) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
     ) {
         filters.forEach { filter ->
@@ -175,4 +175,17 @@ private fun AppliedFilterChips(
             )
         }
     }
+}
+
+@Composable
+internal fun FilterOverviewSearch(findQuery: String, onFindQueryChanged: (String) -> Unit) {
+    AppSearchField(
+        query = findQuery,
+        onQueryChange = onFindQueryChanged,
+        placeholder = if (LocalDensity.current.fontScale > 1.3f) "Search filters" else "Genre, author, place or tag",
+        contentDescription = "Search filters by genre, author, place or tag",
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = AppLayout.inset),
+    )
 }

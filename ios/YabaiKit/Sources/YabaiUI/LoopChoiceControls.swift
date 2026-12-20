@@ -14,10 +14,10 @@ public struct LoopViewTab: View {
 
     public var body: some View {
         Button(action: action) {
-            Text(label).loopText(LoopType.action)
+            Text(label).loopText(LoopControlType.hint.adjusted(weight: selected ? 800 : 690))
                 .frame(minWidth: AppLayout.iconTouchSize, minHeight: AppLayout.iconTouchSize)
                 .overlay(alignment: .bottom) {
-                    if selected { Rectangle().fill(colors.action).frame(height: 2) }
+                    if selected { Capsule().fill(colors.action).frame(height: 3) }
                 }.contentShape(Rectangle())
         }.buttonStyle(AppPress(contentColor: selected ? colors.action : colors.muted))
             .accessibilityAddTraits(selected ? .isSelected : [])
@@ -31,11 +31,11 @@ struct LoopCheckMark: View {
         Circle().fill(checked ? colors.action : Color.clear).frame(width: 24, height: 24)
             .overlay {
                 if !checked {
-                    Circle().strokeBorder(colors.muted.opacity(colors.highContrast ? 1 : 0.6),
-                                          lineWidth: colors.highContrast ? 2 : 1)
+                    Circle().strokeBorder(colors.onBackground.opacity(colors.highContrast ? 1 : 0.37),
+                                          lineWidth: colors.highContrast ? 2 : 1.5)
                 }
             }
-            .overlay { if checked { AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(colors.onAction) } }
+            .overlay { if checked { LoopGlyph("check", size: 16, stroke: 2.7).foregroundStyle(colors.onAction) } }
             .accessibilityHidden(true)
     }
 }

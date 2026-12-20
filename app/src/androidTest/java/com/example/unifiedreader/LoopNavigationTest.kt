@@ -91,7 +91,12 @@ class LoopNavigationTest {
 
 internal fun SemanticsNodeInteraction.captureLoop(name: String) {
     if (InstrumentationRegistry.getArguments().getString("capture") != "true") return
-    val image = captureToImage().asAndroidBitmap()
+    val image = try {
+        captureToImage()
+    } catch (_: androidx.compose.ui.test.ComposeTimeoutException) {
+        // A busy software renderer can miss the first PixelCopy frame.
+        captureToImage()
+    }.asAndroidBitmap()
     val cache = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
     File(cache, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
 }

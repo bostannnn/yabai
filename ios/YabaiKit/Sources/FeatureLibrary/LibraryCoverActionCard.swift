@@ -229,13 +229,12 @@ public struct LibraryCoverActionCard: View {
       AppCoverButton(title, feedback: .jacket, action: action) {
         cover.aspectRatio(CGFloat(LibraryCoverAspectRatio), contentMode: .fit)
           .modifier(GridJacketOrigin(id: reserveAction ? item.id : nil))
-          .scaleEffect(selection == true ? 0.94 : 1)
           .animation(reduceMotion ? nil : AppMotion.spatial, value: selection)
 
       }
       if gridSize != nil, showTitle || progress != nil {
         // Keep the jacket free of chrome and all grid titles on the same baseline.
-        AppProgressBar(fraction: Double(progress ?? 0), height: LoopReadingLayout.gridTrackHeight)
+        AppProgressBar(fraction: Double(progress ?? 0), height: LoopReadingLayout.gridTrackHeight, isReadingProgress: true)
           .opacity(progress == nil ? 0 : 1)
           .accessibilityHidden(true)
       }
@@ -265,15 +264,10 @@ public struct LibraryCoverActionCard: View {
           .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
       }
       if gridSize != .Tiny && (trailing != nil || reserveTrailing && !shelfPreview && showTitle) {
-        // Keep the entire title above the More hit area. Only the progress
-        // line gives up horizontal space, even with three narrow columns.
         Text(trailing ?? "\u{00a0}")
           .appTextStyle(reserveTrailing ? LoopReadingLayout.bookProgress : DesignTokens.Typography.labelSmall)
           .appDynamicType().monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color)
           .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-          .padding(.trailing, reserveAction ? LibraryGridActionLayout.reservedWidth : .zero)
-          .frame(minHeight: reserveAction ? LibraryGridActionLayout.reservedWidth - LibraryCardLayout.metadataGap : nil,
-                 alignment: .bottom)
           .accessibilityHidden(trailing == nil)
       }
     }

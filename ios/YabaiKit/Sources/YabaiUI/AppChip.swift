@@ -5,6 +5,7 @@ public extension EnvironmentValues {
 }
 
 public struct AppChip: View {
+    @Environment(\.loopSheet) private var sheet
     @Environment(\.joinedChips) private var joined
     @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
@@ -29,7 +30,7 @@ public struct AppChip: View {
                     .modifier(AppForegroundColor(color: joined && !selected ? loop.highlight : nil))
             }
             if let prefix { Text(prefix).appTextStyle(AppTypography.chip).opacity(0.72) }
-            Text(label).appTextStyle(AppTypography.chip)
+            Text(label).appTextStyle(sheet ? LoopControlType.label : AppTypography.chip)
             if let badgeCount, badgeCount > 0 {
                 Text(String(badgeCount)).appTextStyle(DesignTokens.Typography.labelSmall).monospacedDigit()
                     .padding(.horizontal, AppLayout.smallGap).frame(minWidth: 20, minHeight: 20)
@@ -37,10 +38,19 @@ public struct AppChip: View {
             }
             if let count { Text(appCount(count)).appTextStyle(DesignTokens.Typography.count).monospacedDigit().opacity(AppLayout.countAlpha) }
             if let trailingIcon { AppIcon(trailingIcon, size: AppLayout.smallIcon) }
-        }.lineLimit(1).padding(.horizontal, AppLayout.gridGap).frame(minHeight: AppLayout.chipHeight)
-            .background(theme.colors[.primaryContainer].color.opacity(selected ? 1 : 0), in: Capsule())
-            .overlay { Capsule().strokeBorder(theme.colors[.outlineVariant].color.opacity(selected || joined ? 0 : 1), lineWidth: AppLayout.hairline) }
-            .foregroundStyle(joined && !selected ? loop.onBackground : theme.colors[selected ? .onPrimaryContainer : .onSurfaceVariant].color)
+        }.lineLimit(sheet ? nil : 1).padding(.horizontal, sheet ? 10 : AppLayout.gridGap)
+            .frame(minHeight: sheet ? 40 : AppLayout.chipHeight)
+            .background(sheet ? (selected ? loop.wash : loop.soft) : theme.colors[.primaryContainer].color.opacity(selected ? 1 : 0),
+                        in: RoundedRectangle(cornerRadius: sheet ? 11 : AppLayout.chipHeight / 2))
+            .overlay {
+                if sheet && (selected || loop.highContrast) {
+                    RoundedRectangle(cornerRadius: 11).strokeBorder(loop.edge)
+                } else if !sheet && !selected && !joined {
+                    Capsule().strokeBorder(theme.colors[.outlineVariant].color, lineWidth: AppLayout.hairline)
+                }
+            }
+            .foregroundStyle(sheet ? (selected ? loop.action : loop.onBackground)
+                                   : (joined && !selected ? loop.onBackground : theme.colors[selected ? .onPrimaryContainer : .onSurfaceVariant].color))
     }
     public var body: some View {
         Group {

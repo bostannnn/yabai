@@ -1,9 +1,6 @@
 # AppSearchField
 
-Loop search uses a capsule and a 15 pt or sp label. The default minimum height is 46 pt on iOS and 48 dp on Android. Hosts can supply their own height. Keep the search glyph, a hint that names the scope, Clear for a populated query and the optional trailing connection status. Show focus with an accent edge.
+Follow [List details](../../../../loop-system/screens/Yabai.html?view=inputsKit&mode=graphite). At standard type size a search field has a 46-unit minimum height, a capsule background and a 15-unit label. Inset the glyph by 16 and start the text at 46. Use an inset accent edge on focus.
 
-- Kit: `AppSearchField(query, onQueryChange, placeholder, containerColor, trailingContent, onClick, onSearch)`.
-- In the library bar it is centred on the bar, up to 640 (see AppTopBar). The placeholder says the place: "Search Kavita", "Search Neon Ronin", "Search shelves".
-- **The library bar's field is a door, not a field**: `onClick` makes it a button that opens the search panel (`AppSearchPanel`), where you type. While a search is applied to All books (after Show all) it shows the words and Clear.
-- `onSearch` is what the keyboard's search key does; without it the key only hides the keyboard.
-- On a dialog, pass `AppSearchFieldDefaults.dialogContainerColor`.
+- Name the search scope. Keep Clear available while the query contains text and preserve keyboard submission. A toolbar launcher opens the search panel. Preserve connection state and retry access where present.
+- The list name is a separate 18-unit input with a thin baseline. The description uses a multiline field with a radius of 18 and 15-unit insets.

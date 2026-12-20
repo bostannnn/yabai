@@ -1,5 +1,8 @@
 package com.example.unifiedreader.feature.library.menu
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
+import com.example.unifiedreader.ui.components.LoopIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -156,31 +159,14 @@ private fun CompactInlineLibraryItemMenuButton(
                 indication = ripple(),
                 role = Role.Button,
                 onClick = onClick,
-            )
-            .drawWithCache {
-                val dotRadius = 1.45.dp.toPx()
-                val dotSpacing = 4.6.dp.toPx()
-                val centerX = size.width / 2f
-                val middleY = size.height / 2f
-                val radius = 17.dp.toPx()
-                onDrawBehind {
-                    if (overlay) drawCircle(LoopCoverScrim, radius)
-                    drawCircle(
-                        color = dotColor,
-                        radius = dotRadius,
-                        center = Offset(centerX - dotSpacing, middleY),
-                    )
-                    drawCircle(
-                        color = dotColor,
-                        radius = dotRadius,
-                        center = Offset(centerX, middleY),
-                    )
-                    drawCircle(
-                        color = dotColor,
-                        radius = dotRadius,
-                        center = Offset(centerX + dotSpacing, middleY),
-                    )
-                }
-            },
-    ) {}
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = if (overlay) Modifier.size(33.dp).background(LoopCoverScrim, CircleShape) else Modifier,
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(LoopIcons.CoverMore, null, Modifier.size(18.dp), tint = dotColor)
+        }
+    }
 }

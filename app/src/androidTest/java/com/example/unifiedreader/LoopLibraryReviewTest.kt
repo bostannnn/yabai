@@ -15,7 +15,6 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.performScrollToIndex
 import com.example.unifiedreader.feature.navigation.sourceNavigationUsesRail
 import com.example.unifiedreader.feature.library.shelves.RecentlyFinishedShelfItem
-import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -74,11 +73,11 @@ class LoopLibraryReviewTest {
             }
         }
         rule.onNodeWithContentDescription("More options").performClick()
-        rule.onNode(isPopup()).assertIsDisplayed()
+        rule.onNodeWithText("Library options").assertIsDisplayed()
         rule.onNodeWithText("Refresh library").assertIsDisplayed()
         rule.onNodeWithText("Import a file").assertIsDisplayed()
-        rule.onNodeWithText("Select").performClick()
-        rule.onNode(isPopup()).assertDoesNotExist()
+        rule.onNodeWithText("Select books").performClick()
+        rule.onNodeWithText("Library options").assertDoesNotExist()
         rule.runOnIdle { assertEquals(1, selected) }
     }
 
@@ -95,10 +94,10 @@ class LoopLibraryReviewTest {
         }
         rule.onNodeWithContentDescription("More options, refreshing the library").performClick()
         rule.onNodeWithText("Refreshing library").assertIsNotEnabled()
-        rule.onNodeWithText("Select").assertDoesNotExist()
+        rule.onNodeWithText("Select books").assertDoesNotExist()
         rule.onNodeWithText("Long-press a cover", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Import a file").performClick()
-        rule.onNode(isPopup()).assertDoesNotExist()
+        rule.onNodeWithText("Library options").assertDoesNotExist()
         rule.runOnIdle { assertEquals(1, imports) }
     }
 

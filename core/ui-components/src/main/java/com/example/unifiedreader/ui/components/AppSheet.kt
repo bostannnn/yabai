@@ -40,7 +40,7 @@ import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 import kotlinx.coroutines.launch
 
 /**
- * The app's modal bottom sheet: 28 dp top corners and the kit's own drag handle, on [containerColor] (the
+ * The app's modal bottom sheet: 34 dp top corners and the kit's own drag handle, on [containerColor] (the
  * theme's base surface when unspecified, or a cover's first tint). With [skipPartiallyExpanded] a tall sheet
  * opens all the way instead of stopping halfway. The content gets a `hide` that slides the sheet away before
  * dismissing it: a button that closes the sheet calls it instead of removing the sheet, so it leaves the way
@@ -80,9 +80,11 @@ fun AppSheetLayout(
         sheetState = sheetState,
         containerColor = containerColor.takeOrElse { semanticColors.surfaceBase },
         shape = sheetShape,
+        scrimColor = Color(0x66080713),
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
+        LoopPanelWindow()
         // The sheet is its own window, so toasts raised from it show inside it.
         Box(zoom?.body ?: Modifier) {
             Column(
@@ -145,17 +147,20 @@ private fun ColumnScope.AppSheetHandle(sheetState: SheetState, dismissEnabled: B
             modifier = Modifier
                 .padding(vertical = if (LocalLoopDetail.current) 6.dp else AppSheetDefaults.handleVerticalPadding)
                 .size(width = AppSheetDefaults.handleWidth, height = AppSheetDefaults.handleHeight)
-                .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(AppSheetDefaults.handleCornerRadius)),
+                .background(
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f),
+                    RoundedCornerShape(AppSheetDefaults.handleCornerRadius),
+                ),
         )
     }
 }
 
 object AppSheetDefaults {
-    val cornerRadius: Dp = 28.dp
-    val handleWidth: Dp = 36.dp
+    val cornerRadius: Dp = 34.dp
+    val handleWidth: Dp = 38.dp
     val handleHeight: Dp = 4.dp
     val handleCornerRadius: Dp = 2.dp
 
     /** Space above and below the handle (Material's is 22 dp, which left a tall empty band). */
-    val handleVerticalPadding: Dp = 16.dp
+    val handleVerticalPadding: Dp = 5.dp
 }

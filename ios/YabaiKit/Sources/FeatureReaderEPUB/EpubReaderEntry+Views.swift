@@ -31,7 +31,7 @@ public struct EpubReaderScreen: View {
                 state.preferences.theme.colors.page.color.ignoresSafeArea()
                 GeometryReader { proxy in
                     ImmersiveReaderOverlay(overlayState: state.overlay, autoHideDelayMillis: 0,
-                        pageIndicator: { if state.pageNumbersVisible, let model = state.publication?.model {
+                        pageIndicator: { if state.showsPageFrame, let model = state.publication?.model {
                             EpubPageFrameLabels(publication: model, bookTitle: state.item.title, progress: state.bookProgress,
                                 location: .init(currentHref: state.currentHref, currentProgress: state.currentProgress,
                                     currentPage: state.currentPage, pageCount: state.pageCount, secondSpreadPage: state.secondSpreadPage, resourcePage: state.framePage),
@@ -45,9 +45,18 @@ public struct EpubReaderScreen: View {
                         }, content: {
                             EpubPageCurlLayer(host: state.curl, backTint: state.preferences.theme.curlBack(), onTouch: state.touched) {
                                 ReadiumEpubNavigatorHost(screen: state)
-                                EpubStripTapSurface(screen: state)
+                                if !state.continuousReading { EpubStripTapSurface(screen: state) }
                             }
+                            .overlay {
+                                if state.continuousReading && state.overlay.isVisible {
+                                    EpubScrollChromeEdges(page: state.preferences.theme.colors.page.color, safe: state.safeArea)
+                                }
+                            }
+                            .ignoresSafeArea(.container, edges: state.continuousReading ? .vertical : [])
+                            .blur(radius: state.panels.isContentsOpen ? LoopReaderLayout.sheetBlur : 0)
+                            .accessibilityHidden(state.panels.isContentsOpen)
                         }, overlay: { EpubReaderChrome(screen: state) })
+                    .transformPreference(ReaderBarsVisiblePreference.self) { $0 = false }
                     .accessibilityElement(children: .contain).accessibilityIdentifier(EpubReaderViewportTag)
                     .onChange(of: EpubScreenGeometry(size: proxy.size, safeArea: .init(top: proxy.safeAreaInsets.top, bottom: proxy.safeAreaInsets.bottom,
                         leading: proxy.safeAreaInsets.leading, trailing: proxy.safeAreaInsets.trailing), light: !theme.isDark), initial: true) { _, value in
@@ -65,6 +74,25 @@ public struct EpubReaderScreen: View {
     }
 }
 private struct EpubScreenGeometry: Equatable { let size: CGSize; let safeArea: ReaderFrameInsets; let light: Bool }
+
+/// Protect the status bar and home indicator only while the toolbar is open.
+/// Keeping this outside the navigator leaves the reading position unchanged.
+private struct EpubScrollChromeEdges: View {
+    let page: Color
+    let safe: ReaderFrameInsets
+
+    var body: some View {
+        VStack(spacing: ReaderChromeDefaults.noGap) {
+            page.frame(height: safe.top)
+            LinearGradient(colors: [page, .clear], startPoint: .top, endPoint: .bottom).frame(height: AppLayout.sectionGap)
+            Spacer(minLength: ReaderChromeDefaults.noGap)
+            LinearGradient(colors: [.clear, page], startPoint: .top, endPoint: .bottom).frame(height: AppLayout.sectionGap)
+            page.frame(height: safe.bottom)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
 
 /// The painted frame's taps span the same width as the publication, independently of label visibility.
 struct EpubStripTapSurface: View {

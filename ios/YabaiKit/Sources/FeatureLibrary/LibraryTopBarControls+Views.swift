@@ -24,11 +24,7 @@ public struct LibraryTopBarMoreMenu: View {
     self.onSelect = onSelect
   }
   public var body: some View {
-    AppMenu(expanded: $expanded, onDismiss: {
-      let action = pending
-      pending = nil
-      action?()
-    }) {
+    Group {
       if refresh?.refreshing == true {
         AppIconButton(.MoreHoriz, label: "More options, refreshing the library") {
           expanded = true
@@ -36,7 +32,12 @@ public struct LibraryTopBarMoreMenu: View {
       } else {
         AppIconButton(.MoreHoriz, label: "More options") { expanded = true }
       }
-    } content: {
+    }
+    .loopMenuSheet("Library options", isPresented: $expanded, onDismiss: {
+      let action = pending
+      pending = nil
+      action?()
+    }) {
       LibraryOptionRows(refresh: refresh, onImportFile: onImportFile, onSelect: onSelect,
         shelvesHidden: shelvesHidden, browse: browse) { action in
         pending = action
@@ -60,27 +61,28 @@ struct LibraryOptionRows: View {
   var body: some View {
     VStack(spacing: .zero) {
       if let shelvesHidden {
-        AppMenuItem(shelvesHidden.wrappedValue ? "Show shelves" : "Hide shelves",
-                    leadingIcon: shelvesHidden.wrappedValue ? .ShowShelves : .HideShelves) {
+        LoopMenuLink(shelvesHidden.wrappedValue ? "Show Continue reading" : "Hide Continue reading", key: "book") {
           choose { shelvesHidden.wrappedValue.toggle() }
         }
         AppDivider()
       }
       if let browse {
-        AppMenuItem("Sort and display", supporting: "\(browse.label) · \(browse.coverSize.label) covers",
-          leadingIcon: .SwapVert) { choose(browse.open) }
+        LoopMenuLink("Sort and display", key: "sequenceY", supporting: "\(browse.label) · \(browse.coverSize.label) covers") {
+          choose(browse.open)
+        }
         AppDivider()
       }
-      AppMenuItem("Select", leadingIcon: .Check) { choose(onSelect) }
+      LoopMenuLink("Select books", key: "finish") { choose(onSelect) }
       AppDivider()
-      AppMenuItem("Import a file", leadingIcon: .Add) { choose(onImportFile) }
+      LoopMenuLink("Import a file", key: "importY") { choose(onImportFile) }
       if let refresh {
         AppDivider()
-        AppMenuItem(
-          refresh.refreshing ? "Refreshing library" : "Refresh library", leadingIcon: .Refresh,
-          enabled: refresh.enabled && !refresh.refreshing
-        ) { choose(refresh.onRefresh) }
+        LoopMenuLink(refresh.refreshing ? "Refreshing library" : "Refresh library", key: "syncY",
+                     enabled: refresh.enabled && !refresh.refreshing) { choose(refresh.onRefresh) }
       }
+      Text("Long-press a cover for book actions.").loopText(LoopControlType.hint)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, AppLayout.gutter)
     }
   }
 }

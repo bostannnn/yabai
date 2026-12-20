@@ -51,7 +51,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.FormatType
-import com.example.unifiedreader.core.model.LibraryFilterFacets
+import com.example.unifiedreader.core.model.buildContextualLibraryFilterFacets
+import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
@@ -394,6 +396,33 @@ class LoopShelvesTest {
     private val active = mutableStateOf(true)
     private val rail = mutableStateOf<SourceNavigationDestination>(SourceNavigationDestination.Source(SourceType.GRIMMORY))
 
+    private val filterPanels = listOf(
+        LibraryFilterPanel.ReadingStatus, LibraryFilterPanel.Genre, LibraryFilterPanel.Library, LibraryFilterPanel.Format,
+    )
+    private val refreshState = LibraryRefreshTopBarState(isVisible = true, isEnabled = true)
+    private var filters by mutableStateOf(LibraryFilterState())
+    private val titles = mapOf("collected" to "Collected works", "fiction" to "Fiction")
+    private val filterPool = listOf(
+        listOf("Fantasy", "Historical"), listOf("Science Fiction", "Mystery"), listOf("Literary Fiction", "Essays"),
+        listOf("Fantasy", "Science Fiction"), listOf("Science Fiction"), listOf("Fantasy"), listOf("Western"),
+        listOf("Fantasy", "Adventure"), listOf("Mystery", "Travel"), listOf("Mystery", "Thriller"),
+        listOf("Historical", "Drama"), listOf("Literary Fiction", "Memoir"),
+    ).mapIndexed { index, genres ->
+        val book = books[index]
+        book.copy(
+            libraryId = if (index in listOf(0, 3, 7, 9, 10)) "collected" else "fiction",
+            bookMetadata = book.bookMetadata?.copy(genres = genres),
+        )
+    }
+    private val facets
+        get() = buildContextualLibraryFilterFacets(filterPool, filters, readingStatusProvider = { item ->
+            when (filterPool.indexOf(item)) {
+                in 0..6 -> LibraryReadingStatus.IN_PROGRESS
+                11 -> LibraryReadingStatus.FINISHED
+                else -> LibraryReadingStatus.NOT_STARTED
+            }
+        })
+
     private fun showHome(
         mode: ThemeMode,
         shelves: LibraryShelvesState,
@@ -424,11 +453,14 @@ class LoopShelvesTest {
                                 Box(Modifier.fillMaxSize().padding(viewport).appGlassSource()) {
                                     LibraryScreen(
                                         contentTopInset = AppTopBarDefaults.contentInset, onScrolledChanged = { scrolled.value = it },
-                                        selectedSource = SourceType.GRIMMORY, browseContextKey = "sample", items = catalog,
+                                        selectedSource = SourceType.GRIMMORY, browseContextKey = "sample",
+                                        items = if (filters.readingStatuses.isEmpty()) catalog else catalog.take(7),
                                         viewMode = LibraryViewMode.Grid, catalogKind = LibraryCatalogKind.Books,
                                         totalItemCount = catalog.size, onItemSelected = { opened = it },
-                                        filterPanels = listOf(LibraryFilterPanel.Format),
-                                        filterFacets = LibraryFilterFacets(formats = listOf(FormatType.PDF, FormatType.EPUB)),
+                                        filterPanels = filterPanels, filterFacets = facets, libraryTitlesById = titles,
+                                        filterPool = filterPool, onSaveFiltersAsList = {},
+                                        filterState = filters, onFilterStateChanged = { filters = it },
+                                        onClearFilters = { filters = LibraryFilterState() },
                                         progressByItemId = progress, gridCellSizeDp = size.intValue,
                                         onOpenItemPage = actions.onOpenItemPage,
                                         topContent = if (!shelves.hasContent) null else { metrics ->
@@ -443,20 +475,27 @@ class LoopShelvesTest {
                                     )
                                 }
                             }
-                            LibraryTopBar(
-                                selectedSource = SourceType.GRIMMORY, sourceConnectivity = connectivity.value, scrolled = scrolled.value,
-                                searchQuery = "", contextTitle = null, onSourceConnectivityClick = {},
-                                onSearchFieldClick = { searchOpened = true },
-                                onDrawerClick = if (sourceNavigationUsesRail()) null else ({}), onSearchQueryChanged = {},
-                                downloadsButtonState = DownloadsButtonState(), onDownloadsClick = {},
-                                onImportLocalFileClick = {}, onLeaveSeries = {},
-                            )
+                            TestBar(scrolled.value, catalog.size)
                             if (showDetails) BookPage(catalog, actions)
                         }
                     }
                 }
             }
         }
+    }
+
+    @Composable
+    private fun TestBar(scrolled: Boolean, count: Int) {
+        LibraryTopBar(
+            selectedSource = SourceType.GRIMMORY, sourceConnectivity = connectivity.value, scrolled = scrolled,
+            searchQuery = "", contextTitle = null, onSourceConnectivityClick = {},
+            onSearchFieldClick = { searchOpened = true }, onSearchQueryChanged = {},
+            onDrawerClick = if (sourceNavigationUsesRail()) null else ({}),
+            refreshState = refreshState,
+            downloadSelectionState = LibraryDownloadSelectionTopBarState(selectableCount = count),
+            showSelectionTip = true, downloadsButtonState = DownloadsButtonState(), onDownloadsClick = {},
+            onImportLocalFileClick = {}, onLeaveSeries = {},
+        )
     }
 
     @Composable
@@ -468,6 +507,32 @@ class LoopShelvesTest {
             onItemSelected = { opened = it }, onShowItem = { details = it }, onBack = null,
             onDeleteImportedItem = {}, onFilterStateChanged = {}, onFilterByTag = {}, onDismiss = { details = null },
         )
+    }
+
+    private fun checkActiveFilters(wide: Boolean) {
+        rule.onNode(hasText("In progress") and SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).performClick()
+        rule.runOnIdle { assertTrue(LibraryReadingStatus.IN_PROGRESS in filters.readingStatuses) }
+        rule.onNodeWithText("Clear all").assertIsDisplayed()
+        if (wide) rule.onRoot().captureLoop("wide-filters-active") else captureWindow("phone-filters-active")
+        rule.onNodeWithText("Clear all").performClick()
+        rule.runOnIdle { assertTrue(filters.isEmpty) }
+    }
+
+    private fun captureWindow(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("capture") != "true") return
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        rule.mainClock.advanceTimeBy(600)
+        rule.waitForIdle()
+        instrumentation.waitForIdleSync()
+        var frame: Bitmap? = null
+        rule.waitUntil(timeoutMillis = 20_000) {
+            frame = instrumentation.uiAutomation.takeScreenshot()
+            frame != null
+        }
+        val image = requireNotNull(frame)
+        instrumentation.targetContext.cacheDir.resolve("$name.png").outputStream().use {
+            image.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
     }
 
     private fun checkHome(count: Int) {
@@ -483,10 +548,20 @@ class LoopShelvesTest {
         }
         if (InstrumentationRegistry.getArguments().getString("wide") == "true") {
             rule.onNodeWithContentDescription("Filters").performClick()
-            rule.onNodeWithContentDescription("Hide filters").assertIsDisplayed()
-            rule.onNodeWithTag("library-reading-card").assertIsDisplayed()
+            val panel = rule.onNodeWithContentDescription("Hide filters").assertIsDisplayed()
+            rule.onNodeWithTag("library-reading-card").assertDoesNotExist()
+            val catalog = rule.onNodeWithTag("library-grid-card-book-0").assertIsDisplayed()
+            assertTrue(panel.fetchSemanticsNode().boundsInRoot.right < catalog.fetchSemanticsNode().boundsInRoot.left)
             rule.onRoot().captureLoop("wide-filters")
+            checkActiveFilters(wide = true)
             rule.onNodeWithContentDescription("Hide filters").performClick()
+            rule.onNodeWithTag("library-reading-card").assertIsDisplayed()
+        } else if (InstrumentationRegistry.getArguments().getString("reviewFilters") == "true") {
+            rule.onNodeWithContentDescription("Filters").performClick()
+            rule.onNodeWithContentDescription("Close filters").assertIsDisplayed()
+            captureWindow("phone-filters")
+            checkActiveFilters(wide = false)
+            rule.onNodeWithContentDescription("Close filters").performClick()
         }
         rule.onNodeWithContentDescription("Details").assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(books.first(), details) }
@@ -527,7 +602,7 @@ class LoopShelvesTest {
         if (config.screenWidthDp == 390 && config.screenHeightDp == 796 && config.fontScale == 1f) {
             val dockTop = rule.onNodeWithContentDescription("Search").assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
             val filters = rule.onNodeWithContentDescription("Filters").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            val sort = rule.onNodeWithText("Last read").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val sort = rule.onNodeWithContentDescription("Sort by Last read").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             check(maxOf(filters.bottom, sort.bottom) <= dockTop) {
                 "Filters $filters or sort $sort obscured by dock starting at $dockTop"
             }
@@ -558,17 +633,9 @@ class LoopShelvesTest {
         rule.onNodeWithText("Import a file").assertIsDisplayed()
         rule.onNodeWithText("Sort and display").assertIsDisplayed()
         if (InstrumentationRegistry.getArguments().getString("capture") == "true") {
-            // Menus have a separate window. Capture both the anchor and its popup.
-            val instrumentation = InstrumentationRegistry.getInstrumentation()
-            rule.mainClock.advanceTimeBy(500)
-            rule.waitForIdle()
-            instrumentation.waitForIdleSync()
-            val image = instrumentation.uiAutomation.takeScreenshot()
-            instrumentation.targetContext.cacheDir.resolve("options.png").outputStream().use {
-                image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-            }
+            captureWindow("options")
         }
-        rule.onNodeWithText("Hide shelves").performClick()
+        rule.onNodeWithText("Hide Continue reading").performClick()
         rule.onNodeWithContentDescription("Show shelves").performClick()
         hide.performClick()
         rule.onNodeWithContentDescription("Details").assertDoesNotExist()

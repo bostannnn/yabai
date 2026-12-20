@@ -7,7 +7,7 @@ import WebKit
 /// One native pan and deceleration for the entire spine. A child navigator has a
 /// one-link reading order, but keeps the original publication for links and rights.
 /// Keep WebKit viewport sized even for a chapter many thousands of lines long.
-@MainActor final class EpubContinuousController: UIViewController, UIScrollViewDelegate {
+@MainActor final class EpubContinuousController: UIViewController, UIScrollViewDelegate, UIGestureRecognizerDelegate {
     /// Readium normally advances its own reading order for VoiceOver. Here that
     /// order has just one chapter, so route the action to the enclosing strip.
     @MainActor private final class ReadingScrollView: UIScrollView {
@@ -41,6 +41,10 @@ import WebKit
     private let model: EpubPublicationModel
     private var config: EPUBNavigatorViewController.Configuration
     private let scroll = ReadingScrollView()
+    private let chapterStarts: Set<Int>
+    private var edges = EpubScrollEdges(height: 0, safeArea: .init())
+    // Store positions at the readable line below the Island, in document coordinates.
+    private var readingY: CGFloat { scroll.contentOffset.y + edges.top }
     private var chapters: [Int: Chapter] = [:]
     private var layout: EpubContinuousLayout?
     private var target: Int
@@ -50,12 +54,12 @@ import WebKit
     private var visible: EpubNavigatorLocation?
     private var lastReport: TimeInterval = 0
     var viewportLocation: EpubNavigatorLocation? {
-        layout?.location(at: scroll.contentOffset.y, in: model, focused: focused)
+        layout?.location(at: readingY, in: model, focused: focused)
     }
     var jumpPending: Bool { destination != nil }
     var location: EpubLocator? { destination ?? viewportLocation?.locator ?? visible?.locator }
     var active: EPUBNavigatorViewController? {
-        guard let layout, let index = layout.index(at: scroll.contentOffset.y) else { return nil }
+        guard let layout, let index = layout.index(at: readingY) else { return nil }
         return chapters[index]?.navigator
     }
     var selectionOwner: EPUBNavigatorViewController? { chapters.values.first { $0.navigator.currentSelection != nil }?.navigator }
@@ -64,6 +68,7 @@ import WebKit
          config: EPUBNavigatorViewController.Configuration) {
         self.driver = driver
         self.model = model
+        chapterStarts = model.scrollChapterStarts(entries: driver.screen?.bookProgress.tocEntries ?? [])
         publication = driver.controller.publication
         self.config = config
         self.config.disablePageTurnsWhileScrolling = true
@@ -81,26 +86,42 @@ import WebKit
         scroll.showsVerticalScrollIndicator = false
         scroll.bounces = false
         scroll.delegate = self
+        let gapTap = UITapGestureRecognizer(target: self, action: #selector(tappedGap))
+        gapTap.delegate = self
+        scroll.addGestureRecognizer(gapTap)
         view.addSubview(scroll)
+    }
+
+    // Only the space between clips and the book ends lack a Readium tap handler.
+    // Leave links, selection and the rest of the text to the child navigators.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        touch.view === scroll
+    }
+
+    @objc private func tappedGap() {
+        guard let screen = driver?.screen, !screen.selection.isSelecting else { return }
+        screen.toggleChrome()
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        let frame = view.bounds.inset(by: driver?.frameInsets ?? .zero)
-        guard frame.width > 0, frame.height > 0, frame != scroll.frame else { return }
-        let resize = frame.size != scroll.bounds.size
+        let frame = view.bounds
+        let next = EpubScrollEdges(height: frame.height, safeArea: driver?.screen?.safeArea ?? .init())
+        guard frame.width > 0, frame.height > 0, frame != scroll.frame || next != edges else { return }
+        let saved = location
         updating = true
+        edges = next
         scroll.frame = frame
         updating = false
-        if resize { reload(location) }
+        reload(saved)
     }
 
     func rememberPassage() {
-        guard let layout, let index = layout.index(at: scroll.contentOffset.y),
+        guard let layout, let index = layout.index(at: readingY),
               let section = layout.sections[index], let chapter = chapters[index],
               let webView = chapter.webView else { return }
-        let hidden = max(0, scroll.contentOffset.y - chapter.clip.frame.minY)
-        let offset = scroll.contentOffset.y - section.lowerBound
+        let hidden = max(0, readingY - chapter.clip.frame.minY)
+        let offset = readingY - section.lowerBound
         webView.evaluateJavaScript("window.yabaiRememberPassage?.(\(hidden), \(offset))", completionHandler: nil)
     }
 
@@ -118,7 +139,7 @@ import WebKit
     func move(forward: Bool, animated: Bool) -> Bool {
         guard let layout else { return false }
         let step = layout.viewport * (forward ? 0.9 : -0.9)
-        let y = layout.clamp(scroll.contentOffset.y + step)
+        let y = layout.clamp(readingY + step) - edges.top
         guard y != scroll.contentOffset.y else { return false }
         focused = nil
         scroll.setContentOffset(CGPoint(x: 0, y: y), animated: animated)
@@ -251,9 +272,9 @@ import WebKit
         chapter.height = height * scale
         if let top = values["anchor"].flatMap(Double.init), top.isFinite { chapter.fragmentTop = max(0, top * scale) }
         var passage: CGFloat?
-        if let section = layout?.sections[index], section.contains(scroll.contentOffset.y),
+        if let section = layout?.sections[index], section.contains(readingY),
            let old = values["oldOffset"].flatMap(Double.init), let new = values["newOffset"].flatMap(Double.init),
-           new.isFinite, abs(scroll.contentOffset.y - section.lowerBound - old) < 1 {
+           new.isFinite, abs(readingY - section.lowerBound - old) < 1 {
             passage = section.lowerBound + max(0, min(height, new)) * scale
         }
         rebuild(passage: passage)
@@ -263,17 +284,17 @@ import WebKit
     /// The signed inset lets the loaded window grow backwards without rebasing the pan.
     private func rebuild(passage: CGFloat? = nil) {
         let old = layout
-        let offset = scroll.contentOffset.y
+        let offset = readingY
         let anchor = old?.index(at: offset) ?? target
         let previous = old?.sections[anchor]
         let origin = previous?.lowerBound ?? 0
         guard let next = EpubContinuousLayout(heights: chapters.compactMapValues(\.height), anchor: anchor,
-                origin: origin, viewport: scroll.bounds.height, count: model.readingOrder.count),
+                origin: origin, viewport: edges.viewport, count: model.readingOrder.count, chapterStarts: chapterStarts),
               let section = next.sections[anchor] else { return }
         let extent = section.upperBound - origin
         var y: CGFloat
         if let previous {
-            let scaled = origin + (offset - origin) / (previous.upperBound - origin) * extent
+            let scaled = offset < origin ? offset : origin + (offset - origin) / (previous.upperBound - origin) * extent
             y = passage ?? (extent == previous.upperBound - origin ? offset : scaled)
         } else {
             y = chapters[target]?.fragmentTop ?? (destination?.locations.progression ?? 0) * extent
@@ -293,8 +314,8 @@ import WebKit
         layout = next
         updating = true
         scroll.contentSize = CGSize(width: scroll.bounds.width, height: max(0, next.end))
-        scroll.contentInset = UIEdgeInsets(top: -next.start, left: 0, bottom: min(0, next.end), right: 0)
-        let clamped = next.clamp(y)
+        scroll.contentInset = UIEdgeInsets(top: edges.top - next.start, left: 0, bottom: min(0, next.end) + edges.bottom, right: 0)
+        let clamped = next.clamp(y) - edges.top
         if scroll.contentOffset.y != clamped { scroll.contentOffset = CGPoint(x: 0, y: clamped) }
         updating = false
         render()
@@ -304,7 +325,7 @@ import WebKit
     func render() {
         guard !updating, let layout else { return }
         let y = scroll.contentOffset.y
-        guard let window = layout.window(at: y) else { return }
+        guard let window = layout.window(at: readingY) else { return }
         let evicted = chapters.keys.filter { !window.contains($0) }
         for index in evicted { remove(index) }
         if evicted.contains(where: { layout.sections[$0] != nil }) {
@@ -317,9 +338,9 @@ import WebKit
             load(index)
             guard let chapter = chapters[index], let section = layout.sections[index] else { continue }
             let height = section.upperBound - section.lowerBound
-            let top = min(max(0, y - section.lowerBound), max(0, height - layout.viewport))
+            let top = min(max(0, y - section.lowerBound), max(0, height - scroll.bounds.height))
             chapter.clip.frame = CGRect(x: 0, y: section.lowerBound + top, width: scroll.bounds.width,
-                                        height: min(height, layout.viewport))
+                                        height: min(height, scroll.bounds.height))
             chapter.clip.alpha = 1
             if let inner = chapter.webView?.scrollView, abs(inner.contentOffset.y - top) > 0.25 {
                 inner.contentOffset = CGPoint(x: inner.contentOffset.x, y: top)
@@ -329,6 +350,7 @@ import WebKit
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
         focused = nil
+        driver?.screen?.hideChrome()
         driver?.screen?.touched(true)
     }
     func scrollViewDidScroll(_ scrollView: UIScrollView) {

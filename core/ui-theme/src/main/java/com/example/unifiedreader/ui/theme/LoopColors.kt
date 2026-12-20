@@ -20,6 +20,9 @@ data class LoopColors(
     val highlight: Color,
     val alert: Color,
     val danger: Color,
+    val surfaceContainerHigh: Color,
+    val surfaceContainer: Color,
+    val spot: Color,
     val highContrast: Boolean,
 ) {
     // Graphite's reading-time panel has its own violet light in Loop.
@@ -48,7 +51,7 @@ fun loopColors(storageKey: String, scheme: ColorScheme): LoopColors {
     return loopPalettes[fixed] ?: with(scheme) {
         LoopColors(
             background, onBackground, surfaceContainer, onSurfaceVariant, primary, onPrimary,
-            primary, onPrimary, tertiary, secondary, error, error, highContrast = false,
+            primary, onPrimary, tertiary, secondary, error, error, surfaceContainerHigh, surfaceContainer, tertiary, highContrast = false,
         )
     }
 }

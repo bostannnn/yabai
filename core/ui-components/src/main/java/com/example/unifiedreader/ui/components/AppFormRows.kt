@@ -121,6 +121,7 @@ fun <T> AppChoiceRow(
     enabled: Boolean = true,
     stacked: Boolean = false,
     controlWidth: Dp = AppFormRowDefaults.controlWidth,
+    graphic: Boolean = false,
     optionIcon: (@Composable (T) -> Unit)? = null,
 ) {
     AppFormRow(
@@ -131,7 +132,7 @@ fun <T> AppChoiceRow(
         stacked = stacked,
         controlWidth = controlWidth,
     ) { controlModifier ->
-        AppSegmentedRow(modifier = controlModifier) {
+        AppSegmentedRow(modifier = controlModifier, graphic = graphic) {
             options.forEach { option ->
                 AppSegment(
                     selected = option == selected,

@@ -85,9 +85,9 @@ public struct LibraryCover: View {
   }
   private var marks: LoopJacketMarks {
     LoopJacketMarks(
-      comic: item.isComic, downloaded: isDownloaded, finished: isRead && showReadBadge,
+      comic: item.isComic, downloaded: isDownloaded && item.sourceType != .LOCAL, finished: isRead && showReadBadge,
       rating: rating.map { .rating($0.label, description: $0.contentDescription) },
-      selection: selection, bottomInset: bottomInset)
+      selection: selection, issueCount: pile ? item.issueCount : nil)
   }
   @ViewBuilder private var artwork: some View {
     if let image = state.image {
@@ -101,7 +101,7 @@ public struct LibraryCover: View {
     } else {
       LibraryCoverPlaceholder(
         item: item, reserveTopBadge: marks.reserveTop,
-        reserveBottomBadge: marks.reserveBottom)
+        reserveBottomBadge: false)
     }
   }
 }

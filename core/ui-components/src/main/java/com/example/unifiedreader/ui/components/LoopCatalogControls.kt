@@ -70,7 +70,7 @@ fun LoopChoice(
         Icon(icon, null, tint = if (selected) ink else colors.muted, modifier = Modifier.size(18.dp))
         Text(label, Modifier.weight(1f, fill = false), color = ink, fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.bodyMedium)
-        if (selected) Icon(AppIcons.Check, null, tint = ink, modifier = Modifier.size(16.dp))
+        if (selected) Icon(LoopIcons.Check, null, tint = ink, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -95,7 +95,7 @@ fun LoopCoverScale(
         if (LocalDensity.current.fontScale > 1.3f) {
             Column(scale) {
                 labels.forEachIndexed { i, label ->
-                    LoopChoice(label, AppIcons.MenuBook, i == index, true, { onSelect(i) }, Modifier.fillMaxWidth())
+                    LoopChoice(label, LoopIcons.Book, i == index, true, { onSelect(i) }, Modifier.fillMaxWidth())
                 }
             }
         } else {
@@ -175,10 +175,10 @@ private fun CountBand(index: Int, option: LoopCountOption, total: Int, modifier:
     val accent = when (index) {
         0 -> colors.action
         1 -> colors.positive
-        else -> colors.highlight
+        else -> colors.spot
     }
     Column(
-        modifier.clip(RoundedCornerShape(10.dp)).background(if (option.selected) colors.wash else Color.Transparent)
+        modifier.clip(RoundedCornerShape(10.dp))
             .toggleable(value = option.selected, role = Role.Checkbox, onValueChange = { toggle() })
             .padding(AppLayout.headingGap),
     ) {
@@ -187,12 +187,13 @@ private fun CountBand(index: Int, option: LoopCountOption, total: Int, modifier:
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                option.count?.let(::appCount) ?: "–", modifier = Modifier.weight(1f), color = colors.onBackground,
+                option.count?.let(::appCount) ?: "–", modifier = Modifier.weight(1f),
+                color = if (option.selected) accent else colors.onBackground,
                 style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
             )
-            if (option.selected) Icon(AppIcons.Check, null, Modifier.size(16.dp), tint = colors.action)
+            if (option.selected) Icon(LoopIcons.Check, null, Modifier.size(16.dp), tint = accent)
         }
-        Text(option.label, style = MaterialTheme.typography.labelMedium, color = colors.muted)
+        Text(option.label, style = MaterialTheme.typography.labelMedium, color = if (option.selected) accent else colors.muted)
     }
 }
 
@@ -211,7 +212,7 @@ fun LoopAppliedFilter(label: String, onEdit: () -> Unit, onRemove: () -> Unit, m
             )
         }
         AppIconButton(onClick = onRemove) {
-            Icon(AppIcons.Close, "Remove $label", Modifier.size(AppChipDefaults.iconSize), tint = colors.action)
+            Icon(LoopIcons.Close, "Remove $label", Modifier.size(AppChipDefaults.iconSize), tint = colors.action)
         }
     }
 }

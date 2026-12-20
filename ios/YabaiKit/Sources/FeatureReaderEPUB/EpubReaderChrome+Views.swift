@@ -5,46 +5,100 @@ import YabaiUI
 
 struct EpubReaderChrome: View {
     let screen: EpubReaderScreenState
+    @Environment(\.readerDockReach) private var dockReach
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @State private var preview: Float?
+
     var body: some View {
-        ReaderChromeFrame(panelOpen: screen.panels.current != nil, onDismissPanel: screen.panels.close) {
-            ReaderTopBar(title: screen.item.title,
-                subtitle: epubReaderSubtitle(chapterTitle: screen.bookProgress.tocEntries.currentEpubChapterTitle(currentProgress: screen.currentProgress, currentHref: screen.currentHref), author: screen.item.bookMetadata?.primaryAuthor()),
-                titleIdentifier: screen.pageIdentifier, onBack: screen.back) {
-                ReaderBarButton(.preferences, onClick: screen.togglePreferences, active: screen.panels.isPreferencesOpen)
-            }
-        } dock: {
-            ReaderDock {
-                ReaderBarButton(.contents, onClick: screen.toggleContents, active: screen.panels.isContentsOpen)
-                slider
-            }
-        } panels: { slot in
-            panelContent(slot: slot)
-        }.accessibilityIdentifier(EpubReaderOverlayTag)
-    }
-    private var spreadValue: String? {
-        guard screen.publication?.model.isEpubReflowableSpread(screen.preferences.layoutMode) == true,
-            !screen.framePage.isSecondColumnBlank, let second = screen.secondSpreadPage,
-            screen.currentPage > 0, second > screen.currentPage, second <= screen.pageCount else { return nil }
-        return "Pages \(screen.currentPage)–\(second) of \(screen.pageCount)"
-    }
-    var slider: ReaderDockProgress {
-        let progress = epubDockProgress(progress: screen.currentProgress, position: screen.currentPage, pageCount: screen.pageCount)
-        return ReaderDockProgress(progress: Float(progress), percentLabel: (try? buildEpubPercentLabel(progress)) ?? "",
-            positionLabel: buildEpubDockPositionLabel(position: screen.currentPage, pageCount: screen.pageCount),
-            page: screen.currentPage, pageCount: screen.pageCount, pageValue: spreadValue,
-            onPageTurn: { target in
-                screen.perform {
-                    screen.readerTouched = true
-                    switch target {
-                    case .Next: _ = try await screen.navigator?.goForward(animated: true)
-                    case .Previous: _ = try await screen.navigator?.goBackward(animated: true)
+        let open = screen.panels.isContentsOpen
+        let preferences = screen.panels.isPreferencesOpen
+        GeometryReader { proxy in
+            let safe = screen.safeArea
+            let fullHeight = proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom
+            let slot = readerChromeGeometry(window: .init(width: proxy.size.width, height: fullHeight),
+                safeArea: safe, dockHeight: LoopReaderLayout.barHeight, panelOpen: preferences || open).slot
+            let top = screen.landscape ? LoopReaderLayout.gutter : max(LoopReaderLayout.headerOffset, safe.top - LoopReaderLayout.safeOverlap)
+            let bottom = max(LoopReaderLayout.dockOffset, safe.bottom - LoopReaderLayout.safeOverlap)
+            ZStack {
+                if !preferences {
+                    VStack(spacing: ReaderChromeDefaults.noGap) {
+                        LoopReaderBar {
+                            LoopReaderAction("left", "Leave reader", "reader-back", action: screen.back)
+                            LoopReaderHeading(title: screen.item.title, subtitle: position.subtitle)
+                                .accessibilityIdentifier(screen.pageIdentifier)
+                            LoopReaderAction("Aa", "Reading settings", "reader-settings", action: screen.togglePreferences)
+                        }
+                        Spacer(minLength: ReaderChromeDefaults.noGap)
+                        LoopReaderBar {
+                            LoopReaderAction("list", "Table of contents", "reader-contents", action: screen.toggleContents)
+                            slider
+                            LoopReaderAction("check", "Finish book", "epub-finish", action: screen.finishBook)
+                        }
                     }
+                    .accessibilityElement(children: .contain)
+                    .padding(.horizontal, LoopReaderLayout.gutter)
+                    .padding(.top, top).padding(.bottom, bottom)
+                    .ignoresSafeArea(.container, edges: .vertical)
+                    .blur(radius: open && !opaque ? LoopReaderLayout.sheetBlur : 0)
+                    .accessibilityHidden(open)
+                    .allowsHitTesting(!open)
                 }
-            },
-            chapterMarks: screen.bookProgress.chapterMarks,
-            onProgressSelected: { value in screen.perform { try await screen.seek(value) } })
+                AppFloatingPanelScrim(visible: preferences, onDismissRequest: screen.panels.close)
+                panelContent(slot: slot)
+            }
+            .onChange(of: preferences || open, initial: true) { _, opened in
+                dockReach?.value = opened ? 0 : LoopReaderLayout.barHeight + bottom
+            }
+        }
+        .onDisappear { dockReach?.value = 0 }
+        .accessibilityIdentifier(EpubReaderOverlayTag)
     }
+
+    private var position: EpubChromePosition { screen.chromePosition(preview: preview) }
+
+    var slider: EpubReadingSlider {
+        EpubReadingSlider(screen: screen, position: position, onPreview: { preview = $0 })
+    }
+
     func panelContent(slot: ReaderPanelSlot) -> TupleView<(EpubTableOfContentsSheet, EpubPreferencesSheet)> {
         TupleView((EpubTableOfContentsSheet(screen: screen, slot: slot), EpubPreferencesSheet(screen: screen, slot: slot)))
+    }
+}
+
+struct EpubReadingSlider: View {
+    let screen: EpubReaderScreenState
+    let position: EpubChromePosition
+    let onPreview: (Float?) -> Void
+
+    var positionLabel: String { buildEpubDockPositionLabel(position: position.page, pageCount: position.total) }
+    var pageValue: String {
+        if let second = position.second { return "Pages \(position.page)–\(second) of \(position.total)" }
+        guard position.page > 0 else { return positionLabel }
+        return position.total > 0 ? "Page \(position.page) of \(position.total)" : "Page \(position.page)"
+    }
+
+    var body: some View {
+        let percent = (try? buildEpubPercentLabel(position.progress)) ?? ""
+        LoopReaderProgress(value: Float(position.progress), reversed: screen.navigator?.effectiveReadingProgression == .RTL,
+                           percent: percent, position: position.counter, onPreview: onPreview) { value in
+            screen.perform { try await screen.seek(value) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Reading position")
+        .accessibilityIdentifier("reader-page-slider")
+        .accessibilityValue(pageValue)
+        .accessibilityCustomContent("Progress", Text(percent), importance: .high)
+        .accessibilityAdjustableAction(adjust)
+    }
+
+    func adjust(_ direction: AccessibilityAdjustmentDirection) {
+        screen.perform {
+            screen.readerTouched = true
+            switch direction {
+            case .increment: _ = try await screen.navigator?.goForward(animated: true)
+            case .decrement: _ = try await screen.navigator?.goBackward(animated: true)
+            @unknown default: break
+            }
+        }
     }
 }

@@ -95,9 +95,9 @@ final class LoopOfflineServerTests: XCTestCase {
     button("Open library").tap()
     wait("Downloads")
     // Only the freshly connected, local catalog may receive a download action.
-    let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Book actions, Island Notes'")).firstMatch
+    let item = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Island Notes'")).firstMatch
     XCTAssertTrue(item.waitForExistence(timeout: 20))
-    item.tap()
+    openGridBookActions(item)
     wait("Download")
     button("Download").tap()
     XCTAssertTrue(button("Download").waitForNonExistence(timeout: 10))
@@ -153,12 +153,12 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Your library is here"].waitForExistence(timeout: 60))
     button("Open library").tap()
     wait("Downloads")
-    let series = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Book actions, Tidal Atlas'")).firstMatch
+    let series = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Tidal Atlas'")).firstMatch
     showBookPage(series)
     XCTAssertEqual(button("book-page-primary").label, "Show issues")
     button("book-page-primary").tap()
     let issue = app.buttons.matching(NSPredicate(
-      format: "label BEGINSWITH 'Book actions,' AND (label CONTAINS 'Arrival' OR label CONTAINS 'Issue 1')"
+      format: "identifier BEGINSWITH 'library-grid-card-' AND (label CONTAINS 'Arrival' OR label CONTAINS 'Issue 1')"
     )).firstMatch
     XCTAssertTrue(issue.waitForExistence(timeout: 15))
     wait("Downloads")
@@ -175,7 +175,7 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(button("Browse library").waitForNonExistence(timeout: 10))
     XCTAssertTrue(issue.waitForNonExistence(timeout: 10))
     XCTAssertTrue(series.wait(for: \.isHittable, toEqual: true, timeout: 15))
-    XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Book actions, Island Notes'"))
+    XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Island Notes'"))
       .firstMatch.isHittable)
     screen("browse-library")
   }
@@ -213,8 +213,8 @@ final class LoopOfflineServerTests: XCTestCase {
     mark("First book bounds at first display \(before), after two seconds \(settled)")
     XCTAssertEqual(before, settled)
     attachScreen("grid-settled")
-    let actions = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Book actions, Island Notes'"))
-    actions.firstMatch.tap()
+    let actions = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Island Notes'"))
+    openGridBookActions(actions.firstMatch)
     wait("Book details")
     screen("grid-actions")
     button("Book details").tap()
@@ -241,7 +241,7 @@ final class LoopOfflineServerTests: XCTestCase {
     button("Sync now").tap()
     wait("Syncing")
     screen("refresh")
-    let book = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Book actions, Island Notes'")).firstMatch
+    let book = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Island Notes'")).firstMatch
     XCTAssertTrue(book.waitForExistence(timeout: 45))
     screen("updated-catalog")
     button("loop-dock-settings").tap()
@@ -289,10 +289,10 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Your library is here"].waitForExistence(timeout: 60))
     button("Open library").tap()
     wait("Downloads")
-    let actions = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Book actions, Island Notes'")).firstMatch
+    let actions = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Island Notes'")).firstMatch
     XCTAssertTrue(actions.waitForExistence(timeout: 15))
     try await fixture(mode)
-    actions.tap()
+    openGridBookActions(actions)
     wait("Download")
     button("Download").tap()
     XCTAssertTrue(button("Download").waitForNonExistence(timeout: 10))
@@ -315,7 +315,7 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Your library is here"].waitForExistence(timeout: 60))
     button("Open library").tap()
     wait("Downloads")
-    openRow("Book actions, Island Notes")
+    openGridBookActions(gridBook("Island Notes"))
     wait("Download")
     try await fixture("partial")
     button("Download").tap()
@@ -362,7 +362,7 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Your library is here"].waitForExistence(timeout: 60))
     button("Open library").tap()
     wait("Downloads")
-    openRow("Book actions, Island Notes")
+    openGridBookActions(gridBook("Island Notes"))
     wait("Download")
     try await fixture("hold-transfer")
     button("Download").tap()
@@ -429,9 +429,9 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Your library is here"].waitForExistence(timeout: 60))
     button("Open library").tap()
     wait("Downloads")
-    let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Book actions, Island Notes'")).firstMatch
+    let item = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Island Notes'")).firstMatch
     XCTAssertTrue(item.waitForExistence(timeout: 20))
-    item.tap()
+    openGridBookActions(item)
     wait("Download")
     try await fixture("paused")
     button("Download").tap()
@@ -462,7 +462,7 @@ final class LoopOfflineServerTests: XCTestCase {
   }
 
   private func remoteBookFailure(_ book: String, _ mode: String, _ heading: String, _ scene: String) async throws {
-    let actions = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Book actions, " + book)).firstMatch
+    let actions = gridBook(book)
     showBookPage(actions)
     try await fixture(mode)
     button("book-page-primary").tap()
@@ -488,7 +488,7 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Your library is here"].waitForExistence(timeout: 60))
     button("Open library").tap()
     wait("Downloads")
-    let actions = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Book actions, Island Notes'")).firstMatch
+    let actions = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Island Notes'")).firstMatch
     showBookPage(actions)
     try await fixture("unreachable")
     wait("Mark finished")
@@ -572,7 +572,7 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Your library is here"].waitForExistence(timeout: 60))
     button("Open library").tap()
     wait("Downloads")
-    let actions = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Book actions, Island Notes'")).firstMatch
+    let actions = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Island Notes'")).firstMatch
     XCTAssertTrue(actions.waitForExistence(timeout: 15))
     button("loop-dock-settings").tap()
     openRow("Kavita")
@@ -585,7 +585,7 @@ final class LoopOfflineServerTests: XCTestCase {
     let retry = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kavita connection is offline'")).firstMatch
     XCTAssertTrue(retry.waitForExistence(timeout: 12))
     screen("offline")
-    actions.tap()
+    openGridBookActions(actions)
     wait("Download")
     button("Download").tap()
     XCTAssertTrue(button("Download").waitForNonExistence(timeout: 10))
@@ -636,7 +636,7 @@ final class LoopOfflineServerTests: XCTestCase {
     inspectSeries()
     button("book-page-primary").tap()
     let first = app.buttons.matching(
-      NSPredicate(format: "label BEGINSWITH 'Book actions,' AND (label CONTAINS 'Arrival' OR label CONTAINS 'Issue 1')")
+      NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND (label CONTAINS 'Arrival' OR label CONTAINS 'Issue 1')")
     ).firstMatch
     showBookPage(first)
     XCTAssertEqual(button("book-page-primary").label, "Start reading")
@@ -677,13 +677,13 @@ final class LoopOfflineServerTests: XCTestCase {
   private func inspectSeries() {
     wait("loop-dock-library")
     button("loop-dock-library").tap()
-    let series = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Book actions, Tidal Atlas'")).firstMatch
+    let series = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND label BEGINSWITH 'Tidal Atlas'")).firstMatch
     showBookPage(series)
     XCTAssertEqual(button("book-page-primary").label, "Show issues")
     attachScreen("series-empty")
     button("book-page-primary").tap()
     let issue = app.buttons.matching(
-      NSPredicate(format: "label BEGINSWITH 'Book actions,' AND (label CONTAINS 'Arrival' OR label CONTAINS 'Issue 1')")
+      NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-' AND (label CONTAINS 'Arrival' OR label CONTAINS 'Issue 1')")
     ).firstMatch
     XCTAssertTrue(issue.waitForExistence(timeout: 12))
     attachScreen("issues")
@@ -707,7 +707,7 @@ final class LoopOfflineServerTests: XCTestCase {
 
   private func showBookPage(_ actions: XCUIElement) {
     XCTAssertTrue(actions.waitForExistence(timeout: 15))
-    actions.tap()
+    openGridBookActions(actions)
     wait("Book details")
     button("Book details").tap()
     wait("book-page-primary")

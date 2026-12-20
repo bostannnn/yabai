@@ -46,3 +46,57 @@ func epubSliderSpeaksDistinctVisibleFramePositionsInReadingOrder(direction: Epub
     screen.configure(window: .init(width: 393, height: 852), safeArea: .init(), appBackgroundIsLight: true)
     #expect(chrome.slider.pageValue == "Page 1 of 10")
 }
+
+@MainActor @Test func previewAndConfirmedReaderPositionUseTheSameChapterAndPage() throws {
+    let harness = try EpubScreenHarness()
+    defer { harness.close() }
+    let screen = harness.screen
+    screen.pickPages(.Scroll)
+    let chapters = (1...10).map { EpubLink(href: "ch\($0).xhtml", title: "Title \($0)") }
+    let groups: [[EpubLocator]] = (1...10).map { page in
+        var locator = epubScreenLocator(page, href: chapters[page - 1].href)
+        locator.locations.totalProgression = Double(page - 1) / 10
+        return [locator]
+    }
+    harness.book.model = .init(readingOrder: chapters, tableOfContents: chapters, positionsByReadingOrder: groups)
+    screen.bookProgress = harness.book.model.buildEpubBookProgress()
+    func show(_ page: Int) throws {
+        try screen.acceptLocation(.init(locator: groups[page - 1][0], page: .init(pageIndex: 0, totalPages: nil), isAtBookEnd: false))
+    }
+    try show(5)
+    let start = screen.chromePosition(preview: nil)
+    #expect(start.counter == "5 / 10")
+    #expect(start.progress == 0.4)
+    #expect(start.subtitle == "Chapter 5 · Title 5")
+    let dragged = screen.chromePosition(preview: 0.72)
+    #expect(dragged.counter == "8 / 10")
+    #expect(dragged.active?.link == chapters[7])
+    #expect(dragged.subtitle == "Chapter 8 · Title 8")
+    #expect(screen.currentProgress == 0.4)
+    #expect(screen.currentPage == 5)
+    try show(6)
+    let jump = screen.chromePosition(preview: nil)
+    #expect(jump.counter == "6 / 10")
+    #expect(jump.progress == 0.5)
+    #expect(jump.active?.link == chapters[5])
+    try show(10)
+    #expect(screen.chromePosition(preview: nil).progress == 0.9)
+}
+
+@MainActor @Test func aLongChildTitleStaysSelectedUnderItsParent() throws {
+    let harness = try EpubScreenHarness()
+    defer { harness.close() }
+    let child = EpubLink(href: "notes.xhtml", title: String(repeating: "An unusually long chapter name ", count: 8))
+    var parent = EpubLink(href: "chapter.xhtml", title: "What the Ferryman Said")
+    parent.children = [child]
+    harness.book.model.tableOfContents = [parent, .init(href: "end.xhtml", title: "Meridian")]
+    let screen = harness.screen
+    screen.bookProgress = harness.book.model.buildEpubBookProgress()
+    try screen.acceptLocation(.init(locator: epubScreenLocator(10, href: child.href),
+        page: .init(pageIndex: 0, totalPages: nil), isAtBookEnd: false))
+    let position = screen.chromePosition(preview: nil)
+    #expect(position.active?.title == child.title)
+    #expect(position.active?.depth == 1)
+    #expect(position.chapter == .init(index: 1, count: 2))
+    #expect(position.subtitle == "Chapter 1 · " + (child.title ?? ""))
+}

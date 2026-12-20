@@ -2,9 +2,10 @@ package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.ui.components.LoopLayout
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
 import androidx.compose.foundation.layout.WindowInsets
@@ -42,12 +43,12 @@ internal class ReadingAnchor(val cover: AppCoverSwatches?) {
 
 internal class HeaderAction(val label: String, val open: () -> Unit)
 
-class ReadingShelfAction(val hidden: Boolean, val open: () -> Unit, private val pane: Boolean = false) {
+class ReadingShelfAction(val hidden: Boolean, val open: () -> Unit, internal val pane: Boolean = false) {
     val icon: ImageVector
         @Composable get() = when {
-            pane -> if (hidden) AppIcons.ShowPane else AppIcons.HidePane
-            hidden -> AppIcons.ShowShelves
-            else -> AppIcons.HideShelves
+            pane -> if (hidden) LoopIcons.ShowPane else LoopIcons.HidePane
+            hidden -> LoopIcons.ShowShelves
+            else -> LoopIcons.HideShelves
         }
     val label get() = if (hidden) "Show shelves" else "Hide shelves"
 }
@@ -87,8 +88,14 @@ fun ReadingShelfButton(tint: Color, modifier: Modifier = Modifier, overArt: Bool
         label = action.label,
         onClick = action.open,
         modifier = modifier,
-        style = if (overArt) LoopIconStyle.Reading else LoopIconStyle.Plain,
-        tint = tint,
+        style = when {
+            action.hidden -> LoopIconStyle.Active
+            overArt -> LoopIconStyle.Reading
+            action.pane -> LoopIconStyle.Plain
+            else -> LoopIconStyle.Raised
+        },
+        surfaceSize = if (action.pane) 44.dp else 42.dp,
+        tint = if (action.hidden) MaterialTheme.colorScheme.onPrimaryContainer else tint,
     )
 }
 

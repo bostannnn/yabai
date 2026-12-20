@@ -95,7 +95,7 @@ fun LoopBookHeading(
                             series, color = colors.action, style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.weight(1f, fill = false),
                         )
-                        if (onSeries != null) Icon(AppIcons.ArrowForward, null, Modifier.size(16.dp), colors.action)
+                        if (onSeries != null) Icon(LoopIcons.Next, null, Modifier.size(16.dp), colors.action)
                     }
                 }
             }
@@ -134,12 +134,27 @@ fun LoopPrimaryAction(
             Spacer(Modifier.width(10.dp))
         }
         Text(
-            label, modifier = Modifier.weight(1f, fill = bookAction), style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.ExtraBold, fontSize = 16.sp,
+            label, modifier = Modifier.weight(1f, fill = bookAction),
             textAlign = if (bookAction) TextAlign.Start else TextAlign.Center,
         )
-        Spacer(Modifier.width(AppLayout.headingGap))
-        Icon(if (icon == AppIcons.Check) icon else AppIcons.ArrowForward, null, Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        val end = if (icon == AppIcons.Check || icon == LoopIcons.Check) LoopIcons.ActionCheck else LoopIcons.ActionNext
+        Icon(end, null, Modifier.size(19.dp))
+    }
+}
+
+/** The quiet action below a primary sheet action keeps its height and has no fill. */
+@Composable
+fun LoopSecondaryAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    AppTextButton(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().heightIn(min = AppButtonDefaults.height),
+        colors = AppButtonDefaults.textColors(LocalLoopColors.current.key),
+    ) {
+        Text(
+            label, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight(690),
+            letterSpacing = (-0.42).sp, textAlign = TextAlign.Center,
+        )
     }
 }
 

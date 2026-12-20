@@ -559,7 +559,7 @@ final class LoopAcceptanceTests: XCTestCase {
     open("Done")
     if button("Hide shelves").exists { open("Hide shelves") }
     defer { if button("Show shelves").isHittable { open("Show shelves") } }
-    open("Book actions")
+    openGridBookActions(gridBook())
     XCTAssertTrue(element("Book details").waitForExistence(timeout: 10))
     attachScreen("quick-sheet")
     open("Book details")
@@ -627,10 +627,10 @@ final class LoopAcceptanceTests: XCTestCase {
     launch()
     if button("Hide shelves").exists { open("Hide shelves") }
     defer { if button("Show shelves").isHittable { open("Show shelves") } }
-    let firstBook = element("Book actions")
+    let firstBook = gridBook()
     XCTAssertTrue(firstBook.waitForExistence(timeout: 10))
     let selectedTitle = firstBook.label
-    firstBook.tap()
+    openGridBookActions(firstBook)
     open("Book details")
     try XCTSkipUnless(element("Remove from library").waitForExistence(timeout: 10), "Needs a local book")
     open("Remove from library")
@@ -773,7 +773,7 @@ final class LoopAcceptanceTests: XCTestCase {
     launch()
     if button("Hide shelves").exists { open("Hide shelves") }
     open("More options")
-    open("Select")
+    open("Select books")
     open("Select all")
     let more = button("More for the selected books")
     XCTAssertTrue(more.wait(for: \.isEnabled, toEqual: true, timeout: 12))

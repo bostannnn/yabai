@@ -23,7 +23,7 @@ public struct AppPanelHeader<Actions: View>: View {
                 if let title {
                     if loop {
                         Text(title)
-                            .loopText(LoopType.section.adjusted(size: 21, lineHeight: 27),
+                            .loopText(LoopControlType.heading,
                                       naturalHeight: true, relativeTo: .title)
                             .accessibilityAddTraits(.isHeader)
                     } else {
@@ -34,16 +34,21 @@ public struct AppPanelHeader<Actions: View>: View {
                 if let subtitle { Text(subtitle).appTextStyle(DesignTokens.Typography.labelMedium).foregroundStyle(contentColor?.opacity(0.74) ?? theme.colors[.onSurfaceVariant].color).lineLimit(2) }
             }.frame(maxWidth: .infinity, alignment: .leading)
             actions
-            if let onClose {
+            if let onClose, loop {
+                let button = LoopRoundButton("close", label: closeLabel, action: onClose)
+                if let closeIdentifier { button.accessibilityIdentifier(closeIdentifier) } else { button }
+            } else if let onClose {
                 let button = AppIconButton(.Close, label: closeLabel, tonal: loop,
                                            iconSize: loop ? 18 : AppLayout.icon,
                                            contentColor: contentColor, action: onClose)
                 if let closeIdentifier { button.accessibilityIdentifier(closeIdentifier) } else { button }
             }
         }.modifier(AppForegroundColor(color: contentColor))
-            .padding(.leading, onBack == nil ? AppLayout.inset : AppLayout.headingGap)
-            .padding(.trailing, AppLayout.headingGap)
-            .padding(.top, AppLayout.gridGap).padding(.bottom, AppLayout.headingGap)
+            .padding(.leading, onBack == nil ? (loop ? LoopControlType.inset : AppLayout.inset) : AppLayout.headingGap)
+            .padding(.trailing, loop ? LoopControlType.inset : AppLayout.headingGap)
+            // The Loop close target grows by 4pt. Preserve the 64pt reader header and its center.
+            .padding(.top, loop ? 14 : AppLayout.gridGap)
+            .padding(.bottom, loop ? 6 : AppLayout.headingGap)
             .frame(minHeight: AppLayout.rowHeight)
             .background { if let containerColor { containerColor } }
     }

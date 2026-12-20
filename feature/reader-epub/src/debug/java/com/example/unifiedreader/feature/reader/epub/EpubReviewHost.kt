@@ -30,9 +30,9 @@ fun EpubReviewHost(title: String, chapterTitles: List<String>) {
     val current = entries[entries.size / 2]
     val progress = checkNotNull(current.progression)
     EpubReaderChrome(
-        title = title, author = null, tocEntries = entries, currentHref = current.href,
+        title = title, bookProgress = EpubBookProgress(entries.size, emptyList(), entries), currentHref = current.href,
         currentProgress = progress, currentPage = checkNotNull(current.position), pageCount = entries.size,
-        chapterMarks = entries.mapNotNull { it.progression?.toFloat() },
+        continuous = false, onFinish = {},
         isTocOpen = toc, isPreferencesOpen = preferences, onBack = {},
         onTocClick = { toc = true }, onPreferencesClick = { preferences = true },
         onDismissPanels = close, onProgressSelected = {},

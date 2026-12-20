@@ -107,7 +107,7 @@ public struct LibraryFilterSheet: View {
             }) {
                 HStack(spacing: AppLayout.headingGap) {
                     Text(page == .Pages ? "Apply range" : "Done").loopText(LoopType.action)
-                    AppIcon(page == .Pages ? .ArrowForward : .Check, size: AppLayout.smallIcon)
+                    LoopGlyph(page == .Pages ? "next" : "check", size: AppLayout.fieldIcon)
                 }
             }.environment(\.appButtonFullWidth, true)
         } else if let mode = savedList, let save = mode.onSaveNamed {
@@ -126,7 +126,7 @@ public struct LibraryFilterSheet: View {
                           contentColor: colors.onAction, action: mode.onPrimary) {
                     HStack(spacing: AppLayout.headingGap) {
                         Text(mode.primaryLabel).loopText(LoopType.action)
-                        AppIcon(.Check, size: AppLayout.fieldIcon)
+                        LoopGlyph("check", size: AppLayout.fieldIcon)
                     }
                 }.environment(\.appButtonFullWidth, true)
             }
@@ -137,9 +137,7 @@ public struct LibraryFilterSheet: View {
                 }
                 HStack(spacing: AppLayout.headingGap) {
                     if state.onSaveAsList != nil && !state.filters.isEmpty { AppTonalButton("Save as list", action: state.saveAsList) }
-                    AppButton(containerColor: colors.action, contentColor: colors.onAction, action: state.showBooks) {
-                        Text(state.showLabel).loopText(LoopType.action)
-                    }
+                    LoopFooterButton(state.showLabel, icon: "next", action: state.showBooks)
                 }
             }
         }
@@ -159,7 +157,7 @@ struct LibraryFilterOverview: View {
     let covers: LibraryFilterSeriesCovers?
     var body: some View {
         VStack(spacing: AppLayout.headingGap) {
-            AppSearchField(query: Binding(get: { state.saved.findQuery }, set: state.setFindQuery), placeholder: "Find a place, tag, mood or author")
+            AppSearchField(query: Binding(get: { state.saved.findQuery }, set: state.setFindQuery), placeholder: "Genre, author, place or tag")
                 .padding(.horizontal, AppLayout.inset)
             ScrollViewReader { proxy in
                 ScrollView {

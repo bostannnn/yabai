@@ -7,7 +7,7 @@ import Testing
         let active = LoopDownloadsButton(activeCount: 2, progress: 0.33, hasFailed: true) {}
         #expect(active.busy && !active.failed)
         #expect(active.label == "Downloads, 2 downloading")
-        #expect(active.value == Float(0.33).formatted(.percent.precision(.fractionLength(0))))
+        #expect(active.value == Float(0.33).formatted(.percent.precision(.fractionLength(0))) + ", a download failed")
         let waiting = LoopDownloadsButton(activeCount: 1, progress: nil, hasFailed: false) {}
         #expect(waiting.value == "In progress")
         let failed = LoopDownloadsButton(activeCount: 0, progress: 0, hasFailed: true) {}
@@ -19,26 +19,20 @@ import Testing
         #expect(idle.label == "Downloads")
     }
 
-    @Test func marksStaySeparateFromSelectionAndPreserveSecondaryStatus() {
-        let score = LoopCoverMark.rating("4.5", description: "Rated 4.5")
-        let review = LoopJacketMarks(comic: false, downloaded: false, finished: false,
-                                     rating: score, selection: nil)
-        #expect(review.leading == score && !review.reserveBottom)
-        let complete = LoopJacketMarks(comic: false, downloaded: false, finished: true,
-                                       rating: score, selection: nil)
-        #expect(complete.leading == score && !complete.reserveBottom)
+    @Test func oneLeadingMarkUsesTheRenderedPriority() {
+        let score = LoopCoverMark.rating("4", description: "Rated 4")
+        func mark(_ issues: Int?, downloaded: Bool, finished: Bool, selected: Bool? = nil) -> LoopCoverMark? {
+            LoopJacketMarks(comic: true, downloaded: downloaded, finished: finished,
+                             rating: score, selection: selected, issueCount: issues).leading
+        }
+        #expect(mark(3, downloaded: true, finished: true) == .issues(3))
+        #expect(mark(nil, downloaded: true, finished: true) == .downloaded)
+        #expect(mark(nil, downloaded: false, finished: true) == score)
+        #expect(mark(nil, downloaded: false, finished: false) == nil)
+        #expect(LoopJacketMarks(comic: false, downloaded: false, finished: true,
+                               rating: nil, selection: nil).leading == nil)
         for selection in [true, false] {
-            let selecting = LoopJacketMarks(comic: false, downloaded: false, finished: false,
-                                            rating: score, selection: selection)
-            #expect(selecting.reserveTop && selecting.leading == nil)
-            #expect(selecting.lower == score)
-            let both = LoopJacketMarks(comic: true, downloaded: true, finished: true,
-                                       rating: nil, selection: selection)
-            #expect(both.leading == .downloaded && both.lower == .finished)
-            let rated = LoopJacketMarks(comic: false, downloaded: true, finished: true,
-                                        rating: score, selection: selection)
-            #expect(rated.leading == .downloaded && rated.lower == score)
-            #expect(rated.lower?.label == "Rated 4.5")
+            #expect(mark(3, downloaded: true, finished: true, selected: selection) == nil)
         }
     }
 

@@ -214,6 +214,15 @@ class ReaderPanelSlot internal constructor(
     val sheetMaxHeight: Dp,
 )
 
+/** Link a custom reader frame to the shared panel layout and the toast clearance above its dock. */
+@Composable
+fun rememberReaderPanelSlot(sheetMaxHeight: Dp, bottomClearance: Dp): ReaderPanelSlot {
+    val dockReach = LocalReaderDockReach.current
+    DisposableEffect(dockReach) { onDispose { dockReach?.value = 0.dp } }
+    SideEffect { dockReach?.value = bottomClearance }
+    return remember(sheetMaxHeight) { ReaderPanelSlot(sheetMaxHeight) }
+}
+
 /**
  * The bars and the panels, laid out the 8.7 way. [topBar] sits at the top and [dock] at the
  * bottom, inside the gesture insets. While [panelOpen], a scrim dims the page (only the page:
@@ -239,15 +248,12 @@ fun ReaderChromeFrame(
     var topBarBottom by remember { mutableFloatStateOf(0f) }
     var dockTop by remember { mutableFloatStateOf(Float.NaN) }
     // Tells the overlay how far the dock reaches up, so toasts can sit above it.
-    val dockReach = LocalReaderDockReach.current
-    DisposableEffect(dockReach) { onDispose { dockReach?.value = 0.dp } }
     // Read here, in composition, so a new measurement recomposes this and updates the overlay.
     val reach = if (!dockTop.isNaN() && frameBottom > 0f) {
         with(density) { (frameBottom - dockTop).coerceAtLeast(0f).toDp() }
     } else {
         null
     }
-    SideEffect { reach?.let { dockReach?.value = it } }
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
@@ -304,7 +310,7 @@ fun ReaderChromeFrame(
                     },
                 ),
         ) {
-            panels(ReaderPanelSlot(sheetMaxHeight = sheetMaxHeight))
+            panels(rememberReaderPanelSlot(sheetMaxHeight, reach ?: 0.dp))
         }
     }
 }

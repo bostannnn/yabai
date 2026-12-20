@@ -13,13 +13,27 @@ public struct LoopChoice: View {
         self.enabled = enabled
         self.action = action
     }
+    private var key: String? {
+        switch icon {
+        case .History: "clockY"
+        case .FormatSize: "titleY"
+        case .Edit: "authorY"
+        case .CollectionsBookmark: "stacksY"
+        case .Description: "pageY"
+        case .Toc: "layerY"
+        case .Add: "dateY"
+        default: icon.loopKey
+        }
+    }
     public var body: some View {
         let ink = selected ? colors.action : colors.onBackground
         AppCoverButton(label, action: action) {
             HStack(spacing: AppLayout.headingGap) {
-                AppIcon(icon, size: AppLayout.smallIcon).foregroundStyle(selected ? ink : colors.muted)
-                Text(label).loopText(LoopType.caption).foregroundStyle(ink)
-                if selected { AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(ink) }
+                Group {
+                    if let key { LoopGlyph(key, size: 19) } else { AppIcon(icon, size: 19) }
+                }.foregroundStyle(selected ? ink : colors.muted)
+                Text(label).loopText(LoopControlType.hint.adjusted(weight: 690)).foregroundStyle(ink)
+                if selected { LoopGlyph("check", size: 16, stroke: 2.7).foregroundStyle(ink) }
             }.frame(maxWidth: .infinity, minHeight: AppLayout.iconTouchSize, alignment: .leading)
         }.disabled(!enabled).accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -117,23 +131,17 @@ public struct LoopGraphicChoice<Graphic: View>: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, AppLayout.headingGap)
             .frame(minHeight: 62)
-            .background(selected ? colors.wash : (compact ? Color.clear : colors.raised), in: shape)
+            .background(selected ? colors.wash : (compact ? Color.clear : colors.soft), in: shape)
             .overlay { if selected { shape.strokeBorder(colors.edge) } }
         }.accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
 public struct LoopDoneButton: View {
-    @Environment(\.loopColors) private var colors
     let action: () -> Void
     public init(action: @escaping () -> Void) { self.action = action }
     public var body: some View {
-        AppButton(height: 52, containerColor: colors.action, contentColor: colors.onAction, action: action) {
-            HStack {
-                Text("Done").loopText(LoopType.action)
-                AppIcon(.Check, size: AppLayout.fieldIcon)
-            }
-        }
+        LoopFooterButton("Done", action: action)
     }
 }
 
@@ -174,12 +182,44 @@ public struct LoopCountBands: View {
                         }.frame(height: 5)
                         HStack {
                             Text(count).loopText(LoopReadingLayout.title).foregroundStyle(colors.onBackground)
-                            if option.selected { AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(colors.action) }
+                            if option.selected { LoopGlyph("check", size: 16, stroke: 2.7).foregroundStyle(colors.action) }
                         }
                         Text(option.label).loopText(LoopType.caption).foregroundStyle(colors.muted)
                     }.padding(AppLayout.headingGap).background(option.selected ? colors.wash : .clear, in: RoundedRectangle(cornerRadius: 10))
                 }.accessibilityAddTraits(option.selected ? .isSelected : [])
             }
         }
+    }
+}
+
+/// Shared by the comics reader and the component fixture. At large type, each
+/// choice gets its own row so all labels and selected states remain readable.
+package struct LoopPageLayoutChoices<Option: Equatable>: View {
+    @Environment(\.dynamicTypeSize) private var type
+    let options: [Option]
+    let selected: Option
+    let label: (Option) -> String
+    let glyph: (Option) -> String
+    let choose: (Option) -> Void
+
+    package init(_ options: [Option], selected: Option, label: @escaping (Option) -> String,
+                 glyph: @escaping (Option) -> String, choose: @escaping (Option) -> Void) {
+        self.options = options
+        self.selected = selected
+        self.label = label
+        self.glyph = glyph
+        self.choose = choose
+    }
+    package var body: some View {
+        let layout = type >= .xxLarge ? AnyLayout(VStackLayout(spacing: 7)) : AnyLayout(HStackLayout(spacing: 7))
+        layout {
+            ForEach(options.indices, id: \.self) { i in
+                let option = options[i]
+                LoopGraphicChoice(label(option), selected: selected == option, action: { choose(option) }) {
+                    LoopGlyph(glyph(option), size: 19)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
     }
 }

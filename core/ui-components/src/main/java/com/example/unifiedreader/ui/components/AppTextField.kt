@@ -115,11 +115,12 @@ private fun FieldLabel(
 @Composable
 private fun loopFieldColors(singleLine: Boolean): TextFieldColors = with(LocalLoopColors.current) {
     val fill = if (singleLine) Color.Transparent else soft
+    val rule = if (singleLine || highContrast) onBackground.copy(alpha = if (highContrast) 1f else 0.15f) else Color.Transparent
     TextFieldDefaults.colors(
         focusedTextColor = onBackground, unfocusedTextColor = onBackground, errorTextColor = onBackground,
         focusedContainerColor = fill, unfocusedContainerColor = fill, disabledContainerColor = fill, errorContainerColor = fill,
-        focusedLabelColor = action, unfocusedLabelColor = muted, errorLabelColor = danger,
-        focusedIndicatorColor = action, unfocusedIndicatorColor = if (singleLine || highContrast) hair else Color.Transparent,
+        focusedLabelColor = if (highContrast) action else muted, unfocusedLabelColor = muted, errorLabelColor = danger,
+        focusedIndicatorColor = if (highContrast) action else rule, unfocusedIndicatorColor = rule,
         focusedPlaceholderColor = muted, unfocusedPlaceholderColor = muted,
         cursorColor = action, errorCursorColor = danger, errorIndicatorColor = danger, errorSupportingTextColor = danger,
     )

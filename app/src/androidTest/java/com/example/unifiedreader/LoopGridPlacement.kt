@@ -79,7 +79,7 @@ internal fun ComposeTestRule.verifyCompactSheets(card: SemanticsMatcher, capture
     val filters = onNodeWithContentDescription("Filters").assert(panelButton("Open filters"))
     filters.assertIsDisplayed().assertWidthIsAtLeast(48.dp)
     filters.assertHasClickAction().assert(!hasText("Filters")) // TalkBack would read the label twice.
-    val sort = onNodeWithText("Last read").assert(panelButton("Open sort and display"))
+    val sort = onNodeWithContentDescription("Sort by Last read").assert(panelButton("Open sort and display"))
     check(filters.fetchSemanticsNode().boundsInRoot.right <= sort.fetchSemanticsNode().boundsInRoot.left)
     capture("library-filters")
     onNodeWithContentDescription("Downloads").performClick()

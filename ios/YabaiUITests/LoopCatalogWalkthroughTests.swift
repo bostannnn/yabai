@@ -32,9 +32,9 @@ extension LoopAcceptanceTests {
   @MainActor func testCatalogBookDetails() throws {
     try openCatalog()
     defer { if button("Show shelves").isHittable { open("Show shelves") } }
-    let long = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Book actions, A Natural History'")).firstMatch
+    let long = gridBook("A Natural History")
     XCTAssertTrue(long.waitForExistence(timeout: 10))
-    long.tap()
+    openGridBookActions(long)
     open("Book details")
     XCTAssertTrue(button("Close book page").waitForExistence(timeout: 10))
     let byline = app.staticTexts["Clara North"].firstMatch
@@ -44,7 +44,7 @@ extension LoopAcceptanceTests {
     app.swipeUp()
     captureCatalog("long-scroll")
     open("Close book page")
-    open("Book actions")
+    openGridBookActions(gridBook())
     open("Book details")
     XCTAssertTrue(button("Close book page").waitForExistence(timeout: 10))
     captureCatalog("missing")
@@ -85,8 +85,8 @@ extension LoopAcceptanceTests {
     }
     if button("Hide shelves").waitForExistence(timeout: 3) { open("Hide shelves") }
     defer { if button("Show shelves").isHittable { open("Show shelves") } }
-    XCTAssertTrue(button("Book actions, Signal Flags").waitForExistence(timeout: 10))
-    open("Book actions, Signal Flags")
+    XCTAssertTrue(gridBook("Signal Flags").waitForExistence(timeout: 10))
+    openGridBookActions(gridBook("Signal Flags"))
     open("Book details")
     XCTAssertTrue(button("Close book page").waitForExistence(timeout: 10))
     app.swipeUp()
@@ -168,7 +168,7 @@ extension LoopAcceptanceTests {
       XCTAssertTrue(show.waitForExistence(timeout: 10))
       show.tap()
       XCTAssertTrue(show.waitForNonExistence(timeout: 10))
-      open("Book actions")
+      openGridBookActions(gridBook())
       open("Book details")
       let read = button("book-page-primary")
       XCTAssertTrue(read.wait(for: \.label, toEqual: expected, timeout: 10))
@@ -192,17 +192,17 @@ extension LoopAcceptanceTests {
     open("Kavita")
     open("Local")
     if button("Hide shelves").waitForExistence(timeout: 3) { open("Hide shelves") }
-    let comic = button("Book actions, Signal Flags")
+    let comic = gridBook("Signal Flags")
     XCTAssertTrue(comic.waitForExistence(timeout: 10))
-    comic.tap()
+    openGridBookActions(comic)
     open("Book details")
     XCTAssertTrue(button("Close book page").waitForExistence(timeout: 10))
     captureCatalog("comic")
     open("Close book page")
     for title in ["Signal Flags", "Harbour Lights", "Channel Markers"] {
-      let action = button("Book actions, " + title)
+      let action = gridBook(title)
       XCTAssertTrue(action.waitForExistence(timeout: 10))
-      action.tap()
+      openGridBookActions(action)
       XCTAssertTrue(button("Book details").waitForExistence(timeout: 10))
       if element("Mark finished").exists { open("Mark finished") }
       else { open("Close") }

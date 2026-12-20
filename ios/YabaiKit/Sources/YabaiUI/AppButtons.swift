@@ -24,6 +24,7 @@ public struct AppButton<Label: View>: View {
     @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @Environment(\.appButtonFullWidth) private var fullWidth
+    @Environment(\.loopSheet) private var sheet
     private var container: AppColorToken? {
         switch kind { case .filled: .primary; case .tonal: .surfaceContainerHighest; case .destructive: .error; default: nil }
     }
@@ -33,11 +34,11 @@ public struct AppButton<Label: View>: View {
     }
     public var body: some View {
         Button(action: action) {
-            label.appTextStyle(textStyle).padding(.horizontal, horizontalPadding ?? (kind == .text || kind == .destructiveText ? AppLayout.controlInset : AppLayout.dialogInset)).frame(minHeight: height).frame(maxWidth: fullWidth ? .infinity : nil)
+            label.appTextStyle(sheet ? (kind == .filled ? LoopControlType.action : LoopControlType.minor) : textStyle).padding(.horizontal, horizontalPadding ?? (kind == .text || kind == .destructiveText ? AppLayout.controlInset : AppLayout.dialogInset)).frame(minHeight: sheet && fullWidth ? max(52, height) : height).frame(maxWidth: fullWidth ? .infinity : nil)
                 .overlay { if kind == .outlined { Capsule().stroke(theme.colors[.outline].color, lineWidth: AppLayout.hairline) } }
         }.buttonStyle(AppPress(container: container, foreground: foreground, morphPill: true,
-            containerColor: containerColor ?? (kind == .filled ? loop.action : nil),
-            contentColor: contentColor ?? (kind == .filled ? loop.onAction : kind == .text ? loop.action : nil))).disabled(!enabled)
+            containerColor: containerColor ?? (kind == .filled ? loop.action : (sheet && kind == .tonal ? loop.soft : nil)),
+            contentColor: contentColor ?? (kind == .filled ? loop.onAction : kind == .text || (sheet && kind == .tonal) ? loop.action : nil))).disabled(!enabled)
     }
 }
 public struct AppTonalButton<Label: View>: View {
@@ -65,6 +66,7 @@ public struct AppTextButton<Label: View>: View {
     public var body: some View { AppButton(enabled: enabled, kind: destructive ? .destructiveText : .text, containerColor: containerColor, contentColor: contentColor, action: action) { label } }
 }
 public struct AppIconButton: View {
+    @Environment(\.loopMastButton) private var mast
     let containerColor: Color?; let contentColor: Color?
     let icon: AppIcons; let label: String; let enabled: Bool; let tonal: Bool
     let size: CGFloat; let iconSize: CGFloat; let action: () -> Void
@@ -75,8 +77,9 @@ public struct AppIconButton: View {
         self.size = size; self.iconSize = iconSize; self.action = action
     }
     public var body: some View {
-        Button(action: action) { AppIcon(icon, size: iconSize).frame(width: size, height: size)
-                .contentShape(Rectangle().inset(by: -max(0, AppLayout.iconTouchSize - size) / 2)) }
+        let visibleSize = mast ? AppLayout.iconTouchSize : size
+        Button(action: action) { LoopControlGlyph(icon: icon, size: iconSize).frame(width: visibleSize, height: visibleSize)
+                .contentShape(Rectangle().inset(by: -max(0, AppLayout.iconTouchSize - visibleSize) / 2)) }
             .buttonStyle(AppPress(container: tonal ? .surfaceContainerHighest : nil, foreground: tonal ? .onSurface : nil, morphPill: tonal,
                                   containerColor: containerColor, contentColor: contentColor))
             .accessibilityLabel(label).disabled(!enabled)

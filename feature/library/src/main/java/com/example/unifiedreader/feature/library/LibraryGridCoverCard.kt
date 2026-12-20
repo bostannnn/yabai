@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -74,10 +73,10 @@ internal fun GridCoverCard(
         showTitle = showTitle,
         coverImageUrlProvider = coverImageUrlProvider,
         imageVariant = imageVariant,
-        isDownloaded = isDownloaded,
+        isDownloaded = false, // LibraryCoverMarks resolves status priority on grid jackets.
         isRead = progress?.isComplete == true,
         fadeRead = fadeRead,
-        showReadBadge = !isSelectionMode && rating == null,
+        showReadBadge = false,
         onClick = if (isSelectionMode) onSelectionToggle else onClick,
         onLongClick = onSelectionStart.takeUnless { isSelectionMode },
         modifier = modifier
@@ -113,18 +112,14 @@ internal fun GridCoverCard(
             LibraryCoverPlaceholder(
                 item = item,
                 reserveTopBadge = progress?.isComplete == true || isSelectionMode || isDownloaded || menuContent != null || rating != null,
-                reserveBottomBadge = rating != null,
+                reserveBottomBadge = false,
             )
         },
-        coverOverlay = if (rating != null || isSelectionMode) {
-            {
-                LibraryCoverMarks(
-                    item, rating = rating, selected = isSelected.takeIf { isSelectionMode },
-                    downloaded = isDownloaded, read = progress?.isComplete == true,
-                )
-            }
-        } else {
-            null
+        coverOverlay = {
+            LibraryCoverMarks(
+                item, rating = rating, selected = isSelected.takeIf { isSelectionMode },
+                downloaded = isDownloaded, read = progress?.isComplete == true, issueCount = seriesIssueCount,
+            )
         },
     )
 }
@@ -138,12 +133,15 @@ fun BoxScope.LibraryCoverMarks(
     selected: Boolean? = null,
     downloaded: Boolean = false,
     read: Boolean = false,
+    issueCount: Int? = null,
 ) {
     Box(modifier.matchParentSize()) {
-        rating?.let { state ->
-            val label = if (read && !downloaded) state.copy(contentDescription = "Read, " + state.contentDescription) else state
-            RatingBadge(label, Modifier.ratingCorner(downloaded).padding(CoverMarkInset))
-        }
+        val mark = if (selected != null && issueCount != null) Alignment.BottomStart else Alignment.TopStart
+        LibraryReadStatusBadge(
+            downloaded, read,
+            modifier = Modifier.align(mark).padding(CoverMarkInset),
+            rating = rating, issueCount = issueCount,
+        )
         if (selected == null) return@Box
         val accent = LocalLoopColors.current.action
         val ring by animateColorAsState(
@@ -164,16 +162,6 @@ fun BoxScope.LibraryCoverMarks(
     }
 }
 
-// Use the measured mark width so large type and series averages clear the menu or selection check.
-private fun Modifier.ratingCorner(downloaded: Boolean): Modifier = layout { measurable, constraints ->
-    val mark = measurable.measure(constraints)
-    val below = downloaded || mark.width + MenuTarget.roundToPx() > constraints.maxWidth
-    layout(constraints.maxWidth, constraints.maxHeight) {
-        mark.placeRelative(0, if (below) constraints.maxHeight - mark.height else 0)
-    }
-}
-
-private val MenuTarget = 48.dp
 private val SelectionInset = 9.dp
 private const val SelectedCoverScale = 0.94f
 private val SelectedCoverRingWidth = 3.dp

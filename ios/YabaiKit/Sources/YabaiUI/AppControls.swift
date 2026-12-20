@@ -7,13 +7,7 @@ public struct AppCheckbox: View {
     public init(checked: Bool, label: String, enabled: Bool = true, onCheckedChange: ((Bool) -> Void)?) {
         self.checked = checked; self.label = label; self.enabled = enabled; self.onCheckedChange = onCheckedChange
     }
-    private var mark: some View {
-        RoundedRectangle(cornerRadius: AppLayout.smallGap)
-            .fill((checked ? loop.action : theme.colors[.outline].color).opacity(checked ? 1 : 0))
-            .overlay { RoundedRectangle(cornerRadius: AppLayout.smallGap).stroke((checked ? loop.action : theme.colors[.outline].color), lineWidth: AppLayout.progressRingWidth) }
-            .overlay { if checked { AppIcon(.Check, size: AppLayout.smallIcon).foregroundStyle(loop.onAction) } }
-            .frame(width: AppLayout.smallIcon, height: AppLayout.smallIcon)
-    }
+    private var mark: some View { LoopCheckMark(checked: checked) }
     public var body: some View {
         Group {
             if let onCheckedChange {
@@ -25,14 +19,38 @@ public struct AppCheckbox: View {
 }
 public struct AppSwitch: View {
     @Environment(\.loopColors) private var loop
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let checked: Bool; let label: String; let enabled: Bool; let onCheckedChange: ((Bool) -> Void)?
     public init(checked: Bool, label: String, enabled: Bool = true, onCheckedChange: ((Bool) -> Void)?) {
         self.checked = checked; self.label = label; self.enabled = enabled; self.onCheckedChange = onCheckedChange
     }
+
+    private var mark: some View {
+        Capsule().fill(checked ? loop.action : loop.onBackground.opacity(0.22))
+            .frame(width: 47, height: 28)
+            .overlay(alignment: .leading) {
+                if checked {
+                    LoopGlyph("check", size: 13, stroke: 3).foregroundStyle(loop.onAction).padding(.leading, 8)
+                }
+            }
+            .overlay(alignment: checked ? .trailing : .leading) {
+                Circle().fill(checked ? loop.onAction : Color.white).frame(width: 22, height: 22)
+                    .shadow(color: Color.black.opacity(0.2), radius: 2, y: 1).padding(3)
+            }
+            .overlay { if loop.highContrast { Capsule().strokeBorder(loop.onBackground, lineWidth: 1) } }
+            .animation(reduceMotion ? nil : AppMotion.effects, value: checked)
+    }
     public var body: some View {
-        Toggle(label, isOn: Binding(get: { checked }, set: { onCheckedChange?($0) }))
-            .toggleStyle(.switch).labelsHidden().tint(loop.action).disabled(!enabled)
-            .allowsHitTesting(onCheckedChange != nil).accessibilityHidden(onCheckedChange == nil)
+        if let change = onCheckedChange {
+            Button(action: { change(!checked) }) { mark.frame(height: 44).contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .accessibilityRepresentation {
+                    Toggle(label, isOn: Binding(get: { checked }, set: { change($0) }))
+                }
+                .disabled(!enabled).opacity(enabled ? 1 : AppLayout.disabledAlpha)
+        } else {
+            mark.allowsHitTesting(false).accessibilityHidden(true)
+        }
     }
 }
 /// Both slider types map physical keys using the caller's layout direction, before the
@@ -127,7 +145,7 @@ public struct AppRoundCheck: View {
         Circle().fill(loop.action.opacity(checked ? 1 : 0))
             .background { if let ringBackdrop { Circle().fill(theme.colors[ringBackdrop].color) } }
             .overlay { Circle().strokeBorder(theme.colors[ringColor].color.opacity(checked ? 0 : 1), lineWidth: AppLayout.progressRingWidth) }
-            .overlay { AppIcon(.Check, size: size * AppLayout.checkIconFraction).foregroundStyle(loop.onAction).opacity(checked ? 1 : 0) }
+            .overlay { LoopGlyph("check", size: size * 0.62, stroke: 2.7).foregroundStyle(loop.onAction).opacity(checked ? 1 : 0) }
             .frame(width: size, height: size).accessibilityHidden(true)
             .animation(reduceMotion ? nil : AppMotion.effects, value: checked)
     }

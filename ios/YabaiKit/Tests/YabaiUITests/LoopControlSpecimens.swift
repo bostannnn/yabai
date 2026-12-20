@@ -2,8 +2,8 @@
 import SwiftUI
 import YabaiUI
 
-/// Simulator catalog launched separately from Yabai. Uses the six local Loop
-/// sample jackets and production YabaiUI objects. No database or account.
+/// The simulator-only control host links the same YabaiUI object as Yabai.
+/// The mock data and sizing of these review panels never enter the application.
 @main private struct LoopControlSpecimens: App {
     var body: some Scene {
         WindowGroup {
@@ -19,72 +19,117 @@ private struct ControlGallery: View {
     @State private var selection = 0
     @State private var genres: Set<String> = ["Mystery"]
     @State private var downloaded = true
-    @State private var name = "Weekend reading"
+    @State private var name = ""
     @State private var notes = ""
     @State private var query = ""
     @State private var added: Set<Int> = [5]
-    @State private var presented = false
+    @State private var presented = true
     private let mode = ProcessInfo.processInfo.arguments.last ?? ""
 
     var body: some View {
-        library
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(colors.background.ignoresSafeArea())
-            .blur(radius: presented ? 6 : 0)
-            .onAppear { presented = ["actions", "choices", "inputs"].contains(mode) }
-            .sheet(isPresented: $presented) {
-                VStack(spacing: 0) {
-                    let title = mode == "actions" ? "Actions" : mode == "choices" ? "Selections" : "List details"
-                    AppPanelHeader(title, onClose: { presented = false })
-                    ScrollView {
-                        if mode == "actions" { actions }
-                        else if mode == "choices" { choices }
-                        else { inputs }
-                    }
+        colors.background.ignoresSafeArea()
+            .overlay(alignment: .top) {
+                if mode == "marks" { marks } else { library.ignoresSafeArea() }
+            }
+            .overlay(alignment: .bottom) {
+            if mode == "notice" {
+                AppToast(message: .init(text: "Library up to date")).padding(.bottom, 110)
+            } else if mode == "actions" && presented {
+                LoopFlowPanel("Actions", dismiss: close) {
+                    actions.frame(minHeight: 426.5, alignment: .top)
+                } footer: {
                     VStack(spacing: 0) {
-                        if mode == "actions" {
-                            primary("Continue reading", .ArrowForward)
-                            AppTextButton("Book details") {}
-                        } else if mode == "choices" {
-                            LoopDoneButton { presented = false }
-                        } else {
-                            primary("Save changes", .Check)
-                        }
-                    }.environment(\.appButtonFullWidth, true).padding(.horizontal, 22)
+                        LoopFooterButton("Continue reading", icon: "next", action: close)
+                        AppButton("Book details", kind: .text, height: 52, action: close)
+                    }
                 }
-                .padding(.top, 6)
-                .presentationDetents([.height(mode == "inputs" ? 730 : 625)])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(colors.background)
-                .appTheme(DesignTokens.graphite)
-                .environment(\.loopSheet, true)
+            } else if mode.hasPrefix("choices") && presented {
+                LoopFlowPanel("Selections", dismiss: close) {
+                    choices.frame(minHeight: 486, alignment: .top)
+                } footer: { LoopDoneButton(action: close) }
+            } else if mode.hasPrefix("inputs") && presented {
+                LoopFlowPanel("List details", dismiss: close) {
+                    inputs.frame(minHeight: 578, alignment: .top)
+                } footer: { LoopFooterButton("Save changes", action: close) }
             }
-    }
-
-    private func primary(_ label: String, _ icon: AppIcons) -> some View {
-        AppButton(height: 52, action: { presented = false }) {
-            HStack {
-                Text(label).loopText(LoopType.action)
-                AppIcon(icon, size: AppLayout.fieldIcon)
+        }
+        .ignoresSafeArea(.container, edges: [.top, .bottom])
+        .onAppear {
+            if mode == "choicesChanged" {
+                books = false
+                selection = 2
+                downloaded = false
+            }
+            if mode == "inputsFilled" {
+                name = "Weekend reading"
+                notes = "Read on the train."
+                query = "Glass"
             }
         }
     }
 
-    private func jacket(_ id: Int) -> some View {
-        let source = Bundle.main.url(forResource: "\(id)", withExtension: "jpg")!
-        let art = UIImage(contentsOfFile: source.path)!
-        return GeometryReader { proxy in
-            Image(uiImage: art).resizable().scaledToFill()
-                .frame(width: proxy.size.width, height: proxy.size.height).clipped()
-                .coverSpine(comic: id == 6)
+    private func close() { presented = false }
+
+    @ViewBuilder private func jacket(_ id: Int) -> some View {
+        if let source = Bundle.main.url(forResource: "\(id)", withExtension: "jpg"),
+           let art = UIImage(contentsOfFile: source.path) {
+            GeometryReader { proxy in
+                Image(uiImage: art).resizable().scaledToFill()
+                    .frame(width: proxy.size.width, height: proxy.size.height).clipped()
+                    .coverSpine(comic: id == 6)
+            }
+        } else {
+            Text("Missing cover \(id)")
         }
+    }
+
+    private func edge(_ artwork: Int, _ label: String, issues: Int? = nil, saved: Bool = false,
+                      rated: Bool = true, selection: Bool? = nil) -> some View {
+        VStack(spacing: 8) {
+            jacket(artwork)
+                .modifier(LoopJacketMarks(comic: artwork == 6, downloaded: saved, finished: true,
+                                          rating: rated ? .rating("4", description: "Rated 4") : nil,
+                                          selection: selection, issueCount: issues))
+                .aspectRatio(2 / 3, contentMode: .fit)
+            Text(label).loopText(LoopControlType.caption)
+        }
+    }
+
+    private var marks: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("Tiny covers").loopText(LoopControlType.heading)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 4), spacing: 20) {
+                edge(6, "3 issues", issues: 3, saved: true)
+                edge(5, "Saved", saved: true)
+                edge(1, "Rated")
+                edge(31, "Finished", rated: false)
+                edge(6, "Selected", issues: 3, saved: true, selection: true)
+                edge(5, "Available", saved: true, selection: false)
+                edge(1, "Selected", selection: true)
+                edge(31, "Available", rated: false, selection: false)
+            }
+            Text("Filter and sort").loopText(LoopControlType.heading)
+            LoopCatalogGroup {
+                LoopCatalogCommand("Filters", icon: .Tune, count: 2, active: true) {}
+                LoopCatalogCommand("Title", icon: .SwapVert, active: true) {}
+            }
+            Text("Reading and downloads").loopText(LoopControlType.heading)
+            AppProgressBar(fraction: 0.33, height: 3, isReadingProgress: true)
+            AppProgressBar(fraction: 0.33)
+            AppButton(height: 52, action: {}) {
+                HStack { AppButtonSpinner(); Text("Syncing").loopText(LoopControlType.action) }
+            }
+            .environment(\.appButtonFullWidth, true)
+            .disabled(true)
+        }
+        .padding(.horizontal, 18).padding(.top, 70)
     }
 
     private func sample(_ id: Int, _ caption: String) -> some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 9) {
             Group {
                 if id == 0 {
-                    RoundedRectangle(cornerRadius: 8).fill(colors.raised).appSkeletonPulse()
+                    RoundedRectangle(cornerRadius: 8).fill(colors.soft).appSkeletonPulse()
                 } else {
                     jacket(id).modifier(LoopJacketMarks(
                         comic: id == 6, downloaded: id == 6, finished: id == 31 || id == 1,
@@ -95,81 +140,90 @@ private struct ControlGallery: View {
             .aspectRatio(2 / 3, contentMode: .fit)
             .overlay(alignment: .bottom) {
                 if caption == "Progress" {
-                    AppProgressBar(fraction: 0.33, height: LoopReadingLayout.gridTrackHeight).offset(y: 9)
+                    AppProgressBar(fraction: 0.33, height: LoopReadingLayout.gridTrackHeight,
+                                   isReadingProgress: true).offset(y: 9)
                 }
             }
-            Text(caption).loopText(LoopReadingLayout.gridTitle).padding(.top, 12)
+            Text(caption).loopText(LoopReadingLayout.gridTitle)
         }
     }
 
+    private func queue(_ caption: String, _ count: Int, _ progress: Float?, _ failed: Bool) -> some View {
+        VStack(spacing: 5) {
+            LoopDownloadsButton(activeCount: count, progress: progress, hasFailed: failed) {}
+                .modifier(ReadingAction())
+            Text(caption).loopText(LoopControlType.caption)
+        }.frame(maxWidth: .infinity)
+    }
+
     private var library: some View {
-        VStack(spacing: 19) {
-            HStack {
-                Text("Library controls").loopText(LoopReadingLayout.catalogHeading)
-                Spacer()
-            }
-            HStack(spacing: 8) {
-                AppIconButton(.HideShelves, label: "Hide shelves") {}.modifier(ReadingAction())
-                AppIconButton(.Search, label: "Search") {}
+        VStack(spacing: 0) {
+            Text("Library controls").loopText(LoopControlType.heading)
+                .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
+            HStack(spacing: 6) {
+                AppIconButton(.HideShelves, label: "Hide shelves") {}.modifier(ReadingAction(shelf: true))
+                AppIconButton(.Search, label: "Search", size: 44, iconSize: 21) {}
                 LoopDownloadsButton(activeCount: 0, progress: nil, hasFailed: false) {}.modifier(ReadingAction())
                 AppIconButton(.MoreHoriz, label: "More") {}.modifier(ReadingAction())
-                AppTonalIconButton(.Close, label: "Close") {}
-            }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 3), spacing: 20) {
+                LoopRoundButton("close", label: "Close") {}
+            }.frame(height: 62)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 3), spacing: 22) {
                 sample(6, "Downloaded")
                 sample(31, "Finished")
                 sample(5, "Selected")
                 sample(1, "Rated")
                 sample(5, "Progress")
                 sample(0, "Loading")
-            }
+            }.padding(.top, 24)
             HStack {
-                AppSegmentedRow {
-                    AppSegment("In progress 7", selected: active, loop: false) { active = true }
-                    AppSegment("Finished 1", selected: !active, loop: false) { active = false }
+                LoopShelfSegments {
+                    LoopShelfSegment("In progress", count: "7", selected: active) { active = true }
+                    LoopShelfSegment("Finished", count: "1", selected: !active) { active = false }
                 }
-                AppTextButton("See all") {}
-            }
+                Spacer()
+                AppCoverButton("See all", action: {}) {
+                    Text("See all").loopText(LoopReadingLayout.shelfTab).foregroundStyle(colors.muted)
+                }
+            }.frame(height: 45).padding(.top, 26)
             HStack {
                 Text("All titles").loopText(LoopReadingLayout.catalogHeading)
                 Text("36").loopText(LoopType.caption).foregroundStyle(colors.muted)
                 Spacer()
-                LoopCatalogCommand("Filters", icon: .Tune, count: 0) {}
-                LoopCatalogCommand("Last read", icon: .SwapVert) {}
-            }
-            HStack(spacing: 12) {
-                LoopDownloadsButton(activeCount: 2, progress: 0.33, hasFailed: false) {}.modifier(ReadingAction())
-                Text("Downloading").loopText(LoopType.caption)
-                Spacer()
-                LoopDownloadsButton(activeCount: 0, progress: nil, hasFailed: true) {}.modifier(ReadingAction())
-                Text("Failed").loopText(LoopType.caption)
-            }
-        }.padding(.horizontal, 18)
+                LoopCatalogGroup {
+                    LoopCatalogCommand("Filters", icon: .Tune, count: 0) {}
+                    LoopCatalogCommand("Last read", icon: .SwapVert) {}
+                }
+            }.frame(height: 45).padding(.top, 16)
+            HStack(spacing: 0) {
+                queue("Idle", 0, nil, false)
+                queue("Active", 2, 0.33, false)
+                queue("Unknown", 1, nil, false)
+                queue("Failed", 0, nil, true)
+                queue("Mixed", 2, 0.33, true)
+            }.padding(.top, 6)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 38)
     }
 
     private var actions: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 16) {
-                jacket(5).modifier(LoopJacket(comic: false)).frame(width: 64, height: 96)
+            HStack(spacing: 17) {
+                jacket(5).modifier(LoopJacket(comic: false)).frame(width: 63, height: 94.5)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Glass Meridian").loopText(LoopType.compactTitle)
-                    Text("33% read · EPUB").loopText(LoopType.caption).foregroundStyle(colors.muted)
+                    Text("Glass Meridian").loopText(LoopType.compactTitle.adjusted(size: 28, lineHeight: 29.4, weight: 560))
+                    Text("33% read · EPUB").loopText(LoopControlType.label.adjusted(weight: 510)).foregroundStyle(colors.muted)
                 }
-            }.padding(.vertical, 22)
-            Divider()
-            AppMenuItem("Add to list", leadingIcon: .ViewList, trailingIcon: .NavigateNext) {}
-            Divider()
-            AppMenuItem("Downloads", leadingIcon: .Download, trailingIcon: .NavigateNext) {}
-            AppTextButton("Remove from device", destructive: true) {}
-            Text("Unavailable").loopText(LoopType.section).padding(.top, 18).padding(.bottom, 8)
+            }.padding(.top, 12).padding(.bottom, 20)
+            AppDivider()
+            LoopMenuLink("Add to list", key: "list") {}
+            AppDivider()
+            LoopMenuLink("Downloads", key: "download") {}
+            AppButton("Remove from device", kind: .destructiveText, height: 44, horizontalPadding: 0,
+                      contentColor: colors.danger) {}
+            Text("Unavailable").loopText(LoopType.section).padding(.top, 24).padding(.bottom, 7)
             AppButton("Sync offline", enabled: false, kind: .tonal, height: 52) {}
                 .environment(\.appButtonFullWidth, true)
-        }.padding(.horizontal, 22)
-    }
-
-    private func layout(_ title: String, _ icon: AppIcons, _ index: Int) -> some View {
-        LoopGraphicChoice(title, selected: selection == index, action: { selection = index }) {
-            AppIcon(icon, size: AppLayout.fieldIcon)
         }
     }
 
@@ -178,47 +232,47 @@ private struct ControlGallery: View {
             HStack(spacing: 20) {
                 LoopViewTab("Books", selected: books) { books = true }
                 LoopViewTab("Comics", selected: !books) { books = false }
-            }
+            }.padding(.top, 9)
             Divider()
-            Text("Layout").loopText(LoopType.body).foregroundStyle(colors.muted).padding(.top, 18)
-            HStack(spacing: 7) {
-                layout("Auto", .FormatSize, 0)
-                layout("Single", .TabletAndroid, 1)
-                layout("Spread", .MenuBook, 2)
-            }.padding(.top, 10)
-            Text("Genres").loopText(LoopType.section).padding(.top, 20).padding(.bottom, 10)
+            Text("Layout").loopText(LoopControlType.hint).foregroundStyle(colors.muted)
+                .frame(height: 25).padding(.top, 18)
+            LoopPageLayoutChoices([0, 1, 2], selected: selection, label: { ["Auto", "Single", "Spread"][$0] },
+                                  glyph: { ["autoY", "singleY", "spreadY"][$0] }) {
+                selection = $0
+            }.padding(.top, 8)
+            Text("Genres").loopText(LoopType.section).padding(.top, 24).padding(.bottom, 7)
             ForEach(["Mystery", "Fantasy", "Historical"], id: \.self) { genre in
                 let checked = genres.contains(genre)
                 HStack {
-                    Text(genre).loopText(LoopType.body).foregroundStyle(checked ? colors.action : colors.onBackground)
+                    Text(genre).loopText(LoopControlType.row).foregroundStyle(checked ? colors.action : colors.onBackground)
                     Spacer()
                     LoopCheckButton(checked: checked, label: genre, enabled: true) {
                         if checked { genres.remove(genre) } else { genres.insert(genre) }
-                    }
+                    }.padding(.trailing, -12)
                 }.frame(minHeight: 52)
             }
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Keep downloaded").loopText(LoopType.action)
-                    Text("For offline reading").loopText(LoopType.caption).foregroundStyle(colors.muted)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Keep downloaded").loopText(LoopControlType.row)
+                    Text("For offline reading").loopText(LoopControlType.caption).foregroundStyle(colors.muted)
                 }
                 Spacer()
                 AppSwitch(checked: downloaded, label: "Keep downloaded") { downloaded = $0 }
-            }.padding(.top, 10)
-        }.padding(.horizontal, 22)
+            }.frame(minHeight: 69)
+        }
     }
 
     private var inputs: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            LoopNameField("List name", value: $name)
+        VStack(alignment: .leading, spacing: 18) {
+            LoopNameField("List name", value: $name, placeholder: "Weekend reading", focusRequest: mode == "inputsFocus")
             LoopDescriptionField("Description", value: $notes, placeholder: "Why these books belong together")
-            AppSearchField(query: $query, placeholder: "Filter by title", height: 46)
+            AppSearchField(query: $query, placeholder: "Filter by title", contentDescription: "Title")
             VStack(spacing: 0) {
                 row(5, "Glass Meridian", "J. R. Okafor")
                 row(3, "The Salt Orchard", "Ines Marlow")
                 row(9, "A Field Guide to Fog", "Mae Blake")
             }.padding(.horizontal, -AppLayout.inset)
-        }.padding(.horizontal, 22)
+        }.padding(.top, 18)
     }
 
     @ViewBuilder private func row(_ id: Int, _ title: String, _ author: String) -> some View {

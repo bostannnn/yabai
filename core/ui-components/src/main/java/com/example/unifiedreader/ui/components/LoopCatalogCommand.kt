@@ -4,48 +4,70 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** Independent commands, with a raised surface for the order and an outline for filters. */
+/** Two independent 48 dp targets share a 38 dp visual track and a centered divider. */
+@Composable
+fun LoopCatalogCommands(
+    filter: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    order: @Composable () -> Unit,
+) {
+    val colors = LocalLoopColors.current
+    Row(
+        modifier = modifier.clip(CircleShape).drawBehind {
+            val inset = 5.dp.toPx()
+            val height = size.height - inset * 2
+            drawRoundRect(colors.onBackground.copy(alpha = 0.07f), Offset(0f, inset),
+                Size(size.width, height), CornerRadius(height / 2))
+        },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        filter()
+        Box(Modifier.size(1.dp, 16.dp).background(colors.onBackground.copy(alpha = 0.14f)))
+        order()
+    }
+}
+
 @Composable
 fun LoopCatalogCommand(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    raised: Boolean = false,
     active: Boolean = false,
     enabled: Boolean = true,
     onClickLabel: String? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = LocalLoopColors.current
-    val shape = RoundedCornerShape(LoopLayout.controlRadius)
-    val outline = when {
-        colors.highContrast -> Modifier.border(2.dp, colors.onBackground, shape)
-        active -> Modifier.border(2.dp, colors.action, shape)
-        raised -> Modifier
-        else -> Modifier.border(1.dp, colors.muted, shape)
+    val highlight = when {
+        colors.highContrast -> Modifier.border(2.dp, colors.onBackground, CircleShape)
+        active -> Modifier.background(colors.spot.copy(alpha = 0.12f), CircleShape)
+        else -> Modifier
     }
     Row(
         modifier.alpha(if (enabled) 1f else 0.5f)
-            .clip(shape)
-            .then(if (raised) Modifier.background(colors.raised) else Modifier)
-            .then(outline)
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
             .heightIn(min = 48.dp)
-            .padding(horizontal = 12.dp, vertical = AppLayout.headingGap),
-        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+            .padding(vertical = 5.dp).then(highlight).padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

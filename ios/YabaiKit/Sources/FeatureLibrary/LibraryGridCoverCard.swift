@@ -2,13 +2,6 @@ import CoreModel
 import SwiftUI
 import YabaiUI
 
-/// Center the full-size target on the existing glyph. Its outside half fits
-/// inside the grid spacing, while the metadata leaves its inside half clear.
-enum LibraryGridActionLayout {
-  static let offset = min(AppLayout.gridGap, (AppLayout.iconTouchSize - AppLayout.smallIcon) / 2)
-  static let reservedWidth = AppLayout.iconTouchSize - offset
-}
-
 /// The jacket also draws a generated placeholder while the image loads. Keep its
 /// inputs in the comparison, even when the title below the cover is hidden.
 struct LibraryGridCellModel: Equatable {
@@ -141,6 +134,16 @@ public struct LibraryGridCoverCard: View, Equatable {
     return source.first
   }
 
+  private var gridActions: [AppContextAction] {
+    guard !model.menu.isEmpty else { return [] }
+    let quick = AppContextAction(id: "book-actions", title: "Book actions") {
+      state.quickBook = currentItem()
+    }
+    return [quick] + libraryContextActions(model.menu) { action in
+      if let item = currentItem() { state.perform(action, item: item) }
+    }
+  }
+
   public var body: some View {
     if let item = source.first {
       LibraryCoverActionCard(
@@ -150,10 +153,8 @@ public struct LibraryGridCoverCard: View, Equatable {
         showTitle: model.showTitle, supportingText: model.size.byline(for: item, title: title),
         trailingText: metaLabel, reserveTrailingLine: true, gridSize: model.size,
         coverPile: model.series && model.comic, progress: model.progress, rating: model.rating,
-        selection: model.selection, reserveAction: model.showTitle && !model.menu.isEmpty,
-        contextActions: libraryContextActions(model.menu) { action in
-          if let item = currentItem() { state.perform(action, item: item) }
-        }
+        selection: model.selection, reserveAction: !model.menu.isEmpty,
+        contextActions: gridActions
       ) {
         if let item = currentItem() { state.tap(item) }
       }
@@ -166,14 +167,6 @@ public struct LibraryGridCoverCard: View, Equatable {
         return .handled
       }
       .accessibilityIdentifier("library-grid-card-\(model.id)")
-      .overlay(alignment: .bottomTrailing) {
-        if model.showTitle && !model.menu.isEmpty {
-          AppIconButton(.MoreHoriz, label: "Book actions, \(title)",
-            size: AppLayout.iconTouchSize, iconSize: AppLayout.smallIcon
-          ) { state.quickBook = currentItem() }
-            .offset(x: LibraryGridActionLayout.offset, y: LibraryGridActionLayout.offset)
-        }
-      }
     }
   }
 }

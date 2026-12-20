@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,8 +41,8 @@ fun AppPanelHeader(
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                start = if (onBack != null) 8.dp else AppPanelHeaderDefaults.horizontalPadding,
-                end = if (onClose != null) 8.dp else AppPanelHeaderDefaults.horizontalPadding,
+                start = if (onBack != null) 16.dp else AppPanelHeaderDefaults.horizontalPadding,
+                end = if (onClose != null) 16.dp else AppPanelHeaderDefaults.horizontalPadding,
                 top = if (compactTop) 0.dp else AppPanelHeaderDefaults.topPadding,
                 bottom = AppPanelHeaderDefaults.bottomPadding,
             ),
@@ -51,12 +50,7 @@ fun AppPanelHeader(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (onBack != null) {
-            AppIconButton(onClick = onBack) {
-                Icon(
-                    imageVector = AppIcons.ArrowBack,
-                    contentDescription = backContentDescription,
-                )
-            }
+            LoopIconButton(LoopIcons.Prev, backContentDescription, onBack, style = LoopIconStyle.Plain)
         }
         Column(
             modifier = Modifier.weight(1f),
@@ -66,10 +60,10 @@ fun AppPanelHeader(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = if (prominent) 26.sp else 20.sp,
-                        lineHeight = if (prominent) 31.sp else 26.sp,
+                        fontSize = if (prominent) 26.sp else 21.sp,
+                        lineHeight = if (prominent) 31.sp else 26.sp, letterSpacing = (-0.8).sp,
                     ),
-                    fontWeight = if (prominent) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    fontWeight = FontWeight(780),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() },
@@ -87,18 +81,13 @@ fun AppPanelHeader(
         }
         actions()
         if (onClose != null) {
-            AppIconButton(onClick = onClose) {
-                Icon(
-                    imageVector = AppIcons.Close,
-                    contentDescription = closeContentDescription,
-                )
-            }
+            LoopIconButton(LoopIcons.Close, closeContentDescription, onClose, iconSize = 17.dp, surfaceSize = 36.dp)
         }
     }
 }
 
 object AppPanelHeaderDefaults {
-    val horizontalPadding = AppLayout.inset
-    val topPadding = 16.dp
-    val bottomPadding = 8.dp
+    val horizontalPadding = 22.dp
+    val topPadding = 7.dp
+    val bottomPadding = 7.dp
 }

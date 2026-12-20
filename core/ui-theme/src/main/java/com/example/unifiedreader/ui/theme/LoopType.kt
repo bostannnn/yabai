@@ -17,6 +17,7 @@ object LoopType {
         variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
     )
 
+    val reader = FontFamily(crimson(500), crimson(560), crimson(650), crimson(680))
     private val book = FontFamily(crimson(450), crimson(550))
     val title = TextStyle(
         fontFamily = book, fontWeight = FontWeight(550),

@@ -1,4 +1,31 @@
+import CoreModel
+import FeatureReaderCore
 import Foundation
+
+/// Loop's 75/46 padding belongs to the text. Its end clearances travel offscreen
+/// with the first and last chapters. The scroll view itself covers the window.
+struct EpubScrollEdges: Equatable {
+    static let chapterTop: CGFloat = 75
+    static let chapterBottom: CGFloat = 46
+    static let gap = chapterTop + chapterBottom
+    let top: CGFloat
+    let bottom: CGFloat
+    let viewport: CGFloat
+
+    init(height: CGFloat, safeArea: ReaderFrameInsets) {
+        top = min(height / 3, max(Self.chapterTop, safeArea.top + 12))
+        bottom = min(height / 3, max(Self.chapterBottom, safeArea.bottom + 12))
+        viewport = height - top - bottom
+    }
+}
+
+extension EpubPublicationModel {
+    func scrollChapterStarts(entries: [EpubTocEntry]) -> Set<Int> {
+        guard !entries.isEmpty else { return Set(readingOrder.indices.dropFirst()) }
+        let hrefs = Set(entries.epubTocChapterIndices().map { textKey(entries[$0].href) })
+        return Set(readingOrder.indices.dropFirst().filter { hrefs.contains(textKey(epubRemoveFragment(readingOrder[$0].href))) })
+    }
+}
 
 /// Only adjacent, measured documents can extend the scrollable range. Coordinates are
 /// relative to the anchor, so attaching a previous document never moves the current one.
@@ -9,7 +36,7 @@ struct EpubContinuousLayout {
     let viewport: CGFloat
     let count: Int
 
-    init?(heights: [Int: CGFloat], anchor: Int, origin: CGFloat, viewport: CGFloat, count: Int) {
+    init?(heights: [Int: CGFloat], anchor: Int, origin: CGFloat, viewport: CGFloat, count: Int, chapterStarts: Set<Int> = []) {
         guard (0..<count).contains(anchor), viewport > 0, let height = heights[anchor] else { return nil }
         // Bound simultaneous WebViews even for a run of empty title pages.
         func extent(_ value: CGFloat) -> CGFloat { max(ceil(value), ceil(viewport / 4)) }
@@ -17,15 +44,17 @@ struct EpubContinuousLayout {
         var ranges = [anchor: first..<last]
         var index = anchor - 1
         while index >= 0, let height = heights[index] {
-            let previous = first - extent(height)
-            ranges[index] = previous..<first
+            let end = first - (chapterStarts.contains(index + 1) ? EpubScrollEdges.gap : 0)
+            let previous = end - extent(height)
+            ranges[index] = previous..<end
             first = previous
             index -= 1
         }
         index = anchor + 1
         while index < count, let height = heights[index] {
-            let next = last + extent(height)
-            ranges[index] = last..<next
+            let start = last + (chapterStarts.contains(index) ? EpubScrollEdges.gap : 0)
+            let next = start + extent(height)
+            ranges[index] = start..<next
             last = next
             index += 1
         }
@@ -39,14 +68,17 @@ struct EpubContinuousLayout {
     func clamp(_ y: CGFloat) -> CGFloat { max(start, min(y, end - viewport)) }
 
     func index(at y: CGFloat) -> Int? {
-        sections.first { $0.value.contains(y) }?.key
+        guard y >= start, y < end else { return nil }
+        // A chapter break belongs to the following chapter. Its locator stays
+        // at zero throughout the gap, never creating progress in blank space.
+        return sections.compactMap { $0.value.upperBound > y ? $0.key : nil }.min()
     }
 
     /// Keep adjacent chapters on each side. Look one further when that neighbour
     /// itself fits on a screen, so a flick can cross a short title into the text.
     func window(at y: CGFloat) -> ClosedRange<Int>? {
-        let visible = sections.filter { $0.value.upperBound > y && $0.value.lowerBound < y + viewport }
-        guard let first = visible.keys.min(), let last = visible.keys.max() else { return nil }
+        guard let first = index(at: y) else { return nil }
+        let last = sections.filter { $0.value.lowerBound < y + viewport }.keys.max().map { max(first, $0) } ?? first
         func spare(_ index: Int) -> Int {
             guard let span = sections[index] else { return 1 }
             return span.upperBound - span.lowerBound < viewport ? 2 : 1

@@ -17,7 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
@@ -78,13 +77,7 @@ fun AppSwitch(
         uncheckedThumbColor = Color.White,
     ),
 ) {
-    Switch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = modifier,
-        enabled = enabled,
-        colors = colors,
-    )
+    LoopToggle(checked, onCheckedChange, enabled, colors, modifier)
 }
 
 /**
@@ -195,7 +188,7 @@ fun AppRoundCheck(
     ) {
         if (fill > 0f) {
             Icon(
-                imageVector = AppIcons.Check,
+                imageVector = LoopIcons.Check,
                 contentDescription = null,
                 tint = LocalLoopColors.current.onAction,
                 modifier = Modifier

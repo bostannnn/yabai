@@ -35,6 +35,9 @@ import androidx.compose.runtime.DisposableEffect
 import com.example.unifiedreader.ui.components.LoopCatalogCommand
 import com.example.unifiedreader.core.model.LibrarySortMode
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.ui.components.LoopIcons
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -171,23 +174,22 @@ internal val LibrarySortMode.orderDescription: String
 private fun CatalogOrder(label: String, mode: LibrarySortMode?, locked: LibraryBrowseLockedOption?, open: () -> Unit) {
     val colors = LocalLoopColors.current
     val order = mode?.orderDescription ?: locked?.label
+    val compact = currentAppWindowWidth() == AppWindowWidth.Compact
     LoopCatalogCommand(
-        raised = true,
         onClick = open,
         onClickLabel = "Open sort and display",
-        modifier = Modifier.semantics { if (order != null) stateDescription = order },
+        modifier = Modifier.semantics {
+            if (order != null) stateDescription = order
+            contentDescription = if (mode == null) label else "Sort by $label"
+        },
     ) {
-        val style = MaterialTheme.typography.labelLarge
-        if (mode != null && currentAppWindowWidth() != AppWindowWidth.Compact) {
-            Text("Sort", color = colors.muted, style = style)
-        }
-        Text(label, color = colors.onBackground, style = style, modifier = Modifier.weight(1f, fill = false))
-        val icon = when (mode) {
-            null -> if (locked != null) AppIcons.Lock else AppIcons.Tune
-            LibrarySortMode.DATE_ADDED, LibrarySortMode.LAST_READ, LibrarySortMode.ISSUE_COUNT -> AppIcons.ArrowDownward
-            else -> AppIcons.ArrowUpward
-        }
-        Icon(icon, null, Modifier.size(AppChipDefaults.iconSize), tint = colors.action)
+        Icon(LoopIcons.CatalogSort, null, Modifier.size(18.dp), tint = colors.spot)
+        Text(
+            if (compact && mode != null) "Sort" else label,
+            color = colors.onBackground,
+            modifier = Modifier.weight(1f, fill = false),
+            fontSize = 14.sp, fontWeight = FontWeight(680), letterSpacing = (-0.25).sp,
+        )
     }
 }
 

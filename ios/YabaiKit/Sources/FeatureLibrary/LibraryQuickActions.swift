@@ -2,7 +2,7 @@ import CoreModel
 import SwiftUI
 import YabaiUI
 
-/// The inline control complements the native context menu. Removal stays on the
+/// The Book actions entry complements the direct actions on the native menu. Removal stays on the
 /// native menu and the details page with their existing confirmation paths.
 struct LibraryQuickActions: ViewModifier {
   @Namespace private var grid
@@ -52,13 +52,23 @@ struct LibraryQuickActions: ViewModifier {
     }
   }
 
+  private func key(_ icon: AppIcons) -> String {
+    switch icon {
+    case .Add: "list"
+    case .Download: "download"
+    case .ArrowForward: "next"
+    case .Check, .Checklist: "finish"
+    default: "book"
+    }
+  }
+
   private func row(_ title: String, _ icon: AppIcons, enabled: Bool = true, action: @escaping () -> Void) -> some View {
     VStack(spacing: .zero) {
       AppDivider(alpha: AppLayout.dividerAlpha).padding(.horizontal, AppLayout.inset)
-      AppSettingsRow(title, icon: icon, onClick: {
+      LoopMenuLink(title, key: key(icon), enabled: enabled) {
         pending = action
         state.quickBook = nil
-      }, enabled: enabled)
+      }.padding(.horizontal, LoopControlType.inset)
       .appDynamicType()
     }
   }

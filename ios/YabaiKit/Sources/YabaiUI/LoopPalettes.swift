@@ -16,6 +16,9 @@ extension LoopColors {
         highlight: rgb(0xFFBF88),
         alert: rgb(0xFFABAC),
         danger: rgb(0xFF9B94),
+        surfaceContainerHigh: rgb(0x30363C),
+        surfaceContainer: rgb(0x252A2F),
+        spot: rgb(0xFFAA78),
         highContrast: false),
       .oled: LoopColors(
         background: rgb(0x000000),
@@ -30,6 +33,9 @@ extension LoopColors {
         highlight: rgb(0xFFBF88),
         alert: rgb(0xFFABAC),
         danger: rgb(0xFF9B94),
+        surfaceContainerHigh: rgb(0x20242C),
+        surfaceContainer: rgb(0x14171D),
+        spot: rgb(0xE5B8C8),
         highContrast: false),
       .highContrast: LoopColors(
         background: rgb(0x000000),
@@ -44,6 +50,9 @@ extension LoopColors {
         highlight: rgb(0xFFFFFF),
         alert: rgb(0xFFFFFF),
         danger: rgb(0xFFFFFF),
+        surfaceContainerHigh: rgb(0x2C2C2C),
+        surfaceContainer: rgb(0x1F1F1F),
+        spot: rgb(0x82D4FF),
         highContrast: true),
       .crimsonCourt: LoopColors(
         background: rgb(0x280C19),
@@ -58,6 +67,9 @@ extension LoopColors {
         highlight: rgb(0xFFBF88),
         alert: rgb(0xFFABAC),
         danger: rgb(0xFF9B94),
+        surfaceContainerHigh: rgb(0x451B2F),
+        surfaceContainer: rgb(0x381626),
+        spot: rgb(0xC8B6FF),
         highContrast: false),
       .terminal95: LoopColors(
         background: rgb(0x041D0E),
@@ -72,6 +84,9 @@ extension LoopColors {
         highlight: rgb(0xFFBF88),
         alert: rgb(0xFFABAC),
         danger: rgb(0xFF9B94),
+        surfaceContainerHigh: rgb(0x13361F),
+        surfaceContainer: rgb(0x0E2C18),
+        spot: rgb(0x6DE7FF),
         highContrast: false),
       .vhsNight: LoopColors(
         background: rgb(0x16102F),
@@ -86,6 +101,9 @@ extension LoopColors {
         highlight: rgb(0xFFBF88),
         alert: rgb(0xFFABAC),
         danger: rgb(0xFF9B94),
+        surfaceContainerHigh: rgb(0x2D2456),
+        surfaceContainer: rgb(0x241C46),
+        spot: rgb(0xE1D7BA),
         highContrast: false),
       .blueprint: LoopColors(
         background: rgb(0x0B2A4D),
@@ -100,6 +118,9 @@ extension LoopColors {
         highlight: rgb(0xFFBF88),
         alert: rgb(0xFFABAC),
         danger: rgb(0xFF9B94),
+        surfaceContainerHigh: rgb(0x1A4574),
+        surfaceContainer: rgb(0x123A66),
+        spot: rgb(0xB8D8FF),
         highContrast: false),
       .paper: LoopColors(
         background: rgb(0xFFF8F0),
@@ -114,6 +135,9 @@ extension LoopColors {
         highlight: rgb(0x975020),
         alert: rgb(0xAE383C),
         danger: rgb(0x9D271C),
+        surfaceContainerHigh: rgb(0xF0E3D6),
+        surfaceContainer: rgb(0xF7EBDE),
+        spot: rgb(0xAC4819),
         highContrast: false),
       .sepia: LoopColors(
         background: rgb(0xF7EBD8),
@@ -128,6 +152,9 @@ extension LoopColors {
         highlight: rgb(0x975020),
         alert: rgb(0xAE383C),
         danger: rgb(0x9D271C),
+        surfaceContainerHigh: rgb(0xEAD9C0),
+        surfaceContainer: rgb(0xF4E5CE),
+        spot: rgb(0x7B4E3F),
         highContrast: false),
       .panelPop: LoopColors(
         background: rgb(0xFFFDF6),
@@ -142,6 +169,9 @@ extension LoopColors {
         highlight: rgb(0x975020),
         alert: rgb(0xAE383C),
         danger: rgb(0x9D271C),
+        surfaceContainerHigh: rgb(0xFFF4BF),
+        surfaceContainer: rgb(0xFFF1F6),
+        spot: rgb(0x8A6500),
         highContrast: false),
       .detective: LoopColors(
         background: rgb(0xE2C68A),
@@ -156,6 +186,9 @@ extension LoopColors {
         highlight: rgb(0x643806),
         alert: rgb(0x822526),
         danger: rgb(0x811A12),
+        surfaceContainerHigh: rgb(0xF7EACB),
+        surfaceContainer: rgb(0xF0DDB0),
+        spot: rgb(0x8A6B2F),
         highContrast: false),
     ]
 }

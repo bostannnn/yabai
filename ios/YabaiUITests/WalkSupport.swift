@@ -75,6 +75,22 @@ extension XCTestCase {
   }
 
   @MainActor
+  func gridBook(_ prefix: String = "") -> XCUIElement {
+    let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-grid-card-'"))
+    if prefix.isEmpty { return cards.firstMatch }
+    return cards.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+  }
+
+  @MainActor
+  func openGridBookActions(_ card: XCUIElement) {
+    XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 15))
+    card.press(forDuration: 0.8)
+    let actions = button("Book actions")
+    XCTAssertTrue(actions.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    actions.tap()
+  }
+
+  @MainActor
   func button(_ label: String) -> XCUIElement { app.buttons[label].firstMatch }
 
   @MainActor

@@ -20,7 +20,7 @@ public struct LibraryBrowseOptionsMenu: View {
     @ViewBuilder private var catalogButton: some View {
         let order = state.catalogOrder
         LoopCatalogCommand(state.label, icon: order?.icon ?? (state.lockedOption == nil ? .Tune : .Lock),
-                           prefix: order == nil ? nil : "Sort", action: state.open)
+                           prefix: order == nil ? nil : "Sort", active: state.selected, action: state.open)
             .accessibilityLabel(state.label)
             .accessibilityValue(order?.description ?? state.lockedOption?.label ?? "")
             .accessibilityHint("Open sort and display")

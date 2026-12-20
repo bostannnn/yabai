@@ -52,19 +52,25 @@ fun Modifier.loopCoverDepth(shape: Shape, pressure: (() -> Float)?): Modifier {
     }
 }
 
-private const val ReadingGlassShadowAlpha = 0.06f
+private const val ReadingGlassShadowAlpha = 0.047f
 
 /** Light on the circular controls above the reading field. */
 fun Modifier.loopReadingGlass(): Modifier = dropShadow(CircleShape) {
-    radius = 4.dp.toPx()
+    radius = 6.dp.toPx()
     offset = Offset(0f, 2.dp.toPx())
     alpha = ReadingGlassShadowAlpha
 }
     .background(
-        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.33f), Color.White.copy(alpha = 0.14f))),
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.29f), Color.White.copy(alpha = 0.13f))),
         CircleShape,
     )
-    .border(1.dp, glassEdge, CircleShape)
+    .border(1.dp, readingGlassEdge, CircleShape)
+
+private val readingGlassEdge = Brush.verticalGradient(
+    0f to Color.White.copy(alpha = 0.50f),
+    0.45f to Color.White.copy(alpha = 0.08f),
+    1f to Color.White.copy(alpha = 0.196f),
+)
 
 private val glassEdge = Brush.verticalGradient(
     0f to Color.White.copy(alpha = 0.37f),

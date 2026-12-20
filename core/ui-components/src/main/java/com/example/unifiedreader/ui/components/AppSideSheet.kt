@@ -14,12 +14,16 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,7 +71,10 @@ fun AppSideSheet(
     modifier: Modifier = Modifier,
     content: @Composable AppSideSheetScope.() -> Unit,
 ) {
-    val surface = if (LocalLoopDetail.current) LocalLoopColors.current.background else UnifiedReaderThemeTokens.colors.surfaceBase
+    val fitContent = LocalFitContent.current
+    val frame = modifier.width(if (fitContent) 440.dp else AppSideSheetDefaults.width)
+    val surface = if (LocalLoopDetail.current || fitContent) LocalLoopColors.current.background
+        else UnifiedReaderThemeTokens.colors.surfaceBase
     val compact = currentAppWindowWidth() == AppWindowWidth.Compact
     if (compact) {
         // Opened all the way: a side sheet's task (its footer included) needs the whole height.
@@ -91,6 +98,7 @@ fun AppSideSheet(
         onDismissRequest = dismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        LoopPanelWindow()
         val backProgress = remember { Animatable(0f) }
         val scope = rememberCoroutineScope()
         PredictiveBackHandler(enabled = visibleState.targetState) { events ->
@@ -140,35 +148,69 @@ fun AppSideSheet(
                     targetOffsetX = { fullWidth -> towardEnd * fullWidth / 3 },
                 ) + fadeOut(animationSpec = AppMotion.effects()),
             ) {
-                AppPanel(
-                    modifier = modifier
-                        .width(AppSideSheetDefaults.width)
-                        .fillMaxHeight()
-                        .graphicsLayer {
-                            val progress = backProgress.value
-                            translationX = towardEnd * AppMotion.predictiveBackShift.toPx() * progress
-                            scaleX = 1f - AppMotion.predictiveBackShrink * progress
-                            scaleY = scaleX
-                            transformOrigin = TransformOrigin(if (towardEnd > 0) 1f else 0f, 0.5f)
-                        }
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {},
-                        ),
-                    shape = RoundedCornerShape(AppSideSheetDefaults.cornerRadius),
-                    color = surface,
-                    shadowElevation = 16.dp,
+                SideSurface(
+                    fitContent, surface, towardEnd, { backProgress.value },
+                    modifier = frame,
                 ) {
-                    // The sheet is its own window, so toasts raised from it show inside it.
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            AppSideSheetScopeImpl(column = this, onDismiss = dismiss).content()
-                        }
-                        AppToastHost(aboveNavigationBar = false)
-                    }
+                    AppSideSheetScopeImpl(column = this, onDismiss = dismiss).content()
                 }
             }
+        }
+    }
+}
+
+private val LocalFitContent = staticCompositionLocalOf { false }
+
+@Composable
+fun LoopOptionsPanel(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable AppSideSheetScope.() -> Unit,
+) {
+    CompositionLocalProvider(LocalFitContent provides true) {
+        AppSideSheet(onDismissRequest, modifier) {
+            val scope = this
+            CompositionLocalProvider(LocalFitContent provides false) { scope.content() }
+        }
+    }
+}
+
+@Composable
+private fun SideSurface(
+    fitContent: Boolean,
+    surface: Color,
+    towardEnd: Int,
+    motion: () -> Float,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    AppPanel(
+        modifier = modifier
+            .width(AppSideSheetDefaults.width)
+            .then(if (fitContent) Modifier else Modifier.fillMaxHeight())
+            .graphicsLayer {
+                val progress = motion()
+                translationX = towardEnd * AppMotion.predictiveBackShift.toPx() * progress
+                scaleX = 1f - AppMotion.predictiveBackShrink * progress
+                scaleY = scaleX
+                transformOrigin = TransformOrigin(if (towardEnd > 0) 1f else 0f, 0.5f)
+            }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+            ),
+        shape = RoundedCornerShape(AppSideSheetDefaults.cornerRadius),
+        color = surface,
+        shadowElevation = 16.dp,
+    ) {
+        // The sheet is its own window, so toasts raised from it show inside it.
+        val size = if (fitContent) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
+        Box(modifier = size) {
+            Column(modifier = size) {
+                content()
+            }
+            AppToastHost(aboveNavigationBar = false)
         }
     }
 }
@@ -183,7 +225,7 @@ private class AppSideSheetScopeImpl(
 object AppSideSheetDefaults {
     /** Default for utility panels. Loop details allow more room for the cover and title. */
     val width: Dp = AppLayout.sheetWidth
-    val margin: Dp = 12.dp
+    val margin: Dp = 16.dp
     /** The sheet radius dialogs and bottom sheets use too. */
-    val cornerRadius: Dp = 28.dp
+    val cornerRadius: Dp = 29.dp
 }

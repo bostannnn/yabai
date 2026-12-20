@@ -20,7 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppProgressBar
+import com.example.unifiedreader.ui.components.LoopReadingProgressBar
 import com.example.unifiedreader.ui.components.LoopLayout
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.LoopType
@@ -84,11 +84,9 @@ private fun CaptionTrack(style: LibraryCaptionStyle, fraction: Float?, hasTitle:
     if (style == LibraryCaptionStyle.ReadingShelf) return
     if (fraction != null) {
         val inset = if (style == LibraryCaptionStyle.ReadingShelfCompact) LoopLayout.readingLabelGap else CaptionGap
-        AppProgressBar(
+        LoopReadingProgressBar(
             fraction = fraction,
             modifier = Modifier.fillMaxWidth().padding(top = inset),
-            height = TrackHeight,
-            trackColor = LocalLoopColors.current.hair,
         )
     } else if (hasTitle) {
         Spacer(Modifier.height(TrackHeight + CaptionGap))

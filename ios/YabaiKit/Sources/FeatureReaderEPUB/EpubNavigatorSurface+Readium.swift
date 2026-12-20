@@ -86,7 +86,7 @@ import YabaiUI
         refreshSurface()
         guard let screen, let model = screen.publication?.model else { return }
         let scroll = preferences.layoutMode == .Scroll && model.metadata.layout != .FIXED
-            && !controller.settings.verticalText && model.readingOrder.count > 1
+            && !controller.settings.verticalText && !model.readingOrder.isEmpty
         if scroll == (continuous != nil) {
             if let continuous {
                 if changed { continuous.submit(preferences.toNavigatorPreferences()) }

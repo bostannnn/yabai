@@ -21,24 +21,13 @@ struct LibraryShelfTabsBand: View {
   }
   @Environment(\.dynamicTypeSize) private var typeSize
   private var shelfTabs: some View {
-    let layout = typeSize > .large ? AnyLayout(AppFlowRow()) : AnyLayout(HStackLayout(spacing: .zero))
-    return layout {
+    LoopShelfSegments {
       ForEach(state.tabs, id: \.0) { tab, count in
-        let selected = state.selectedTab == tab
-        let total = appCount(Int32(clamping: count))
-        AppCoverButton("\(tab.label), \(total)", action: { state.select(tab.browserKind) }) {
-          HStack(spacing: AppLayout.countGap) {
-            Text(tab.label).loopText(LoopReadingLayout.shelfTab)
-            Text(total).loopText(LoopReadingLayout.shelfCount).monospacedDigit().opacity(0.8)
-          }.foregroundStyle(selected ? colors.onBackground : colors.muted)
-            .padding(.horizontal, AppLayout.gridGap).frame(minHeight: AppLayout.chipHeight)
-            .background(selected ? colors.onBackground.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: LoopReadingLayout.segmentRadius))
-            .frame(minHeight: AppLayout.menuItemHeight)
-        }.accessibilityAddTraits(selected ? .isSelected : [])
+        LoopShelfSegment(tab.label, count: appCount(Int32(clamping: count)), selected: state.selectedTab == tab) {
+          state.select(tab.browserKind)
+        }
       }
-    }.padding(.horizontal, LoopReadingLayout.segmentInset)
-      .background { RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusControl)
-        .fill(colors.raised).padding(.vertical, LoopReadingLayout.segmentInset) }
+    }
   }
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.controlInset) {

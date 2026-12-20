@@ -15,19 +15,12 @@ public enum AppCheckRowDefaults {
     public static let countRoom: CGFloat = 40
 }
 public struct AppCheckBox: View {
-    @Environment(\.loopColors) private var loop
-    @Environment(\.appTheme) private var theme
     let checked: Bool
     public init(checked: Bool) { self.checked = checked }
-    public var body: some View {
-        RoundedRectangle(cornerRadius: AppCheckRowDefaults.boxCorner)
-            .fill(loop.action.opacity(checked ? 1 : 0))
-            .overlay { if !checked { RoundedRectangle(cornerRadius: AppCheckRowDefaults.boxCorner).strokeBorder(theme.colors[.outline].color, lineWidth: AppCheckRowDefaults.boxEdge) } }
-            .overlay { if checked { AppIcon(.Check, size: AppCheckRowDefaults.checkSize).foregroundStyle(loop.onAction) } }
-            .frame(width: AppCheckRowDefaults.boxSize, height: AppCheckRowDefaults.boxSize).accessibilityHidden(true)
-    }
+    public var body: some View { LoopCheckMark(checked: checked) }
 }
 public struct AppCheckRow: View {
+    @Environment(\.loopColors) private var colors
     @Environment(\.appTheme) private var theme
     let label: String; let checked: Bool; let count: Int32?; let share: Double?; let indent: Bool; let onLongClick: (() -> Void)?; let onClick: () -> Void
     public init(_ label: String, checked: Bool, count: Int32? = nil, share: Double? = nil, indent: Bool = false, onLongClick: (() -> Void)? = nil, onClick: @escaping () -> Void) {
@@ -36,10 +29,11 @@ public struct AppCheckRow: View {
     public var body: some View {
         AppValueAction(onClick: onClick, onLongClick: onLongClick) {
             HStack(spacing: AppCheckRowDefaults.gap) {
-                AppCheckBox(checked: checked)
-                Text(label).appTextStyle(DesignTokens.Typography.bodyMedium.adjusted(size: 15, lineHeight: 20, weight: checked ? 500 : 400))
+                Text(label).loopText(LoopControlType.row)
+                    .foregroundStyle(checked ? colors.action : colors.onBackground)
                     .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                 if let count { Text(appCount(count)).appTextStyle(DesignTokens.Typography.labelMedium.adjusted(size: 13, weight: 400)).monospacedDigit().foregroundStyle(theme.colors[.onSurfaceVariant].color) }
+                AppCheckBox(checked: checked)
             }.padding(.leading, (indent ? AppCheckRowDefaults.indent : 0) + (share == nil ? 0 : AppCheckRowDefaults.barPadding))
                 .frame(height: indent ? AppCheckRowDefaults.indentedHeight : AppCheckRowDefaults.height)
                 .background(alignment: .leading) {

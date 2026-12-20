@@ -29,6 +29,11 @@ import androidx.compose.ui.unit.sp
 // Every button shrinks a little while pressed. A button on the default pill shape also rounds
 // toward a square; one given its own [Shape] keeps it.
 
+@Composable
+private fun actionLabelStyle(weight: FontWeight) = MaterialTheme.typography.bodyLarge.copy(
+    fontSize = 16.sp, lineHeight = 22.sp, fontWeight = weight, letterSpacing = (-0.42).sp,
+)
+
 /** Primary filled action. */
 @Composable
 fun AppButton(
@@ -50,7 +55,7 @@ fun AppButton(
         contentPadding = contentPadding,
         interactionSource = interactionSource,
     ) {
-        ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold)) {
+        ProvideTextStyle(actionLabelStyle(FontWeight.ExtraBold)) {
             content()
         }
     }
@@ -77,8 +82,9 @@ fun AppTonalButton(
         shape = shape,
         colors = colors,
         contentPadding = contentPadding,
-        content = content,
-    )
+    ) {
+        ProvideTextStyle(actionLabelStyle(FontWeight(690))) { content() }
+    }
 }
 
 object AppButtonDefaults {
@@ -98,8 +104,8 @@ object AppButtonDefaults {
         ButtonDefaults.buttonColors(
             containerColor = soft,
             contentColor = key,
-            disabledContainerColor = soft,
-            disabledContentColor = muted,
+            disabledContainerColor = soft.copy(alpha = 0.5f),
+            disabledContentColor = key.copy(alpha = 0.5f),
         )
     }
 
@@ -159,8 +165,12 @@ fun AppTextButton(
         colors = colors,
         contentPadding = contentPadding,
         interactionSource = interactionSource,
-        content = content,
-    )
+    ) {
+        val link = MaterialTheme.typography.labelLarge.copy(
+            fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight(690), letterSpacing = (-0.3).sp,
+        )
+        ProvideTextStyle(link) { content() }
+    }
 }
 
 /** Icon-only action without a container. */

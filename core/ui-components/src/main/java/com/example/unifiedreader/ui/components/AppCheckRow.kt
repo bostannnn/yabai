@@ -75,9 +75,9 @@ fun AppCheckRow(
         AppCheckBox(checked = checked)
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 20.sp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp, lineHeight = 22.sp),
             color = if (checked) LocalLoopColors.current.onWash else LocalLoopColors.current.onBackground,
-            fontWeight = if (checked) FontWeight.Medium else FontWeight.Normal,
+            fontWeight = if (checked) FontWeight.Bold else FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),

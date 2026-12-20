@@ -46,7 +46,10 @@ import com.example.unifiedreader.feature.library.LibraryRefreshAction
 import com.example.unifiedreader.feature.library.LibrarySelectionTopBar
 import com.example.unifiedreader.feature.library.LibraryTopBarMoreMenu
 import com.example.unifiedreader.ui.components.AppIconButton
-import com.example.unifiedreader.ui.components.AppIcons
+import androidx.compose.ui.platform.testTag
+import com.example.unifiedreader.ui.components.LoopIconButton
+import com.example.unifiedreader.feature.library.LibraryBrowseTopBarSearchFieldTag
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppStatusPill
 import com.example.unifiedreader.ui.components.AppStatusTone
@@ -165,8 +168,21 @@ private fun LibraryBrowseBar(
     // The compact home keeps source switching above an empty library or a
     // finished shelf, too. Search stays in the dock and the scrolled bar.
     val showSource = onSourceClick != null || (onDrawerClick != null && hasReadingHeader())
-    if (home && !scrolled && showSource) {
-        ReadingControls(selectedSource, sourceConnectivity, onSourceConnectivityClick, onSourceClick ?: onDrawerClick, actions)
+    if (home && showSource) {
+        ReadingControls(
+            selectedSource, sourceConnectivity, onSourceConnectivityClick, onSourceClick ?: onDrawerClick, actions,
+            search = {
+                if (scrolled) {
+                    LoopIconButton(
+                        LoopIcons.ToolbarSearch, "Search ${selectedSource.displayName()}", onSearchFieldClick,
+                        modifier = Modifier.testTag(LibraryBrowseTopBarSearchFieldTag)
+                            .onGloballyPositioned { onSearchFieldBounds(it.boundsInWindow()) },
+                        style = LoopIconStyle.Plain, iconSize = 21.dp,
+                    )
+                }
+            },
+            scrolled = scrolled,
+        )
         return
     }
     // The field is centred on the bar, so it shares one centre with the page under it.
@@ -182,7 +198,7 @@ private fun LibraryBrowseBar(
         LibraryBrowseTopBarSearchField(
             query = searchQuery,
             onQueryChanged = onSearchQueryChanged,
-            placeholder = "Search ${contextTitle ?: selectedSource.displayName()}",
+            placeholder = "Search",
             trailingContent = if (searchQuery.isEmpty()) {
                 { SourceConnectivityBadge(selectedSource, sourceConnectivity, onSourceConnectivityClick) }
             } else null,
@@ -198,7 +214,7 @@ private fun LibraryBrowseBar(
 private fun LibraryLeadingAction(contextTitle: String?, onLeaveSeries: () -> Unit, onDrawerClick: (() -> Unit)?) {
     when {
         contextTitle != null -> AppIconButton(onClick = onLeaveSeries) {
-            Icon(imageVector = AppIcons.ArrowBack, contentDescription = "Back to source library")
+            Icon(imageVector = LoopIcons.Prev, contentDescription = "Back to source library")
         }
         onDrawerClick != null -> DrawerMenuButton(onClick = onDrawerClick)
     }
@@ -218,7 +234,7 @@ private fun BrowseBarActions(
 ) {
     val tint = ink ?: LocalLoopColors.current.onBackground
     val style = if (ink == null) LoopIconStyle.Raised else LoopIconStyle.Reading
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         if (showShelves) ReadingShelfButton(tint, overArt = ink != null)
         DownloadsToolbarButton(state = downloads, onClick = onDownloads, tint = tint, style = style)
         LibraryTopBarMoreMenu(
@@ -287,7 +303,7 @@ private fun ReadingSource(source: SourceType, ink: Color, open: (() -> Unit)?) {
     Row(button.padding(vertical = AppLayout.headingGap), verticalAlignment = Alignment.CenterVertically) {
         Text(source.displayName(), color = ink, fontWeight = FontWeight.ExtraBold, fontSize = 23.sp)
         if (open != null) {
-            Icon(AppIcons.KeyboardArrowDown, null, tint = ink)
+            Icon(LoopIcons.Down, null, tint = ink)
         }
     }
 }
@@ -299,15 +315,18 @@ private fun ReadingControls(
     retry: () -> Unit,
     open: (() -> Unit)?,
     actions: @Composable (Color?) -> Unit,
+    search: @Composable () -> Unit,
+    scrolled: Boolean,
 ) {
     val colors = LocalLoopColors.current
-    val bright = hasReadingHeader() && !colors.highContrast
+    val bright = !scrolled && hasReadingHeader() && !colors.highContrast
     val ink = if (bright) LoopReadingInk else colors.onBackground
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         ReadingSource(source, ink, open)
         SourceConnectivityBadge(source, connectivity, retry, ink)
         Spacer(Modifier.weight(1f))
-        actions(if (hasReadingHeader()) ink else null)
+        search()
+        actions(if (bright) ink else null)
     }
 }
 

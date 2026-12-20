@@ -17,6 +17,9 @@ internal val loopPalettes = mapOf(
         Color(0xFFFFBF88),
         Color(0xFFFFABAC),
         Color(0xFFFF9B94),
+        Color(0xFF30363C),
+        Color(0xFF252A2F),
+        Color(0xFFFFAA78),
         highContrast = false,
     ),
     "oled_reader" to LoopColors(
@@ -32,6 +35,9 @@ internal val loopPalettes = mapOf(
         Color(0xFFFFBF88),
         Color(0xFFFFABAC),
         Color(0xFFFF9B94),
+        Color(0xFF20242C),
+        Color(0xFF14171D),
+        Color(0xFFE5B8C8),
         highContrast = false,
     ),
     "high_contrast" to LoopColors(
@@ -47,6 +53,9 @@ internal val loopPalettes = mapOf(
         Color(0xFFFFFFFF),
         Color(0xFFFFFFFF),
         Color(0xFFFFFFFF),
+        Color(0xFF2C2C2C),
+        Color(0xFF1F1F1F),
+        Color(0xFF82D4FF),
         highContrast = true,
     ),
     "crimson_court" to LoopColors(
@@ -62,6 +71,9 @@ internal val loopPalettes = mapOf(
         Color(0xFFFFBF88),
         Color(0xFFFFABAC),
         Color(0xFFFF9B94),
+        Color(0xFF451B2F),
+        Color(0xFF381626),
+        Color(0xFFC8B6FF),
         highContrast = false,
     ),
     "terminal_95" to LoopColors(
@@ -77,6 +89,9 @@ internal val loopPalettes = mapOf(
         Color(0xFFFFBF88),
         Color(0xFFFFABAC),
         Color(0xFFFF9B94),
+        Color(0xFF13361F),
+        Color(0xFF0E2C18),
+        Color(0xFF6DE7FF),
         highContrast = false,
     ),
     "vhs_night" to LoopColors(
@@ -92,6 +107,9 @@ internal val loopPalettes = mapOf(
         Color(0xFFFFBF88),
         Color(0xFFFFABAC),
         Color(0xFFFF9B94),
+        Color(0xFF2D2456),
+        Color(0xFF241C46),
+        Color(0xFFE1D7BA),
         highContrast = false,
     ),
     "blueprint" to LoopColors(
@@ -107,6 +125,9 @@ internal val loopPalettes = mapOf(
         Color(0xFFFFBF88),
         Color(0xFFFFABAC),
         Color(0xFFFF9B94),
+        Color(0xFF1A4574),
+        Color(0xFF123A66),
+        Color(0xFFB8D8FF),
         highContrast = false,
     ),
     "paper" to LoopColors(
@@ -122,6 +143,9 @@ internal val loopPalettes = mapOf(
         Color(0xFF975020),
         Color(0xFFAE383C),
         Color(0xFF9D271C),
+        Color(0xFFF0E3D6),
+        Color(0xFFF7EBDE),
+        Color(0xFFAC4819),
         highContrast = false,
     ),
     "sepia_reading" to LoopColors(
@@ -137,6 +161,9 @@ internal val loopPalettes = mapOf(
         Color(0xFF975020),
         Color(0xFFAE383C),
         Color(0xFF9D271C),
+        Color(0xFFEAD9C0),
+        Color(0xFFF4E5CE),
+        Color(0xFF7B4E3F),
         highContrast = false,
     ),
     "panel_pop" to LoopColors(
@@ -152,6 +179,9 @@ internal val loopPalettes = mapOf(
         Color(0xFF975020),
         Color(0xFFAE383C),
         Color(0xFF9D271C),
+        Color(0xFFFFF4BF),
+        Color(0xFFFFF1F6),
+        Color(0xFF8A6500),
         highContrast = false,
     ),
     "detective_file" to LoopColors(
@@ -167,6 +197,9 @@ internal val loopPalettes = mapOf(
         Color(0xFF643806),
         Color(0xFF822526),
         Color(0xFF811A12),
+        Color(0xFFF7EACB),
+        Color(0xFFF0DDB0),
+        Color(0xFF8A6B2F),
         highContrast = false,
     ),
 )

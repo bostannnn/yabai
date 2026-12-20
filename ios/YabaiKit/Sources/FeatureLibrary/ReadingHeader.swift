@@ -29,7 +29,7 @@ struct ReadingHeaderBar<Controls: View>: ViewModifier {
   func body(content: Content) -> some View {
     let bright = overCard && !selecting && !colors.highContrast
     VStack(spacing: .zero) {
-      HStack(spacing: AppLayout.headingGap) { controls() }
+      HStack(spacing: .zero) { controls() }
         .environment(\.loopOverReadingArt, bright)
         .appContentColor(bright ? LoopLight.ink : colors.onBackground)
         .padding(.horizontal, AppLayout.gutter)

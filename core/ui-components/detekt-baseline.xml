@@ -53,7 +53,7 @@
     <ID>MaxLineLength:AppTopBar.kt$.</ID>
     <ID>ModifierMissing:AppDrawerItem.kt$AppDrawerBadge</ID>
     <ID>ModifierNotUsedAtRoot:AppSearchPanel.kt$modifier = modifier .width(width) .clickable( interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}, )</ID>
-    <ID>ModifierNotUsedAtRoot:AppSideSheet.kt$modifier = modifier .width(AppSideSheetDefaults.width) .fillMaxHeight() .graphicsLayer { val progress = backProgress.value translationX = towardEnd * AppMotion.predictiveBackShift.toPx() * progress scaleX = 1f - AppMotion.predictiveBackShrink * progress scaleY = scaleX transformOrigin = TransformOrigin(if (towardEnd &gt; 0) 1f else 0f, 0.5f) } .clickable( interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}, )</ID>
+    <ID>ModifierNotUsedAtRoot:AppSideSheet.kt$modifier = frame</ID>
     <ID>ModifierWithoutDefault:AppDialog.kt$modifier</ID>
     <ID>ModifierWithoutDefault:AppSheetSections.kt$modifier</ID>
     <ID>ReturnCount:AppLaunchSplashHold.kt$AppLaunchSplashHold$fun shouldKeep(): Boolean</ID>

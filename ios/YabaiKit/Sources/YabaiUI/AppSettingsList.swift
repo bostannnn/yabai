@@ -82,7 +82,7 @@ public struct AppSettingsRow<Supporting: View, Trailing: View, Leading: View>: V
     private var row: some View {
         HStack(spacing: AppSettingsDefaults.iconGap) {
             leading
-            if let icon { AppIcon(icon).foregroundStyle(foreground(selected ? theme.colors[.onSurfaceSelected].color : iconTint ?? loop.muted)) }
+            if let icon { LoopControlGlyph(icon: icon, size: 20).foregroundStyle(foreground(selected ? theme.colors[.onSurfaceSelected].color : iconTint ?? loop.muted)) }
             VStack(alignment: .leading, spacing: AppLayout.tinyGap) {
                 Text(title).appTextStyle(DesignTokens.Typography.rowTitle).foregroundStyle(foreground(theme.colors[selected ? .onSurfaceSelected : .onSurface].color))
                 if let supporting {
@@ -105,7 +105,7 @@ public struct AppSettingsRow<Supporting: View, Trailing: View, Leading: View>: V
                 if let value { Text(value).appTextStyle(DesignTokens.Typography.bodyLarge).foregroundStyle(foreground(secondary)).lineLimit(1) }
                 trailing
             }
-            if showChevron { AppIcon(.NavigateNext).foregroundStyle(foreground(secondary)) }
+            if showChevron { LoopGlyph("right", size: 17).foregroundStyle(foreground(secondary)) }
         }
             .padding(.leading, Leading.self == EmptyView.self ? horizontalInset : max(0, horizontalInset - AppSettingsDefaults.handleOverhang))
             .padding(.trailing, showChevron ? AppLayout.controlInset : max(0, horizontalInset - AppLayout.smallGap))

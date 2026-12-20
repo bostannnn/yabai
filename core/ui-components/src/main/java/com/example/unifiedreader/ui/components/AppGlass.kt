@@ -51,6 +51,7 @@ fun Modifier.appGlass(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     tintAlpha: Float = AppGlassDefaults.tintAlpha,
     edgeColor: Color = Color.Unspecified,
+    blurRadius: Dp = AppGlassDefaults.blurRadius,
 ): Modifier {
     val state = LocalAppGlassState.current
     val edge = edgeColor.takeOrElse { MaterialTheme.colorScheme.outlineVariant.copy(alpha = AppGlassDefaults.edgeAlpha) }
@@ -61,7 +62,7 @@ fun Modifier.appGlass(
             style = HazeStyle(
                 backgroundColor = containerColor,
                 tints = listOf(HazeTint(containerColor.copy(alpha = tintAlpha))),
-                blurRadius = AppGlassDefaults.blurRadius,
+                blurRadius = blurRadius,
                 noiseFactor = 0f,
                 fallbackTint = HazeTint(containerColor.copy(alpha = AppGlassDefaults.fallbackAlpha)),
             ),

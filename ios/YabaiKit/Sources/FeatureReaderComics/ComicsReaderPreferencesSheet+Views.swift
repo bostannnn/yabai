@@ -33,8 +33,14 @@ struct ComicsReaderPreferencesSheet: View {
               onSelected: { try? reader.onReaderModeChanged(mode: $0) }, optionLabel: { $0.label })
             AppChoiceRow("Direction", options: ComicReadingDirection.allCases, selected: reader.readingDirection,
               onSelected: { reader.onReadingDirectionChanged(direction: $0) }, optionLabel: { comicReadingDirectionLabel(direction: $0) })
-            AppChoiceRow("Pages", options: ComicSpreadMode.allCases, selected: reader.spreadMode,
-              onSelected: { reader.onSpreadModeChanged(spreadMode: $0) }, optionLabel: { $0.label }, enabled: paged, stacked: true)
+            VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+              Text("Pages").loopText(LoopControlType.hint)
+              LoopPageLayoutChoices(ComicSpreadMode.allCases, selected: reader.spreadMode, label: { $0.label },
+                glyph: { $0 == .Auto ? "autoY" : $0 == .Single ? "singleY" : "spreadY" }) {
+                reader.onSpreadModeChanged(spreadMode: $0)
+              }
+            }
+            .padding(.horizontal, AppLayout.inset).disabled(!paged).opacity(paged ? 1 : AppLayout.disabledAlpha)
           }
         }.padding(.bottom, AppLayout.controlInset)
       }

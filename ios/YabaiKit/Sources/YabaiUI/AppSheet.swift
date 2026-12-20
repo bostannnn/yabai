@@ -110,7 +110,9 @@ public struct AppSheetLayout<Content: View, PrimaryAction: View>: View {
             }
             else { content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) }
             if PrimaryAction.self != EmptyView.self {
-                primaryAction.environment(\.appButtonFullWidth, true).frame(maxWidth: .infinity).padding(AppLayout.inset)
+                primaryAction.environment(\.appButtonFullWidth, true).frame(maxWidth: .infinity)
+                    .padding(.horizontal, loopSheet ? LoopControlType.inset : AppLayout.inset)
+                    .padding(.vertical, loopSheet ? 13 : AppLayout.inset)
                     .fixedSize(horizontal: false, vertical: height == .content)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
                     .layoutPriority(height == .content ? 1 : 0)
@@ -128,7 +130,7 @@ public struct AppSheetLayout<Content: View, PrimaryAction: View>: View {
         panel.presentationDetents(detents, selection: $selectedDetent)
         .presentationDragIndicator(.visible)
         .presentationBackground(canvas)
-        .presentationCornerRadius(DesignTokens.Radius.radiusSheet)
+        .presentationCornerRadius(loopSheet ? 34 : DesignTokens.Radius.radiusSheet)
         .onChange(of: height) { _, _ in selectedDetent = initialDetent }
         .onChange(of: initialDetent) { _, value in
             if height == .contentToFull && selectedDetent == .large { return }

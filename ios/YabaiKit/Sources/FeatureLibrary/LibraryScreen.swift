@@ -182,10 +182,9 @@ public struct LibraryScreen: View {
         .padding(.horizontal, AppLayout.gutter).padding(
           .top, contentTopInset + AppLayout.contentTop
         )
-        // The last row must scroll clear of both floating controls, including
-        // the part of Book actions that extends beyond the jacket's bounds.
+        // Clear both floating controls without making the last card a dead target.
         .padding(.bottom, AppLayout.contentBottom + dockHeight + (state.backToTopVisible
-          ? AppLayout.iconTouchSize + LibraryGridActionLayout.offset + AppLayout.smallGap : .zero))
+          ? AppLayout.iconTouchSize + AppLayout.gridGap + AppLayout.smallGap : .zero))
     }.modifier(LibraryScrollTracking(state: state, viewport: viewport, contentTopInset: contentTopInset))
   }
   private func measure(_ index: Int) -> LibraryMeasure { .init(index: index, viewport: viewport) }
@@ -383,7 +382,7 @@ public struct LibraryPhoneTopBar<Leading: View>: ViewModifier {
         if toggle {
           AppIconButton(hidden ? .ShowShelves : .HideShelves,
             label: hidden ? "Show shelves" : "Hide shelves", action: { hidden.toggle() })
-            .modifier(ReadingAction())
+            .modifier(ReadingAction(shelf: true, active: hidden))
         }
         if let downloads { downloads.modifier(ReadingAction()) }
         else { AppIconButton(.Download, label: "Downloads", action: state.callbacks.onDownloads).modifier(ReadingAction()) }

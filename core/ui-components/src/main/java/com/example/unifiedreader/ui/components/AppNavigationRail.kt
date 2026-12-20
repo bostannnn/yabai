@@ -135,7 +135,7 @@ fun AppNavigationRailItem(
         modifier = modifier
             .width(if (docked) AppNavigationRailDefaults.itemWidth else railItemWidth())
             .heightIn(min = 48.dp)
-            .railMarker(selected && !docked, colors.action)
+            .railMarker(selected && !docked, iconColor)
             .background(indicatorColor, CircleShape)
             .semantics { if (docked || !showLabel) contentDescription = label }
             .selectable(
@@ -235,6 +235,7 @@ private fun navigationColors(selected: Boolean, docked: Boolean): Pair<Color, Co
     val iconColor by animateColorAsState(
         targetValue = when {
             selected && docked && colors.highContrast -> colors.background
+            selected && !docked && !colors.highContrast -> colors.spot
             selected -> colors.action
             docked -> colors.onBackground
             else -> colors.muted

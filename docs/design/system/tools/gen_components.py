@@ -469,13 +469,11 @@ A question or a short form over the screen: `AppDialogCard` up to 380 wide, `rad
 comp("AppMenu", "Surfaces", 470, """
 # AppMenu
 
-A dropdown anchored to its button: the sort menu, •••, a tile's actions. `surface-container-high`, 44 tall items.
+Use [Library options](../../../../loop-system/screens/Yabai.html?view=options&mode=graphite) for the Library More action. On phones use a bottom sheet with 34-unit top radii and 22-unit side insets. On the landscape tablet use the 440-unit trailing panel with a 29-unit radius and 25-unit insets.
 
-- Kit: `AppMenu`, `AppMenuItem`, `AppMenuHeading`, `AppMenuChoiceItem`, `AppMenuSwitchItem`.
-- An item that needs saying what it does (Lists' New: List, Smart list, Import a reading order) takes a `supporting` line under its label and grows to 56; keep that to menus whose choices make something.
-- **One inset, `inset-menu` 16** (`AppMenuDefaults.horizontalPadding`), for items, headings and controls: the cover-size slider lines up with the labels.
-- Corners `radius-control` 12, as the 2026-10-22 decision says for menus.
-- A menu with a single item (••• on a Local library) is fine; do not pad it with disabled entries.
+- Give the title and Close control a 62-unit row. The menu uses 57-unit rows with a 20-unit glyph, 13-unit gap, 16-unit label and trailing chevron. Allow extra height for supporting text and larger type.
+- Show the current sort and cover size under Sort and display. Omit actions the source cannot perform. Allow scrolling and return focus to the trigger on dismissal.
+- Retain anchored menus for contextual actions where the corresponding Loop flow calls for one.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:340px">
   <div class="yb-menu">
@@ -516,12 +514,11 @@ A small card that opens at something on the page rather than at an edge: a word 
 comp("AppButton", "Actions", 220, """
 # AppButton
 
-Pill buttons, 40 tall, `button` text. Pressed, they shrink a little and their corners move toward square.
+Use the [Loop actions example](../../../../loop-system/screens/Yabai.html?view=actionsKit&mode=graphite) for action hierarchy and spacing. A primary action has a 52-unit minimum height, pill ends, action fill and matching foreground. Set Manrope at 16 with weight 800. Allow the label and height to grow with text size.
 
-- Kit: `AppButton` (filled: `primary`), `AppTonalButton` (`surface-container-highest`), `AppTextButton`, `AppIconButton`, `AppTonalIconButton`; colours from `AppButtonDefaults` only (`ButtonDefaults` is forbidden outside the kit by a test).
-- At most one filled button per surface: the main action (Continue, Connect, Show 20 books).
-- Destructive actions are text in `error`, or a filled `error` button inside a confirm dialog.
-- A button's spinner is one size (18), from the kit.
+- Use one primary action per surface. Place the quiet secondary action directly beneath it in a sheet footer, with a transparent background. A standalone secondary button uses a soft fill.
+- Use danger ink for a destructive link and a danger fill for its confirmation. Keep disabled actions visible when their unavailability matters. Preserve the label and announce progress during work.
+- The prototype scales a pressed action to 0.962. Respect reduced motion and leave the hit area in place.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;display:flex;flex-direction:column;gap:16px">
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -541,12 +538,11 @@ Pill buttons, 40 tall, `button` text. Pressed, they shrink a little and their co
 comp("AppChip", "Actions", 180, """
 # AppChip
 
-A selectable pill for filters and sort: 36 tall, 16 inside, a hairline `outline-variant` edge, `on-surface-variant` text in SemiBold; selected fills with `primary-container` and drops the edge. An optional count follows the label in Regular at 70%, in tabular figures.
+Use [Loop filters](../../../../loop-system/screens/Yabai.html?view=filters&mode=graphite) for filter choices. A value in the editor has a 40-unit minimum height, 10-unit radius, soft fill, 13-unit label and a smaller count. Leave 7 units between choices.
 
-- Kit: `AppChip(selected, onClick, label, count, leadingIcon, onLongClick)`.
-- The library's Filters and sort pills, the filter sheet's values, the Lists place row and Sort chip, and a smart list's rules.
-- `onLongClick` is optional: Filters' Set in, When and About values and the book page's tags open the tag's sort sheet with it (see Tags).
-- Counts are digits with a separator ("1,474"; `appCount`), not in brackets.
+- When selected, replace the count with a check, retain the count in the accessible name and use action ink, a tinted wash and a one-unit inset edge. Applied values outside the editor use a pill with a remove action.
+- Group Filter and Sort in one capsule in Library. Keep both actions individually focusable. Use 18-unit icons with a stroke of 1.9 in the 24-unit viewBox.
+- Preserve the existing long-press action for values with additional sorting choices.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;display:flex;gap:8px;flex-wrap:wrap">
   <span class="yb-chip">{ic("filter_list")}Filters</span>
@@ -572,11 +568,11 @@ A tab as a pill: 36 tall, 16 inside, text only until selected, then on `surface-
 comp("AppSegmentedRow", "Actions", 200, """
 # AppSegmentedRow
 
-Two or three choices on one track: a `surface-container-low` track at `radius-control` 12, 4 padding, 36 tall segments at `radius-inner` 8 (12 less the padding); the selected one is `primary-container`. A field, not a pill: pills are for things you tap to act or pick.
+Follow [Loop selections](../../../../loop-system/screens/Yabai.html?view=choicesKit&mode=graphite). Choose the control according to what changes.
 
-- Kit: `AppSegmentedRow` + `AppSegment`.
-- Any setting with two or three values is one row of these (label + segmented row); lists are only for fonts and chapters. More values than three, ordered by size, take a stepped `AppSlider` with the value's name at the label's end (the sort menu's cover size).
-- Month / Year in the journal, reader settings.
+- Use view tabs for Books and Comics. Set a 46-unit minimum height, an 18-unit gap and a 3-unit underline on the selected tab.
+- For mutually exclusive text settings use a soft track with 3-unit insets and gaps. Each segment has a 38-unit minimum height. Use a tinted selection with an inset edge.
+- For Auto, Single and Spread use the matching Loop glyphs above 13-unit labels. Use 62-unit tiles with a 14-unit radius and 7-unit gaps. Keep options reachable when text scales.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;display:flex;flex-direction:column;gap:16px;width:420px">
   <div class="yb-seg" style="width:240px"><span class="is-selected">Month</span><span>Year</span></div>
@@ -605,13 +601,10 @@ A range on one track: AppSlider's 18 tall pill on `surface-container-highest`, `
 comp("AppSearchField", "Actions", 200, """
 # AppSearchField
 
-The search field: 40 tall (56 in the library bar), `radius-control` 12, `surface-container-high`, a search icon, a placeholder that names what it searches, Clear once there is text, and an optional trailing slot (the connection state while a source is offline: `AppStatusPill` in the neutral tone; a tap retries).
+Follow [List details](../../../../loop-system/screens/Yabai.html?view=inputsKit&mode=graphite). At standard type size a search field has a 46-unit minimum height, a capsule background and a 15-unit label. Inset the glyph by 16 and start the text at 46. Use an inset accent edge on focus.
 
-- Kit: `AppSearchField(query, onQueryChange, placeholder, containerColor, trailingContent, onClick, onSearch)`.
-- In the library bar it is centred on the bar, up to 640 (see AppTopBar). The placeholder says the place: "Search Kavita", "Search Neon Ronin", "Search shelves".
-- **The library bar's field is a door, not a field**: `onClick` makes it a button that opens the search panel (`AppSearchPanel`), where you type. While a search is applied to All books (after Show all) it shows the words and Clear.
-- `onSearch` is what the keyboard's search key does; without it the key only hides the keyboard.
-- On a dialog, pass `AppSearchFieldDefaults.dialogContainerColor`.
+- Name the search scope. Keep Clear available while the query contains text and preserve keyboard submission. A toolbar launcher opens the search panel. Preserve connection state and retry access where present.
+- The list name is a separate 18-unit input with a thin baseline. The description uses a multiline field with a radius of 18 and 15-unit insets.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;display:flex;flex-direction:column;gap:12px;width:480px">
   <div class="yb-search">{ic("search")}<span>Search Kavita</span></div>
@@ -679,12 +672,10 @@ A source's or a queue's state as a dot and a word, with no container: an 8 dot, 
 comp("AppProgressBar", "Feedback", 160, """
 # AppProgressBar
 
-A thin bar: 4 tall, `primary` on `surface-container-highest`, pill ends.
+[Loop Downloads](../../../../loop-system/screens/Yabai.html?view=downloads&mode=graphite) uses a four-unit meter. Use the action colour over the line colour. Clamp determinate values to the available range. Keep unknown progress indeterminate. Announce progress and respect reduced motion.
 
-- Kit: `AppProgressBar(fraction, height, progressColor, trackColor)`; a null fraction is Material's moving bar on the same track. The update download (and its row in About), a server's Sync row in Settings, first launch's sync, downloads, the journal's What you read and the EPUB contents footer use it.
-- A new fraction slides there with AppMotion's effects spring instead of jumping; it doesn't overshoot, so a filling bar never runs past the work. A bar whose fraction stays put doesn't move.
-- **A sync's bar.** Moving while its length can't be known (connecting, the book list), then filled by the work it can count: saving, the uploads, each book's reading history. The fill never goes back, even when a step is retried. The step is the row's supporting text with the bar under it, at most 320 wide as in About: "Getting the book list", "Reading history · 12 of 80 books".
-- The reading card's chapter-split bar and the cover's progress strip stay their own: they draw on a cover tint and a cover.
+- In the Library grid the three-unit track beneath a jacket shows reading progress. Use the primary colour over surfaceContainerHigh. Do not mix transfer progress into this track.
+- The Continue reading card has its own six-unit track and position marker.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;display:flex;flex-direction:column;gap:14px;width:420px">
   <div class="yb-progress"><i style="width:4%"></i></div>
@@ -748,13 +739,11 @@ A few short choices with their counts, as tiles you tap: a library, a reading st
 comp("AppCheckRow", "Selection", 300, """
 # AppCheckRow
 
-One value of a list you can pick several of: a checkbox, the name, the count at the end. With `share`, a faint bar behind the row shows how big the value is next to the biggest in its list.
+Use the [Loop selections example](../../../../loop-system/screens/Yabai.html?view=choicesKit&mode=graphite) for multi-select rows. Make the whole row a single accessible toggle and announce the checked state.
 
-- Kit: `AppCheckRow(label, count, checked, onClick, share, indent)`.
-- 44 tall (40 indented), the box 20 with 5 corners, `outline` edge; checked fills `primary` with an `on-primary` check. The name in 15 Regular, the count 13 `on-surface-variant` in tabular figures at the end.
-- `share` (0 to 1): a `surface-container-low` bar from the box's start, `radius-inner` 8, 6 in from the row's top and bottom, as long as that share of the row less the count's room.
-- `indent`: 26 in, for a city under its country.
-- Filters: Language, Format, Location; Set in with its share bars, a picked country's cities indented under it.
+- Start with a minimum row height of 52. Allow a second line or cover art to increase it. Keep the 24-unit circle at the trailing edge, with a 1.5-unit outline when empty and an action fill and 2.7-stroke check when selected.
+- Keep value counts, proportional bars and nested locations in their owning filter rows. Preserve the hierarchy in the accessible description.
+- A switch uses a distinct 47 × 28 track, 22-unit thumb and 3-unit inset. The enabled state shows a check on the leading side.
 """, f"""
 <div class="yb yb-ground" style="padding:20px;display:flex;flex-direction:column;max-width:420px">
   <h3 class="yb-sheet-label" style="margin-bottom:6px">Language</h3>

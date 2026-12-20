@@ -2,6 +2,58 @@
 
 [Native comparison gallery](native/index.html) · [Roadmap](ROADMAP.md) · [Coverage](coverage.csv) · [Theme contract](../foundations/THEMES.md) · [Design evidence](../checks/README.md)
 
+## EPUB controls and Contents
+
+20 December 2026 · [Native plan](../../../plans/LOOP_NATIVE_PLAN.md#phase-3--epub-reader) · [Loop controls](../screens/Yabai.html?view=chrome&mode=graphite) · [Loop Contents](../screens/Yabai.html?view=chapters&mode=graphite)
+
+- **3.2 implementation.** Tap to reveal the book title, chapter number and title, settings, Contents, percentage, seek slider, position count and Finish. The bars overlay the book. A second tap or scroll hides them. The iPhone uses a bottom sheet and the landscape tablet uses a 440 dp left panel. The current row has a highlighted title and book icon.
+- **Progress for review.** Loop shows 50% for Chapter 5 of 10. Both native apps start at 40% because four of the ten documents are complete. Progress uses the EPUB location so the percentage can change within a chapter. The slider previews the destination while dragging and seeks on release.
+- **Walkthrough.** In Glass Meridian both readers opened at 5 / 10. After scrolling, Chapter 5 remained active at 44% on iPhone and 43% on Android. Choosing Chapter 6 moved to 50% and 6 / 10. Seeking into Chapter 8 landed at 74% on iPhone and 70% on Android. The header, highlighted chapter and position agreed. On each device the book, controls and Contents captures matched their respective saved frames byte for byte after reopening. Loop can retain the prior scroll offset after a jump, so the Chapter 6 reference starts from the top of Chapter 5.
+- **Nested headings.** Nested Meridian has nine top-level chapters and ten documents. Its sixth document is a subsection of Chapter 5. Both lists indent the long title, wrap it and select the child. The compact header truncates it.
+- **Verification.** Both debug builds passed. iOS passed 207 EPUB tests, nine design checks and two simulator walkthroughs. Android passed 130 EPUB unit tests, 44 component tests, Detekt, UI checks and eight emulator tests including completion persistence. The Phase 3.1 book-only starting frame is unchanged on each platform.
+- **Review.** Open Phase-3.2/Compare.html alongside the exported plan. Captures use Graphite with Black reader paper on an iPhone 17 Simulator in portrait and Android 13 tablet emulator in landscape. The bars can cover part of the text while visible. Check physical devices, larger type, right-to-left layouts and nested links within a single document separately. Pages and spreads follow in 3.3, typography in 3.4 and the existing completion sheet in 3.6.
+
+## EPUB continuous reading
+
+20 December 2026 · [Native plan](../../../plans/LOOP_NATIVE_PLAN.md#phase-3--epub-reader) · [Loop reference](../screens/Yabai.html?view=scroll&mode=graphite)
+
+- **3.0 baseline.** The same ten-document Glass Meridian sample started at Chapter 5 in both apps. The iPhone had a 102 pt top inset and a 74 pt bottom inset. On the tablet the 56 dp strips at each end remained even with numbers disabled. A vertical swipe could not leave a short Android chapter.
+- **3.1 implementation.** On iPhone the existing continuous scroll view spans the window. Chapter boundaries and book-end clearance move with the text. On Android a bounded window of neighbouring Readium views moves together under a single drag. Existing paged and fixed-layout paths remain separate.
+- **Interaction decision.** The owner requested book-only reading with progress and menu controls on tap. Both platforms hide the page count in reflowable Scroll, including when page numbers are enabled for paged books. Open the controls to see the progress slider, percentage and page number. Start scrolling or tap again to dismiss.
+- **Verification.** Both debug builds passed. The iOS run passed 205 EPUB tests and nine design checks. The simulator tracked Chapters 5 → 6 → 7 → 6 → 5. Android passed 128 EPUB unit tests, Detekt and seven emulator tests. Its recording shows Chapters 5 → 6 → 5. On each platform the reopened passage matched its saved frame, toggling page numbers left the book unchanged, and the paged screenshot matched Phase 3.0 pixel for pixel.
+- **Further checks.** On iPhone the existing Finished sheet can appear as soon as the last short chapter comes fully into view. After dismissal the last line is clear. Review when to offer completion in 3.6. On Android the new scroll path depends on the Readium pager hierarchy and measured neighbouring documents. Recheck it when upgrading Readium.
+- **Review.** Compare Chapter 5 into Chapter 6 and back on the iPhone 17 Simulator in portrait and Android 13 tablet emulator in landscape. The galleries are saved as Phase-3.0/Compare.html and Phase-3.1/Compare.html alongside the exported plan. Physical devices, larger real-world books and broader accessibility checks remain open. Controls and Contents design are tracked under 3.2.
+
+## Phase 0.3 fidelity review
+
+The local checkpoint `76410b7c` preserves the first implementation and the [review plan](../../../plans/LOOP_NATIVE_PLAN.md#fidelity-pass). The current revision uses the rendered [Loop Library](../screens/Yabai.html?view=library&mode=graphite) and the [interactive specimens](../components/specimens.js). On 20 December 2026 the owner accepted this revision after the installer verified build 18 on the paired iPhone. Android evidence comes from emulators. The flatter iPhone Library controls are acceptable for now. The next priority is the [EPUB reader](../../../plans/LOOP_NATIVE_PLAN.md#phase-3--epub-reader). Library 1.1–1.4 still need screen review and 1.5–1.7 remain deferred.
+
+### Reference and implementation
+
+| Area | Measured reference and revision |
+|---|---|
+| Artwork | The two apps share all 70 paths from the live icon gallery plus the four shelf and pane states from `updatePane6`. The mast uses 1.85-unit strokes and a 3.4-unit More stroke on a 24-unit viewBox. Most sheet icons use 1.75, catalogue actions 1.9, primary actions 2.1, selection 2.7 and the switch 3. Keep the larger native hit targets. |
+| Downloads | The visible toolbar button is stable. In Graphite, five sets of job data produced byte-identical Library captures on each device. The reference uses Queued to show work without a percentage. All 11 palettes override the queue ring. The apps expose current transfer status through assistive technology and Downloads. |
+| Jackets | Show one leading mark in priority order, starting with the issue count, then the non-local download arrow, then a completed score. Leave an unscored finished jacket unmarked. Keep the Android trailing action above Tiny and the iPhone context menu. Separate reading progress from transfers. The 3-unit reading strip uses primary on surfaceContainerHigh. |
+| Choices | The reference uses an underlined view tab, a separate illustrated layout choice, a 24-unit circular check, and a 47 × 28 switch with a 22-unit thumb. The native controls keep platform accessibility actions. |
+| Fields and actions | Compare name, description, search and selected rows in List details. Compare the 52-unit primary, transparent secondary, destructive link, disabled treatment and heading in Actions. The compact notice is an inverse surface with 16-unit corners. Preserve the native timers, dismissal, accessibility announcements and action callbacks. |
+| Library | Filter and Sort share a capsule, with separate actions and a 1 × 16 divider. The active tint comes from Loop's catalogue palette. Check phone options as a sheet and tablet options as a panel. On a landscape tablet, Filters occupies the reading side while results remain visible. Review the full filter editor in phase 5. |
+
+### How to check
+
+Run `node docs/design/loop-system/implementation/native-glyphs.cjs --check` and `node docs/design/loop-system/implementation/native-palettes.cjs ios` from the repository root. To regenerate, omit `--check` for the glyphs and append `--write` for the palettes. The native glyph generator reads the prototype's path literals and the shelf direction paths. Review the renderer when its CSS or SVG structure changes. Preserve the independent Loop reference.
+
+For the comparison use Graphite with standard type, 402 × 874 pt on iPhone, 390 × 796 dp on Android phone and 1280 × 716 dp on landscape Android tablet. Use the Android `LoopPrimitivesTest` and the simulator-only iOS host built by `ios/scripts/loop-controls.sh`. Keep the synthetic libraries and sample art consistent between runs. Reference screenshots use two device pixels per logical unit. SwiftUI uses three and Compose uses two.
+
+The Library controls panel combines actual controls with review-only labels, sample jobs and fixed spacing. The sheet panels use test-only host sizes and backdrops. Their entries are separate from the production Library walkthroughs. Check both panels and full screens. Compare the controls within each host, accounting for the visible OS bars, keyboard and different blur behind the panels. The sheets in the test fixtures do not establish full-screen visual approval.
+
+### Verification and remaining differences
+
+- **Reference.** Checked the 70 live glyph paths and four shelf variants, 11 palettes with 15 colour roles, generated component documentation and relative plan links. The prototype is unchanged. The review includes 92 full Loop captures and 130 detail crops with measurements. In the comparison gallery the three-column view uses the iPhone reference. Use the Android phone tab to check Android-specific actions.
+- **Android.** 468 targeted unit tests passed across seven modules, Detekt passed on eight and 11 emulator cases passed. The tablet filter heading correction passed a repeat of Library checks. After correcting the arrow and star, 289 Library and component tests, both Detekt checks and the control panel case passed again. The downloaded badge measures 21 × 21 dp and the rating 34 × 21 dp. The rating numeral is about 1 dp narrower. Android keeps the Tiny overflow action below the jacket. The layout choices use equal widths.
+- **iOS.** Five iPhone 17 Simulator checks passed, including shelf and grid actions, five densities, large text, selection and the accessible Book actions menu after scrolling. The Swift package run flagged two failures. Restoring the reader header to 64 pt resolved the first and all 308 comic tests passed. The scrolling-title timing check failed twice in parallel, passed alone and passed in the serial run of all 424 Library tests. The 171 YabaiUI tests passed with nine known issues. The timing check remains sensitive to concurrent load.
+- **Still open.** Review the typography, segmented widths, sheet materials and insets, Android shelf actions, filters and active states. The iPhone focus capture does not show a caret or software keyboard. The status bar is dark during the hidden-shelves transition. The automated checks used synthetic libraries, simulators and emulators. They did not exercise a physical device, a live transfer or a screen reader. Check pressed, validation, failure and retry states in their owning flows. Review the dock, shelf membership, Continue reading and grid when Phase 1 resumes. These follow-ups do not block the reader.
+
 ## 20 December 2026 · Phase 0.3 · Shared components
 
 [Plan](../../../plans/LOOP_NATIVE_PLAN.md#phase-03--shared-components) · [Component examples](../components/specimens.js) · [Library](../screens/Yabai.html?view=library&mode=graphite)

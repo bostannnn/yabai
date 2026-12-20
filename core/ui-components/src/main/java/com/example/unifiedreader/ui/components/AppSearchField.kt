@@ -134,7 +134,7 @@ fun AppSearchField(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = AppIcons.Search,
+                        imageVector = LoopIcons.Search,
                         contentDescription = null,
                         tint = if (active) accent else colors.muted,
                         modifier = Modifier.size(20.dp),
@@ -165,7 +165,7 @@ fun AppSearchField(
                             modifier = Modifier.size(height.coerceAtMost(48.dp)),
                         ) {
                             Icon(
-                                imageVector = AppIcons.Close,
+                                imageVector = LoopIcons.Close,
                                 contentDescription = "Clear search",
                                 tint = colors.muted,
                                 modifier = Modifier.size(18.dp),

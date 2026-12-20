@@ -35,7 +35,7 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(shelf.label.contains("3"))
     attachScreen("phase134-home")
     app.swipeUp()
-    let last = button("Book actions, Channel Markers")
+    let last = gridBook("Channel Markers")
     XCTAssertTrue(last.wait(for: \.isHittable, toEqual: true, timeout: 10))
     attachScreen("phase134-grid")
     let grid = app.buttons.matching(NSPredicate(
@@ -44,6 +44,7 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(grid.wait(for: \.isHittable, toEqual: true, timeout: 10))
     grid.press(forDuration: 0.8)
     XCTAssertTrue(element("Book page").waitForExistence(timeout: 10))
+    XCTAssertTrue(button("Book actions").wait(for: \.isHittable, toEqual: true, timeout: 10))
     attachScreen("phase134-context")
     app.coordinate(withNormalizedOffset: .init(dx: 0.04, dy: 0.1)).tap()
     XCTAssertTrue(element("Book page").waitForNonExistence(timeout: 10))
@@ -71,7 +72,7 @@ extension LoopAcceptanceTests {
       open("Done")
       XCTAssertTrue(button("Done").waitForNonExistence(timeout: 10))
       XCTAssertTrue(grid.wait(for: \.isHittable, toEqual: true, timeout: 10))
-      XCTAssertEqual(button("Book actions, Signal Flags").exists, size != "Tiny")
+      XCTAssertFalse(button("Book actions, Signal Flags").exists)
       attachScreen("phase134-density-" + size)
     }
   }
@@ -83,6 +84,30 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(options.wait(for: \.isHittable, toEqual: true, timeout: 15))
     RunLoop.current.run(until: Date().addingTimeInterval(2))
     attachScreen("phase134-see-all-large")
+  }
+
+  @MainActor func testLibraryControlStates() throws {
+    try startAccessibilityCatalog()
+    open("More options")
+    XCTAssertTrue(element("Import a file").waitForExistence(timeout: 10))
+    attachScreen("controls-menu-open")
+    open("Close")
+    open("Filters")
+    XCTAssertTrue(button("Close").wait(for: \.isHittable, toEqual: true, timeout: 10))
+    attachScreen("controls-filters")
+    open("Close")
+    open("Hide shelves")
+    let card = gridBook("Signal Flags")
+    openGridBookActions(card)
+    XCTAssertTrue(button("Book details").waitForExistence(timeout: 10))
+    attachScreen("controls-actions")
+    open("Close")
+    open("More options")
+    open("Select books")
+    XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    card.tap()
+    XCTAssertTrue(card.wait(for: \.isSelected, toEqual: true, timeout: 10))
+    attachScreen("controls-selected")
   }
 
   @MainActor func testLibraryCommandsLarge() throws {
@@ -108,6 +133,7 @@ extension LoopAcceptanceTests {
     attachScreen("controls-" + size + "-menu")
     open("Sort and display")
     XCTAssertTrue(element("Cover size").waitForExistence(timeout: 10))
+    attachScreen("controls-" + size + "-sort")
     open("Done")
     open("Show shelves")
     XCTAssertTrue(hide.waitForExistence(timeout: 10))
@@ -492,7 +518,7 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(source.isHittable)
     attachScreen("banner-away")
     XCTAssertFalse(bar.exists)
-    let last = button("Book actions, Channel Markers")
+    let last = gridBook("Channel Markers")
     XCTAssertTrue(last.wait(for: \.isHittable, toEqual: true, timeout: 5))
     XCTAssertLessThanOrEqual(last.frame.maxY, button("library-back-to-top").frame.minY)
     app.swipeDown()

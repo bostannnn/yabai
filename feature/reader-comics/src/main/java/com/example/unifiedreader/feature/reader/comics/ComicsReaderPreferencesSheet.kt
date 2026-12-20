@@ -21,7 +21,9 @@ import com.example.unifiedreader.feature.reader.core.ReaderPanel
 import com.example.unifiedreader.feature.reader.core.ReaderPanelSlot
 import com.example.unifiedreader.feature.reader.core.curl.PageTurnStyle
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
+import androidx.compose.material3.Icon
 import com.example.unifiedreader.ui.components.AppChoiceRow
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.AppFloatingPanelPlacement
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
@@ -110,6 +112,17 @@ internal fun ComicsReaderPreferencesSheet(
                 AppChoiceRow(
                     label = "Pages",
                     options = ComicSpreadMode.entries,
+                    graphic = true, stacked = true,
+                    optionIcon = { mode ->
+                        Icon(
+                            when (mode) {
+                                ComicSpreadMode.Auto -> LoopIcons.AutoY
+                                ComicSpreadMode.Single -> LoopIcons.SingleY
+                                ComicSpreadMode.Double -> LoopIcons.SpreadY
+                            },
+                            null,
+                        )
+                    },
                     selected = spreadMode,
                     onSelected = onSpreadModeChanged,
                     optionLabel = { it.label },

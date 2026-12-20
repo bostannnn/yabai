@@ -1,8 +1,7 @@
 # AppButton
 
-Loop primary actions use a 52 pt or dp pill. Android filled and tonal buttons use this minimum by default. The base iOS button retains its compact 40 pt size. A press scales the control down slightly.
+Use the [Loop actions example](../../../../loop-system/screens/Yabai.html?view=actionsKit&mode=graphite) for action hierarchy and spacing. A primary action has a 52-unit minimum height, pill ends, action fill and matching foreground. Set Manrope at 16 with weight 800. Allow the label and height to grow with text size.
 
-- Use `AppButton`, `AppTonalButton`, `AppTextButton`, `AppIconButton` or `AppTonalIconButton`. Keep filled actions on the Loop action colour with matching foreground ink. Choose colours through the component defaults.
-- At most one filled button per surface: the main action (Continue, Connect, Show 20 books).
-- Use danger ink for destructive links. Reserve the filled destructive action for confirmation.
-- A button's spinner is one size (18), from the kit.
+- Use one primary action per surface. Place the quiet secondary action directly beneath it in a sheet footer, with a transparent background. A standalone secondary button uses a soft fill.
+- Use danger ink for a destructive link and a danger fill for its confirmation. Keep disabled actions visible when their unavailability matters. Preserve the label and announce progress during work.
+- The prototype scales a pressed action to 0.962. Respect reduced motion and leave the hit area in place.

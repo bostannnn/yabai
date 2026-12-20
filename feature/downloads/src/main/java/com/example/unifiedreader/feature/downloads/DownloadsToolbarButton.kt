@@ -6,13 +6,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlin.math.roundToInt
 
-/** Keep the same Downloads action as the queue changes. The live ring follows observed transfer progress. */
+/** The rendered Loop mast keeps a single glyph. Announce queue changes independently of its appearance. */
 @Composable
 fun DownloadsToolbarButton(
     state: DownloadsButtonState,
@@ -29,16 +29,13 @@ fun DownloadsToolbarButton(
     }
     val description = state.activityDescription()
     LoopIconButton(
-        icon = AppIcons.Download,
+        icon = LoopIcons.ToolbarDownload,
         label = label,
         onClick = onClick,
         modifier = if (description == null) modifier else modifier.semantics { stateDescription = description },
         style = style,
         tint = tint,
         iconSize = 20.dp,
-        busy = busy,
-        progress = state.progress,
-        failed = state.hasFailed,
     )
 }
 

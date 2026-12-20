@@ -106,7 +106,15 @@ import YabaiUI
             isReflowableSpread: publication?.model.isEpubReflowableSpread(preferences.layoutMode) ?? false,
             windowWidthDp: Int(window.width)), pageMargins: preferences.typographyMode == .Custom ? preferences.pageMargins : nil)
     }
-    var contentInsets: ReaderFrameInsets { epubPhoneContentInsets(safeArea: safeArea, landscape: landscape, sideStrip: sideStrip) }
+    var continuousReading: Bool {
+        guard preferences.layoutMode == .Scroll, let model = publication?.model else { return false }
+        return model.metadata.layout != .FIXED
+    }
+    var showsPageFrame: Bool { pageNumbersVisible && !continuousReading }
+
+    var contentInsets: ReaderFrameInsets {
+        continuousReading ? safeArea : epubPhoneContentInsets(safeArea: safeArea, landscape: landscape, sideStrip: sideStrip)
+    }
     func restore() throws {
         guard store.isHydratedFlow.value, display.pageColor.pickFlow.value.isLoaded else { return }
         if !initialRestoreLocked {
@@ -152,6 +160,7 @@ import YabaiUI
                 do {
                     try Task.checkCancellation()
                     publication?.close(); publication = opened
+                    if continuousReading { hideChrome() }
                     bookProgress = opened.model.buildEpubBookProgress()
                     if bookProgress.pageCount > 0 { pageCount = bookProgress.pageCount }
                     openingStatus = .Opening(.FindingPage)

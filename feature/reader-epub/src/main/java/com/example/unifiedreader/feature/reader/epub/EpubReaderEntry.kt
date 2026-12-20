@@ -28,7 +28,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.primaryAuthor
 import com.example.unifiedreader.feature.reader.core.ImmersiveReaderOverlay
 import com.example.unifiedreader.feature.reader.core.rememberReaderActiveSessionTracker
 import com.example.unifiedreader.feature.reader.core.rememberReaderSessionLifecycle
@@ -202,10 +201,6 @@ fun EpubReaderScreen(
         layoutModeOverride = !useOrientationLayoutDefault,
         pageTurnStyle = pageTurnStyle,
     )
-    val overlayState = rememberReaderOverlayState(
-        key = "epub-overlay-${item.id}",
-        initiallyVisible = true,
-    )
     val readingSessionTracker = rememberReaderActiveSessionTracker(
         item = item,
         recorder = journalReadingSessionRecorder,
@@ -245,12 +240,6 @@ fun EpubReaderScreen(
     LaunchedEffect(hydrated, restoredSessionState, isLandscape, useOrientationLayoutDefault) {
         if (!hydrated || !restoredSessionState || !useOrientationLayoutDefault) return@LaunchedEffect
         layoutMode = defaultEpubLayoutMode(isLandscape)
-    }
-    LaunchedEffect(overlayState.isVisible) {
-        if (!overlayState.isVisible) {
-            isTocSheetOpen = false
-            isPreferencesPaneOpen = false
-        }
     }
     LaunchedEffect(initialRestoreLocked, restoreProgressSnapshot, restoreSessionSnapshot, serializedInitialLocator) {
         if (initialRestoreLocked) return@LaunchedEffect
@@ -345,6 +334,16 @@ fun EpubReaderScreen(
         )
 
         is EpubPublicationState.Ready -> {
+            val overlayState = rememberReaderOverlayState(
+                key = "epub-overlay-${item.id}",
+                initiallyVisible = !state.publication.isEpubContinuousScroll(layoutMode),
+            )
+            LaunchedEffect(overlayState.isVisible) {
+                if (!overlayState.isVisible) {
+                    isTocSheetOpen = false
+                    isPreferencesPaneOpen = false
+                }
+            }
             val restoredLocator = remember(state.publication, serializedInitialLocator) {
                 serializedInitialLocator?.let(state.publication::resolveEpubRestoredLocator)
             }
@@ -367,9 +366,7 @@ fun EpubReaderScreen(
                 )
             }
             DisposableEffect(state.publication) {
-                onDispose {
-                    state.publication.close()
-                }
+                onDispose { state.publication.close() }
             }
             val bookProgress by produceState(
                 initialValue = EpubBookProgress(
@@ -417,6 +414,20 @@ fun EpubReaderScreen(
                 colors = theme.colors,
             )
 
+            val finishBook: () -> Unit = {
+                val finished = readingProgress.record(
+                    locator = currentLocator,
+                    page = currentPage,
+                    isAtBookEnd = true,
+                    readerTouched = true,
+                    visitingNote = noteReturn != null,
+                )
+                if (finished) {
+                    readerTouched = false
+                    readingProgress.save(sessionStore, item, pageCount)
+                    onCompletionRequested()
+                }
+            }
             ImmersiveReaderOverlay(
                 overlayState = overlayState,
                 autoHideDelayMillis = 0L,
@@ -517,20 +528,9 @@ fun EpubReaderScreen(
                                 }
                             }
                         },
-                        onSurfaceTap = overlayState::toggle,
-                        onEndNavigationRequested = {
-                            val finished = readingProgress.record(
-                                locator = currentLocator,
-                                page = currentPage,
-                                isAtBookEnd = true,
-                                readerTouched = true,
-                                visitingNote = noteReturn != null,
-                            )
-                            if (finished) {
-                                readingProgress.save(sessionStore, item, pageCount)
-                                onCompletionRequested()
-                            }
-                        },
+                        overlayState = overlayState,
+                        bookProgress = bookProgress,
+                        onEndNavigationRequested = finishBook,
                         onFootnoteActivated = { footnote ->
                             overlayState.hide()
                             footnoteContent = footnote
@@ -549,13 +549,13 @@ fun EpubReaderScreen(
                     Box(modifier = Modifier.fillMaxSize()) {
                         EpubReaderChrome(
                             title = item.title,
-                            author = item.bookMetadata?.primaryAuthor(),
-                            tocEntries = bookProgress.tocEntries,
+                            bookProgress = bookProgress,
                             currentHref = currentHref,
                             currentProgress = currentProgress,
                             currentPage = currentPage,
                             pageCount = pageCount,
-                            chapterMarks = bookProgress.chapterMarks,
+                            continuous = state.publication.isEpubContinuousScroll(layoutMode),
+                            onFinish = finishBook,
                             isTocOpen = isTocSheetOpen,
                             isPreferencesOpen = isPreferencesPaneOpen,
                             onBack = closeReader,
@@ -574,8 +574,7 @@ fun EpubReaderScreen(
                                 isPreferencesPaneOpen = false
                             },
                             onProgressSelected = { selectedProgress ->
-                                currentProgress = selectedProgress.toDouble()
-                                if (noteReturn == null) readingProgress.seek(currentProgress)
+                                if (noteReturn == null) readingProgress.seek(selectedProgress.toDouble())
                                 readerTouched = true
                                 navigationRequest = EpubProgressSeekRequest(
                                     id = seekRequestId++,

@@ -1,6 +1,8 @@
 import SwiftUI
 
 public struct AppSegmentedRow<Content: View>: View {
+    @Environment(\.loopColors) private var colors
+    @Environment(\.loopSheet) private var sheet
     @Environment(\.appTheme) private var theme
     @Environment(\.appTypeScale) private var scale
     let content: Content
@@ -10,7 +12,8 @@ public struct AppSegmentedRow<Content: View>: View {
             ? AnyLayout(VStackLayout(spacing: AppLayout.tinyGap))
             : AnyLayout(HStackLayout(spacing: AppLayout.tinyGap))
         layout { content }.padding(AppLayout.smallGap)
-            .background(theme.colors[.surfaceContainerLow].color, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusControl))
+            .background(sheet ? colors.soft : theme.colors[.surfaceContainerLow].color,
+                        in: RoundedRectangle(cornerRadius: sheet ? 22 : DesignTokens.Radius.radiusControl))
             .accessibilityElement(children: .contain)
     }
 }
@@ -26,15 +29,17 @@ public struct AppSegment: View {
         self.label = label; self.selected = selected; self.enabled = enabled; self.icon = icon; self.iconContent = iconContent; self.onClick = onClick
     }
     public var body: some View {
-        let selectedInk = loop ? colors.onAction : theme.colors[.onSurfaceSelected].color
-        let fill = loop ? colors.action : theme.colors[.surfaceSelected].color
+        let selectedInk = loop ? colors.action : theme.colors[.onSurfaceSelected].color
+        let fill = loop ? colors.wash : theme.colors[.surfaceSelected].color
+        let shape = RoundedRectangle(cornerRadius: loop ? 18 : DesignTokens.Radius.radiusInner)
         Button(action: onClick) {
             HStack(spacing: AppLayout.countGap) {
-                if let iconContent { iconContent } else if let icon { AppIcon(icon, size: AppLayout.smallIcon) }
+                if let iconContent { iconContent } else if let icon { LoopControlGlyph(icon: icon, size: AppLayout.smallIcon) }
                 Text(label).appTextStyle(AppTypography.chip).lineLimit(scale > 1 ? nil : 1)
             }.padding(.horizontal, AppLayout.controlInset).frame(maxWidth: .infinity).frame(minHeight: AppLayout.chipHeight)
                 .foregroundStyle(selected ? selectedInk : theme.colors[.onSurfaceVariant].color)
-                .background(fill.opacity(selected ? 1 : 0), in: RoundedRectangle(cornerRadius: DesignTokens.Radius.radiusInner))
+                .background(selected ? fill : Color.clear, in: shape)
+                .overlay { if loop && selected { shape.strokeBorder(colors.edge) } }
         }.buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : AppLayout.disabledAlpha)
             .accessibilityAddTraits(selected ? .isSelected : []).animation(reduceMotion ? nil : AppMotion.effects, value: selected)
     }

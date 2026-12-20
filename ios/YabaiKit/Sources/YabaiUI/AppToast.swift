@@ -55,10 +55,10 @@ public extension EnvironmentValues {
     var appToastState: AppToastState? { get { self[ToastStateKey.self] } set { self[ToastStateKey.self] = newValue } }
 }
 public enum AppToastDefaults {
-    public static let minHeight: CGFloat = 48
-    public static let cornerRadius: CGFloat = 24
+    public static let minHeight: CGFloat = 54
+    public static let cornerRadius: CGFloat = 16
     public static let maxWidth: CGFloat = 480
-    public static let actionHeight: CGFloat = 36
+    public static let actionHeight: CGFloat = 44
     public static let shadowElevation: CGFloat = 8
     public static let bottomPadding: CGFloat = 16
     public static let clearance: CGFloat = 8
@@ -114,7 +114,6 @@ public struct AppToastHost: View {
 }
 public struct AppToast: View {
     @Environment(\.loopColors) private var loop
-    @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var drag = CGSize.zero
     @GestureState private var held = false
@@ -122,25 +121,27 @@ public struct AppToast: View {
     public init(message: AppToastMessage, onAction: @escaping () -> Void = {}, onSwipedAway: @escaping () -> Void = {}, onHeldChanged: @escaping (Bool) -> Void = { _ in }) {
         self.message = message; self.onAction = onAction; self.onSwipedAway = onSwipedAway; self.onHeldChanged = onHeldChanged
     }
-    private var icon: AppIcons {
-        switch message.icon { case .done: .Check; case .unread: .History; case .download: .Download; case .removed: .Delete
-        case .added: .Add; case .back: .ArrowBack; case .error: .ErrorOutline }
-    }
+    @ScaledMetric(relativeTo: .body) private var textSize: CGFloat = 16
     public var body: some View {
-        HStack(spacing: AppLayout.controlInset) {
-            AppIcon(icon, size: 20).foregroundStyle(message.isError ? loop.alert : loop.muted)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(message.text).appTextStyle(DesignTokens.Typography.bodyMedium.adjusted(size: 14, lineHeight: 18, weight: 600)).lineLimit(2)
-                if let line = message.supportingText { Text(line).appTextStyle(DesignTokens.Typography.bodySmall.adjusted(size: 12, weight: 500)).foregroundStyle(theme.colors[.onSurfaceVariant].color).lineLimit(2) }
-            }.frame(maxWidth: .infinity, alignment: .leading)
+        HStack(spacing: 18) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(message.text).font(.system(size: textSize, weight: .bold)).tracking(-0.3)
+                if let line = message.supportingText {
+                    Text(line).font(.subheadline).foregroundStyle(loop.background.opacity(0.85))
+                }
+            }.fixedSize(horizontal: false, vertical: true)
             if let label = message.actionLabel {
-                AppButton(label, height: AppToastDefaults.actionHeight, horizontalPadding: 14, containerColor: loop.wash,
-                          contentColor: loop.action, textStyle: DesignTokens.Typography.button.adjusted(size: 14, weight: 600), action: onAction)
+                Button(action: onAction) {
+                    Text(label).underline().font(.system(size: textSize, weight: .bold))
+                        .frame(minWidth: 44, minHeight: AppToastDefaults.actionHeight).contentShape(Rectangle())
+                }.buttonStyle(.plain).layoutPriority(1)
             }
-        }.foregroundStyle(theme.colors[.onSurface].color).padding(.leading, 16).padding(.trailing, message.actionLabel == nil ? 20 : 6).padding(.vertical, 6)
+        }
+            .foregroundStyle(loop.background)
+            .padding(.horizontal, 20).padding(.vertical, message.actionLabel == nil ? 16 : 5)
             .frame(minHeight: AppToastDefaults.minHeight)
-            .appGlass(in: RoundedRectangle(cornerRadius: AppToastDefaults.cornerRadius), container: .surfaceContainerHighest)
-            .shadow(color: AppBookType.coverShadow.opacity(0.35), radius: AppToastDefaults.shadowElevation)
+            .background(loop.onBackground, in: RoundedRectangle(cornerRadius: AppToastDefaults.cornerRadius))
+            .shadow(color: AppBookType.coverShadow.opacity(0.2), radius: 17, y: AppToastDefaults.shadowElevation)
             .offset(x: drag.width, y: max(0, drag.height))
             .opacity(max(0, 1 - max(abs(drag.width), max(0, drag.height)) / (AppToastDefaults.swipeDistance * 2)))
             .simultaneousGesture(DragGesture(minimumDistance: 0).updating($held) { _, state, _ in state = true }

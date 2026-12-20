@@ -1,5 +1,5 @@
 #!/bin/bash
-# Capture the four native Graphite panels using the Swift package objects from
+# Capture the native Graphite panels using the Swift package objects from
 # a recent Debug simulator build. Nothing is installed in Yabai's container.
 # LOOP_DERIVED_DATA=/path/to/DerivedData ios/scripts/loop-controls.sh
 set -euo pipefail
@@ -42,7 +42,7 @@ xcrun simctl boot "$sim"
 xcrun simctl bootstatus "$sim" -b > "$out/boot.log"
 xcrun simctl ui "$sim" appearance dark
 xcrun simctl install "$sim" "$app"
-for panel in library actions choices inputs; do
+for panel in library actions choices choicesChanged inputs inputsFilled notice marks inputsFocus; do
   xcrun simctl launch --terminate-running-process "$sim" com.example.yabai.LoopSpecimens "$panel"
   sleep 4
   xcrun simctl io "$sim" screenshot "$out/$panel.png"

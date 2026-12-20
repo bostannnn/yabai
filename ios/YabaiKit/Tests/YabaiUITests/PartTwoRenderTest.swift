@@ -194,7 +194,13 @@ struct PartTwoRenderTest {
         let headerHeight = try render(header, width: 393).height
         let row = try render(field, width: 393)
         #expect(row.height == headerHeight + Int(AppSearchFieldDefaults.height + AppLayout.headingGap))
-        #expect(try render(AppToast(message: AppToastMessage(text: "Added", actionLabel: "Undo")), width: 360).height == 48)
+        // The Loop notice wraps its text and uses 16 points above and below a 22-point line.
+        let notice = try render(AppToast(message: AppToastMessage(text: "Added", actionLabel: "Undo")), width: 360)
+        #expect(notice.height == 54)
+        #expect(notice.width < 360)
+        let plain = try render(AppToast(message: AppToastMessage(text: "Library up to date")), width: 360)
+        #expect(plain.height == 54)
+        #expect(plain.width < 360)
         #expect(try render(AppSnackbar(message: AppSnackbarMessage(text: "Updated", actionLabel: "Open"), actionContentColor: DesignTokens.paper.colors.inverseOnSurface.color), width: 360).height == 48)
     }
     @Test func galleryPartTwoSnapshots() throws {

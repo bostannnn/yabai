@@ -222,18 +222,36 @@ class EpubTableOfContentsModelTest {
         assertEquals(0.4f, entries.epubTocEntryFraction(three, currentProgress = 0.48)!!, 0.001f)
         // The last entry runs to the end of the book.
         assertEquals(0.5f, entries.epubTocEntryFraction(four, currentProgress = 0.8)!!, 0.001f)
-        assertEquals("40% through", epubTocThroughLabel(0.4f))
     }
 
     @Test
     fun labelsForTheBarsAndThePanel() {
-        assertEquals("Глава 3 · Анна Лесная", epubReaderSubtitle(chapterTitle = "Глава 3", author = "Анна Лесная"))
-        assertEquals("Анна Лесная", epubReaderSubtitle(chapterTitle = null, author = "Анна Лесная"))
-        assertNull(epubReaderSubtitle(chapterTitle = " ", author = null))
-        assertEquals("p. 37 / 412", buildEpubDockPositionLabel(position = 37, pageCount = 412))
+        assertEquals("Chapter 3 · Harbour", epubReaderSubtitle("Harbour", 3))
+        assertEquals("Глава 3", epubReaderSubtitle("Глава 3", null))
+        assertNull(epubReaderSubtitle(" ", null))
+        assertEquals("37 / 412", buildEpubDockPositionLabel(position = 37, pageCount = 412))
         assertEquals("412 pages", buildEpubDockPositionLabel(position = 0, pageCount = 412))
         assertEquals("A Short History of Rain · 6 chapters", epubTocSubtitle(bookTitle = "A Short History of Rain", chapterCount = 6))
         assertEquals("1 chapter", epubTocSubtitle(bookTitle = "", chapterCount = 1))
+    }
+
+    @Test
+    fun seekKeepsTheFractionWithinAShortChapter() {
+        val positions = (1..10).map { EpubResourcePositions(it, 1) }
+        val book = EpubBookProgress(10, emptyList(), emptyList(), positions)
+        assertEquals(EpubSeek(resource = 4, local = 0.0, page = 5), book.continuousSeek(0.4f))
+        assertEquals(EpubSeek(resource = 4, local = 0.5, page = 5), book.continuousSeek(0.45f))
+        assertEquals(EpubSeek(resource = 5, local = 0.0, page = 6), book.continuousSeek(0.5f))
+        assertEquals(EpubSeek(resource = 9, local = 1.0, page = 10), book.continuousSeek(1f))
+        assertNull(book.continuousSeek(Float.NaN))
+    }
+
+    @Test
+    fun seekUsesResourcePositionsWhenChaptersAreUnequal() {
+        val positions = listOf(EpubResourcePositions(1, 3), EpubResourcePositions(4, 1))
+        val book = EpubBookProgress(4, emptyList(), emptyList(), positions)
+        assertEquals(EpubSeek(resource = 0, local = 0.5, page = 2), book.continuousSeek(0.375f))
+        assertEquals(EpubSeek(resource = 1, local = 0.0, page = 4), book.continuousSeek(0.75f))
     }
 
     private fun tocEntry(

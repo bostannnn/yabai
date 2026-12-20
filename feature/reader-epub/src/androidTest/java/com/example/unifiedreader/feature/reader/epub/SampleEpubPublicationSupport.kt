@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 internal suspend fun ensureSampleEpubFile(
     context: Context,
     item: ReadableItem,
+    nestedTitle: String? = null,
 ): File = withContext(Dispatchers.IO) {
     val outputDirectory = File(context.cacheDir, "epub-samples").apply { mkdirs() }
     val outputFile = File(outputDirectory, "${item.id}.epub")
@@ -32,7 +33,7 @@ internal suspend fun ensureSampleEpubFile(
         zipTextEntry(
             zip = zip,
             name = "OEBPS/nav.xhtml",
-            content = navigationDocument(item, chapters),
+            content = navigationDocument(item, chapters, nestedTitle),
         )
         chapters.forEachIndexed { index, chapter ->
             zipTextEntry(
@@ -106,6 +107,7 @@ private fun containerXml(): String = """
 private fun navigationDocument(
     item: ReadableItem,
     chapters: List<SampleChapter>,
+    nestedTitle: String?,
 ): String = buildString {
     appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
     appendLine("""<!DOCTYPE html>""")
@@ -119,7 +121,14 @@ private fun navigationDocument(
     appendLine("    <h1>Contents</h1>")
     appendLine("    <ol>")
     chapters.forEachIndexed { index, chapter ->
-        appendLine("""      <li><a href="chapter-${index + 1}.xhtml">${escapeXml(chapter.title)}</a></li>""")
+        // The optional third resource is a subsection of the second, with a different label in Contents.
+        val title = if (index == 2 && nestedTitle != null) nestedTitle else chapter.title
+        append("""      <li><a href="chapter-${index + 1}.xhtml">${escapeXml(title)}</a>""")
+        when {
+            nestedTitle != null && index == 1 -> appendLine("<ol>")
+            nestedTitle != null && index == 2 -> appendLine("</li></ol></li>")
+            else -> appendLine("</li>")
+        }
     }
     appendLine("    </ol>")
     appendLine("  </nav>")

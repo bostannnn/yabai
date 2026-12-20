@@ -65,6 +65,6 @@ fun LoopCheckMark(checked: Boolean, modifier: Modifier = Modifier) {
             .border(1.5.dp, if (checked) colors.action else ring, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        if (checked) Icon(AppIcons.Check, null, Modifier.size(18.dp), colors.onAction)
+        if (checked) Icon(LoopIcons.Check, null, Modifier.size(16.dp), colors.onAction)
     }
 }

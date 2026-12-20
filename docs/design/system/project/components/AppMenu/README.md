@@ -1,9 +1,7 @@
 # AppMenu
 
-Anchor the menu to its trigger. The default action row has a minimum height of 48 dp on Android and 52 pt on iOS. Supporting text raises the minimum to 56. Compact iOS choice and switch rows retain a 44 pt minimum. Allow taller rows for wrapped text and scroll the menu when space is limited.
+Use [Library options](../../../../loop-system/screens/Yabai.html?view=options&mode=graphite) for the Library More action. On phones use a bottom sheet with 34-unit top radii and 22-unit side insets. On the landscape tablet use the 440-unit trailing panel with a 29-unit radius and 25-unit insets.
 
-- Kit: `AppMenu`, `AppMenuItem`, `AppMenuHeading`, `AppMenuChoiceItem`, `AppMenuSwitchItem`.
-- Use a supporting line to explain a choice or show the current sort key and cover size.
-- **One inset, `inset-menu` 16** (`AppMenuDefaults.horizontalPadding`), for items, headings and controls: the cover-size slider lines up with the labels.
-- Corners `radius-control` 12, as the 2026-10-22 decision says for menus.
-- Omit unavailable actions. A local library has no server refresh command.
+- Give the title and Close control a 62-unit row. The menu uses 57-unit rows with a 20-unit glyph, 13-unit gap, 16-unit label and trailing chevron. Allow extra height for supporting text and larger type.
+- Show the current sort and cover size under Sort and display. Omit actions the source cannot perform. Allow scrolling and return focus to the trigger on dismissal.
+- Retain anchored menus for contextual actions where the corresponding Loop flow calls for one.

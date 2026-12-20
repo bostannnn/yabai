@@ -59,23 +59,24 @@ internal fun ParallelLibraryBody(
     topInset: Dp,
     dockWidth: Dp,
     top: (@Composable (LibraryGridMetrics) -> Unit)?,
-    content: @Composable RowScope.((@Composable (LibraryGridMetrics) -> Unit)?, TabletLibraryTools?) -> Unit,
+    content: @Composable RowScope.((@Composable (LibraryGridMetrics) -> Unit)?, TabletLibraryTools?, Modifier) -> Unit,
 ) {
     var hidden by rememberSaveable { mutableStateOf(false) }
     val paneScroll = rememberScrollState()
     val colors = LocalLoopColors.current
     val gutter = appGutter()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val width = readingPaneWidth(maxWidth, maxHeight, LocalDensity.current.fontScale, dockWidth)
+        val width = readingPaneWidth(maxWidth, maxHeight, LocalDensity.current.fontScale)
         val shelves = enabled && top != null
-        val beside = shelves && !hidden && width != null
+        val filters = dockWidth > 0.dp
+        val beside = shelves && !hidden && width != null && !filters
         val shelfAction = remember(hidden, width != null) {
             ReadingShelfAction(hidden, { hidden = !hidden }, pane = width != null)
         }
         if (shelves) BindShelfMenu(shelfAction)
         val inHeader = LocalHeader.current != null
-        val available = maxWidth - if (beside) checkNotNull(width) else 0.dp
-        val tools = joinedTabletTools(combineTools && width != null, dockWidth, available - gutter * 2)
+        val side = occupiedPaneWidth(filters, beside, width, dockWidth)
+        val tools = joinedTabletTools(combineTools && width != null, 0.dp, maxWidth - side - gutter * 2)
         val paneTop = if (tools != null) TabletHeadingTop else topInset + AppLayout.contentTop
         Row(Modifier.fillMaxSize()) {
             if (beside) {
@@ -94,15 +95,20 @@ internal fun ParallelLibraryBody(
             val slot: (@Composable (LibraryGridMetrics) -> Unit)? = if (!shelves) top else {
                 @Composable { metrics ->
                     Column {
-                        if (!hidden && !beside) top?.invoke(metrics)
+                        if (!hidden && !beside && !filters) top?.invoke(metrics)
                         ShelfControl(inHeader, shelfAction)
                     }
                 }
             }
-            content(slot, tools)
+            val panel = Modifier.width(side).fillMaxHeight()
+                .padding(start = gutter, end = AppLayout.gridGap, top = paneTop, bottom = AppLayout.contentBottom)
+            content(slot, tools, panel)
         }
     }
 }
+
+private fun occupiedPaneWidth(filters: Boolean, beside: Boolean, width: Dp?, fallback: Dp): Dp =
+    if (filters || beside) width ?: fallback else 0.dp
 
 @Composable
 private fun BindShelfMenu(action: ReadingShelfAction) {

@@ -16,24 +16,19 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,7 +49,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -66,7 +60,11 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -78,7 +76,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The mark at the start of a toast. [Error] also colours it; [Back] offers a way back to where you were. */
+/** The message category controls error timing. The Loop notice itself uses text and an optional action. */
 enum class AppToastIcon { Done, Unread, Download, Removed, Added, Back, Error }
 
 /**
@@ -145,7 +143,7 @@ val LocalAppToastState = staticCompositionLocalOf<AppToastState?> { null }
  * Where toasts appear in this part of the tree: bottom centre, [bottomPadding] above the bottom
  * (and the navigation bar, unless [aboveNavigationBar] is off because the caller measured from it,
  * and the keyboard),
- * the window's width less 16 dp on phones, at most 480 dp elsewhere. Put it last in a Box that
+ * sized to the message, at most 480 dp. Put it last in a Box that
  * fills the area. It shows only while it is the latest host to appear.
  */
 @Composable
@@ -162,7 +160,6 @@ fun AppToastHost(
     }
     val shown = state.current.takeIf { state.hosts.lastOrNull() === token }
     val density = LocalDensity.current
-    val compact = currentAppWindowWidth() == AppWindowWidth.Compact
     var height by remember { mutableStateOf(0.dp) }
     DisposableEffect(shown?.id, height, bottomPadding) {
         if (shown != null) state.bottomObstruction = height + bottomPadding + AppToastDefaults.clearance
@@ -206,7 +203,7 @@ fun AppToastHost(
                     onSwipedAway = { state.dismiss(toast.id, byAction = false) },
                     onHeldChanged = held,
                     modifier = Modifier
-                        .then(if (compact) Modifier.fillMaxWidth() else Modifier.widthIn(max = AppToastDefaults.maxWidth))
+                        .widthIn(max = AppToastDefaults.maxWidth)
                         .onSizeChanged { size -> height = with(density) { size.height.toDp() } },
                 )
             }
@@ -228,7 +225,7 @@ private fun AppToastTimer(
         val message = toast.message
         val millis = accessibility?.calculateRecommendedTimeoutMillis(
             originalTimeoutMillis = message.durationMillis,
-            containsIcons = true,
+            containsIcons = false,
             containsText = true,
             containsControls = message.actionLabel != null,
         ) ?: message.durationMillis
@@ -240,8 +237,7 @@ private fun AppToastTimer(
 }
 
 /**
- * The toast itself: the bars' glass (an opaque raised surface where nothing is there to blur),
- * the icon, the text, and the action as an accent pill. Swiping it sideways or down dismisses it.
+ * The Loop status notice wraps its label. An optional underlined action uses a larger hit area.
  */
 @Composable
 private fun AppToast(
@@ -251,15 +247,19 @@ private fun AppToast(
     onHeldChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = LocalLoopColors.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val drag = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val dismissDistance = with(density) { AppToastDefaults.swipeDistance.toPx() }
     val shape = RoundedCornerShape(AppToastDefaults.cornerRadius)
-    // Glass blurs what is under the toast; in a sheet's own window there is nothing to blur, so
-    // the kit's opaque fallback needs a surface that stands off the sheet.
-    val container = if (LocalAppGlassState.current != null) colors.surface else colors.surfaceContainerHighest
+    val labelStyle = MaterialTheme.typography.bodyMedium.copy(
+        fontFamily = FontFamily.Default,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.3).sp,
+    )
     val dismissLabel = stringResource(R.string.app_toast_dismiss)
     Row(
         modifier = modifier
@@ -275,7 +275,7 @@ private fun AppToast(
                 ambientColor = Color.Black.copy(alpha = 0.35f),
                 spotColor = Color.Black.copy(alpha = 0.35f),
             )
-            .appGlass(shape = shape, containerColor = container)
+            .background(colors.onBackground, shape)
             .heightIn(min = AppToastDefaults.minHeight)
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -312,67 +312,31 @@ private fun AppToast(
                     },
                 )
             }
-            .padding(
-                PaddingValues(
-                    start = 16.dp,
-                    end = if (message.actionLabel != null) 6.dp else 20.dp,
-                    top = 6.dp,
-                    bottom = 6.dp,
-                ),
-            ),
+            .padding(horizontal = 20.dp, vertical = if (message.actionLabel == null) 16.dp else 3.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Icon(
-            imageVector = message.icon.vector,
-            contentDescription = null,
-            tint = if (message.isError) LocalLoopColors.current.danger else LocalLoopColors.current.muted,
-            modifier = Modifier.size(20.dp),
-        )
         Column(modifier = Modifier.weight(1f, fill = false)) {
-            Text(
-                text = message.text,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
-                color = LocalLoopColors.current.onBackground,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Text(text = message.text, style = labelStyle, color = colors.background)
             message.supportingText?.let { line ->
                 Text(
                     text = line,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
-                    color = LocalLoopColors.current.muted,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.background.copy(alpha = 0.85f),
                 )
             }
         }
         message.actionLabel?.let { label ->
-            AppButton(
-                onClick = onAction,
-                colors = AppButtonDefaults.filledColors(
-                    containerColor = LocalLoopColors.current.wash,
-                    contentColor = LocalLoopColors.current.onWash,
-                ),
-                contentPadding = PaddingValues(horizontal = 14.dp),
-                modifier = Modifier.height(AppToastDefaults.actionHeight),
+            Box(
+                modifier = Modifier.clickable(role = Role.Button, onClick = onAction)
+                    .heightIn(min = AppToastDefaults.actionHeight).widthIn(min = 48.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(text = label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
+                Text(label, style = labelStyle, color = colors.background, textDecoration = TextDecoration.Underline)
             }
         }
     }
 }
-
-private val AppToastIcon.vector: ImageVector
-    @Composable get() = when (this) {
-        AppToastIcon.Done -> AppIcons.Check
-        AppToastIcon.Unread -> AppIcons.History
-        AppToastIcon.Download -> AppIcons.Download
-        AppToastIcon.Removed -> AppIcons.Delete
-        AppToastIcon.Added -> AppIcons.Add
-        AppToastIcon.Back -> AppIcons.ArrowBack
-        AppToastIcon.Error -> AppIcons.ErrorOutline
-    }
 
 /**
  * Moves a floating control at the bottom of the screen (the grid's back-to-top button) up and out
@@ -390,10 +354,10 @@ private const val ShortToastMillis = 4_000L
 private const val LongToastMillis = 6_000L
 
 object AppToastDefaults {
-    val minHeight: Dp = 48.dp
-    val cornerRadius: Dp = 24.dp
+    val minHeight: Dp = 54.dp
+    val cornerRadius: Dp = 16.dp
     val maxWidth: Dp = 480.dp
-    val actionHeight: Dp = 36.dp
+    val actionHeight: Dp = 48.dp
     val shadowElevation: Dp = 8.dp
 
     /** Above the bottom of the host (and the navigation bar). */

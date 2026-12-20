@@ -4,9 +4,19 @@ public struct AppProgressBar: View {
     @Environment(\.loopColors) private var loop
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let isReadingProgress: Bool
     let fraction: Double?; let height: CGFloat; let progressOpacity: Double; let progressColor: AppColorToken; let trackColor: AppColorToken
-    public init(fraction: Double?, height: CGFloat = AppLayout.progressHeight, progressColor: AppColorToken = .primary, trackColor: AppColorToken = .surfaceContainerHighest, progressOpacity: Double = 1) {
-        self.fraction = fraction; self.height = height; self.progressOpacity = progressOpacity; self.progressColor = progressColor; self.trackColor = trackColor
+    public init(fraction: Double?, height: CGFloat = AppLayout.progressHeight, progressColor: AppColorToken = .primary, trackColor: AppColorToken = .surfaceContainerHighest, progressOpacity: Double = 1, isReadingProgress: Bool = false) {
+        self.isReadingProgress = isReadingProgress
+        self.fraction = fraction.flatMap { $0.isFinite ? $0 : nil }; self.height = height; self.progressOpacity = progressOpacity; self.progressColor = progressColor; self.trackColor = trackColor
+    }
+    private var fill: Color {
+        if isReadingProgress { return loop.primary }
+        return progressColor == .primary ? loop.action : theme.colors[progressColor].color
+    }
+    private var track: Color {
+        if isReadingProgress { return loop.surfaceContainerHigh }
+        return trackColor == .surfaceContainerHighest ? loop.onBackground.opacity(loop.highContrast ? 0.6 : 0.15) : theme.colors[trackColor].color
     }
     public var body: some View {
         TimelineView(.animation(paused: fraction != nil || reduceMotion)) { clock in
@@ -15,8 +25,8 @@ public struct AppProgressBar: View {
                 // Pause at the centre, where the indeterminate segment is fully visible.
                 let turn = reduceMotion ? 0.5 : clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) / 1.2
                 ZStack(alignment: .leading) {
-                    Rectangle().fill(theme.colors[trackColor].color)
-                    Rectangle().fill((progressColor == .primary ? loop.action : theme.colors[progressColor].color).opacity(progressOpacity)).frame(width: proxy.size.width * progress)
+                    Rectangle().fill(track)
+                    Rectangle().fill(fill.opacity(progressOpacity)).frame(width: proxy.size.width * progress)
                         .offset(x: fraction == nil ? proxy.size.width * (1 + progress) * turn - proxy.size.width * progress : 0)
                 }.clipShape(Capsule()).animation(reduceMotion ? nil : AppMotion.effects, value: fraction)
             }

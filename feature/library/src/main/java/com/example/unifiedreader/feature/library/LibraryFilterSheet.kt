@@ -6,7 +6,6 @@ import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.platform.LocalDensity
 import com.example.unifiedreader.ui.theme.AppMotion
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -40,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -63,13 +63,14 @@ import com.example.unifiedreader.ui.components.AppScreenBack
 import com.example.unifiedreader.ui.components.AppScreenBackHandler
 import com.example.unifiedreader.ui.components.AppScreenHost
 import com.example.unifiedreader.ui.components.AppScreenTransition
-import com.example.unifiedreader.ui.components.AppSearchField
 import com.example.unifiedreader.ui.components.AppSheetDivider
 import com.example.unifiedreader.ui.components.AppSheetSectionEnd
 import com.example.unifiedreader.ui.components.AppSheetLabel
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.theme.LocalLoopColors
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTonalButton
 
@@ -174,8 +175,10 @@ internal fun LibraryFilterDockedPanel(
 ) {
     AppPanel(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(DockedPanelBorder, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(DockedPanelRadius),
+        color = LocalLoopColors.current.run { onBackground.copy(alpha = 0.035f).compositeOver(background) },
+        contentColor = LocalLoopColors.current.onBackground,
+        border = BorderStroke(DockedPanelBorder, LocalLoopColors.current.hair),
     ) {
         LibraryFilterContent(
             docked = true,
@@ -217,7 +220,7 @@ private fun FilterDetailDone(range: Boolean, onDone: () -> Unit) {
         ),
     ) {
         Text(if (range) "Apply range" else "Done", fontWeight = FontWeight.Bold)
-        Icon(if (range) AppIcons.ArrowForward else AppIcons.Check, null, Modifier.padding(start = AppLayout.headingGap))
+        Icon(if (range) LoopIcons.Next else LoopIcons.Check, null, Modifier.padding(start = AppLayout.headingGap))
     }
 }
 
@@ -459,15 +462,14 @@ private fun LibraryFilterOverview(
                 }
             }
         }
-        AppSearchField(
-            query = findQuery,
-            onQueryChange = onFindQueryChanged,
-            placeholder = if (LocalDensity.current.fontScale > 1.3f) "Search filters" else "Genre, author, place or tag",
-            contentDescription = "Search filters by genre, author, place or tag",
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppLayout.inset),
-        )
+        FilterOverviewSearch(findQuery, onFindQueryChanged)
+        if (docked && anyApplied) {
+            AppliedFilterChips(
+                appliedLibraryFilters(filterState, filterPanels, libraryTitlesById),
+                { panel -> if (panel != null) onOpenPage(panel, null) },
+                onFilterStateChanged, modifier = Modifier.padding(horizontal = AppLayout.inset),
+            )
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f),
@@ -690,3 +692,5 @@ private val OverviewBottomPadding = 8.dp
 private val FacetRowVerticalPadding = 6.dp
 private val FacetSummaryMaxWidth = 168.dp
 private const val DisabledFacetRowAlpha = 0.38f
+
+private val DockedPanelRadius = 24.dp

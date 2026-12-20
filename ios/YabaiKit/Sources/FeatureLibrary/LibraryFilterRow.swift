@@ -110,7 +110,7 @@ struct LibraryFilterChips: View {
     let browse: LibraryBrowseControlsState
 
     var body: some View {
-        LoopCommandPair {
+        LoopCatalogGroup {
             LibraryFiltersChip(appliedCount: state.appliedFilterCount, enabled: state.filtersEnabled,
                                selected: state.saved.isFilterSheetOpen) { state.openFilters(nil) }
             LibraryBrowseOptionsSelector(state: browse, catalogCommand: true)

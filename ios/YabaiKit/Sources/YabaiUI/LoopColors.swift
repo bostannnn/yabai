@@ -3,6 +3,7 @@ import SwiftUI
 public struct LoopColors: Sendable {
     public let background, onBackground, raised, muted, primary, onPrimary: Color
     public let action, onAction, positive, highlight, alert, danger: Color
+    public let surfaceContainerHigh, surfaceContainer, spot: Color
     public let highContrast: Bool
     public var journalGlow: Color {
         usesGraphite ? Self.rgb(0x9748FF) : action
@@ -30,7 +31,10 @@ public extension EnvironmentValues {
             primary: appTheme.colors.primary.color, onPrimary: appTheme.colors.onPrimary.color,
             action: appTheme.colors.primary.color, onAction: appTheme.colors.onPrimary.color,
             positive: appTheme.colors.tertiary.color, highlight: appTheme.colors.secondary.color,
-            alert: appTheme.colors.error.color, danger: appTheme.colors.error.color, highContrast: false)
+            alert: appTheme.colors.error.color, danger: appTheme.colors.error.color,
+            surfaceContainerHigh: appTheme.colors.surfaceContainerHigh.color,
+            surfaceContainer: appTheme.colors.surfaceContainer.color, spot: appTheme.colors.tertiary.color,
+            highContrast: false)
     }
 }
 

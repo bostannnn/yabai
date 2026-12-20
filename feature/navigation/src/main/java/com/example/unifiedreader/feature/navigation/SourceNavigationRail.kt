@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
-import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.AppNavigationRail
 import com.example.unifiedreader.ui.components.AppNavigationRailItem
 import com.example.unifiedreader.ui.components.AppWindowHeight
@@ -40,19 +40,19 @@ fun SourceNavigationRail(
         footer = {
             AppNavigationRailItem(
                 label = "Lists",
-                icon = AppIcons.Checklist,
+                icon = if (selectedDestination == SourceNavigationDestination.Lists) LoopIcons.ActiveRailListsY else LoopIcons.RailListsY,
                 selected = selectedDestination == SourceNavigationDestination.Lists,
                 onClick = { onDestinationSelected(SourceNavigationDestination.Lists) },
             )
             AppNavigationRailItem(
                 label = "Journal",
-                icon = AppIcons.History,
+                icon = if (selectedDestination == SourceNavigationDestination.Journal) LoopIcons.ActiveRailLogY else LoopIcons.RailLogY,
                 selected = selectedDestination == SourceNavigationDestination.Journal,
                 onClick = { onDestinationSelected(SourceNavigationDestination.Journal) },
             )
             AppNavigationRailItem(
                 label = "Settings",
-                icon = AppIcons.Settings,
+                icon = if (selectedDestination == SourceNavigationDestination.Settings) LoopIcons.ActiveRailGear else LoopIcons.RailGear,
                 selected = selectedDestination == SourceNavigationDestination.Settings,
                 onClick = { onDestinationSelected(SourceNavigationDestination.Settings) },
                 badged = settingsBadge != null,
@@ -63,7 +63,13 @@ fun SourceNavigationRail(
         sourceOrder.forEach { sourceType ->
             AppNavigationRailItem(
                 label = sourceType.displayName(),
-                icon = sourceType.navigationIcon(),
+                icon = when {
+                    sourceType.name == "LOCAL" -> if (selectedDestination == SourceNavigationDestination.Source(sourceType)) {
+                        LoopIcons.ActiveRailLocalY
+                    } else LoopIcons.RailLocalY
+                    selectedDestination == SourceNavigationDestination.Source(sourceType) -> LoopIcons.ActiveRailStacksY
+                    else -> LoopIcons.RailStacksY
+                },
                 selected = selectedDestination == SourceNavigationDestination.Source(sourceType),
                 onClick = { onDestinationSelected(SourceNavigationDestination.Source(sourceType)) },
             )
@@ -71,7 +77,7 @@ fun SourceNavigationRail(
         if (showAddSource) {
             AppNavigationRailItem(
                 label = "Add",
-                icon = AppIcons.Add,
+                icon = LoopIcons.RailPlus,
                 selected = false,
                 onClick = { onDestinationSelected(SourceNavigationDestination.AddSource) },
             )

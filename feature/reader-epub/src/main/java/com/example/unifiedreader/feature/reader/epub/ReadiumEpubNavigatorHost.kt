@@ -23,6 +23,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentContainerView
 import androidx.lifecycle.lifecycleScope
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.reader.core.ReaderOverlayState
 import com.example.unifiedreader.feature.reader.core.ReaderTapSide
 import com.example.unifiedreader.feature.reader.core.ReaderTapZoneMaxWidth
 import com.example.unifiedreader.feature.reader.core.readerTapSide
@@ -61,7 +62,8 @@ internal fun ReadiumEpubNavigatorHost(
     preferences: EpubReaderPreferences,
     // The last argument: whether the reader sees the end of the book (isEpubBookEnd).
     onLocationChanged: (Locator, EpubResourcePage, Boolean) -> Unit,
-    onSurfaceTap: () -> Unit,
+    overlayState: ReaderOverlayState,
+    bookProgress: EpubBookProgress,
     onEndNavigationRequested: () -> Unit,
     onFootnoteActivated: (EpubFootnoteContent) -> Unit,
     translation: EpubSelectionTranslation?,
@@ -73,7 +75,7 @@ internal fun ReadiumEpubNavigatorHost(
     val fragmentTag = remember(item.id) { "readium-epub-${item.id}" }
     val configuration = LocalConfiguration.current
     val latestOnLocationChanged = rememberUpdatedState(onLocationChanged)
-    val latestOnSurfaceTap = rememberUpdatedState(onSurfaceTap)
+    val currentOverlay = rememberUpdatedState(overlayState)
     val latestOnEndNavigationRequested = rememberUpdatedState(onEndNavigationRequested)
     val latestOnFootnoteActivated = rememberUpdatedState(onFootnoteActivated)
     val footnoteNavigationScope = rememberCoroutineScope()
@@ -90,7 +92,13 @@ internal fun ReadiumEpubNavigatorHost(
         }
     }
     val viewportSpacing = currentEpubViewportSpacing(isLandscape)
-    val viewportVerticalInsetPx = with(LocalDensity.current) {
+    val continuous = remember(publication, preferences.layoutMode) {
+        if (publication.isEpubContinuousScroll(preferences.layoutMode)) EpubContinuousReader(publication) else null
+    }
+    LaunchedEffect(continuous, bookProgress) {
+        continuous?.progress = bookProgress
+    }
+    val viewportVerticalInsetPx = if (continuous != null) 0 else with(LocalDensity.current) {
         viewportSpacing.containerInset.roundToPx()
     }
     val spreadSideStrip = publication.epubSpreadSideStrip(preferences)
@@ -147,7 +155,7 @@ internal fun ReadiumEpubNavigatorHost(
                 .observeEpubPageTouches(selectionFollower)
                 .testTag(EpubReaderSurfaceTag),
             factory = { context ->
-                FrameLayout(context).apply {
+                EpubGestureFrame(context).apply {
                     curlHost.pageView = this
                     setBackgroundColor(surfaceBackground.toArgb())
                     layoutParams = FrameLayout.LayoutParams(
@@ -172,6 +180,8 @@ internal fun ReadiumEpubNavigatorHost(
                 }
             },
             update = { container ->
+                container.reader = continuous
+                container.onScrollStart = overlayState::hide
                 container.setBackgroundColor(surfaceBackground.toArgb())
                 container.updateEpubNavigatorContainer(
                     verticalInsetPx = viewportVerticalInsetPx,
@@ -242,6 +252,10 @@ internal fun ReadiumEpubNavigatorHost(
             initialLocator = resumePoint.startLocator(initialLocator),
             initialPreferences = preferences.toNavigatorPreferences(),
             listener = object : EpubNavigatorFragment.Listener {
+                override fun onJumpToLocator(locator: Locator) {
+                    continuous?.jump(locator)
+                }
+
                 override fun shouldFollowInternalLink(
                     link: Link,
                     context: HyperlinkNavigator.LinkContext?,
@@ -276,6 +290,7 @@ internal fun ReadiumEpubNavigatorHost(
                     totalPages: Int,
                     locator: Locator,
                 ) {
+                    if (continuous?.enabled == true) return
                     bookEndCheckJob?.cancel()
                     if (locator.href != sameFileLinksHref) {
                         sameFileLinksHref = locator.href
@@ -320,7 +335,9 @@ internal fun ReadiumEpubNavigatorHost(
                     installSameFileLinks()
                     activity.lifecycleScope.launch {
                         navigatorFragment?.let { fragment ->
-                            applyEpubViewportPadding(
+                            if (continuous != null) {
+                                continuous.refresh(latestTextScale.value)
+                            } else applyEpubViewportPadding(
                                 navigator = fragment,
                                 publication = publication,
                                 paddingPx = viewportSpacing.contentPaddingPx,
@@ -354,6 +371,8 @@ internal fun ReadiumEpubNavigatorHost(
             activity.classLoader,
             EpubNavigatorFragment::class.java.name,
         ) as EpubNavigatorFragment
+        continuous?.onPosition = ::reportLocation
+        continuous?.jump(resumePoint.startLocator(initialLocator))
         navigatorFragment = fragment
         curlHost.navigator = fragment
         fun turnByTap(target: PageCurlTarget, slide: () -> Unit) {
@@ -366,6 +385,10 @@ internal fun ReadiumEpubNavigatorHost(
             }
         }
         fun handlePageTap(side: ReaderTapSide): Boolean {
+            if (continuous != null) {
+                currentOverlay.value.toggle()
+                return true
+            }
             when (resolveEpubTapAction(side, fragment.settings.value.readingProgression)) {
                 EpubTapAction.Previous -> turnByTap(PageCurlTarget.Previous) { fragment.goBackward(animated = true) }
                 EpubTapAction.Next -> if (isAtBookEnd) {
@@ -373,7 +396,7 @@ internal fun ReadiumEpubNavigatorHost(
                 } else {
                     turnByTap(PageCurlTarget.Next) { fragment.goForward(animated = true) }
                 }
-                EpubTapAction.ToggleOverlay -> latestOnSurfaceTap.value()
+                EpubTapAction.ToggleOverlay -> currentOverlay.value.toggle()
             }
             return true
         }
@@ -392,6 +415,7 @@ internal fun ReadiumEpubNavigatorHost(
         fragmentManager.beginTransaction()
             .replace(containerId, fragment, fragmentTag)
             .commitNowAllowingStateLoss()
+        continuous?.bind(fragment.publicationView)
 
         onDispose {
             pageTaps.handler = null
@@ -402,13 +426,15 @@ internal fun ReadiumEpubNavigatorHost(
             val navigator = fragmentManager.findFragmentByTag(fragmentTag) as? EpubNavigatorFragment
             navigator?.let {
                 it.removeInputListener(tapZoneListener)
-                resumePoint.onNavigatorRemoved(it.currentLocator.value)
+                val lastLocation = continuous?.locator() ?: it.currentLocator.value
+                resumePoint.onNavigatorRemoved(lastLocation)
                 latestOnLocationChanged.value(
-                    it.currentLocator.value,
+                    lastLocation,
                     EpubResourcePage(pageIndex = 0, totalPages = null),
                     isAtBookEnd,
                 )
             }
+            continuous?.unbind()
             fragmentManager.findFragmentByTag(fragmentTag)?.let { existing ->
                 fragmentManager.beginTransaction()
                     .remove(existing)
@@ -424,7 +450,9 @@ internal fun ReadiumEpubNavigatorHost(
     LaunchedEffect(fragmentTag, preferences, viewportSpacing.contentPaddingPx) {
         val navigator = fragmentManager.findFragmentByTag(fragmentTag) as? EpubNavigatorFragment
         navigator?.submitPreferences(preferences.toNavigatorPreferences())
-        navigator?.let {
+        if (continuous != null) {
+            continuous.refresh(textScale)
+        } else navigator?.let {
             applyEpubViewportPadding(
                 navigator = it,
                 publication = publication,
@@ -443,8 +471,13 @@ internal fun ReadiumEpubNavigatorHost(
         }
         when (request) {
             is EpubProgressSeekRequest -> {
-                val locator = withContext(Dispatchers.IO) {
-                    publication.locateProgression(request.progress.toDouble())
+                val target = continuous?.let { bookProgress.continuousSeek(request.progress) }
+                val locator = if (target != null) {
+                    publication.locatorFromLink(publication.readingOrder[target.resource])?.withContinuousProgression(
+                        target.local, target.resource, bookProgress, publication.readingOrder.size,
+                    )
+                } else {
+                    withContext(Dispatchers.IO) { publication.locateProgression(request.progress.toDouble()) }
                 }
                 locator?.let { navigator.go(it, animated = false) }
             }

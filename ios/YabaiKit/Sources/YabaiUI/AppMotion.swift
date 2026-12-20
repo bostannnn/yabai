@@ -9,7 +9,7 @@ public enum AppMotion {
     public static let screenFadeInMillis = 210
     public static let fadeThroughInitialScale: CGFloat = 0.96
     public static let sharedAxisOffset: CGFloat = 30
-    public static let pressedScale: CGFloat = 0.96
+    public static let pressedScale: CGFloat = 0.962
     public static let pressedCornerRadius: CGFloat = 14
     public static let predictiveBackShift: CGFloat = 60
     public static let predictiveBackShrink: CGFloat = 0.12

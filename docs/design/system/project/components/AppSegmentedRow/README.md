@@ -1,7 +1,7 @@
 # AppSegmentedRow
 
-Use a shared track for two or three mutually exclusive text choices. Android segments have a minimum height of 38 dp with a 3 dp inset. iOS uses 36 pt with a 4 pt inset and stacks options at larger type sizes. For illustrated preferences, use `LoopGraphicChoice` on iOS or `AppSegmentedRow(graphic = true)` on Android. Use `LoopViewTab` when switching views.
+Follow [Loop selections](../../../../loop-system/screens/Yabai.html?view=choicesKit&mode=graphite). Choose the control according to what changes.
 
-- Kit: `AppSegmentedRow` + `AppSegment`.
-- Any setting with two or three values is one row of these (label + segmented row); lists are only for fonts and chapters. More values than three, ordered by size, take a stepped `AppSlider` with the value's name at the label's end (the sort menu's cover size).
-- Month / Year in the journal, reader settings.
+- Use view tabs for Books and Comics. Set a 46-unit minimum height, an 18-unit gap and a 3-unit underline on the selected tab.
+- For mutually exclusive text settings use a soft track with 3-unit insets and gaps. Each segment has a 38-unit minimum height. Use a tinted selection with an inset edge.
+- For Auto, Single and Spread use the matching Loop glyphs above 13-unit labels. Use 62-unit tiles with a 14-unit radius and 7-unit gaps. Keep options reachable when text scales.

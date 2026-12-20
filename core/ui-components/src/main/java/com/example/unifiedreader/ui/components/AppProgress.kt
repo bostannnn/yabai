@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -74,7 +73,7 @@ fun AppProgressBar(
     modifier: Modifier = Modifier,
     height: Dp = AppProgressBarDefaults.height,
     progressColor: Color = LocalLoopColors.current.action,
-    trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    trackColor: Color = LocalLoopColors.current.onBackground.copy(alpha = if (LocalLoopColors.current.highContrast) 0.6f else 0.15f),
 ) {
     val barModifier = modifier
         .height(height)
@@ -94,8 +93,15 @@ fun AppProgressBar(
     }
 }
 
+/** Grid reading progress has its own neutral track and ink, separate from transfer meters. */
+@Composable
+fun LoopReadingProgressBar(fraction: Float, modifier: Modifier = Modifier) {
+    val colors = LocalLoopColors.current
+    AppProgressBar(fraction, modifier, height = 3.dp, progressColor = colors.primary, trackColor = colors.surfaceContainerHigh)
+}
+
 object AppProgressBarDefaults {
-    val height: Dp = 6.dp
+    val height: Dp = 4.dp
 }
 
 /** Indeterminate circular progress. */
@@ -145,7 +151,7 @@ fun Modifier.appProgressRing(
     progress: Float?,
     diameter: Dp = AppProgressRingDefaults.diameter,
     progressColor: Color = LocalLoopColors.current.action,
-    trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    trackColor: Color = LocalLoopColors.current.onBackground.copy(alpha = if (LocalLoopColors.current.highContrast) 0.6f else 0.15f),
 ): Modifier {
     val amount = progress?.takeIf { it.isFinite() }
     val fraction by animateFloatAsState(

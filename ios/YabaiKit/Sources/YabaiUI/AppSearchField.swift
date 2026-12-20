@@ -23,8 +23,8 @@ public struct AppSearchField<Trailing: View>: View {
         self.showActiveEdge = showActiveEdge; self.showClear = showClear; trailing = trailingContent()
     }
     public var body: some View {
-        HStack(spacing: AppLayout.headingGap) {
-            AppIcon(.Search, size: 20).foregroundStyle(query.isEmpty ? loop.muted : loop.action)
+        HStack(spacing: 11) {
+            LoopGlyph("search", size: 19).foregroundStyle(query.isEmpty ? loop.muted : loop.action)
             Group {
                 if let onClick {
                     Button(action: onClick) { Text(query.isEmpty ? placeholder : query).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }
@@ -33,19 +33,19 @@ public struct AppSearchField<Trailing: View>: View {
                     TextField("", text: $query, prompt: Text(placeholder).foregroundColor(loop.muted)).textFieldStyle(.plain).focused($focused).submitLabel(.search)
                         .accessibilityLabel(label).onSubmit { if let onSearch { onSearch() } else { focused = false } }
                 }
-            }.appTextStyle(LoopType.body.adjusted(size: 15, lineHeight: 20)).lineLimit(1)
+            }.appTextStyle(LoopControlType.hint).lineLimit(1)
             trailing
             if !query.isEmpty && showClear {
                 AppIconButton(.Close, label: "Clear search", size: AppLayout.icon, iconSize: AppLayout.icon) { query = "" }
             }
-        }.padding(.leading, AppLayout.searchLeadingInset).padding(.trailing, AppLayout.searchTrailingInset).frame(minHeight: height)
+        }.padding(.leading, 16).padding(.trailing, 14).frame(minHeight: height)
             .foregroundStyle(theme.colors[.onSurface].color).tint(loop.action)
-            .background(containerColor == AppSearchFieldDefaults.containerColor ? loop.raised : theme.colors[containerColor].color,
+            .background(containerColor == AppSearchFieldDefaults.containerColor ? loop.soft : theme.colors[containerColor].color,
                         in: Capsule())
             .overlay {
                 let active = showActiveEdge && (focused || !query.isEmpty)
                 if active || loop.highContrast {
-                    Capsule().strokeBorder(active ? loop.action : loop.muted, lineWidth: AppLayout.hairline)
+                    Capsule().strokeBorder(active ? loop.edge : loop.muted, lineWidth: 1.5)
                         .allowsHitTesting(false)
                 }
             }

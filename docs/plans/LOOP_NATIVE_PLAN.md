@@ -1,29 +1,35 @@
 # Yabai · Loop on iOS and Android
 
-**20 December 2026 · Paused · Phase 0.3 needs a fidelity pass**
+**20 December 2026 · Phase 0.3 accepted · EPUB 3.2 ready for review**
 
-Bring the native apps to [Loop](../design/loop-system/index.html) one complete screen at a time. Work on iOS and Android together. Start with Library on iPhone and Android tablet in landscape. Include an Android phone for the dock. Extend the shared components as each screen needs them.
+**Resume at [3.2 · Controls and table of contents](#phase-3--epub-reader).** Compare the bars, progress display and active chapter with Loop on both devices. After approval, move to 3.3 for pages and spreads. Library and Book details remain paused.
 
-**Resume here when requested.** Design work is deferred. The current Phase 0.3 implementation is a baseline for comparison and has not received visual approval. Pause Phase 1. Start the next design session with the [Phase 0.3 fidelity pass](#fidelity-pass). Then revisit Library 1.1–1.4 on both platforms. Keep 1.5 and 1.6 on hold until the corrected components and Library have been reviewed and approved. Installing or testing a build does not imply design approval.
+## Current progress
+
+- **Foundations and navigation.** Implemented the shared themes, phone dock and tablet rail. Keep the approved glass dock and hide-on-scroll behavior. Broader device and accessibility checks remain open.
+- **Shared components.** The owner accepted the revised controls after reviewing build 18 on iPhone. The installer verified build 18 in place. Android was checked on emulators. The flatter Library toolbar buttons are acceptable for now. Keep the difference documented and use Loop’s reader-specific materials when reviewing EPUB.
+- **Library.** Both apps have the revised frame, Continue reading, shelves and grid (1.1–1.4). Revisit visual details and complete the remaining Library work after EPUB. Book details stays queued.
+- **EPUB.** Recorded the 3.0 baseline. Both apps now support [full-height scrolling](../design/loop-system/implementation/STATUS.md#epub-continuous-reading) and [tap-to-show controls and Contents](../design/loop-system/implementation/STATUS.md#epub-controls-and-contents). The book stays in place when the controls appear.
+- **Code state.** Local checkpoint `76410b7c` preserves the first pass and earlier plan. The Phase 0.3 revision, EPUB changes and plan updates are in the working tree. See the [verification log](../design/loop-system/implementation/STATUS.md#phase-03-fidelity-review).
 
 ## What governs the work
 
-- **Visual target.** The rendered [Loop prototype](../design/loop-system/screens/Yabai.html?view=library&mode=graphite) and its live component examples govern appearance and states. Keep the approved glass dock behavior. Obtain the user's approval before introducing or retaining any other intentional visual difference, including native platform conventions. Record the screen, state, rationale and decision.
+- **Visual target.** The rendered [Loop prototype](../design/loop-system/screens/Yabai.html?view=scroll&mode=graphite) and its live component examples govern appearance and states. Keep the approved glass dock behavior and the book-only Scroll view described in 3.1. Obtain the user's approval before introducing or retaining any other intentional visual difference, including native platform conventions. Record the screen, state, rationale and decision.
 - **Written rules.** Cross-check [Library](../design/system/project/components/LibraryHome/README.md), [dock](../design/system/project/components/AppTabBar/README.md) and component notes against Loop. Some notes were changed to describe the first native pass. Review those edits and correct conflicting guidance using the rendered reference and approved exceptions. Never adjust Loop or acceptance criteria solely to make the current build pass.
 - **Scope.** Preserve library data, permissions, progress, downloads, sync, account state, source behavior, rendering engines, saved preferences and existing gestures. Keep fallback views available where practical. Review intentional behavior changes separately.
 - **Tracking.** This plan sets the review order. The [older roadmap](../design/loop-system/implementation/ROADMAP.md) starts with Book details. Its step IDs below still point to the [192 reference states and native entry points](../design/loop-system/implementation/coverage.csv). Those states include errors and variations of the same screen. Record build-specific results in the [delivery log](../design/loop-system/implementation/STATUS.md).
 
 ## Delivery order
 
-Check a phase only after its visual review and relevant behavior checks on both platforms. Existing work can pass by verification.
+Rows reflect the current priority. A check records acceptance for the stated scope. Track remaining checks with the screen that owns them.
 
 | Done | Phase | What to deliver | Earlier steps |
 |---|---|---|---|
 | [ ] | 0 · Foundations and navigation | Type, colour, spacing, surfaces, shared controls and motion needed for Library. Glass phone dock and stable tablet rail. | 0.1–0.2, 2.1 |
-| [ ] | 0.3 · Shared components · deferred | Reopen the first pass. Measure Loop, correct the shared components on both platforms, review each state at the same scale and recheck Library 1.1–1.4. | Cross-screen |
-| [ ] | 1 · Library | Continue reading, shelves, grid, toolbar, tablet layout, transitions and all key states. | 2.1–2.3 |
-| [ ] | 2 · Book details | Reversible cover transition, title hierarchy, primary action, download, membership, issues and adaptive sheets. Return to the same shelf position. | 1.1–1.3 |
-| [ ] | 3 · EPUB | Immersive reading, continuous scroll, pages, spread, controls, contents, typography, notes, translation, progress and recovery. | 6.1–6.3, 6.6 |
+| [x] | 0.3 · Shared components | Revised on both platforms and accepted for the current scope. Keep the regression checklist below. | Cross-screen |
+| [ ] | **3 · EPUB reader · in progress** | Review controls and Contents, then address page layouts, text settings, notes and recovery. | 6.1–6.3, 6.6 |
+| [ ] | 1 · Library · paused | Review 1.1–1.4 in context. Finish toolbar, tablet layout, transitions and remaining states (1.5–1.7). | 2.1–2.3 |
+| [ ] | 2 · Book details · queued | Reversible cover transition, title hierarchy, primary action, download, membership, issues and adaptive sheets. Return to the same shelf position. | 1.1–1.3 |
 | [ ] | 4 · Comics and PDF | Page picker, zoom, direction, spreads, continuous comics, last position and format-specific recovery. | 6.4–6.6 |
 | [ ] | 5 · Search, filters and sort | Results, counts, active values, clear, dismiss, selection, saved filters, sort and empty states. | 2.3–2.5 |
 | [ ] | 6 · Lists | Browse, manual order, smart rules, membership, import and failed edits. | 4.1–4.5 |
@@ -38,34 +44,54 @@ Start each screen with the same reference states. One person integrates the resu
 | Owner | In parallel now | After baseline review |
 |---|---|---|
 | Design and shared behavior | Capture Loop, record measurements, align fixtures and define checks. | Review both builds side by side. Record decisions before updating written rules. |
-| iOS | Verify the iPhone layout, native tabs, safe areas and Dynamic Type. | Work in SwiftUI under `ios/`, using `YabaiUI` and the owning feature targets. |
-| Android | Verify the landscape tablet, phone dock, system insets and font scaling. | Work in Compose using `core/ui-theme`, `core/ui-components` and the owning features. |
+| iOS | Check iPhone safe areas, scroll boundaries, chapter jumps and Dynamic Type. | Work in SwiftUI under `ios/`, using `YabaiUI` and the owning feature targets. |
+| Android | Check the landscape tablet, system insets, font scaling and single versus spread layout. | Work in Compose using `core/ui-theme`, `core/ui-components` and the owning features. |
 
-Once Library is stable, the next screen’s captures and test cases can start during the current review. Keep changes to the same navigation host, sheet or shared control together. Complete one reader shell before splitting EPUB, comics and PDF work.
+## Phase 3 · EPUB reader
+
+[Loop iPhone](../design/loop-system/screens/Yabai.html?view=scroll&size=0&os=iOS&mode=graphite) · [Loop Android landscape](../design/loop-system/screens/Yabai.html?view=scroll&size=2&os=Android&mode=graphite) · [iOS source](../../ios/YabaiKit/Sources/FeatureReaderEPUB) · [Android source](../../feature/reader-epub)
+
+- [x] **3.0 · Capture the reader.** Use the same multi-chapter EPUB and saved passage on both apps. Record viewport, orientation, paper, font, margins and progress settings. Compare each app side by side with its matching Loop view at chapter start, mid-scroll, across a break, with controls visible and with Contents open. Record a short scroll in both directions. Document any different sample text in Loop.
+- [x] **3.1 · Continuous reading.** Implemented and tested on both platforms. In [Scroll](../design/loop-system/screens/Yabai.html?view=scroll), text fills the viewport vertically. Chapter spacing moves with the text. Check the first and last readable lines, safe areas, hidden and visible progress, and passage stability across short and long chapters. Keep horizontal margins configurable. Preserve the existing paged layout.
+- [ ] **3.2 · Controls and table of contents.** Implemented on both platforms, awaiting visual review. Compare [reading controls](../design/loop-system/screens/Yabai.html?view=chrome) and [Contents](../design/loop-system/screens/Yabai.html?view=chapters). Show and hide the bars without shifting the text. Verify the title, active chapter, slider and progress agree after a scroll, scrub, chapter jump, dismissal and reopen. Check nested entries and long titles.
+- [ ] **3.3 · Pages and spreads.** Check [immersive pages](../design/loop-system/screens/Yabai.html?view=epub) and [layout](../design/loop-system/screens/Yabai.html?view=layout). Compare single pages and two-page spreads, reading direction, rotation and page turns. Keep the same passage when switching modes.
+- [ ] **3.4 · Typography and paper.** Compare [type](../design/loop-system/screens/Yabai.html?view=text), [fonts](../design/loop-system/screens/Yabai.html?view=fonts), [spacing](../design/loop-system/screens/Yabai.html?view=spacing) and [paper](../design/loop-system/screens/Yabai.html?view=paper). Test publisher styles, reflow, large type, persisted preferences and app theme changes.
+- [ ] **3.5 · Selection, notes and translation.** Check text selection, footnote return, highlights, sharing and translation, including cancellation and offline fallback.
+- [ ] **3.6 · Progress and recovery.** Verify reopening at the saved passage, completion, next book, return to the originating shelf, missing files and retry. Preserve locators and sync behavior. Keep comics and PDF verification in Phase 4.
+
+**Reading behavior agreed on 20 December.** In reflowable Scroll mode, leave only the book visible. A tap reveals the chapter, reading progress, settings and Contents. Another tap or a vertical drag dismisses the bars without reflowing the text. Leave Loop’s floating page number out of this mode, even when page numbers are enabled. The owner emphasized phone space. The same choice is applied to the tablet for review.
+
+**Controls and Contents.** Review the floating bars, the iPhone bottom sheet and the landscape tablet side panel. Dragging previews the destination. Releasing moves the book. Yabai uses the actual EPUB position, so Chapter 5 begins at 40% in the test book. Loop shows 50% from the chapter number. Review this difference alongside [the walkthrough results](../design/loop-system/implementation/STATUS.md#epub-controls-and-contents).
+
+**Before and after.** The iPhone 17 [continuous controller](../../ios/YabaiKit/Sources/FeatureReaderEPUB/EpubContinuousController+Readium.swift) now scrolls over 874 pt instead of 698 pt. The landscape tablet [navigator](../../feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/ReadiumEpubNavigatorHost.kt) uses 800 dp instead of 688 dp and shows adjacent documents together. In 3.0 a short Android chapter stopped at the bottom of its document. Paged and fixed-layout books keep their existing frame. The reference and captures use the same Glass Meridian excerpts with different native font metrics.
 
 ## Phase 0.3 · Shared components
 
 ### Fidelity pass
 
-The [first implementation log](../design/loop-system/implementation/STATUS.md#20-december-2026--phase-03--shared-components) records what shipped in the local build. Its intentional differences are open questions. Preserve the first comparison gallery as the before state.
+The [first implementation log](../design/loop-system/implementation/STATUS.md#20-december-2026--phase-03--shared-components) records what shipped in the local build. The owner accepted the revision on 20 December. Preserve the first comparison gallery as the before state. The steps below document how to repeat the comparison.
+
+Use the [revision log](../design/loop-system/implementation/STATUS.md#phase-03-fidelity-review) for the latest evidence. Verify generated sources with `node docs/design/loop-system/implementation/native-glyphs.cjs --check` and `node docs/design/loop-system/implementation/native-palettes.cjs ios`. The prototype supplies the paths and colours. Keep its rendering independent of the apps.
 
 1. **Capture and measure.** Start with Downloads and cover marks. For each state, record the Loop view, platform, viewport, density, theme, text scale, sample data and screenshot. Extract icon paths, stroke widths, control bounds, insets, gaps, corner radii, material, colours, type metrics and motion from the rendered example and its source. Flag conflicts between CSS and the visible result.
 2. **Implement shared controls.** Use one reference for SwiftUI and Compose. Extend or replace existing primitives where they diverge. Keep native accessibility, larger touch targets, user data and actions intact. Separate the visible control from its hit area. If a necessary state is absent from Loop, show the proposed treatment and obtain approval before implementing it.
 3. **Review one component at a time.** Compare Loop, iPhone and Android at the same logical scale with matching artwork, content and state. Include enlarged crops and the uncropped screens. Check both the isolated primitive and its production use. Document any test-only layout or override. Track visual acceptance separately from build, interaction and accessibility tests.
-4. **Revisit Library.** Once approved, use the corrected primitives in 1.1–1.4. Recheck the frame, Continue reading, shelf strip, See all and grid across all densities on iPhone, Android phone and landscape tablet. Compare Loop, before and after. Resolve discrepancies or record approved exceptions before resuming the toolbar and tablet phases.
+4. **Revisit Library after EPUB.** Check the revised primitives in 1.1–1.4. Recheck the frame, Continue reading, shelf strip, See all and grid across all densities on iPhone, Android phone and landscape tablet. Compare Loop, before and after. Resolve discrepancies or record approved exceptions before resuming the toolbar and tablet phases.
 
-| Open discrepancy | What to verify on both platforms |
+| First-pass discrepancy | What to verify on both platforms |
 |---|---|
 | Icons and toolbar surfaces | Match Loop's path geometry, stroke, weight, glyph size, backdrop and spacing. Replace mismatched system glyphs, including Auto, Single and Spread. Check shelf and pane directions, Search, More, Close and Back. |
-| Downloads | Capture idle, active, unknown progress, failed and mixed queues. Graphite currently hides the ring defined in CSS. Review the visible iOS ring and failure symbol and Android fractional ring and dot against that reference. Agree on one treatment before changing it. |
+| Downloads | Compare idle, active, unknown progress, failed and mixed queues. The rendered mast hides the declared ring across the 11 palettes. The revised toolbar keeps a stable glyph. Check transfer semantics and the queue separately. |
 | Cover marks and progress | Match position, priority, contrast and selection outline. Loop uses one leading mark for issue count, download or completed score. Review extra finished checks, secondary badges, the Details affordance, Tiny collisions and reading versus transfer progress. |
 | Buttons, typography and spacing | Check font family, size, weight, tracking, baseline, line height, action height, alignment and gaps. Compare primary, tonal, secondary, destructive, disabled, busy and pressed states, including the sheet footer. |
 | Choices and switches | Match the underlined tab, segmented selection fill and edge, illustrated choices, selection circles, switch track, thumb and checkmark. Inspect native defaults and large text. |
-| Filters and sort | Compare Loop's grouped control, icons, separators, active counts, chips and checks against the separate native buttons. Preserve access to each action. Check the truncated Android search hint while scrolled. |
+| Filters and sort | Compare the grouped control, icons, separator, active counts, chips and checks. Check each action independently and inspect narrow Android search while scrolled. |
 | Fields and feedback | Compare name, description and search fields, placeholder and focus styling, validation, Clear, loading, errors, notices and retry. |
-| Menus, sheets and tablet layout | Compare the iPhone More popup with Loop's sheet and the Android menu with Loop's panel. Check scrim, blur, headers, rows, dismissal and focus. Revisit which pane filters replace on tablet. Track full filter editing in phase 5. |
+| Menus, sheets and tablet layout | Compare the phone sheet and tablet panel with Library options. Check scrim, blur, headers, rows, dismissal, focus and replacement of the reading pane during tablet filtering. Track full filter editing in phase 5. |
 
-### Component review checklist
+### Component regression checklist
+
+Use these checks when changing a component or reviewing its host screen. Unchecked cases remain available for follow-up after the accepted 0.3 revision.
 
 Use the [Loop component examples](../design/loop-system/components/specimens.js) and the [Library](../design/loop-system/screens/Yabai.html?view=library&mode=graphite). Put reusable SwiftUI controls in `YabaiUI` and Compose controls in `core/ui-components`. Keep transfer state, permissions and book data in the owning features. Use native test fixtures to show states that are hard to catch live. Label any state missing from Loop.
 
@@ -79,6 +105,8 @@ Use the [Loop component examples](../design/loop-system/components/specimens.js)
 Review the controls first and then check the same code in its real screen. Record which controls were reused, changed or deferred. A sample alone cannot close a screen or establish visual acceptance.
 
 ## First review · Library
+
+**Paused.** The checkboxes track screen review. Both platforms already implement 1.1–1.4. Resume here after the reader.
 
 [Loop iPhone](../design/loop-system/screens/Yabai.html?view=library&size=0&os=iOS&mode=graphite) · [Loop Android landscape](../design/loop-system/screens/Yabai.html?view=library&size=2&os=Android&mode=graphite) · [Earlier native comparisons](../design/loop-system/implementation/native/acceptance/index.html#library)
 
@@ -104,9 +132,8 @@ Review the controls first and then check the same code in its real screen. Recor
 
 Existing local evidence is in `output/library-controls-review/native/index.html` in the original working tree. These files are untracked. Record fresh captures with the build identifier before relying on them for acceptance.
 
-### Reader and filter cases to carry forward
+### Filter case to carry forward
 
-- [Continuous EPUB](../design/loop-system/screens/Yabai.html?view=scroll) fills the viewport vertically. Chapter spacing scrolls with the content. Verify that progress never covers a line and that the [contents sheet](../design/loop-system/screens/Yabai.html?view=chapters), title and slider agree as the chapter changes. Test chapter jumps and reopening at the saved position. These issues were observed in the prototype. Check each app separately.
 - [Filters](../design/loop-system/screens/Yabai.html?view=filters) currently keep Fantasy after either Escape or Show 8 books. The latter can hide the chip under the toolbar. Agree on dismiss behavior before changing it. Verify that active filters remain discoverable and removable.
 
 ## Review checklist for every screen
@@ -119,5 +146,6 @@ Existing local evidence is in `output/library-controls-review/native/index.html`
 
 | Screen | Loop target | iOS before / after | Android before / after | Review | Next action |
 |---|---|---|---|---|---|
-| Shared components | [Examples](../design/loop-system/components/specimens.js) | SwiftUI simulator gallery | Compose instrumentation gallery | 0.3 deferred | Restart with Downloads and cover marks when requested. Resolve each discrepancy against Loop. |
-| Library | Linked above | iPhone 17 · Small | Tablet and phone · Large | Phase 1 paused | Revisit 1.1–1.4 after component approval. Hold 1.5 and 1.6 until visual review passes. |
+| Shared components | [Examples](../design/loop-system/components/specimens.js) | Simulator gallery and iPhone build 18 | Compose emulator gallery | 0.3 accepted | Carry remaining checks into the relevant screens. |
+| EPUB reader | [Scroll](../design/loop-system/screens/Yabai.html?view=scroll) · [Contents](../design/loop-system/screens/Yabai.html?view=chapters) | iPhone 17 · bottom sheet | Landscape tablet · 440 dp side panel | 3.2 review | Compare the controls, seek preview and active chapter. Pages and spreads follow in 3.3. |
+| Library | [Loop Library](../design/loop-system/screens/Yabai.html?view=library) | iPhone 17 · Small | Tablet and phone · Large | Phase 1 paused | Revisit 1.1–1.4 after EPUB, then complete 1.5–1.7. |
