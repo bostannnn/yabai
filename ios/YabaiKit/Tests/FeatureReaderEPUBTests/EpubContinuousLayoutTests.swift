@@ -55,6 +55,71 @@ struct EpubContinuousLayoutTests {
         #expect(layout.clamp(50000) == layout.end - 800)
     }
 
+    @Test func preloadPastUnmeasuredTitlesInBothDirections() throws {
+        let layout = try #require(EpubContinuousLayout(heights: [4: 3956], anchor: 4, origin: 0,
+                                                       viewport: 753, count: 10))
+        var loaded: Set<Int> = [3, 4, 5]
+        // Neither neighbour has reported a height yet. Both may be title pages.
+        for _ in 0..<4 {
+            let plan = try #require(layout.preload(at: 0, loaded: loaded))
+            #expect(plan.evict == nil)
+            loaded.insert(plan.load)
+        }
+        #expect(loaded == Set(1...7))
+        #expect(layout.preload(at: 0, loaded: loaded) == nil)
+        #expect(layout.clamp(-1000) == 0)
+        #expect(layout.clamp(5000) == CGFloat(3956 - 753))
+    }
+
+    @Test func reverseFromChapterSixPastShortChapterFourWithoutReloading() throws {
+        let heights = Dictionary(uniqueKeysWithValues: (0..<18).map { ($0, CGFloat($0 == 3 ? 308 : 3956)) })
+        let breaks = Set(1..<18)
+        var loaded = Set(0...5)
+        func measured() throws -> EpubContinuousLayout {
+            try #require(EpubContinuousLayout(heights: heights.filter { loaded.contains($0.key) },
+                anchor: 2, origin: 0, viewport: 753, count: 18, chapterStarts: breaks))
+        }
+        // Coordinates from the iPhone trace. The previous window stopped at 4077 on reversal.
+        for y: CGFloat in [0, 3775, 3964, 4386, 7850, 8472, 10972] {
+            let layout = try measured()
+            while let plan = layout.preload(at: y, loaded: loaded) {
+                if let evict = plan.evict { loaded.remove(evict) }
+                loaded.insert(plan.load)
+                #expect(loaded.count <= EpubContinuousLayout.chapterLimit)
+            }
+        }
+        let reverse = try measured()
+        #expect(reverse.sections[3]?.lowerBound == 4077)
+        #expect(reverse.sections[2]?.lowerBound == 0)
+        // No new measurement may be needed on the way back, even with a slow WebView.
+        for y: CGFloat in [10972, 8429, 4618, 4303, 4077, 3956, 3955, 1600, 0] {
+            #expect(reverse.clamp(y) == y)
+            #expect(reverse.index(at: y) != nil)
+        }
+    }
+
+    @Test func longBookRecyclesOnlyOutsideTheLiveWindow() throws {
+        let count = 40
+        let heights = Dictionary(uniqueKeysWithValues: (0..<count).map { ($0, CGFloat($0 % 7 < 4 ? 1 : 2400)) })
+        let layout = try #require(EpubContinuousLayout(heights: heights, anchor: 0, origin: 0, viewport: 800, count: count))
+        var loaded: Set<Int> = []
+        let steps = Array(stride(from: CGFloat.zero, through: layout.end - 800, by: 125))
+        for y in steps + steps.reversed() {
+            let window = try #require(layout.window(at: y))
+            for _ in 0..<EpubContinuousLayout.chapterLimit {
+                guard let plan = layout.preload(at: y, loaded: loaded) else { break }
+                if let evict = plan.evict {
+                    #expect(!window.contains(evict))
+                    loaded.remove(evict)
+                }
+                loaded.insert(plan.load)
+            }
+            #expect(loaded.count <= EpubContinuousLayout.chapterLimit)
+            #expect(loaded.isSuperset(of: window))
+            #expect(layout.preload(at: y, loaded: loaded) == nil)
+        }
+    }
+
     @Test func onlyTheLastMeasuredBottomCanFinish() throws {
         let model = book()
         let before = try #require(EpubContinuousLayout(heights: [0: 500, 1: 150], anchor: 1,

@@ -172,7 +172,7 @@ import YabaiUI
             bottom: max(0, insets.bottom - safe.bottom), right: max(0, insets.trailing - safe.trailing))
     }
     func navigator(_ navigator: Navigator, locationDidChange locator: Locator) {
-        if let continuous { continuous.render(); return }
+        if let continuous { continuous.restorePosition(of: navigator); return }
         guard (navigator as? EPUBNavigatorViewController) === controller else { return }
         scheduleLocation()
     }
@@ -285,7 +285,7 @@ import YabaiUI
         guard let value = message.body as? [String: String], let screen else { return }
         switch value["kind"] {
         case "reset":
-            if message.frameInfo.isMainFrame { continuous?.render() }
+            if message.frameInfo.isMainFrame, let view = message.webView { continuous?.restorePosition(of: view) }
         case "measure":
             guard message.frameInfo.isMainFrame, let view = message.webView else { return }
             continuous?.measure(value, view: view)

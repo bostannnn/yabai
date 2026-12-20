@@ -47,6 +47,8 @@ import WebKit
     private var readingY: CGFloat { scroll.contentOffset.y + edges.top }
     private var chapters: [Int: Chapter] = [:]
     private var layout: EpubContinuousLayout?
+    private var requestedWindow: ClosedRange<Int>?
+    private var preloadScheduled = false
     private var target: Int
     private var destination: EpubLocator?
     private var focused: Int?
@@ -149,6 +151,7 @@ import WebKit
 
     private func reload(_ locator: EpubLocator?) {
         layout = nil
+        requestedWindow = nil
         target = locator.flatMap(model.readingOrderIndexOf) ?? 0
         destination = locator
         visible = nil
@@ -267,16 +270,26 @@ import WebKit
               let width = values["width"].flatMap(Double.init), width.isFinite, width > 0 else { return }
         let scale = scroll.bounds.width / width
         guard scale.isFinite, scale <= 10 else { return }
-        chapter.webView = view
-        view.scrollView.isScrollEnabled = false
-        chapter.height = height * scale
-        if let top = values["anchor"].flatMap(Double.init), top.isFinite { chapter.fragmentTop = max(0, top * scale) }
+        let measured = ceil(CGFloat(height) * scale)
+        let fragment: CGFloat? = values["anchor"].flatMap(Double.init).flatMap {
+            $0.isFinite ? max(0, CGFloat($0) * scale) : nil
+        }
         var passage: CGFloat?
         if let section = layout?.sections[index], section.contains(readingY),
            let old = values["oldOffset"].flatMap(Double.init), let new = values["newOffset"].flatMap(Double.init),
            new.isFinite, abs(readingY - section.lowerBound - old) < 1 {
             passage = section.lowerBound + max(0, min(height, new)) * scale
         }
+        // load, resize and ResizeObserver can all report the same geometry.
+        // A text anchor can still move within an unchanged document after reflow.
+        guard chapter.webView !== view || chapter.height != measured ||
+                chapter.fragmentTop != fragment || passage != nil else { return }
+        if chapter.webView !== view {
+            chapter.webView = view
+            view.scrollView.isScrollEnabled = false
+        }
+        chapter.height = measured
+        chapter.fragmentTop = fragment
         rebuild(passage: passage)
     }
 
@@ -295,7 +308,8 @@ import WebKit
         var y: CGFloat
         if let previous {
             let scaled = offset < origin ? offset : origin + (offset - origin) / (previous.upperBound - origin) * extent
-            y = passage ?? (extent == previous.upperBound - origin ? offset : scaled)
+            let moving = scroll.isTracking || scroll.isDragging || scroll.isDecelerating
+            y = moving ? offset : passage ?? (extent == previous.upperBound - origin ? offset : scaled)
         } else {
             y = chapters[target]?.fragmentTop ?? (destination?.locations.progression ?? 0) * extent
             y = min(y, extent - 1)
@@ -313,38 +327,72 @@ import WebKit
         }
         layout = next
         updating = true
-        scroll.contentSize = CGSize(width: scroll.bounds.width, height: max(0, next.end))
-        scroll.contentInset = UIEdgeInsets(top: edges.top - next.start, left: 0, bottom: min(0, next.end) + edges.bottom, right: 0)
+        let size = CGSize(width: scroll.bounds.width, height: max(0, next.end))
+        let inset = UIEdgeInsets(top: edges.top - next.start, left: 0, bottom: min(0, next.end) + edges.bottom, right: 0)
+        if scroll.contentSize != size { scroll.contentSize = size }
+        if scroll.contentInset != inset { scroll.contentInset = inset }
         let clamped = next.clamp(y) - edges.top
-        if scroll.contentOffset.y != clamped { scroll.contentOffset = CGPoint(x: 0, y: clamped) }
+        if abs(scroll.contentOffset.y - clamped) > 0.25 { scroll.contentOffset = CGPoint(x: 0, y: clamped) }
         updating = false
         render()
         report()
     }
 
-    func render() {
-        guard !updating, let layout else { return }
-        let y = scroll.contentOffset.y
-        guard let window = layout.window(at: readingY) else { return }
-        let evicted = chapters.keys.filter { !window.contains($0) }
-        for index in evicted { remove(index) }
-        if evicted.contains(where: { layout.sections[$0] != nil }) {
-            // Shrink the available range now. A reversal can arrive before a
-            // replacement has loaded, especially on a fast flick.
-            rebuild()
-            return
-        }
-        for index in window {
-            load(index)
-            guard let chapter = chapters[index], let section = layout.sections[index] else { continue }
-            let height = section.upperBound - section.lowerBound
-            let top = min(max(0, y - section.lowerBound), max(0, height - scroll.bounds.height))
-            chapter.clip.frame = CGRect(x: 0, y: section.lowerBound + top, width: scroll.bounds.width,
-                                        height: min(height, scroll.bounds.height))
-            chapter.clip.alpha = 1
-            if let inner = chapter.webView?.scrollView, abs(inner.contentOffset.y - top) > 0.25 {
-                inner.contentOffset = CGPoint(x: inner.contentOffset.x, y: top)
+    // Keep creation and teardown out of the pan callback. Recheck the live
+    // window before each load so a reversal or jump supersedes queued work.
+    private func schedulePreload() {
+        guard !preloadScheduled else { return }
+        preloadScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.preloadScheduled = false
+            guard let plan = self.layout?.preload(at: self.readingY, loaded: Set(self.chapters.keys)) else { return }
+            if let index = plan.evict {
+                self.remove(index)
+                self.rebuild()
             }
+            self.load(plan.load)
+            if self.chapters[plan.load] != nil { self.schedulePreload() }
+        }
+    }
+
+    // Readium can reset a WebView to the document start after load. Its
+    // location callbacks also echo our own scrolls. Only repair the sender.
+    func restorePosition(of navigator: Navigator) {
+        guard let native = navigator as? EPUBNavigatorViewController,
+              let chapter = chapters.values.first(where: { $0.navigator === native }),
+              let view = chapter.webView else { return }
+        restorePosition(of: view)
+    }
+
+    func restorePosition(of view: WKWebView) {
+        guard !updating, let index = index(for: view), let chapter = chapters[index],
+              chapter.webView === view, let section = layout?.sections[index] else { return }
+        position(chapter, in: section)
+    }
+
+    private func render() {
+        guard !updating, let layout else { return }
+        guard let window = layout.window(at: readingY) else { return }
+        if requestedWindow != window {
+            requestedWindow = window
+            schedulePreload()
+        }
+        for (index, section) in layout.sections {
+            guard let chapter = chapters[index] else { continue }
+            position(chapter, in: section)
+        }
+    }
+
+    private func position(_ chapter: Chapter, in section: Range<CGFloat>) {
+        let height = section.upperBound - section.lowerBound
+        let top = min(max(0, scroll.contentOffset.y - section.lowerBound), max(0, height - scroll.bounds.height))
+        let frame = CGRect(x: 0, y: section.lowerBound + top, width: scroll.bounds.width,
+                           height: min(height, scroll.bounds.height))
+        if chapter.clip.frame != frame { chapter.clip.frame = frame }
+        if chapter.clip.alpha == 0 { chapter.clip.alpha = 1 }
+        if let inner = chapter.webView?.scrollView, abs(inner.contentOffset.y - top) > 0.25 {
+            inner.contentOffset = CGPoint(x: inner.contentOffset.x, y: top)
         }
     }
 

@@ -74,16 +74,29 @@ struct EpubContinuousLayout {
         return sections.compactMap { $0.value.upperBound > y ? $0.key : nil }.min()
     }
 
-    /// Keep adjacent chapters on each side. Look one further when that neighbour
-    /// itself fits on a screen, so a flick can cross a short title into the text.
+    // Five visible quarter-screen sections plus two spares on each side.
+    static let chapterLimit = 9
+
+    /// Request neighbours in parallel, even before a short title has a height.
+    /// With fewer visible sections we can look three chapters in both directions.
     func window(at y: CGFloat) -> ClosedRange<Int>? {
         guard let first = index(at: y) else { return nil }
         let last = sections.filter { $0.value.lowerBound < y + viewport }.keys.max().map { max(first, $0) } ?? first
-        func spare(_ index: Int) -> Int {
-            guard let span = sections[index] else { return 1 }
-            return span.upperBound - span.lowerBound < viewport ? 2 : 1
-        }
-        return max(0, first - spare(first - 1))...min(count - 1, last + spare(last + 1))
+        let spare = min(3, (Self.chapterLimit - (last - first + 1)) / 2)
+        return max(0, first - spare)...min(count - 1, last + spare)
+    }
+
+    /// Reuse the last few navigators on reversal. Evict only to make room for a
+    /// missing neighbour, starting at the far end of the previously loaded range.
+    func preload(at y: CGFloat, loaded: Set<Int>) -> (load: Int, evict: Int?)? {
+        guard let window = window(at: y), let first = index(at: y),
+              let missing = window.filter({ !loaded.contains($0) }).min(by: {
+                  abs($0 - first) < abs($1 - first)
+              }) else { return nil }
+        guard loaded.count >= Self.chapterLimit else { return (missing, nil) }
+        let farthest = loaded.filter { !window.contains($0) }.max { abs($0 - first) < abs($1 - first) }
+        guard let farthest else { return nil }
+        return (missing, farthest)
     }
 
     static func scrollIdentifier(_ locator: EpubLocator?, in model: EpubPublicationModel) -> String? {
