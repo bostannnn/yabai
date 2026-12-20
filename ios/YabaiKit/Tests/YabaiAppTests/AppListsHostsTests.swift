@@ -624,9 +624,16 @@ import Testing
       try await withFrame { frame, _ in
         frame.start.finish()
         _ = try await showLists(frame)
-        let view = NSHostingView(rootView: Color.clear.modifier(AppListEffects(frame: frame)))
-        view.frame = CGRect(x: 0, y: 0, width: 393, height: 700)
-        view.layoutSubtreeIfNeeded()
+        // Layout alone does not guarantee that SwiftUI has started the catalog task.
+        var appeared = false
+        let view = NSHostingView(rootView: Color.clear.modifier(AppListEffects(frame: frame))
+          .onAppear { appeared = true })
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 393, height: 700),
+          styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = view
+        defer { window.orderOut(nil); window.contentView = nil }
+        window.orderFront(nil)
+        try await eventually { appeared }
         let list = try await own(frame, name: "New arrival")
         let host = frame.library.lists
         try await eventually {
