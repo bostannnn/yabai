@@ -200,6 +200,12 @@ class LoopInstalledReaderWalkthrough : LoopInstalledWalkthrough() {
         finishes { turnPastLastComicPage(compose, "4 / 4") }
         choose("Display", "Curl")
         finishes { swipeScreen(fromX = 0.85f, fromY = 0.5f, toX = 0.15f, toY = 0.5f) }
+        openPage(1)
+        swipeScreen(fromX = 0.2f, fromY = 0.5f, toX = 0.94f, toY = 0.5f)
+        settle()
+        find(hasText("1 / 4"))
+        swipeScreen(fromX = 0.94f, fromY = 0.5f, toX = 0.2f, toY = 0.5f)
+        find(hasText("2 / 4") or hasText("2–3 / 4"))
         choose("Display", "Slide")
 
         choose("Scroll")

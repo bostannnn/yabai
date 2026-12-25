@@ -1,11 +1,14 @@
 package com.example.unifiedreader.feature.reader.comics
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
@@ -36,6 +39,7 @@ internal fun Modifier.comicGestureModifier(
 ): Modifier = fillMaxSize()
     .clipToBounds()
     .nestedScroll(ReaderZoomNestedScrollConnection, nestedScrollDispatcher)
+    .noTapAfterMoving()
     .pointerInput(gestureKey, containerSize, imageSize, readingDirection, pageFitMode) {
         detectTapGestures(
             onTap = { tapOffset ->
@@ -161,6 +165,24 @@ internal fun Modifier.comicGestureModifier(
         translationX = viewportState.offset.x
         translationY = viewportState.offset.y
     }
+
+/**
+ * A swipe that nothing takes (back from the first page in Curl, or up and down) would count as a tap
+ * where the finger lifts. The tap detector gives up once a move is consumed; the final pass keeps the
+ * move free for everything that reads it before.
+ */
+private fun Modifier.noTapAfterMoving(): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Final)
+            val moved = event.changes.any { change ->
+                change.id == down.id && (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+            }
+            if (moved) event.changes.forEach { it.consume() }
+        } while (event.changes.any { it.pressed })
+    }
+}
 
 private val IntSize.center: Offset
     get() = Offset(width / 2f, height / 2f)

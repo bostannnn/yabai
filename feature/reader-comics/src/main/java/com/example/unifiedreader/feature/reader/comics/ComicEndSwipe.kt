@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -45,9 +44,8 @@ internal fun Modifier.comicEndSwipe(
                 beganAtEnd = currentIsAtEnd(),
                 minDistance = maxOf(viewConfiguration.touchSlop, EndSwipeMinDistance.toPx()),
             )
-            var event: PointerEvent
             do {
-                event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                val event = awaitPointerEvent(pass = PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == firstDown.id }
                     ?: event.changes.firstOrNull()
                 gesture.onPointerEvent(
@@ -55,11 +53,7 @@ internal fun Modifier.comicEndSwipe(
                     drag = change?.let { it.position - it.previousPosition } ?: Offset.Zero,
                 )
             } while (event.changes.any { change -> change.pressed && !change.changedToUpIgnoreConsumed() })
-            if (currentIsAtEnd() && gesture.goesOnAtRelease()) {
-                // In Curl no pager takes the drag, and the page would read it as a tap where the finger lifts.
-                event.changes.forEach { it.consume() }
-                currentOnNavigatePastEnd()
-            }
+            if (currentIsAtEnd() && gesture.goesOnAtRelease()) currentOnNavigatePastEnd()
         }
     }
 }
