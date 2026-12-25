@@ -6,6 +6,7 @@ import FeatureLibraryShelves
 import FeatureReaderCore
 import Foundation
 import Synchronization
+import PreferencesTestSupport
 import Testing
 
 @testable import AppCore
@@ -178,8 +179,8 @@ private final class RecordingOrderStore: ColdStartLibraryOrderStore {
   }
 
   @Test func addedColdStartCaptureReadsSQLOrVisibleOrderThenRestoresBeforeSeed() async throws {
-    let suite = UUID().uuidString
-    defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+    let suite = temporarySuiteName()
+    defer { removeTemporarySuite(suite) }
     let store = SharedPreferencesColdStartLibraryOrderStore(
       preferences: UserDefaultsStartupPreferences(suiteName: suite))
     let seeder = RecordingSeeder()

@@ -2,6 +2,7 @@ import AppCore
 import CoreModel
 import FeatureSettings
 import Foundation
+import PreferencesTestSupport
 import Testing
 @testable import YabaiApp
 @testable import YabaiUI
@@ -9,9 +10,9 @@ import Testing
 @MainActor struct SetupImportNavigationTests {
   @Test func firstLaunchStaysOpenUntilFilesActuallyImportsABook() async throws {
     try await withFrame { frame, directory in
-      let suite = UUID().uuidString
+      let suite = temporarySuiteName()
       let preferences = try #require(UserDefaults(suiteName: suite))
-      defer { preferences.removePersistentDomain(forName: suite) }
+      defer { removeTemporarySuite(suite) }
       let start = SourceStartRoute(preferences: preferences)
       let owner = frame.graph.owner
       start.resolve(owner.uiState)

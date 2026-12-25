@@ -20,6 +20,35 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-25, the tests no longer use up the Mac's preferences service**
+
+- Committed in the worktree branch `claude/elastic-sammet-596f93`, on top of `main`; not merged yet. Only tests, the package
+  manifest and `ios/AGENTS.md` changed; the app did not.
+- `LibraryPreferencesAdditionsTest.swift:86` failed because `UserDefaults.synchronize()` returned false. The cause: a test that
+  empties a plain preferences suite leaves its file in `~/Library/Preferences` and makes `cfprefsd` hold a file handle for a while
+  (deleting the file is no better: the service writes it again).
+  After about 500 in a short burst it has no handles left and refuses every write with "Path not accessible", from every app on
+  the Mac, until it is restarted. That day it began at 15:29, during 200 repeats of the setup import tests, and the Dock,
+  notifications and Telegram were refused too. The same failure on 14 December fits, but its log is gone.
+- The owner agreed to restart `cfprefsd`. The test, still unchanged, then passed 3 times out of 3.
+- The fix: a test suite is now a file in the temporary folder (`PreferencesTestSupport`: `temporarySuiteName`,
+  `removeTemporarySuite`), deleted at the end. 16 test files use it and `TestPreferencesRuleTest` fails on the old way.
+- The price: a write to such a suite takes about four times as long (1.5 ms, not 0.35), and the app tests write on the main actor.
+  `YabaiAppTests` now takes 17-38 s on a busy Mac; it took 5-10 s that afternoon. `warmupSeedsColdIndexOfflineAndSkipsMisses`
+  first failed 4 times in 11 runs, on the 5-second limit of the shared `eventually`. The limit is now 30 s, and the target passed
+  14 times out of 14.
+- Checked: two full `kit-test.sh` runs (4,006 tests, 28 targets) added no file to `~/Library/Preferences`, and `cfprefsd` held 4
+  handles at most. A third, between them, met another checkout's old tests, which left 48. `CoreCommonTests` passed 20 times out
+  of 20 outside the full runs.
+- No full run was green that evening: other sessions' builds kept the load average between 20 and 200. `FeatureReaderEPUBTests`
+  failed on its own 5-second waits, 3 times out of 3 in a build without this change too, and a `FeatureTranslationTests` screen
+  test failed once the same way. Neither uses preferences, and both pass one test at a time (`--no-parallel`). Their limits
+  (`epubEventually` and `EpubScreenHarness.frames`, `waitForScreen`) could be raised the same way; not done here.
+- If it happens again: `log show --last 5m --predicate 'process == "cfprefsd"'` shows the refusals.
+- The 42,869 old files these tests had left in `~/Library/Preferences` were deleted that evening with the owner's yes, by exact
+  name; no other file went and none came back. A checkout without this change still leaves new ones: 885 empty ones appeared
+  between 18:28 and 18:49. They are still there; delete those only with a new yes, once this change is in `main`.
+
 **2026-12-25, the sliding-title test no longer fails now and then (tests only)**
 
 - In `main` since 25 December. Written in the worktree branch `claude/angry-ellis-77c0d5`.
@@ -50,8 +79,9 @@ change, and the reviewer applies it.
   `AppCatalogImportOrderTest` (2) holds the snapshot's dispatcher. All five fail without the fix.
   `cancelAndRetryIgnoreTheOldCompletion` checks the list straight after the import again.
 - Checked: the whole package passed once in full (4,004 tests in 28 targets). Two later full runs of the same code each had one
-  failure, `LibraryPreferencesAdditionsTest.swift:86`, which is this Mac and not the change (Open questions). The setup import
-  tests ran 200 times, eight at once: 200 passed with the fix, twice; without it the strict check failed in 4 runs of 200.
+  failure, `LibraryPreferencesAdditionsTest.swift:86`: the Mac's preferences service was stuck, see the preferences entry above. The
+  setup import tests ran 200 times, eight at once: 200 passed with the fix, twice; without it the strict check failed in 4 runs
+  of 200.
   Android: all 491 `app` tests, detekt and lint.
 - Not checked: on a simulator, a phone or a tablet.
 
@@ -3177,10 +3207,6 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
-- **`UserDefaults.synchronize()` returns false on the owner's Mac** (seen 2026-12-14, again 2026-12-25), so
-  `LibraryPreferencesAdditionsTest.swift:86` fails there although the values read back. A small program outside the project gets
-  the same result, but the test also passed in one full run that day. The cause is not known. `~/Library/Preferences` holds about
-  31,800 files with a UUID in the name, and test suites add one per temporary `UserDefaults` suite: a possible cause, not checked.
 - **The reader overlay keeps its portrait width after a rotation on the simulator**: confirmed by slice 74 in the EPUB and
   the comic; now queue line 77.
 - **An intermittent main-thread stall after opening a reader on the simulator** (found 2026-12-13, slice 74): in 3 of 7

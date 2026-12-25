@@ -3,6 +3,7 @@ import CoreModel
 import FeatureLibrary
 import FeatureReaderCore
 import Foundation
+import PreferencesTestSupport
 import Testing
 
 @testable import AppCore
@@ -115,8 +116,8 @@ import Testing
   }
 
   @Test func addedVersionOneCacheScopesAndCorruptEntries() throws {
-    let suite = UUID().uuidString
-    defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+    let suite = temporarySuiteName()
+    defer { removeTemporarySuite(suite) }
     let preferences = UserDefaultsStartupPreferences(suiteName: suite)
     let cache = SharedPreferencesRemoteItemLocalStateCache(preferences: preferences)
     let item = libraryBook()

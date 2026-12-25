@@ -3,6 +3,7 @@ import CoreModel
 import DataRepository
 import FeatureSettings
 import Foundation
+import PreferencesTestSupport
 import Testing
 
 struct SourceContractsAddedTest {
@@ -201,9 +202,9 @@ struct SourceContractsAddedTest {
 }
 
 private func withFreshSuite(_ body: (String, UserDefaults) throws -> Void) throws {
-  let suite = "AppCoreTests.\(UUID().uuidString)"
+  let suite = temporarySuiteName()
   let defaults = try #require(UserDefaults(suiteName: suite))
-  defer { defaults.removePersistentDomain(forName: suite) }
+  defer { removeTemporarySuite(suite) }
   try body(suite, defaults)
 }
 

@@ -178,6 +178,11 @@ Inside the Codex sandbox `UserDefaults.synchronize()` returns false (the sandbox
 outside the sandbox, where the reviewing session runs the full suite: report it as a sandbox failure, not a blocker
 (slice 16).
 
+A test that needs preferences takes its suite from `PreferencesTestSupport`: `temporarySuiteName()`, then
+`removeTemporarySuite(_:)` when it ends. The suite is then a file in the temporary folder. Never give a test a plain suite
+name or call `removePersistentDomain`: each one leaves a file in `~/Library/Preferences`, and a burst of about 500 makes the
+Mac's preferences service refuse the writes of every app until it is restarted. `TestPreferencesRuleTest` checks this.
+
 ## Fixtures (logic targets)
 
 Parity of logic is proven by data, not by reading. For a logic target, the Kotlin side writes inputs and the

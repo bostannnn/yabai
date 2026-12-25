@@ -2,14 +2,15 @@ import AppCore
 import CoreCommon
 import CoreModel
 import Foundation
+import PreferencesTestSupport
 import Testing
 
 final class ColdStartLibraryOrderStoreTest {
-  private let suite = UUID().uuidString
+  private let suite = temporarySuiteName()
   private var store: SharedPreferencesColdStartLibraryOrderStore {
     .init(preferences: UserDefaultsStartupPreferences(suiteName: suite))
   }
-  deinit { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+  deinit { removeTemporarySuite(suite) }
   @Test("saves and restores ordered ids per source") func savesAndRestoresOrderedIdsPerSource() {
     store.save(sourceType: .KAVITA, orderedItemIds: ["k-3", "k-1", "k-2"])
     store.save(sourceType: .GRIMMORY, orderedItemIds: ["s-9"])
