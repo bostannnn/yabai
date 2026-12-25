@@ -284,6 +284,79 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(element("More options").waitForExistence(timeout: 15))
   }
 
+  /// The last page of a comic stays open too: Finished opens with the swipe, tap or pull after it.
+  @MainActor func test8ComicEndsOnTheNextTurn() {
+    launch()
+    chooseFixture("Tidal Atlas")
+    XCTAssertTrue(readerElement("reader-page-slider").waitForExistence(timeout: 35))
+    XCTAssertTrue(element("Added to Local").waitForNonExistence(timeout: 15))
+    readComic(as: "Paged")
+    openComicPage(3)
+    swipeOn()
+    assertLastComicPageStaysOpen()
+    attachScreen("comic-last")
+    swipeOn()
+    XCTAssertTrue(element("Your rating").waitForExistence(timeout: 10))
+    attachScreen("comic-finished")
+    app.buttons["Close"].firstMatch.tap()
+    XCTAssertTrue(element("Your rating").waitForNonExistence(timeout: 8))
+    app.coordinate(withNormalizedOffset: .init(dx: 0.95, dy: 0.5)).tap()
+    XCTAssertTrue(element("Your rating").waitForExistence(timeout: 10))
+    app.buttons["Close"].firstMatch.tap()
+    XCTAssertTrue(element("Your rating").waitForNonExistence(timeout: 8))
+
+    readComic(as: "Scroll")
+    openComicPage(2)
+    for _ in 0..<8 where !readingPosition(4).exists {
+      pullUp()
+      setReaderBars(visible: true)
+    }
+    assertLastComicPageStaysOpen()
+    attachScreen("comic-strip-last")
+    for _ in 0..<2 {
+      pullUp()
+      XCTAssertTrue(element("Your rating").waitForExistence(timeout: 10))
+      app.buttons["Close"].firstMatch.tap()
+      XCTAssertTrue(element("Your rating").waitForNonExistence(timeout: 8))
+    }
+    // The saved place is the strip's end, not somewhere past it.
+    open("Back to library")
+    chooseFixture("Tidal Atlas")
+    XCTAssertTrue(readerElement("reader-page-slider").waitForExistence(timeout: 35))
+    XCTAssertTrue(element("Added to Local").waitForNonExistence(timeout: 15))
+    assertLastComicPageStaysOpen()
+    attachScreen("comic-strip-reopened")
+    readComic(as: "Paged")
+    open("Back to library")
+    XCTAssertTrue(element("More options").waitForExistence(timeout: 15))
+  }
+
+  @MainActor private func readComic(as mode: String) {
+    setReaderBars(visible: true)
+    open("Reading settings")
+    open(mode)
+    open("Close")
+  }
+
+  @MainActor private func openComicPage(_ page: Int) {
+    setReaderBars(visible: true)
+    open("Pages")
+    open("Go to page \(page)")
+    XCTAssertTrue(readingPosition(page).waitForExistence(timeout: 12))
+  }
+
+  @MainActor private func swipeOn() {
+    app.coordinate(withNormalizedOffset: .init(dx: 0.8, dy: 0.5))
+      .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.2, dy: 0.5)))
+  }
+
+  @MainActor private func assertLastComicPageStaysOpen() {
+    setReaderBars(visible: true)
+    XCTAssertTrue(readingPosition(4).waitForExistence(timeout: 12))
+    Thread.sleep(forTimeInterval: 2)
+    XCTAssertFalse(element("Your rating").exists)
+  }
+
   @MainActor private func assertLastPageStaysOpen() {
     setReaderBars(visible: true)
     XCTAssertTrue(app.buttons["epub-finish"].firstMatch.waitForExistence(timeout: 15))

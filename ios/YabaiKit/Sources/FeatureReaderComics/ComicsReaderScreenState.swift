@@ -15,8 +15,6 @@ import Observation
   public private(set) var previewLoadingArmed = false
   public private(set) var progressRestoreCompleted = false
   public private(set) var preferencesRestoreCompleted = false
-  public var completionMonitoringReady = false
-  public var hasAutoRequestedCompletion = false
   public let overlay = ReaderOverlayState(initialVisibility: true)
   public let plan: ComicSpreadPlanController
   public let scope: TaskScope
@@ -163,9 +161,6 @@ import Observation
     guard canPersist else { return }
     try await sleep(250); try Task.checkCancellation()
     persistPosition()
-    if completionMonitoringReady && finished && !hasAutoRequestedCompletion {
-      hasAutoRequestedCompletion = true; onCompletion()
-    } else { completionMonitoringReady = true }
   }
   public func persistPreferences() {
     guard preferencesRestoreCompleted, let r = reader else { return }

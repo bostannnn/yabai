@@ -219,65 +219,38 @@ class ComicsReaderInteractionTest {
     }
 
     @Test
-    fun `terminal forward swipe resolves by reading direction`() {
-        assertTrue(
-            isTerminalForwardSwipe(
-                horizontalDrag = -24f,
-                verticalDrag = 2f,
-                readingDirection = ComicReadingDirection.LTR,
-                minDistance = 8f,
-            ),
-        )
-        assertFalse(
-            isTerminalForwardSwipe(
-                horizontalDrag = 24f,
-                verticalDrag = 2f,
-                readingDirection = ComicReadingDirection.LTR,
-                minDistance = 8f,
-            ),
-        )
-        assertTrue(
-            isTerminalForwardSwipe(
-                horizontalDrag = 24f,
-                verticalDrag = 2f,
-                readingDirection = ComicReadingDirection.RTL,
-                minDistance = 8f,
-            ),
-        )
+    fun `the swipe on from the last page goes against the reading direction, or up the strip`() {
+        fun goesOn(x: Float, y: Float, onward: ComicEndSwipe) = goesOn(Offset(x, y), onward, minDistance = 8f)
+
+        val ltr = comicEndSwipe(ComicReadingDirection.LTR)
+        val rtl = comicEndSwipe(ComicReadingDirection.RTL)
+        assertTrue(goesOn(-24f, 2f, ltr))
+        assertFalse(goesOn(24f, 2f, ltr))
+        assertTrue(goesOn(24f, 2f, rtl))
+        assertFalse(goesOn(-24f, 2f, rtl))
+        assertTrue(goesOn(2f, -24f, ComicEndSwipe.Up))
+        assertFalse(goesOn(2f, 24f, ComicEndSwipe.Up))
     }
 
     @Test
-    fun `terminal forward swipe ignores short or mostly vertical drags`() {
-        assertFalse(
-            isTerminalForwardSwipe(
-                horizontalDrag = -4f,
-                verticalDrag = 0f,
-                readingDirection = ComicReadingDirection.LTR,
-                minDistance = 8f,
-            ),
-        )
-        assertFalse(
-            isTerminalForwardSwipe(
-                horizontalDrag = -24f,
-                verticalDrag = 32f,
-                readingDirection = ComicReadingDirection.LTR,
-                minDistance = 8f,
-            ),
-        )
+    fun `a short drag, or one mostly across the way on, finishes nothing`() {
+        assertFalse(goesOn(Offset(-4f, 0f), ComicEndSwipe.Left, minDistance = 8f))
+        assertFalse(goesOn(Offset(-24f, 32f), ComicEndSwipe.Left, minDistance = 8f))
+        assertFalse(goesOn(Offset(0f, -4f), ComicEndSwipe.Up, minDistance = 8f))
+        assertFalse(goesOn(Offset(32f, -24f), ComicEndSwipe.Up, minDistance = 8f))
     }
 
     @Test
-    fun `terminal swipe ends the book only for a released single-finger swipe past the minimum`() {
-        fun swipe(vararg moves: Pair<Int, Offset>): Boolean {
-            val gesture = ComicTerminalSwipeGesture(
-                readingDirection = ComicReadingDirection.LTR,
-                minDistance = 72f,
-            )
+    fun `a comic ends only with a released single-finger swipe that began on its last page`() {
+        fun swipe(vararg moves: Pair<Int, Offset>, beganAtEnd: Boolean = true): Boolean {
+            val gesture = ComicEndSwipeGesture(ComicEndSwipe.Left, beganAtEnd, minDistance = 72f)
             moves.forEach { (pointers, drag) -> gesture.onPointerEvent(pointers, drag) }
-            return gesture.isForwardSwipeOnRelease()
+            return gesture.goesOnAtRelease()
         }
 
         assertTrue(swipe(1 to Offset(-50f, 0f), 1 to Offset(-40f, 2f)))
+        // The swipe that brings the last page up.
+        assertFalse(swipe(1 to Offset(-50f, 0f), 1 to Offset(-40f, 2f), beganAtEnd = false))
         // A small drag on the last page, well past the touch slop.
         assertFalse(swipe(1 to Offset(-30f, 0f)))
         // The first finger of a pinch moves first, then the second finger lands.

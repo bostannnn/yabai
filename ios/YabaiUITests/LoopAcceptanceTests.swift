@@ -740,7 +740,7 @@ final class LoopAcceptanceTests: XCTestCase {
     XCTAssertTrue(button("Downloads").waitForExistence(timeout: 20))
   }
 
-  /// Local synthetic comic only. The gesture reaches the last page without rating it.
+  /// Local synthetic comic only. The last page stays open; the turn after it opens Finished, without rating.
   @MainActor func test9ZFinishedComic() throws {
     launch()
     if button("Show shelves").exists { open("Show shelves") }
@@ -757,10 +757,9 @@ final class LoopAcceptanceTests: XCTestCase {
     let last = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.998, dy: 0.5))
     slider.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
       .press(forDuration: 0.15, thenDragTo: last)
-    if !element("Your rating").waitForExistence(timeout: 5) {
-      attachScreen("comic-last")
-      tapAt(0.90, 0.5, "advance")
-    }
+    XCTAssertFalse(element("Your rating").waitForExistence(timeout: 3))
+    attachScreen("comic-last")
+    tapAt(0.90, 0.5, "advance")
     XCTAssertTrue(element("Your rating").waitForExistence(timeout: 10))
     attachScreen("finished")
     open("Back to library")

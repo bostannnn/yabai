@@ -79,10 +79,9 @@ internal fun ComicSpreadPager(
         modifier = Modifier
             .fillMaxSize()
             .clipToBounds()
-            .comicTerminalSwipeNavigation(
-                isAtLastSpread = pagerState.currentPage >= spreads.lastIndex,
-                isZoomed = isZoomed,
-                readingDirection = readingDirection,
+            .comicEndSwipe(
+                onward = comicEndSwipe(readingDirection),
+                isAtEnd = { !isZoomed && pagerState.settledPage >= spreads.lastIndex },
                 onNavigatePastEnd = { onNavigateNext(spreads.lastIndex) },
             ),
     ) { spreadIndex ->

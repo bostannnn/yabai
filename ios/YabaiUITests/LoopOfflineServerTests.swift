@@ -657,9 +657,8 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(slider.waitForExistence(timeout: 10))
     slider.coordinate(withNormalizedOffset: .init(dx: 0.3, dy: 0.5))
       .press(forDuration: 0.15, thenDragTo: slider.coordinate(withNormalizedOffset: .init(dx: 0.998, dy: 0.5)))
-    if !named("Your rating").waitForExistence(timeout: 4) {
-      tapAt(0.90, 0.5, "advance")
-    }
+    XCTAssertFalse(named("Your rating").waitForExistence(timeout: 3))
+    tapAt(0.90, 0.5, "advance")
     XCTAssertTrue(named("Your rating").waitForExistence(timeout: 10))
     XCTAssertTrue(named("Review").waitForExistence(timeout: 10))
     XCTAssertTrue(named("Connected services can sync reviews.").waitForExistence(timeout: 10))

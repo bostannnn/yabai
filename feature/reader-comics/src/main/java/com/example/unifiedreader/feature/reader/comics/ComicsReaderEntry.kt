@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
@@ -147,8 +146,6 @@ fun ComicsReaderScreen(
         colors = comicReaderPageColors(),
     )
     var previewLoadingArmed by remember(item.id) { mutableStateOf(false) }
-    var completionMonitoringReady by rememberSaveable(item.id) { mutableStateOf(false) }
-    var hasAutoRequestedCompletion by rememberSaveable(item.id) { mutableStateOf(false) }
     val overlayState = rememberReaderOverlayState(
         key = "comic-overlay-${item.id}",
         initiallyVisible = true,
@@ -308,20 +305,6 @@ fun ComicsReaderScreen(
         delay(250)
         persistProgress()
         persistResumePosition()
-        val isFinished = isComicProgressFinished(
-            pageIndex = readerState.currentPage,
-            pageCount = pages.size,
-            segment = readerState.resumeSegment,
-            readingDirection = readerState.readingDirection,
-            readerMode = readerState.readerMode,
-            scrollOffsetRatio = readerState.resumeScrollOffsetRatio,
-        )
-        if (completionMonitoringReady && isFinished && !hasAutoRequestedCompletion) {
-            hasAutoRequestedCompletion = true
-            onNextItemRequested()
-        } else {
-            completionMonitoringReady = true
-        }
     }
 
     LaunchedEffect(

@@ -118,22 +118,15 @@ import YabaiUI
     let replacement = ComicPageCurlController(item: screenItem(), source: source, canvasColor: TestCanvasColor, pager: pager, scope: scope, clock: clock)
     #expect(replacement.cache !== cache); replacement.dispose()
   }
-  @Test("Added: continuous position uses top page and only scrolling reports it; end overscroll requires a drag")
+  @Test("Added: continuous position uses top page and only scrolling reports it")
   func addedContinuousPosition() throws {
     let reader = ComicsReaderState(initialPage: 0, pageCount: 3, initialReaderMode: .verticalScroll)
     let state = ComicsContinuousSurfaceState(reader: reader, pageCount: 3, clock: ComicManualClock())
-    var ends = 0
-    try state.updateGeometry(.init(offset: 500, contentHeight: 1600, viewportHeight: 400), onNavigatePastEnd: { ends += 1 })
+    try state.updateGeometry(.init(offset: 500, contentHeight: 1600, viewportHeight: 400))
     try state.updateFrames([1: CGRect(x: 0, y: -100, width: 300, height: 500), 2: CGRect(x: 0, y: 400, width: 300, height: 500)])
     #expect(state.currentVisiblePosition?.pageIndex == 1 && reader.currentPage == 0)
     try state.phase(scrolling: true, userDragging: true)
     #expect(reader.currentPage == 1 && abs((reader.resumeScrollOffsetRatio ?? 0) - 0.2) < 0.001)
-    try state.phase(scrolling: false, userDragging: false)
-    try state.updateGeometry(.init(offset: 1230, contentHeight: 1600, viewportHeight: 400), onNavigatePastEnd: { ends += 1 })
-    #expect(ends == 0)
-    try state.phase(scrolling: true, userDragging: true)
-    try state.updateGeometry(.init(offset: 1260, contentHeight: 1600, viewportHeight: 400), onNavigatePastEnd: { ends += 1 })
-    #expect(ends == 1)
   }
   @Test("Added: continuous restore uses measured page origin and saved fractional pixel offset")
   func addedContinuousRestore() async throws {
@@ -141,7 +134,7 @@ import YabaiUI
     let reader = ComicsReaderState(initialPage: 1, pageCount: 3, initialReaderMode: .verticalScroll,
       initialResumeAnchorPage: 1, initialResumeScrollOffsetRatio: 0.25)
     let state = ComicsContinuousSurfaceState(reader: reader, pageCount: 3, clock: clock)
-    try state.updateGeometry(.init(offset: 500, contentHeight: 1800, viewportHeight: 400), onNavigatePastEnd: {})
+    try state.updateGeometry(.init(offset: 500, contentHeight: 1800, viewportHeight: 400))
     try state.updateFrames([1: CGRect(x: 0, y: 12, width: 300, height: 600)])
     let task = Task { try await state.restore() }
     try await comicEventually { clock.pending > 0 }

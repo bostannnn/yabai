@@ -9,6 +9,8 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.concurrent.atomic.AtomicReference
@@ -66,6 +68,25 @@ internal fun swipeBook(from: PointF, to: PointF) {
         sendTouch(start, MotionEvent.ACTION_MOVE, PointF(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part))
     }
     sendTouch(start, MotionEvent.ACTION_UP, to)
+}
+
+/** [swipeBook] between two points given as fractions of the screen. */
+internal fun swipeScreen(fromX: Float, fromY: Float, toX: Float, toY: Float) {
+    val display = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics
+    swipeBook(
+        from = PointF(display.widthPixels * fromX, display.heightPixels * fromY),
+        to = PointF(display.widthPixels * toX, display.heightPixels * toY),
+    )
+}
+
+/** The last page stays open to be read: Finished opens with the turn after it. */
+internal fun turnPastLastComicPage(compose: ComposeTestRule, position: String) {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    compose.waitUntil(20_000) { compose.onAllNodesWithText(position).fetchSemanticsNodes().isNotEmpty() }
+    instrumentation.uiAutomation.waitForIdle(1_000, 5_000)
+    compose.onNodeWithText("Your rating").assertDoesNotExist()
+    val display = instrumentation.targetContext.resources.displayMetrics
+    touchBook(PointF(display.widthPixels * 0.94f, display.heightPixels * 0.5f))
 }
 
 private fun sendTouch(start: Long, action: Int, point: PointF) {

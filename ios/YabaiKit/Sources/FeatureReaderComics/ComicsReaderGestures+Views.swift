@@ -17,6 +17,7 @@ import SwiftUI
   private var previous: ReaderPointerSample?
   private var moved = false
   private var multiple = false
+  private var beganAtEnd = false
   private var edgeYielded = false
   private var velocity = ReaderPointerVelocity()
   private var terminal: ComicTerminalSwipeGesture?
@@ -45,6 +46,7 @@ import SwiftUI
     if down == nil {
       guard first.pressed else { return false }
       down = first; previous = first; moved = false; multiple = false; edgeYielded = false
+      beganAtEnd = isAtEnd
       velocity.reset(); velocity.add(first)
       terminal = ComicTerminalSwipeGesture(readingDirection: pager.rightToLeft ? .rtl : .ltr, minDistance: TerminalSwipeMinDistance)
     }
@@ -80,12 +82,13 @@ import SwiftUI
         settleTask?.cancel()
         settleTask = scope.launch { [pager] in try await pager.release(velocity: speed) }
       }
-      if moved && !isZoomed() && pager.settledPage >= pager.pageCount - 1
-        && terminal?.isForwardSwipeOnRelease() == true { onNavigatePastEnd() }
+      // The swipe that brings the last page up began on the page before, and must not finish the comic.
+      if moved && beganAtEnd && isAtEnd && terminal?.isForwardSwipeOnRelease() == true { onNavigatePastEnd() }
       down = nil
     }
     return zoomConsumed || curlConsumed || pager.isDragging || (moved && !multiple && pager.isSettling)
   }
+  private var isAtEnd: Bool { !isZoomed() && pager.settledPage >= pager.pageCount - 1 }
   private func tap(_ sample: ReaderPointerSample) {
     if let pendingTap, sample.timeMillis - pendingTap.timeMillis <= 300,
        (sample.position - pendingTap.position).getDistance() < 40 {

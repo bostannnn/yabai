@@ -126,7 +126,7 @@ class LoopInstalledReaderWalkthrough : LoopInstalledWalkthrough() {
         // The series walkthrough can leave the first issue at page 1.
         find((hasText("Read next") or hasText("Continue · Page", substring = true)) and hasClickAction()).performClick()
         finishComic(issue = 2)
-        capture("orderend", hasText("Night shift · 2 of 2"))
+        capture("orderend", hasText("Night shift · 2 of 2", substring = true))
         open("Read next")
         finishComic(issue = 3)
         capture("listend", hasText("List finished"))
@@ -148,10 +148,73 @@ class LoopInstalledReaderWalkthrough : LoopInstalledWalkthrough() {
         val strip = hasAnyAncestor(hasTestTag("comic-page-preview-strip"))
         val page = hasContentDescription(" page 4", substring = true) and strip
         find(page and hasClickAction())
-        // The reader arms automatic completion after saving its initial reading position.
         InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(500, 5_000)
         capture("reading-issue-$issue", title)
         find(page and hasClickAction()).performClick()
+        turnPastLastComicPage(compose, "4 / 4")
+    }
+
+    /** Touches sent past Compose must wait until what the last click started has been drawn. */
+    private fun settle() {
+        compose.waitForIdle()
+        InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(1_000, 8_000)
+    }
+
+    @Test
+    fun comicEndsOnTheNextTurn() {
+        openOfflineDocument(compose, "Tidal Atlas.cbz")
+        val strip = hasAnyAncestor(hasTestTag("comic-page-preview-strip"))
+        fun openPage(page: Int) {
+            find(hasContentDescription(" page $page", substring = true) and strip and hasClickAction()).performClick()
+            find(hasText("$page / 4", substring = true))
+            settle()
+        }
+        fun choose(vararg settings: String) {
+            open("Reading settings")
+            settings.forEach(::open)
+            open("Close")
+            compose.waitUntil(8_000) { compose.onAllNodes(hasContentDescription("Close sheet")).fetchSemanticsNodes().isEmpty() }
+            settle()
+        }
+        fun lastPageStaysOpen() {
+            find(hasText("4 / 4"))
+            settle()
+            compose.onNode(hasText("Your rating")).assertDoesNotExist()
+        }
+        fun finishes(turn: () -> Unit) {
+            turn()
+            find(hasText("Your rating"))
+            open("Close")
+            compose.waitUntil(8_000) { compose.onAllNodes(hasText("Your rating")).fetchSemanticsNodes().isEmpty() }
+            lastPageStaysOpen()
+        }
+        find(hasContentDescription(" page 3", substring = true) and strip and hasClickAction())
+        val added = compose.onAllNodes(hasText("Added to Local"))
+        compose.waitUntil(20_000) { added.fetchSemanticsNodes().isEmpty() }
+        choose("Paged", "Left to right", "Display", "Slide")
+        openPage(3)
+        swipeScreen(fromX = 0.85f, fromY = 0.5f, toX = 0.25f, toY = 0.5f)
+        lastPageStaysOpen()
+        capture("comic-last", hasContentDescription("Pages"))
+        finishes { swipeScreen(fromX = 0.85f, fromY = 0.5f, toX = 0.25f, toY = 0.5f) }
+        finishes { turnPastLastComicPage(compose, "4 / 4") }
+        choose("Display", "Curl")
+        finishes { swipeScreen(fromX = 0.85f, fromY = 0.5f, toX = 0.15f, toY = 0.5f) }
+        choose("Display", "Slide")
+
+        choose("Scroll")
+        openPage(2)
+        repeat(12) {
+            if (compose.onAllNodes(hasText("4 / 4")).fetchSemanticsNodes().isEmpty()) {
+                swipeScreen(fromX = 0.5f, fromY = 0.7f, toX = 0.5f, toY = 0.35f)
+                settle()
+            }
+        }
+        lastPageStaysOpen()
+        capture("comic-strip-last", hasContentDescription("Pages"))
+        repeat(2) { finishes { swipeScreen(fromX = 0.5f, fromY = 0.7f, toX = 0.5f, toY = 0.35f) } }
+        choose("Paged")
+        open("Back to library")
     }
 
     @Test
