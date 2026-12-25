@@ -20,6 +20,25 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-25, an older catalog read no longer undoes an import (iPhone and Android)**
+
+- In `main` since 25 December. Written in the worktree branch `claude/elastic-sammet-596f93`.
+- The bug: an import or a removal publishes its list at once (`updateLibraryState`), while a catalog snapshot read before it can
+  still be on its way to the main actor. When it landed, it put back the older list: the Local list lost the new book, or a
+  removed book came back, until the next snapshot. An open book lost its place in the list for the same moment.
+- The fix, in `AppCatalogStateCoordinator`: a snapshot whose imports are not the current ones keeps its remote half (server
+  books, libraries, theme, hydration) and takes the imports, and their progress, as they are now.
+- Android had the same bug by the same order: `combine` takes the imports, then builds the snapshot on `default`, and the import
+  publishes on the main thread meanwhile. Same fix in the Kotlin `AppCatalogStateCoordinator`.
+- Tests that force the order: `CatalogImportOrderTests` (3) holds the main actor between the read and the import;
+  `AppCatalogImportOrderTest` (2) holds the snapshot's dispatcher. All five fail without the fix.
+  `cancelAndRetryIgnoreTheOldCompletion` checks the list straight after the import again.
+- Checked: the whole package passed once in full (4,004 tests in 28 targets). Two later full runs of the same code each had one
+  failure, `LibraryPreferencesAdditionsTest.swift:86`, which is this Mac and not the change (Open questions). The setup import
+  tests ran 200 times, eight at once: 200 passed with the fix, twice; without it the strict check failed in 4 runs of 200.
+  Android: all 491 `app` tests, detekt and lint.
+- Not checked: on a simulator, a phone or a tablet.
+
 **2026-12-25, fixes after the UX review of the shared look**
 
 - In `main` since 25 December, together with the Android half. The [review](docs/design/loop-system/implementation/reviews/shared-look-ux-review.md)
@@ -35,8 +54,8 @@ change, and the reviewer applies it.
   filters, sort, search, Settings, sign-in with a dead address, Theme, Lists, adding books, the three readers, and the first
   accessibility text size. Not checked: offline covers and picks across two sources (they need a server), the ✓ on a book's last
   page, VoiceOver, landscape, a real iPhone. The UI tests were built and not run.
-- Known and older than this change: a catalog read that started before an import can land after it and empty the Local list for a
-  moment. It corrects itself. `cancelAndRetryIgnoreTheOldCompletion` now waits for that; the cause is not fixed.
+- Known and older than this change: a catalog read that started before an import could land after it and empty the Local list for a
+  moment. Fixed later the same day, see the entry above.
 - Next: the owner's look on the phone, then the screens step.
 
 **2026-12-25, the Journal on Loop (step 3 of the finishing plan in `docs/plans/LOOP_NATIVE_PLAN.md`)**
@@ -2607,6 +2626,7 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-25 | Sort has a direction. A second tap on the same sort reverses it, the panel stays open, and each source keeps its own. | Finding 20. Old saved sorts read as the natural order. |
 | 2026-12-25 | Library, Language and Mood values are ranked by their books once, when Filters opens. | A pick changes the counts, and a reordered list moves values from under the finger (finding 22). Same on Android. |
 | 2026-12-25 | A control that follows a finger inside a scrolling page uses `AppHorizontalScrub`, not `DragGesture(minimumDistance: 0)`. | A vertical swipe over the reader's text panel changed the text size from 100% to 125%. Offscreen renders can't show this: check it on a simulator. |
+| 2026-12-25 | A catalog snapshot read before an import or a removal keeps its remote half and takes the current imports. | Dropping it was rejected: it would also hold back the server's books and a theme change, and while covers are being made for many imports every snapshot is a little old, so the library could stay empty until they are done. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -3141,6 +3161,10 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
 
 ## Open questions
 
+- **`UserDefaults.synchronize()` returns false on the owner's Mac** (seen 2026-12-14, again 2026-12-25), so
+  `LibraryPreferencesAdditionsTest.swift:86` fails there although the values read back. A small program outside the project gets
+  the same result, but the test also passed in one full run that day. The cause is not known. `~/Library/Preferences` holds about
+  31,800 files with a UUID in the name, and test suites add one per temporary `UserDefaults` suite: a possible cause, not checked.
 - **The reader overlay keeps its portrait width after a rotation on the simulator**: confirmed by slice 74 in the EPUB and
   the comic; now queue line 77.
 - **An intermittent main-thread stall after opening a reader on the simulator** (found 2026-12-13, slice 74): in 3 of 7

@@ -64,7 +64,8 @@ class AppCatalogStateCoordinator @Inject constructor(
         updateState: AppUiStateUpdater,
     ) {
         scope.launch {
-            observeAppCatalogSnapshotsUseCase.observe().collect { snapshot ->
+            observeAppCatalogSnapshotsUseCase.observe().collect { readSnapshot ->
+                val snapshot = readSnapshot.withCurrentImports()
                 catalogLibraries = snapshot.libraries
                 catalogItems = snapshot.catalogItems
                 val remoteItemLocalStateItemIds = snapshot.items.remoteItemLocalStateScopeItemIds()
@@ -159,6 +160,21 @@ class AppCatalogStateCoordinator @Inject constructor(
                 )
             }
         }
+    }
+
+    /**
+     * An import or a removal publishes its own list at once ([updateLibraryState]), so a snapshot read before it can
+     * arrive after it. Such a snapshot keeps its remote half and takes the books on the device as they are now.
+     */
+    private fun AppCatalogSnapshot.withCurrentImports(): AppCatalogSnapshot {
+        val currentImports = localDocumentRepository.importedItemsFlow.value
+        val readImports = items.subList(catalogItems.size, items.size)
+        if (readImports == currentImports) return this
+        return copy(
+            items = catalogItems + currentImports,
+            progressByItemId = progressByItemId - readImports.mapTo(mutableSetOf(), ReadableItem::id) +
+                buildProgressSummaries(currentImports),
+        )
     }
 
     fun refreshDownloadedRemoteItemIdsAsync(

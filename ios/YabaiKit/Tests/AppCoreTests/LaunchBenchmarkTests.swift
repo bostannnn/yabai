@@ -33,7 +33,7 @@ struct LaunchBenchmarkTests {
     let items = CurrentValueFlow(driver.state.items)
     var elapsed: LaunchSample?
     let timer = LaunchTimer()
-    harness.coordinator.applyCatalog(merge) { transform in
+    try harness.coordinator.applyCatalog(merge) { transform in
       do {
         try driver.coordinator.updateState(
           currentState: driver.state, transform: transform, scope: driver.scope

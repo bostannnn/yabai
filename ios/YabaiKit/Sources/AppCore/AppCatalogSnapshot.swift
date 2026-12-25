@@ -14,6 +14,9 @@ public struct AppCatalogSnapshot: Hashable, Sendable {
   public var hydratedSources: ModelOrderedSet<SourceType>
   public var themeMode: ThemeMode
 
+  /// The books on the device: `items` is the catalog followed by the imports.
+  var importedItems: ArraySlice<ReadableItem> { items.dropFirst(catalogItems.count) }
+
   public init(
     libraries: [Library], catalogItems: [ReadableItem], items: [ReadableItem],
     downloadedRemoteItemIds: ModelStringSet, locallyAvailableRemoteItemIds: ModelStringSet,
