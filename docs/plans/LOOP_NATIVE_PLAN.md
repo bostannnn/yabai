@@ -57,7 +57,7 @@ Agreed with the owner in December 2026 after comparing both apps with all of Loo
 - A list's cover pile fans out. A finished book drops onto its shelf.
 
 Each needs a speed check on the real tablet and a Reduce Motion version.
-The [depth and motion prototype](../design/loop-system/motion/index.html) shows these and three more, with build notes and a ranked list; it waits for the owner's choice.
+The [depth and motion prototype](../design/loop-system/motion/index.html) is in its second version: two layers on every screen and a book that opens, with build notes and a ranked list; it waits for the owner's choice.
 
 **Who works on what.** One session at a time owns the shared look (`core/ui-theme`, `core/ui-components`, `YabaiUI` and the type tokens). After step 2, at most two building sessions run together, each with one screen on both platforms, plus one that only edits the prototype. More than two builds at once overloads this Mac. Screen sessions do not edit shared files: they ask for the change here. State the expected usage to the owner before starting parallel sessions.
 

@@ -1,16 +1,13 @@
-// ---- Clock and springs -------------------------------------------------------------------------
-// One clock drives everything, so slow motion, pause and single frames work for every idea.
-const Clock = { rate: 1, paused: false, now: 0, last: performance.now(), queue: [] }
+// ---- One clock ---------------------------------------------------------------------------------
+// Everything that moves is stepped here, so slow motion, pause and single frames work everywhere.
+const Clock = { rate: 1, paused: false, now: 0, last: performance.now(), jobs: [] }
 const moving = new Set()
-
-// The app's own three springs: AppMotion.kt and AppMotion.swift.
-const SPATIAL = { z: .8, k: 380 }, FAST = { z: .6, k: 800 }, EFFECTS = { z: 1, k: 1600 }
+/** Reduce Motion: nothing travels. Surfaces fade, and folds switch between their two ends. */
+let still = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 class Spring {
-  constructor(x, draw, spec = SPATIAL) {
-    Object.assign(this, { x, goal: x, v: 0, draw, spec })
-  }
-  /** Keep the current position and speed, so a change of mind never restarts the movement. */
+  constructor(x, draw, spec) { Object.assign(this, { x, goal: x, v: 0, draw, spec }) }
+  /** Goes on from the current place and speed, so a change of mind never restarts a movement. */
   to(goal, { v, spec, done } = {}) {
     this.goal = goal
     this.done = done
@@ -19,7 +16,7 @@ class Spring {
     moving.add(this)
     return this
   }
-  /** Follow a finger. */
+  /** Follows a finger. */
   set(x) {
     moving.delete(this)
     this.x = this.goal = x
@@ -27,44 +24,45 @@ class Spring {
     this.draw(x)
   }
   step(ms) {
-    const { k, z } = this.spec, c = 2 * z * Math.sqrt(k), size = this.span || 1
+    const { k, z } = this.spec, c = 2 * z * Math.sqrt(k), size = this.size || 1
     for (let left = ms; left > 0; left -= 2) {
       const dt = Math.min(2, left) / 1000
       this.v += (-k * (this.x - this.goal) - c * this.v) * dt
       this.x += this.v * dt
     }
-    const still = Math.abs(this.x - this.goal) < .002 * size && Math.abs(this.v) < .04 * size
-    if (still) {
-      this.x = this.goal
-      this.v = 0
-      moving.delete(this)
-    }
+    const rest = Math.abs(this.x - this.goal) < .0012 * size && Math.abs(this.v) < .02 * size
+    if (rest) { this.x = this.goal; this.v = 0; moving.delete(this) }
     this.draw(this.x)
-    if (still) {
-      const done = this.done
-      this.done = null
-      done?.()
-    }
+    if (rest) { const done = this.done; this.done = null; done?.() }
   }
 }
 
-const after = (ms, fn) => {
-  const job = { at: Clock.now + ms, fn }
-  Clock.queue.push(job)
-  return job
+/** A film from 0 to 1 that can be turned round or dragged at any moment. */
+class Film {
+  constructor(draw) { Object.assign(this, { x: 0, rate: 0, way: 0, ms: 1000, draw }) }
+  play(way, ms, done) {
+    Object.assign(this, { way, ms, done })
+    moving.add(this)
+  }
+  set(x) { moving.delete(this); this.x = x; this.rate = 0; this.draw(x) }
+  step(ms) {
+    this.rate += (this.way / this.ms - this.rate) * (1 - Math.exp(-ms / 45))
+    this.x = unit(this.x + this.rate * ms)
+    const end = this.way > 0 ? this.x >= 1 : this.x <= 0
+    if (end) { moving.delete(this); this.rate = 0 }
+    this.draw(this.x)
+    if (end) { const done = this.done; this.done = null; done?.() }
+  }
 }
-const cancel = job => { const i = Clock.queue.indexOf(job); if (i >= 0) Clock.queue.splice(i, 1) }
 
+const after = (ms, fn) => { const job = { at: Clock.now + ms, fn }; Clock.jobs.push(job); return job }
+const cancel = job => { const i = Clock.jobs.indexOf(job); if (i >= 0) Clock.jobs.splice(i, 1) }
 function advance(ms) {
   Clock.now += ms
-  for (const job of Clock.queue.filter(j => j.at <= Clock.now)) {
-    cancel(job)
-    job.fn()
-  }
+  for (const job of Clock.jobs.filter(j => j.at <= Clock.now)) { cancel(job); job.fn() }
   for (const s of [...moving]) s.step(ms)
 }
-
-/** Loop's CSS and WAAPI animations follow the same clock. */
+/** The few CSS movements (bars that grow, fades) follow the same clock. */
 function followClock(step = 0) {
   const rate = Clock.paused ? 0 : Clock.rate
   for (const a of document.getAnimations()) {
@@ -73,65 +71,69 @@ function followClock(step = 0) {
     if (step && a.currentTime !== null) a.currentTime += step
   }
 }
-
-function frame(t) {
+function tick(t) {
   const ms = Math.min(34, t - Clock.last)
   Clock.last = t
   if (!Clock.paused && ms > 0) advance(ms * Clock.rate)
-  followClock()
-  requestAnimationFrame(frame)
+  if (Clock.paused || Clock.rate !== 1 || Clock.was !== 1) followClock()
+  Clock.was = Clock.paused ? 0 : Clock.rate
+  requestAnimationFrame(tick)
 }
-requestAnimationFrame(frame)
-
-const FRAME = 1000 / 60
 function stepFrame() {
   if (!Clock.paused) return
-  advance(FRAME)
-  followClock(FRAME)
+  advance(1000 / 60)
+  followClock(1000 / 60)
 }
 
-// Loop's own "no animations now" flag. Its name is taken by a list inside the closure, so reach it from outside.
-const hush = new Function('v', 'const was = manual; if (v !== undefined) manual = v; return was')
-
-// Loop waits with real timers. Its single "later" slot moves to the shared clock.
-let laterJob
-later = (ms, fn) => {
-  const view = top()
-  cancel(laterJob)
-  laterJob = after(ms, () => { if (top() === view) fn() })
-}
-
-// ---- Geometry ----------------------------------------------------------------------------------
+// ---- Numbers -----------------------------------------------------------------------------------
 const unit = x => Math.max(0, Math.min(1, x))
 const mix = (a, b, p) => a + (b - a) * p
+/** Eased part of a longer movement: 0 before `from`, 1 after `to`. */
 const ramp = (p, from, to) => { const t = unit((p - from) / (to - from)); return t * t * (3 - 2 * t) }
+const swell = (p, from, to) => { const t = unit((p - from) / (to - from)); return t < .5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2 }
 const mixBox = (a, b, p) => ({ x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), w: mix(a.w, b.w, p), h: mix(a.h, b.h, p) })
-const mid = b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 })
 const px = n => n.toFixed(2) + 'px'
+const move = (x, y, s = 1) => 'translate(' + px(x) + ',' + px(y) + ')' + (s === 1 ? '' : ' scale(' + s.toFixed(4) + ')')
 
-/** Smooth path through three boxes: a at 0, b at m, c at 1. */
-function arc(a, b, c, m, p) {
-  const la = (p - m) * (p - 1) / m, lb = p * (p - 1) / (m * (m - 1)), lc = p * (p - m) / (1 - m)
-  const at = k => a[k] * la + b[k] * lb + c[k] * lc
-  return { x: at('x'), y: at('y'), w: at('w'), h: at('h') }
+// ---- Fingers -----------------------------------------------------------------------------------
+let swallow = 0
+/**
+ * Follows a drag along one axis. `can` decides whether this drag is ours, `move` gets the distance,
+ * `end` the distance and the speed in px/s.
+ */
+function drag(node, { axis = 'x', can = () => true, begin, move, end }) {
+  node.addEventListener('pointerdown', e => {
+    if (e.button || !can(e)) return
+    const a = toDevice(e), k = axis === 'x' ? 'x' : 'y', other = axis === 'x' ? 'y' : 'x'
+    let live = false, last = a[k], speed = 0, time = e.timeStamp
+    const go = m => {
+      const at = toDevice(m), d = at[k] - a[k]
+      if (!live) {
+        if (Math.abs(at[other] - a[other]) > 10 && Math.abs(at[other] - a[other]) > Math.abs(d)) return stop(m)
+        if (Math.abs(d) < 6 || !can(e, d)) return
+        live = true
+        try { node.setPointerCapture(m.pointerId) } catch {}
+        begin?.(e)
+      }
+      speed = mix(speed, (at[k] - last) / Math.max(1, m.timeStamp - time) * 1000, .45)
+      last = at[k]
+      time = m.timeStamp
+      move(d, at)
+    }
+    const stop = m => {
+      removeEventListener('pointermove', go)
+      removeEventListener('pointerup', stop)
+      removeEventListener('pointercancel', stop)
+      if (!live) return
+      swallow = performance.now()
+      if (m.timeStamp - time > 80) speed = 0
+      end(last - a[k], speed)
+    }
+    addEventListener('pointermove', go)
+    addEventListener('pointerup', stop)
+    addEventListener('pointercancel', stop)
+  })
 }
-
-/** An element's box in device units, wherever the lab scaled the device to. */
-function box(el) {
-  const d = D2().getBoundingClientRect(), r = el.getBoundingClientRect(), s = d.width / D2().offsetWidth
-  return { x: (r.x - d.x) / s, y: (r.y - d.y) / s, w: r.width / s, h: r.height / s }
-}
-/** The same, with the page behind back in its resting place. */
-function restBox(el) {
-  const d = D2(), was = d.style.getPropertyValue('--back')
-  d.style.setProperty('--back', 0)
-  const b = box(el)
-  d.style.setProperty('--back', was || 0)
-  return b
-}
-const screenBox = () => ({ x: 0, y: 0, w: dims[form][0], h: dims[form][1] })
-const toDevice = e => {
-  const d = D2().getBoundingClientRect(), s = d.width / D2().offsetWidth
-  return { x: (e.clientX - d.x) / s, y: (e.clientY - d.y) / s }
-}
-const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild }
+addEventListener('click', e => {
+  if (performance.now() - swallow < 120 && e.target.closest?.('.device')) { e.preventDefault(); e.stopImmediatePropagation() }
+}, true)

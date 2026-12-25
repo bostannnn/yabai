@@ -10,7 +10,7 @@ Loop is the working design reference for the Yabai redesign. This directory cont
 - [Foundations](index.html#foundations) shows type specimens, dimensions, motion and adaptive layout. [Components](index.html#components) includes 15 entries. Four dedicated specimens exercise actions, selections, fields and icons. The others demonstrate their use in a real setting.
 - [Patterns](index.html#patterns) connects eight journeys. [Screens](index.html#screens) searches the 192 fixture states. Select a row to start fresh. The caption and Open link identify that starting state. Inside the standalone app use the selector and platform controls. Escape steps back. Rotate there to preserve the current journey. A size change in the system preview reloads the example.
 - [Roadmap](index.html#roadmap) groups every starting state into one delivery step. Keep implementation evidence in the shared log, separately from visual checks. Use links such as [phone theme setup](screens/Yabai.html?view=themes), [tablet details](screens/Yabai.html?view=book&size=2&mode=paper), [comic controls](screens/Yabai.html?view=comicprefs) or [a waiting download](screens/Yabai.html?view=waiting).
-- [Depth and motion](motion/index.html) is a separate prototype for step 4 of the plan: eight ideas to play, slow down and compare with today. It waits for the owner’s choice. Its [notes](motion/README.md) say how it is built.
+- [Depth and motion](motion/index.html) is a separate prototype for step 4 of the plan: two layers on every screen and a book that opens, to play, slow down and compare with today. It waits for the owner’s choice. Its [notes](motion/README.md) say how it is built.
 
 ## Design rules
 
