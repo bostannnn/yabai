@@ -17,16 +17,14 @@ struct SettingsLayoutTest {
   func test2() {
 
   }
-  @Test("wide forms use two columns and inline choice controls")
+  @Test("wide pages use inline choice controls")
   func test3() {
     let layout = resolveSettingsAdaptiveLayout(widthDp: 760)
-    #expect(layout.useTwoColumnServerForm)
     #expect(layout.useInlineChoiceControls)
   }
-  @Test("narrow forms stack their fields and choices")
+  @Test("narrow pages stack their choices")
   func test4() {
     let layout = resolveSettingsAdaptiveLayout(widthDp: 419)
-    #expect(!layout.useTwoColumnServerForm)
     #expect(!layout.useInlineChoiceControls)
   }
   @Test("a column too narrow for both choices in words stacks them")

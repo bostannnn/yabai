@@ -133,23 +133,29 @@ class SettingsHubLabelsTest {
     }
 
     @Test
-    fun `failed covers read as one row`() {
+    fun `the covers row says the job, what failed, how it went, or what it is for`() {
         assertEquals("1 cover didn't download", failedCoversTitle(1))
-        assertEquals("3 covers didn't download", failedCoversTitle(3))
-        assertEquals("Star Courier #2", failedCoversLine(listOf("Star Courier #2", "Star Courier #2")))
+        val failed = CoverPreloadUiState(result = CoverPreloadSummary(loaded = 34, total = 36, failedTitles = 2))
+        assertEquals(CoversLine("2 covers didn't download", isProblem = true), coversLine(failed))
+        assertEquals(CoversLine("3 of 36 covers"), coversLine(failed.copy(isRunning = true, progressLabel = "3 of 36 covers")))
         assertEquals(
-            "Star Courier #2, Iron Garden #3 and 1 more",
-            failedCoversLine(listOf("Star Courier #2", "Iron Garden #3", "Harbor Lights #2")),
+            CoversLine("36 of 36 loaded in the last run"),
+            coversLine(CoverPreloadUiState(result = CoverPreloadSummary(36, 36, 0), message = "Preloaded 36 covers.")),
         )
+        assertEquals(
+            CoversLine("Storage is full", isProblem = true),
+            coversLine(CoverPreloadUiState(message = "Storage is full", isError = true)),
+        )
+        assertEquals(CoversLine("Keep covers here for browsing offline"), coversLine(CoverPreloadUiState()))
     }
 
     @Test
     fun `the server row names the account and the backup address`() {
         assertEquals(
-            "andrew · backup books.example.com:5000",
+            "reader · backup books.example.com:5000",
             serverAccountLine(RemoteSourceConnectionUiState(
                 source = SourceType.KAVITA,
-                username = "andrew",
+                username = "reader",
                 backupBaseUrl = "http://books.example.com:5000/",
             )),
         )

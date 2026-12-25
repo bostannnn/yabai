@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
@@ -24,16 +25,19 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.feature.library.LibraryBrowseTopBarContainer
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppTonalIconButton
 import com.example.unifiedreader.ui.components.appBadgeDot
 
 /**
  * The settings bar. The hub has no name in it (the rail or the drawer already says Settings); a
- * page opened over the hub shows Back and its [title]. No glass until something scrolls under it.
+ * page opened over the hub shows Back and its [title] beside it, as large as a heading. No glass until something scrolls under it.
  */
 @Composable
 fun SettingsTopBar(
@@ -54,26 +58,29 @@ fun SettingsTopBar(
         ) { (title, onBack) ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onBack != null) {
-                    AppIconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = AppIcons.ArrowBack,
-                            contentDescription = "Back to settings",
-                        )
+                    AppTonalIconButton(onClick = onBack) {
+                        Icon(imageVector = AppIcons.ArrowBack, contentDescription = "Back")
                     }
                 } else if (onDrawerClick != null) {
                     DrawerMenuButton(onClick = onDrawerClick)
                 }
                 if (title != null) {
+                    // The page's own heading. A long name or larger text shrinks it before anything is cut.
+                    val heading = MaterialTheme.typography.headlineMedium
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = heading,
+                        color = LocalLoopColors.current.onBackground,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = MaterialTheme.typography.titleMedium.fontSize, maxFontSize = heading.fontSize,
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                     )
                 }
             }

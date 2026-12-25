@@ -35,12 +35,16 @@ public struct LibraryTagsSettingsContent: View {
             .task { try? await state.observeStore() }
             .task { try? await state.persistChoices() }
     }
+    private var suggestionsHeading: some View {
+        Text("Suggestions").loopText(LoopType.section).accessibilityAddTraits(.isHeader)
+    }
+    private var acceptAll: some View { AppTextButton("Accept all", action: state.acceptAll) }
     private var newRows: some View {
         VStack(alignment: .leading, spacing: .zero) {
-            HStack {
-                Text("Suggestions").loopText(LoopType.section).accessibilityAddTraits(.isHeader)
-                Spacer()
-                AppTextButton("Accept all", action: state.acceptAll)
+            // Larger text puts the button under the heading instead of breaking the word.
+            ViewThatFits(in: .horizontal) {
+                HStack { suggestionsHeading; Spacer(); acceptAll }
+                VStack(alignment: .leading, spacing: .zero) { suggestionsHeading; acceptAll }
             }
             ForEach(Array(state.newEntries.enumerated()), id: \.offset) { _, entry in
                 AppDivider()

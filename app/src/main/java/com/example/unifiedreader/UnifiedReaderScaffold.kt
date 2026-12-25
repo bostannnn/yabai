@@ -948,6 +948,7 @@ internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(sourceOrder: List
                     "Last attempt: ${attemptedAt.toSettingsDateTimeLabel()}"
                 },
                 lastError = group.lastAttempt?.errorMessage,
+                sourceType = group.sourceType,
                 items = group.items.map { item ->
                     SyncSettingsItemRow(
                         title = item.itemTitle,
@@ -955,6 +956,7 @@ internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(sourceOrder: List
                         artifactLabel = item.artifact.settingsLabel(),
                         stateLabel = item.state.settingsLabel(),
                         updatedAtLabel = item.updatedAtEpochMillis?.let { updatedAt -> "since ${shortDayLabel(updatedAt)}" },
+                        itemId = item.itemId,
                     )
                 },
             )

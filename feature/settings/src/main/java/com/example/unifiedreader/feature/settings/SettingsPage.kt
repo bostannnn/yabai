@@ -20,6 +20,12 @@ sealed interface SettingsPage {
         override val title: String get() = sourceType.displayName()
     }
 
+    /** What a server's page opens: each is a page of its own, with Back to the server. */
+    data class SourceDetail(val sourceType: SourceType, val topic: SourceTopic) : SettingsPage {
+        override val key: String get() = "${topic.key}:${sourceType.name}"
+        override val title: String get() = topic.title
+    }
+
     data object FilterChips : SettingsPage {
         override val key: String = "filter_chips"
         override val title: String = "Filter chips"
@@ -68,26 +74,37 @@ sealed interface SettingsPage {
 
         fun fromKey(key: String?): SettingsPage? = when {
             key.isNullOrEmpty() -> null
-            key == Theme.key -> Theme
-            key == FilterChips.key -> FilterChips
-            key == Tags.key -> Tags
-            key == DrawerOrder.key -> DrawerOrder
-            key == SyncStatus.key -> SyncStatus
-            key == Translation.key -> Translation
-            key == Version.key -> Version
-            key == Licenses.key -> Licenses
             key.startsWith(LicenseKeyPrefix) -> License(key.removePrefix(LicenseKeyPrefix))
-            key.startsWith(SourceKeyPrefix) -> SourceType.entries
-                .firstOrNull { sourceType -> sourceType.name == key.removePrefix(SourceKeyPrefix) }
-                ?.let(::Source)
-            else -> null
+            key.startsWith(SourceKeyPrefix) -> sourceNamed(key.removePrefix(SourceKeyPrefix))?.let(::Source)
+            else -> plainPages().firstOrNull { it.key == key } ?: sourceDetail(key)
         }
+
+        /** The pages whose key names nothing but the page. */
+        private fun plainPages(): List<SettingsPage> =
+            listOf(Theme, FilterChips, Tags, DrawerOrder, SyncStatus, Translation, Version, Licenses)
+
+        private fun sourceDetail(key: String): SettingsPage? {
+            val topic = SourceTopic.entries.firstOrNull { key.startsWith("${it.key}:") } ?: return null
+            return sourceNamed(key.removePrefix("${topic.key}:"))?.let { SourceDetail(it, topic) }
+        }
+
+        private fun sourceNamed(name: String): SourceType? = SourceType.entries.firstOrNull { it.name == name }
     }
 }
 
-/** The page Back returns to before the hub: a license's notice goes back to the list. */
+enum class SourceTopic(internal val key: String, internal val title: String) {
+    Account("source_account", "Edit account"),
+    Covers("source_covers", "Cached covers"),
+    ReadingDefaults("source_defaults", "Reading defaults"),
+}
+
+/** The page Back returns to before the hub: a license's notice goes back to the list, a server's details to the server. */
 val SettingsPage.parent: SettingsPage?
-    get() = if (this is SettingsPage.License) SettingsPage.Licenses else null
+    get() = when (this) {
+        is SettingsPage.License -> SettingsPage.Licenses
+        is SettingsPage.SourceDetail -> SettingsPage.Source(sourceType)
+        else -> null
+    }
 
 /** Saves the open page across configuration changes and process death. */
 val SettingsPageSaver: Saver<SettingsPage?, String> = Saver(

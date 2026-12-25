@@ -8,7 +8,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class RemoteSourceTestFixture(scope: TestScope) {
+internal class RemoteSourceTestFixture(scope: TestScope, kavitaFailure: Throwable? = null) {
     val kavitaCredentials = FakeKavitaCredentialStore(
         KavitaStoredSession(
             displayName = "Kavita",
@@ -28,7 +28,7 @@ internal class RemoteSourceTestFixture(scope: TestScope) {
             refreshToken = "refresh",
         ),
     )
-    val kavitaSyncer = FakeKavitaCatalogSyncer()
+    val kavitaSyncer = FakeKavitaCatalogSyncer(failure = kavitaFailure)
     val grimmorySyncer = FakeGrimmoryCatalogSyncer()
     private val connectivity = RemoteSourceConnectivityPolicy()
     val kavita = AppKavitaRemoteSource(

@@ -3,6 +3,77 @@ import CoreModel
 import Testing
 
 @MainActor struct RemoteSourceConnectionLifecycleTest {
+  @Test("leaving the account form puts the saved server back")
+  func leavingTheAccountFormPutsTheSavedServerBack() async throws {
+    let f = RemoteSourceTestFixture()
+    defer { f.scope.cancel() }
+    let library = Library(id: "kavita-library", sourceType: .KAVITA, title: "Comics")
+    try await f.libraries.replaceCachedLibraries(
+      sourceType: .KAVITA, baseUrl: "https://kavita.example", username: "reader", libraries: [library])
+    let observation = f.scope.launch {
+      try await f.coordinator.observeStoredSessions(
+        scope: f.scope, stateProvider: f.stateProvider, updateState: f.updateState)
+    }
+    try await libraryWait { f.state.connection(.KAVITA).availableLibraries == [library] }
+    let form = f.factory.create(f.kavita).form
+    form.onBaseUrlChanged(baseUrl: "https://typo.example", updateState: f.updateState)
+    form.onPasswordChanged(password: "typed", updateState: f.updateState)
+    #expect(!f.state.connection(.KAVITA).hasStoredSession)
+
+    try f.coordinator.cancelConnect(source: .KAVITA, updateState: f.updateState)
+
+    let restored = f.state.connection(.KAVITA)
+    #expect(restored.baseUrl == "https://kavita.example")
+    #expect(restored.password == "")
+    #expect(restored.hasStoredSession)
+    #expect(restored.availableLibraries == [library])
+    observation.cancel()
+    _ = await observation.result
+    try await f.drain()
+  }
+
+  @Test("leaving an untouched account form keeps the server's last error")
+  func leavingAnUntouchedAccountFormKeepsTheServersLastError() throws {
+    let f = RemoteSourceTestFixture()
+    defer { f.scope.cancel() }
+    f.factory.create(f.kavita).form.update(f.updateState) {
+      $0.message = "The server stopped responding."
+      $0.isError = true
+    }
+
+    try f.coordinator.cancelConnect(source: .KAVITA, updateState: f.updateState)
+
+    let connection = f.state.connection(.KAVITA)
+    #expect(connection.hasStoredSession && connection.isError)
+    #expect(connection.message == "The server stopped responding.")
+  }
+
+  @Test("a server's libraries stay while it syncs and after a sync that failed")
+  func aServersLibrariesStayWhileItSyncsAndAfterASyncThatFailed() async throws {
+    let f = RemoteSourceTestFixture()
+    defer { f.scope.cancel() }
+    f.kavita.failed.withLock { $0 = true }
+    let library = Library(id: "kavita-library", sourceType: .KAVITA, title: "Comics")
+    try await f.libraries.replaceCachedLibraries(
+      sourceType: .KAVITA, baseUrl: "https://kavita.example", username: "reader", libraries: [library])
+    let observation = f.scope.launch {
+      try await f.coordinator.observeStoredSessions(
+        scope: f.scope, stateProvider: f.stateProvider, updateState: f.updateState)
+    }
+    try await libraryWait { f.state.connection(.KAVITA).availableLibraries == [library] }
+
+    f.factory.create(f.kavita).refresh(stateProvider: f.stateProvider, updateState: f.updateState, scope: f.scope)
+    #expect(f.state.connection(.KAVITA).isConnecting)
+    #expect(f.state.connection(.KAVITA).availableLibraries == [library])
+
+    try await libraryWait { f.state.connection(.KAVITA).isError }
+    #expect(!f.state.connection(.KAVITA).isConnecting)
+    #expect(f.state.connection(.KAVITA).availableLibraries == [library])
+    observation.cancel()
+    _ = await observation.result
+    try await f.drain()
+  }
+
   @Test("initialize and observe visit every collected source and restore cached libraries")
   func initializeAndObserveVisitEveryCollectedSourceAndRestoreCachedLibraries() async throws {
     let f = RemoteSourceTestFixture()

@@ -14,7 +14,7 @@ struct SettingsHubLabelsTest {
     let cancelling = CoverPreloadUiState(isRunning: true, message: "Cancelling cover preload...")
     #expect(cancelling.runningLabel == cancelling.message)
     #expect(CoverPreloadUiState(isRunning: true).runningLabel == "Preloading covers")
-    #expect(failedCoversLine(rows.map(\.title), total: state.failedTitleCount) == "Title 0, Title 1 and 8 more")
+    #expect(coversLine(state) == CoversLine("10 covers didn't download", isProblem: true))
     #expect(state.result?.fraction == 0.2)
     #expect(CoverPreloadSummary(loaded: 0, total: 0, failedTitles: 0).fraction == 0)
   }
@@ -127,22 +127,29 @@ struct SettingsHubLabelsTest {
       filterChipsSummary([.KAVITA, .LOCAL], [.LOCAL: local])
         == "\(kavitaDefault) in Kavita, 2 in Local")
   }
-  @Test("failed covers read as one row")
+  @Test("the covers row says the job, what failed, how it went, or what it is for")
   func test9() {
     #expect(failedCoversTitle(1) == "1 cover didn't download")
-    #expect(failedCoversTitle(3) == "3 covers didn't download")
-    #expect(failedCoversLine(["Star Courier #2", "Star Courier #2"]) == "Star Courier #2")
+    let failed = CoverPreloadUiState(result: .init(loaded: 34, total: 36, failedTitles: 2))
+    #expect(coversLine(failed) == CoversLine("2 covers didn't download", isProblem: true))
+    var running = failed
+    running.isRunning = true
+    running.progressLabel = "3 of 36 covers"
+    #expect(coversLine(running) == CoversLine("3 of 36 covers"))
     #expect(
-      failedCoversLine(["Star Courier #2", "Iron Garden #3", "Harbor Lights #2"])
-        == "Star Courier #2, Iron Garden #3 and 1 more")
+      coversLine(.init(message: "Preloaded 36 covers.", result: .init(loaded: 36, total: 36, failedTitles: 0)))
+        == CoversLine("36 of 36 loaded in the last run"))
+    #expect(
+      coversLine(.init(message: "Storage is full", isError: true)) == CoversLine("Storage is full", isProblem: true))
+    #expect(coversLine(.init()) == CoversLine("Keep covers here for browsing offline"))
   }
   @Test("the server row names the account and the backup address")
   func test10() {
     #expect(
       serverAccountLine(
         RemoteSourceConnectionUiState(
-          source: .KAVITA, backupBaseUrl: "http://books.example.com:5000/", username: "andrew"))
-        == "andrew · backup books.example.com:5000")
+          source: .KAVITA, backupBaseUrl: "http://books.example.com:5000/", username: "reader"))
+        == "reader · backup books.example.com:5000")
     #expect(
       serverAccountLine(
         RemoteSourceConnectionUiState(source: .KAVITA, backupBaseUrl: "", username: "")) == nil)

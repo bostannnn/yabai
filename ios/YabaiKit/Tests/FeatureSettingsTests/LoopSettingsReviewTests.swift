@@ -10,23 +10,20 @@ import YabaiUI
   @Test func cachedCoversAndAccount() async throws {
     var entry = screenServer(stored: true)
     entry.connection.coverPreload = .init(isRunning: true, progressFraction: 0.65, progressLabel: "13 of 20 covers")
-    let active = SourceLibraryPresentation(entry)
-    #expect(!active.covers.canStart && !active.covers.canClearCache)
-    try await capture(AppSheetLayout(title: "Cached covers", height: .content) {
-      CoverCacheDetails(model: active)
-    } primaryAction: { CoverCacheActions(covers: active.covers, actions: entry.actions) }, "cache")
+    let active = CoverCacheFigure(entry.connection.coverPreload)
+    #expect(active.title == "Loading covers" && active.line == "13 of 20 covers" && !active.isProblem)
+    try await capture(page(CoverCachePage(entry: entry)), "cache")
     entry.connection.coverPreload = .init(failedItems: [
       .init(title: "Winter Birds", variant: "Small", reason: "Timed out"),
       .init(title: "Evening", variant: "Large", reason: "Unavailable")
     ])
-    let failed = SourceLibraryPresentation(entry)
-    #expect(failed.covers.canRetryFailed)
-    try await capture(AppSheetLayout(title: "Cached covers", height: .content) {
-      CoverCacheDetails(model: failed)
-    } primaryAction: { CoverCacheActions(covers: failed.covers, actions: entry.actions) }, "coverfail")
-    try await capture(AppSettingsGroup(label: "Server") {
-      ServerConnectionForm(model: .init(entry.connection), actions: entry.actions, connect: {})
-    }.padding(AppLayout.gutter), "credentials")
+    #expect(entry.connection.coverPreload.canRetryFailed)
+    try await capture(page(CoverCachePage(entry: entry)), "coverfail")
+    try await capture(page(SourceAccountPage(entry: entry, done: {})), "credentials")
+  }
+
+  private func page(_ content: some View) -> some View {
+    VStack(alignment: .leading, spacing: AppLayout.sectionGap) { content }.padding(AppLayout.gutter)
   }
 
   private func capture(_ view: some View, _ name: String) async throws {

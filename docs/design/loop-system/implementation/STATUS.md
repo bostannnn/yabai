@@ -2,6 +2,26 @@
 
 [Native comparison gallery](native/index.html) · [Roadmap](ROADMAP.md) · [Coverage](coverage.csv) · [Theme contract](../foundations/THEMES.md) · [Design evidence](../checks/README.md)
 
+## Settings and sources
+
+25 December 2026 · [Finishing plan, step 3](../../../plans/LOOP_NATIVE_PLAN.md#finishing-plan) · Built on Android and iPhone, released in 0.53.0, awaiting the owner's review. **The Codex review of the iPhone part is still open;** the owner had it merged without waiting ([brief](../../../../ios/reviews/loop-settings-review-brief.md)): Claude wrote that Swift, by the owner's choice, while Codex was out of usage. Open `output/captures/loop-settings/Compare.html` in the working tree. The rules are in the design system's [Settings page](../../system/project/components/SettingsScreen/README.md).
+
+- **A server's page.** The source's mark and address, the library with its covers, then the actions as rows: Sync now, Fast sync (Kavita), Cached covers, Reading defaults. The row menus and the form that opened in place are gone.
+- **Pages instead of sheets.** Edit account, Cached covers and Reading defaults open over the server's page, with Back to it. Leaving Edit account without reconnecting puts the saved server back.
+- **Cached covers** shows the last run as a figure, a fan of covers and a meter, then each cover that failed with its reason.
+- **Adding a source** is one page frame: what it is on one side, what you do about it on the other, one column on a phone. Connecting, a failure, the first sync and the arrived library all use it.
+- **Reading progress sync** lists books with their covers and says an upload error in plain words, with Details for the raw one.
+- **Source order** has place numbers and the source's mark. **Licences** say what each part is. **Version** says its state first ("Up to date", "0.13.0 is available").
+- **Opened pages** have a 28 sp name beside Back on a phone; a long name or larger text shrinks it before anything is cut.
+- **Kept from the app, on purpose.** The status dot on source rows, the drag handle beside the arrows, the system's file picker, Show and Hide in words on the password, one Keep button for all books that left the server. Cached covers never shows a size, because the app does not know it.
+- **A fault fixed on the way.** A half-typed address in the account form could leave the library saying the server isn't connected. Now the saved server comes back however you leave the form; turning the device keeps what you typed.
+- **On the iPhone** the pages are the same, in one column. Found by running the app and fixed: quick typing in the server form lost letters, the server's page could keep showing the sign-in form after Back, and at the largest text size words broke in two. The first of these is in the released app too. The Settings tab, tapped on Edit account, left an empty page; now it shows Settings. **The app could freeze for good** when a page closed while its covers were loading; 0.52.2 has this fault too, and the fix is a commit of its own (`34ade99a`).
+- **On both,** Reading defaults no longer leaves the server's page during a sync or after one that failed.
+- **iPhone checks.** The whole Swift package passes (4,024 tests in 28 targets). Of the walks of the running app against a test server, 16 passed on the final code; 2 failed because of the test setup and a busy Mac and were not repeated, and 2 were not run ([list](../../../../ios/reviews/loop-settings-swift.md)). The scenes were looked at in the running app on a simulator: Graphite, and the main ones also in Paper, High Contrast and at the largest text size.
+- **Android checks.** The full suite passes (2,267 unit tests, 43 skipped, none failed) with detekt and lint. On an emulator (Android 13), 22 on-device tests of adding a source, the account, import, downloads, app updates, tags and notices pass at tablet and at phone size, and 8 walks against a test server at phone size. Every page was looked at in the running app, on the tablet and the phone: Graphite, Paper, High Contrast, and text at 1.5 to 2 times. A sync of 35 series, a batch of 37 downloads and a restart in the middle of it worked. The owner's tablet and TalkBack are not checked.
+- **Found by running it, fixed.** Resizing the window with little room for a cover's menu crashed the app (the released app has this fault). A server's own fault showed its raw text ("503"). Volumes of one series looked the same in Downloads, because the title was cut before the number.
+- **Seen and left,** for later: the Settings list returns to its top after a page you opened from further down, and Back from Settings on a tablet leaves the app. Both are the same in `main`.
+
 ## Journal
 
 25 December 2026 · [Finishing plan, step 3](../../../plans/LOOP_NATIVE_PLAN.md#finishing-plan) · Built on Android and iPhone, awaiting the owner's review. Open `output/captures/loop-journal/Compare.html` in the working tree. The rules are in the design system's [Journal page](../../system/project/components/JournalScreen/README.md).

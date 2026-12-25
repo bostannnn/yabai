@@ -77,15 +77,16 @@ extension RemoteSourceConnectionController {
         }
         first = false
         guard let session, let lists = controller.libraryLists else { continue }
-        lookup = scope.launch { [source = controller.source, form = controller.form] in
+        lookup = scope.launch { [controller, source = controller.source, form = controller.form] in
           do {
             try Task.checkCancellation()
             let cached = try await lists.libraryCacheStore.getCachedLibraries(
               sourceType: source, baseUrl: session.baseUrl, username: session.username)
-            guard !cached.isEmpty else { return }
             try await MainActor.run {
               try Task.checkCancellation()
               guard !scope.isCancelled else { throw CancellationError() }
+              controller.rememberSavedLibraries(cached)
+              guard !cached.isEmpty else { return }
               form.update(updateState) {
                 if $0.hasStoredSession && textEquals($0.baseUrl, session.baseUrl)
                   && textEquals($0.username, session.username)

@@ -81,7 +81,7 @@ internal fun SettingsHub(
                     iconTint = LocalLoopColors.current.action,
                     supporting = status.label,
                     supportingTone = status.tone,
-                    selected = selectedPage == page,
+                    selected = selectedPage == page || selectedPage?.parent == page,
                     onClick = { onOpenPage(page) },
                 )
             }

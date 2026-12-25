@@ -4,7 +4,6 @@ import SwiftUI
 public struct LoopNameField<Trailing: View>: View {
   @Environment(\.loopColors) private var colors
   @FocusState private var focused: Bool
-  @ScaledMetric private var scale: CGFloat = 1
   @Binding private var value: String
   private let label: String
   private let placeholder: String
@@ -47,7 +46,7 @@ public struct LoopNameField<Trailing: View>: View {
         .keyboardType(contentType == .URL ? .URL : .default)
         .modifier(AppFieldAutofill(contentType: contentType))
         #endif
-        .appTextStyle(LoopType.scaled(LoopControlType.field, by: scale))
+        .loopText(LoopControlType.field)
         .foregroundStyle(colors.onBackground).tint(colors.action).accessibilityLabel(label)
         .focused($focused).frame(minHeight: 48)
         trailing
@@ -65,7 +64,6 @@ public struct LoopDescriptionField: View {
   @Environment(\.loopColors) private var colors
   @Environment(\.colorSchemeContrast) private var contrast
   @FocusState private var focused: Bool
-  @ScaledMetric private var scale: CGFloat = 1
   @Binding private var value: String
   private let label: String
   private let placeholder: String
@@ -82,7 +80,7 @@ public struct LoopDescriptionField: View {
       Text(label).loopText(LoopControlType.label).foregroundStyle(colors.muted).accessibilityHidden(true)
       TextField("", text: $value, prompt: Text(placeholder).foregroundColor(colors.muted), axis: .vertical)
         .textFieldStyle(.plain)
-        .appTextStyle(LoopType.scaled(LoopControlType.description, by: scale))
+        .loopText(LoopControlType.description)
         .foregroundStyle(colors.onBackground).tint(colors.action).accessibilityLabel(label)
         .focused($focused)
         .padding(15).frame(minHeight: 76, alignment: .topLeading)

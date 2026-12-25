@@ -99,8 +99,8 @@ final class FixtureRemoteSource: TypedRemoteSource {
   func prepareRefreshRequest(connection: RemoteSourceConnectionUiState)
     -> SourceSyncPreparation<Request, Session>
   {
-    guard typedSessionFlow.value != nil else { return .missingSession }
-    return prepareConnectRequest(connection: connection)
+    guard let session = typedSessionFlow.value else { return .missingSession }
+    return prepareConnectRequest(connection: connection.withStoredSession(session: session))
   }
 
   func executeConnectRequest(preparation: Prepared) async throws -> SourceConnectExecutionResult {

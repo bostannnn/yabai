@@ -1,165 +1,165 @@
 import CoreModel
 import FeatureNavigation
-import FeatureReaderPreferences
 import SwiftUI
 import YabaiUI
 
-struct ServerStatusPresentation {
-  let status: SourceHubStatus
-  let signedInLine: String
-  let error: String?
-  let source: SourceType
-  let unreachable: Bool?
+/// The server itself, as its row says it: its address, its state and who is signed in.
+struct ServerRowPresentation {
+  let title: String
+  let supporting: String
+  let tone: AppStatusTone
+  var buttonLabel: String { "\(SourceTopic.account.title), \(title), \(supporting)" }
 
   init(_ entry: SourceSettingsEntry) {
-    let connection = entry.connection
-    unreachable = connection.unreachable
-    source = entry.sourceType
-    status = serverConnectionStatus(entry.connectivity)
-    signedInLine = [
-      nonblank(settingsHostLabel(connection.baseUrl)),
-      nonblank(connection.username).map { "signed in as \($0)" },
-    ].compactMap { $0 }.joined(separator: " · ")
-    error = connection.hasStoredSession && connection.isError ? connection.message : nil
+    let status = serverConnectionStatus(entry.connectivity)
+    title = nonblank(settingsHostLabel(entry.connection.baseUrl)) ?? entry.sourceType.displayName()
+    supporting = [status.label, serverAccountLine(entry.connection)].compactMap { $0 }.joined(separator: " · ")
+    tone = status.tone
   }
 }
 
-@MainActor struct ServerPresentation {
-  let status: SourceHubStatus
-  let account: String?
-  let address: String
-  let error: String?
-  let form: ServerFormOwner.Presentation
-  let library: SourceLibraryPresentation?
-  let defaults: [ReadingDefaultsRow]
-
-  init(_ entry: SourceSettingsEntry, owner: ServerPageOwner = ServerPageOwner()) {
-    let connection = entry.connection
-    let host = nonblank(settingsHostLabel(connection.baseUrl))
-    status = serverConnectionStatus(entry.connectivity)
-    account = serverAccountLine(connection)
-    address = host ?? entry.sourceType.displayName()
-    error = connection.hasStoredSession && connection.isError ? connection.message : nil
-    form = .init(connection)
-    library = connection.hasStoredSession ? SourceLibraryPresentation(entry) : nil
-    defaults = connection.hasStoredSession ? owner.rows(for: entry) : []
+extension SourceSettingsEntry {
+  /// A sync or a connection that went wrong, in the reader's words.
+  var problem: ServerProblem? {
+    guard connection.hasStoredSession, connection.isError, let message = connection.message else { return nil }
+    return serverProblem(
+      sourceType, message, signedIn: true,
+      unreachable: connection.unreachable ?? (connectivity == .Offline ? true : nil))
   }
 }
 
-@MainActor @Observable final class ServerPageOwner {
-  private(set) var editing = false
-  @ObservationIgnored private var directions: [ReadingDirectionLibraryUiState] = []
-  @ObservationIgnored private var modes: [ReaderModeLibraryUiState] = []
-  @ObservationIgnored private var defaults: [ReadingDefaultsRow] = []
-
-  func rows(for entry: SourceSettingsEntry) -> [ReadingDefaultsRow] {
-    if directions != entry.readingDirectionLibraries || modes != entry.readerModeLibraries {
-      directions = entry.readingDirectionLibraries
-      modes = entry.readerModeLibraries
-      defaults = buildReadingDefaultsRows(directionLibraries: directions, modeLibraries: modes)
-    }
-    return defaults
-  }
-
-  func toggleEditing() { editing.toggle() }
-  func endEditing() { editing = false }
-}
-
-@MainActor private struct ServerPageInput: @MainActor DynamicProperty {
-  let entry: SourceSettingsEntry
-  @State var owner = ServerPageOwner()
-  private(set) var model: ServerPresentation?
-
-  mutating func update() {
-    // Bind current actions even if both library lists are unchanged.
-    model = ServerPresentation(entry, owner: owner)
-  }
-}
-
+/// One remote source. Connected: the server, which opens its account, what it holds, then the rows that sync it
+/// and open its covers and reading defaults. Not connected, it is the sign-in form.
 struct SourceSettingsPage: View {
-  private var page: ServerPageInput
-  private var owner: ServerPageOwner { page.owner }
-  private var entry: SourceSettingsEntry { page.entry }
-  private let catalog: [ReadableItem]
-  private let cover: (@MainActor (ReadableItem) -> AnyView)?
-  private let onDirection: (String, ComicReadingDirection) -> Void
-  private let onMode: (String, ComicReaderMode) -> Void
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-  init(
-    entry: SourceSettingsEntry, catalog: [ReadableItem] = [],
-    cover: (@MainActor (ReadableItem) -> AnyView)? = nil, onDirection: @escaping (String, ComicReadingDirection) -> Void,
-    onMode: @escaping (String, ComicReaderMode) -> Void
-  ) {
-    page = ServerPageInput(entry: entry)
-    self.catalog = catalog
-    self.cover = cover
-    self.onDirection = onDirection
-    self.onMode = onMode
-  }
+  let entry: SourceSettingsEntry
+  var catalog: [ReadableItem] = []
+  var cover: (@MainActor (ReadableItem) -> AnyView)? = nil
+  let onOpen: (SourceTopic) -> Void
 
   var body: some View {
-    if let model = page.model { content(model) }
-  }
-
-  @ViewBuilder private func content(_ model: ServerPresentation) -> some View {
-    let form = ServerConnectionForm(
-      model: model.form, actions: entry.actions, connect: entry.actions.onConnect,
-      cancel: entry.actions.onCancelConnect)
-    if let library = model.library {
-      if let error = model.error {
-        ServerProblemText(problem: serverProblem(entry.sourceType, error, signedIn: true, unreachable: entry.connection.unreachable ?? (entry.connectivity == .Offline ? true : nil)))
-      }
-      AppSettingsGroup(label: "Server") {
-        AppSettingsRow(
-          model.address, supporting: model.account, icon: entry.sourceType.navigationIcon(),
-          supportingContent: {
-            AppStatusPill(model.status.label, tone: model.status.tone)
-          },
-          trailing: {
-            AppTonalButton(owner.editing ? "Done" : "Edit", action: owner.toggleEditing).fixedSize()
-          })
-        if owner.editing { form.transition(.opacity.combined(with: .move(edge: .top))) }
-      }.animation(reduceMotion ? nil : AppMotion.spatial, value: owner.editing)
-      let preview = SourceBookPreview(source: entry.sourceType, items: catalog)
-      VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-        AppSectionHeading("Library", count: preview.label)
-        if let cover, !preview.sample.isEmpty {
-          HStack(spacing: AppLayout.headingGap) {
-            ForEach(preview.sample, id: \.id) { item in
-              Rectangle().fill(.clear).aspectRatio(2.0 / 3.0, contentMode: .fit).overlay { cover(item) }
-                .frame(maxWidth: 84)
-            }
-          }.accessibilityHidden(true)
-        }
-        SourceLibraryGroup(model: library, actions: entry.actions)
-      }
-      if !model.defaults.isEmpty {
-        ReadingDefaultsGroup(rows: model.defaults, onDirection: onDirection, onMode: onMode)
-      }
+    if entry.connection.hasStoredSession {
+      // It says so here, above everything it affects.
+      if let problem = entry.problem { ServerProblemText(problem: problem) }
+      ServerRow(model: ServerRowPresentation(entry), source: entry.sourceType) { onOpen(.account) }
+      SourceLibraryPreview(source: entry.sourceType, catalog: catalog, cover: cover)
+      SourceActionRows(model: SourceActionsPresentation(entry), actions: entry.actions, onOpen: onOpen)
     } else {
-      SettingsPageLine("Sign in to read your \(entry.sourceType.displayName()) libraries here.")
-      form.onAppear { owner.endEditing() }
-      SettingsPageLine("Sync, cached covers and reading defaults appear once you are connected.")
+      SourceSignIn(entry: entry)
     }
   }
 }
 
-struct ServerStatus: View {
+/// A server you haven't signed in to: whose page this is, what signing in brings, and the form.
+private struct SourceSignIn: View {
+  let entry: SourceSettingsEntry
   @Environment(\.dynamicTypeSize) private var textSize
-  let model: ServerStatusPresentation
+
   var body: some View {
-    VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-      let layout = textSize > .large
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.actionGap))
-        : AnyLayout(HStackLayout(spacing: AppLayout.actionGap))
-      layout {
-        AppStatusPill(model.status.label, tone: model.status.tone).fixedSize(horizontal: textSize <= .large, vertical: true)
-        SettingsPageLine(model.signedInLine)
+    let layout = textSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppLayout.gridGap))
+      : AnyLayout(HStackLayout(spacing: AppLayout.gridGap))
+    layout {
+      SourceMark(entry.sourceType)
+      SettingsPageLine(
+        "Sign in to read your \(entry.sourceType.displayName()) library here and keep your place on every device.")
+    }.frame(maxWidth: LoopSettingsLayout.formWidth, alignment: .leading)
+    ServerConnectionForm(
+      model: .init(entry.connection), actions: entry.actions, connect: entry.actions.onConnect,
+      cancel: entry.actions.onCancelConnect)
+  }
+}
+
+/// Follows one reconnect from its button to its end. The app applies the tap a moment later, so only a change in
+/// the connection counts as an answer.
+@MainActor @Observable final class SourceAccountOwner {
+  private(set) var submitted = false
+  func submit() { submitted = true }
+  func cancel() { submitted = false }
+  /// True once, when the reconnect worked.
+  func ended(_ connection: RemoteSourceConnectionUiState) -> Bool {
+    guard submitted, !connection.isConnecting else { return false }
+    submitted = false
+    return connection.hasStoredSession && !connection.isError
+  }
+}
+
+/// Edit account: the saved server in the sign-in form. A reconnect that works closes the page (`done`); one that
+/// doesn't says why and keeps what you typed.
+struct SourceAccountPage: View {
+  let entry: SourceSettingsEntry
+  let done: () -> Void
+  @State private var owner = SourceAccountOwner()
+
+  private struct Phase: Equatable {
+    let connecting, stored, error: Bool
+    init(_ connection: RemoteSourceConnectionUiState) {
+      connecting = connection.isConnecting
+      stored = connection.hasStoredSession
+      error = connection.isError
+    }
+  }
+
+  var body: some View {
+    ServerConnectionForm(
+      model: .init(entry.connection), actions: entry.actions,
+      connect: {
+        owner.submit()
+        entry.actions.onConnect()
+      },
+      cancel: {
+        owner.cancel()
+        entry.actions.onCancelConnect()
       }
-      if let error = model.error {
-        ServerProblemText(problem: serverProblem(model.source, error, signedIn: true, unreachable: model.unreachable))
+    ).onChange(of: Phase(entry.connection)) {
+      if owner.ended(entry.connection) { done() }
+    }
+  }
+}
+
+/// The whole row opens the account.
+private struct ServerRow: View {
+  let model: ServerRowPresentation
+  let source: SourceType
+  let edit: () -> Void
+  @Environment(\.loopColors) private var colors
+
+  var body: some View {
+    AppSettingsGroup {
+      AppSettingsRow(
+        model.title, supporting: model.supporting, onClick: edit, showChevron: false,
+        buttonLabel: model.buttonLabel, supportingTone: model.tone,
+        trailing: { AppIcon(.Edit).foregroundStyle(colors.action) },
+        // A row's leading slot is made for a drag handle, which overhangs its line; the mark stands on it.
+        leading: { SourceMark(source).padding(.leading, AppLayout.headingGap) })
+    }
+  }
+}
+
+private struct SourceLibraryPreview: View {
+  let source: SourceType
+  let catalog: [ReadableItem]
+  let cover: (@MainActor (ReadableItem) -> AnyView)?
+
+  var body: some View {
+    let preview = SourceBookPreview(source: source, items: catalog)
+    VStack(alignment: .leading, spacing: AppLayout.gridGap) {
+      AppSectionHeading("Library", count: preview.label)
+      if let cover, !preview.sample.isEmpty {
+        HStack(spacing: AppLayout.headingGap) {
+          ForEach(preview.sample, id: \.id) { item in
+            SettingsJacket(item: item, cover: cover).frame(maxWidth: LoopSettingsLayout.previewCoverWidth)
+          }
+        }.frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
       }
     }
+  }
+}
+
+/// A book's cover in the two by three frame every settings page gives it.
+struct SettingsJacket: View {
+  let item: ReadableItem
+  let cover: @MainActor (ReadableItem) -> AnyView
+  var body: some View {
+    Rectangle().fill(.clear).aspectRatio(2.0 / 3.0, contentMode: .fit).overlay { cover(item) }
   }
 }

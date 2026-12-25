@@ -20,14 +20,20 @@ import com.example.unifiedreader.feature.reader.core.ReportReaderOpening
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.LibraryFilterPanel
@@ -90,12 +96,12 @@ class LoopRecoveryTest {
             }
         }
         rule.onRoot().captureLoop("hub7")
-        rule.onNodeWithText("Theme").performClick()
+        openRow("Theme")
         rule.onNodeWithText("Follow device appearance").assertIsDisplayed()
-        rule.onNodeWithText("Graphite").assertIsDisplayed()
+        rule.onAllNodesWithText("Graphite").onLast().assertIsDisplayed()
         rule.onRoot().captureLoop("specimens")
         rule.runOnIdle { page.value = null }
-        rule.onNodeWithText("Reading progress sync").performClick()
+        openRow("Reading progress sync")
         rule.onNodeWithText("Retry now").assertIsDisplayed()
         rule.onRoot().captureLoop("sync7")
         rule.onNodeWithText("Retry now").performClick()
@@ -103,8 +109,8 @@ class LoopRecoveryTest {
             assertEquals(1, attempts)
             page.value = null
         }
-        rule.onNodeWithText("Filter chips").performClick()
-        rule.onNodeWithText("Kavita").performClick()
+        openRow("Filter chips")
+        openRow("Kavita")
         val panels = defaultVisibleLibraryFilterPanels(SourceType.KAVITA)
         rule.onRoot().captureLoop("filters7")
         rule.onNodeWithContentDescription("Move ${panels.first().label}").performClick()
@@ -113,6 +119,11 @@ class LoopRecoveryTest {
             val expected = listOf(panels[1], panels.first()) + panels.drop(2)
             assertEquals(mapOf(SourceType.KAVITA to expected), filters.value)
         }
+    }
+
+    /** A wide window shows the hub beside the page, and both say the page's name. */
+    private fun openRow(label: String) {
+        rule.onNode(hasText(label) and hasClickAction()).performScrollTo().performClick()
     }
 
     private fun pendingUploads() = SyncSettingsUiState(
@@ -163,6 +174,33 @@ class LoopRecoveryTest {
         retry.performClick()
         rule.onNodeWithText("Clear history").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(listOf("cancel Sunrise", "retry Golden Leaves", "clear"), events) }
+    }
+
+    @Test
+    fun longQueueScrollsToItsEnd() {
+        val entries = List(24) { number ->
+            val status = when {
+                number == 0 -> DownloadEntryStatus.Running
+                number < 10 -> DownloadEntryStatus.PausedConnectivity
+                number < 13 -> DownloadEntryStatus.Failed
+                else -> DownloadEntryStatus.Completed
+            }
+            entry("The lighthouse keeper's daughter, volume ${number + 1}", status, if (number == 0) 12 else 1)
+        }
+        rule.setContent {
+            UnifiedReaderTheme(ThemeMode.Graphite) {
+                DownloadsSheet(
+                    DownloadEntriesSnapshot(entries), itemResolver = { null }, coverImageUrlProvider = { _, _ -> null },
+                    onCoverVisible = { _, _ -> }, onDismiss = {}, onCancel = {}, onRemove = {}, onRetry = {},
+                    onClearCompleted = {}, onReadEntry = {}, onOpenBookPage = { _, _ -> },
+                )
+            }
+        }
+        rule.onNodeWithContentDescription("Stop").assertIsDisplayed()
+        rule.onNode(isDialog()).captureLoop("long-queue")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Clear history"))
+        rule.onNodeWithText("Clear history").assertIsDisplayed()
+        rule.onNode(isDialog()).captureLoop("long-queue-end")
     }
 
     @Test

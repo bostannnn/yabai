@@ -319,6 +319,11 @@ Path shorthands, all relative to the repo root:
   and System, About with Version (no update check) and an iOS licences list of what the app bundles (11 components).
   iOS differences: no two-pane layout; the pages' sub-state is not restored after a killed process (only the page key).
   Not ticked: line 46 wires the data and actions, and nothing ran on the phone.
+- 2026-12-25 (Loop, Settings and sources): the lines above describe the old pages. A server's page now lists its actions as rows, and
+  Edit account, Cached covers and Reading defaults are pages over it (`SourceSettingsPage.kt`, `SourceActionRows.kt`,
+  `CoverCachePage.kt`, `ReadingDefaultsPage.kt`; `SourceLibraryGroup.kt` and `ReadingDefaultsGroup.kt` are gone). First launch and
+  adding a server share one page frame. Built and walked in the simulator; not ticked, because nothing ran on the phone and the Codex
+  review is open.
 
 ## First launch / onboarding
 - [ ] Shown only on a fresh install that has not answered it; an update over an older version never shows it. Stored in SharedPreferences. File: `A/SourceStartRoute.kt` (`firstLaunchPending`).

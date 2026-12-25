@@ -15,11 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.navigation.SourceBookPreview
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LoopSettingsLayout
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 @Composable
@@ -43,7 +43,7 @@ internal fun SyncedBooks(
             ) {
                 jackets.forEachIndexed { index, item ->
                     val angle = (index - jackets.lastIndex / 2f) * 7f
-                    cover(item, Modifier.widthIn(max = 90.dp).aspectRatio(2f / 3f).rotate(angle))
+                    cover(item, Modifier.widthIn(max = LoopSettingsLayout.statementCoverWidth).aspectRatio(2f / 3f).rotate(angle))
                 }
             }
         }

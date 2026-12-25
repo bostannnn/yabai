@@ -1,6 +1,6 @@
 # Yabai · Loop on iOS and Android
 
-**25 December 2026 · Shared look and Journal built on both apps and merged into `main`, not released · The rest of EPUB (3.5, 3.6) built on both and merged on 26 December, not released · All await the owner's review, as do iPhone build 26 and Phase 0.5 · Next: Settings and sources**
+**25 December 2026 · Shared look and Journal built on both apps and merged into `main` · The rest of EPUB (3.5, 3.6) and Settings and sources built on both and merged on 26 December · All of it is released in 0.53.0 and awaits the owner's review, as do iPhone build 26 and Phase 0.5 · Next: Search and filters**
 
 **Start with the [Finishing plan](#finishing-plan).** It sets the order of what is left.
 
@@ -16,19 +16,20 @@ Agreed with the owner in December 2026 after comparing both apps with all of Loo
 
 ### Where this stands
 
-25 December 2026. Steps 1 and 2 and the Journal are built, tested and in `main` on top of 0.52.2. No release has them yet.
+26 December 2026. Steps 1 and 2, the Journal, the rest of EPUB and Settings and sources are built, in `main` and released in 0.53.0.
 
 - **Waits for the owner's look.** The shared look first, because every later screen inherits it. Then the Journal. From before: Library 1.1–1.7, Book details, EPUB 3.2–3.4 and Phase 0.5. New: EPUB 3.5 and 3.6.
 - **What the Journal's review holds up.** Only step 4, where its charts and numbers get their motion. Lists shares none of the Journal's panels, so it can start before that review.
-- **Next to build.** The owner's order since 25 December: the rest of EPUB (built), Settings and sources, Search and filters, then Lists, then Comics and PDF. The shared look and the UX review already did part of Settings and of Search and filters. Comics and PDF already have the EPUB reader's opening and recovery screens, which all readers share.
+- **Settings and sources** is built on Android and iPhone, in `main` since 26 December, and waits for the owner's look. Claude wrote its iPhone part, by the owner's choice, and the owner had it merged before its Codex review. That review is still open (from 27 December): [brief](../../ios/reviews/loop-settings-review-brief.md).
+- **Next to build.** The owner's order since 25 December: the rest of EPUB (built), Settings and sources (built), Search and filters, then Lists, then Comics and PDF. The shared look and the UX review already did part of Search and filters. Comics and PDF already have the EPUB reader's opening and recovery screens, which all readers share.
 - **For the owner to decide.** On a two-page spread the EPUB page line now counts what is left from the right page, "1–2 / 2 · 0 left"; it said "1 left". Say so if you want the old count. Decided on 25 December 2026: every reader opens Finished on the turn after the last page, as in Loop. EPUB and comics are changed; PDF always worked that way.
 - **Not checked for any of it.** The owner's tablet and iPhone, TalkBack and VoiceOver. On the iPhone, offline covers and picking books across two servers are covered by tests only.
 
 | Done | Step | What it covers |
 |---|---|---|
 | [x] | 1 · One design to follow | `CLAUDE.md`, `ROADMAP.md`, `ios/AGENTS.md` and the design system point at Loop. The Shelf plan is in `docs/archive/`. |
-| [ ] | 2 · Shared look | Text weights and spacing, icons, rows, groups, panels and "Follow device", once for both apps. Everything below inherits it. **Built and tested on both, in `main` since 25 December, not released, awaiting the owner's review:** open `output/captures/loop-shared-2/Compare.html`. The [UX review](../design/loop-system/implementation/reviews/shared-look-ux-review.md) of 25 December found 25 things. 1–24 are fixed where they apply, and 25 was the Journal; its first table has the details. |
-| [ ] | 3 · Screens | Journal, the rest of EPUB (3.5, 3.6), Settings and sources, Search and filters, Lists, then Comics and PDF. **Journal is built on Android and iPhone, in `main` since 25 December, not released, awaiting the owner's review:** open `output/captures/loop-journal/Compare.html`. **EPUB 3.5 and 3.6 are built on Android and iPhone, in `main` since 26 December, not released, awaiting the owner's review:** open `output/captures/loop-epub-35/Compare.html`. |
+| [ ] | 2 · Shared look | Text weights and spacing, icons, rows, groups, panels and "Follow device", once for both apps. Everything below inherits it. **Built and tested on both, in `main` since 25 December, released in 0.53.0, awaiting the owner's review:** open `output/captures/loop-shared-2/Compare.html`. The [UX review](../design/loop-system/implementation/reviews/shared-look-ux-review.md) of 25 December found 25 things. 1–24 are fixed where they apply, and 25 was the Journal; its first table has the details. |
+| [ ] | 3 · Screens | Journal, the rest of EPUB (3.5, 3.6), Settings and sources, Search and filters, Lists, then Comics and PDF. **Journal is built on Android and iPhone, in `main` since 25 December, released in 0.53.0, awaiting the owner's review:** open `output/captures/loop-journal/Compare.html`. **EPUB 3.5 and 3.6 are built on Android and iPhone, in `main` since 26 December, released in 0.53.0, awaiting the owner's review:** open `output/captures/loop-epub-35/Compare.html`. **Settings and sources are built on Android and iPhone, in `main` since 26 December, awaiting the owner's review;** the Codex review of the iPhone part is open. Open `output/captures/loop-settings/Compare.html`. |
 | [ ] | 4 · Depth and motion | Across finished screens. Prototype in Loop first, then build what the owner picks. |
 | [ ] | 5 · Final check | On the owner's tablet and iPhone. |
 
@@ -43,7 +44,7 @@ Agreed with the owner in December 2026 after comparing both apps with all of Loo
 - **Everywhere.** Done in step 2, awaiting the owner's review: text, icons, rows, groups, panels, Follow device, ⋯, the empty glass bar and the [fixes after the UX review](../design/loop-system/implementation/STATUS.md#fixes-after-the-ux-review). See the [results](../design/loop-system/implementation/STATUS.md#shared-look). Popup menus still have a blue-grey surface.
 - **Journal.** Rebuilt on Android and iPhone on 25 December 2026, see the [results](../design/loop-system/implementation/STATUS.md#journal). Left for step 4: numbers that roll, bars and curves that grow in, panels that land one after another, and the iPhone's drifting light on Android.
 - **Lists.** Rows, piles and the list page are close in layout. On the iPhone the title and its buttons sit almost on the search field; Loop leaves about 30 units. Check the title face (Crimson), counts, the menu and the smart-rule editor. Done by the UX review: the New list page, picking books from search or another source, and rows that grow with larger text.
-- **Settings and sources.** Fixed on 25 December 2026: the tablet's page titles, divider and spare space, raw connection errors, uneven text and hairline edges. Source rows keep a status dot that Loop doesn't have: it says at a glance which server is offline. On the iPhone, Loop puts a large title beside Back on opened pages.
+- **Settings and sources.** Fixed on 25 December 2026: the tablet's page titles, divider and spare space, raw connection errors, uneven text and hairline edges. Source rows keep a status dot that Loop doesn't have: it says at a glance which server is offline. Rebuilt on Android the same day (a server's page, its account, covers and reading defaults as pages, adding a source, progress sync), see the [results](../design/loop-system/implementation/STATUS.md#settings-and-sources). The iPhone still has the older pages and small centred titles; Loop puts a large title beside Back. For the shared bar: on a phone, Back stands 12 dp inside the page's edge on Settings and Lists pages.
 - **Search, filters and sort.** Close in Graphite. Done by the UX review: search looks in the whole source, sort reverses on a second tap, filters show names and keep their place. Check empty states and saved filters. Still open: on the tablet, Back leaves the app while the docked Filters pane is open (`FilterPageHost` skips Back when docked). It should close the pane.
 - **Comics and PDF.** The comic reader's bars are dark in every theme since the UX review. Neither platform has any motion of its own here. Controls, page picker and recovery still use the older look.
 - **Not drawn in Loop.** Journal's four extra panels and the per-book Reading log need a Loop mock before any code.
@@ -99,7 +100,7 @@ Rows reflect the current priority. A check records acceptance for the stated sco
 | [ ] | 5 · Search, filters and sort · partly done | Results, counts, active values, clear, dismiss, selection, saved filters, sort and empty states. | 2.3–2.5 |
 | [ ] | 6 · Lists | Browse, manual order, smart rules, membership, import and failed edits. | 4.1–4.5 |
 | [ ] | **7 · Journal · under review** | Aurora overview, periods, day and session detail, ratings, history and accessible charts. | 3.1–3.3 |
-| [ ] | 8 · Settings, sources and downloads · partly done | Appearance, accounts, import, sync, transfer queue, retries, offline access and Android-only updates. | 5.1–5.5, 7.1–7.3 |
+| [ ] | 8 · Settings, sources and downloads · under review | Appearance, accounts, import, sync, transfer queue, retries, offline access and Android-only updates. | 5.1–5.5, 7.1–7.3 |
 | [ ] | 9 · Final review | Cross-screen consistency, remaining states, themes, performance, accessibility, device checks and regressions. Track release separately. | 8.1 |
 
 ## Parallel work

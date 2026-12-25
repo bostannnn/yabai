@@ -14,9 +14,22 @@ struct ServerConnectionFormTest {
       ServerProblem("Can't reach Kavita. Check the address, and that the server is on.", details: raw))
     #expect(serverProblem(.KAVITA, "Wrong password", signedIn: false) == ServerProblem("Wrong password"))
     #expect(serverProblem(.KAVITA, "Network lost", signedIn: true, unreachable: true).details == "Network lost")
-    for message in ["Unable to resolve host", "CONNECTION REFUSED", "Timeout", "Timed out", "Unreachable"] {
+    for message in ["Unable to resolve host", "CONNECTION REFUSED", "Timeout", "Timed out", "Unreachable",
+                    "unexpected end of stream on http://localhost:5000/...", "The network connection was lost."] {
       #expect(serverProblem(.KAVITA, message, signedIn: true).details == message)
     }
+    #expect(uploadProblem(.KAVITA, raw) ==
+      ServerProblem("Can't reach Kavita. Uploads wait here until it answers.", details: raw))
+    #expect(uploadProblem(nil, raw) == ServerProblem(raw))
+  }
+
+  @Test("a server's own fault is said plainly too")
+  func serverFault() {
+    let raw = "Unable to sync Kavita: Kavita request failed (503 Service Unavailable)."
+    #expect(serverProblem(.KAVITA, raw, signedIn: true) ==
+      ServerProblem("Kavita isn't working right now. Showing what's on this device.", details: raw))
+    let refused = "Kavita request failed (400 Bad Request): 512 is not a page"
+    #expect(serverProblem(.KAVITA, refused, signedIn: true) == ServerProblem(refused))
   }
 
   @MainActor @Test func localizedTransportProblemFollowsTheMessage() {
@@ -26,8 +39,10 @@ struct ServerConnectionFormTest {
       connection.unreachable = true
       let problem = ServerFormOwner.Presentation(connection).problem
       #expect(problem?.details == "Ошибка")
-      #expect(problem?.text == (signedIn ? "Can't reach Kavita. Showing what's on this device." :
-                                  "Can't reach Kavita. Check the address, and that the server is on."))
+      // The form is where the address is changed, so it says to check it whether or not you are signed in.
+      #expect(problem?.text == "Can't reach Kavita. Check the address, and that the server is on.")
+      let page = screenEntry(connection).problem
+      #expect(page?.text == (signedIn ? "Can't reach Kavita. Showing what's on this device." : nil))
       connection.message = "Wrong password"
       #expect(ServerFormOwner.Presentation(connection).problem == ServerProblem("Wrong password"))
     }
@@ -78,6 +93,12 @@ struct ServerConnectionFormTest {
       state: formState(hasStoredSession: true, isConnecting: false))
     #expect(actionState.canSync)
   }
+}
+
+private func screenEntry(_ connection: RemoteSourceConnectionUiState) -> SourceSettingsEntry {
+  var entry = screenServer()
+  entry.connection = connection
+  return entry
 }
 
 private func formState(

@@ -89,6 +89,4 @@ object LoopLayout {
     val tabVerticalInset = 14.dp
     val bookActionTopInset = 12.dp
     val bookWideInset = 25.dp
-    val fieldHintInset = 4.dp
-    val fieldHintTopGap = 14.dp
 }

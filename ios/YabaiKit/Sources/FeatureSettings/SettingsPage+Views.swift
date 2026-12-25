@@ -21,20 +21,30 @@ enum SettingsTransition {
   }
 }
 
-/// One native push for a page and a second one for a notice. The host owns the page key.
+/// One native push for a page and a second one for what it opens: a notice, or a server's own pages.
+/// The host owns the page key.
 @MainActor struct SettingsRoute {
   let page: SettingsPage?
   let onPageChanged: (SettingsPage?) -> Void
+  /// The app's page right now. A page that slides off is not refreshed any more, so `page` in its bindings is
+  /// old: after the Settings tab has closed everything, it would still report "back to the server".
+  let current: () -> SettingsPage?
+
+  init(page: SettingsPage?, onPageChanged: @escaping (SettingsPage?) -> Void, current: (() -> SettingsPage?)? = nil) {
+    self.page = page
+    self.onPageChanged = onPageChanged
+    self.current = current ?? { page }
+  }
 
   var first: SettingsPage? { page?.parent ?? page }
-  var notice: SettingsPage? { page?.parent == nil ? nil : page }
+  var child: SettingsPage? { page?.parent == nil ? nil : page }
   func open(_ target: SettingsPage) { onPageChanged(target) }
-  func back() { if let page { onPageChanged(page.parent) } }
+  func back() { if let page = current() { onPageChanged(page.parent) } }
   var presentsPage: Binding<Bool> {
-    Binding(get: { page != nil }, set: { if !$0 && page != nil { onPageChanged(nil) } })
+    Binding(get: { page != nil }, set: { if !$0 && current() != nil { onPageChanged(nil) } })
   }
-  var presentsNotice: Binding<Bool> {
-    Binding(get: { notice != nil }, set: { if !$0 && notice != nil { back() } })
+  var presentsChild: Binding<Bool> {
+    Binding(get: { child != nil }, set: { if !$0 && current()?.parent != nil { back() } })
   }
 }
 

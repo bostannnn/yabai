@@ -20,12 +20,23 @@ class SettingsPageTest {
             SettingsPage.SyncStatus,
             SettingsPage.Version,
             SettingsPage.Licenses,
-        ) + SourceType.entries.map(SettingsPage::Source)
+        ) + SourceType.entries.map(SettingsPage::Source) + SourceType.entries.flatMap { source ->
+            SourceTopic.entries.map { topic -> SettingsPage.SourceDetail(source, topic) }
+        }
 
         pages.forEach { page ->
             assertEquals(page, SettingsPage.fromKey(page.key))
             assertEquals(page, SettingsPageSaver.restore(requireNotNull(save(page))))
         }
+    }
+
+    @Test
+    fun `back from a server's detail page returns to the server`() {
+        val covers = SettingsPage.SourceDetail(SourceType.KAVITA, SourceTopic.Covers)
+        assertEquals("Cached covers", covers.title)
+        assertEquals(SettingsPage.Source(SourceType.KAVITA), covers.parent)
+        assertNull(SettingsPage.Source(SourceType.KAVITA).parent)
+        assertNull(SettingsPage.fromKey("source_covers:NOPE"))
     }
 
     @Test

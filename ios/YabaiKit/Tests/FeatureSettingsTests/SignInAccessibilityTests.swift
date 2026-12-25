@@ -11,7 +11,7 @@ import Testing
     state.password = "sample"
     let ready = ServerFormOwner.Presentation(state)
     ready.submitPassword { submits += 1 }
-    #expect(ready.actionLabel == "Connect")
+    #expect(ready.button == "Connect")
     #expect(submits == 1)
     let owner = ServerFormOwner()
     #expect(owner.revealLabel == "Show password")
@@ -23,8 +23,11 @@ import Testing
     let busy = ServerFormOwner.Presentation(state)
     busy.submitPassword { submits += 1 }
     #expect(submits == 1)
-    #expect(busy.actionLabel == "Connecting")
+    #expect(busy.connecting)
     state.hasStoredSession = true
-    #expect(ServerFormOwner.Presentation(state).actionLabel == "Reconnecting")
+    state.isConnecting = false
+    #expect(ServerFormOwner.Presentation(state).button == "Reconnect")
+    state.isError = true
+    #expect(ServerFormOwner.Presentation(state).button == "Try again")
   }
 }

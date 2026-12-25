@@ -42,7 +42,6 @@ import com.example.unifiedreader.ui.components.appOverhang
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-internal const val SettingsServerFormTwoColumnBreakpointDp = 560
 internal const val SettingsInlineChoiceControlsBreakpointDp = 640
 
 internal val SettingsPageMaxWidth: Dp = 800.dp
@@ -54,12 +53,10 @@ internal val SettingsPageMaxWidth: Dp = 800.dp
 fun settingsUsesSidePane(windowWidth: AppWindowWidth): Boolean = windowWidth == AppWindowWidth.Expanded
 
 internal data class SettingsAdaptiveLayout(
-    val useTwoColumnServerForm: Boolean,
     val useInlineChoiceControls: Boolean,
 )
 
 internal fun resolveSettingsAdaptiveLayout(widthDp: Int): SettingsAdaptiveLayout = SettingsAdaptiveLayout(
-    useTwoColumnServerForm = widthDp >= SettingsServerFormTwoColumnBreakpointDp,
     useInlineChoiceControls = widthDp >= SettingsInlineChoiceControlsBreakpointDp,
 )
 

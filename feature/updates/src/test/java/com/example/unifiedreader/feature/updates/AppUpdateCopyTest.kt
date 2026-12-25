@@ -40,11 +40,14 @@ class AppUpdateCopyTest {
         assertEquals("Check for updates", row(AppUpdateStatus.Idle).button?.label)
         assertTrue(row(AppUpdateStatus.Checking).button!!.busy)
         assertTrue(row(AppUpdateStatus.UpToDate).showsCheck)
-        assertEquals("0.13.0 is available · 61 MB", row(AppUpdateStatus.Available(release)).supporting)
+        assertEquals("Up to date", row(AppUpdateStatus.UpToDate).title)
+        assertEquals("0.13.0 is available", row(AppUpdateStatus.Available(release)).title)
+        assertEquals("61 MB to download", row(AppUpdateStatus.Available(release)).supporting)
         assertEquals(AppUpdateAction.OpenUpdate, row(AppUpdateStatus.Available(release)).button?.action)
 
         val downloading = row(AppUpdateStatus.Downloading(release, 24_000_000, 61_179_881))
-        assertEquals("Downloading 0.13.0 · 24 MB of 61 MB", downloading.supporting)
+        assertEquals("Downloading 0.13.0", downloading.title)
+        assertEquals("24 MB of 61 MB", downloading.supporting)
         assertEquals(AppUpdateAction.CancelDownload, downloading.button?.action)
         assertEquals(0.39f, downloading.progress!!, 0.01f)
 
@@ -53,6 +56,10 @@ class AppUpdateCopyTest {
         val checkFailed = row(AppUpdateStatus.Failed(AppUpdateFailure.CheckFailed, null))
         assertEquals(AppUpdateTone.Error, checkFailed.tone)
         assertEquals("Try again", checkFailed.button?.label)
+        assertEquals("Couldn't check for updates", checkFailed.title)
+        val damaged = row(AppUpdateStatus.Failed(AppUpdateFailure.Damaged, release))
+        assertEquals("Download damaged", damaged.title)
+        assertEquals("The downloaded file failed verification. Yabai deleted it.", damaged.supporting)
         assertEquals(
             AppUpdateAction.OpenReleasePage,
             row(AppUpdateStatus.Failed(AppUpdateFailure.DifferentKey, release)).button?.action,

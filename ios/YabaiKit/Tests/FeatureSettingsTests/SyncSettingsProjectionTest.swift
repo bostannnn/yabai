@@ -32,6 +32,8 @@ struct SyncSettingsProjectionTest {
     #expect(group.items.map(\.stateLabel) == ["Queued", "Failed"])
     #expect(group.items.map(\.updatedAtLabel) == ["since 2 Jan", "since 1 Jan"])
     #expect(group.items.first?.subtitle == "Subtitle")
+    #expect(group.sourceType == .KAVITA && group.items.map(\.itemId) == ["1", "2"])
+    #expect(group.queueRows().map(\.itemId) == ["1", "2"])
   }
 
   @Test func allConnectivityStatesAndNoTimes() {

@@ -8,6 +8,7 @@ import YabaiUI
 /// Mount inside the Settings tab's existing NavigationStack.
 public struct SettingsScreen: View {
   @State private var state: SettingsScreenState
+  @State private var live = LiveServers()
   private let route: SettingsRoute
   private let themeMode: ThemeMode
   private let onThemeModeSelected: (ThemeMode) -> Void
@@ -31,6 +32,7 @@ public struct SettingsScreen: View {
 
   public init(
     page: SettingsPage?, onPageChanged: @escaping (SettingsPage?) -> Void,
+    currentPage: (() -> SettingsPage?)? = nil,
     themeMode: ThemeMode, onThemeModeSelected: @escaping (ThemeMode) -> Void,
     sources: [SourceSettingsEntry], sourceOrder: [SourceType],
     onSourceOrderChanged: @escaping ([SourceType]) -> Void,
@@ -47,7 +49,7 @@ public struct SettingsScreen: View {
     state: SettingsScreenState = SettingsScreenState()
   ) {
     _state = State(initialValue: state)
-    route = SettingsRoute(page: page, onPageChanged: onPageChanged)
+    route = SettingsRoute(page: page, onPageChanged: onPageChanged, current: currentPage)
     self.themeMode = themeMode
     self.onThemeModeSelected = onThemeModeSelected
     // Only the hub needs rail order. Page lookup uses the latest entry and its actions.
@@ -73,14 +75,15 @@ public struct SettingsScreen: View {
   public var body: some View {
     SettingsPageContainer(page: nil, state: state, contentTopInset: contentTopInset) {
       SettingsHub(
-        themeMode: themeMode, sources: sources, sourceOrder: sourceOrder, panels: panels,
+        themeMode: themeMode, sources: servers, sourceOrder: sourceOrder, panels: panels,
         sync: syncSettings, tags: tagsPage?.summary, version: versionName,
         service: translationService, open: route.open)
     }
     .navigationDestination(isPresented: route.presentsPage) {
       destination(route.first)
-        .navigationDestination(isPresented: route.presentsNotice) { destination(route.notice) }
+        .navigationDestination(isPresented: route.presentsChild) { destination(route.child) }
     }
+    .feeds(live, sources)
     .onChange(of: route.page, initial: true) { previous, current in
       if let previous, previous != current, previous != current?.parent { state.remove(previous) }
       state.report(current, to: onScrolledChanged)
@@ -101,7 +104,7 @@ public struct SettingsScreen: View {
   private var sourceSummaries: [SourceType: String] {
     var labels: [SourceType: String] = [:]
     for source in sourceOrder {
-      if source == .LOCAL || sources.contains(where: { $0.sourceType == source && $0.connection.hasStoredSession }) {
+      if source == .LOCAL || servers.contains(where: { $0.sourceType == source && $0.connection.hasStoredSession }) {
         labels[source] = SourceBookPreview(source: source, items: catalog).label
       } else {
         labels[source] = "Not connected"
@@ -110,16 +113,31 @@ public struct SettingsScreen: View {
     return labels
   }
 
+  /// The hub too: the Settings tab uncovers it from any page below.
+  private var servers: [SourceSettingsEntry] { live.all(sources) }
+  private func entry(_ source: SourceType) -> SourceSettingsEntry? { live.entry(source, handed: sources) }
+
+  @ViewBuilder private func detail(_ entry: SourceSettingsEntry, _ topic: SourceTopic) -> some View {
+    switch topic {
+    case .account:
+      SourceAccountPage(entry: entry) { route.open(.source(entry.sourceType)) }
+    case .covers:
+      CoverCachePage(entry: entry, catalog: catalog, cover: cover)
+    case .readingDefaults:
+      ReadingDefaultsPage(entry: entry, onDirection: onLibraryDirectionSelected, onMode: onLibraryReaderModeSelected)
+    }
+  }
+
   @ViewBuilder private func content(_ page: SettingsPage) -> some View {
     switch page {
     case .theme:
       ThemeSettingsPage(mode: themeMode, onSelected: onThemeModeSelected)
     case .source(let source):
-      if let entry = sources.first(where: { $0.sourceType == source }) {
-        SourceSettingsPage(
-          entry: entry, catalog: catalog, cover: cover, onDirection: onLibraryDirectionSelected,
-          onMode: onLibraryReaderModeSelected)
+      if let entry = entry(source) {
+        SourceSettingsPage(entry: entry, catalog: catalog, cover: cover) { route.open(.sourceDetail(source, $0)) }
       }
+    case .sourceDetail(let source, let topic):
+      if let entry = entry(source) { detail(entry, topic) }
     case .filterChips:
       FilterChipsSettingsPage(
         sourceOrder: sourceOrder, panels: panels,
@@ -129,7 +147,8 @@ public struct SettingsScreen: View {
       SourceOrderSettingsGroup(
         sourceOrder: sourceOrder, summaries: sourceSummaries, onSourceOrderChanged: onSourceOrderChanged)
     case .syncStatus:
-      SyncStatusSettingsPage(state: syncSettings, retry: onRetrySync, keep: onKeepUploadsOnDevice)
+      SyncStatusSettingsPage(
+        state: syncSettings, catalog: catalog, cover: cover, retry: onRetrySync, keep: onKeepUploadsOnDevice)
     case .translation:
       if let translationService { TranslationSettingsContent(service: translationService) }
     case .licenses:

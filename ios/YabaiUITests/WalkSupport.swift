@@ -84,7 +84,8 @@ extension XCTestCase {
   @MainActor
   func openGridBookActions(_ card: XCUIElement) {
     XCTAssertTrue(card.waitForExistence(timeout: 15))
-    for _ in 0..<3 where !card.isHittable { app.swipeUp() }
+    // A book further down can lie under the dock or below the screen.
+    for _ in 0..<3 where !card.isHittable { app.swipeUp(velocity: .slow) }
     XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 15))
     card.press(forDuration: 0.8)
     let actions = button("Book actions")
@@ -96,6 +97,19 @@ extension XCTestCase {
 
   @MainActor
   func button(_ label: String) -> XCUIElement { app.buttons[label].firstMatch }
+
+  /// `TEST_RUNNER_LOOP_FIXTURE_PORT` lets two walks run beside each other, each with its own server.
+  var fixtureAddress: String {
+    "http://127.0.0.1:" + (ProcessInfo.processInfo.environment["LOOP_FIXTURE_PORT"] ?? "18785")
+  }
+
+  /// The system offers to save the password whenever the form gives way to another page.
+  @MainActor
+  func declineSavingPassword() {
+    guard button("Not Now").exists else { return }
+    button("Not Now").tap()
+    XCTAssertTrue(button("Not Now").waitForNonExistence(timeout: 5))
+  }
 
   @MainActor
   func tab(_ label: String) -> XCUIElement {

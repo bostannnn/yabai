@@ -25,11 +25,7 @@
 3 feature/reader-pdf/src/main/java/com/example/unifiedreader/feature/reader/pdf/PdfReaderChrome.kt
 1 feature/reader-pdf/src/main/java/com/example/unifiedreader/feature/reader/pdf/PdfReaderEntry.kt
 1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/LicensesSettingsPage.kt
-2 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/ReadingDefaultsGroup.kt
-1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/ServerConnectionForm.kt
-1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SourceLibraryGroup.kt
-6 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SourceStartFlow.kt
 1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SyncStatusSettingsPage.kt
 8 feature/updates/src/main/java/com/example/unifiedreader/feature/updates/AppUpdateDialogs.kt
 1 feature/updates/src/main/java/com/example/unifiedreader/feature/updates/AppUpdateHost.kt
-3 feature/updates/src/main/java/com/example/unifiedreader/feature/updates/AppUpdateSettingsRows.kt
+1 feature/updates/src/main/java/com/example/unifiedreader/feature/updates/AppUpdateSettingsRows.kt

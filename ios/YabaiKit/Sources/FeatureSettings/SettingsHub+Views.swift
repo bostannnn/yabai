@@ -198,6 +198,7 @@ struct SettingsHub: View {
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.sectionGap) {
       Text("Settings").appTextStyle(AppMaterialTypography.displaySmall)
+        .lineLimit(1).minimumScaleFactor(0.5)
         .foregroundStyle(colors.onBackground).accessibilityAddTraits(.isHeader)
       ForEach(state.groups, id: \.label) { group in
         VStack(alignment: .leading, spacing: AppLayout.gridGap) {

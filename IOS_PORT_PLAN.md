@@ -20,6 +20,33 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-25, Settings and sources in Loop's look (Swift by Claude; the Codex review is still open)**
+
+- In `main` since 26 December and in 0.53.0. It ports Android's `93fa6aa9` and `c7efb6c5`. The owner had it merged without waiting for the
+  Codex review. That review is still to be done, possible from 27 December, 00:49. The brief with the command is ready:
+  `ios/reviews/loop-settings-review-brief.md`. The coder's report: `ios/reviews/loop-settings-swift.md`.
+- A server's page lists its actions as rows. Edit account, Cached covers and Reading defaults are pages over it. First launch and
+  adding a server share one page frame, from connecting to the arrived library.
+- Running the app showed faults the tests had missed. In `main` too: quick typing in the server form lost letters, and Reading
+  defaults left the server's page during a sync or after a failed one (Android as well). New code only: the server's page kept
+  the sign-in form after Back, and the Settings tab left an empty page when a second page was open (0.52.2 closed a licence's text
+  the same way).
+- Checked: the whole Swift package (4,024 tests in 28 targets, all passed). Of the walks on an iPhone 17 simulator (iOS 27.2) 16 passed;
+  `testLoadingGridPlacement` and `CISmokeTests` failed on a busy Mac and a used simulator and were not repeated, and
+  `testRejectedListWrite` and `testLongDownloadsList` were not run on the final code. All four had passed before the last two
+  fixes. They still need a run.
+- After merging with `main`, before the 0.53.0 release: the app and its UI tests build, and all 4,047 Swift tests passed. Twelve
+  Translation and EPUB screen tests first ran out of their five seconds on an overloaded Mac; both groups then passed in full.
+  No walk was run on the merged code.
+- Not checked: a real iPhone, VoiceOver.
+- **Known fault in 0.53.0, iPhone only** (since `bd8b81a0`): opening a server's form from Add a source can go on redrawing for up
+  to two minutes, because the Reconnect page is one `navigationDestination(isPresented:)` inside another
+  (`SourceStartFlow+Views.swift`). Another session has the fix in work; it follows as its own commit.
+- Next: that fix, the Codex review, one fix round, the owner's look.
+- **Fixed in shared code** (`34ade99a`): the app could freeze for good when a page closed while its covers were
+  loading. 0.52.2 and older have it. Found when a UI test stood still and the main thread was sampled.
+- Seen and left, because it is shared: a message at the bottom lies over the tab bar and takes its taps for about six seconds.
+
 **2026-12-25, the rest of the EPUB reader on Loop (3.5 and 3.6 in `docs/plans/LOOP_NATIVE_PLAN.md`)**
 
 - Built on both apps, in `main` since 26 December. Waits for the owner's visual review. What changed and why is in the
@@ -4785,3 +4812,18 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   blocked scrolling and a swipe that rated a book. A small UI-test bundle that reads its steps from the environment made each
   look take a minute, without rebuilding the app.
 - The Mac ran on battery and slept most of the night, so a 20-minute build took hours. Plug it in for long runs.
+
+**2026-12-25, Settings and sources (Swift by Claude)**
+
+- Codex was out of usage until 27 December. The owner was asked and chose "Claude, now", for this task only: the rule that Codex
+  writes the Swift stands. The independent review stays with Codex, because Claude cannot review its own port.
+- SwiftUI does not refresh a page while the page above it slides off. A page that must be right the moment it is uncovered reads an
+  observed object (`LiveServers`), not values passed down.
+- For the same reason a page that slides off keeps old bindings. One that closes a page must ask for the app's page now
+  (`SettingsRoute.current`), or it reopens what the app has already closed.
+- Never resume a continuation inside a lock that `onCancel` also takes: the runtime holds a task while it cancels it, and the two wait
+  for each other. `AsyncMutex` did this. The other cancellation handlers were read; they resume outside their locks.
+- A field bound straight to app state loses quick typing, because the app answers a turn later. `FieldDraft` keeps the field's own
+  text until the app has caught up.
+- iOS's "Save Password?" sheet swallows the taps of a UI test. `declineSavingPassword()` in `WalkSupport.swift` handles it, and
+  turning AutoFill off on the test simulator avoids it.

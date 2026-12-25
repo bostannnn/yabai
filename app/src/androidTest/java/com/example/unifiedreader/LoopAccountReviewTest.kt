@@ -7,8 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -42,6 +42,7 @@ class LoopAccountReviewTest {
     private val page = mutableStateOf<SettingsPage>(SettingsPage.Source(source))
     private var retries = 0
     private var cancellations = 0
+    private var restores = 0
     private val connection = mutableStateOf(
         RemoteSourceConnectionUiState(
             source = source, username = "reader", baseUrl = "https://books.example.invalid",
@@ -52,6 +53,7 @@ class LoopAccountReviewTest {
         onDisplayNameChanged = {}, onBaseUrlChanged = {}, onBackupBaseUrlChanged = {}, onUsernameChanged = {},
         onPasswordChanged = {}, onConnect = {}, onSync = {}, onPreloadCovers = {}, onRetryFailedCovers = { retries++ },
         onCancelCoverPreload = { cancellations++ }, onClearCoverCache = {},
+        onCancelConnect = { restores++ },
     )
     private fun mount() {
         rule.setContent {
@@ -69,7 +71,7 @@ class LoopAccountReviewTest {
                     Column {
                         AppPanelHeader(page.value.title, onBack = {}, prominent = true)
                         SettingsScreen(
-                            page.value, {}, ThemeMode.Graphite, {}, listOf(entry),
+                            page.value, { page.value = it ?: SettingsPage.Theme }, ThemeMode.Graphite, {}, listOf(entry),
                             listOf(source, SourceType.GRIMMORY, SourceType.LOCAL), {}, emptyMap(), { _, _ -> },
                             SyncSettingsUiState(),
                             {}, {}, { _, _ -> }, { _, _ -> }, "test",
@@ -88,8 +90,8 @@ class LoopAccountReviewTest {
                 isRunning = true, progressFraction = 0.65f, progressLabel = "13 of 20 covers",
             ))
         }
-        rule.onNodeWithText("Cached covers").performClick()
-        rule.onNode(isDialog()).captureLoop("cache")
+        rule.onNodeWithText("Cached covers").performScrollTo().performClick()
+        rule.onRoot().captureLoop("cache")
         rule.onNodeWithText("Cancel preload").performClick()
         rule.runOnIdle {
             assertEquals(1, cancellations)
@@ -102,21 +104,25 @@ class LoopAccountReviewTest {
         }
         rule.onNodeWithText("Retry failed covers").assertIsDisplayed()
         rule.onNodeWithText("Remove cached covers").assertIsDisplayed()
-        rule.onNode(isDialog()).captureLoop("coverfail")
+        rule.onRoot().captureLoop("coverfail")
         rule.onNodeWithText("Retry failed covers").performClick()
         rule.runOnIdle { assertEquals(1, retries) }
     }
 
     @Test fun editAndRefresh() {
         mount()
-        rule.onNodeWithText("Edit").performClick()
+        rule.onNodeWithContentDescription("Edit account").performClick()
+        rule.onNodeWithText("Reconnect").performScrollTo().assertIsDisplayed()
         rule.onRoot().captureLoop("credentials")
-        rule.onNodeWithText("Done").performClick()
+        rule.runOnIdle { page.value = SettingsPage.Source(source) }
         rule.runOnIdle {
+            assertEquals(1, restores)
             connection.value = connection.value.copy(isConnecting = true, activeAction = ServerConnectionAction.Sync,
                 syncProgressFraction = 0.45f, syncProgressLabel = "Syncing titles")
         }
+        rule.onNodeWithText("Syncing titles").performScrollTo().assertIsDisplayed()
         rule.onRoot().captureLoop("refresh")
+        rule.onNodeWithText("Reading defaults").performScrollTo().performClick()
         rule.onNodeWithText("Illustrated books").performScrollTo().assertIsDisplayed()
         rule.onRoot().captureLoop("defaults")
     }

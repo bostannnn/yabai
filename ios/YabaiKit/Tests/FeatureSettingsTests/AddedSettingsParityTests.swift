@@ -102,13 +102,6 @@ struct AddedSettingsParityTests {
     #expect(settingsHostLabel("server/path/") == "server/path")
   }
 
-  @Test("added: failed covers with zero and two distinct titles")
-  func failedCovers() {
-    #expect(failedCoversLine([]) == "")
-    #expect(
-      failedCoversLine(["Star Courier #2", "Iron Garden #3"]) == "Star Courier #2, Iron Garden #3")
-  }
-
   @Test("added: queueRows groups in arrival order and retains rows beyond the visible limit")
   func queueRows() {
     var items = (0..<(MaxVisibleSyncRowsPerSource + 2)).map {
@@ -326,7 +319,7 @@ struct AddedSettingsParityTests {
   func literalKeys() {
     let a = "Caf\u{00e9}"
     let b = "Cafe\u{0301}"
-    #expect(failedCoversLine([a, b]) == a + ", " + b)
+    #expect(CoversLine(a) != CoversLine(b))
     let items = [
       SyncSettingsGoneItem(bookKey: a, title: a, sourceLabel: "Kavita", artifactLabel: "Progress"),
       SyncSettingsGoneItem(bookKey: b, title: b, sourceLabel: "Kavita", artifactLabel: "Progress"),
@@ -337,10 +330,8 @@ struct AddedSettingsParityTests {
     #expect(Set([SettingsPage.license(a), .license(b)]).count == 2)
   }
 
-  @Test("added: form breakpoint is inclusive and theme groups omit empty groups")
+  @Test("added: theme groups omit empty groups")
   func boundaries() {
-    #expect(!resolveSettingsAdaptiveLayout(widthDp: 559).useTwoColumnServerForm)
-    #expect(resolveSettingsAdaptiveLayout(widthDp: 560).useTwoColumnServerForm)
     #expect(themeTileGroups([]).isEmpty)
     #expect(themeTileGroups([.dark]).map(\.0) == ["Dark"])
     let defaults = SourceType.allCases.map {

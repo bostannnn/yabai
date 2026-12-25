@@ -55,6 +55,7 @@ public struct SyncSettingsSourceGroup: Hashable, Sendable {
   public var lastAttemptLabel: String?
   public var lastError: String?
   public var items: [SyncSettingsItemRow]
+  public var sourceType: SourceType?
   public init(
     sourceLabel: String,
     stateLabel: String,
@@ -62,7 +63,8 @@ public struct SyncSettingsSourceGroup: Hashable, Sendable {
     failedCount: Int,
     lastAttemptLabel: String? = nil,
     lastError: String? = nil,
-    items: [SyncSettingsItemRow] = []
+    items: [SyncSettingsItemRow] = [],
+    sourceType: SourceType? = nil
   ) {
     self.sourceLabel = sourceLabel
     self.stateLabel = stateLabel
@@ -71,6 +73,7 @@ public struct SyncSettingsSourceGroup: Hashable, Sendable {
     self.lastAttemptLabel = lastAttemptLabel
     self.lastError = lastError
     self.items = items
+    self.sourceType = sourceType
   }
   public static func == (lhs: Self, rhs: Self) -> Bool {
     textKey(lhs.sourceLabel) == textKey(rhs.sourceLabel)
@@ -80,6 +83,7 @@ public struct SyncSettingsSourceGroup: Hashable, Sendable {
       && lhs.lastAttemptLabel.map(textKey) == rhs.lastAttemptLabel.map(textKey)
       && lhs.lastError.map(textKey) == rhs.lastError.map(textKey)
       && lhs.items == rhs.items
+      && lhs.sourceType == rhs.sourceType
   }
   public func hash(into hasher: inout Hasher) {
     hasher.combine(textKey(self.sourceLabel))
@@ -89,6 +93,7 @@ public struct SyncSettingsSourceGroup: Hashable, Sendable {
     hasher.combine(self.lastAttemptLabel.map(textKey))
     hasher.combine(self.lastError.map(textKey))
     hasher.combine(self.items)
+    hasher.combine(self.sourceType)
   }
 }
 
@@ -128,18 +133,22 @@ public struct SyncSettingsItemRow: Hashable, Sendable {
   public var artifactLabel: String
   public var stateLabel: String
   public var updatedAtLabel: String?
+  /// The book in the catalog, for its cover.
+  public var itemId: String?
   public init(
     title: String,
     subtitle: String? = nil,
     artifactLabel: String,
     stateLabel: String,
-    updatedAtLabel: String? = nil
+    updatedAtLabel: String? = nil,
+    itemId: String? = nil
   ) {
     self.title = title
     self.subtitle = subtitle
     self.artifactLabel = artifactLabel
     self.stateLabel = stateLabel
     self.updatedAtLabel = updatedAtLabel
+    self.itemId = itemId
   }
   public static func == (lhs: Self, rhs: Self) -> Bool {
     textKey(lhs.title) == textKey(rhs.title)
@@ -147,6 +156,7 @@ public struct SyncSettingsItemRow: Hashable, Sendable {
       && textKey(lhs.artifactLabel) == textKey(rhs.artifactLabel)
       && textKey(lhs.stateLabel) == textKey(rhs.stateLabel)
       && lhs.updatedAtLabel.map(textKey) == rhs.updatedAtLabel.map(textKey)
+      && lhs.itemId.map(textKey) == rhs.itemId.map(textKey)
   }
   public func hash(into hasher: inout Hasher) {
     hasher.combine(textKey(self.title))
@@ -154,6 +164,7 @@ public struct SyncSettingsItemRow: Hashable, Sendable {
     hasher.combine(textKey(self.artifactLabel))
     hasher.combine(textKey(self.stateLabel))
     hasher.combine(self.updatedAtLabel.map(textKey))
+    hasher.combine(self.itemId.map(textKey))
   }
 }
 
@@ -161,24 +172,29 @@ internal struct SyncQueueRow: Hashable, Sendable {
   internal var title: String
   internal var line: String
   internal var failed: Bool
+  internal var itemId: String?
   internal init(
     title: String,
     line: String,
-    failed: Bool
+    failed: Bool,
+    itemId: String? = nil
   ) {
     self.title = title
     self.line = line
     self.failed = failed
+    self.itemId = itemId
   }
   internal static func == (lhs: Self, rhs: Self) -> Bool {
     textKey(lhs.title) == textKey(rhs.title)
       && textKey(lhs.line) == textKey(rhs.line)
       && lhs.failed == rhs.failed
+      && lhs.itemId.map(textKey) == rhs.itemId.map(textKey)
   }
   internal func hash(into hasher: inout Hasher) {
     hasher.combine(textKey(self.title))
     hasher.combine(textKey(self.line))
     hasher.combine(self.failed)
+    hasher.combine(self.itemId.map(textKey))
   }
 }
 
@@ -201,7 +217,8 @@ extension SyncSettingsSourceGroup {
       return SyncQueueRow(
         title: first.title,
         line: [kind, last.updatedAtLabel].compactMap { $0 }.joined(separator: " · "),
-        failed: textEquals(first.stateLabel, "Failed"))
+        failed: textEquals(first.stateLabel, "Failed"),
+        itemId: group.lazy.compactMap(\.itemId).first)
     }
   }
 }
