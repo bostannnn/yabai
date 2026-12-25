@@ -182,9 +182,6 @@ fun EpubReaderScreen(
     // The navigator's page inside its file, of how many; 0 is a chapter's first page.
     var framePage by remember(item.id) { mutableStateOf(EpubResourcePage(pageIndex = -1, totalPages = null)) }
     val pageNumbersVisible by displayPreferences.pageNumbers.isVisibleFlow.collectAsStateWithLifecycle()
-    var hasAutoRequestedCompletion by rememberSaveable(item.id) {
-        mutableStateOf(false)
-    }
     var seekRequestId by remember { mutableIntStateOf(0) }
     var navigationRequest by remember { mutableStateOf<EpubNavigationRequest?>(null) }
     var isTocSheetOpen by rememberSaveable(item.id) { mutableStateOf(false) }
@@ -543,13 +540,8 @@ fun EpubReaderScreen(
                                 readerTouched = wasShowingBook && readerTouched,
                                 visitingNote = noteReturn != null,
                             )
-                            if (moved) {
-                                readingProgress.save(sessionStore, item, pageCount)
-                                if (isAtBookEnd && !hasAutoRequestedCompletion) {
-                                    hasAutoRequestedCompletion = true
-                                    onCompletionRequested()
-                                }
-                            }
+                            // The last page is there to be read. Finished opens on the turn after it (finishBook).
+                            if (moved) readingProgress.save(sessionStore, item, pageCount)
                         },
                         overlayState = overlayState,
                         bookProgress = bookProgress,

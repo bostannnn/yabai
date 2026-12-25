@@ -50,7 +50,6 @@ import YabaiUI
     var footnote: EpubFootnoteContent?
     var restoredProgress: ReaderProgressSnapshot?
     var lastError: String?
-    var completionRequested = false
     var appBackgroundIsLight = true
     var navigationID = UUID()
     let uri: URL?
@@ -68,6 +67,7 @@ import YabaiUI
     @ObservationIgnored lazy var selection = EpubSelectionFollower(scope: scope, sleep: sleep,
         navigator: { [weak self] in self?.navigator }, language: { [weak self] in self?.publication?.model.metadata.languages.first },
         translation: { [weak self] in self?.selectionTranslation })
+    @ObservationIgnored let endSwipeGesture = EpubEndSwipeGesture()
     @ObservationIgnored lazy var curl = EpubPageCurlHost(scope: scope, clock: clock, sleep: sleep)
 
     init(item: ReadableItem, scope: ReaderTaskScope, sessionStore: any ReaderSessionStore,
@@ -230,9 +230,8 @@ import YabaiUI
             return
         }
         guard notes.jump == nil, !passiveEndRepeat else { return }
-        if event.isAtBookEnd && !completionRequested {
-            finishBook()
-        } else if positionMovedSinceOpen {
+        // The last page is there to be read. Finished opens on the turn after it (finishBook).
+        if event.isAtBookEnd || positionMovedSinceOpen {
             resumeIsFinished = event.isAtBookEnd
             try saveReadingPosition(locator: locator, page: page, progress: currentProgress, finished: resumeIsFinished)
         }

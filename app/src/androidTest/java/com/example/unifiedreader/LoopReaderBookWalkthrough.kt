@@ -4,6 +4,9 @@ import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.PointF
 import android.os.Build
+import android.os.SystemClock
+import android.view.KeyEvent
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -24,7 +27,7 @@ import org.junit.Test
 
 /**
  * One book in the running app: a note opens over the page, Go to note and the way back return to the
- * same passage, and the end of the book opens Finished. Only a local file on a disposable emulator.
+ * same passage, and Finished opens on the turn after the last page. Only a local file on a disposable emulator.
  */
 class LoopReaderBookWalkthrough {
     @get:Rule val compose = createEmptyComposeRule()
@@ -51,10 +54,34 @@ class LoopReaderBookWalkthrough {
             capture("noteback")
 
             chapter("Notes")
+            staysOnTheLastPage()
+            capture("lastpage")
+            swipeOnward()
             find("Your rating").assertIsDisplayed()
             capture("end")
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            compose.waitUntil(20_000) { compose.onAllNodes(hasText("Your rating")).fetchSemanticsNodes().isEmpty() }
+            bookPosition(compose, activity, NOTE_TEXT)
+            staysOnTheLastPage()
+            tapOnward()
+            find("Your rating").assertIsDisplayed()
             find("Back to library").performClick()
         }
+    }
+
+    /** Longer than the reader needs to settle on a page and save it. */
+    private fun staysOnTheLastPage() {
+        instrumentation.uiAutomation.waitForIdle(800, 8_000)
+        SystemClock.sleep(1_500)
+        compose.onAllNodes(hasText("Your rating")).assertCountEquals(0)
+    }
+
+    private fun swipeOnward() = with(instrumentation.targetContext.resources.displayMetrics) {
+        swipeBook(PointF(widthPixels * 0.8f, heightPixels * 0.6f), PointF(widthPixels * 0.3f, heightPixels * 0.6f))
+    }
+
+    private fun tapOnward() = with(instrumentation.targetContext.resources.displayMetrics) {
+        touchBook(PointF(widthPixels * 0.95f, heightPixels * 0.6f))
     }
 
     private fun waitForBook() {

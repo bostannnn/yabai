@@ -2,9 +2,10 @@ import FeatureReaderCore
 import SwiftUI
 import YabaiUI
 struct EpubPageCurlLayer<Content: View>: View {
-    let host: EpubPageCurlHost; let backTint: AppRGBA; let onTouch: (Bool) -> Void; let content: Content
-    init(host: EpubPageCurlHost, backTint: AppRGBA, onTouch: @escaping (Bool) -> Void, @ViewBuilder content: () -> Content) {
-        self.host = host; self.backTint = backTint; self.onTouch = onTouch; self.content = content()
+    let host: EpubPageCurlHost; let backTint: AppRGBA; let onTouch: ([ReaderPointerSample]) -> Void; let onTouchCancel: () -> Void; let content: Content
+    init(host: EpubPageCurlHost, backTint: AppRGBA, onTouch: @escaping ([ReaderPointerSample]) -> Void,
+         onTouchCancel: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+        self.host = host; self.backTint = backTint; self.onTouch = onTouch; self.onTouchCancel = onTouchCancel; self.content = content()
     }
     var body: some View {
         ZStack {
@@ -16,7 +17,7 @@ struct EpubPageCurlLayer<Content: View>: View {
                 } else { Image(decorative: session.current, scale: 1).resizable().allowsHitTesting(false) }
             }
         }.modifier(ReaderTouchSource(onSamples: { samples in
-            onTouch(samples.contains(where: \.pressed)); return host.receive(samples)
-        }, onCancel: { onTouch(false); host.cancel() }))
+            onTouch(samples); return host.receive(samples)
+        }, onCancel: { onTouchCancel(); host.cancel() }))
     }
 }

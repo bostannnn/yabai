@@ -213,6 +213,10 @@ internal fun ReadiumEpubNavigatorHost(
                 }
                 container.onPairTurn = pageTaps::onTap
                 container.onScrollStart = overlayState::hide
+                container.endSwipe = {
+                    epubEndSwipe(continuous != null, rtl).takeIf { curlHost.isAtBookEnd && !curlHost.isSelectingText }
+                }
+                container.onPastEnd = { latestOnEndNavigationRequested.value() }
                 container.setBackgroundColor(surfaceBackground.toArgb())
                 container.updateEpubNavigatorContainer(
                     verticalInsetPx = viewportVerticalInsetPx,

@@ -24,6 +24,14 @@ import YabaiUI
     func close() { adapter.close() }
 }
 
+private extension UIView {
+    /// Readium fits a fixed page at its smallest scale and keeps its neighbours loaded beside it.
+    func holdsEnlargedPage(at point: CGPoint) -> Bool {
+        guard let web = self as? WKWebView else { return subviews.contains { $0.holdsEnlargedPage(at: point) } }
+        return web.scrollView.zoomScale > web.scrollView.minimumZoomScale * 1.05 && web.convert(web.bounds, to: nil).contains(point)
+    }
+}
+
 @MainActor final class ReadiumEpubNavigatorDriver: NSObject, EpubNavigatorDriving, EPUBNavigatorDelegate, WKScriptMessageHandler {
     private(set) var controller: EPUBNavigatorViewController
     private var continuous: EpubContinuousController?
@@ -48,6 +56,10 @@ import YabaiUI
     }
     var visibleScrollLocation: EpubNavigatorLocation? { continuous?.viewportLocation }
     var scrollJumpPending: Bool { continuous?.jumpPending == true }
+    var showsEnlargedPage: Bool {
+        guard controller.publication.metadata.layout == .fixed, let page = controller.viewIfLoaded else { return false }
+        return page.holdsEnlargedPage(at: page.convert(CGPoint(x: page.bounds.midX, y: page.bounds.midY), to: nil))
+    }
     var paginated: Bool {
         continuous == nil && controller.publication.metadata.layout != .fixed && !controller.settings.scroll
     }

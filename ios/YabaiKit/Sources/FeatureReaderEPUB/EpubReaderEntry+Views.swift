@@ -47,7 +47,8 @@ public struct EpubReaderScreen: View {
                                 onGoToNote: { link in state.perform { try await state.goToNote(link) } })
                             if let session = state.translationSession { translationOverlay(session) }
                         }, content: {
-                            EpubPageCurlLayer(host: state.curl, backTint: state.preferences.theme.curlBack(), onTouch: state.touched) {
+                            EpubPageCurlLayer(host: state.curl, backTint: state.preferences.theme.curlBack(), onTouch: state.touched,
+                                onTouchCancel: state.touchCancelled) {
                                 ReadiumEpubNavigatorHost(screen: state)
                                 if !state.continuousReading { EpubStripTapSurface(screen: state) }
                             }

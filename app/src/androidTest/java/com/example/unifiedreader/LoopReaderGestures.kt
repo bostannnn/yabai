@@ -50,16 +50,30 @@ internal fun bookPosition(compose: ComposeTestRule, activity: ActivityScenario<M
 /** The actual Android tap, or long press, on the page. */
 internal fun touchBook(point: PointF, long: Boolean = false) {
     val start = SystemClock.uptimeMillis()
-    fun touch(action: Int) {
-        val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, point.x, point.y, 0)
-        event.source = InputDevice.SOURCE_TOUCHSCREEN
-        try {
-            InstrumentationRegistry.getInstrumentation().sendPointerSync(event)
-        } finally {
-            event.recycle()
-        }
-    }
-    touch(MotionEvent.ACTION_DOWN)
+    sendTouch(start, MotionEvent.ACTION_DOWN, point)
     SystemClock.sleep(if (long) ViewConfiguration.getLongPressTimeout() + 300L else 60L)
-    touch(MotionEvent.ACTION_UP)
+    sendTouch(start, MotionEvent.ACTION_UP, point)
+}
+
+/** One finger from [from] to [to] in a fifth of a second. */
+internal fun swipeBook(from: PointF, to: PointF) {
+    val start = SystemClock.uptimeMillis()
+    sendTouch(start, MotionEvent.ACTION_DOWN, from)
+    val steps = 10
+    for (step in 1..steps) {
+        SystemClock.sleep(20)
+        val part = step / steps.toFloat()
+        sendTouch(start, MotionEvent.ACTION_MOVE, PointF(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part))
+    }
+    sendTouch(start, MotionEvent.ACTION_UP, to)
+}
+
+private fun sendTouch(start: Long, action: Int, point: PointF) {
+    val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, point.x, point.y, 0)
+    event.source = InputDevice.SOURCE_TOUCHSCREEN
+    try {
+        InstrumentationRegistry.getInstrumentation().sendPointerSync(event)
+    } finally {
+        event.recycle()
+    }
 }
