@@ -78,9 +78,14 @@ import AppKit
 import YabaiUI
 
 @MainActor private final class StripProbe: LibraryTimelineObserver {
-  var running = false
   var evaluations = 0
-  func timelineChanged(_ running: Bool) { self.running = running }
+  /// Called once, in the main-actor turn that starts the pass.
+  var passStarted: (@MainActor () -> Void)?
+  func timelineChanged(_ running: Bool) {
+    guard running, let started = passStarted else { return }
+    passStarted = nil
+    started()
+  }
   func stripBodyEvaluated() { evaluations += 1 }
 }
 
@@ -239,17 +244,34 @@ extension LibraryViewportTests {
         .environment(\._accessibilityReduceMotion, false)
         .environment(\.libraryTimelineObserver, probe))
     defer { mount.close() }
-    try await mount.settle { probe.running }
-    try await Task.sleep(for: .milliseconds(100))
-    let initial = probe.evaluations
-    #expect(initial > 0)
-    for _ in 0..<12 {
-      try await Task.sleep(for: .milliseconds(25))
-      mount.host.layoutSubtreeIfNeeded()
-      mount.host.displayIfNeeded()
+    var evaluations: [Int] = []
+    var pictures: [Data] = []
+    // The pass lasts about nine seconds of real time, and in the full group one `await` can hand the main actor to
+    // other tests for longer than that. So watch it in the turn that starts it: the run loop still draws frames,
+    // but no other test runs and the pass cannot end.
+    probe.passStarted = {
+      @MainActor func frame() {
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.025))
+        mount.host.layoutSubtreeIfNeeded()
+        mount.host.displayIfNeeded()
+      }
+      @MainActor func picture() { if let pixels = try? mount.pixels() { pictures.append(pixels) } }
+      frame()
+      picture()
+      evaluations.append(probe.evaluations)
+      for _ in 0..<12 {
+        frame()
+        evaluations.append(probe.evaluations)
+      }
+      picture()
     }
-    #expect(probe.running)
-    #expect(probe.evaluations == initial)
+    try await mount.settle { !evaluations.isEmpty }
+    let initial = try #require(evaluations.first)
+    #expect(initial > 0)
+    #expect(evaluations == Array(repeating: initial, count: 13))
+    // Without this, a strip that never moved would pass too.
+    try #require(pictures.count == 2)
+    #expect(pictures[0] != pictures[1])
   }
 }
 #endif

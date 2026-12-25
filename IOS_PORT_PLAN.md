@@ -20,6 +20,22 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-25, the sliding-title test no longer fails now and then (tests only)**
+
+- On the worktree branch `claude/angry-ellis-77c0d5`, not in `main` yet.
+- `movingStripDoesNotBuildTextOnEveryDisplayUpdate` failed on its last check, `probe.running` (line 251), in every recorded
+  failure: the title had already finished sliding. It was first reported as a slide that had not started.
+- Cause, measured: one pass lasts 8.6 s of real time, and in the full group each `await` hands the main actor to the other tests
+  for seconds. In a failing run the test saw the start 6 s late and the pass ended during its second sample. A longer time limit
+  would not help, because a turn longer than 8.6 s misses the pass completely.
+- The fix: the test samples its 12 frames in the main-actor turn that starts the pass, with the run loop still drawing. It also
+  checks that the strip moved, so a strip that stands still cannot pass. `LibraryTitlePass` now tells its test observer about the
+  start just after `withAnimation` instead of just before; nothing changes in the app, where there is no observer.
+- For other tests: do not wait with `settle` for something that is true only for a while. Record it when it happens.
+- Checked: with a strip that rebuilds its text on every frame the test fails, on the evaluation count. `FeatureLibraryTests`
+  passed 10 times in a row and 5 more with six compiler processes running (the old test failed 1 of 3 the same evening). The whole
+  package passed once (4,004 tests in 28 targets). Not built for the simulator.
+
 **2026-12-25, an older catalog read no longer undoes an import (iPhone and Android)**
 
 - In `main` since 25 December. Written in the worktree branch `claude/elastic-sammet-596f93`.

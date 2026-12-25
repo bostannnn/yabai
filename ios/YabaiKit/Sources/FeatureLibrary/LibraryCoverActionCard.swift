@@ -117,9 +117,9 @@ private struct LibraryTitlePass: View {
       do {
         try await Task.sleep(for: .seconds(LibraryCardMarqueeState.delay))
         try Task.checkCancellation()
+        withAnimation(.linear(duration: pass.duration)) { moving = true }
         observer?.timelineChanged(true)
         defer { observer?.timelineChanged(false) }
-        withAnimation(.linear(duration: pass.duration)) { moving = true }
         try await Task.sleep(for: .seconds(pass.duration))
         try Task.checkCancellation()
         settled = true
