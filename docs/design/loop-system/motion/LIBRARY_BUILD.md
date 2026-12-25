@@ -1,0 +1,297 @@
+# Building the Library that slides over your books
+
+25 December 2026. The owner asked for this plan after trying the [prototype](index.html?idea=over). It covers the Library
+on Android and iPhone, for Grimmory, Kavita and Local books. It was written against the code on that day. **Nothing here
+is built.**
+
+The prototype shows how it looks and moves. This page says in which order to build it, what the apps already have, what
+the prototype doesn't show, and how to prove that it is smooth. The other ideas (a cover that slips into its details,
+sheets, lists as folders, the opening book) are separate and don't wait for this one, except lists, which use the same
+header.
+
+## What changes for the reader
+
+- **One place to go on reading.** The books in progress lie on each other at the top. Swipe to change the book, tap to
+  read.
+- **The list comes up over them.** The front book gets small and becomes the bar. On the tablet the list slides sideways.
+- **One heading that is a menu.** All books, In progress, Not started, On this device and, for Kavita, each of its
+  libraries.
+- **Finished books move out.** They get a list of their own in Lists, which fills itself.
+- **A Kavita series looks like what it is:** the next issue on top, the covers of the two after it below.
+
+| Today | Afterwards |
+| --- | --- |
+| Reading card with one book | The front book of the pile |
+| Shelf tab In progress, and its See all | The pile, and the button with its number |
+| Shelf tab Up next (comics only) | The series lies on the pile with its next issue |
+| Shelf tab Finished, and its See all | The list Finished in Lists |
+| "Next in …" card of a reading order | The first book of the pile, with the same words |
+| Button Hide shelves | Phone: not needed, the list covers the pile. Tablet: the same button slides the list over the pane |
+
+## Decided, assumed and open
+
+**Decided by the owner:** no switch between In progress and Finished; finished books live in Lists only; the colour behind
+the books is deep, with white text, in Paper too.
+
+**Assumed until the owner says otherwise:**
+
+- The next book of a Grimmory series does not lie on the pile, as today.
+- Inside a series the unread issues come first, and the sort button changes that.
+- In the list Finished, a Kavita series is one entry, once all its issues are read. Single issues don't go there one by
+  one: a reader of weekly comics would find nothing else in it. Today's shelf Finished does show single issues.
+
+**Decided here, because the prototype left it open or a phone can't do it:**
+
+1. **Details stay one tap away.** The prototype's front book opens on a tap and has no way to its details. Keep the ⋯ of
+   today's card, beside the title. A long press does what it does on today's shelf covers: details on Android, the book's
+   menu on the iPhone.
+2. **Marks stay at the foot of a cover.** The prototype puts the downloaded mark at the top, where it covers titles. The
+   apps moved it down for that reason (`LibraryCoverMarks`).
+3. **The deep colour stands still.** Today's light drifts all the time. A colour that changes with every swipe is enough
+   motion.
+4. **One colour for the whole status bar.** The prototype draws the clock white and the battery dark on the tablet in
+   Paper. Android gives one window one icon colour. So on the tablet the deep colour runs along the whole top edge, and
+   the rail and the list start below it. In Graphite nobody will notice. In Paper the owner has to see it.
+5. **At most 12 books lie on the pile,** the last read first. The button shows how many there are in all.
+6. **Status stays in Filters.** The menu sets the same thing, so nothing is lost. It can go later if nobody misses it
+   there.
+
+## Rules for all slices
+
+- Loop's plan decides who builds: at most two building sessions, and shared files (`core/ui-theme`, `core/ui-components`,
+  `YabaiUI`) only through the session that owns the shared look. The iPhone half follows `IOS_PORT_PLAN.md`: a brief,
+  Codex writes the Swift, a second Codex session reviews it. State the expected usage before each slice.
+- `docs/design/system/` changes first, in the same commit series: `LibraryHome`, `ListsScreen`, `AppCoverStack`,
+  `tokens.json`.
+- Nothing goes into the big files. `LibraryScreen.kt` has 1,056 lines, `LibraryRoute.kt` 506, `LibraryScreen.swift` 494.
+  Each slice names its new files, and what it replaces is deleted in the same slice.
+- Margins come from `AppLayout`, radii and sizes from `LoopLayout`. The ratchets in `DesignSystemRuleTest` may only go
+  down.
+- **Android is released after slice 4, not between 3 and 4:** in between, a phone would have the new header and a tablet
+  the old pane. The iPhone can be released after slice 3. Slice 1 is released before or with slice 3, never after it.
+
+## Slice 1 · Finished gets its place, the heading becomes a menu
+
+No new look. Useful on its own, and it has to be there before the Finished shelf goes.
+
+**The list Finished**
+
+- A computed list beside `stalledList` in `UserListBooks.kt` and `UserListBooks.swift`: every source, newest first, with
+  the stars. New `UserListKind.Finished`, never stored, so the database doesn't change. It joins
+  `ListsCatalogInputs.catalogData()` in `AppListsCatalogData.kt` and `ListCatalogBooks.swift`, and it always stands last
+  among the reader's own lists.
+- **Trap:** Lists already folds away every list whose books are all read (`ListsCatalog.isFinished`, setting "Finished
+  lists"). The new list is always all read, so it would hide itself at once. Exclude the kind there, and test it with all
+  three choices of `ListsFinished`. Rename the setting's row to "Lists you have read through", or it reads as this list.
+- Everywhere the code asks for `Stalled`, decide for `Finished` too, in Kotlin and in Swift: `UserListModels.kt` (nothing
+  is added by hand), `ListsBrowse.kt` (not shown while empty), `UserListPage.kt`, `UserListHeader.kt`, `ListsParts.kt` and
+  `bookListMemberships` (never named on a book's page).
+
+**The menu**
+
+- A pure function maps `LibraryFilterState` to a view and back, in a new `LibraryView.kt` and `LibraryView.swift`. In
+  progress and Not started are `readingStatuses`, On this device is `fileLocations`, a Kavita library is `libraries`. No
+  second state to save: browse preferences and "save as list" keep working.
+- What the view sets is not counted on the Filter button and has no chip. A choice only Filters can make (Finished, or two
+  statuses at once) counts as a filter, and the heading says All books.
+- `LibraryGridHeading.kt` and `.swift` keep today's words and counts ("All books 1,474", "304 of 1,474", "Results 2"). A
+  search has no menu.
+- **One meaning of In progress.** Today there are two. The shelf leaves out a book that was only opened (`isJustStarted`),
+  the filter and smart lists count it (`LibraryDerivedStateComputer.kt`, `LibraryFilterSectionsModel.kt`,
+  `SmartLists.kt`). The button could say 8 and open 11 books. Use the shelf's rule everywhere. This can take a barely
+  opened book out of a smart list.
+- These views don't page from the database (`LibraryPagingFeature.isPageable`), exactly like the same filters today.
+  Measure how long the change takes with the real library before and after.
+
+**Done when:** a finished book appears in Finished on both apps with every setting of Lists; the menu, Filters and a saved
+list agree on every count; tests cover the mapping both ways, the trap above and the one meaning of In progress.
+
+## Slice 2 · The deep colour and the real covers
+
+Shared files only, so the owner of the shared look builds it. Nothing visible changes in the apps yet.
+
+- **Colour.** Deep tones beside the bright ones in `LoopAmbientField.kt` and `LoopReading.swift`. The bright ones go with
+  the last reading card. The Journal is not touched: its panels have colours of their own (`LoopLight`). The start is
+  `AppCoverSwatches.accent`, which is already the strongest hue; a grey cover has none and gets a neutral slate. Values,
+  with white ink and 86 % for the second line:
+
+  | Tone | Most covers | Hue 15–78 (yellow, orange) |
+  | --- | --- | --- |
+  | Deep, the ground | 46 % saturation, from 22 % lightness | hue −12, 68 %, from 25 % |
+  | Glow, behind the cover | hue +14, 60 %, from 40 % | hue −2, 76 %, from 44 % |
+  | Night, the lower edge | hue −19, 52 %, 13 % | hue −24, 56 %, 12 % |
+
+  Deep gets darker until white text has a contrast of 8, glow until 5.8. Test it for all 360 hues, for grey, black and
+  white covers, and compare Kotlin and Swift with one fixture.
+- **Stack of real covers.** `comicPile` in `AppBookType.kt` and `.swift` draws the same cover three times. It gets the two
+  real covers as an option, 20 % and 40 % darker, 7 units aside and 10 down each from Large on, today's 4 and 4 below
+  that. Without the pictures it looks as today, so nothing jumps while they load.
+- **The pile.** A new kit piece on both platforms: covers around one position, the neighbours at 80 % and 67 % and darker,
+  at most five drawn. It knows nothing about books or the Library, because Lists will use it too.
+- **High Contrast:** a plain raised surface, no colour, and an outline on each cover.
+
+**Done when:** the galleries on both platforms show the pile and the colour with 20 real-looking covers in Graphite, Paper
+and High Contrast, and the contrast test passes for every hue.
+
+## Slice 3 · Phone: the pile, and the list that slides over it
+
+The heart of it. Two sessions: Android first, then the iPhone against the finished Android version.
+
+**What lies on the pile.** `LibraryShelvesState` already has it: `continueReading` and `nextInSeries`. A pure function
+joins them: the reading order's book first, then one entry per series (the issue in progress, or else the next one),
+sorted by the last reading, 12 at most. The pile keeps its order while a finger is on it. It opens at the first book each
+time the Library is entered from the reader.
+
+**Android**
+
+- The list stays one `LazyVerticalGrid` with one scroll position. A second scrolling container for the header would break
+  the fast throw, the saved positions and the alphabet rail. The first item becomes a transparent window as high as the
+  header; the grid's indices don't change (`leadingContentItemCount`).
+- Behind the grid lies one layer with the colour, the covers and the words. It reads the grid's offset only inside
+  `graphicsLayer` and `drawBehind`. `ReadingAnchor` and `onGloballyPositioned` in `ReadingHeader.kt` go: they lay the
+  header out again on every frame and can be a frame late. The same fault made the prototype's second version tear in a
+  fast scroll.
+- The grid is clipped at the lower edge of the bar and draws the list's ground and its round upper edge itself. The
+  transparent window takes the touches: the sideways swipe, the tap, the long press, and what TalkBack reads.
+- When a scroll would end half way, it goes on or back: over 42 % of the way, or by the direction of the finger.
+- New files: `LibraryFold.kt` (position, snap), `LibraryPileHeader.kt` (words, window), `LibraryFoldBar.kt`. Replaced on
+  the phone: `LoopReadingCard.kt`, `ReadingDepth.kt`, the zone from `LibraryShelvesZone.kt`. `brightReadingHeader()` turns
+  round: light status icons over the colour, at rest and in the bar.
+
+**iPhone**
+
+- First a small trial on the owner's iPhone, before anything else is written: the window as a plain row above the
+  `LazyVStack` with `visualEffect` holding the header in place, against a layer outside the scroll view fed by
+  `onScrollGeometryChange`. Take the one that shows no gap in a hard throw. `ReadingHeaderKey` goes in both cases.
+- The sideways swipe is a `UIGestureRecognizerRepresentable`, like `AppHorizontalScrub.swift`. A plain `DragGesture` takes
+  the scroll away from the page.
+- `LibraryViewportTracker.swift` keeps its row numbers, so saved positions stay valid. Pull to refresh stays, in white.
+- An iPad and a large iPhone on its side get the pile in their pane, which hides without sliding. The slide comes when
+  somebody uses the app on an iPad.
+- The old card, the tabs, the strip and the pages behind See all go in this half, because the iPhone is released after it.
+
+**Values, on a screen 844 high:** header 480, bar 106 including the status bar, cover 160 × 240 becoming 34 wide. The
+words are gone after a third of the way, the small title comes in the last third. The cover gets small first and moves
+after that. Snap: no bounce, stiffness 190. Swipe: damping .86, stiffness 170, keeping the finger's speed. The next colour
+comes in over the old one in the last half of the swipe. On other phones the header is 57 % of the height, between 420 and
+540.
+
+**What the prototype doesn't show**
+
+| Situation | What happens |
+| --- | --- |
+| Nothing in progress | A short header, about 240 high, with one line: open anything below to start |
+| One book | No neighbours, no swipe, no button with a number |
+| Loading | The header keeps its height, with quiet shapes; the list doesn't jump when the books arrive |
+| Few books in the list | Space below them, so that the list can still come all the way up |
+| Offline, checking | The pill beside the library's name, in white; a dot when there is no room. A tap still tries again |
+| Not connected, empty library, error | No colour and no pile. Today's page |
+| Search results, selecting books, adding to a list | The list comes up by itself and the pile takes no touches |
+| Scrolled down on Android | Search takes the place of the number button, as it does today |
+| Alphabet rail, back to top | As today. Back to top opens the header again |
+| Large text | From 1.3 the cover gets smaller and the header higher, from 1.6 the words stand below each other. Nothing is cut off |
+| Phone on its side, split screen | Below 480 high the page starts with the list up. Pull down for the pile |
+| Tablet in portrait | The phone's version, the cover 200 × 300, the words at most 560 wide |
+| Keyboard | Left and right change the book, Enter reads. The dock stays, as today |
+| TalkBack, VoiceOver | One adjustable element: "Neon Ronin, issue 4, 42 %, 1 of 8". Actions: read, details. When the list is up, the small book is a button "Continue" |
+| Reduce Motion | No travel. The header changes to the bar at half way with a short fade, a swipe changes the book with a fade |
+
+**Done when:** a hard throw shows no gap between list, bar and cover in a recording looked at frame by frame; every row
+above has a test or a picture; the frame numbers under "Proof" hold; the owner has seen it on a phone.
+
+## Slice 4 · Tablet: the two layers side by side
+
+Android only.
+
+- `ParallelLibraryBody.kt` already gives the pane the right width: the prototype's 408 after the rail is today's 33.6 %.
+  What is new is the narrow strip, 108 wide, with a small cover, the percentage and its line.
+- The button that hides the shelves now slides the list. A finger can drag the list by its left edge. No bounce, stiffness
+  110.
+- The list moves as one layer. The columns change **once**, half way, while the lower rows are faded out. The covers of
+  the first row travel to their new places. How many columns there are is still the reader's cover size
+  (`libraryGridPresentation`); the prototype's 4 and 6 are only its example.
+- Filters open where the pane is, as today. The pane comes back when they close. Back doesn't close them today; that
+  belongs to the Search and filters step.
+- The number button shows In progress in the list beside the pile, and a second tap goes back.
+- Colour along the top edge, as decided above. New file: `LibrarySlide.kt`. The old card, the tabs, the strip and the
+  pages behind See all are deleted here, with `recentlyFinished`, because the tablet is the last to use them. Keep the
+  saved choices readable, or the first start after the update fails.
+
+**Done when:** the slide can be turned round half way without a jump, also far down in a long list, where the first
+visible book stays the first; the pane, the strip and docked Filters work at 840, 1,280 and 1,500 wide; the frame numbers
+hold on the tablet.
+
+## Slice 5 · Kavita: stacks, and the page of a series
+
+- The next issue comes from `librarySeriesNextIssue`; the two covers below it are the two issues after that. In paged
+  views they are looked up with the badges of the visible window (`LibraryWindowBadges.kt`), away from the main thread,
+  and asked for in the small size. An untouched series starts at its first issue. A series of books (Grimmory) keeps its
+  drawn edges.
+- The page of a series is the same `LibraryScreen` with another pile: its issues, the next one in front. So it uses the
+  same header, bar and slide. `LibrarySeriesReadingCard` goes. Until this slice a series
+  keeps today's page.
+- The line under the pile has one piece per issue, up to 24 issues. Above that it is one line with "12 of 214".
+- Unread first becomes the order inside a series, with number order beside it; the choice is kept per device. The alphabet
+  rail and "search in this series" stay.
+- One button downloads what is left. It says how many issues and how large before it starts.
+- Changing the library (Grimmory, Kavita, Local) pushes one pile out and brings the next one in: sideways on the phone, up
+  and down on the tablet, no bounce, stiffness 150.
+
+**Done when:** a Kavita library of real size scrolls no worse than today with stacks on; a manga stacks and reads from the
+right; series with one, two, 24, 25 and several hundred issues look right.
+
+## Slice 6 · Covers that travel
+
+The last slice, and the one to drop if time or frames run out. Without it, views change with a fade.
+
+- The pile spreads out: its covers fly to their places on the page In progress, 3 % apart, stiffness 78, and come back.
+- Another view, order or filter: covers that were visible and still are travel in 0.48 s, the others appear. On the phone
+  the list comes up by itself. Only for covers on the screen, never while scrolling.
+- Android's paged views load afresh with every order or filter, so nothing can travel there. They keep the fade.
+
+## Proof
+
+Before slice 3, measure **today's** release on the owner's tablet and phone, in the same way and with the same library.
+Then compare. Numbers from an emulator don't count for speed.
+
+| What | How | Good enough |
+| --- | --- | --- |
+| Scrolling and folding, Android | `dumpsys gfxinfo` with `framestats`, ten throws from the top and back | Not more late frames than today |
+| Scrolling and folding, iPhone | Animation hitches in Instruments, the same ten throws | No hitch that today's build doesn't have |
+| List, bar and cover move together | A test that goes on frame by frame, and a recording on emulator and simulator (the tablet blocks recording) | No frame in which their edges differ |
+| The column change on the tablet | A line in `LibraryPerf` around the change, 20 times, far down in the list | At most two late frames, only while the rows are invisible |
+| Swiping the pile | Ten quick swipes with covers not loaded yet | No empty cover in front, no late frame from decoding |
+| Three covers per stack | Memory and image requests over 500 series | Memory settles; the lower covers load only for visible rows |
+
+If the column change fails, the list slides without changing columns until it stops, and deals the rows after that.
+
+Tests that will change: `ParallelLibraryBodyTest`, `LibraryGridHeadingTest`, `LibraryDockScrollTest`,
+`LibraryScrollRestoreTest`, `LoopAmbientFieldTest`, `LibraryShelvesStateComputerTest`, `LibraryShelfTabCountsTest`, and on
+a device `LoopLibraryMotionTest`, `LoopShelvesTest`, `LibraryShelvesZoneActionsTest`; on the iPhone
+`LibraryViewportTests`, `LoopReadingTests`, `LoopShelvesTests`.
+
+## Order and size
+
+| Slice | Needs | Size | Sessions |
+| --- | --- | --- | --- |
+| 1 · Finished, and the menu | nothing | Medium | 1 |
+| 2 · Colour, stack, pile | nothing | Small | 1, shared look |
+| 3 · Phone | 1 and 2 | Large | 2, one per platform |
+| 4 · Tablet | 3 on Android | Medium | 1 |
+| 5 · Kavita | 3, and 4 for the tablet | Medium | 1 |
+| 6 · Travelling covers | 3 to 5 | Medium, can be dropped | 1 |
+
+1 and 2 can run side by side: they share no files.
+
+**Lists is next in [Loop's plan](../../../plans/LOOP_NATIVE_PLAN.md).** If the owner wants lists as folders, build slices
+1 to 3 before Lists: its pages use the same pile and the same sliding list, and Finished is one of its folders. If not,
+Lists can go first and take the list Finished from slice 1 with it.
+
+## Risks
+
+- **The change of columns on the tablet** is the step most likely not to work as drawn. The way out is under Proof.
+- **Taking the shelves away touches a lot:** saved tabs, See all, cover preloading, placeholders, the first start after an
+  update. That is why it happens once on each platform, in one go: iPhone in slice 3, Android in slice 4.
+- **A deep colour from every cover** can look heavy with a dark library. Look at the owner's real covers after slice 2.
+- **The iPhone's trial can go against `visualEffect`.** Then the header needs a small UIKit layer that follows the scroll
+  view.
