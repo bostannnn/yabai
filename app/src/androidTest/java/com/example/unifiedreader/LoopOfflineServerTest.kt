@@ -89,10 +89,10 @@ class LoopOfflineServerTest {
         waitFor("Connect")
         val fields = rule.onAllNodes(hasSetTextAction())
         val address = "http://10.0.2.2:18786"
-        // Neither the primary nor backup server may point at a real account.
-        check(fields.fetchSemanticsNodes().size == 4)
+        // Neither the primary nor backup server may point at a real account. Only a build with its own default
+        // addresses opens with the backup one filled in.
         fields[0].performTextReplacement(address)
-        fields[1].performTextReplacement("")
+        if (fields.fetchSemanticsNodes().size == 4) fields[1].performTextReplacement("")
         fields[0].assertTextContains(address)
         check(fields.fetchSemanticsNodes().size == 3)
         capture("connect")
@@ -294,9 +294,10 @@ class LoopOfflineServerTest {
         val password = rule.onAllNodes(hasSetTextAction()).onLast()
         password.performTextReplacement("fixture")
         password.performTextReplacement("")
-        back()
+        // The system's back would only put the keyboard away.
+        rule.onNodeWithContentDescription("Back").performClick()
         waitFor("Cached covers")
-        rule.onNodeWithContentDescription("Library").performClick()
+        rule.openLibraryTab()
         open("Kavita")
         waitFor("Source order")
         // The modal drawer also contains this label behind the source picker.
@@ -494,7 +495,7 @@ class LoopOfflineServerTest {
         rule.onNodeWithText("Sync now").performScrollTo().performClick()
         capture("connection-result")
         waitFor("Sync now")
-        rule.onNodeWithContentDescription("Library").performClick()
+        rule.openLibraryTab()
         val retry = hasContentDescription("Kavita connection is offline", substring = true)
         rule.waitUntil(20_000) { rule.onAllNodes(retry).fetchSemanticsNodes().isNotEmpty() }
         capture("offline")
@@ -694,5 +695,13 @@ class LoopOfflineServerTest {
 
 private fun ComposeTestRule.openAccount() {
     onNodeWithContentDescription("Edit account").performScrollTo().performClick()
-    onNodeWithText("Reconnect").assertExists()
+    // The button says Reconnect, or Try again after a failure.
+    onNodeWithText("Server URL").assertExists()
+}
+
+/** A server's page has a Library heading too, and the tabs come back only when the keyboard has gone. */
+private fun ComposeTestRule.openLibraryTab() {
+    val tab = (hasText("Library") or hasContentDescription("Library")) and hasClickAction()
+    waitUntil(10_000) { onAllNodes(tab).fetchSemanticsNodes().isNotEmpty() }
+    onNode(tab).performClick()
 }

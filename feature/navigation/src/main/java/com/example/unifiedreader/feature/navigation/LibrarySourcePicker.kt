@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,7 +64,7 @@ fun LibrarySourcePicker(
                             Modifier.width(64.dp).clearAndSetSemantics {},
                             horizontalArrangement = Arrangement.spacedBy((-21).dp),
                         ) {
-                            if (sample.isEmpty()) Icon(source.navigationIcon(), null)
+                            if (sample.isEmpty()) SourceMark(source)
                             sample.forEach { cover(it, Modifier.size(34.dp, 51.dp)) }
                         }
                     },

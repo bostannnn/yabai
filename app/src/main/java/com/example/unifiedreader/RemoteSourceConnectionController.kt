@@ -178,6 +178,7 @@ class RemoteSourceConnectionController(
                         syncProgressLabel = remoteSource.syncStartProgress.message,
                         message = remoteSource.syncingMessage(action),
                         isError = false,
+                        availableLibraries = connection.availableLibraries.ifEmpty { savedLibraries },
                     )
                 }
                 scope.launch { finishSync(preparation, action, stayInPlace, updateState) }
@@ -215,8 +216,9 @@ class RemoteSourceConnectionController(
                 val synced = result.connection.copy(activeAction = null, availableLibraries = result.availableLibraries)
                 updateState { state -> form.afterSync(state, synced, stayInPlace) }
             }
-            is SourceSyncExecutionResult.Failure -> form.update(updateState) {
-                result.connection.copy(activeAction = null)
+            // The catalog stays as it was, and its libraries' reading defaults with it.
+            is SourceSyncExecutionResult.Failure -> form.update(updateState) { current ->
+                result.connection.copy(activeAction = null, availableLibraries = current.availableLibraries)
             }
         }
     }

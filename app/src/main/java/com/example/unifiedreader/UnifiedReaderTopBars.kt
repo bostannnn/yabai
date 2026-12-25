@@ -63,7 +63,7 @@ fun SettingsTopBar(
             ) {
                 if (onBack != null) {
                     AppTonalIconButton(onClick = onBack) {
-                        Icon(imageVector = AppIcons.ArrowBack, contentDescription = "Back to settings")
+                        Icon(imageVector = AppIcons.ArrowBack, contentDescription = "Back")
                     }
                 } else if (onDrawerClick != null) {
                     DrawerMenuButton(onClick = onDrawerClick)

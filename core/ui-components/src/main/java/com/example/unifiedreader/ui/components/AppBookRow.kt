@@ -41,6 +41,8 @@ fun AppBookRow(
     contentPadding: PaddingValues = AppBookRowDefaults.contentPadding,
     // Its size and colour; the face is always the book face ([AppBookType]).
     titleStyle: TextStyle = LoopType.title.copy(fontSize = 18.sp, lineHeight = 22.sp),
+    // Two where the end of a title tells rows apart, as with the volumes of one series.
+    titleMaxLines: Int = 1,
     supporting: @Composable ColumnScope.() -> Unit = {},
     leading: (@Composable RowScope.() -> Unit)? = null,
     // Keep trailing last so a call-site lambda follows the title and cover.
@@ -61,7 +63,7 @@ fun AppBookRow(
             Text(
                 text = title,
                 style = AppBookType.title(title, titleStyle),
-                maxLines = 1,
+                maxLines = titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
             supporting()

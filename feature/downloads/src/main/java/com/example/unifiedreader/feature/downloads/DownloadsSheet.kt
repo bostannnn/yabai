@@ -356,6 +356,7 @@ private fun DownloadRow(
     AppBookRow(
         title = item?.libraryPrimaryText() ?: entry.selectedItemTitle,
         titleStyle = LoopType.title.copy(fontSize = 22.sp, lineHeight = 26.sp),
+        titleMaxLines = 2,
         modifier = modifier.padding(horizontal = 8.dp),
         onClick = onClick,
         contentPadding = PaddingValues(start = AppLayout.inset - 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),

@@ -70,6 +70,25 @@ class RemoteSourceConnectionLifecycleTest {
     }
 
     @Test
+    fun `a server's libraries stay while it syncs and after a sync that failed`() = runTest {
+        val fixture = RemoteSourceTestFixture(this, kavitaFailure = IllegalStateException("The server stopped responding."))
+        val library = Library("kavita-library", SourceType.KAVITA, "Comics")
+        fixture.libraries.replaceCachedLibraries(SourceType.KAVITA, "https://kavita.example", "reader", listOf(library))
+        fixture.coordinator.observeStoredSessions(backgroundScope, fixture.stateProvider, fixture.updateState)
+        runCurrent()
+
+        fixture.factory.create(fixture.kavita).refresh(fixture.stateProvider, fixture.updateState, this)
+        val syncing = fixture.state.connection(SourceType.KAVITA)
+        assertTrue(syncing.isConnecting)
+        assertEquals(listOf(library), syncing.availableLibraries)
+
+        advanceUntilIdle()
+        val failed = fixture.state.connection(SourceType.KAVITA)
+        assertTrue(failed.isError && !failed.isConnecting)
+        assertEquals(listOf(library), failed.availableLibraries)
+    }
+
+    @Test
     fun `initialize and observe visit every collected source and restore cached libraries`() = runTest {
         val fixture = RemoteSourceTestFixture(this)
         fixture.sources.values.forEach { source ->

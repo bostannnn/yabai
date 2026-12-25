@@ -22,8 +22,9 @@ internal data class ServerProblem(val text: String, val details: String? = null)
 
 /**
  * A server that doesn't answer is said plainly: what still works when [signedIn], what to check when not.
- * [next] says it another way where neither fits. Any other answer (a wrong password, say) already names its
- * cause and is shown as it is.
+ * [next] says it another way where neither fits. A server that answers with a fault of its own (5xx: it is starting,
+ * or stands behind a proxy that can't find it) is said the same way. Any other answer (a wrong password, say)
+ * already names its cause and is shown as it is.
  */
 internal fun serverProblem(
     source: SourceType,
@@ -32,12 +33,22 @@ internal fun serverProblem(
     unreachable: Boolean = false,
     next: String = if (signedIn) "Showing what's on this device." else "Check the address, and that the server is on.",
 ): ServerProblem {
-    if (!unreachable && UnreachableSigns.none { it in message.lowercase() }) return ServerProblem(message)
-    return ServerProblem(text = "Can't reach ${source.displayName()}. $next", details = message)
+    val name = source.displayName()
+    return when {
+        unreachable || UnreachableSigns.any { it in message.lowercase() } ->
+            ServerProblem(text = "Can't reach $name. $next", details = message)
+        ServerFault.containsMatchIn(message) ->
+            ServerProblem(text = "$name isn't working right now. $next", details = message)
+        else -> ServerProblem(message)
+    }
 }
 
-private val UnreachableSigns =
-    listOf("failed to connect", "unable to resolve host", "connection refused", "timeout", "timed out", "unreachable")
+private val ServerFault = Regex("""\(5\d\d\b""")
+
+private val UnreachableSigns = listOf(
+    "failed to connect", "unable to resolve host", "connection refused", "timeout", "timed out", "unreachable",
+    "unexpected end of stream", "connection reset", "connection was lost",
+)
 
 @Composable
 internal fun ServerProblemText(problem: ServerProblem, modifier: Modifier = Modifier) {

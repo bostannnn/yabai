@@ -34,6 +34,22 @@ class ServerConnectionFormTest {
             uploadProblem(SourceType.KAVITA, raw),
         )
         assertEquals(ServerProblem(raw), uploadProblem(source = null, raw))
+        val dropped = "unexpected end of stream on http://localhost:5000/..."
+        assertEquals(
+            ServerProblem("Can't reach Kavita. Uploads wait here until it answers.", dropped),
+            uploadProblem(SourceType.KAVITA, dropped),
+        )
+    }
+
+    @Test
+    fun `a server's own fault is said plainly too`() {
+        val raw = "Unable to sync Kavita: Kavita request failed (503 Service Unavailable)."
+        assertEquals(
+            ServerProblem("Kavita isn't working right now. Showing what's on this device.", raw),
+            serverProblem(SourceType.KAVITA, raw, signedIn = true),
+        )
+        val refused = "Kavita request failed (400 Bad Request): 512 is not a page"
+        assertEquals(ServerProblem(refused), serverProblem(SourceType.KAVITA, refused, signedIn = true))
     }
 
     @Test
