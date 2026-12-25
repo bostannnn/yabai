@@ -35,6 +35,9 @@ A view can be linked: `index.html?idea=open&size=2&mode=paper`. `idea` is `all`,
 Values, what each idea needs in Compose and SwiftUI, and the reasons are under each idea on the page, from
 [src/notes.js](src/notes.js). "What I would build" lists the decisions that are the owner's.
 
+How to build the first three rows, on Android and iPhone in six slices, is in [LIBRARY_BUILD.md](LIBRARY_BUILD.md). The owner
+asked for that plan; nothing in it is built.
+
 Left out: a switch between In progress and Finished above the pile, a panel that grows out of its button (it showed the wrong
 direction), books on a shelf, a cover that turns into a page in half a second, rolling figures in the Journal, and a bright
 colour with dark text behind the books.
