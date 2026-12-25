@@ -43,33 +43,75 @@ import YabaiUI
     #expect(owner.connectPage(entry, servers: [entry]).retry == "Sync now")
   }
 
+  @Test("added: details edited over a saved server reconnect before the first sync, and leaving restores them")
+  func pendingEditor() {
+    var entry = screenServer(stored: true)
+    let calls = Mutex<[String]>([])
+    entry.actions.onConnect = { calls.withLock { $0.append("connect") } }
+    entry.actions.onCancelConnect = { calls.withLock { $0.append("cancel") } }
+    entry.actions.onSync = { calls.withLock { $0.append("sync") } }
+    let owner = SourceStartOwner(initialServer: .KAVITA)
+    func follow() { owner.startSync(entry) { _ in calls.withLock { $0.append("connected") } } }
+
+    owner.editDetails()
+    owner.closeEditor(entry)
+    owner.closeEditor(entry)
+    #expect(!owner.editingDetails && calls.withLock { $0 } == ["cancel"])
+
+    owner.editDetails()
+    owner.signIn(entry)
+    // The app starts the sign-in a moment later: until then the saved session is not an answer.
+    follow()
+    #expect(owner.signingIn && calls.withLock { $0 } == ["cancel", "connect"])
+    entry.connection.isConnecting = true
+    follow()
+    entry.connection.isConnecting = false
+    entry.connection.isError = true
+    follow()
+    #expect(owner.editingDetails && !owner.signingIn)
+    entry.connection.isError = false
+    owner.signIn(entry)
+    entry.connection.isConnecting = true
+    follow()
+    entry.connection.isConnecting = false
+    follow()
+    #expect(!owner.editingDetails && !owner.signingIn)
+    #expect(calls.withLock { $0 } == ["cancel", "connect", "connect", "connected", "sync"])
+  }
+
   @Test("added: empty, waiting, failed and gone upload sections")
   func uploads() {
     #expect(SyncPagePresentation(.init()).uploaded)
     let group = SyncSettingsSourceGroup(
       sourceLabel: "Kavita", stateLabel: "Failed",
-      queuedCount: 6, failedCount: 1, lastError: "Offline",
+      queuedCount: 6, failedCount: 1, lastError: "Connection refused",
       items: (1...7).map {
         .init(
           title: "Chapter \($0)", artifactLabel: "Progress",
-          stateLabel: $0 == 1 ? "Failed" : "Waiting")
-      })
+          stateLabel: $0 == 1 ? "Failed" : "Waiting", itemId: "book-\($0)")
+      }, sourceType: .KAVITA)
     let waiting = SyncPagePresentation(
       .init(
         pendingCount: 1, queuedCount: 1,
         waitingSinceLabel: "21 Oct", lastAttemptLabel: "today at 09:12"))
     #expect(waiting.pill == "1 waiting since 21 Oct")
-    #expect(waiting.attempted == "Last tried today at 09:12" && waiting.tone == .neutral)
+    #expect(waiting.timing == "Since 21 Oct · Last tried today at 09:12")
+    #expect(SyncPagePresentation(.init(pendingCount: 1)).timing == nil)
     let gone = SyncSettingsGoneItem(
       bookKey: "g1", title: "Long night", sourceLabel: "Grimmory", artifactLabel: "Progress")
     let mixed = SyncPagePresentation(
       .init(
         pendingCount: 7, queuedCount: 6, failedCount: 1,
-        sourceGroups: [group], goneItems: [gone]))
-    #expect(mixed.pill == "1 failed, 6 waiting" && mixed.tone == .problem)
+        sourceGroups: [group], goneItems: [gone]),
+      catalog: ["book-2", "book-7", "elsewhere"].map {
+        ReadableItem(id: $0, sourceType: .KAVITA, libraryId: "l", title: "Chapter", format: .CBZ)
+      })
+    #expect(mixed.pill == "1 failed, 6 waiting")
+    #expect(mixed.books.count == 1 && mixed.books["book-2"] != nil)
     #expect(mixed.groups[0].rows.count == 6 && mixed.groups[0].hidden == 1)
     #expect(mixed.groups[0].rows[0].failed && !mixed.groups[0].rows[1].failed)
-    #expect(mixed.groups[0].lastError == "Last error: Offline")
+    #expect(mixed.groups[0].problem?.text == "Can't reach Kavita. Uploads wait here until it answers.")
+    #expect(mixed.groups[0].problem?.details == "Connection refused")
     #expect(mixed.gone.first?.line == "Grimmory · Progress")
     var kept = 0
     let goneOnly = SyncPagePresentation(.init(goneItems: [gone]), keep: { kept += 1 })
@@ -242,7 +284,7 @@ import YabaiUI
     #expect(owner.page == .GRIMMORY)
     let page = owner.connectPage(servers[0], servers: servers)
     #expect(page.title == "Connect Grimmory" && page.sync == nil)
-    #expect(page.form.fields == [.server, .backup, .username, .password] && page.form.fullWidth)
+    #expect(page.form.fields == [.server, .backup, .username, .password])
     owner.back { closes += 1 }
     #expect(owner.page == nil && closes == 0)
     SourceStartOwner.notNow(.firstLaunch, close: { closes += 1 })?()

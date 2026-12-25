@@ -36,7 +36,15 @@ struct SettingsPageContainer<Content: View>: View {
     } action: { _, value in
       state.scroll(value, for: page)
     }
-    .appTopBar(title: page?.title, surfaceVisible: state.scrolled(page))
+    .modifier(SettingsBar(title: page?.title))
+  }
+}
+
+/// An opened page's name stands beside Back; the hub has its own title on the page.
+private struct SettingsBar: ViewModifier {
+  let title: String?
+  func body(content: Content) -> some View {
+    if let title { content.appPageBar(title: title) } else { content.appTopBar() }
   }
 }
 

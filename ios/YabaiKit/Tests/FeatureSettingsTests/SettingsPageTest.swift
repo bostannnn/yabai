@@ -10,6 +10,7 @@ struct SettingsPageTest {
     let pages: [SettingsPage] =
       [.theme, .filterChips, .drawerOrder, .syncStatus, .licenses]
       + SourceType.allCases.map(SettingsPage.source)
+      + SourceTopic.allCases.map { .sourceDetail(.KAVITA, $0) }
     for page in pages {
       #expect(SettingsPage.fromKey(page.key) == page)
       #expect(SettingsPage.fromKey(save(page)) == page)
@@ -21,7 +22,16 @@ struct SettingsPageTest {
     #expect(SettingsPage.fromKey("") == nil)
     #expect(SettingsPage.fromKey(nil) == nil)
     #expect(SettingsPage.fromKey("source:NOPE") == nil)
+    #expect(SettingsPage.fromKey("source_covers:NOPE") == nil)
     #expect(SettingsPage.fromKey("garbage") == nil)
+  }
+  @Test("back from a server's detail page returns to the server")
+  func test3() {
+    for topic in SourceTopic.allCases {
+      let page = SettingsPage.sourceDetail(.GRIMMORY, topic)
+      #expect(page.parent == .source(.GRIMMORY) && page.title == topic.title)
+    }
+    #expect(SettingsPage.source(.GRIMMORY).parent == nil)
   }
 }
 private func save(_ page: SettingsPage?) -> String { page?.key ?? "" }

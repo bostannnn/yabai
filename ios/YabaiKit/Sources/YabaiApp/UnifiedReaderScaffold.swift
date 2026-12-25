@@ -277,6 +277,9 @@ struct UnifiedReaderScaffold: View {
       if let tagKey, let source = SourceType(rawValue: tagKey) { frame.tagSource = source }
     }
     .onChange(of: frame.page) { pageKey = frame.page?.key }
+    .modifier(RestoreAccountOnLeave(page: frame.page, inSettings: frame.tab == .settings) {
+      frame.servers(settings: false)
+    })
     .onChange(of: frame.tagSource) { tagKey = frame.tagSource.rawValue }
     .environment(\.libraryTagSorting, frame.sorting)
     .environment(\.libraryCoverAsPrinted, frame.graph.owner.routeState.libraryCoverAsPrinted)

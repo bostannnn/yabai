@@ -121,7 +121,7 @@ public struct SourceNavigationMenu: View {
               cover(item).frame(width: 34, height: 51)
             }
           } else {
-            AppIcon(source.navigationIcon())
+            SourceMark(source)
           }
         }.frame(width: 64, alignment: .leading)
       }

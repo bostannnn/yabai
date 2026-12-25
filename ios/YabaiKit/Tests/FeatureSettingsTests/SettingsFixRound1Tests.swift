@@ -124,39 +124,39 @@ import YabaiUI
     let entry = screenServer(stored: true)
     let page = SourceStartOwner().connectPage(entry, servers: [entry])
     #expect(page.sync != nil)
-    #expect(!Mirror(reflecting: page).children.contains { $0.value is ServerPresentation })
+    #expect(!Mirror(reflecting: page).children.contains { $0.value is SourceActionsPresentation })
   }
 
   @Test func fastSyncUsesProfileAndCallback() throws {
     for source in SourceType.allCases {
       let entry = screenServer(source, stored: true, fast: {})
       #expect(
-        (SourceLibraryPresentation(entry).fastSync != nil)
+        (SourceActionsPresentation(entry).fastSync != nil)
           == source.profile.showsSettingsFastSyncAction)
-      #expect(SourceLibraryPresentation(screenServer(source, stored: true)).fastSync == nil)
+      #expect(SourceActionsPresentation(screenServer(source, stored: true)).fastSync == nil)
     }
     // Today's profiles happen to match a hard-coded Kavita check. Guard the policy owner too.
     let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
       .deletingLastPathComponent().deletingLastPathComponent()
-      .appendingPathComponent("Sources/FeatureSettings/SourceLibraryGroup+Views.swift")
+      .appendingPathComponent("Sources/FeatureSettings/SourceActionRows.swift")
     let code = try String(contentsOf: file, encoding: .utf8)
     #expect(code.contains(".profile.showsSettingsFastSyncAction"))
     #expect(!code.contains(".KAVITA"))
   }
 
   @Test func readingDefaultsOnlyRejoinForLibraryChanges() throws {
-    let owner = ServerPageOwner()
+    let owner = ReadingDefaultsOwner()
     var entry = screenServer(stored: true)
-    let rows = ServerPresentation(entry, owner: owner).defaults
+    let rows = owner.rows(for: entry)
+    #expect(rows.first?.direction == .rtl && rows.first?.mode == .paged)
     entry.connection.syncProgressFraction = 0.4
     entry.actions.onFastSync = {}
-    let next = ServerPresentation(entry, owner: owner)
-    #expect(sameStorage(rows, next.defaults))
-    #expect(next.library?.fastSync != nil)
+    #expect(sameStorage(rows, owner.rows(for: entry)))
+    #expect(SourceActionsPresentation(entry).showsDefaults)
     entry.readerModeLibraries.removeAll()
-    #expect(ServerPresentation(entry, owner: owner).defaults.first?.mode == nil)
+    #expect(owner.rows(for: entry).first?.mode == nil)
     entry.readingDirectionLibraries.removeAll()
-    #expect(ServerPresentation(entry, owner: owner).defaults.isEmpty)
+    #expect(owner.rows(for: entry).isEmpty && !SourceActionsPresentation(entry).showsDefaults)
   }
 
   @Test func startChoicesAndConnectUseSeparateInputs() throws {

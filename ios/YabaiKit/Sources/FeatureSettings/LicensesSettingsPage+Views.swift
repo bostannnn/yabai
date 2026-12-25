@@ -38,8 +38,7 @@ struct LicensesSettingsPage: View {
       if let notices = owner.notices {
         ForEach(Array(notices.components.enumerated()), id: \.offset) { index, component in
           if index > 0 { AppDivider() }
-          let title = [component.name, component.about.map { "(\($0))" }].compactMap { $0 }.joined(separator: " ")
-          AppSettingsRow(title, onClick: { open(component.name) })
+          AppSettingsRow(component.name, supporting: component.about, onClick: { open(component.name) })
         }
         if notices.components.isEmpty { SettingsPageLine("No notices bundled in this build.") }
       }

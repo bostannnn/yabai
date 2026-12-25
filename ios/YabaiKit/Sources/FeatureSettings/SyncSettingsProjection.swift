@@ -55,8 +55,8 @@ package func toSyncSettingsUiState(
         SyncSettingsItemRow(
           title: row.title, subtitle: row.subtitle, artifactLabel: row.artifact.label,
           stateLabel: row.failed ? "Failed" : "Queued",
-          updatedAtLabel: row.updated.map { "since " + shortDayLabel($0, now, zone) })
-      })
+          updatedAtLabel: row.updated.map { "since " + shortDayLabel($0, now, zone) }, itemId: row.id)
+      }, sourceType: group.source)
   }
   let items = groups.flatMap(\.items)
   let failed = items.count(where: \.failed)

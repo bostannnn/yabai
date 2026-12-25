@@ -377,7 +377,9 @@ private struct DownloadRow: View {
         chevron
       }.padding(Self.rowInsets)
     } else {
-      AppBookRow(model.title, titleStyle: LoopType.openingTitle, contentPadding: Self.rowInsets) {
+      AppBookRow(
+        model.title, titleStyle: LoopType.openingTitle, contentPadding: Self.rowInsets, titleLineLimit: 2
+      ) {
         cover(width: AppBookRowDefaults.coverWidth)
       } supporting: {
         AppBookRowLine(

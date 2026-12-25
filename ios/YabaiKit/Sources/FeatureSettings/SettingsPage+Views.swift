@@ -21,20 +21,21 @@ enum SettingsTransition {
   }
 }
 
-/// One native push for a page and a second one for a notice. The host owns the page key.
+/// One native push for a page and a second one for what it opens: a notice, or a server's own pages.
+/// The host owns the page key.
 @MainActor struct SettingsRoute {
   let page: SettingsPage?
   let onPageChanged: (SettingsPage?) -> Void
 
   var first: SettingsPage? { page?.parent ?? page }
-  var notice: SettingsPage? { page?.parent == nil ? nil : page }
+  var child: SettingsPage? { page?.parent == nil ? nil : page }
   func open(_ target: SettingsPage) { onPageChanged(target) }
   func back() { if let page { onPageChanged(page.parent) } }
   var presentsPage: Binding<Bool> {
     Binding(get: { page != nil }, set: { if !$0 && page != nil { onPageChanged(nil) } })
   }
-  var presentsNotice: Binding<Bool> {
-    Binding(get: { notice != nil }, set: { if !$0 && notice != nil { back() } })
+  var presentsChild: Binding<Bool> {
+    Binding(get: { child != nil }, set: { if !$0 && child != nil { back() } })
   }
 }
 

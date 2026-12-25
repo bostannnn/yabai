@@ -34,6 +34,7 @@ public struct SourceOrderSettingsGroup: View {
   let summaries: [SourceType: String]
   let onSourceOrderChanged: ([SourceType]) -> Void
   @Environment(\.loopColors) private var colors
+  @Environment(\.dynamicTypeSize) private var textSize
   @State private var state: SourceOrderSettingsState
   @State private var reorder: AppReorderState
   public init(sourceOrder: [SourceType], summaries: [SourceType: String] = [:], onSourceOrderChanged: @escaping ([SourceType]) -> Void) {
@@ -58,7 +59,7 @@ public struct SourceOrderSettingsGroup: View {
             VStack(spacing: ReaderNavigationDefaults.noGap) {
               if index > 0 { AppSettingsRowDivider() }
               AppSettingsRow(
-                source.displayName(), supporting: summaries[source], icon: source.navigationIcon(), iconTint: colors.action,
+                source.displayName(), supporting: summaries[source],
                 trailing: {
                   if state.order.count > 1 {
                     HStack(spacing: .zero) {
@@ -74,12 +75,27 @@ public struct SourceOrderSettingsGroup: View {
                       AppReorderHandleIcon(state: reorder, index: index, label: source.displayName(), count: state.order.count)
                     }
                   }
+                },
+                leading: {
+                  SourcePlace(place: index + 1)
+                  // Larger text needs the mark's room for the name, which would break in the middle of a word.
+                  if !textSize.isAccessibilitySize { SourceMark(source) }
                 })
             }.appReorderableItem(state: reorder, index: index)
           }
         }.appReorderContainer(state: reorder)
       }
     }.onChange(of: sourceOrder) { _, order in state.receive(order) }
+  }
+}
+
+/// "01": where the source stands. The row's leading slot overhangs its line, so the number steps back onto it.
+private struct SourcePlace: View {
+  let place: Int
+  @Environment(\.loopColors) private var colors
+  var body: some View {
+    Text(place < 10 ? "0\(place)" : "\(place)").appTextStyle(AppMaterialTypography.labelMedium).monospacedDigit()
+      .foregroundStyle(colors.muted).padding(.leading, AppLayout.headingGap)
   }
 }
 private enum ReaderNavigationDefaults { static let noGap: CGFloat = 0 }

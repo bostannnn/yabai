@@ -24,11 +24,16 @@ import YabaiUI
         themeMode: .paper, sources: servers, sourceOrder: SourceType.allCases,
         panels: [:], sync: .init(), tags: "12 tags", version: "1.2.3", service: nil, open: { _ in })
     }
-    try render("server", minHeight: 500) {
-      SourceSettingsPage(entry: server, onDirection: { _, _ in }, onMode: { _, _ in })
+    try render("server", minHeight: 440) {
+      SourceSettingsPage(entry: server, onOpen: { _ in })
     }
     try render("sign-in", minHeight: 400) {
-      SourceSettingsPage(entry: screenServer(), onDirection: { _, _ in }, onMode: { _, _ in })
+      SourceSettingsPage(entry: screenServer(), onOpen: { _ in })
+    }
+    try render("account", minHeight: 400) { SourceAccountPage(entry: server, done: {}) }
+    try render("covers", minHeight: 300) { CoverCachePage(entry: server) }
+    try render("defaults", minHeight: 250) {
+      ReadingDefaultsPage(entry: server, onDirection: { _, _ in }, onMode: { _, _ in })
     }
     try render("launch", minHeight: 440) {
       SourceStartChoices(
@@ -104,7 +109,7 @@ import YabaiUI
       if name == "connected" { entry.lastSyncedAtEpochMillis = 1_786_080_000_000 }
       try render("flow-" + name, minHeight: 160) {
         if name == "refresh" {
-          SourceSettingsPage(entry: entry, onDirection: { _, _ in }, onMode: { _, _ in })
+          SourceSettingsPage(entry: entry, onOpen: { _ in })
         } else {
           SourceConnectPage(model: .init(entry: entry, starting: false, canConnectAnother: true),
                             entry: entry, signIn: {}, open: {}, another: {})

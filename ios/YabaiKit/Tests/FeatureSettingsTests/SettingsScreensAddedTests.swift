@@ -23,7 +23,7 @@ func screenServer(
     connection: .init(
       source: source,
       baseUrl: "https://books.example.org/", backupBaseUrl: "https://vpn.example.org/",
-      username: "andrew", hasStoredSession: stored), actions: actions,
+      username: "reader", hasStoredSession: stored), actions: actions,
     readingDirectionLibraries: [.init(libraryId: "m", title: "Manga", direction: .rtl)],
     readerModeLibraries: [.init(libraryId: "m", title: "Manga", mode: .paged)])
 }
@@ -106,11 +106,16 @@ func screenServer(
     route().open(.licenses)
     let notice = SettingsPage.license("Manrope")
     route().open(notice)
-    #expect(route().first == .licenses && route().notice == notice)
-    route().presentsNotice.wrappedValue = false
+    #expect(route().first == .licenses && route().child == notice)
+    route().presentsChild.wrappedValue = false
     #expect(page == .licenses)
     route().back()
     #expect(page == nil)
+    route().open(.sourceDetail(.KAVITA, .covers))
+    #expect(route().first == .source(.KAVITA) && route().child == .sourceDetail(.KAVITA, .covers))
+    route().presentsChild.wrappedValue = false
+    #expect(page == .source(.KAVITA) && !route().presentsChild.wrappedValue)
+    page = nil
     #expect(SettingsTransition.between(nil, .theme) == .forward)
     #expect(SettingsTransition.between(.theme, nil) == .backward)
     #expect(SettingsTransition.between(.licenses, notice) == .forward)
@@ -163,60 +168,81 @@ func screenServer(
     }
   }
 
-  @Test("added: sign-in alone, connected groups, Edit, Done, error and Kavita-only Fast sync")
+  @Test("added: the server's row, its problem and what its rows offer")
   func server() throws {
     var entry = screenServer(fast: {})
-    let disconnected = ServerPresentation(entry)
-    #expect(disconnected.library == nil && disconnected.defaults.isEmpty)
-    entry.connection.hasStoredSession = true
     entry.connection.message = "Connection lost"
     entry.connection.isError = true
-    let model = ServerPresentation(entry)
-    #expect(model.error == "Connection lost")
-    #expect(model.address == "books.example.org")
-    #expect(model.account == "andrew · backup vpn.example.org")
-    #expect(model.status.label == "Connected")
-    #expect(model.defaults.first?.direction == .rtl && model.defaults.first?.mode == .paged)
-    let library = try #require(model.library)
-    #expect(
-      library.fastSync != nil && library.canSync && library.showsRemove && !library.showsRetry)
-    #expect(
-      ServerPresentation(screenServer(.GRIMMORY, stored: true, fast: {})).library?.fastSync == nil)
-    let owner = ServerPageOwner()
-    #expect(!owner.editing)
-    owner.toggleEditing()
-    #expect(owner.editing)
-    owner.toggleEditing()
-    #expect(!owner.editing)
+    #expect(entry.problem == nil)
+    entry.connection.hasStoredSession = true
+    #expect(entry.problem == ServerProblem("Connection lost"))
+    let row = ServerRowPresentation(entry)
+    #expect(row.title == "books.example.org")
+    #expect(row.supporting == "Connected · reader · backup vpn.example.org" && row.tone == .good)
+    #expect(row.buttonLabel == "Edit account, books.example.org, Connected · reader · backup vpn.example.org")
+    entry.connectivity = .Offline
+    #expect(entry.problem?.text == "Can't reach Kavita. Showing what's on this device.")
+    #expect(ServerRowPresentation(entry).tone == .neutral)
+    let model = SourceActionsPresentation(entry)
+    #expect(model.sync.title == "Sync now" && model.sync.line == "Gets new and changed books from the server")
+    #expect(model.sync.enabled && !model.sync.running && model.fastSync?.enabled == true && model.showsDefaults)
+    #expect(SourceActionsPresentation(screenServer(.GRIMMORY, stored: true, fast: {})).fastSync == nil)
+    entry.lastSyncedAtEpochMillis = 1_700_000_000_000
+    #expect(SourceActionsPresentation(entry).sync.line == "Synced " + formatSettingsMoment(1_700_000_000_000))
   }
 
-  @Test("added: sync progress never retreats, covers can cancel and failed covers expand")
+  @Test("added: a reconnect closes the account page only once it has worked")
+  func account() {
+    let owner = SourceAccountOwner()
+    var connection = screenServer(stored: true).connection
+    #expect(!owner.ended(connection))
+    owner.submit()
+    connection.isConnecting = true
+    #expect(!owner.ended(connection) && owner.submitted)
+    connection.isConnecting = false
+    connection.isError = true
+    #expect(!owner.ended(connection) && !owner.submitted)
+    connection.isError = false
+    #expect(!owner.ended(connection))
+    owner.submit()
+    owner.cancel()
+    #expect(!owner.ended(connection))
+    owner.submit()
+    #expect(owner.ended(connection) && !owner.ended(connection))
+  }
+
+  @Test("added: a running sync names its step, its progress never retreats, and the other sync waits")
   func jobs() {
-    var entry = screenServer(stored: true)
+    var entry = screenServer(stored: true, fast: {})
     entry.connection.isConnecting = true
     entry.connection.activeAction = .fastSync
     entry.connection.syncProgressLabel = "Reading history"
-    entry.connection.coverPreload = .init(isRunning: true, progressLabel: "3 of 10")
-    let running = SourceLibraryPresentation(entry)
-    #expect(running.syncRunning && !running.canSync && running.syncLabel == "Reading history")
-    #expect(!running.showsRemove && running.coverLabel == "3 of 10")
+    entry.connection.syncProgressFraction = 0.4
+    let running = SourceActionsPresentation(entry)
+    #expect(running.fastSync?.running == true && running.fastSync?.title == "Syncing")
+    #expect(running.fastSync?.line == "Reading history" && running.fastSync?.fraction == 0.4)
+    #expect(!running.sync.running && !running.sync.enabled && running.sync.fraction == nil)
+    entry.connection.syncProgressLabel = nil
+    entry.connection.activeAction = .fullSync
+    #expect(SourceActionsPresentation(entry).sync.line == "Asking the server what changed")
     let bar = SyncBarOwner(nil)
     #expect(bar.fill == nil)
     bar.receive(0.7)
     bar.receive(nil)
     bar.receive(0.5)
     #expect(bar.fill == 0.7)
-    entry.connection.coverPreload = .init(failedItems: [
-      .init(title: "Sunrise", variant: "Small", reason: "Timeout")
-    ])
-    let failed = SourceLibraryPresentation(entry)
-    #expect(failed.showsRetry && failed.covers.canRetryFailed)
-    #expect(failed.failureTitle == "1 cover didn't download" && failed.failureSummary == "Sunrise")
-    let owner = LibraryGroupOwner()
-    owner.toggleReasons()
-    #expect(owner.expanded)
-    owner.clearReasons()
-    #expect(!owner.expanded)
+  }
+
+  @Test("added: the covers page says the run, the job or what preloading is for")
+  func covers() {
+    let run = CoverCacheFigure(.init(message: "Preloaded", result: .init(loaded: 34, total: 36, failedTitles: 2)))
+    #expect(run.title == "34" && run.total == "of 36" && run.line == "Cover images loaded in the last run")
+    let running = CoverCacheFigure(.init(isRunning: true, result: .init(loaded: 34, total: 36, failedTitles: 2)))
+    #expect(running.title == "Loading covers" && running.total == nil && running.line == "Preloading covers")
+    let idle = CoverCacheFigure(.init())
+    #expect(idle.title == "Browse offline" && !idle.isProblem)
+    let failed = CoverCacheFigure(.init(message: "Storage is full", isError: true))
+    #expect(failed.line == "Storage is full" && failed.isProblem)
   }
 
   @Test("added: controlled fields, validation, Saved, Show and Hide, and AutoFill roles")

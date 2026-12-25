@@ -34,19 +34,26 @@ import Synchronization
 
   private var signIn: Task<Void, Error>?
 
+  /// The saved server's libraries, so a form put back to its saved values gets its reading defaults back too.
+  private var savedLibraries: [Library] = []
+
+  func rememberSavedLibraries(_ libraries: [Library]) { savedLibraries = libraries }
+
+  /// Ends a sign-in and puts the saved server back into the form; with no sign-in running it only drops what was
+  /// typed. A committed session survives cancellation. Refresh and background sync have their own lifetime.
   public func cancelConnect(updateState: AppUiStateUpdater) {
     signIn?.cancel()
     signIn = nil
-    form.update(updateState) { connection in
-      guard connection.activeAction == .connect else { return }
-      if let saved = self.sessionFlow.value, !connection.hasStoredSession {
-        connection = connection.withStoredSession(session: saved)
+    form.update(updateState) { current in
+      let signingIn = current.activeAction == .connect
+      guard let stored = self.sessionFlow.value else {
+        if signingIn { current.end() }
+        return
       }
-      connection.isConnecting = false
-      connection.activeAction = nil
-      connection.message = nil
-      connection.isError = false
-      connection.password = ""
+      if !signingIn && current.isConnecting { return }
+      let ends = signingIn || !current.hasStoredSession
+      current.restore(stored, libraries: self.savedLibraries)
+      if ends { current.end() }
     }
   }
 
@@ -151,6 +158,8 @@ import Synchronization
         $0.syncProgressLabel = self.remoteSource.syncStartProgress.message
         $0.message = self.remoteSource.syncingMessage(action: action)
         $0.isError = false
+        $0.availableLibraries = connection.availableLibraries.isEmpty
+          ? self.savedLibraries : connection.availableLibraries
       }
       launch(scope) { [self] in
         try await finishSync(ready, action, stayInPlace, updateState)
@@ -209,8 +218,14 @@ import Synchronization
       connection.activeAction = nil
       connection.availableLibraries = libraries
       updateState { form.afterSync(state: $0, connection: connection, stayInPlace: stayInPlace) }
-    case .failure(_, let connection):
-      finishConnection(connection, updateState, catalogRefreshFailed: true)
+    case .failure(_, var connection):
+      form.update(updateState) {
+        // The catalog stays as it was, and its libraries' reading defaults with it.
+        connection.availableLibraries = $0.availableLibraries
+        $0 = connection
+        $0.catalogRefreshFailed = true
+        $0.activeAction = nil
+      }
     }
   }
 
@@ -233,6 +248,7 @@ import Synchronization
     _ request: any SourceSyncRequest, _ libraries: [Library], clearPages: Bool
   ) async throws {
     guard let lists = libraryLists else { return }
+    savedLibraries = libraries
     try await lists.libraryCacheStore.replaceCachedLibraries(
       sourceType: source, baseUrl: request.baseUrl, username: request.username, libraries: libraries)
     try Task.checkCancellation()
@@ -248,5 +264,21 @@ import Synchronization
       $0.catalogRefreshFailed = catalogRefreshFailed
       $0.activeAction = nil
     }
+  }
+}
+
+private extension RemoteSourceConnectionUiState {
+  mutating func restore(_ session: any StoredSourceSession, libraries: [Library]) {
+    let known = availableLibraries
+    self = withStoredSession(session: session)
+    availableLibraries = known.isEmpty ? libraries : known
+  }
+
+  mutating func end() {
+    isConnecting = false
+    activeAction = nil
+    message = nil
+    isError = false
+    password = ""
   }
 }

@@ -51,36 +51,31 @@ import YabaiUI
     let serverExample: String
     let state: ServerConnectionFormState
     let fields: [Field]
-    let fullWidth: Bool
+    /// What went wrong, or else what is going on. The advice is about the form: check the address.
     let problem: ServerProblem?
-    let status: String
+    let line: String?
     let button: String
     let connecting: Bool
-    var actionLabel: String {
-      connecting ? (state.hasStoredSession ? "Reconnecting" : "Connecting") : button
-    }
     func submitPassword(_ connect: () -> Void) {
       if state.canConnect { connect() }
     }
+    /// The first launch asks for the address and the account only; the name is the server's until you change it.
     init(_ connection: RemoteSourceConnectionUiState, firstLaunch: Bool = false) {
       serverExample = connection.source == .GRIMMORY ? "http://192.168.1.10:6060" : "http://192.168.1.10:5000"
       state = connection.toFormState()
       fields = Field.allCases.filter { !firstLaunch || $0 != .name }
-      fullWidth = firstLaunch || !state.hasStoredSession
       problem = connection.isError ? connection.message.map {
-        serverProblem(connection.source, $0, signedIn: connection.hasStoredSession, unreachable: connection.unreachable)
+        serverProblem(connection.source, $0, signedIn: false, unreachable: connection.unreachable)
       } : nil
-      status =
-        state.message
-        ?? (state.hasStoredSession
-          ? "Signed in. Reconnect after changing the address or account."
-          : "Sign in to sync this server's libraries.")
-      button = state.hasStoredSession ? "Reconnect" : "Connect"
+      line = connection.isError ? nil : connection.message
+      button = state.isError ? "Try again" : state.hasStoredSession ? "Reconnect" : "Connect"
       connecting = buildServerConnectionActionState(state: state).activeAction == .connect
     }
   }
 }
 
+/// Address and account in one column, then the one button that signs in. While it does, the button gives way to
+/// the wait and Cancel; when it fails, the reason stands over Try again.
 struct ServerConnectionForm: View {
   let model: ServerFormOwner.Presentation
   let actions: RemoteSourceSettingsActions
@@ -88,73 +83,60 @@ struct ServerConnectionForm: View {
   var cancel: () -> Void = {}
   @State private var backup = false
   @State private var owner = ServerFormOwner()
-  @Environment(\.dynamicTypeSize) private var textSize
-  private static let launchHeight: CGFloat = 46
-
-  private var status: some View {
-    Group {
-      if let problem = model.problem { ServerProblemText(problem: problem) }
-      else { SettingsPageLine(model.status) }
-    }.frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  private var button: some View {
-    AppButton(
-      enabled: model.state.canConnect,
-      height: model.fullWidth ? Self.launchHeight : AppLayout.buttonHeight, action: connect
-    ) {
-      if model.connecting { AppButtonSpinner() } else { Text(model.button) }
-    }.accessibilityLabel(model.actionLabel)
-      .environment(\.appButtonFullWidth, model.fullWidth || textSize > .large)
-      .fixedSize(horizontal: !model.fullWidth && textSize <= .large, vertical: false)
-  }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: AppLayout.controlInset) {
-      ForEach(model.fields, id: \.self) { field in
-        if model.fullWidth && field == .backup && !backup && model.state.backupBaseUrl.isEmpty {
-          AppButton("Add backup URL", enabled: !model.state.isConnecting, kind: .text, horizontalPadding: .zero) { backup = true }
-            .frame(maxWidth: .infinity, alignment: .leading)
+    VStack(alignment: .leading, spacing: AppLayout.gridGap) {
+      ForEach(model.fields, id: \.self) { value in
+        if value != .backup {
+          field(value)
+        } else if backup || !model.state.backupBaseUrl.isEmpty {
+          VStack(alignment: .leading, spacing: AppLayout.headingGap) {
+            field(.backup)
+            SettingsPageLine(
+              "Yabai tries this address when the first one doesn't answer.", style: DesignTokens.Typography.bodySmall)
+          }
         } else {
-          LoopNameField(
-            field.rawValue, value: field.binding(model.state, actions),
-            placeholder: field == .server ? model.serverExample : field.placeholder(model.state),
-            enabled: !model.state.isConnecting,
-            secure: field == .password && !owner.passwordVisible,
-            contentType: field.contentType,
-            onSubmit: { if field == .password { model.submitPassword(connect) } },
-            trailing: {
-              if field == .password {
-                AppButton(enabled: ServerFormOwner.canReveal(model.state), kind: .text, horizontalPadding: .zero,
-                          action: { owner.togglePassword(model.state) }) {
-                  Text(owner.passwordVisible ? "Hide" : "Show")
-                    .frame(minWidth: AppLayout.minimumTouch, minHeight: AppLayout.minimumTouch, alignment: .trailing)
-                }.accessibilityLabel(owner.revealLabel).fixedSize()
-              }
-            })
+          AppButton(enabled: !model.state.isConnecting, kind: .text, horizontalPadding: .zero, action: { backup = true }) {
+            HStack(spacing: AppLayout.headingGap) {
+              AppIcon(.Add, size: AppLayout.fieldIcon)
+              Text("Add backup URL")
+            }
+          }.minimumTouchTarget().accessibilityLabel("Add backup URL")
         }
       }
-      if model.fullWidth {
-        if model.state.message != nil { status }
-        if model.connecting {
-          AppButton("Cancel", kind: .text, horizontalPadding: .zero, action: cancel)
-        } else {
-          LoopPrimaryAction(
-            model.state.isError ? "Try again" : model.button, icon: .Cloud,
-            enabled: model.state.canConnect, action: connect)
-        }
-      } else if model.connecting {
-        status
-        AppButton("Cancel", kind: .text, horizontalPadding: .zero, action: cancel)
-      } else if textSize > .large {
-        status
-        button.padding(.top, AppLayout.smallGap)
+      if let problem = model.problem {
+        ServerProblemText(problem: problem)
+      } else if let line = model.line {
+        SettingsPageLine(line)
+      }
+      if model.connecting {
+        AppProgressBar(fraction: nil)
+        LoopSecondaryAction("Cancel", action: cancel)
       } else {
-        HStack(spacing: AppLayout.controlInset) {
-          status
-          button
-        }.padding(.top, AppLayout.smallGap)
+        LoopPrimaryAction(model.button, icon: .Cloud, enabled: model.state.canConnect, action: connect)
+          .padding(.top, AppLayout.headingGap)
       }
-    }.padding(.vertical, model.fullWidth ? .zero : AppLayout.inset)
+    }.frame(maxWidth: LoopSettingsLayout.formWidth, alignment: .leading)
+  }
+
+  private func field(_ field: ServerFormOwner.Field) -> some View {
+    DraftedField(field.binding(model.state, actions)) { text in
+      LoopNameField(
+        field.rawValue, value: text,
+        placeholder: field == .server ? model.serverExample : field.placeholder(model.state),
+        enabled: !model.state.isConnecting,
+        secure: field == .password && !owner.passwordVisible,
+        contentType: field.contentType,
+        onSubmit: { if field == .password { model.submitPassword(connect) } },
+        trailing: { if field == .password { reveal } })
+    }
+  }
+
+  private var reveal: some View {
+    AppButton(enabled: ServerFormOwner.canReveal(model.state), kind: .text, horizontalPadding: .zero,
+              action: { owner.togglePassword(model.state) }) {
+      Text(owner.passwordVisible ? "Hide" : "Show")
+        .frame(minWidth: AppLayout.minimumTouch, minHeight: AppLayout.minimumTouch, alignment: .trailing)
+    }.accessibilityLabel(owner.revealLabel).fixedSize()
   }
 }

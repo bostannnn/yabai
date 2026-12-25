@@ -68,7 +68,7 @@ struct LibraryImportSheet: ViewModifier {
       }.frame(maxWidth: .infinity, alignment: .leading).padding(AppLayout.inset)
     } primaryAction: {
       if state.unreadable {
-        AppButton("Choose another") {
+        LoopPrimaryAction("Choose another", icon: .ArrowForward) {
           state.chooseAgain = true
           state.presented = false
         }
