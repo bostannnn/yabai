@@ -35,8 +35,14 @@ change, and the reviewer applies it.
   `testLoadingGridPlacement` and `CISmokeTests` failed on a busy Mac and a used simulator and were not repeated, and
   `testRejectedListWrite` and `testLongDownloadsList` were not run on the final code. All four had passed before the last two
   fixes. They still need a run.
+- After merging with `main`, before the 0.53.0 release: the app and its UI tests build, and all 4,047 Swift tests passed. Twelve
+  Translation and EPUB screen tests first ran out of their five seconds on an overloaded Mac; both groups then passed in full.
+  No walk was run on the merged code.
 - Not checked: a real iPhone, VoiceOver.
-- Next: the Codex review, one fix round, the owner's look.
+- **Known fault in 0.53.0, iPhone only** (since `bd8b81a0`): opening a server's form from Add a source can go on redrawing for up
+  to two minutes, because the Reconnect page is one `navigationDestination(isPresented:)` inside another
+  (`SourceStartFlow+Views.swift`). Another session has the fix in work; it follows as its own commit.
+- Next: that fix, the Codex review, one fix round, the owner's look.
 - **Fixed in shared code** (`34ade99a`): the app could freeze for good when a page closed while its covers were
   loading. 0.52.2 and older have it. Found when a UI test stood still and the main thread was sampled.
 - Seen and left, because it is shared: a message at the bottom lies over the tab bar and takes its taps for about six seconds.
