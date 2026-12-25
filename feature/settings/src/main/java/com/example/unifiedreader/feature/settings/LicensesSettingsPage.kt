@@ -21,6 +21,7 @@ import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSettingsRow
+import com.example.unifiedreader.ui.components.AppSettingsRowDivider
 import com.example.unifiedreader.ui.theme.LoopType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -43,9 +44,10 @@ fun LicensesSettingsPage(
     ) {
         Column {
             notices?.components?.forEachIndexed { index, component ->
-                if (index > 0) AppDivider()
+                if (index > 0) AppSettingsRowDivider()
                 AppSettingsRow(
-                    title = listOfNotNull(component.name, component.about?.let { "($it)" }).joinToString(" "),
+                    title = component.name,
+                    supporting = component.about,
                     onClick = { onOpenNotice(component.name) },
                 )
             }

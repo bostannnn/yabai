@@ -1,35 +1,46 @@
 package com.example.unifiedreader.feature.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.theme.LoopType
-import com.example.unifiedreader.ui.theme.LocalLoopColors
-import com.example.unifiedreader.ui.components.AppTextButton
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.ui.components.AppBookRow
+import com.example.unifiedreader.ui.components.AppBookRowDefaults
+import com.example.unifiedreader.ui.components.AppBookRowLine
 import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSettingsDefaults
 import com.example.unifiedreader.ui.components.AppSettingsGroup
-import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
+import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTonalButton
+import com.example.unifiedreader.ui.components.LoopLayout
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 data class SyncSettingsUiState(
     val pendingCount: Int = 0,
@@ -58,6 +69,7 @@ data class SyncSettingsSourceGroup(
     val lastAttemptLabel: String? = null,
     val lastError: String? = null,
     val items: List<SyncSettingsItemRow> = emptyList(),
+    val sourceType: SourceType? = null,
 )
 
 /** One upload for a book no longer in the library; [bookKey] tells the books apart. */
@@ -74,13 +86,15 @@ data class SyncSettingsItemRow(
     val artifactLabel: String,
     val stateLabel: String,
     val updatedAtLabel: String? = null,
+    /** The book in the catalog, for its cover. */
+    val itemId: String? = null,
 )
 
 /**
- * What waits to upload to the servers, and why. With nothing waiting it says so in one row. With
- * a queue: a pill with how many and since when, when it last tried, Retry now, then each source
- * with its books (a book's reading sessions on one row) and the server's last answer. Last, the
- * books no longer in the library, whose uploads can't go anywhere, with Keep on this device.
+ * What waits to upload to the servers, and why. With nothing waiting it says so. With a queue: how many and
+ * since when, when it last tried, Retry now, then each source with its books (a book's reading sessions on
+ * one row, beside its cover) and the server's last answer in plain words. Last, the books no longer in the
+ * library, whose uploads can't go anywhere, with Keep on this device.
  */
 @Composable
 internal fun SyncStatusSettingsPage(
@@ -90,7 +104,13 @@ internal fun SyncStatusSettingsPage(
     contentTopInset: Dp,
     horizontalPadding: Dp,
     modifier: Modifier = Modifier,
+    catalog: List<ReadableItem> = emptyList(),
+    cover: (@Composable (ReadableItem, Modifier) -> Unit)? = null,
 ) {
+    val waiting = remember(state.sourceGroups) {
+        state.sourceGroups.flatMapTo(mutableSetOf()) { group -> group.items.mapNotNull { it.itemId } }
+    }
+    val books = remember(waiting, catalog) { catalog.filter { it.id in waiting }.associateBy { it.id } }
     SettingsPageContainer(
         contentTopInset = contentTopInset,
         modifier = modifier,
@@ -102,7 +122,7 @@ internal fun SyncStatusSettingsPage(
         if (state.hasPending) {
             SyncQueueHeader(state = state, onRetrySync = onRetrySync)
             state.sourceGroups.forEach { group ->
-                SyncSourceGroup(group = group)
+                SyncSourceGroup(group = group) { itemId -> SyncBookCover(books[itemId], cover) }
             }
         }
         if (state.goneItems.isNotEmpty()) {
@@ -117,7 +137,8 @@ private fun SyncCurrentHeader(hasGoneBooks: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Up to date", style = LoopType.title, color = colors.onBackground,
+                text = "Up to date", style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.ExtraBold, color = colors.onBackground,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             Icon(AppIcons.Check, contentDescription = null, tint = colors.positive)
@@ -138,7 +159,11 @@ private fun SyncGoneGroup(
         AppSettingsGroup(label = "No longer in your library") {
             rows.forEachIndexed { index, row ->
                 if (index > 0) AppSettingsRowDivider(inset = AppSettingsDefaults.dividerInsetNoIcon)
-                AppSettingsRow(title = row.title, supporting = row.line)
+                AppBookRow(
+                    title = row.title,
+                    cover = { SyncBookCover(null, null) },
+                    supporting = { AppBookRowLine(row.line, maxLines = 2) },
+                )
             }
         }
         Text(
@@ -192,13 +217,14 @@ private fun SyncQueueHeader(
 @Composable
 private fun SyncSourceGroup(
     group: SyncSettingsSourceGroup,
+    cover: @Composable (itemId: String?) -> Unit,
 ) {
     val rows = group.queueRows()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         AppSettingsGroup(label = group.sourceLabel) {
             rows.take(MaxVisibleSyncRowsPerSource).forEachIndexed { index, row ->
                 if (index > 0) AppSettingsRowDivider(inset = AppSettingsDefaults.dividerInsetNoIcon)
-                SyncQueueRowItem(row = row)
+                SyncQueueRowItem(row) { cover(row.itemId) }
             }
             val hiddenCount = rows.size - MaxVisibleSyncRowsPerSource
             if (hiddenCount > 0) {
@@ -210,30 +236,46 @@ private fun SyncSourceGroup(
                 )
             }
         }
-        group.lastError?.let { error ->
-            Text(
-                text = "Last error: $error",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
+        group.lastError?.let { error -> ServerProblemText(uploadProblem(group.sourceType, error)) }
     }
 }
 
+/** Why the uploads wait: a server that doesn't answer in plain words, any other answer as it came. */
+internal fun uploadProblem(source: SourceType?, error: String): ServerProblem = if (source == null) {
+    ServerProblem(error)
+} else {
+    serverProblem(source, error, signedIn = true, next = "Uploads wait here until it answers.")
+}
+
 @Composable
-private fun SyncQueueRowItem(row: SyncQueueRow) {
-    AppSettingsRow(
+private fun SyncQueueRowItem(row: SyncQueueRow, cover: @Composable () -> Unit) {
+    val colors = LocalLoopColors.current
+    AppBookRow(
         title = row.title,
-        supporting = row.line,
+        cover = cover,
+        supporting = { AppBookRowLine(row.line, maxLines = 2) },
         trailing = {
             Text(
                 text = if (row.failed) "Failed" else "Waiting",
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = if (row.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (row.failed) colors.danger else colors.muted,
             )
         },
     )
+}
+
+/** The book's cover; a book the catalog no longer has keeps the space with a book's glyph. */
+@Composable
+private fun SyncBookCover(book: ReadableItem?, cover: (@Composable (ReadableItem, Modifier) -> Unit)?) {
+    val jacket = Modifier.width(AppBookRowDefaults.coverWidth).aspectRatio(2f / 3f)
+    if (book != null && cover != null) {
+        cover(book, jacket.clearAndSetSemantics {})
+    } else {
+        val colors = LocalLoopColors.current
+        Box(jacket.background(colors.soft, RoundedCornerShape(LoopLayout.paperSampleRadius)), contentAlignment = Alignment.Center) {
+            Icon(AppIcons.MenuBook, contentDescription = null, tint = colors.muted)
+        }
+    }
 }
 
 /** One row of a source's queue: a book's waiting uploads of one kind, counted together. */
@@ -241,6 +283,7 @@ internal data class SyncQueueRow(
     val title: String,
     val line: String,
     val failed: Boolean,
+    val itemId: String? = null,
 )
 
 /** "2 reading sessions · since 20 Oct", "Progress · since 20 Oct": a book's uploads of one kind on one row. */
@@ -253,6 +296,7 @@ internal fun SyncSettingsSourceGroup.queueRows(): List<SyncQueueRow> =
                 title = title,
                 line = listOfNotNull(kind, group.last().updatedAtLabel).joinToString(" · "),
                 failed = state == "Failed",
+                itemId = group.firstNotNullOfOrNull { it.itemId },
             )
         }
 

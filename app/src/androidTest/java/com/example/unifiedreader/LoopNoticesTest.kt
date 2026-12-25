@@ -43,7 +43,7 @@ class LoopNoticesTest {
                 }
             }
         }
-        val title = "Manrope (UI typeface)"
+        val title = "Manrope"
         awaitText(title)
         rule.onRoot().captureLoop("licenses")
         rule.onNodeWithText(title).performClick()

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppProgressBar
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSwitch
@@ -52,8 +52,7 @@ fun AppUpdateVersionRow(
         return
     }
     AppSettingsRow(
-        title = "Update status",
-        icon = AppIcons.Info,
+        title = copy.title,
         supporting = copy.supporting,
         supportingColor = when (copy.tone) {
             AppUpdateTone.Normal -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -68,15 +67,11 @@ fun AppUpdateVersionRow(
                 copy.progress?.let { fraction ->
                     AppProgressBar(
                         fraction = fraction,
-                        height = 4.dp,
-                        modifier = Modifier
-                            .padding(top = 6.dp)
-                            .widthIn(max = 320.dp)
-                            .fillMaxWidth(),
+                        modifier = Modifier.padding(top = AppLayout.headingGap).fillMaxWidth(),
                     )
                 }
                 copy.button?.let { button ->
-                    Box(modifier = Modifier.padding(top = 10.dp)) {
+                    Box(modifier = Modifier.padding(top = AppLayout.headingGap)) {
                         RowButton(button = button, onClick = { actions.perform(button.action, state) })
                     }
                 }

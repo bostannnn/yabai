@@ -1,14 +1,12 @@
 package com.example.unifiedreader.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -24,14 +21,17 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.profile
-import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppButtonSpinner
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppProgressBar
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTextField
-import com.example.unifiedreader.ui.components.appTextButtonOnEdge
 import com.example.unifiedreader.ui.components.LoopPrimaryAction
+import com.example.unifiedreader.ui.components.LoopSecondaryAction
+import com.example.unifiedreader.ui.components.LoopSettingsLayout
+import com.example.unifiedreader.ui.components.appTextButtonOnEdge
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 internal data class ServerConnectionFormState(
     val displayName: String,
@@ -76,163 +76,126 @@ internal fun buildServerConnectionActionState(
     )
 }
 
-/** The "Server" group of a source page: address and credentials, then one Connect button. */
+/**
+ * Address and account in one column, then the one button that signs in. While it does, the button gives way to
+ * the wait and Cancel; when it fails, the reason stands over Try again.
+ */
 @Composable
 internal fun ServerConnectionForm(
     state: ServerConnectionFormState,
-    onDisplayNameChanged: (String) -> Unit,
-    onBaseUrlChanged: (String) -> Unit,
-    onBackupBaseUrlChanged: (String) -> Unit,
-    onUsernameChanged: (String) -> Unit,
-    onPasswordChanged: (String) -> Unit,
+    actions: RemoteSourceSettingsActions,
     onConnect: () -> Unit,
+    onCancelConnect: () -> Unit,
     modifier: Modifier = Modifier,
-    // The first launch's connect page asks for the address and account only, under one wide Connect.
+    // The first launch asks for the address and the account only; the name is the server's until you change it.
     showDisplayName: Boolean = true,
-    fullWidthConnect: Boolean = false,
-    onCancelConnect: () -> Unit = {},
 ) {
-    val fieldsEnabled = !state.isConnecting
-
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        run {
-            val layout = resolveSettingsAdaptiveLayout(maxWidth.value.toInt())
-            Column(
-                modifier = if (fullWidthConnect) Modifier else Modifier.padding(vertical = AppLayout.inset),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (showDisplayName) {
-                    AppTextField(
-                        value = state.displayName,
-                        onValueChange = onDisplayNameChanged,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = fieldsEnabled,
-                        singleLine = true,
-                        label = { Text("Name") },
-                    )
-                }
-                ServerAddresses(
-                    state, onBaseUrlChanged, onBackupBaseUrlChanged,
-                    layout.useTwoColumnServerForm, fullWidthConnect,
+    val enabled = !state.isConnecting
+    Column(
+        modifier = modifier.widthIn(max = LoopSettingsLayout.formWidth).fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
+    ) {
+        if (showDisplayName) {
+            ServerField("Name", state.displayName, actions.onDisplayNameChanged, enabled)
+        }
+        ServerField(
+            "Server URL", state.baseUrl, actions.onBaseUrlChanged, enabled,
+            example = state.sourceType.profile.serverUrlExample, keyboard = KeyboardType.Uri,
+        )
+        var backup by rememberSaveable { mutableStateOf(false) }
+        if (backup || state.backupBaseUrl.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+                ServerField(
+                    "Backup URL", state.backupBaseUrl, actions.onBackupBaseUrlChanged, enabled,
+                    example = "https://books.example.com", keyboard = KeyboardType.Uri,
                 )
-                ServerCredentials(state, onUsernameChanged, onPasswordChanged, layout.useTwoColumnServerForm)
-                ServerActions(state, fullWidthConnect, onConnect, onCancelConnect)
+                Text(
+                    "Yabai tries this address when the first one doesn't answer.",
+                    style = MaterialTheme.typography.bodySmall, color = LocalLoopColors.current.muted,
+                )
+            }
+        } else {
+            AppTextButton(onClick = { backup = true }, modifier = Modifier.appTextButtonOnEdge(), enabled = enabled) {
+                Icon(AppIcons.Add, contentDescription = null, modifier = Modifier.padding(end = AppLayout.headingGap))
+                Text("Add backup URL")
             }
         }
+        ServerField("Username", state.username, actions.onUsernameChanged, enabled)
+        ServerPasswordField(state.password, state.hasStoredSession, enabled, actions.onPasswordChanged)
+        ServerFormAction(state, onConnect, onCancelConnect)
     }
 }
 
 @Composable
-private fun ServerAddresses(
-    state: ServerConnectionFormState,
-    onBaseUrlChanged: (String) -> Unit,
-    onBackupBaseUrlChanged: (String) -> Unit,
-    wide: Boolean,
-    fullWidthConnect: Boolean,
+private fun ServerField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean,
+    example: String? = null,
+    keyboard: KeyboardType = KeyboardType.Text,
 ) {
-    var backup by rememberSaveable { mutableStateOf(false) }
-    val fieldsEnabled = !state.isConnecting
-    ServerFormFields(
-        twoColumns = wide && !fullWidthConnect,
-        first = {
-            AppTextField(
-                value = state.baseUrl,
-                onValueChange = onBaseUrlChanged,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = fieldsEnabled,
-                singleLine = true,
-                label = { Text("Server URL") },
-                placeholder = { Text(state.sourceType.profile.serverUrlExample) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            )
-        },
-        second = {
-            if (fullWidthConnect && !backup && state.backupBaseUrl.isEmpty()) {
-                AppTextButton(onClick = { backup = true }, modifier = Modifier.appTextButtonOnEdge(), enabled = fieldsEnabled) {
-                    Text("Add backup URL")
-                }
-            } else AppTextField(
-                value = state.backupBaseUrl,
-                onValueChange = onBackupBaseUrlChanged,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = fieldsEnabled,
-                singleLine = true,
-                label = { Text("Backup URL") },
-                placeholder = { Text("https://books.example.com") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            )
-        },
+    AppTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = enabled,
+        singleLine = true,
+        label = { Text(label) },
+        placeholder = { if (example != null) Text(example) },
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
     )
 }
 
 @Composable
-private fun ServerCredentials(
-    state: ServerConnectionFormState,
-    onUsernameChanged: (String) -> Unit,
+private fun ServerPasswordField(
+    password: String,
+    hasStoredSession: Boolean,
+    enabled: Boolean,
     onPasswordChanged: (String) -> Unit,
-    wide: Boolean,
 ) {
-    var isPasswordVisible by rememberSaveable { mutableStateOf(false) }
-    val fieldsEnabled = !state.isConnecting
-    ServerFormFields(
-        twoColumns = wide,
-        first = {
-            AppTextField(
-                value = state.username,
-                onValueChange = onUsernameChanged,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = fieldsEnabled,
-                singleLine = true,
-                label = { Text("Username") },
-            )
-        },
-        second = {
-            ServerPasswordField(
-                password = state.password,
-                hasStoredSession = state.hasStoredSession,
-                isConnecting = state.isConnecting,
-                isPasswordVisible = isPasswordVisible,
-                onPasswordVisibilityChanged = { isPasswordVisible = it },
-                onPasswordChanged = onPasswordChanged,
-            )
+    var visible by rememberSaveable { mutableStateOf(false) }
+    AppTextField(
+        value = password,
+        onValueChange = onPasswordChanged,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = enabled,
+        singleLine = true,
+        label = { Text("Password") },
+        placeholder = { if (hasStoredSession) Text("Saved") },
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        trailingIcon = {
+            AppTextButton(onClick = { visible = !visible }, enabled = password.isNotEmpty() && enabled) {
+                Text(if (visible) "Hide" else "Show")
+            }
         },
     )
 }
 
-/**
- * Under the form: what to do, what went wrong, or what it is doing ("Connecting to Grimmory."). A sign-in
- * shows no bar: the Connect button's spinner covers its one request, and a sync's bar is the Sync row's.
- */
 @Composable
-private fun ServerConnectionStatus(
+private fun ServerFormAction(
     state: ServerConnectionFormState,
-    modifier: Modifier = Modifier,
+    onConnect: () -> Unit,
+    onCancelConnect: () -> Unit,
 ) {
-    if (state.isError && state.message != null) {
-        ServerProblemText(serverProblem(state.sourceType, state.message, state.hasStoredSession), modifier)
-        return
+    val wide = Modifier.fillMaxWidth()
+    val message = state.message
+    when {
+        message == null -> Unit
+        state.isError -> ServerProblemText(serverProblem(state.sourceType, message, signedIn = false))
+        else -> SettingsPageLine(message)
     }
-    Text(
-        text = state.message ?: if (state.hasStoredSession) {
-            "Signed in. Reconnect after changing the address or account."
-        } else {
-            "Sign in to sync this server's libraries."
-        },
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier,
-    )
-}
-
-@Composable
-private fun ServerConnectButtonLabel(
-    state: ServerConnectionFormState,
-    actionState: ServerConnectionActionState,
-) {
-    if (actionState.activeAction == ServerConnectionAction.Connect) {
-        SettingsButtonProgressIndicator()
+    if (buildServerConnectionActionState(state).activeAction == ServerConnectionAction.Connect) {
+        AppProgressBar(fraction = null, modifier = wide)
+        LoopSecondaryAction("Cancel", onCancelConnect, wide)
     } else {
-        Text(if (state.hasStoredSession) "Reconnect" else "Connect")
+        val label = when {
+            state.isError -> "Try again"
+            state.hasStoredSession -> "Reconnect"
+            else -> "Connect"
+        }
+        LoopPrimaryAction(label, AppIcons.Cloud, onConnect, wide.padding(top = AppLayout.headingGap), enabled = state.canConnect)
     }
 }
 
@@ -242,102 +205,3 @@ internal fun SettingsButtonProgressIndicator() {
 }
 
 internal val SettingsActionButtonMinHeight = 40.dp
-
-@Composable
-private fun ServerPasswordField(
-    password: String,
-    hasStoredSession: Boolean,
-    isConnecting: Boolean,
-    isPasswordVisible: Boolean,
-    onPasswordVisibilityChanged: (Boolean) -> Unit,
-    onPasswordChanged: (String) -> Unit,
-) {
-    AppTextField(
-        value = password,
-        onValueChange = onPasswordChanged,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = !isConnecting,
-        singleLine = true,
-        label = { Text("Password") },
-        placeholder = { if (hasStoredSession) Text("Saved") },
-        visualTransformation = if (isPasswordVisible) {
-            VisualTransformation.None
-        } else {
-            PasswordVisualTransformation()
-        },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        trailingIcon = {
-            AppTextButton(
-                onClick = { onPasswordVisibilityChanged(!isPasswordVisible) },
-                enabled = password.isNotEmpty() && !isConnecting,
-            ) {
-                Text(if (isPasswordVisible) "Hide" else "Show")
-            }
-        },
-    )
-}
-
-@Composable
-private fun ServerFormFields(
-    twoColumns: Boolean,
-    first: @Composable () -> Unit,
-    second: @Composable () -> Unit,
-) {
-    if (twoColumns) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(modifier = Modifier.weight(1f)) { first() }
-            Box(modifier = Modifier.weight(1f)) { second() }
-        }
-    } else {
-        first()
-        second()
-    }
-}
-
-@Composable
-private fun ServerActions(
-    state: ServerConnectionFormState,
-    fullWidthConnect: Boolean,
-    onConnect: () -> Unit,
-    onCancelConnect: () -> Unit,
-) {
-    val actionState = buildServerConnectionActionState(state)
-    if (fullWidthConnect || actionState.activeAction == ServerConnectionAction.Connect) {
-        if (state.message != null) ServerConnectionStatus(state = state)
-        if (actionState.activeAction == ServerConnectionAction.Connect) {
-            AppTextButton(onClick = onCancelConnect, modifier = Modifier.appTextButtonOnEdge()) { Text("Cancel") }
-        } else {
-            LoopPrimaryAction(
-                when {
-                    state.isError -> "Try again"
-                    state.hasStoredSession -> "Reconnect"
-                    else -> "Connect"
-                },
-                AppIcons.Cloud, onConnect, enabled = state.canConnect,
-            )
-        }
-    } else {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ServerConnectionStatus(
-                state = state,
-                modifier = Modifier.weight(1f),
-            )
-            AppButton(
-                onClick = onConnect,
-                enabled = state.canConnect,
-                modifier = Modifier.heightIn(min = SettingsActionButtonMinHeight),
-            ) {
-                ServerConnectButtonLabel(state = state, actionState = actionState)
-            }
-        }
-    }
-}

@@ -24,8 +24,9 @@ internal data class AppUpdateButton(
     val busy: Boolean = false,
 )
 
-/** The Version row in Settings › About for one updater state. */
+/** The Version row in Settings › About for one updater state: the state as the title, what to know about it below. */
 internal data class VersionRowCopy(
+    val title: String,
     val supporting: String,
     val tone: AppUpdateTone = AppUpdateTone.Normal,
     val showsCheck: Boolean = false,
@@ -39,40 +40,48 @@ internal fun versionRowCopy(
     lastCheckedLabel: String?,
 ): VersionRowCopy = when (val status = state.status) {
     AppUpdateStatus.Idle -> VersionRowCopy(
+        title = "Check for updates",
         supporting = listOfNotNull(versionName, lastCheckedLabel?.let { "checked $it" }).joinToString(" · "),
         button = AppUpdateButton("Check for updates", AppUpdateAction.Check),
     )
     AppUpdateStatus.Checking -> VersionRowCopy(
-        supporting = "$versionName · asking GitHub…",
+        title = "Checking for updates",
+        supporting = "Asking GitHub",
         button = AppUpdateButton("Checking", AppUpdateAction.Check, busy = true),
     )
     AppUpdateStatus.UpToDate -> VersionRowCopy(
+        title = "Up to date",
         supporting = "$versionName is the latest version",
         showsCheck = true,
         button = AppUpdateButton("Check for updates", AppUpdateAction.Check),
     )
     is AppUpdateStatus.Available -> VersionRowCopy(
-        supporting = "${status.release.version} is available · ${formatUpdateSize(status.release.apk.sizeBytes)}",
+        title = "${status.release.version} is available",
+        supporting = "${formatUpdateSize(status.release.apk.sizeBytes)} to download",
         tone = AppUpdateTone.Accent,
         button = AppUpdateButton("Update", AppUpdateAction.OpenUpdate, filled = true),
     )
     is AppUpdateStatus.Downloading -> VersionRowCopy(
-        supporting = "Downloading ${status.release.version} · " + status.transferLabel(),
+        title = "Downloading ${status.release.version}",
+        supporting = status.transferLabel(),
         progress = status.fraction.takeIf { status.totalBytes > 0 },
         button = AppUpdateButton("Cancel", AppUpdateAction.CancelDownload),
     )
     is AppUpdateStatus.Downloaded -> VersionRowCopy(
-        supporting = "${status.release.version} is downloaded",
+        title = "${status.release.version} is ready",
+        supporting = "Downloaded and verified",
         tone = AppUpdateTone.Accent,
         button = AppUpdateButton("Install", AppUpdateAction.Install, filled = true),
     )
     is AppUpdateStatus.Installing -> VersionRowCopy(
-        supporting = "Installing ${status.release.version} with Android's installer",
+        title = "Installing ${status.release.version}",
+        supporting = "Android's installer is at work",
         tone = AppUpdateTone.Accent,
         button = AppUpdateButton("Installing", AppUpdateAction.Install, busy = true),
     )
     is AppUpdateStatus.Failed -> when (status.failure) {
         AppUpdateFailure.CheckFailed -> VersionRowCopy(
+            title = "Couldn't check for updates",
             supporting = "Couldn't reach GitHub. Check the connection.",
             tone = AppUpdateTone.Error,
             button = AppUpdateButton("Try again", AppUpdateAction.Retry),
@@ -80,7 +89,8 @@ internal fun versionRowCopy(
         else -> {
             val copy = failureCopy(status.failure, versionName)
             VersionRowCopy(
-                supporting = copy.title,
+                title = copy.title,
+                supporting = copy.body,
                 tone = AppUpdateTone.Error,
                 button = copy.confirm,
             )

@@ -91,6 +91,7 @@ fun SettingsScreen(
     val orderedSources = remember(sources, sourceOrder) {
         orderedSourceSettingsEntries(sources, sourceOrder)
     }
+    RestoreAccountOnLeave(page, orderedSources)
     val pageContent: @Composable (SettingsPage, Dp) -> Unit = { openPage, horizontalPadding ->
         CompositionLocalProvider(LocalSettingsScrollReporter provides pageScroll) {
             when (openPage) {
@@ -100,17 +101,24 @@ fun SettingsScreen(
                     contentTopInset = contentTopInset,
                     horizontalPadding = horizontalPadding,
                 )
-                is SettingsPage.Source -> {
-                    val entry = orderedSources.firstOrNull { it.sourceType == openPage.sourceType }
-                    if (entry != null) {
-                        SourceSettingsPage(
-                            entry = entry,
-                            catalog = catalog,
-                            cover = cover,
-                            onLibraryDirectionSelected = onLibraryDirectionSelected,
-                            onLibraryReaderModeSelected = onLibraryReaderModeSelected,
-                            contentTopInset = contentTopInset,
-                            horizontalPadding = horizontalPadding,
+                is SettingsPage.Source -> orderedSources.firstOrNull { it.sourceType == openPage.sourceType }?.let { entry ->
+                    SourceSettingsPage(
+                        entry = entry,
+                        catalog = catalog,
+                        cover = cover,
+                        onOpen = { topic -> onPageChanged(SettingsPage.SourceDetail(entry.sourceType, topic)) },
+                        contentTopInset = contentTopInset,
+                        horizontalPadding = horizontalPadding,
+                    )
+                }
+                is SettingsPage.SourceDetail -> orderedSources.firstOrNull { it.sourceType == openPage.sourceType }?.let { entry ->
+                    when (openPage.topic) {
+                        SourceTopic.Account -> SourceAccountPage(
+                            entry, onDone = { onPageChanged(openPage.parent) }, contentTopInset, horizontalPadding,
+                        )
+                        SourceTopic.Covers -> CoverCachePage(entry, catalog, cover, contentTopInset, horizontalPadding)
+                        SourceTopic.ReadingDefaults -> ReadingDefaultsPage(
+                            entry, onLibraryDirectionSelected, onLibraryReaderModeSelected, contentTopInset, horizontalPadding,
                         )
                     }
                 }
@@ -141,6 +149,8 @@ fun SettingsScreen(
                 }
                 SettingsPage.SyncStatus -> SyncStatusSettingsPage(
                     state = syncSettings,
+                    catalog = catalog,
+                    cover = cover,
                     onRetrySync = onRetrySync,
                     onKeepUploadsOnDevice = onKeepUploadsOnDevice,
                     contentTopInset = contentTopInset,
@@ -211,7 +221,7 @@ fun SettingsScreen(
             AppScreenHost(
                 screen = shownPage,
                 modifier = Modifier.weight(1f).widthIn(max = SettingsPageMaxWidth).fillMaxHeight(),
-                // A license's notice steps back to the list beside the hub.
+                // A page opened from another steps back to it beside the hub.
                 back = shownPage.parent?.let { parent -> AppScreenBack(target = parent) { onPageChanged(parent) } },
             ) { openPage ->
                 val title = SettingsPaneTitle(openPage.title, openPage.parent?.let { parent -> { onPageChanged(parent) } })
@@ -239,8 +249,6 @@ fun SettingsScreen(
         }
     }
 }
-
-/** Half the hub's title has gone under the bar. */
 
 private fun orderSummaries(
     order: List<SourceType>,

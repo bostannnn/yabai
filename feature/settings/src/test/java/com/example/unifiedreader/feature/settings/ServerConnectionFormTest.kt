@@ -29,6 +29,11 @@ class ServerConnectionFormTest {
             serverProblem(SourceType.KAVITA, raw, signedIn = false),
         )
         assertEquals(ServerProblem("Wrong password"), serverProblem(SourceType.KAVITA, "Wrong password", signedIn = false))
+        assertEquals(
+            ServerProblem("Can't reach Kavita. Uploads wait here until it answers.", raw),
+            uploadProblem(SourceType.KAVITA, raw),
+        )
+        assertEquals(ServerProblem(raw), uploadProblem(source = null, raw))
     }
 
     @Test

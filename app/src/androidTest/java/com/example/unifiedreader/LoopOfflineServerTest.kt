@@ -22,7 +22,9 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -188,12 +190,12 @@ class LoopOfflineServerTest {
         fixture("slow-no-art")
         rule.onNodeWithText("Sync now").performScrollTo().performClick()
         rule.waitUntil(10_000) { rule.onAllNodesWithText("Sync now").fetchSemanticsNodes().isEmpty() }
-        waitFor("Refresh library")
+        waitFor("Syncing")
         capture("refresh")
         // A successful Settings sync opens the refreshed source.
         waitFor("Island Notes")
         open("Settings")
-        if (rule.onAllNodesWithText("Edit").fetchSemanticsNodes().isEmpty()) open("Kavita")
+        if (rule.onAllNodesWithContentDescription("Edit account").fetchSemanticsNodes().isEmpty()) open("Kavita")
         waitFor("Sync now")
         rule.onNodeWithText("Cached covers").performScrollTo().performClick()
         open("Preload covers")
@@ -287,11 +289,13 @@ class LoopOfflineServerTest {
         capture("unreachable")
         open("Settings")
         open("Kavita")
-        open("Edit")
+        waitFor("Cached covers")
+        rule.openAccount()
         val password = rule.onAllNodes(hasSetTextAction()).onLast()
         password.performTextReplacement("fixture")
         password.performTextReplacement("")
-        open("Done")
+        back()
+        waitFor("Cached covers")
         rule.onNodeWithContentDescription("Library").performClick()
         open("Kavita")
         waitFor("Source order")
@@ -582,12 +586,11 @@ class LoopOfflineServerTest {
     private fun inspectAccount() {
         open("Settings")
         open("Kavita")
-        waitFor("Edit")
+        waitFor("Cached covers")
         capture("account")
-        open("Edit")
-        waitFor("Done")
+        rule.openAccount()
         capture("credentials")
-        open("Done")
+        back()
         waitFor("Cached covers")
         rule.onNodeWithText("Cached covers").performScrollTo().performClick()
         waitFor("Remove cached covers")
@@ -687,4 +690,9 @@ class LoopOfflineServerTest {
         rule.waitUntil(20_000) { buttons.fetchSemanticsNodes().isNotEmpty() }
         buttons.onFirst().performClick()
     }
+}
+
+private fun ComposeTestRule.openAccount() {
+    onNodeWithContentDescription("Edit account").performScrollTo().performClick()
+    onNodeWithText("Reconnect").assertExists()
 }

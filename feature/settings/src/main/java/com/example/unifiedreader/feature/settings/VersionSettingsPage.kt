@@ -15,7 +15,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.feature.updates.AppUpdateActions
 import com.example.unifiedreader.feature.updates.AppUpdateAutoCheckRow
 import com.example.unifiedreader.feature.updates.AppUpdateState
@@ -24,6 +23,7 @@ import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSettingsRow
+import com.example.unifiedreader.ui.components.LoopSettingsLayout
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 @Composable
@@ -41,7 +41,7 @@ internal fun VersionSettingsPage(
             horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(AppIcons.CollectionsBookmark, null, Modifier.size(28.dp), tint = colors.action)
+            Icon(AppIcons.CollectionsBookmark, null, Modifier.size(LoopSettingsLayout.brandIcon), tint = colors.action)
             Text("Yabai", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, color = colors.onBackground)
             Text(versionName, style = MaterialTheme.typography.titleSmall, color = colors.action)
         }

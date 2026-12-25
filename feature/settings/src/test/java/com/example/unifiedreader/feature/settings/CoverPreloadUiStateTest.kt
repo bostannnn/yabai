@@ -23,7 +23,6 @@ class CoverPreloadUiStateTest {
             result = CoverPreloadSummary(12, 60, 10),
         )
         assertEquals(10, state.failedTitleCount)
-        assertEquals("Title 0, Title 1 and 8 more", failedCoversLine(state.failedItems.map { it.title }, state.failedTitleCount))
         assertEquals(0.2f, state.result?.fraction)
         assertEquals(0f, CoverPreloadSummary(0, 0, 0).fraction)
     }

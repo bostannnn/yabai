@@ -22,16 +22,17 @@ internal data class ServerProblem(val text: String, val details: String? = null)
 
 /**
  * A server that doesn't answer is said plainly: what still works when [signedIn], what to check when not.
- * Any other answer (a wrong password, say) already names its cause and is shown as it is.
+ * [next] says it another way where neither fits. Any other answer (a wrong password, say) already names its
+ * cause and is shown as it is.
  */
 internal fun serverProblem(
     source: SourceType,
     message: String,
     signedIn: Boolean,
     unreachable: Boolean = false,
+    next: String = if (signedIn) "Showing what's on this device." else "Check the address, and that the server is on.",
 ): ServerProblem {
     if (!unreachable && UnreachableSigns.none { it in message.lowercase() }) return ServerProblem(message)
-    val next = if (signedIn) "Showing what's on this device." else "Check the address, and that the server is on."
     return ServerProblem(text = "Can't reach ${source.displayName()}. $next", details = message)
 }
 
@@ -49,5 +50,19 @@ internal fun ServerProblemText(problem: ServerProblem, modifier: Modifier = Modi
         AppTextButton(onClick = { open = !open }, modifier = Modifier.appTextButtonOnEdge()) {
             Text(if (open) "Hide details" else "Details")
         }
+    }
+}
+
+/** The same on the first launch, where the problem is the page's own line under its headline. */
+@Composable
+internal fun ServerProblemLead(problem: ServerProblem) {
+    var open by rememberSaveable(problem) { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        SourceStartLead(problem.text)
+        if (problem.details == null) return@Column
+        AppTextButton(onClick = { open = !open }, modifier = Modifier.appTextButtonOnEdge()) {
+            Text(if (open) "Hide details" else "Details")
+        }
+        if (open) Text(problem.details, style = MaterialTheme.typography.bodySmall, color = LocalLoopColors.current.muted)
     }
 }

@@ -1,111 +1,128 @@
 package com.example.unifiedreader.feature.settings
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.navigation.SourceBookPreview
-import com.example.unifiedreader.feature.navigation.navigationIcon
-import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
-import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
+import com.example.unifiedreader.feature.navigation.SourceMark
+import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSectionHeading
-import com.example.unifiedreader.ui.components.AppSettingsGroup
 import com.example.unifiedreader.ui.components.AppSettingsRow
-import com.example.unifiedreader.ui.components.AppStatusPill
 import com.example.unifiedreader.ui.components.AppStatusTone
-import com.example.unifiedreader.ui.components.AppTonalButton
-import com.example.unifiedreader.ui.theme.AppMotion
+import com.example.unifiedreader.ui.components.LoopSettingsLayout
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
- * One remote source. Connected: the server (address, account, state, Edit opening the form in
- * place), then Sync and the cover cache, then the reading defaults per library. Not connected, it
- * is the sign-in form alone.
+ * One remote source. Connected: the server, which opens its account, what it holds, then the rows that sync it
+ * and open its covers and reading defaults. Not connected, it is the sign-in form.
  */
 @Composable
 internal fun SourceSettingsPage(
     entry: SourceSettingsEntry,
-    onLibraryDirectionSelected: (String, ComicReadingDirection) -> Unit,
-    onLibraryReaderModeSelected: (String, ComicReaderMode) -> Unit,
+    catalog: List<ReadableItem>,
+    cover: (@Composable (ReadableItem, Modifier) -> Unit)?,
+    onOpen: (SourceTopic) -> Unit,
     contentTopInset: Dp,
     horizontalPadding: Dp,
     modifier: Modifier = Modifier,
-    catalog: List<ReadableItem> = emptyList(),
-    cover: (@Composable (ReadableItem, Modifier) -> Unit)? = null,
 ) {
-    val formState = entry.connection.toFormState()
-    val readingRows = remember(entry.readingDirectionLibraries, entry.readerModeLibraries) {
-        buildReadingDefaultsRows(
-            directionLibraries = entry.readingDirectionLibraries,
-            modeLibraries = entry.readerModeLibraries,
-        )
-    }
-    val form = @Composable {
-        ServerConnectionForm(
-            state = formState,
-            onDisplayNameChanged = entry.actions.onDisplayNameChanged,
-            onBaseUrlChanged = entry.actions.onBaseUrlChanged,
-            onBackupBaseUrlChanged = entry.actions.onBackupBaseUrlChanged,
-            onUsernameChanged = entry.actions.onUsernameChanged,
-            onPasswordChanged = entry.actions.onPasswordChanged,
-            onConnect = entry.actions.onConnect,
-            onCancelConnect = entry.actions.onCancelConnect,
-            fullWidthConnect = !entry.connection.hasStoredSession,
-        )
-    }
     SettingsPageContainer(
         contentTopInset = contentTopInset,
         modifier = modifier,
         horizontalPadding = horizontalPadding,
     ) {
-        if (!entry.connection.hasStoredSession) {
-            SettingsPageLine("Sign in to read your ${entry.sourceType.displayName()} libraries here.")
-            form()
-            SettingsPageLine("Sync, cached covers and reading defaults appear once you are connected.")
+        val connection = entry.connection
+        if (!connection.hasStoredSession) {
+            SourceSignIn(entry)
             return@SettingsPageContainer
         }
         // A sync or a connection that went wrong says so here, above everything it affects.
-        entry.connection.message?.takeIf { entry.connection.isError }?.let { message ->
+        connection.message?.takeIf { connection.isError }?.let { message ->
             val offline = entry.connectivity == SourceConnectivityState.Offline
             ServerProblemText(serverProblem(entry.sourceType, message, signedIn = true, unreachable = offline))
         }
-        var editing by rememberSaveable(entry.sourceType) { mutableStateOf(false) }
-        ServerGroup(entry = entry, editing = editing, onEditingChange = { editing = it }, form = form)
+        ServerRow(entry, onEdit = { onOpen(SourceTopic.Account) })
         SourceLibraryPreview(entry, catalog, cover)
-        SourceLibraryGroup(
-            formState = formState,
-            coverPreload = entry.connection.coverPreload,
-            actions = entry.actions,
-            lastSyncedAtEpochMillis = entry.lastSyncedAtEpochMillis,
+        SourceActionRows(entry, onOpen)
+    }
+}
+
+/** A server you haven't signed in to: whose page this is, what signing in brings, and the form. */
+@Composable
+private fun SourceSignIn(entry: SourceSettingsEntry) {
+    val name = entry.sourceType.displayName()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
+        SourceMark(entry.sourceType)
+        Text(
+            "Sign in to read your $name library here and keep your place on every device.",
+            modifier = Modifier.weight(1f, fill = false).widthIn(max = LoopSettingsLayout.formWidth),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalLoopColors.current.muted,
         )
-        ReadingDefaultsGroup(
-            rows = readingRows,
-            onLibraryDirectionSelected = onLibraryDirectionSelected,
-            onLibraryModeSelected = onLibraryReaderModeSelected,
+    }
+    ServerConnectionForm(
+        state = entry.connection.toFormState(),
+        actions = entry.actions,
+        onConnect = entry.actions.onConnect,
+        onCancelConnect = entry.actions.onCancelConnect,
+    )
+}
+
+/**
+ * Edit account: the saved server in the sign-in form. A reconnect that works closes the page ([onDone]); one that
+ * doesn't says why and keeps what you typed.
+ */
+@Composable
+internal fun SourceAccountPage(
+    entry: SourceSettingsEntry,
+    onDone: () -> Unit,
+    contentTopInset: Dp,
+    horizontalPadding: Dp,
+) {
+    val connection = entry.connection
+    var submitted by rememberSaveable(entry.sourceType) { mutableStateOf(false) }
+    val done by rememberUpdatedState(onDone)
+    LaunchedEffect(submitted, connection.isConnecting, connection.hasStoredSession, connection.isError) {
+        if (submitted && !connection.isConnecting) {
+            submitted = false
+            if (connection.hasStoredSession && !connection.isError) done()
+        }
+    }
+    SettingsPageContainer(contentTopInset = contentTopInset, horizontalPadding = horizontalPadding) {
+        ServerConnectionForm(
+            state = connection.toFormState(),
+            actions = entry.actions,
+            onConnect = {
+                submitted = true
+                entry.actions.onConnect()
+            },
+            onCancelConnect = {
+                submitted = false
+                entry.actions.onCancelConnect()
+            },
         )
     }
 }
@@ -118,77 +135,34 @@ internal fun serverConnectionStatus(connectivity: SourceConnectivityState): Sour
     else -> SourceHubStatus("Connected", AppStatusTone.Good)
 }
 
-/** "andrew · backup books.example.com": who is signed in, and the second address if there is one. */
+/** "reader · backup books.example.com": who is signed in, and the second address if there is one. */
 internal fun serverAccountLine(connection: RemoteSourceConnectionUiState): String? = listOfNotNull(
     connection.username.takeIf(String::isNotBlank),
     connection.backupBaseUrl.takeIf(String::isNotBlank)?.let { "backup ${settingsHostLabel(it)}" },
 ).joinToString(" · ").ifEmpty { null }
 
-/**
- * The page's first group: the server's address with the account under it, its state and Edit,
- * which opens the sign-in form in place. Narrow, the state moves into the line under the address.
- */
+/** The server itself: its mark, its address, its state and account. The whole row opens the account. */
 @Composable
-private fun ServerGroup(
-    entry: SourceSettingsEntry,
-    editing: Boolean,
-    onEditingChange: (Boolean) -> Unit,
-    form: @Composable () -> Unit,
-) {
+private fun ServerRow(entry: SourceSettingsEntry, onEdit: () -> Unit) {
     val connection = entry.connection
     val status = serverConnectionStatus(entry.connectivity)
-    val account = serverAccountLine(connection)
-    AppSettingsGroup(label = "Server") {
-        BoxWithConstraints {
-            val wide = resolveSettingsAdaptiveLayout(maxWidth.value.toInt()).useInlineChoiceControls
-            AppSettingsRow(
-                title = settingsHostLabel(connection.baseUrl).ifBlank { entry.sourceType.displayName() },
-                icon = entry.sourceType.navigationIcon(),
-                supporting = if (wide) account else listOfNotNull(status.label, account).joinToString(" · "),
-                supportingTone = if (wide) null else status.tone,
-                trailing = {
-                    if (wide) AppStatusPill(label = status.label, tone = status.tone)
-                    AppTonalButton(onClick = { onEditingChange(!editing) }) {
-                        Text(text = if (editing) "Done" else "Edit")
-                    }
-                },
-            )
-        }
-        AnimatedVisibility(
-            visible = editing,
-            enter = expandVertically(AppMotion.spatial()) + fadeIn(AppMotion.effects()),
-            exit = shrinkVertically(AppMotion.spatial()) + fadeOut(AppMotion.effects()),
-        ) {
-            Column { form() }
-        }
-    }
+    AppSettingsRow(
+        title = settingsHostLabel(connection.baseUrl).ifBlank { entry.sourceType.displayName() },
+        supporting = listOfNotNull(status.label, serverAccountLine(connection)).joinToString(" · "),
+        supportingTone = status.tone,
+        onClick = onEdit,
+        showChevron = false,
+        leading = { SourceRowMark(entry) },
+        trailing = {
+            Icon(AppIcons.Edit, contentDescription = SourceTopic.Account.title, tint = LocalLoopColors.current.action)
+        },
+    )
 }
 
-/** The state of a connected server on first launch: a pill, then the address and the account. */
+/** A row's leading slot is made for a drag handle, which overhangs its line; the mark stands on it. */
 @Composable
-internal fun ServerStatus(entry: SourceSettingsEntry) {
-    val scheme = MaterialTheme.colorScheme
-    val connection = entry.connection
-    val status = serverConnectionStatus(entry.connectivity)
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            AppStatusPill(label = status.label, tone = status.tone)
-            Text(
-                text = listOfNotNull(
-                    settingsHostLabel(connection.baseUrl).takeIf(String::isNotBlank),
-                    connection.username.takeIf(String::isNotBlank)?.let { "signed in as $it" },
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-        }
-        connection.message?.takeIf { connection.isError }?.let { message ->
-            ServerProblemText(serverProblem(entry.sourceType, message, signedIn = true))
-        }
-    }
+private fun SourceRowMark(entry: SourceSettingsEntry) {
+    SourceMark(entry.sourceType, Modifier.padding(start = AppLayout.headingGap))
 }
 
 /** A line of the page's own, aligned with the group headings. */
@@ -208,7 +182,7 @@ private fun SourceLibraryPreview(
     cover: (@Composable (ReadableItem, Modifier) -> Unit)?,
 ) {
     val preview = remember(entry.sourceType, catalog) { SourceBookPreview(entry.sourceType, catalog) }
-    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
         AppSectionHeading("Library", count = preview.label)
         if (cover != null && preview.sample.isNotEmpty()) {
             Row(
@@ -216,7 +190,10 @@ private fun SourceLibraryPreview(
                 horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
             ) {
                 preview.sample.forEach { item ->
-                    cover(item, Modifier.weight(1f, fill = false).widthIn(max = 84.dp).aspectRatio(2f / 3f))
+                    cover(
+                        item,
+                        Modifier.weight(1f, fill = false).widthIn(max = LoopSettingsLayout.previewCoverWidth).aspectRatio(2f / 3f),
+                    )
                 }
             }
         }

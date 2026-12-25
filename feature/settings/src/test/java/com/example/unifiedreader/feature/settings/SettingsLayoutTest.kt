@@ -20,19 +20,9 @@ class SettingsLayoutTest {
     }
 
     @Test
-    fun `wide forms use two columns and inline choice controls`() {
-        val layout = resolveSettingsAdaptiveLayout(widthDp = 760)
-
-        assertTrue(layout.useTwoColumnServerForm)
-        assertTrue(layout.useInlineChoiceControls)
-    }
-
-    @Test
-    fun `narrow forms stack their fields and choices`() {
-        val layout = resolveSettingsAdaptiveLayout(widthDp = 419)
-
-        assertFalse(layout.useTwoColumnServerForm)
-        assertFalse(layout.useInlineChoiceControls)
+    fun `a wide page sets both choices on one line and a narrow one stacks them`() {
+        assertTrue(resolveSettingsAdaptiveLayout(widthDp = 760).useInlineChoiceControls)
+        assertFalse(resolveSettingsAdaptiveLayout(widthDp = 419).useInlineChoiceControls)
     }
 
     @Test

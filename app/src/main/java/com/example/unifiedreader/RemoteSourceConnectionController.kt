@@ -1,5 +1,7 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.Library
+import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 import com.example.unifiedreader.feature.settings.ServerConnectionAction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -26,17 +28,24 @@ class RemoteSourceConnectionController(
 
     private var signIn: Job? = null
 
-    /** A committed session survives cancellation. Refresh and background sync have their own lifetime. */
+    /** The saved server's libraries, so a form put back to its saved values gets its reading defaults back too. */
+    private var savedLibraries: List<Library> = emptyList()
+
+    /**
+     * Ends a sign-in and puts the saved server back into the form; with no sign-in running it only drops what was
+     * typed. A committed session survives cancellation. Refresh and background sync have their own lifetime.
+     */
     fun cancelConnect(updateState: AppUiStateUpdater) {
         signIn?.cancel()
         signIn = null
         form.update(updateState) { current ->
-            if (current.activeAction != ServerConnectionAction.Connect) {
-                current
-            } else {
-                val stored = sessionFlow.value
-                val restored = if (stored != null && !current.hasStoredSession) current.withStoredSession(stored) else current
-                restored.copy(isConnecting = false, activeAction = null, message = null, isError = false, password = "")
+            val signingIn = current.activeAction == ServerConnectionAction.Connect
+            val stored = sessionFlow.value
+            when {
+                !signingIn && (stored == null || current.isConnecting) -> current
+                stored == null -> current.ended()
+                current.hasStoredSession -> current.savedValues(stored, savedLibraries).let { if (signingIn) it.ended() else it }
+                else -> current.savedValues(stored, savedLibraries).ended()
             }
         }
     }
@@ -112,6 +121,7 @@ class RemoteSourceConnectionController(
                     baseUrl = session.baseUrl,
                     username = session.username,
                 )
+                savedLibraries = cachedLibraries
                 if (cachedLibraries.isEmpty()) return@collectLatest
                 form.update(updateState) { connection ->
                     val isSameAccount = connection.hasStoredSession &&
@@ -214,10 +224,11 @@ class RemoteSourceConnectionController(
     /** Saves the library list a sign-in or sync returned, and drops cached pages that may be stale. */
     private suspend fun rememberLibraries(
         request: SourceSyncRequest,
-        libraries: List<com.example.unifiedreader.core.model.Library>,
+        libraries: List<Library>,
         clearPages: Boolean,
     ) {
         val lists = libraryLists ?: return
+        savedLibraries = libraries
         lists.libraryCacheStore.replaceCachedLibraries(
             sourceType = source,
             baseUrl = request.baseUrl,
@@ -227,3 +238,9 @@ class RemoteSourceConnectionController(
         if (clearPages) lists.pageCacheController.clearSourcePageCache(source)
     }
 }
+
+private fun RemoteSourceConnectionUiState.savedValues(session: StoredSourceSession, libraries: List<Library>) =
+    withStoredSession(session).copy(availableLibraries = availableLibraries.ifEmpty { libraries })
+
+private fun RemoteSourceConnectionUiState.ended() =
+    copy(isConnecting = false, activeAction = null, message = null, isError = false, password = "")

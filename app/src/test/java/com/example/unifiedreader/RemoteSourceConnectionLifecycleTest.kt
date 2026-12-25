@@ -35,6 +35,41 @@ class RemoteSourceConnectionLifecycleTest {
     }
 
     @Test
+    fun `leaving the account form puts the saved server back`() = runTest {
+        val fixture = RemoteSourceTestFixture(this)
+        val coordinator = fixture.coordinator
+        val library = Library("kavita-library", SourceType.KAVITA, "Comics")
+        fixture.libraries.replaceCachedLibraries(SourceType.KAVITA, "https://kavita.example", "reader", listOf(library))
+        coordinator.observeStoredSessions(backgroundScope, fixture.stateProvider, fixture.updateState)
+        runCurrent()
+        val form = fixture.factory.create(fixture.kavita).form
+        form.onBaseUrlChanged("https://typo.example", fixture.updateState)
+        form.onPasswordChanged("typed", fixture.updateState)
+        assertTrue(!fixture.state.connection(SourceType.KAVITA).hasStoredSession)
+
+        coordinator.cancelConnect(SourceType.KAVITA, fixture.updateState)
+
+        val restored = fixture.state.connection(SourceType.KAVITA)
+        assertEquals("https://kavita.example", restored.baseUrl)
+        assertEquals("", restored.password)
+        assertTrue(restored.hasStoredSession)
+        assertEquals(listOf(library), restored.availableLibraries)
+    }
+
+    @Test
+    fun `leaving an untouched account form keeps the server's last error`() = runTest {
+        val fixture = RemoteSourceTestFixture(this)
+        val form = fixture.factory.create(fixture.kavita).form
+        form.update(fixture.updateState) { it.copy(message = "The server stopped responding.", isError = true) }
+
+        fixture.coordinator.cancelConnect(SourceType.KAVITA, fixture.updateState)
+
+        val connection = fixture.state.connection(SourceType.KAVITA)
+        assertTrue(connection.hasStoredSession && connection.isError)
+        assertEquals("The server stopped responding.", connection.message)
+    }
+
+    @Test
     fun `initialize and observe visit every collected source and restore cached libraries`() = runTest {
         val fixture = RemoteSourceTestFixture(this)
         fixture.sources.values.forEach { source ->
