@@ -1,0 +1,160 @@
+
+/* ---- Depth and motion ------------------------------------------------------------------------ */
+.device{--back:0;--in:1;--page:1;--shade:0}
+.ghostsY,.underlayY{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ghostsY{z-index:125}
+.underlayY{z-index:81}
+.underlayY>.stage,.ghostsY>.scrimY,.ghostsY>.immersive{z-index:auto}
+#flows .underY{display:flex!important}
+.srY{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Sheets: Loop's plain dim, no blur, in both modes. */
+.device .flow.scrimY{backdrop-filter:none}
+.comingY{pointer-events:none}
+.comingY>.paperFlow{will-change:transform,clip-path;transition:none!important}
+.castY{position:absolute;left:0;top:0;box-shadow:0 10px 44px rgb(0 0 0/.36);pointer-events:none}
+.comingY>.paperFlow>*{opacity:var(--in)}
+.comingY>.paperFlow:has(.bookTop)>.roll{opacity:1}
+.comingY>.paperFlow>.roll:has(.bookTop)>*:not(.bookTop),.comingY .bookTop>*:not(.jacket){opacity:var(--in)}
+.scrimY>.paperFlow{position:relative}
+.scrimY>.paperFlow::after{content:'';position:absolute;inset:0;background:#000;opacity:var(--shade);pointer-events:none;z-index:9;border-radius:inherit}
+
+/* What a panel or a flying cover left behind stays empty until it is back. */
+.device .book.awayY>:is(img,.emptycover),.device .book.awayY::after,.device .book.awayY::before{opacity:0}
+.device .jacket.awayY,.device .mosaic.awayY,.device button.awayY{opacity:0!important}
+
+/* The page behind steps back. */
+.device.steppedY{background:#000}
+.device[data-dark=false].steppedY{background:#1b1a1c}
+.device.phone.steppedY :is(.scroller,.mast,.journal,nav),.device.phone.steppedY #flows>.stage{scale:calc(1 - var(--back)*.05)}
+.device.phone.steppedY :is(.scroller,.journal),.device.phone.steppedY #flows>.stage{border-radius:calc(var(--back)*38px);background:var(--bg)}
+.device.phone.steppedY .journal{overflow-x:hidden}
+.device.wide.steppedY{background:var(--bg)}
+.device.wide.steppedY :is(.hero,.shelfwrap,.sideTitle,.titlebar,.grid,.context,.mast,.journal,.railnav,.sheetback),.device.wide.steppedY #flows>.stage{scale:calc(1 - var(--back)*.022)}
+
+/* ---- 1. The flying book ---- */
+.flightY{position:absolute;inset:0}
+.flightY>i,.flightY>div{position:absolute}
+.veilY{inset:0;background:#000;opacity:var(--veil)}
+.blockY{left:0;top:0;transform-origin:0 0;perspective:1600px;perspective-origin:50% 45%;box-shadow:0 20px 54px rgb(0 0 0/calc(.5*var(--cast)));border-radius:var(--round)}
+.leavesY{position:absolute;inset:0;overflow:hidden;background:var(--pageY,#fff);border-radius:var(--round)}
+.leavesY>i{position:absolute;inset:0;background:linear-gradient(90deg,#000,transparent 72%);opacity:var(--shadeP)}
+.fitY{position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(var(--zoom)) translateX(var(--from))}
+.fitY>.flow.immersive{position:absolute;inset:0;z-index:auto}
+[data-mode=plate] .fitY{opacity:var(--full)}
+.boardY{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d}
+.boardY>*{position:absolute;inset:0;backface-visibility:hidden}
+.boardY .faceY{width:100%;height:100%;border-radius:var(--round);overflow:hidden}
+.boardY .faceY img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.boardY .backY{transform:rotateY(180deg);background:var(--pageY,#fff);overflow:hidden}
+.waitingY{left:50%;top:calc(50% + 156px);translate:-50% 0;padding:13px 20px 15px;border-radius:18px;background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line),0 8px 24px rgb(0 0 0/.24);text-align:center;opacity:0;font:650 15px/1.4 Manrope;white-space:nowrap}
+.device.wide .waitingY{top:calc(50% + 228px)}
+.slowY .waitingY{opacity:var(--words)}
+.waitingY .waitY{margin:9px auto 0}
+
+/* ---- 2. The Library over the reading card ---- */
+.over{display:contents}
+.sheetback,.chipY,.gridGhost{display:none}
+.overY .hero{position:sticky!important;top:0;z-index:3;border-radius:0!important}
+.device.s2.phone.overY .hero{padding-bottom:47px;margin-bottom:0}
+.edgeY{position:absolute;left:0;right:0;top:0;height:80px;border-radius:28px 28px 0 0;box-shadow:0 -3px 20px rgb(0 0 0/.3),0 -1px 2px rgb(0 0 0/.18);pointer-events:none}
+.device.s2.phone.overY .over{display:block;position:relative;z-index:2;margin:-28px calc(var(--gutY)*-1) 0;padding:28px var(--gutY) 0;background:var(--bg)}
+.overY .hero :is(.heroCover,.name,.track){transform-origin:0 0!important;will-change:transform}
+.device.s2.phone.overY .mast,.device.s2.phone.overY.scrolled .mast{pointer-events:none;box-shadow:none;background:none}
+.device.s2.phone.overY .mast button{pointer-events:auto}
+.device.s2.phone.overY .mast:before{display:none}
+.sheetY6 .sheetback{display:block;position:fixed;left:0;top:0;width:1190px;height:100%;background:var(--bg);z-index:1;border-radius:24px 0 0 24px;box-shadow:-10px 0 34px rgb(0 0 0/.22),-1px 0 0 var(--line);cursor:ew-resize;touch-action:none}
+.sheetY6 .sheetback .gripY{position:absolute;left:8px;top:50%;width:4px;height:52px;margin-top:-26px;border-radius:4px;background:var(--fg);opacity:.28}
+.sheetY6 .sheetback:hover .gripY{opacity:.5}
+.sheetY6 .grid{position:relative;z-index:2}
+.sheetY6 :is(.titlebar,.context){z-index:4}
+.sheetY6 .gridGhost{display:block;position:fixed;overflow:hidden;z-index:2;pointer-events:none}
+.sheetY6 .gridGhost .grid{grid-template-columns:repeat(var(--colsA),minmax(0,1fr))!important}
+.device.s2.shelvesOff.slidingY .hero,.device.s2.shelvesOff.slidingY .shelfwrap{display:block!important;pointer-events:none}
+.device.s2.shelvesOff.slidingY .sideTitle{display:flex!important;z-index:0!important;pointer-events:none}
+.slidingY .hero .heroCover{opacity:0}
+.slidingY .chipY .book{opacity:0}
+.sheetY6 .chipY:not([hidden]){display:flex;position:fixed;z-index:5;left:290px;top:36px;height:46px;align-items:center;gap:10px;color:var(--fg);text-align:left;padding:0 10px 0 4px;border-radius:12px;min-width:210px}
+.chipY:hover{background:var(--surfaceContainer)}
+.chipY .book{width:28px;flex:none;border-radius:3px}
+.chipY .book img{border-radius:3px}
+.chipY .chipText,.chipY small{opacity:var(--in)}
+.chipText{flex:1;min-width:120px}
+.chipText b{display:block;font:740 14px/1.2 Manrope;letter-spacing:-.4px;white-space:nowrap}
+.chipText>i{display:block;height:3px;border-radius:3px;background:var(--line);margin-top:6px}
+.chipText i i{display:block;height:100%;border-radius:3px;background:var(--a)}
+.chipY small{font:650 12.5px Manrope;color:var(--sub)}
+.flyY{position:absolute;transform-origin:0 0;box-shadow:0 12px 28px rgb(0 0 0/.35);border-radius:6px}
+.flyY img{width:100%;height:100%;object-fit:cover;border-radius:6px}
+
+/* ---- 4. Covers stand on a shelf ---- */
+.ledgeY,.readY{display:none}
+.ledgesY{--board:color-mix(in srgb,var(--fg) 13%,var(--bg));--rim:color-mix(in srgb,var(--fg) 30%,var(--bg));--foot:rgb(0 0 0/.62);--under:rgb(0 0 0/.34)}
+.ledgesY[data-dark=false]{--board:color-mix(in srgb,var(--fg) 15%,var(--bg));--rim:#fff;--foot:rgb(46 32 20/.5);--under:rgb(46 32 20/.2)}
+/* The board runs through the gaps and out to the edge of the page, so one row of books shares one shelf. */
+.ledgesY .ledgeY{display:block;position:absolute;top:100%;height:6px;background:var(--board);box-shadow:inset 0 1px 0 var(--rim),0 7px 9px -2px var(--under);z-index:-1;pointer-events:none}
+/* Reading progress is the lit part of the shelf, right under its book. */
+.ledgesY .readY{display:block;position:absolute;left:0;top:100%;height:3px;width:calc(100%*var(--read));z-index:1;pointer-events:none;background:var(--a);border-radius:0 2px 2px 0}
+.ledgesY :is(.grid,.gridGhost) .tile .mini{visibility:hidden}
+.ledgesY .shelf .meterline{visibility:hidden}
+.ledgesY :is(.grid,.shelf) .tile>.book>img{border-radius:3px 5px 1px 1px!important;box-shadow:0 0 0 1px #ffffff12,7px 0 12px -7px var(--under)}
+.ledgesY :is(.grid,.shelf) .tile>.book::after{border-radius:3px 5px 1px 1px!important}
+/* Contact: darkest where the cover meets the board. */
+.ledgesY :is(.grid,.shelf) .tile>.book::before{content:'';position:absolute;left:1%;right:-1%;bottom:-3px;height:5px;background:var(--foot);filter:blur(2px);border-radius:50%;z-index:0}
+.ledgesY :is(.grid,.shelf) .tile>.book>img{position:relative;z-index:1}
+.ledgesY :is(.grid,.shelf) .tile>.book::after{z-index:2}
+.ledgesY :is(.grid,.shelf) .tile>.book:is(*,:active){transform:none!important}
+.ledgesY :is(.grid,.shelf) .tile>.book>img,.ledgesY :is(.grid,.shelf) .tile>.book::after{transform-origin:50% 100%;transform:perspective(620px) rotateX(calc(var(--press,0)*7deg)) rotateY(calc(var(--press,0)*var(--tx,0)*6deg)) scale(calc(1 - var(--press,0)*.018))}
+.ledgesY .book.awayY::before{opacity:0}
+
+/* ---- 5. The book's own light ---- */
+.lampY{position:absolute;pointer-events:none;z-index:0;left:0;right:0;top:0;height:min(100%,520px);overflow:hidden;border-radius:inherit;--l1:oklch(from var(--lamp) clamp(.42,l,.62) c h);--l2:oklch(from var(--lamp2) clamp(.42,l,.62) c h);mask-image:linear-gradient(#000 45%,transparent)}
+.device[data-dark=false] .lampY{--l1:oklch(from var(--lamp) clamp(.84,l,.92) min(c,.11) h);--l2:oklch(from var(--lamp2) clamp(.84,l,.92) min(c,.11) h)}
+.lampY::before{content:'';position:absolute;left:var(--lx);top:var(--ly);width:var(--ls);height:var(--ls);margin:calc(var(--ls)/-2);background:radial-gradient(closest-side,color-mix(in srgb,var(--l1) var(--glow),transparent),color-mix(in srgb,var(--l2) calc(var(--glow)*.42),transparent) 52%,transparent)}
+.litY{--glow:36%}
+.litY[data-dark=false]{--glow:64%}
+.litY .paperFlow:has(>.lampY)>*:not(.lampY){position:relative;z-index:1}
+.litY .paperFlow{position:relative}
+.litY #flows>.stage>.paperFlow>.lampY{left:-120px;right:-32px;top:-60px;mask-image:linear-gradient(#000 45%,transparent),linear-gradient(90deg,transparent 60px,#000 190px);mask-composite:intersect}
+.litY.phone #flows>.stage>.paperFlow>.lampY{mask-image:linear-gradient(#000 45%,transparent)}
+
+/* ---- 6. The deck ---- */
+.device .journal,.device .journal *,.device .journal *::before,.device .journal *::after{animation:none!important}
+.device .journal .block{opacity:1}
+.deckOnY .journal{overflow-x:hidden;touch-action:pan-y}
+.deckY{position:relative;margin-inline:calc(var(--gutJ,14px)*-1)}
+.deckY>.story{padding-inline:var(--gutJ,14px);position:relative}
+.deckY.busyY>.story{background:var(--bg);border-radius:26px;box-shadow:-14px 0 40px rgb(0 0 0/calc(var(--edge)*.34))}
+.deckY.busyY>.story::after{content:'';position:absolute;inset:0;background:#000;opacity:var(--shade);pointer-events:none;border-radius:inherit}
+.deckY>.oldY{position:absolute!important;inset:0 0 auto;pointer-events:none}
+.monthY{display:inline-block;position:relative;height:1.1em;vertical-align:bottom;white-space:nowrap}
+.monthY>span{position:absolute;left:0;top:0}
+.heldY :is(.hour6,.pcol) i{transform:scaleY(0)}
+.heldY .curve{clip-path:inset(0 100% 0 0)}
+.heldY :is(.infoBook i i,.distribution i i,.facetBar i){transform:scaleX(0)}
+.hour6 i,.pcol i{transform-origin:50% 100%}
+.infoBook i i,.distribution i i,.facetBar i{transform-origin:0 50%}
+.rollY{white-space:pre}
+.wheelY{display:inline-block;position:relative;overflow:hidden;mask-image:linear-gradient(transparent,#000 22%,#000 82%,transparent);vertical-align:bottom;height:1em;line-height:1}
+.wheelY>span:first-child{visibility:hidden}
+.stripY{position:absolute;left:0;top:0}
+.stripY i{display:block;font-style:normal;height:1em;line-height:1}
+
+/* ---- 7. Fan and drop ---- */
+.fanningY .listHero>*:not(.mosaic),.fanningY .roll>*:not(.listHero):not(.covers),.fanningY .paperFlow>.inrow{opacity:var(--in)}
+.fanningY .coverBtn>:not(.jacket){opacity:var(--words)}
+.fanningY.comingY>.paperFlow>.roll{opacity:1}
+.fanningY *{transition:none!important}
+.fanningY .listHero{position:relative;z-index:3}
+.fanningY .listHero .mosaic{transform-origin:0 0;will-change:transform}
+.fanningY .coverBtn .jacket{will-change:transform;box-shadow:0 8px 18px #0004}
+.flow.fanningY{background:color-mix(in srgb,var(--bg) calc(var(--page)*100%),transparent)}
+.fanningY .roll,.fanningY .paperFlow{overflow:visible}
+.device .book.fallingY>img,.device .book.fallingY::after,.device .book.fallingY::before{opacity:0!important}
+
+.touchY{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgb(255 255 255/.34);box-shadow:0 0 0 1.5px rgb(255 255 255/.8),0 2px 14px rgb(0 0 0/.5);animation:touchY .5s both}
+@keyframes touchY{from{scale:1.5;opacity:0}}
+/* The folded card keeps its own colour, so the toolbar keeps the look it has on the open card. */
+.device.s2.phone.overY.scrolled :is(.mast,.ios),.device.s2.phone.overY.scrolled .mast{color:#131016}
+.device.s2.phone.overY.scrolled .ios{color:#131016}
+.device.phone.overY.scrolled[data-top="2"] .mast .row button{background:linear-gradient(130deg,#ffffff4a,#ffffff21);box-shadow:inset 0 1px 1px #ffffff80,inset 0 -1px 1px #ffffff32,0 2px 6px #0000000c}
