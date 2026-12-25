@@ -446,21 +446,22 @@ for (const [device, size] of Object.entries(SIZE)) group('views ' + device, {}, 
   const title = () => p.evaluate(() => seen('.library .front h2').innerText.replace(/\s+/g, ' ').trim())
   for (const source of [0, 1]) {
     await p.evaluate(k => lab.Library.to(k), source); await rest(); await wait(300)
-    const n = source ? 8 : 5
+    const n = source ? 7 : 4
     for (let k = n; k > 0; k--) {
       await tap('.library [data-act=view]'); await rest()
       const row = await p.evaluate(k => { const all = D().querySelectorAll('.menu button'), b = all[k - 1]; return { all: all.length, name: b.dataset.v, n: +b.querySelector('small').textContent, menu: at('.menu') } }, k)
       ok(row.all === n && row.menu.y > 40 && row.menu.y + row.menu.h < (size === '0' ? 844 : 800), 'the menu: ' + JSON.stringify(row))
       await tap('.menu button:nth-of-type(' + k + ')'); await rest(); await wait(300)
       const g = await p.evaluate(() => ({ ids: tiles('.library'), y: lab.Library.fold.roller.now, view: lab.Library.shown.view }))
+      ok(row.name !== 'Finished', 'finished books are only in Lists')
       ok(row.n > 0 && g.ids.length === row.n && g.view === row.name && await title() === row.name + ' ' + row.n, row.name + ' shows ' + g.ids.length + ' of ' + row.n + ', ' + await title())
-      const fits = await p.evaluate(({ ids, view }) => ids.every(i => { const b = lab.B(i); return { Finished: b.percent === 100, 'In progress': b.percent > 0 && b.percent < 100, 'Not started': !b.percent, 'On this device': lab.State.has(i), Manga: b.kind === 'Manga', Books: b.format !== 'CBZ' }[view] ?? true }), g)
+      const fits = await p.evaluate(({ ids, view }) => ids.every(i => { const b = lab.B(i); return { 'In progress': b.percent > 0 && b.percent < 100, 'Not started': !b.percent, 'On this device': lab.State.has(i), Manga: b.kind === 'Manga', Books: b.format !== 'CBZ' }[view] ?? true }), g)
       ok(fits, row.name + ' holds something else')
       if (size === '0' && k > 1) ok(g.y >= 373, row.name + ': the list does not come up')
     }
   }
   // Back leaves the view before it leaves the page.
-  await p.evaluate(() => lab.ACTS.viewed({ dataset: { v: 'Finished' } })); await rest(); await p.keyboard.press('Escape'); await rest(); await wait(200)
+  await p.evaluate(() => lab.ACTS.viewed({ dataset: { v: 'In progress' } })); await rest(); await p.keyboard.press('Escape'); await rest(); await wait(200)
   ok(await title() === 'All titles 13', 'back does not bring all titles: ' + await title())
   // Each library remembers its own view.
   await p.evaluate(() => { lab.Library.view('Manga'); lab.Library.to(0) }); await rest(); await wait(200); const other = await title()
@@ -546,15 +547,15 @@ for (const [device, size, w, h] of [['phone', 0, 390, 585], ['tablet', 2, 533, 8
 for (const [device, size] of Object.entries(SIZE)) group('filters ' + device, {}, async ({ p, ok, open, rest, wait, tap }) => {
   await open({ size, speed: 3 }); await read(p)
   const grid = () => p.evaluate(() => ({ n: tiles('.library').length, title: seen('.library .front h2').innerText.replace(/\s+/g, ' ').trim() }))
-  await p.evaluate(() => lab.Library.view('Finished')); await rest(); await wait(300)
+  await p.evaluate(() => lab.Library.view('Not started')); await rest(); await wait(300)
   await tap('.library [data-act=filter]'); await rest()
-  ok(await p.evaluate(() => /12 titles/.test(lab.topLayer().node.querySelector('footer').innerText)), 'the button does not count')
+  ok(await p.evaluate(() => /8 titles/.test(lab.topLayer().node.querySelector('footer').innerText)), 'the button does not count')
   await tap('.pickY[data-k=Genre]'); await rest()
   // Every value says how many books it would leave.
   const counts = await p.evaluate(() => { const l = lab.topLayer(), out = []; for (const b of l.node.querySelectorAll('.pickY')) { b.click(); out.push([b.dataset.v, parseInt(b.innerText.split('\n').at(-1)), l.list.ids().length]); b.click() } return out })
   ok(counts.length > 2 && counts.every(([, a, b]) => a === b && a > 0), 'the numbers are wrong: ' + JSON.stringify(counts))
   await tap('.layer:last-child .pickY'); await tap('.layer:last-child footer .go'); await rest(); await tap('.layer:last-child footer .go'); await rest(); await wait(300)
-  const g = await grid(); ok(g.n === counts[0][2] && g.title === 'Finished ' + g.n + ' of 12', 'the grid does not follow: ' + JSON.stringify(g) + ' ' + counts[0])
+  const g = await grid(); ok(g.n === counts[0][2] && g.title === 'Not started ' + g.n + ' of 8', 'the grid does not follow: ' + JSON.stringify(g) + ' ' + counts[0])
   ok(await p.evaluate(() => seen('.library [data-act=filter] em').textContent === '1'), 'the button does not say how many are on')
   // Nothing matches: say it and offer the way out.
   await p.evaluate(() => { lab.Library.shown.on = { Pages: ['Under 200'], Language: ['Russian'], Genre: ['Science Fiction'] }; lab.Library.deal() }); await wait(300)

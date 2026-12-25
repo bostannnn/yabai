@@ -1349,9 +1349,9 @@ const FACETS = {
   Language: i => [B(i).language === 'ru' ? 'Russian' : 'English'], Pages: i => [LENGTHS[B(i).pages < 200 ? 0 : B(i).pages <= 400 ? 1 : 2]]
 }
 
-/** What the heading of a library can show. The last three are Kavita's own libraries. */
+/** What the heading of a library can show. Finished books are in Lists. The last three are Kavita's own libraries. */
 const VIEWS = {
-  'All titles': () => true, 'In progress': i => progress(i) === 'In progress', 'Not started': i => progress(i) === 'Not started', Finished: i => progress(i) === 'Finished', 'On this device': i => State.has(i),
+  'All titles': () => true, 'In progress': i => progress(i) === 'In progress', 'Not started': i => progress(i) === 'Not started', 'On this device': i => State.has(i),
   Comics: i => drawn(i) && B(i).kind !== 'Manga', Manga: i => B(i).kind === 'Manga', Books: i => !drawn(i)
 }
 
@@ -2115,7 +2115,7 @@ const Library = {
   },
   deal() {
     const { fold, shown } = this, ids = shown.ids(), on = shown.count
-    const none = '<div class="nothing"><b>' + (on ? 'Nothing matches these filters' : { 'In progress': 'Nothing in progress', 'Not started': 'You have started everything', Finished: 'Nothing finished yet', 'On this device': 'Nothing on this device yet' }[shown.view] || 'Nothing here yet') + '</b><button class="go plain" data-act="' + (on ? 'clear">Clear filters' : 'viewed" data-v="All titles">Show all titles') + '</button></div>'
+    const none = '<div class="nothing"><b>' + (on ? 'Nothing matches these filters' : { 'In progress': 'Nothing in progress', 'Not started': 'You have started everything', 'On this device': 'Nothing on this device yet' }[shown.view] || 'Nothing here yet') + '</b><button class="go plain" data-act="' + (on ? 'clear">Clear filters' : 'viewed" data-v="All titles">Show all titles') + '</button></div>'
     dealt(fold.roll, [...this.tiles.values()], () => {
       $('.nothing', this.node)?.remove()
       if (pad()) {
@@ -2412,7 +2412,7 @@ const SHEETS = {
   /** What the heading shows, with how many wait behind each choice. */
   view(b, list) {
     const row = v => { const n = list.all().filter(VIEWS[v]).length; return '<button data-act="viewed" data-v="' + v + '" aria-pressed="' + (list.view === v) + '"' + (n ? '' : ' disabled') + '><span>' + v + '<small>' + n + '</small></span>' + icon('check', 17, 2.4) + '</button>' }, all = Object.keys(VIEWS)
-    return new Menu(b, 'Show', all.slice(0, 5).map(row).join('') + (Library.source ? '<hr>' + all.slice(5).map(row).join('') : ''))
+    return new Menu(b, 'Show', all.slice(0, 4).map(row).join('') + (Library.source ? '<hr>' + all.slice(4).map(row).join('') : ''))
   },
   source: b => new Menu(b, 'Source', SOURCES.map((s, k) => '<button data-act="tosource" data-n="' + k + '" aria-pressed="' + (k === Library.source) + '">' + s.name + icon('check', 17, 2.4) + '</button>').join('') + '<button data-act="later" data-name="Local">Local files</button>'),
   search() {
@@ -2849,8 +2849,8 @@ const NOTES = {
     size: 'Medium', verdict: 'Build first. You liked this one, and every other screen here stands on it.', field: true
   },
   reel: {
-    what: 'The books you are reading lie on each other like a small pile. A swipe slides the front one out and tucks it behind the next, and the colour of the whole screen changes with it. The small button with the number spreads the pile out, so you see all of them at once. Nothing else stands above the books: finished ones are in the heading’s menu and in Lists.',
-    try: 'Swipe the big cover, slowly and fast. Tap the button with the 8. Then tap All titles and choose Finished.',
+    what: 'The books you are reading lie on each other like a small pile. A swipe slides the front one out and tucks it behind the next, and the colour of the whole screen changes with it. The small button with the number spreads the pile out, so you see all of them at once. Nothing else stands above the books. Finished ones have their own folder in Lists.',
+    try: 'Swipe the big cover, slowly and fast. Tap the button with the 8. Then tap All titles and choose Not started.',
     values: 'The covers beside the front one are drawn at 80 %, the ones behind them at 67 %. The spring is a little loose (damping .86, stiffness 170) and keeps the finger’s speed. The two colours cross over in the last half of the swipe. Spreading out: stiffness 78, each cover starts 3 % after the one before it. Another view or order: every cover travels to its new place in 0.48 s, and on the phone the list comes up by itself.',
     android: 'A small custom layout with one <code>Animatable</code> for the position. <code>LibraryCoverPalette.kt</code> already reads the cover’s colours. Decode the neighbours’ covers before they are needed. Spreading out needs shared elements between the pile and a new grid page. The menu replaces the status choices in Filters.',
     ios: 'One <code>DragGesture</code> and one position, drawn with <code>offset</code>, <code>scaleEffect</code> and <code>zIndex</code>. Spreading out uses <code>matchedGeometryEffect</code> for the covers in view. The heading is a system <code>Menu</code>.',
@@ -2934,8 +2934,8 @@ const BUILD = '<h2>What I would build</h2><p>In this order. Small is one shared 
     ['5 · After a test', 'The book opens', 'Large', 'Medium to high: the book loads at the same time', 'The strongest moment, but only if it never stutters'],
     ['6 · Later', 'The Journal is a pile of cards', 'Medium', 'Low', 'The Journal waits for your look first']
   ].map(r => '<tr>' + r.map(x => '<td>' + x + '</td>').join('') + '</tr>').join('') + '</table>'
-  + '<h3>Left out</h3><ul><li>A panel that grows out of its button. It showed the wrong direction.</li><li>Books standing on a shelf. Decoration, and not needed.</li><li>The cover that turned into a page in half a second. Replaced by a book that opens.</li><li>The switch between In progress and Finished above the pile, and the pile of finished books. They took the best place on the screen for something you rarely open.</li><li>Rolling figures in the Journal. They delay the number you came to read.</li></ul>'
-  + '<h3>Your decisions</h3><ol><li><b>Colour.</b> Deep with white text, or bright as in Loop today? Here Graphite is deep and Paper is bright. The switch is under most ideas.</li><li><b>Where colour goes.</b> Loop allows a cover’s colour only on Continue reading. Here it is also behind details and lists.</li><li><b>Finished.</b> It is in the menu of the heading All titles, and a folder in Lists that fills itself. Both, or only one of them?</li><li><b>Opening time.</b> 1.2, 1.6 or 2.2 seconds. The switch is under The book opens.</li><li><b>Up next.</b> For Kavita it is part of the pile: a series you follow lies there with its next issue. Should the next book of a Grimmory series lie there too?</li><li><b>Issues.</b> Unread first, or in the order of their numbers? Here it is unread first, and the button changes it.</li></ol>'
+  + '<h3>Left out</h3><ul><li>A panel that grows out of its button. It showed the wrong direction.</li><li>Books standing on a shelf. Decoration, and not needed.</li><li>The cover that turned into a page in half a second. Replaced by a book that opens.</li><li>The switch between In progress and Finished above the pile, and the pile of finished books. They took the best place on the screen for something you rarely open. Finished is not in the menu of All titles either: its one place is the folder in Lists.</li><li>Rolling figures in the Journal. They delay the number you came to read.</li></ul>'
+  + '<h3>Your decisions</h3><ol><li><b>Colour.</b> Deep with white text, or bright as in Loop today? Here Graphite is deep and Paper is bright. The switch is under most ideas.</li><li><b>Where colour goes.</b> Loop allows a cover’s colour only on Continue reading. Here it is also behind details and lists.</li><li><b>Opening time.</b> 1.2, 1.6 or 2.2 seconds. The switch is under The book opens.</li><li><b>Up next.</b> For Kavita it is part of the pile: a series you follow lies there with its next issue. Should the next book of a Grimmory series lie there too?</li><li><b>Issues.</b> Unread first, or in the order of their numbers? Here it is unread first, and the button changes it.</li></ol>'
   + '<h3>What this page cannot show</h3><ul><li>If your tablet keeps up with a library of real size, and with real covers from Kavita. The comics here are drawn for this page, except Star Courier and Night Ferry.</li><li>How soon a real EPUB page is ready behind the opening book.</li><li>How the drags feel under a finger, and if the colours show bands on your screens.</li></ul>'
 
 // ---- Actions in the device ---------------------------------------------------------------------

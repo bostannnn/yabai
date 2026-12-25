@@ -81,9 +81,9 @@ const FACETS = {
   Language: i => [B(i).language === 'ru' ? 'Russian' : 'English'], Pages: i => [LENGTHS[B(i).pages < 200 ? 0 : B(i).pages <= 400 ? 1 : 2]]
 }
 
-/** What the heading of a library can show. The last three are Kavita's own libraries. */
+/** What the heading of a library can show. Finished books are in Lists. The last three are Kavita's own libraries. */
 const VIEWS = {
-  'All titles': () => true, 'In progress': i => progress(i) === 'In progress', 'Not started': i => progress(i) === 'Not started', Finished: i => progress(i) === 'Finished', 'On this device': i => State.has(i),
+  'All titles': () => true, 'In progress': i => progress(i) === 'In progress', 'Not started': i => progress(i) === 'Not started', 'On this device': i => State.has(i),
   Comics: i => drawn(i) && B(i).kind !== 'Manga', Manga: i => B(i).kind === 'Manga', Books: i => !drawn(i)
 }
 

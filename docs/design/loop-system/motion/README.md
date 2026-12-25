@@ -7,8 +7,8 @@ nothing here is in the apps.
 This is the fourth version. The first one (commit `036d2f48`) put eight separate ideas on Loop's real page. The second one
 (commit `bd90569b`) started again from the one the owner liked, the Library that slides over the card. The third (commit
 `c724bfca`) repaired fast scrolling and made every button work. The fourth takes the switch between In progress and Finished off
-the main screen, gives finished books a place in the heading's menu and in Lists, and adds Kavita with its series, comics and
-manga. All of it follows one idea:
+the main screen, gives finished books one place, a folder in Lists that fills itself, and adds Kavita with its series, comics
+and manga. All of it follows one idea:
 
 **Every screen has two layers. The book's colour lies at the back, a sheet of content lies in front, and the sheet slides over
 it. Opening a book is the sheet sliding away.**
@@ -40,8 +40,8 @@ direction), books on a shelf, a cover that turns into a page in half a second, a
 
 Two things go beyond today's Loop. The [Loop README](../README.md) allows a cover's colour only on Continue reading; here it is
 also behind details and lists. The Library's header is taller, because a pile of covers lies in it. Loop's shelves above the grid,
-In progress, Up next and Finished, are gone: the pile is In progress, a series lies on it with its next issue, and Finished is a view
-of the grid and a folder in Lists that fills itself.
+In progress, Up next and Finished, are gone: the pile is In progress, a series lies on it with its next issue, and Finished is a
+folder in Lists that fills itself.
 
 Loop's sample has one comic series. The other seven are invented for this page, and `src/comics.js` draws their covers and pages.
 
