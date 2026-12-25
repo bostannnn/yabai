@@ -22,8 +22,7 @@ change, and the reviewer applies it.
 
 **2026-12-25, the tests no longer use up the Mac's preferences service**
 
-- Committed in the worktree branch `claude/elastic-sammet-596f93`, on top of `main`; not merged yet. Only tests, the package
-  manifest and `ios/AGENTS.md` changed; the app did not.
+- In `main` since 25 December (`e1e874b1`). Only tests, the package manifest and `ios/AGENTS.md` changed; the app did not.
 - `LibraryPreferencesAdditionsTest.swift:86` failed because `UserDefaults.synchronize()` returned false. The cause: a test that
   empties a plain preferences suite leaves its file in `~/Library/Preferences` and makes `cfprefsd` hold a file handle for a while
   (deleting the file is no better: the service writes it again).
@@ -44,10 +43,12 @@ change, and the reviewer applies it.
   failed on its own 5-second waits, 3 times out of 3 in a build without this change too, and a `FeatureTranslationTests` screen
   test failed once the same way. Neither uses preferences, and both pass one test at a time (`--no-parallel`). Their limits
   (`epubEventually` and `EpubScreenHarness.frames`, `waitForScreen`) could be raised the same way; not done here.
+- Checked again on the merged code, with the load average above 200: 27 of 28 targets passed and no file was added.
+  `AppIntegrationTests` ran out of time on its waits (21 of them); alone, all 107 tests passed, twice.
 - If it happens again: `log show --last 5m --predicate 'process == "cfprefsd"'` shows the refusals.
 - The 42,869 old files these tests had left in `~/Library/Preferences` were deleted that evening with the owner's yes, by exact
   name; no other file went and none came back. A checkout without this change still leaves new ones: 885 empty ones appeared
-  between 18:28 and 18:49. They are still there; delete those only with a new yes, once this change is in `main`.
+  between 18:28 and 18:49. They are still there; delete those only with a new yes.
 
 **2026-12-25, the sliding-title test no longer fails now and then (tests only)**
 
