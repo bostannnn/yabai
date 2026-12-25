@@ -22,7 +22,7 @@ change, and the reviewer applies it.
 
 **2026-12-25, the rest of the EPUB reader on Loop (3.5 and 3.6 in `docs/plans/LOOP_NATIVE_PLAN.md`)**
 
-- Built on both apps, not in `main` yet. Waits for the owner's visual review. What changed and why is in the
+- Built on both apps, in `main` since 26 December. Waits for the owner's visual review. What changed and why is in the
   [log](docs/design/loop-system/implementation/STATUS.md#epub-notes-translation-and-recovery).
 - One Codex pass from a brief. The second Codex session, the review, stopped at the account's usage limit, so Claude reviewed the
   Swift against the Kotlin and made the fixes. Codex is available again on 27 December.
@@ -46,6 +46,72 @@ change, and the reviewer applies it.
   the server walks. No second Codex review: its usage limit ends on 27 December 2026. The last fixes (translation card, language
   sheet, note pill, page count) should get one then.
 
+**2026-12-25, the tests no longer use up the Mac's preferences service**
+
+- In `main` since 25 December (`e1e874b1`). Only tests, the package manifest and `ios/AGENTS.md` changed; the app did not.
+- `LibraryPreferencesAdditionsTest.swift:86` failed because `UserDefaults.synchronize()` returned false. The cause: a test that
+  empties a plain preferences suite leaves its file in `~/Library/Preferences` and makes `cfprefsd` hold a file handle for a while
+  (deleting the file is no better: the service writes it again).
+  After about 500 in a short burst it has no handles left and refuses every write with "Path not accessible", from every app on
+  the Mac, until it is restarted. That day it began at 15:29, during 200 repeats of the setup import tests, and the Dock,
+  notifications and Telegram were refused too. The same failure on 14 December fits, but its log is gone.
+- The owner agreed to restart `cfprefsd`. The test, still unchanged, then passed 3 times out of 3.
+- The fix: a test suite is now a file in the temporary folder (`PreferencesTestSupport`: `temporarySuiteName`,
+  `removeTemporarySuite`), deleted at the end. 16 test files use it and `TestPreferencesRuleTest` fails on the old way.
+- The price: a write to such a suite takes about four times as long (1.5 ms, not 0.35), and the app tests write on the main actor.
+  `YabaiAppTests` now takes 17-38 s on a busy Mac; it took 5-10 s that afternoon. `warmupSeedsColdIndexOfflineAndSkipsMisses`
+  first failed 4 times in 11 runs, on the 5-second limit of the shared `eventually`. The limit is now 30 s, and the target passed
+  14 times out of 14.
+- Checked: two full `kit-test.sh` runs (4,006 tests, 28 targets) added no file to `~/Library/Preferences`, and `cfprefsd` held 4
+  handles at most. A third, between them, met another checkout's old tests, which left 48. `CoreCommonTests` passed 20 times out
+  of 20 outside the full runs.
+- No full run was green that evening: other sessions' builds kept the load average between 20 and 200. `FeatureReaderEPUBTests`
+  failed on its own 5-second waits, 3 times out of 3 in a build without this change too, and a `FeatureTranslationTests` screen
+  test failed once the same way. Neither uses preferences, and both pass one test at a time (`--no-parallel`). Their limits
+  (`epubEventually` and `EpubScreenHarness.frames`, `waitForScreen`) could be raised the same way; not done here.
+- Checked again on the merged code, with the load average above 200: 27 of 28 targets passed and no file was added.
+  `AppIntegrationTests` ran out of time on its waits (21 of them); alone, all 107 tests passed, twice.
+- If it happens again: `log show --last 5m --predicate 'process == "cfprefsd"'` shows the refusals.
+- The 42,869 old files these tests had left in `~/Library/Preferences` were deleted that evening with the owner's yes, by exact
+  name; no other file went and none came back. A checkout without this change still leaves new ones: 885 empty ones appeared
+  between 18:28 and 18:49. They are still there; delete those only with a new yes.
+
+**2026-12-25, the sliding-title test no longer fails now and then (tests only)**
+
+- In `main` since 25 December. Written in the worktree branch `claude/angry-ellis-77c0d5`.
+- `movingStripDoesNotBuildTextOnEveryDisplayUpdate` failed on its last check, `probe.running` (line 251), in every recorded
+  failure: the title had already finished sliding. It was first reported as a slide that had not started.
+- Cause, measured: one pass lasts 8.6 s of real time, and in the full group each `await` hands the main actor to the other tests
+  for seconds. In a failing run the test saw the start 6 s late and the pass ended during its second sample. A longer time limit
+  would not help, because a turn longer than 8.6 s misses the pass completely.
+- The fix: the test samples its 12 frames in the main-actor turn that starts the pass, with the run loop still drawing. It also
+  checks that the strip moved, so a strip that stands still cannot pass. `LibraryTitlePass` now tells its test observer about the
+  start just after `withAnimation` instead of just before; nothing changes in the app, where there is no observer.
+- For other tests: do not wait with `settle` for something that is true only for a while. Record it when it happens.
+- Checked: with a strip that rebuilds its text on every frame the test fails, on the evaluation count. `FeatureLibraryTests`
+  passed 10 times in a row and 5 more with six compiler processes running (the old test failed 1 of 3 the same evening). The whole
+  package passed once (4,004 tests in 28 targets). Not built for the simulator.
+
+**2026-12-25, an older catalog read no longer undoes an import (iPhone and Android)**
+
+- In `main` since 25 December. Written in the worktree branch `claude/elastic-sammet-596f93`.
+- The bug: an import or a removal publishes its list at once (`updateLibraryState`), while a catalog snapshot read before it can
+  still be on its way to the main actor. When it landed, it put back the older list: the Local list lost the new book, or a
+  removed book came back, until the next snapshot. An open book lost its place in the list for the same moment.
+- The fix, in `AppCatalogStateCoordinator`: a snapshot whose imports are not the current ones keeps its remote half (server
+  books, libraries, theme, hydration) and takes the imports, and their progress, as they are now.
+- Android had the same bug by the same order: `combine` takes the imports, then builds the snapshot on `default`, and the import
+  publishes on the main thread meanwhile. Same fix in the Kotlin `AppCatalogStateCoordinator`.
+- Tests that force the order: `CatalogImportOrderTests` (3) holds the main actor between the read and the import;
+  `AppCatalogImportOrderTest` (2) holds the snapshot's dispatcher. All five fail without the fix.
+  `cancelAndRetryIgnoreTheOldCompletion` checks the list straight after the import again.
+- Checked: the whole package passed once in full (4,004 tests in 28 targets). Two later full runs of the same code each had one
+  failure, `LibraryPreferencesAdditionsTest.swift:86`: the Mac's preferences service was stuck, see the preferences entry above. The
+  setup import tests ran 200 times, eight at once: 200 passed with the fix, twice; without it the strict check failed in 4 runs
+  of 200.
+  Android: all 491 `app` tests, detekt and lint.
+- Not checked: on a simulator, a phone or a tablet.
+
 **2026-12-25, fixes after the UX review of the shared look**
 
 - In `main` since 25 December, together with the Android half. The [review](docs/design/loop-system/implementation/reviews/shared-look-ux-review.md)
@@ -61,8 +127,8 @@ change, and the reviewer applies it.
   filters, sort, search, Settings, sign-in with a dead address, Theme, Lists, adding books, the three readers, and the first
   accessibility text size. Not checked: offline covers and picks across two sources (they need a server), the ✓ on a book's last
   page, VoiceOver, landscape, a real iPhone. The UI tests were built and not run.
-- Known and older than this change: a catalog read that started before an import can land after it and empty the Local list for a
-  moment. It corrects itself. `cancelAndRetryIgnoreTheOldCompletion` now waits for that; the cause is not fixed.
+- Known and older than this change: a catalog read that started before an import could land after it and empty the Local list for a
+  moment. Fixed later the same day, see the entry above.
 - Next: the owner's look on the phone, then the screens step.
 
 **2026-12-25, the Journal on Loop (step 3 of the finishing plan in `docs/plans/LOOP_NATIVE_PLAN.md`)**
@@ -2634,6 +2700,7 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-25 | Library, Language and Mood values are ranked by their books once, when Filters opens. | A pick changes the counts, and a reordered list moves values from under the finger (finding 22). Same on Android. |
 | 2026-12-25 | An EPUB or a comic opens Finished on the turn after its last page: a tap, a swipe, a pull up in Scroll, or an EPUB's ✓. Reaching the page only saves the book as finished. PDF always worked this way. | The owner chose it over the choice of 24 October: the last page can be read first. Same on Android, and as Loop has it. |
 | 2026-12-25 | A control that follows a finger inside a scrolling page uses `AppHorizontalScrub`, not `DragGesture(minimumDistance: 0)`. | A vertical swipe over the reader's text panel changed the text size from 100% to 125%. Offscreen renders can't show this: check it on a simulator. |
+| 2026-12-25 | A catalog snapshot read before an import or a removal keeps its remote half and takes the current imports. | Dropping it was rejected: it would also hold back the server's books and a theme change, and while covers are being made for many imports every snapshot is a little old, so the library could stay empty until they are done. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession

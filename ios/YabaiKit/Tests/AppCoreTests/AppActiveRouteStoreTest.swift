@@ -2,15 +2,16 @@
 import CoreCommon
 import CoreModel
 import Foundation
+import PreferencesTestSupport
 import Testing
 
 private struct RouteSuite {
-  let name = "unified_reader_active_route.test.\(UUID().uuidString)"
+  let name = temporarySuiteName()
   var defaults: UserDefaults? { UserDefaults(suiteName: name) }
   func store() -> SharedPreferencesAppActiveRouteStore {
     SharedPreferencesAppActiveRouteStore(preferences: UserDefaultsStartupPreferences(suiteName: name))
   }
-  func clean() { defaults?.removePersistentDomain(forName: name) }
+  func clean() { removeTemporarySuite(name) }
 }
 
 struct AppActiveRouteStoreTest {

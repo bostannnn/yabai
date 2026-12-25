@@ -1,6 +1,6 @@
 # Yabai · Loop on iOS and Android
 
-**25 December 2026 · Shared look and Journal built on both apps and merged into `main`, not released · The rest of EPUB (3.5, 3.6) built on both · All await the owner's review, as do iPhone build 26 and Phase 0.5 · Next: Settings and sources**
+**25 December 2026 · Shared look and Journal built on both apps and merged into `main`, not released · The rest of EPUB (3.5, 3.6) built on both and merged on 26 December, not released · All await the owner's review, as do iPhone build 26 and Phase 0.5 · Next: Settings and sources**
 
 **Start with the [Finishing plan](#finishing-plan).** It sets the order of what is left.
 
@@ -28,7 +28,7 @@ Agreed with the owner in December 2026 after comparing both apps with all of Loo
 |---|---|---|
 | [x] | 1 · One design to follow | `CLAUDE.md`, `ROADMAP.md`, `ios/AGENTS.md` and the design system point at Loop. The Shelf plan is in `docs/archive/`. |
 | [ ] | 2 · Shared look | Text weights and spacing, icons, rows, groups, panels and "Follow device", once for both apps. Everything below inherits it. **Built and tested on both, in `main` since 25 December, not released, awaiting the owner's review:** open `output/captures/loop-shared-2/Compare.html`. The [UX review](../design/loop-system/implementation/reviews/shared-look-ux-review.md) of 25 December found 25 things. 1–24 are fixed where they apply, and 25 was the Journal; its first table has the details. |
-| [ ] | 3 · Screens | Journal, the rest of EPUB (3.5, 3.6), Settings and sources, Search and filters, Lists, then Comics and PDF. **Journal is built on Android and iPhone, in `main` since 25 December, not released, awaiting the owner's review:** open `output/captures/loop-journal/Compare.html`. **EPUB 3.5 and 3.6 are built on Android and iPhone, awaiting the owner's review:** open `output/captures/loop-epub-35/Compare.html`. |
+| [ ] | 3 · Screens | Journal, the rest of EPUB (3.5, 3.6), Settings and sources, Search and filters, Lists, then Comics and PDF. **Journal is built on Android and iPhone, in `main` since 25 December, not released, awaiting the owner's review:** open `output/captures/loop-journal/Compare.html`. **EPUB 3.5 and 3.6 are built on Android and iPhone, in `main` since 26 December, not released, awaiting the owner's review:** open `output/captures/loop-epub-35/Compare.html`. |
 | [ ] | 4 · Depth and motion | Across finished screens. Prototype in Loop first, then build what the owner picks. |
 | [ ] | 5 · Final check | On the owner's tablet and iPhone. |
 
@@ -57,6 +57,7 @@ Agreed with the owner in December 2026 after comparing both apps with all of Loo
 - A list's cover pile fans out. A finished book drops onto its shelf.
 
 Each needs a speed check on the real tablet and a Reduce Motion version.
+The [depth and motion prototype](../design/loop-system/motion/index.html) is in its fourth version: two layers on every screen, a book that opens, and Kavita with its series, with build notes and a ranked list; it waits for the owner's choice. The owner asked for a plan for its Library: [six slices](../design/loop-system/motion/LIBRARY_BUILD.md), none built.
 
 **Who works on what.** One session at a time owns the shared look (`core/ui-theme`, `core/ui-components`, `YabaiUI` and the type tokens). After step 2, at most two building sessions run together, each with one screen on both platforms, plus one that only edits the prototype. More than two builds at once overloads this Mac. Screen sessions do not edit shared files: they ask for the change here. State the expected usage to the owner before starting parallel sessions.
 

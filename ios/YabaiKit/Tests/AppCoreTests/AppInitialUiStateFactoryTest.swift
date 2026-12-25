@@ -5,6 +5,7 @@ import DataLocal
 import FeatureNavigation
 import FeatureReaderCore
 import Foundation
+import PreferencesTestSupport
 import Testing
 @testable import DataRepository
 
@@ -125,8 +126,8 @@ struct OwnerHydration: AppStartupTasks, RemoteCatalogHydrator, LocalDocumentHydr
 struct AppViewModelTest {
   @Test("shared preferences active route store persists fallback reader item")
   func sharedPreferencesActiveRouteStorePersistsFallbackReaderItem() {
-    let suite = "unified_reader_active_route.test.\(UUID().uuidString)"
-    defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+    let suite = temporarySuiteName()
+    defer { removeTemporarySuite(suite) }
     func store() -> SharedPreferencesAppActiveRouteStore {
       .init(preferences: UserDefaultsStartupPreferences(suiteName: suite))
     }

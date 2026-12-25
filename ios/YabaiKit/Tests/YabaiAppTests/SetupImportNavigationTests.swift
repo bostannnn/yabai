@@ -2,6 +2,7 @@ import AppCore
 import CoreModel
 import FeatureSettings
 import Foundation
+import PreferencesTestSupport
 import Testing
 @testable import YabaiApp
 @testable import YabaiUI
@@ -9,9 +10,9 @@ import Testing
 @MainActor struct SetupImportNavigationTests {
   @Test func firstLaunchStaysOpenUntilFilesActuallyImportsABook() async throws {
     try await withFrame { frame, directory in
-      let suite = UUID().uuidString
+      let suite = temporarySuiteName()
       let preferences = try #require(UserDefaults(suiteName: suite))
-      defer { preferences.removePersistentDomain(forName: suite) }
+      defer { removeTemporarySuite(suite) }
       let start = SourceStartRoute(preferences: preferences)
       let owner = frame.graph.owner
       start.resolve(owner.uiState)
@@ -52,8 +53,7 @@ import Testing
       start.picked(first, owner: owner)
       try await eventually { !start.importing }
       #expect(start.request == nil && owner.uiState.activeReader == .PDF)
-      // The first catalog snapshot, read before the import, can land after it and empty the list for a moment.
-      try await eventually { owner.uiState.selectedItem?.title == "Second" }
+      #expect(owner.uiState.selectedItem?.title == "Second")
       #expect(frame.graph.stores.documents.getImportedItems().count == 1)
     }
   }

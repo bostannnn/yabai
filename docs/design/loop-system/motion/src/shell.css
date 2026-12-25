@@ -1,0 +1,44 @@
+
+/* ---- The page around the device ---- */
+html,body{margin:0;height:100%;background:#17171b}
+body{display:grid;grid-template-columns:272px minmax(0,1fr);color:#eceaf0;font:520 14px/1.5 Manrope,sans-serif}
+aside{padding:26px 14px 40px 24px;border-right:1px solid #ffffff14;height:100vh;box-sizing:border-box;overflow:auto;position:sticky;top:0}
+aside h1{font:800 23px Manrope;letter-spacing:-.8px;margin:0 0 6px}
+aside p{margin:0 0 20px;color:#a9a7b2;font-size:13px}
+.ideas button{all:unset;display:block;box-sizing:border-box;width:100%;padding:10px 14px;margin:0 0 3px -14px;border-radius:12px;cursor:pointer}
+.ideas b{display:block;font-weight:740;letter-spacing:-.25px}
+.ideas small{display:block;color:#a9a7b2;font-size:12.5px;line-height:1.35}
+.ideas button:hover{background:#ffffff0a}
+.ideas [aria-current]{background:#ffffff1c}
+main{min-width:0;padding:14px 20px 70px}
+.bar{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-bottom:14px}
+.bar>div{display:flex;background:#ffffff0f;border-radius:12px;padding:3px}
+.bar button,.note button{all:unset;padding:6px 12px;border-radius:9px;cursor:pointer;font:650 13px Manrope}
+.bar button[aria-pressed=true]{background:#eceaf0;color:#17171b}
+.bar button:disabled{opacity:.4;cursor:default}
+.bar .play{background:#c9b6ff;color:#211636;padding:6px 16px;border-radius:12px}
+:is(.bar,.note,.ideas) button:focus-visible{outline:2px solid #c9b6ff;outline-offset:2px}
+.holder{position:relative;margin:0 auto;border-radius:52px;box-shadow:0 0 0 9px #060607,0 0 0 10px #3a393f,0 30px 80px #0009}
+.holder .device{border-radius:46px}
+.holder.pad{border-radius:36px}
+.holder.pad .device{border-radius:30px}
+.holder iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#000}
+.note{max-width:760px;margin:34px auto 0}
+.note h2{font:800 23px Manrope;letter-spacing:-.7px;margin:0 0 6px}
+.note h3{font:750 14px Manrope;margin:20px 0 4px}
+.note p,.note ul,.note ol{margin:0 0 6px;color:#c9c7d1}
+.note :is(ul,ol){padding-left:20px}
+.note .pickms{display:flex;gap:6px;margin:14px 0 0;align-items:center}
+.note .pickms button{background:#ffffff12}
+.note .pickms [aria-pressed=true]{background:#eceaf0;color:#17171b}
+.note table{border-collapse:collapse;width:100%;color:#c9c7d1;font-size:13.5px}
+.note :is(th,td){text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid #ffffff17;vertical-align:top}
+.note td:first-child{color:#eceaf0;font-weight:700}
+@media(max-width:900px){body{display:block}aside{height:auto;position:static;border:0;padding-bottom:6px}.ideas{display:flex;overflow-x:auto;gap:6px}.ideas button{flex:none;width:auto;margin:0;background:#ffffff0f}.ideas small{display:none}main{padding:10px 12px 60px}.note table{display:block;overflow-x:auto}}
+.note code{font:600 .92em ui-monospace,Menlo,monospace;color:#eceaf0}
+.note table{margin-top:16px}
+.note th{color:#a9a7b2;font-weight:650}
+.note td:first-child{white-space:nowrap;padding-right:22px}
+.note p b{color:#eceaf0}
+.pickms span{min-width:140px;color:#a9a7b2;font-size:13px}
+.note .pickms+.pickms{margin-top:8px}

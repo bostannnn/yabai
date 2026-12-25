@@ -97,7 +97,7 @@ import FeatureReaderCore
         let merge = AppCatalogSnapshotMerge(snapshot)
         try await MainActor.run {
           try Task.checkCancellation()
-          self.applyCatalog(merge, updateState: updateState)
+          try self.applyCatalog(merge, updateState: updateState)
           self.refresh.start(
             scope: scope, assembler: self.assembler, updateState: updateState, remote: merge.remote)
         }
@@ -106,11 +106,20 @@ import FeatureReaderCore
     }
   }
 
-  func applyCatalog(_ merge: AppCatalogSnapshotMerge, updateState: AppUiStateUpdater) {
+  func applyCatalog(_ read: AppCatalogSnapshotMerge, updateState: AppUiStateUpdater) throws {
+    let merge = try withCurrentImports(read)
     libraries = merge.snapshot.libraries
     catalog = merge.snapshot.catalogItems
     covers.removeMissingItems(activeItemIds: merge.activeItemIds)
     updateState(merge.apply)
+  }
+
+  /// An import or a removal publishes its own list at once (`updateLibraryState`), so a snapshot read before it
+  /// can arrive after it. Such a snapshot keeps its remote half and takes the books on the device as they are now.
+  private func withCurrentImports(_ merge: AppCatalogSnapshotMerge) throws -> AppCatalogSnapshotMerge {
+    let imports = local.importedItemsFlow.value
+    if merge.snapshot.importedItems.elementsEqual(imports) { return merge }
+    return merge.withImports(imports, progress: try assembler.summaries(imports, from: store))
   }
 
   public func refreshDownloadedRemoteItemIdsAsync(

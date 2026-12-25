@@ -2,6 +2,7 @@ import CoreCommon
 import CoreModel
 import FeatureReaderCore
 import Foundation
+import PreferencesTestSupport
 import Testing
 
 @testable import AppCore
@@ -56,8 +57,9 @@ import Testing
     first.libraryId = SourceType.KAVITA.remoteLibraryId("k-comics-" + suffix)
     var second = libraryBook("pdf-" + suffix, "Sample Item", .PDF)
     second.libraryId = SourceType.KAVITA.remoteLibraryId("k-books-" + suffix)
-    let prefs = UserDefaultsStartupPreferences(suiteName: suffix)
-    defer { UserDefaults(suiteName: suffix)?.removePersistentDomain(forName: suffix) }
+    let suite = temporarySuiteName()
+    let prefs = UserDefaultsStartupPreferences(suiteName: suite)
+    defer { removeTemporarySuite(suite) }
     let combined = stored([first, second])
     SharedPreferencesRemoteItemLocalStateCache(preferences: prefs).store(
       items: [first, second], state: combined)

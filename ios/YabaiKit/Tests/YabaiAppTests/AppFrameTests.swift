@@ -5,6 +5,7 @@ import FeatureLibrary
 import FeatureSettings
 import Foundation
 import SwiftUI
+import PreferencesTestSupport
 import Testing
 
 @testable import YabaiApp
@@ -143,9 +144,9 @@ import Testing
   }
 
   @Test func firstLaunchWaitsForSessionsAndFinishingPersists() throws {
-    let suite = UUID().uuidString
+    let suite = temporarySuiteName()
     let preferences = try #require(UserDefaults(suiteName: suite))
-    defer { preferences.removePersistentDomain(forName: suite) }
+    defer { removeTemporarySuite(suite) }
     var empty = AppUiState()
     let start = SourceStartRoute(preferences: preferences)
     start.resolve(empty)

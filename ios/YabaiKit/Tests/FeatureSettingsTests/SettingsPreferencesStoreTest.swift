@@ -1,6 +1,7 @@
 import CoreCommon
 import CoreModel
 import Foundation
+import PreferencesTestSupport
 import Testing
 
 @testable import FeatureSettings
@@ -8,12 +9,11 @@ import Testing
 struct SettingsPreferencesStoreTest {
   @Test("data store persists theme mode for startup cache reads")
   func persistence() async throws {
-    let suite = "slice19.settings.\(UUID().uuidString)"
+    let suite = temporarySuiteName()
     let scope = TaskScope()
     defer {
       scope.cancel()
-      UserDefaults.standard.removePersistentDomain(forName: suite)
-      UserDefaults.standard.removePersistentDomain(forName: suite + ".startup")
+      removeTemporarySuite(suite)
     }
     let startup = UserDefaultsStartupPreferences(suiteName: suite + ".startup")
     let data = UserDefaultsPreferencesDataStore(suiteName: suite)

@@ -2,6 +2,7 @@ import CoreCommon
 import CoreModel
 import Foundation
 import Synchronization
+import PreferencesTestSupport
 import Testing
 
 enum TestFailure: Error { case timeout, ended, unsupported }
@@ -31,7 +32,7 @@ func firstValue<Value: Sendable>(
 }
 
 struct StoreFixture: Sendable {
-  let suiteName = "slice12.tests.\(UUID().uuidString)"
+  let suiteName = temporarySuiteName()
   let scope = TaskScope()
   var dataStore: UserDefaultsPreferencesDataStore {
     UserDefaultsPreferencesDataStore(suiteName: suiteName)
@@ -41,8 +42,7 @@ struct StoreFixture: Sendable {
   }
   func clean() {
     scope.cancel()
-    UserDefaults.standard.removePersistentDomain(forName: suiteName)
-    UserDefaults.standard.removePersistentDomain(forName: suiteName + ".startup")
+    removeTemporarySuite(suiteName)
   }
 }
 

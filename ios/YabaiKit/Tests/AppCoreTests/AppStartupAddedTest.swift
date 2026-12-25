@@ -8,6 +8,7 @@ import FeatureDownloads
 import Foundation
 import GRDB
 import Synchronization
+import PreferencesTestSupport
 import Testing
 
 private final class StartupScheduler: DownloadWorkScheduler {
@@ -178,8 +179,8 @@ struct AppStartupAddedTest {
       observeAppCatalogSnapshotsUseCase: snapshots, readerSessionStore: h.reader.store,
       remoteCoverController: coverController(TestCoverSource(), h.scope))
 
-    let suite = "startup-series-\(UUID().uuidString)"
-    defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+    let suite = temporarySuiteName()
+    defer { removeTemporarySuite(suite) }
     func routes() -> SharedPreferencesAppActiveRouteStore {
       .init(preferences: UserDefaultsStartupPreferences(suiteName: suite))
     }

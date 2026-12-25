@@ -1,10 +1,11 @@
 import CoreModel
+import FeatureLibrary
 
 /// A cached snapshot may cover only some libraries. Replace those scopes and retain the other
 /// known IDs only when both the document set and the container set still match.
 struct AppCatalogSnapshotMerge: Sendable {
-  let snapshot: AppCatalogSnapshot
-  let activeItemIds: ModelStringSet
+  private(set) var snapshot: AppCatalogSnapshot
+  private(set) var activeItemIds: ModelStringSet
   let remote: RemoteItemScopeIds
   private let ids: ModelStringSet
   private let availability: ModelStringSet
@@ -16,6 +17,8 @@ struct AppCatalogSnapshotMerge: Sendable {
     self.snapshot = snapshot
     activeItemIds = ModelStringSet(snapshot.items.lazy.map(\.id))
     remote = RemoteItemScopeIds.of(snapshot.items)
+    // The scope cache already verified every item. Share its equal array with the index and publication.
+    self.snapshot.items = remote.items
     ids = remote.itemIds
     availability = remote.availabilityScopeIds
     scopes = remote.sourceLibraryScopeIds
@@ -24,6 +27,21 @@ struct AppCatalogSnapshotMerge: Sendable {
       .filter { knownScopes.contains($0.sourceLibraryScopeId) }
     knownItems = ModelStringSet(known.flatMap(\.itemIds))
     knownAvailability = ModelStringSet(known.flatMap(\.availabilityScopeIds))
+  }
+
+  /// The same catalog with other imports. The remote scopes leave local books out, so they stay as they are.
+  func withImports(
+    _ imports: [ReadableItem], progress: ModelStringMap<ItemProgressSummary>
+  ) -> Self {
+    var next = self
+    for item in snapshot.importedItems {
+      next.activeItemIds.remove(item.id)
+      next.snapshot.progressByItemId[item.id] = nil
+    }
+    for item in imports { next.activeItemIds.insert(item.id) }
+    for (id, summary) in progress { next.snapshot.progressByItemId[id] = summary }
+    next.snapshot.items = snapshot.catalogItems + imports
+    return next
   }
 
   func apply(_ state: AppUiState) -> AppUiState {
@@ -45,9 +63,8 @@ struct AppCatalogSnapshotMerge: Sendable {
     }
     var next = state
     next.libraries = snapshot.libraries
-    // The scope cache already verified every item. Share its equal array with the index
-    // and publication, but still renew the scheduling token for every snapshot.
-    next.replaceCatalogItems(remote.items)
+    // Renew the scheduling token for every snapshot, even when the array is shared.
+    next.replaceCatalogItems(snapshot.items)
     next.progressByItemId = snapshot.progressByItemId
     next.downloadedRemoteItemIds = merge(
       state.downloadedRemoteItemIds, ids, knownItems, snapshot.downloadedRemoteItemIds)

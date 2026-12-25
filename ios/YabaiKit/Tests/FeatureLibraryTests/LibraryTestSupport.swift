@@ -1,5 +1,6 @@
 import CoreModel
 import Foundation
+import PreferencesTestSupport
 import Testing
 
 @testable import CoreCommon
@@ -38,8 +39,8 @@ func libraryAssertNil<T>(_ value: T?, sourceLocation: SourceLocation = #_sourceL
 }
 
 final class LibraryStoreFixture: Sendable {
-  let suite = "library-browse-test-\(UUID().uuidString)"
-  let startupSuite = "library-browse-startup-test-\(UUID().uuidString)"
+  let suite = temporarySuiteName()
+  let startupSuite = temporarySuiteName()
   let scope = TaskScope()
   var dataStore: UserDefaultsPreferencesDataStore {
     UserDefaultsPreferencesDataStore(suiteName: suite)
@@ -66,8 +67,8 @@ final class LibraryStoreFixture: Sendable {
   func clean() async {
     scope.cancel()
     while scope.trackedTaskCount > 0 { await Task.yield() }
-    UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
-    UserDefaults(suiteName: startupSuite)?.removePersistentDomain(forName: startupSuite)
+    removeTemporarySuite(suite)
+    removeTemporarySuite(startupSuite)
   }
 }
 

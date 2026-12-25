@@ -13,6 +13,7 @@ import FeatureSettings
 import Foundation
 import ImageIO
 import Synchronization
+import PreferencesTestSupport
 import Testing
 @testable import YabaiApp
 
@@ -49,6 +50,7 @@ private final class Paths: AppNetworkConnectivityMonitor {
 final class Sandbox: Sendable {
   let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   let storage = MemoryKeychain()
+  private let preferences = temporarySuiteName()
   fileprivate let paths = Paths()
   let suites = Mutex(Set<String>())
   var config: YabaiAppConfiguration {
@@ -57,20 +59,22 @@ final class Sandbox: Sendable {
       caches: directory.appendingPathComponent("caches"),
       documents: directory.appendingPathComponent("documents"),
       suiteName: { [self] name in
-        let suite = directory.lastPathComponent + "." + name
+        let suite = preferences + "." + name
         _ = suites.withLock { $0.insert(suite) }
         return suite
       }, secureStorage: storage, configureSession: { $0.protocolClasses = [NoNetwork.self] },
       network: paths, clock: { 123456 })
   }
   deinit {
-    for name in suites.withLock({ $0 }) { UserDefaults.standard.removePersistentDomain(forName: name) }
+    removeTemporarySuite(preferences)
     try? FileManager.default.removeItem(at: directory)
   }
 }
 
+/// The limit only ends a test that is stuck. These tests share the main actor with a hundred others and with slow
+/// preference writes (`temporarySuiteName`), so on a busy Mac a wait that is going well can take many seconds.
 @MainActor func eventually(
-  timeout: Duration = .seconds(5), _ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation
+  timeout: Duration = .seconds(30), _ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation
 ) async throws {
   let limit = ContinuousClock.now + timeout
   while !condition() && ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(5)) }
@@ -105,7 +109,7 @@ final class Sandbox: Sendable {
     let stores = graph.stores
     #expect(FileManager.default.fileExists(atPath: box.config.applicationSupport.appendingPathComponent("yabai.sqlite").path))
     let suites = box.suites.withLock { $0 }
-    #expect(graph.firstLaunchSuite == box.directory.lastPathComponent + ".first_launch")
+    #expect(graph.firstLaunchSuite == box.config.suiteName("first_launch"))
     #expect(suites.contains(graph.firstLaunchSuite))
     #expect(suites.subtracting([graph.firstLaunchSuite]).count == 15)
     #expect(stores.http.configuration.timeoutIntervalForRequest == 5)
