@@ -18,9 +18,13 @@ fun Modifier.appTextButtonOnEdge(): Modifier = appOverhang(start = TextButtonPad
 
 private val TextButtonPadding = 12.dp
 
-/** A small button whose glyph sits on its column's edge: its touch area hangs [start] and [end] past its bounds. */
+/**
+ * A small button whose glyph sits on its column's edge: its touch area hangs [start] and [end] past its bounds.
+ * A row with no room left for the button, as in a window being resized, gives it no width at all.
+ */
 fun Modifier.appOverhang(start: Dp = 0.dp, end: Dp = 0.dp): Modifier = layout { measurable, constraints ->
     val before = start.roundToPx()
     val button = measurable.measure(constraints)
-    layout(button.width - before - end.roundToPx(), button.height) { button.placeRelative(-before, 0) }
+    val width = (button.width - before - end.roundToPx()).coerceAtLeast(0)
+    layout(width, button.height) { button.placeRelative(-before, 0) }
 }
