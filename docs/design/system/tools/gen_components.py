@@ -150,6 +150,7 @@ The rail on Expanded windows whose height is not Compact: 88 wide, a hairline at
 - Kit: `AppNavigationRail` + `AppNavigationRailItem`; `SourceNavigationRail` in feature:navigation chooses it (`sourceNavigationUsesRail()`).
 - The selected item's indicator is `primary-container` (in a character theme `primary`, its icon `on-primary`); labels are 12 Medium.
 - Content beside the rail starts `gutter` after its hairline.
+- The keyboard doesn't move the rail: it covers the rail's foot, as it covers the page. A label is never squeezed or hidden to make room for it.
 - The rail is the screen's name: nothing on the screen repeats it.
 """, f"""
 <div class="yb yb-ground" style="display:flex;height:400px;border:1px solid var(--outline-variant);border-radius:12px;overflow:hidden;width:260px">
@@ -199,7 +200,8 @@ Use a floating glass capsule with labelled Library, Lists, Journal and Settings 
 - **Interaction.** Keep the dock visible for High Contrast, reduced motion and keyboard navigation. Restore it when focus returns, when switching tabs and when returning to the top. Hide it in the reader and during first launch. Selection actions replace the dock.
 - **Glass.** Use native glass where supported, with a legible opaque surface for high contrast and reduced transparency. Content scrolls under the glass. Leave at least 24 units above the expanded dock at the end of the list and keep the last title clear of Back to top.
 - **Search.** Preserve each platform’s existing search scope and return path. On iPhone the search-role tab opens the field above the keyboard. On Android Search opens the Library search panel.
-- **Sources.** Keep source switching in the iPhone Library toolbar and Android drawer. On expanded tablets keep the fixed navigation rail and its original source order. The phone scroll behaviour applies only to the dock.
+- **Where on Android.** Every window under 840 wide and tall enough for it, a tablet held upright included. There is no ☰ beside it.
+- **Sources.** Keep source switching in the Library toolbar on both platforms, at the start of the bar. On expanded tablets keep the fixed navigation rail and its original source order. The phone scroll behaviour applies only to the dock.
 - **Examples.** See the [interactive Library](../../../../loop-system/screens/Yabai.html?view=library&mode=graphite&os=iOS&size=0) and [Small iPhone grid](../../../../loop-system/screens/Yabai.html?view=small&mode=graphite&os=iOS&size=0).
 """, f"""
 <div style="display:flex;flex-wrap:wrap;gap:24px">
@@ -217,10 +219,11 @@ Use a floating glass capsule with labelled Library, Lists, Journal and Settings 
 comp("AppSettingsGroup", "Lists", 700, """
 # AppSettingsGroup
 
-A labelled group of rows on a panel: the settings hub and every settings page, the source page's groups, About.
+A labelled group of rows on the page's ground, with no box around them (Loop): the settings hub and every settings page, the source page's groups, About.
 
 - Kit: `AppSettingsGroup(label)` holding `AppSettingsRow`s separated by `AppSettingsRowDivider()`.
-- The label is `AppGroupLabel` (`group-label`: 15 SemiBold, `on-surface`, a character theme's `label-accent`), **flush with the panel's edge**, `heading-gap` 8 above the panel. A count may follow it, `heading-gap` apart, in Medium `on-surface-variant` ("Rules 1,284 match"). The theme page's Device / Light / Dark use the same label over their tiles.
+- The label is `AppGroupLabel` (`group-label`: 14 at weight 650, `on-surface-variant`, a character theme's `label-accent`), **flush with the rows' edge**, `heading-gap` 8 above them. A count may follow it, `heading-gap` apart, in supporting weight ("Rules 1,284 match"). A page's content sections (the account page's Library, the theme page's Dark and Light) use `AppSectionHeading` instead.
+- Rows keep an 8 inset inside the group; hairlines between them run its whole width. A **selected** row (the wide settings hub) sits on a 16 radius wash of the action colour, its icon and title in that colour.
 - Rows: `AppSettingsRow(title, icon, supporting, selected, onClick, trailing, leading)`. Inset 20, min height 64, icon 24 then 16 to the text. One trailing thing: a chevron (`navigate_next`), a switch, a value, a button or a drag handle.
 - **A row says its value.** The supporting line is the current state ("Synced 09:12", "8 in Kavita, 6 in Grimmory", "Kavita, Grimmory, Local"), not a description of what the page does.
 - **A state gets the status dot.** `supportingTone = AppStatusTone.Good / Neutral / Problem` puts `AppStatusPill`'s 8 dot 8 before the line: Good in `primary` (`on-surface-selected` on a selected row), Neutral the `outline` ring, Problem the dot and the line in `error`. The hub's server rows use it.
@@ -242,7 +245,7 @@ A labelled group of rows on a panel: the settings hub and every settings page, t
 comp("AppBookRow", "Lists", 300, """
 # AppBookRow
 
-One row for a book in a list: a 40 wide cover, the title at 15 SemiBold, one line under it at 13 `on-surface-variant`, an optional trailing value or action.
+One row for a book in a list: a 40 wide cover, the title in the book serif at 18 (as on its cover's caption; Manrope only where the serif has no letters for it), one line under it at 13 `on-surface-variant`, an optional trailing value or action.
 
 - Kit: `AppBookRow(title, cover, onClick, contentPadding, supporting, trailing, leading)` and `AppBookRowLine(text, color, maxLines)` for the usual line; `AppBookRowDefaults.coverWidth` 40.
 - The journal's What you read, a journal day's books, the downloads list and a list page all use it.
@@ -263,7 +266,7 @@ One row for a book in a list: a 40 wide cover, the title at 15 SemiBold, one lin
 comp("AppSectionHeading", "Text", 200, """
 # AppSectionHeading
 
-The heading on the page ground above a grid or a list: `section-heading` 20 SemiBold (18 on phones), `on-surface` (a character theme's `label-accent`), with an optional count in 15 Regular `on-surface-variant`, and optional actions at the end of its row.
+The heading on the page ground above a grid or a list: `section-heading`, 20 at weight 790 on every width, `on-surface` (a character theme's `label-accent`), with an optional count in 15 at weight 650 `on-surface-variant`, and optional actions at the end of its row.
 
 - Kit: `AppSectionHeading(text, count)`; the caller puts actions (Filters, sort, Hide finished) after it in the same row.
 - It sits **on the gutter line**, flush with the grid under it, `heading-gap` 8 above it.
@@ -296,7 +299,7 @@ comp("AppListCover", "Lists", 330, """
 A list's cover: its first four books' covers in a 2×2 mosaic, at a cover's 2:3 and `radius-cover`, 2 apart. A list reads apart from a book (one cover) and a series (one cover with a stack behind it).
 
 - Kit: `AppListCover(count, cell = { index, modifier -> ... })`; the caller draws each cover (the library's cover composable) filling the modifier it gets.
-- Four books or more make the mosaic. One to three books show the first book's cover, whole: a mosaic with empty cells reads as broken. An empty list is the bare `surface-container-high` card.
+- Four books or more make the mosaic. One to three books show the first book's cover, whole: a mosaic with empty cells reads as broken. An empty list is three outlined jackets, fanned: a place for books, not a missing picture.
 - Used for list tiles on the Lists screen (the grid's cover width), `AppListRow` (40) and the list page's header (132).
 - A list that updates itself (Stalled) adds a 32 round badge with the `tune` icon at its top end, on `surface-container-high`.
 """, f"""
@@ -424,6 +427,7 @@ Use the adaptive sheet for modal content, including Library options, Downloads, 
 - **Backdrop.** Use one 22% dim layer without blur. Fade it with dismissal. Keep the existing layer when opening a nested chooser such as Fonts. Use opaque raised paper with a visible edge, including over OLED black.
 - **Compact.** Extend the surface to the bottom of the window with 34-unit top corners and a centred 38 × 4 handle. Apply the bottom safe inset inside the surface. Keep controls above the home indicator and system navigation. Fit short menus and scroll longer content.
 - **Wide.** Use a side panel, with Contents at the leading edge and reading settings at the trailing edge. The Android presets include 395 dp for reading settings, 440 dp for Library options and Contents, 474 dp for Downloads and 540 dp for book details. Allow space for system bars.
+- **From a bar button.** A short panel (Library options, New, a list's menu) opens directly under the bar it came from, at the gutter on its button's side (Sources at the start, under the source's name; the others at the end), and is as tall as what it holds. It never stands at the foot of a tablet, a screen away from the button.
 - **Navigation.** Use the shared panel header with a title, optional Back and trailing Close. Keep the passage in place when closing reader controls. Dismiss before launching a follow-up action or picker.
 - **Sections.** Use a 20-unit body inset. Place `AppSheetLabel` above a group of rows, `AppGroupLabel` above several groups and `AppSheetDivider` between sections. Leave a 16-unit gap with `AppSheetSectionEnd` unless the last row already supplies padding. Give full-width footer actions a 20-unit inset.
 """, f"""
@@ -517,6 +521,8 @@ comp("AppButton", "Actions", 220, """
 
 Use the [Loop actions example](../../../../loop-system/screens/Yabai.html?view=actionsKit&mode=graphite) for action hierarchy and spacing. A primary action has a 52-unit minimum height, pill ends, action fill and matching foreground. Set Manrope at 16 with weight 800. Allow the label and height to grow with text size.
 
+- In a dialog, a panel or a form on a wide window an action is at most 360 wide (`appActionWidth()`) and starts on the text's edge. It fills the width only on Compact.
+- A text button under a column of text starts on the text's edge (`appTextButtonOnEdge()`): its words line up, its touch area hangs past them.
 - Use one primary action per surface. Place the quiet secondary action directly beneath it in a sheet footer, with a transparent background. A standalone secondary button uses a soft fill.
 - Use danger ink for a destructive link and a danger fill for its confirmation. Keep disabled actions visible when their unavailability matters. Preserve the label and announce progress during work.
 - The prototype scales a pressed action to 0.962. Respect reduced motion and leave the hit area in place.
@@ -560,6 +566,7 @@ A tab as a pill: 36 tall, 16 inside, text only until selected, then on `surface-
 
 - Kit: `AppTabPill(label, selected, onClick, count)`; 4 apart in a row that scrolls when it doesn't fit.
 - The library home's shelf tabs (In progress, Up next, Finished) and See all's.
+- **Segmented**, two or three tabs fill one track (`AppTabTrack`): each takes an equal share while every label fits its share, then a share by the length of its label, and at very large text a line of its own. A label never breaks, and the selected pill always reaches its track's edge inset.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;display:flex;flex-direction:column;gap:16px;width:520px">
   <div class="yb-tabs"><span class="yb-tab is-selected">In progress <span class="yb-count">7</span></span><span class="yb-tab">Up next <span class="yb-count">3</span></span><span class="yb-tab">Finished <span class="yb-count">4</span></span></div>
@@ -618,14 +625,15 @@ comp("AppSearchPanel", "Surfaces", 640, """
 Search in the middle of the screen, like Spotlight: the library bar's field grows into a panel over the dimmed library, and you type there.
 
 - Kit: `AppSearchPanel(query, onQueryChange, placeholder, onDismissRequest, anchor, onSearch, content, footer)`. It is its own window, like a sheet.
-- **Where**: its top and its centre are the bar field's (`anchor`), so it opens out of the field; 680 wide at most, `gutter` from the window's sides. It ends `gutter` above the keyboard or the navigation bar; with the keyboard up it holds what fits and scrolls the rest.
+- **Where**: its top and its centre are the bar field's (`anchor`), so it opens out of the field; 680 wide at most, `gutter` from the window's sides. It ends `gutter` above the keyboard or the navigation bar; with the keyboard up it holds what fits and scrolls the rest. Its field stays where it opened while the results change under it.
 - **Shape**: `surface-container`, `radius-sheet` 28, the sheet shadow. The field row is 64 (the field without its own box or Clear; Close sits at its end), then an `AppSheetDivider`, the results, and an optional footer under another divider. While the keyboard is up the footer steps aside so the results get the room.
 - **Leaving**: a tap outside, Back, or Close in the field row puts the search back as it was when the panel opened. Opening a result or Show all closes it.
 - **The library's results** (`LibrarySearchPanel`):
   - **The tags a search names** first: "Filter by" in `on-surface-variant`, then an `AppChip` per tag, genre or mood the words name, its section quieter and its count after it ("Set in Japan 96"), whole names first, on one line that scrolls sideways. Picking one applies it to All books as a filter and closes the panel.
   - **Books** (`AppSheetLabel` with the count), then up to 50 `AppBookRow`s. A row says why it matched when it isn't the title or a name: the sentence of the description that holds the words, marked with `primary-container`, two lines at most, with "In the description"; or, for a tag or genre, one line named as Filters names it ("Set in **Japan**"). Read state at the row's end (Finished, 12%).
-  - **The first row is highlighted** (`surface-selected`, `radius-control`): the keyboard's search key opens it.
-  - **Footer**: "Show all 446 in All books" with a chevron, in `primary`: closes the panel and leaves the search on All books, as covers. The bar's field then shows the words; tapping it opens the panel again.
+  - **It searches the whole source** (or the series on screen), whatever the library's filters hide: a book you own is always found.
+  - **No row is highlighted.** The keyboard's search key opens the first one, once the results belong to the words typed.
+  - **Footer**: "Show all 446 in All books" with a chevron, in `primary`: closes the panel and leaves the search on All books, as covers, with the filters set aside until the search is cleared, so the page shows the number the button promised. The bar's field then shows the words; tapping it opens the panel again.
   - Nothing typed: one quiet line saying what search looks in. No match: "No books match “…”".
 - **On the iPhone** (decided 2026-12-07) there is no floating panel: the tab bar's round button (`AppTabBar`) opens search on the whole screen, the field at the bottom above the keyboard. The content is the same and in the same order: Filter by, Books, then "Show all 446 in All books" as the last row. Close in the field, or the tab's icon beside it, puts the search back as it was. It searches the current source on Library, the series on a series page, the lists on Lists, and the current source's library on Journal and Settings.
 """, f"""
@@ -659,7 +667,7 @@ An empty or failed place: an illustration or icon, a 28 SemiBold title, a 14/20 
 comp("AppStatusPill", "Feedback", 160, """
 # AppStatusPill
 
-A source's or a queue's state as a dot and a word, with no container: an 8 dot, 8 before the label in 14 Medium. Good is the dot in `primary` with `on-surface` text; neutral (Checking, Offline, Waiting, Not connected) a ring in `outline` (1.5 wide) with `on-surface-variant` text, because in some themes (Blueprint) `outline` is close to `primary` and a filled dot would read as good; a problem the dot and the text in `error`. 28 tall, so it lines up with the controls beside it.
+A source's or a queue's state as a dot and a word, with no container: an 8 dot, 8 before the label in 14 Medium. Good is the dot in `primary` with `on-surface` text; neutral (Checking, Offline, Waiting, Not connected) a ring in `outline` (1.5 wide) with `on-surface-variant` text, because in some themes (Blueprint) `outline` is close to `primary` and a filled dot would read as good; a problem the dot and the text in `error`. 28 tall, so it lines up with the controls beside it. Where the whole word has no room only the dot shows, never half a word; the spoken description stays.
 
 - Kit: `AppStatusPill(label, tone)` with `AppStatusTone.Good`, `Neutral` or `Problem`; the kit picks the colours.
 - The source page (at the end of its Server row) and the sync page use it. The hub's server rows use the same dot in front of their line, through `AppSettingsRow(supportingTone)`, not a pill of their own.
@@ -726,7 +734,7 @@ A few short choices with their counts, as tiles you tap: a library, a reading st
 
 - Kit: `AppTileGrid(tiles, onToggle)` with `AppTile(label, supporting, selected)`; `more` adds a last tile ("4 more") that opens the section's page.
 - A tile: at least 56 tall, `radius-control` 12, `surface-container` (a step above the sheet's `surface`), the name in 14 Medium `on-surface`, the line under it 12 `on-surface-variant` in tabular figures. Selected: `primary-container` with a 1 `primary` edge, both lines `on-primary-container`.
-- Columns: 2 for 2 or 4 tiles or when a name is longer than 11 characters (Medium-paced), 3 otherwise; `grid-gap` 8 both ways. More than six choices show five and a "N more" tile with a hairline edge and its name in `primary`.
+- Columns: 2 for 2 or 4 tiles or when a name is longer than 11 characters (Medium-paced), 3 otherwise; `grid-gap` 8 both ways. A tile whose value would leave nothing stays in its place at 38% and takes no tap. More than six choices show five and a "N more" tile with a hairline edge and its name in `primary`.
 - Filters: Library, Reading status, Mood and Length. Not for long lists of names; those are `AppCheckRow`s or chips.
 """, f"""
 <div class="yb yb-ground" style="padding:20px;display:flex;flex-direction:column;gap:16px;max-width:420px">
@@ -742,7 +750,8 @@ comp("AppCheckRow", "Selection", 300, """
 
 Use the [Loop selections example](../../../../loop-system/screens/Yabai.html?view=choicesKit&mode=graphite) for multi-select rows. Make the whole row a single accessible toggle and announce the checked state.
 
-- Start with a minimum row height of 52. Allow a second line or cover art to increase it. Keep the 24-unit circle at the trailing edge, with a 1.5-unit outline when empty and an action fill and 2.7-stroke check when selected.
+- Start with a minimum row height of 52. Allow a second line or cover art to increase it. Keep the 24-unit circle at the trailing edge, with a 1.5-unit outline when empty (`emptyRing`: 3:1 on every ground, so stronger on light themes) and an action fill and 2.7-stroke check when selected.
+- A choice that would leave nothing (no book has it under the other filters) keeps its place, dimmed to 38% (`AppChoiceDefaults.unavailableAlpha`), and can't be ticked. A ticked one always can be unticked.
 - Keep value counts, proportional bars and nested locations in their owning filter rows. Preserve the hierarchy in the accessible description.
 - A switch uses a distinct 47 × 28 track, 22-unit thumb and 3-unit inset. The enabled state shows a check on the leading side.
 """, f"""
@@ -803,11 +812,11 @@ Time as one line down the start: a dot per pile (a century or a decade) in time 
 comp("Icons", "Foundations", 520, """
 # Icons
 
-Material Symbols Rounded, 24, unfilled, from `core:ui-components/src/main/res/drawable/ic_*.xml` through `AppIcons`. Icons take the colour of the text beside them.
+Loop's line glyphs, drawn on a 24 box with one rounded 1.75 stroke, through `AppIcons` (Kotlin and Swift). `AppIcons` names what an icon means; `LoopIcons` holds the drawing, generated by `docs/design/loop-system/implementation/native-glyphs.cjs`. Icons take the colour of the text beside them; a row's leading icon is 22 in the action colour. This page still shows the Material Symbols the mocks were drawn with.
 
-- Sources: Kavita `collections_bookmark`, Grimmory `cloud`, Local `folder`.
-- Chevrons in rows are `navigate_next` everywhere; `keyboard_arrow_*` is for the journal's period arrows and its expand arrow.
-- Add an icon by copying its Rounded drawable into the kit and naming it in `AppIcons`; never use the Material Icons artifacts.
+- Sources: Kavita `Shelf`, Grimmory `Cloud`, Local `Folder`.
+- Chevrons in rows are `NavigateNext` everywhere, 18; `KeyboardArrow*` is for the journal's period arrows and its expand arrow. More is three dots in a row, never stacked.
+- A meaning Loop never draws gets a companion glyph in the generator, in the same hand; never use the Material Icons artifacts or SF Symbols.
 """, """
 <div class="yb yb-ground" id="icons" style="padding:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px 8px"></div>
 """, script="""<script>

@@ -20,6 +20,52 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-25, fixes after the UX review of the shared look**
+
+- In `main` since 25 December, together with the Android half. The [review](docs/design/loop-system/implementation/reviews/shared-look-ux-review.md)
+  found 25 things on both apps, and its first table says what became of each. The Journal (finding 25) belongs to the session that rebuilds it.
+- Done in three Codex passes and one fix round after a second Codex's review. Reports in `ios/reviews/`: `shared-look-ux-b.md`,
+  `shared-look-ux-c.md`, `shared-look-ux-review.md`, `shared-look-ux-fixes.md`. The first pass (findings 1, 2, 4, 18, 19, 20) ended without a report.
+- What a reader notices: search looks in the whole source; sort says its order and reverses; books picked for a list survive a
+  change of source; filters show names and keep their place; an unreachable server is said in plain words; a comic's bars are
+  dark in every theme; the reading card and Lists grow with larger text.
+- Found on the simulator and fixed after the round: a filter change parked the results' heading behind the top bar; selecting or
+  adding from there opened further down the grid; the page range panel hid its last row; "Show 12 books" wrapped.
+- Checked: the whole package (4,001 tests in 28 targets) and the simulator build. Seen on an iPhone 17 simulator, iOS 27.2: Library,
+  filters, sort, search, Settings, sign-in with a dead address, Theme, Lists, adding books, the three readers, and the first
+  accessibility text size. Not checked: offline covers and picks across two sources (they need a server), the ✓ on a book's last
+  page, VoiceOver, landscape, a real iPhone. The UI tests were built and not run.
+- Known and older than this change: a catalog read that started before an import can land after it and empty the Local list for a
+  moment. It corrects itself. `cancelAndRetryIgnoreTheOldCompletion` now waits for that; the cause is not fixed.
+- Next: the owner's look on the phone, then the screens step.
+
+**2026-12-25, the Journal on Loop (step 3 of the finishing plan in `docs/plans/LOOP_NATIVE_PLAN.md`)**
+
+- In `main` since 25 December, together with the Android half. Not released. Waits for the owner's visual review.
+- The Journal is lit panels, one light each (`LoopLight.swift`, the Kotlin's colours), led by its figures. The old
+  dashboard, group headings, shelves and the chips "Time by title", "Stacks" and "By category" are gone.
+- The panels' light drifts at 24 frames a second and stops off screen, behind a sheet, in the background and with Reduce
+  Motion. Android's stands still until step 4.
+- The review found an older bug and the round fixed it: a save that came back late could replace a newer rating or draft.
+- Checked: 182 `FeatureJournalTests` and 211 `YabaiUITests` pass (9 known issues); the app and its UI tests build;
+  `testJournalOverview`, `testZZJournalRatings` and `testZZWalkJournalPeriods` pass on an iPhone 17 simulator, iOS
+  27.2. Seen in Graphite, Paper and at the largest text. A real iPhone and VoiceOver are not checked.
+- Next: Lists, once the owner has seen this one.
+
+**2026-12-24, Loop's shared look on the iPhone (step 2 of the finishing plan in `docs/plans/LOOP_NATIVE_PLAN.md`)**
+
+- In `main` since 25 December, together with the Android half. Not released. Waits for the owner's visual review.
+- Type: `AppMaterialTypography` and `AppTypography` follow Loop, with letter spacing. `AppWeight` names the five weights that
+  the Kotlin remaps (510, 560, 690, 780, 800). `AppWeightRuleTest` fails on a hand-set 400, 500, 600 or 700 on app text.
+- Icons: `gen-icons.py` reads the Kotlin `AppIcons.kt` and `LoopIcons.kt`. The Android drawables it used to read are deleted.
+- Rows and groups sit on the ground, panels use Loop's soft surface, and a selected list row uses the accent wash.
+- Checked: the whole package (3,926 tests), the simulator build, and Library, Sort, Settings, Theme, Lists, Journal and a
+  comic beside Loop on an iPhone 17 simulator. Not checked: the owner's phone, VoiceOver, Increase Contrast. Two older UI
+  tests need new expectations: `testListsVisibility` ("Date added" is now "Sort") and `test7LibraryAccessibility` (needs an
+  imported file).
+- Next: the screens step (Journal first), once the owner has seen this one. Screen sessions don't edit `YabaiUI`; they ask for
+  the change in the session that owns the shared look.
+
 **2026-12-14, iPhone build 4 integrated into main**
 
 - The integrated baseline includes `ios-port` through `6491472e` and the build 4 fixes. Use this baseline for
@@ -2552,6 +2598,15 @@ user's iPhone with their library): `ios/reviews/phone-walkthrough-1.md`. These 2
 | 2026-12-13 | When the library's heading row is too narrow for the heading with its count, Filters and sort at their whole labels, the count moves onto its own line under "All books"; Filters and sort keep their whole labels; if even then Filters does not fit, its slot scrolls sideways (the Kotlin's rule). Reader sheets show one header with one Close, pinned above their scrolling rows. | The user's choice (option A of three: count under the title, an icon-only sort chip, or the Kotlin's shrinking Filters), relayed by the dispatcher, after slice 75's review showed Filters at 0 pt on 375 and 393 pt phones with a filtered count. Recorded in `docs/design/system` (`LibraryHome`, `AppSectionHeading`). |
 | 2026-12-13 | EPUB restore (line 74): the first location Readium has computed (it has a position) opens the book through the first-location path, as the Kotlin does (no save, no completion; leaving untouched keeps the saved place). If a plain saved paginated locator lands on another screen than its progression points to, the restore is retried once with a temporary locator in the middle of that screen (the stored CFI and progression stay); a deadline (1.5 s after a mismatched report, 10 s with none) always clears the opening layer. Chapter-edge reports are held back only for a pending turn or jump, with a short deadline. Slide taps all go to the navigator (Readium refuses a move while moving), curls keep their mutex. | The first filter waited for an exact screen and hung the reopen on the simulator when Readium landed one screen early (a stale width or a shorter layout at restore, per the review's run of Readium's own snapping script). Readium Swift starts `currentLocation` as the initial locator, which has no position, so a sample before its first computation must not move the label. |
 | 2026-12-13 | Reader VoiceOver order (line 74): the bars keep coming after the page; only the title and subtitle are combined into one element. | Every bars-first ordering tried on the simulator (`accessibilitySortPriority` on the content, the whole chrome group, or the top bar with the page in a full-size container) made the bar buttons unhittable for XCUITest's accessibility hit test, so presumably for VoiceOver touch too. Reachable buttons matter more than the order. The settings labels stay as on Android, which itself says "Reader preferences" (EPUB) and "Reading settings" (comic). |
+| 2026-12-24 | The icon set is generated from the Kotlin names and Loop's drawings, not from Android drawables. | Both apps then draw the same glyph for the same action, and the prototype is the one source. |
+| 2026-12-24 | Follow device means Paper or Graphite on the iPhone, as before. Wallpaper colours stay Android only. | iOS has no wallpaper palette to read. |
+| 2026-12-25 | Good design and UX come before a 1:1 match with Loop. | The owner: "it is not important to be 1:1 with design, good design and ux is more important". |
+| 2026-12-25 | The Journal's panels keep their own dark light in every theme; High Contrast draws them black. | One set of contrast checks instead of one per theme, and Loop does the same. |
+| 2026-12-25 | A comic's bars, strip and status bar are dark in every theme, drawn from the theme's inverse colours. Its panels keep the theme. | A comic's page is near-black everywhere, so light bars glowed around it (review finding 8). Same on Android. |
+| 2026-12-25 | A book that can't be opened offline fades to 60%, and VoiceOver says why. Downloaded, local and series items never fade. | One look says what can be read now (finding 11). |
+| 2026-12-25 | Sort has a direction. A second tap on the same sort reverses it, the panel stays open, and each source keeps its own. | Finding 20. Old saved sorts read as the natural order. |
+| 2026-12-25 | Library, Language and Mood values are ranked by their books once, when Filters opens. | A pick changes the counts, and a reordered list moves values from under the finger (finding 22). Same on Android. |
+| 2026-12-25 | A control that follows a finger inside a scrolling page uses `AppHorizontalScrub`, not `DragGesture(minimumDistance: 0)`. | A vertical swipe over the reader's text panel changed the text size from 100% to 125%. Offscreen renders can't show this: check it on a simulator. |
 
 Library choices are proposals until the slice that first needs each one checks the current version and licence:
 Readium Swift toolkit (EPUB; checked and added 2026-12-09), PDFKit (PDF), GRDB (SQLite; checked and added 2026-12-08), ZIPFoundation (Readium's fork) and Unrar.swift (comics; checked and added 2026-12-10), URLSession
@@ -4593,3 +4648,46 @@ From notes of an earlier iPhone project on this Mac (November 2026); re-check wh
   questions). Kit tests: the five reader and app targets (733) pass; after merging slice 76, also `AppCoreTests` and
   `FeatureLibraryTests`.
 - Lane C's landscape report was checked as the dispatcher asked: real, older than 74, now line 77 (lane B).
+
+**2026-12-24, Loop's shared look (one session for both platforms)**
+
+- The owner asked how to finish the redesign and whether several agents could do it. Agreed order: one design to follow, the
+  shared look, the screens, depth and motion, the final check. The shared look goes first and alone, because every screen
+  inherits it and two sessions would overwrite each other in `YabaiUI` and `core:ui-components`.
+- Codex (`gpt-6.3-astra`, high, from `ios/`): coder 20 minutes, 238k tokens; review 12 minutes, 188k
+  (11 findings, `ios/reviews/loop-shared-look.md`); one fix round
+  12 minutes, 147k. About 44 minutes and 573k tokens.
+- A simulator build beside a review session and a first simulator boot pushed the load average above 500. Build for
+  `arm64` only, and don't boot a new simulator while another build runs.
+
+**2026-12-25, fixes after the UX review (one session for both platforms)**
+
+- The owner asked to fix the review's findings on both apps. Judging rule: good design and UX come before a 1:1 match with Loop.
+  Another session rebuilds the Journal at the same time, so `FeatureJournal`, `AppJournal*` and `LoopLight` were left to it.
+- Codex (`gpt-6.3-astra`, high, from `ios/`): first pass about 35 minutes, 493k tokens; second about 55 minutes, 229k; third about
+  35 minutes, 208k; review about 30 minutes of work, 242k (10 findings); fix round about 14 minutes, 185k.
+- The Mac slept during the review and the network dropped twice. Codex reconnected by itself each time.
+- Tests that import files hang in Codex's sandbox. All 58 that "failed" there pass outside it.
+- The reviewer caught two things the coder's own report had not: a test changed to hide a new question on "Stop adding", and
+  search closing after every book picked for a list.
+- A `DragGesture(minimumDistance: 0)` inside a scroll view blocks scrolling. The three sliders use `AppHorizontalScrub` instead.
+- `scrollTo(id:anchor: .top)` ignores the content margin under the bar, and a scroll set in points loses its row when the shelf above
+  goes away. `LibraryViewportTracker.finishRestore` holds the row and rests it under the bar.
+- Reading a view's part (`Page(...).section`) outside the view tree gives it the default environment, so it loses the theme.
+- A store hears its own saves late. Tests that read the startup copy wait for `preferencesFlow` first.
+- The XCUITest driver stops when it reads the element tree inside an open EPUB. Use coordinates and screenshots there.
+
+**2026-12-25, the Journal (Android by Claude, iPhone by Codex from the finished Kotlin)**
+
+- Android first, looked at on emulators until it was right, then one brief with the Kotlin as the reference. That order
+  saved a round: the iPhone's first version already matched.
+- A separate session reviewed the shared look (`docs/design/loop-system/implementation/reviews/shared-look-ux-review.md`)
+  and fixes its findings in the same checkout. The two sessions split the files by name; a build can still fail on the
+  other's half-done edit, so wait a minute and build again.
+- Codex (`gpt-6.3-astra`, high, from `ios/`): coder 475k tokens; review 200k (14 findings,
+  `ios/reviews/loop-journal.md`); one fix round 217k, then three short rounds for what only the running app showed: 136k,
+  46k and 41k.
+- Look at the running app before a slice is called done. The renders and 385 passing tests missed black sheet pages, a chart that
+  blocked scrolling and a swipe that rated a book. A small UI-test bundle that reads its steps from the environment made each
+  look take a minute, without rebuilding the app.
+- The Mac ran on battery and slept most of the night, so a 20-minute build took hours. Plug it in for long runs.

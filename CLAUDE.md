@@ -5,7 +5,7 @@ Package `com.example.unifiedreader`. Hilt DI, Room DB, Ktor networking, Readium 
 `PdfRenderer` (PDF). 24 Gradle modules; ownership map in `ARCHITECTURE_RULES.md`.
 Screens are built from the component kit in `core:ui-components` (`AppPanel`, `AppDialog`,
 `AppButton`, `AppIcons`, ...), never from raw Material `Card`/`Surface`/`Button` or the Material
-Icons artifacts; a unit test enforces this. UI font: bundled Manrope; icons: Material Symbols Rounded.
+Icons artifacts; a unit test enforces this. UI font: bundled Manrope at Loop's weights; icons: Loop's line glyphs (`AppIcons`).
 
 ## Read before changing code
 
@@ -13,11 +13,13 @@ Icons artifacts; a unit test enforces this. UI font: bundled Manrope; icons: Mat
   source-specific logic in per-source classes, don't grow the listed hotspot files, and
   performance changes need measured proof. It also holds the DB-paging pattern and the
   library presentation-coherence rules.
-- `docs/design/system/` is the design source of truth; see "UI work" below.
+- **Loop is the design** (chosen in December 2026, it replaced Shelf). How a screen looks and moves is decided by the prototype
+  `docs/design/loop-system/screens/Yabai.html` (open it from disk; `?view=<scene>&size=0|1|2`), its tokens and
+  `docs/plans/LOOP_NATIVE_PLAN.md`. `docs/design/system/` holds the kit and layout rules; see "UI work" below.
 - `ROADMAP.md` is the index of open work: one line per live plan with what is next in it. Start there.
 - Live plans are in `docs/plans/`; each has a status section that says where work stopped:
-  - `SHELF_REDESIGN_PLAN.md`: the next look (Shelf, chosen 2026-12-12) for Android and iOS, screen by screen; its rules
-    are `docs/design/system/project/shelf.md`, binding for a screen once its step lands.
+  - `LOOP_NATIVE_PLAN.md`: the redesign, Android and iOS, screen by screen. Its "Finishing plan" section says what is
+    left, in which order, and which differences from Loop are known. Start here for any UI work.
   - `READER_FEATURES_PLAN.md`: highlights and notes, bookmarks, search in the book, read aloud (2026-12-12).
   - `SOURCE_REFACTOR_PLAN.md`: one `RemoteSource` contract per server, `source:*` modules, so BookOrbit can be
     added; what moved where (for the iOS port).
@@ -35,10 +37,16 @@ Icons artifacts; a unit test enforces this. UI font: bundled Manrope; icons: Mat
 
 ## UI work (design system)
 
-`docs/design/system/` is binding for every screen: `project/layout.md` (the frame), `project/titles.md`,
-`project/tokens.json`, and a guideline plus a mock per kit component and screen. Its README links the
-browsable Design System artifact; the repo copy is the canonical one. When the app and the system disagree,
-the app is wrong.
+**Loop decides the look** (`docs/design/loop-system/`): type, colour, surfaces, icons, depth and motion. Before changing a
+screen, open its Loop scene and compare the running app with it side by side, on a phone and on a landscape tablet. Good
+design and UX come before a 1:1 match (the user, 25 December 2026): Loop gives the direction, and where the app can be
+clearer, easier to reach or more beautiful than the mockup, do that and note it in the plan. A screen that works but looks
+generic is not done; only the user marks a screen accepted.
+
+`docs/design/system/` holds the kit and layout rules for every screen: `project/layout.md` (the frame),
+`project/titles.md`, `project/tokens.json`, and a guideline plus a mock per kit component and screen. Where its look
+disagrees with Loop, Loop wins and the system is corrected in the same change. Where the app disagrees with both, the
+app is wrong. `docs/design/system/project/shelf.md` and the other folders in `docs/design/` are earlier studies: history.
 
 - A design decision changes the system first: edit `docs/design/system/` (component folders come from
   `tools/gen_components.py` and `tools/gen_screens.py`), republish the changed files to the artifact, then

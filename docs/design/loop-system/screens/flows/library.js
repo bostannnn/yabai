@@ -153,7 +153,7 @@ function catalogFull(){
  const i=+node.dataset.id
  const badge=source==='Kavita'&&i===25?'3 issues':readyBooks.has(i)&&!local(i)?'↓':pct(i)===100&&score(i)?score(i)+' ★':''
  if(badge)node.insertAdjacentHTML('afterbegin','<span class="markY">'+badge+'</span>')
- if(zoom!==0&&platform==='Android')node.insertAdjacentHTML('beforeend','<span class="itemMore" role="button" aria-label="Actions for '+B(i).title+'" '+hook(()=>detail(i,source==='Kavita'&&i===25))+'>'+I('more',18)+'</span>')
+ if(zoom!==0&&platform==='Android')node.querySelector('b').insertAdjacentHTML('beforeend','<span class="itemMore" role="button" aria-label="Actions for '+B(i).title+'" '+hook(()=>detail(i,source==='Kavita'&&i===25))+'>'+I('more',18)+'</span>')
  }
  select('.titlebar h3').innerHTML=(term||countPicks(picks)?'Results':'All titles')+' <small>'+(libState?'':matches.length)+'</small>'
  updateActions()

@@ -1,5 +1,7 @@
 # Shelf redesign plan
 
+**Superseded in December 2026 by Loop; nothing here was built. The live plan is `docs/plans/LOOP_NATIVE_PLAN.md`.**
+
 The app's next look, for Android and iOS: the book in front of you colours the screen. The rules are in
 `docs/design/system/project/shelf.md`; the prototype it was chosen from is in `docs/design/shelf-prototype/`.
 

@@ -6,11 +6,13 @@ Every screen is built on the same frame. The numbers are dp in the app (px in th
 
 | Class | Width | Gutter | Navigation | Sheets |
 |---|---|---|---|---|
-| Compact | under 600 | `gutter-compact` 16 | drawer | bottom sheets |
-| Medium | 600 to 839 | `gutter` 24 | drawer | side sheets, `sheet-width` 400 |
+| Compact | under 600 | `gutter-compact` 16 | the dock (`AppTabBar`) | bottom sheets |
+| Medium | 600 to 839 | `gutter` 24 | the dock | side sheets, `sheet-width` 400 |
 | Expanded | 840 and up | `gutter` 24 | rail (88) when the height is not Compact | side sheets; settings becomes two panes |
 
 The emulator's 800 dp portrait is Medium; the tablet's 914 dp portrait and its landscape are Expanded.
+
+The dock or the rail is always there, so a page has no ☰. The drawer is only for a window that fits neither: a phone on its side, too low for the rail and too short for the dock.
 
 ## The iPhone
 
@@ -30,6 +32,7 @@ On iPhone, follow the Compact frame with 16-point gutters and bottom sheets. The
   - **No swipe down to close**: it would fight the continuous modes' scrolling.
 - **First launch** is a full screen without the tab bar: "Where are your books?" in `display-title`, the servers, Files on this device, Not now, in one column on the gutter. The Connect page has its form in one column and Connect at full width, then the first sync's progress and Open library. The tab bar shows once the library opens. Add a server, from the source menu, is the same flow with Back.
 - **Importing a file** uses the system's Files picker and copies the book into the app, where the Files app shows it under yabai; the original can be moved or deleted.
+- **The readers' bars** (decided 2026-12-25): all three readers use one material, Loop's reader glass (`loopReaderBar`). A comic's page is near-black in every theme, so its bars are dark glass with light ink in a light theme too, from the theme's own inverse surface, ink and accent. The panels that open from them keep the app's theme. The status bar's text is light while a comic is open.
 - **The comics reader** (decided 2026-12-07):
   - **Spreads.** Auto is one page in portrait and two in landscape, by the spread rules as written (the cover and wide pages alone); Single and Spread force either.
   - **The dock's page strip** shows in portrait at 70 and is left out in landscape, where the dock is its one row. The top bar's title is two lines in portrait (the issue over its place) and one in landscape.
@@ -60,14 +63,15 @@ On iPhone, follow the Compact frame with 16-point gutters and bottom sheets. The
 - A heading sits on the left edge of the thing it heads: a section heading on the gutter line above a grid; a group label on the panel's edge, not indented. Text that sits outside a panel (a page's one-line intro, a footnote) sits on the same edge.
 - Inside a panel, card, sheet or row the inset is `inset` 20, at every width. Dialog cards and empty states use `inset-dialog` 24. Menus use `inset-menu` 16 for every item, heading and control in them, so a segmented row or a slider in a menu lines up with the menu's labels.
 - In a row with a leading icon, text starts at inset + icon + icon-gap (60); the divider between rows starts there too.
-- **Two panes** (settings on Expanded): the list pane is `list-pane-width` 320 on the gutter; the page pane follows after `gutter`. Both start at content top, so the list's first group label and the page's first line share one top edge. Neither pane has a title above it.
+- **Two panes** (settings on Expanded): the list pane is `list-pane-width` 320 on the gutter; the page pane follows after `gutter`. Each pane starts with its name, on one line: "Settings" over the list, the open page's name over the page.
 
 ## Surfaces
 
 | Surface | Kit | Width | Header | Body inset |
 |---|---|---|---|---|
-| Panel / settings group | `AppPanel`, `AppSettingsGroup` | the column | a `group-label` above it, flush | 20 |
-| Side sheet (book page, filters, downloads, journal day) | `AppSideSheet` | `sheet-width` 400, `sheet-margin` 12 from the window | `AppPanelHeader` (title 20 SemiBold, optional subtitle, Back and Close in the same places on every sheet) | 20 |
+| Settings group | `AppSettingsGroup` | the column, on the ground, no box | a `group-label` above it, flush | none: a row's icon and words stand on the label's line, and its touch and selected wash reach 8 past them |
+| Panel | `AppPanel`, Loop's soft fill, only for content that needs a box | the column | a heading inside or above it, flush | 20 |
+| Side sheet (book page, filters, downloads, journal day) | `AppSideSheet` | `sheet-width` 400, `sheet-margin` 12 from the window | `AppPanelHeader` (`panel-title`, optional subtitle, Back and Close in the same places on every sheet) | 20 |
 | Bottom sheet (any sheet under 600) | `AppSideSheet` opens as one on Compact; `AppSheetLayout` for a sheet that is only ever a bottom sheet | full | the same `AppPanelHeader` under the handle | 20 |
 | Search panel | `AppSearchPanel` | up to 680, centred on the bar's field, `gutter` from the window | its field row (64) and a divider | 20 |
 | Dialog | `AppDialogCard`, `AppListDialog` | up to `dialog-width` 380 | the card's title | 24 |
@@ -80,7 +84,7 @@ The EPUB page frame (UI plan 9.6) is two strips in the page colour, 56 tall on t
 
 ## Rows
 
-One row family, `AppSettingsRow`: leading icon (optional), title in `row-title`, a supporting line in `body-medium` `on-surface-variant`, and one trailing thing (a chevron, a switch, a value, a button, a drag handle). Minimum height `row-height` 64; a value row inside a sheet (a filter facet, a font) is 52. The chevron is always `NavigateNext`. A list of books (journal, downloads, a journal day) uses `AppBookRow`: a 40 wide cover, the title at 15 SemiBold, one line under it at 13.
+One row family, `AppSettingsRow`: leading icon (optional), title in `row-title`, a supporting line in 13/19 supporting text `on-surface-variant`, and one trailing thing (a chevron, a switch, a value, a button, a drag handle). Minimum height `row-height` 64; a value row inside a sheet (a filter facet, a font) is 52. The chevron is always `NavigateNext`. A list of books (journal, downloads, a journal day) uses `AppBookRow`: a 40 wide cover, the title in the book serif, one line under it at 13.
 
 ## What a screen may not do
 
@@ -93,7 +97,7 @@ One row family, `AppSettingsRow`: leading icon (optional), title in `row-title`,
 
 Use the [Loop Library](components/LibraryHome/README.md) for the reading header and Parallel landscape layout.
 Use the [phone dock](components/AppTabBar/README.md) on iPhone and Android phone windows that show bottom navigation.
-Android keeps its source drawer or persistent tablet rail. Content may pass behind the glass. Reserve space once
+Android uses the same dock on a tablet held upright, and the rail on Expanded. Content may pass behind the glass. Reserve space once
 at the end of the grid so restoring the dock never moves the books.
 
 On Android in wide landscape, align the reading and catalogue headings. Keep Search with the catalogue

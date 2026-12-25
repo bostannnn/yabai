@@ -98,7 +98,7 @@ def sync_page():
 def source_page():
     """A connected server: Server, Library (one button per row, the rest in •••), a failed-covers row, reading defaults."""
     more = f'<button class="yb-icon-btn">{ic("more_vert")}</button>'
-    server = row("192.168.50.60:5000", "andrew · backup 100.84.32.88", "collections_bookmark",
+    server = row("192.168.1.10:5000", "andrew · backup books.example.com", "collections_bookmark",
                  '<span class="yb-pill is-good" style="margin-right:8px">Connected</span><button class="yb-btn is-tonal">Edit</button>')
     sync = row("Sync", "Synced today, 09:12", None, f'<button class="yb-btn is-filled">Sync now</button>{more}')
     covers = row("Cached covers", "Cover images kept on this device for browsing offline", None, f'<button class="yb-btn is-tonal">Preload</button>{more}')
@@ -117,7 +117,7 @@ def source_page():
 
 def theme_page():
     light = [("Paper", "#fff8f0", "#405f6b", "#476a53", "#86504e"), ("Sepia Reading", "#f7ebd8", "#665037", "#5f5941", "#7b4e3f"), ("Panel Pop", "#fffdf6", "#006e8f", "#c8176b", "#8a6500")]
-    dark = [("Graphite", "#101214", "#b7c7d9", "#c4cfd8", "#e4b8a7"), ("High Contrast", "#000000", "#ffffff", "#ffd166", "#82d4ff"), ("OLED Reader", "#000000", "#b9c7ff", "#bfc6d8", "#e5b8c8")]
+    dark = [("Graphite", "#101214", "#c9b6ff", "#c4cfd8", "#e4b8a7"), ("High Contrast", "#000000", "#ffffff", "#ffd166", "#82d4ff"), ("OLED Reader", "#000000", "#b9c7ff", "#bfc6d8", "#e5b8c8")]
     tiles_l = "".join(theme_tile(*t) for t in light)
     tiles_d = "".join(theme_tile(*t, selected=(t[0] == "Graphite")) for t in dark)
     return (f'<p class="yb-supporting" style="margin:0">Use neutral dark surfaces with stronger layer contrast for repeated browsing.</p>'
@@ -184,9 +184,9 @@ comp("SettingsScreen", "Screens", 3500, """
 
 The settings hub and its pages, on the frame in Layout and spacing.
 
-- **No "Settings" title.** The hub starts with its first group, Appearance, at content top (84). On Compact and Medium the bar holds only the menu button; on Expanded there is no bar content at all.
-- **Expanded: two panes on one top line.** The hub is the 320 list pane on the gutter; the open page follows 24 later and is at most 800 wide. Both start at content top, so the hub's first group label and the page's first line share a top edge.
-- **Gutter 24** from Medium, 16 on phones; the panes are a gutter apart. Group labels sit on the panel's edge, and so does a page's one-line intro.
+- **The hub** starts with its name, Settings, in the display face, then its first group, Appearance. It has no bar on any window.
+- **Expanded: two panes on one top line.** The hub is the 320 list pane on the gutter; the open page follows 24 later and is at most 800 wide. The page starts with its name on the line of the hub's "Settings", a hairline under it, then its first line; a page opened from another has Back before the name.
+- **Gutter 24** from Medium, 16 on phones; the panes are a gutter apart. A page has one left edge: its name, group labels, icons, words and hairlines all start on it. A row's touch area and its selected wash reach 8 past that edge.
 - A page opened on Compact or Medium shows Back and its name in the bar, and the bar has no glass until something scrolls under it.
 - **On the iPhone** (decided 2026-12-07):
   - The Settings tab is the hub, with no buttons at the top; a page is pushed with Back and its name, and the system's back swipe leaves it.
@@ -194,7 +194,10 @@ The settings hub and its pages, on the frame in Layout and spacing.
   - **About** holds Version (a plain row, no update check) and Open-source licenses. Check for updates daily is gone, with the updater.
   - **Source order** orders the Library tab's source menu. It and Filter chips reorder by the drag handle.
   - **The sign-in form** is one column; the password field offers the system's saved passwords.
-- The open page is marked by the selected hub row (`primary-container`); the page itself carries no title.
+- The open page is marked by the selected hub row (Loop's wash) as well as by its name.
+- **Theme.** A switch, Follow device appearance ("Paper by day, Graphite by night"), then tiles of one height in groups: Dark, Light, From this device (the wallpaper's colours). A tile is the theme itself: "Aa" in its accent on its ground. The one in use has the accent's ring and a check; while the device decides, its two tiles say "by day" and "by night". Picking a tile turns the switch off.
+- **A server's problem is said in plain words**, with what still works or what to check: "Can't reach Grimmory. Showing what's on this device." The raw error is behind Details.
+- **The sign-in form** starts empty. A grey example address shows the form an address takes; no build carries a real one.
 
 ## The hub
 
@@ -205,7 +208,7 @@ The settings hub and its pages, on the frame in Layout and spacing.
 
 Connected, top to bottom:
 
-- **Server.** One row: the address as the title, "account · backup address" under it, then the `AppStatusPill` (Connected, Offline, Checking) and a tonal Edit that opens the form in place (Done closes it). A connection or sync error shows as one `error` line above the group. There is no second Server group at the bottom.
+- **Server.** One row: the address as the title, "account · backup address" under it, then the `AppStatusPill` (Connected, Offline, Checking) and a tonal Edit that opens the form in place (Done closes it). A connection or sync error shows as one plain line above the group, with Details for the raw one. There is no second Server group at the bottom.
 - **Library.** Sync: "Synced today, 09:12" (the step and an `AppProgressBar` while it runs), a filled **Sync now**, and on Kavita a ••• with Fast sync. Cached covers: its line, a tonal **Preload** (Cancel while it runs), and a ••• with Remove cached covers. One button per row; the destructive one only in •••.
 - **Failed covers** are one row under Cached covers, `error` icon: "3 covers didn't download", the first two titles "and 1 more", and a text **Retry**. No raw error lines.
 - **Reading defaults.** One row per library: Left to right / Right to left, then Paged / Scroll (`AppSegmentedRow`s beside the name from 640 wide, stacked under it below). One line under the group, flush with the panel's edge like the group label: "Comics in each library open this way, unless you picked something else for a book or a series in the reader."
@@ -350,10 +353,11 @@ Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the l
   - Show progress with a six-unit track and a circular marker. Keep the percentage and remaining time clear of one another.
   - Use the Loop display heading on the card. Let it wrap and grow with text size. Reserve space for the details action. Tap the card to resume, and tap the ellipsis to open details.
   - Keep a series’ current issue or next issue on the card when appropriate. Keep the active book on its native shelf in shelf order even if it is the only one in progress.
-- **Cover marks.** At most one leading mark fits a jacket. Prefer the issue count, then a downloaded non-local title (↓), then a finished score (★). Keep unrated completion available in metadata and accessibility. Android shows a trailing action above Tiny. iPhone offers a context menu. Keep the reading strip beneath the cover.
+- **Cover marks.** At most one leading mark fits a jacket. Prefer the issue count, then a downloaded non-local title (↓), then a finished score (★). Keep unrated completion available in metadata and accessibility. A mark stands at the cover's foot, where it never covers the art's title. Android's ⋯ is in the caption beside the title, not on the cover; a narrow tile has it on the line below. iPhone offers a context menu. Keep the reading strip beneath the cover.
 - **Downloads.** The Graphite toolbar draws the same glyph for idle, active and failed queues. Expose status in the accessible label and in Downloads. The prototype's queue ring is hidden by the toolbar styling.
-- **Titles.** Use Crimson Pro for book titles in the grid, Manrope for comics and metadata. Allow long titles to wrap. At large text sizes, reflow the grid to protect title width and keep actions available. Announce the full title even when display text is shortened.
-- **Comics look like comics.** A comic (CBZ, CBR) has square corners (2) and no spine shading, and its title under the cover is Manrope 500, not the book face; a book (EPUB, PDF) keeps the bound cover and the serif. A comic series (Kavita) lies as a pile: two darker copies of its cover show 4 and 8 down and toward the end, the cover 8 smaller to make room, so the tile keeps the grid's outline; badges, the progress strip and the selection ring follow the cover. A book series keeps its two edges raised above the cover. The line under a series says "22 issues".
+- **Titles.** Use Crimson Pro for every title in the grid, comics included, and wherever a title is written (rows, lists, search, the journal). Manrope is for metadata, and for a title in letters the serif doesn't have. Allow long titles to wrap. At large text sizes, reflow the grid to protect title width and keep actions available. Announce the full title even when display text is shortened.
+- **Comics look like comics.** A comic (CBZ, CBR) has square corners (2) and no spine shading; a book (EPUB, PDF) keeps the bound cover. Both have their title in the serif. A comic series (Kavita) lies as a pile: two darker copies of its cover show 4 and 8 down and toward the end, the cover 8 smaller to make room, so the tile keeps the grid's outline; badges, the progress strip and the selection ring follow the cover. A book series keeps its two edges raised above the cover. The line under a series says "22 issues".
+- **Sort** says its order in words under the picked key ("Newest first", "A to Z", "Shortest first"). A tap on the picked key turns it round, and each source remembers its own. The panel stays open through both.
 - Identify the source in the rail, toolbar selector or Search field.
 - **On iPhone**
   - **All books starts at Small** with three columns at the standard phone size. Allow fewer columns when larger text needs more room.
@@ -369,9 +373,9 @@ Follow [Loop](../../../../loop-system/screens/Yabai.html?view=library) for the l
   - **The book page is a full-height sheet** (the system's large size only, no half height): the handle, then `AppPanelHeader` with Back while there is a book behind this one, and Close. A related cover opens inside the same sheet; Back or a swipe from the left edge steps back, Close or a swipe down closes them all. From the top: the cover at 96 with the title, the series line, the creators and the progress line beside it; the three action tiles in one row (Mark finished or unread, Download, Add to list); the description on four lines with More; genres and tags; the facts; the series reading settings and In your lists; the related rows with Small covers; Remove at the very end. **The primary button is pinned to the sheet's bottom edge** (Continue, Start reading, Read again, Show issues), above the home indicator, the content scrolling under it.
 - **Toolbar Search on Android.** On wide landscape tablets put the Search button alongside the catalogue heading, shelf toggle, Filters, Sort, Downloads and More. Keep this row visible when the grid scrolls. Use the separate Search field when space is constrained, filters are docked or the connection status needs space. Both entry points open the search panel. Show all opens the results grid.
 - **Offline** shows at the search field's end as `AppStatusPill` in the neutral tone (an 8 dot in `outline`, "Offline" in `on-surface-variant`), the same as Checking. Being offline is a state, not an error, so it takes no error colour. A tap retries.
-- **The jump rail** runs down the right edge for a sort that groups by letter: Title, Author and Series. Only letters with books show. Pages, Date added, Last read and Issues have none: nobody jumps to "150 pages", and every cover already says its length.
+- **The jump rail** runs down the right edge for a sort that groups by letter: Title, Author and Series. From 600 wide it stands in the end gutter, so the grid keeps its width with or without it. Only letters with books show. It appears once the titles are on screen and goes while the reading card or the shelves are, so it never lies over them. Pages, Date added, Last read and Issues have none: nobody jumps to "150 pages", and every cover already says its length.
 - **Sorted by Pages** (shortest first, unknown lengths last), the line under each cover gives its length instead of its progress: "212 pages", a series "212 pages · 8 issues". A series' length is all its issues together, for the sort and the Pages filter alike.
-- **Select several** (long-press a cover on a server's library): the bar turns into the selection bar (`surface-selected`): Close, "5 selected", Select all, Add to list, Download 5, then ••• with Mark finished and Mark unread for every picked book (one toast: "5 books marked as unread"). Each action ends the selection.
+- **Select several** (long-press a cover on a server's library): nothing on the page moves, so the cover under the finger stays there. On a wide landscape tablet the tools beside the catalogue heading become the selection's; elsewhere the bar turns into the selection bar (`surface-selected`): Close, "5 selected", Select all, Add to list, Download 5, then ••• with Mark finished and Mark unread for every picked book (one toast: "5 books marked as unread"). Each action ends the selection.
 - **The card follows a reading order** when the book you read last was finished and is in the reading order under way, and that order's next book is from this library: its label is "Next in The Long Eclipse · 7 of 14", the line under the title names the two after it ("Then Neon Ronin #13, The Long Eclipse #3") in place of the place, and a tap reads it (Read, or Continue once started). The list itself opens from the book page's In your lists or the Lists tab; the card has no Open list.
 - **Refresh.** The bar's ••• holds Import a file and, on a server, Refresh library; while the library refreshes, the ••• button wears the progress ring. The library also refreshes by itself each time it shows (the app opening or coming back, another source picked) once its server last synced 15 minutes ago or more. That is Kavita and Grimmory, whose refresh saves only the books that changed. A refresh keeps you where you are, says nothing when it ends and stays quiet offline (the search field's Offline says it). The full sync stays in Settings, under the server's Sync now.
 """, f"""
@@ -550,9 +554,9 @@ One way to narrow a source's library: by anything its books carry, the places, t
   - **Who, where, when:** Author, Series, Set in, When, Publisher.
   - **Length:** Pages, as Length.
 
-  Each group that shows two sections or more starts with its `AppGroupLabel` (15 SemiBold, `on-surface`), `grid-gap` 16 under the divider, over the first section's `AppSheetLabel` (the sheet's two levels, as in Downloads). A custom order that splits a group shows no group labels. A section no book has stays out (a source without moods has no Mood), and so does one with a single value to choose (one library, every book an EPUB, one language) unless something is picked in it.
+  Each group that shows two sections or more starts with its `AppGroupLabel` (15 SemiBold, `on-surface`), `grid-gap` 16 under the divider, over the first section's `AppSheetLabel` (the sheet's two levels, as in Downloads). A custom order that splits a group shows no group labels. A section no book has stays out (a source without moods has no Mood), and so does one with a single value to choose (one library, every book an EPUB, one language) unless something is picked in it. **What was there when Filters opened stays there**: a pick never adds, drops or moves a section or a value. A value the other picks leave without books dims to 38% and can't be picked; a section left with none says "None with these filters".
   - **Library, Reading status, Mood:** `AppTileGrid`, every value as a tile with its count (a library by its title), 2 columns for 2 or 4 tiles, 3 otherwise. More than six libraries show the five with most books and a "4 more" tile that opens Library's page.
-  - **Language, Format, Location:** `AppCheckRow`s, every value with its count.
+  - **Language, Format, Location:** `AppCheckRow`s, every value with its count. A language goes by its name in the reader's language ("English", "Russian"), and the codes a library mixes for it (en, eng, en-GB) are one value.
   - **Genre, About:** chips (`AppChip`) with counts, most books first: Genre 10, About 8 (the tags not sorted as places or times); then "All 49 genres", which opens the section's full list with its search and letters.
   - **Author, Publisher:** the section's label with what is picked at its end ("Any"), then an `AppLetterGrid`: Cyrillic keys first when any name starts with one, then Latin; a letter no name starts with is faint. A letter opens the section's page scrolled to that letter.
   - **Series:** a row of `AppCoverStack`s, the series with most books first (eight at most), each its first three covers, its name and "41 · 12 read"; it scrolls sideways. "All 86" at the label's end opens the page. Where no covers can be drawn (a list's own Filters) it is the value row Author had before.
@@ -674,66 +678,6 @@ Settings › Library › Tags: where each source's tags go in Filters and on the
 </div>""", width=1312, page=True, script=TOGGLE_SCRIPT)
 
 # ------------------------------------------------------------------ Journal (Expanded landscape)
-def stat(num, unit, label, line):
-    return (f'<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:0 20px;border-left:1px solid color-mix(in srgb,var(--outline-variant) 60%,transparent)">'
-            f'<span style="font:600 30px/36px var(--font-sans)">{num}<span style="font:600 16px/20px var(--font-sans)"> {unit}</span></span>'
-            f'<span style="font:600 15px/20px var(--font-sans)">{label}</span><span class="yb-caption">{line}</span></div>')
-
-
-days = "".join(
-    f'<div style="height:48px;border-radius:10px;padding:4px 6px;font:500 12px/14px var(--font-sans);{("background:var(--surface-container-highest);" if d in (17, 21, 22, 23, 24, 25) else "box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--outline-variant) 60%,transparent);")}">{d}</div>'
-    if d > 0 else '<div></div>' for d in [0, 0, 0] + list(range(1, 32))
-)
-hour_bars = "".join(
-    f'<i style="flex:1;height:{max(3, v * 100 // 72)}%;border-radius:3px 3px 1px 1px;background:{"var(--tertiary)" if 19 <= i <= 22 else "var(--outline)"}"></i>'
-    for i, v in enumerate([0, 0, 0, 0, 0, 0, 5, 12, 8, 4, 2, 6, 14, 10, 4, 3, 6, 8, 20, 35, 58, 72, 64, 22])
-)
-page_bars = "".join(
-    f'<i style="flex:1;height:{max(3, v * 100 // 126)}%;border-radius:3px 3px 1px 1px;background:{"var(--primary)" if v == 126 else "var(--outline)"}"></i>'
-    for v in [0, 21, 40, 0, 76, 52, 0, 13, 101, 63, 0, 0, 38, 25, 74, 118, 50, 0, 0, 29, 80, 92, 17, 0, 55, 126, 67, 34, 0, 60, 113]
-)
-journal = f"""
-<div class="yb-device" style="width:{W}px;height:{H}px">
-  {statusbar()}
-  <div class="yb-device-body">
-    {rail("Journal")}
-    <div class="yb-pane" style="--yb-gutter:24px">
-      <div class="yb-scroll">
-        <div style="display:flex;align-items:center;gap:4px">
-          <button class="yb-icon-btn" style="margin-left:-8px">{ic("navigate_before")}</button><h1 class="yb-period">October 2026</h1><button class="yb-icon-btn">{ic("navigate_next")}</button>
-          <span style="flex:1"></span><div class="yb-seg" style="width:220px"><span class="is-selected">Month</span><span>Year</span></div>
-        </div>
-        <div class="yb-panel" style="padding:20px 0;display:flex">
-          {stat("15", "h", "Reading time", "About 2 h 9 min on a day you read").replace("border-left:1px", "border-left:0px")}
-          {stat("7", "days", "You read", "Every day since 21 Oct")}
-          {stat("110", "", "Pages", "Books 85 · comics 25")}
-          {stat("15", "", "Finished", "13 waiting for a rating")}
-        </div>
-        <div class="yb-group-label" style="margin-bottom:-8px">Time</div>
-        <div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px">
-          <div class="yb-panel" style="padding:20px;grid-column:span 7">
-            <div style="font:600 17px/24px var(--font-sans)">Reading days</div><div class="yb-caption" style="margin-bottom:12px">Minutes each day · tap a day for what you read</div>
-            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">{days}</div>
-          </div>
-          <div style="grid-column:span 5;display:flex;flex-direction:column;gap:16px">
-            <div class="yb-panel" style="padding:20px;flex:1;display:flex;flex-direction:column">
-              <div style="font:600 17px/24px var(--font-sans)">When you read</div><div class="yb-caption">Mostly 19:00–23:00</div>
-              <div style="flex:1;min-height:72px;display:flex;align-items:flex-end;gap:4px;margin-top:16px">{hour_bars}</div>
-            </div>
-            <div class="yb-panel" style="padding:20px;flex:1;display:flex;flex-direction:column">
-              <div style="font:600 17px/24px var(--font-sans)">Pages per day</div><div class="yb-caption">Most on 26 Oct: 126 pages</div>
-              <div style="flex:1;min-height:72px;display:flex;align-items:flex-end;gap:3px;margin-top:16px">{page_bars}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="yb-spec">{g(24)}<span class="t" style="left:28px;top:30px">24 gutter</span>{h(84)}<span class="t" style="left:520px;top:62px">84 content top</span></div>
-    </div>
-  </div>
-</div>"""
-
-
-# The panels added 2026-12-12: Session lengths, Pace, Time to finish, Time by genre.
 def jpanel(title, caption, body, span, style=""):
     return (f'<div class="yb-panel" style="padding:20px;grid-column:span {span};display:flex;flex-direction:column;{style}">'
             f'<div style="font:600 17px/24px var(--font-sans)">{title}</div><div class="yb-caption">{caption}</div>{body}</div>')
@@ -925,31 +869,39 @@ One book's reading, session by session: a page of the book sheet (`AppSideSheet`
 comp("JournalScreen", "Screens", 2100, """
 # Journal
 
-The journal's month or year: the period with its arrows and Month / Year, then its panels in three groups, each under an `AppGroupLabel`: **Time**, **Books** and **Taste**.
+The journal's month or year: the period with its arrows and Month / Year, then one lit panel for each thing it knows. Rebuilt on Loop on 25 December 2026; the scene is `Yabai.html?view=journal`.
 
-- **No "Journal" eyebrow.** The period, "October 2026", is the first content and stays as the title: it is the content, and its arrows move it.
-- **Gutter 24** from Medium, 16 on phones; content top 84; bottom 24. Panels use `inset` 20 at every width, `grid-gap` 16 between panels and rows, `section-gap` 24 between groups.
-- **Rows, never columns.** Where the journal is 880 wide or more, a group is rows on a 12-column grid and every row ends flush: one big panel with up to two small ones stacked beside it, the stack as tall as the big panel (or the big panel as tall as the stack). Below 880 every panel takes the full width, in the same order.
-  - **Time:** the summary; then Reading days (7) beside When you read over Pages per day (5); then Session lengths (5) beside Pace (7). The year: the year's Reading days (8) beside Reading time by month over Pages per month (4); then the same Session lengths and Pace row.
-  - **Books:** What you read (7) beside Finished over Needs rating (5); then Time to finish (7) beside Lists you finished (5). The year: Finished (8) beside Needs rating (4); then the same Time to finish row.
-  - **Taste:** Ratings (4) beside Time by genre (8); then Most read, the full row.
-- **A panel with nothing in it steps aside**, and what is left in its row widens to fill it; a row with nothing goes, and so does a group. A period with nothing at all shows one empty state.
-- **The summary's rows end flush:** every figure in one row where they fit (all five on Expanded), else rows of three, two on phones, the cells of a shorter last row widening to fill it.
-- **Charts** are 72 tall at least and grow with their panel; **the month's calendar fills its panel**, its days as wide as a seventh of it; its days never taller than 64; the year's months go four to a row, three on phones.
-- **On the iPhone** (decided 2026-12-07) the Journal tab has no buttons at the top: the period and Month · Year are the first thing on the screen, under the status bar at content top. A day opens as a bottom sheet at half height that drags to full. The rest is as written for phones.
-- What you read shows the longest six, then Show all; "Opened for a minute or two" closes the panel. Book rows are `AppBookRow`; Finished and Needs rating are rows of covers that scroll sideways.
+- **The period is the title.** "December 2026", its year quieter, then two round arrows; Month / Year is solid, at the end of the line, or on a line of its own on phones. No "Journal" above it and no bar. Where a phone lies on its side the round menu button stands on the same line.
+- **Every panel has its own light**, the same in every theme except High Contrast: a dark ground with glows of one colour, and that colour for its figure. Reading time violet, days teal, ratings red to yellow, pages rose, What you read blue, Finished copper, Most read plum. The light carries dark text colours of its own, so in Paper the panels stay dark on the light page. Text on any point of a light keeps 4.5:1. High Contrast draws black panels with an outline, white bars and one blue.
+- **A figure says what the panel is about** and replaces a heading: "12 days read", "1,113 pages", "1 finished", with one line under it. Details, or See all, sits at the end of that line and opens a side sheet (a bottom sheet on phones).
+- **Rows, never columns.** Where the journal is 880 wide or more it is rows on a 12-column grid, each ending flush: Reading time across the page; the days (7) beside Ratings over Pages (5); What you read (7) beside Finished (5); then Most read, and the lists you finished. The year has Reading time by month (5) beside Most read (7). Below 880 every panel takes the full width, in the same order.
+- **A panel with nothing in it steps aside**, and what is left in its row widens to fill it. A period with nothing at all, and a new journal, show one panel in the reading time's light: the outline of a day's hours, one line, and a button to the latest period that has reading or to the library.
+- **Reading time:** the total large, the pace per day read under it (from two days on), and the hours of the day on a round scale (4h, 2h, 0). The peak hour is yellow and named under the chart; a tap on a bar names that hour instead.
+- **Days:** a day read is lit, brighter the longer it was, with its time and a short bar; a day with a finish is amber with a star; today has an outline. A day with little reading is still clearly brighter than an empty one. The year shows twelve months of dots, four to a row, three on phones, and a month opens.
+- **Ratings:** one rated book shows its score, ten half-star blocks and its cover; more show the average over how many got each half star. What was finished and has no rating waits in a row at the bottom, one tap from rating it.
+- **Pages** and **Reading time by month** are curves that end today. The highest point has a dot.
+- **What you read** and **Finished** stand covers side by side, as many as fit at a readable size; phones scroll them to the edge of the panel. Under a cover: title, author, time and days, or the date and the rating. The rest is behind See all, where the ones "opened for a minute or two" come last.
+- **Most read:** authors, genres, writers, artists and tags of what was finished, each name on a bar as long as its count. It needs two finished titles.
+- **A finger moving up or down always scrolls the page**, also from the hour chart and from the stars. Only a sideways move goes through the hours or picks a rating, so scrolling never rates a book.
+- **Numbers** are written out: "3 h 41 min", "1,113 pages", never 0:08:00.
+- **On the iPhone** the panels' light drifts slowly and stands still with Reduce Motion; on Android it is still for now.
+
+Not built. These four were drawn before Loop and need a Loop mock first:
+
 - **Session lengths**: how many sessions were under 5 minutes, 5 to 15, 15 to 30, 30 to 60 and over an hour: five bars with the count over each and the length under it, the tallest in `primary`, the rest `outline`. The caption names the tallest and the average. Sessions under a minute don't count.
 - **Pace**: pages an hour as a 2 wide `primary` line with a dot and its figure at each point: the month's weeks, the year's months. The caption gives the period's pace and the one before. It counts only sessions that moved forward in a book with pages (an EPUB's pages are its share read times its page count); a point with under 30 minutes of such reading is left out and the line passes over it, and the panel steps aside under two points.
 - **Time to finish**: the period's finished books, the latest first: cover, title, "9 days · 6 h 40 min" (first session to the finish, and the time in sessions), and under them a 4 tall `outline` bar as long as the days against the longest. Five, then Show all. A book with a finish and no sessions shows the days alone; "The same day" for one day.
 - **Time by genre**: the period's reading time under each genre, the longest first: name, a 12 tall bar against the longest (the first `primary`, the rest `outline`), the time. Six, then Show all. A book counts under each of its genres, so the bars add up to more than the reading time, and the caption says so. Books without genres are left out. Bars, not a treemap: the theme has one accent, and names and times stay readable at every size.
 - A book row in any of them opens the book page, where Reading log has its sessions (see Reading log).
 """, f"""
-<div class="yb" style="padding:16px">
-  {TOGGLE}
-  <div id="screens"><div class="yb-caption" style="margin-bottom:8px">Expanded, 1280 × 800</div>{journal}</div>
-  <div class="yb-caption" style="margin:24px 0 8px">Further down the month: the four new panels in their rows (Session lengths, Pace, Time to finish, Time by genre)</div>
-  {journal_added}
-</div>""", width=1312, page=True, script=TOGGLE_SCRIPT)
+<div class="yb" style="padding:16px;display:flex;flex-direction:column;gap:24px">
+  <div><div class="yb-caption" style="margin-bottom:8px">The app: a month on a tablet, 1280 × 800</div>
+    <img src="month-tablet.jpg" alt="The journal's month on a tablet" style="width:1280px;border-radius:16px"></div>
+  <div><div class="yb-caption" style="margin-bottom:8px">A month on a phone, top to bottom</div>
+    <img src="phone.jpg" alt="The journal month on a phone" style="width:1280px;border-radius:16px"></div>
+  <div><div class="yb-caption" style="margin-bottom:8px">Not built, drawn before Loop: Session lengths, Pace, Time to finish, Time by genre</div>
+  {journal_added}</div>
+</div>""", width=1312, page=True)
 
 
 # ------------------------------------------------------------------ Lists (Expanded landscape)
@@ -1547,14 +1499,14 @@ Every list in one place, beside the sources in the rail and the drawer. All is a
 - **Search** narrows the picked place in two sections: Lists (names that match, as `AppListRow`s with the match in `primary`), then Books in your lists (`AppBookRow`s: the book, its author or series, and the lists holding it: "In Blood Moon Rising, 2 of 18 · Night Run"). A book's row opens its book page, where In your lists opens a list. Hidden lists are left out. "No list or book in a list matches “Moon”." when both are empty.
 - The servers' lists show while that server is connected; the app reads them again when Lists opens (at most every five minutes) and keeps the last copy for offline. Captions name the kind on All and under a place's All: "Reading list · 32 issues", "Collection · 9 series", "Magic shelf · 44 books", "Shelf · 55 books".
 - **Tiles** are `AppListCover` in the library grid's columns and gap, the name at 14 SemiBold and one caption line: "9 books"; "2 of 5 read" for a reading order with something read; "Updates itself · 23" with the `tune` badge for a list that works itself out.
-- **A list's page** is the library grid: `AppListCover` 96 (72 on phones), a caption saying what it is and where it lives ("Your list · on this device", "Smart list · Grimmory · updates itself"), the name in `display-title`, "14 books · 3 read", a smart list's filters as small pills ("Fantasy or Horror"), then Continue (or Read) and, for a smart list, Change filters, for a list you pick, Add books. Then "Books 14" with Filters, the Order chip and Hide finished (on Compact the chips wrap under the heading), and the books as covers in the library's grid, its cover size and gap. A list in Your order puts its number on each cover (a pill at the top start, white on black at 62%); a finished book wears the check at the top end and fades to 70%; a book that is gone is a grey cover; Filters opens the library's panel over the list's own books (their counts, the panels of their sources) and narrows what shows ("Books 17 of 64"), kept on this page only; on a smart list saved from Filters, the chip carries its picks' count and opens Change filters; in Your order the next unread book's line starts "Next ·" in `primary`. An empty list you pick says "No books yet" with Add books. The bar's ••• holds: Change filters (a smart list), Add books and Select books (a list you pick), Rename, Pin to the top, Hide from Lists, then Delete list in `error`. Rename is an `AppDialogCard` with Name, and Description for a list you pick on this device.
+- **A list's page** is the library grid: `AppListCover` 96 (72 on phones), a caption saying what it is and where it lives ("Your list · on this device", "Smart list · Grimmory · updates itself"), the name in `display-title`, "14 books · 3 read", a smart list's filters as small pills ("Fantasy or Horror"), then Continue (or Read) and, for a smart list, Change filters, for a list you pick, Add books. Then "Books 14" with Filters, the Order chip and Hide finished (on Compact the chips wrap under the heading), and the books as covers in the library's grid, its cover size and gap. A list in Your order puts its number on each cover (a pill at the top start, white on black at 62%); a finished book wears the check at the top end and fades to 70%; a book that is gone is a grey cover; Filters opens the library's panel over the list's own books (their counts, the panels of their sources) and narrows what shows ("Books 17 of 64"), kept on this page only; on a smart list saved from Filters, the chip carries its picks' count and opens Change filters; in Your order the next unread book's line starts "Next ·" in `primary`. An empty list you pick is an invitation: three outlined jackets, the name, "No books yet. Pick titles from your library." once, and one Add books, at most 360 wide beside the jackets. Edit, the Order chip and Keep the next 3 downloaded wait for the first book. The bar's ••• holds: Change filters (a smart list), Add books and Select books (a list you pick), Rename, Pin to the top, Hide from Lists, then Delete list in `error`. Rename is an `AppDialogCard` with Name, and Description for a list you pick on this device.
 - **On the iPhone** (decided 2026-12-07):
   - **Top:** New list and ••• as one glass group at the end; search is the tab bar's round button and searches the lists.
   - **Content:** the reading order under way, the source chips, then the kinds and the Sort chip on one row that scrolls sideways, then the rows.
   - **A list's page** is pushed inside the Lists tab, like a series: Back and ••• at the top, the 72 cover, the caption, the name, then its books in three columns.
   - **A long press on a list** opens its menu, as written (Pin or Unpin, Hide or Show again, Select several, Edit); on a book, the book's menu, as in the library. Selecting puts its actions where the tab bar is.
   - **Add to list** is a bottom sheet: Want to read, your lists, the server's lists, then New list.
-- **Changing a list you pick**: long-press a cover (or ••• › Select books) to select; the bar turns into the selection bar ("3 selected", Select all, Move to the top, Remove). A shelf with no order of its own has no Move to the top. Each change is saved at once (on the server first for a server's list) and says so in a toast with Undo ("2 books removed", "1 book moved to the top"); Undo puts the books back and the order as it was. **Add books** opens the library of the list's books (this device's list: the library last open) in adding mode: the selection bar reads "Adding to “Gothic before bed”" with how many are picked and Done; covers already in the list start picked, and unpicking one takes it out. Every cover can be picked, a Kavita series too: it goes in as its issues, in issue order. Done saves and returns to the list.
+- **Changing a list you pick**: long-press a cover (or ••• › Select books) to select; the bar turns into the selection bar ("3 selected", Select all, Move to the top, Remove). A shelf with no order of its own has no Move to the top. Each change is saved at once (on the server first for a server's list) and says so in a toast with Undo ("2 books removed", "1 book moved to the top"); Undo puts the books back and the order as it was. **Add books** opens the library of the list's books (this device's list: the library last open) in adding mode: the selection bar reads "Adding to “Gothic before bed”" with how many are picked and Done; covers already in the list start picked, and unpicking one takes it out. This device's list takes books from every source: change the source in the rail or the bar while adding, or search, and what you picked stays picked (the count is of all of it). Every cover can be picked, a Kavita series too: it goes in as its issues, in issue order. Done saves and returns to the list.
 - **A shelf's page** is the same page. A Grimmory shelf has no order of its own, so the Order chip offers Date added (to Grimmory) and Title, and a shelf is never a reading order. Edit renames it, removes books and deletes the shelf, each saved on Grimmory with Done; there is no description and no dragging. Someone else's public shelf has no Edit.
 - **Kavita reading lists** open as a list page, numbered in Kavita's order (Read next follows it). Yours can be renamed, reordered (drag or the row's menu), have books removed and be deleted, each saved on Kavita with Done; one someone else promoted is read-only. Add to list shows your Kavita reading lists for a Kavita issue.
 - **A Kavita collection's page** holds series, not issues: "Kavita collection · on the server", "9 series · 212 issues · 41 read", and one row per series (its cover, "24 issues · 6 read", a chevron) that opens the series. Edit renames it, removes series and deletes it, each saved on Kavita with Done. One someone else promoted, or one Kavita+ keeps in step with another site, is read-only. Collections are never reading orders.

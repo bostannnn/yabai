@@ -1,6 +1,7 @@
 # yabai design system
 
-The source of truth for how every screen looks. Live, browsable copy (tokens per theme, components with
+The kit and layout rules for every screen. Since December 2026 the look itself (type, colour, surfaces, icons, depth, motion)
+is decided by Loop, `../loop-system/`; where this folder disagrees with it, Loop wins and this folder is corrected. Live, browsable copy (tokens per theme, components with
 previews, screen mocks with a spacing overlay): https://claude.ai/artifact/RaAkZ8f5bEnCVbW86Co1iF
 
 This folder is the same content, kept in the repo so a session can read it without the artifact. When the app
@@ -10,14 +11,13 @@ artifact, then the code.
 - `project/README.md`: principles, copy, colour, type, shape, motion, icons.
 - `project/layout.md`: window classes, the frame (gutter, top bar, content top, sections), alignment, surfaces,
   rows, and what a screen may not do.
-- `project/shelf.md`: the next look, Shelf (chosen 2026-12-12): direction now, binding for each screen as its step in
-  `docs/plans/SHELF_REDESIGN_PLAN.md` lands.
+- `project/shelf.md`: Shelf, the look Loop replaced. History, nothing in it is binding.
 - `project/titles.md`: no screen-name titles; what the bar shows on each screen.
 - `project/tokens.json`: colour roles for eleven of the twelve themes (from `UnifiedReaderTheme.kt`; the twelfth is Android's dynamic colour), the type
   roles, spacing and radius tokens. The spacing tokens are the target for `AppLayout` (plan section 10).
 - `project/components/<Name>/`: guidelines (`README.md`) and a static preview (`preview.html`) per kit
-  component and per screen mock. `bundle.css` styles them from the tokens; `bundle.js` holds the app's icon
-  paths, copied from `core/ui-components/src/main/res/drawable/ic_*.xml`.
+  component and per screen mock. `bundle.css` styles them from the tokens; `bundle.js` still draws the old
+  Material Symbols in the previews. The app's icons are Loop's glyphs, in `AppIcons.kt` and `LoopIcons.kt`.
 - `tools/gen_components.py`, `tools/gen_screens.py`: write the component folders. Edit them, run
   `python3 tools/gen_screens.py` (it runs the components script too), then publish the changed files to the
   artifact (the Design System type; publish only the changed `project/` paths, the index

@@ -1,10 +1,54 @@
 # Yabai · Loop on iOS and Android
 
-**20 December 2026 · Phase 0.5 implemented on iOS and Android · iPhone build 26 installed · Visual review pending**
+**24 December 2026 · Finishing plan agreed · Shared look built, awaiting review · iPhone build 26 and Phase 0.5 still await visual review**
+
+**Start with the [Finishing plan](#finishing-plan).** It sets the order of what is left.
 
 **Review [Phase 0.5 · Backgrounds and visual depth](#phase-05--backgrounds-and-visual-depth).** Open `output/captures/loop-depth-05/Compare.html` locally. Compare Graphite panels in Library, Book details and reading settings against build 25 and Loop. Use Motion to check the panel edges while opening, scrolling and closing.
 
-**Next implementation is [3.5 · Selection, notes and translation](#phase-3--epub-reader).** Library 1.1–1.7, Book details and EPUB 3.2–3.4 still await visual review. The [3.4 comparison](../design/loop-system/implementation/STATUS.md#epub-typography-and-paper) covers text scaling and publisher styles.
+**The next EPUB step is [3.5 · Selection, notes and translation](#phase-3--epub-reader).** Library 1.1–1.7, Book details and EPUB 3.2–3.4 still await visual review. The [3.4 comparison](../design/loop-system/implementation/STATUS.md#epub-typography-and-paper) covers text scaling and publisher styles.
+
+## Finishing plan
+
+Agreed with the owner in December 2026 after comparing both apps with all of Loop. This section sets the order of the remaining work. The phase table below keeps the step numbers.
+
+**When a screen is done.** It has Loop's character, reads and works well on a phone and on a landscape tablet, and the owner has approved it. Compare it with its Loop scene side by side, but a 1:1 match is not the goal: "good design and ux is more important" (the owner, 25 December 2026). Where the app is better for the reader than the mockup, keep the app's way and write down why. "It works" is not enough: the older `review.csv` findings are mostly functional and say little about the look.
+
+| Done | Step | What it covers |
+|---|---|---|
+| [x] | 1 · One design to follow | `CLAUDE.md`, `ROADMAP.md`, `ios/AGENTS.md` and the design system point at Loop. The Shelf plan is in `docs/archive/`. |
+| [ ] | 2 · Shared look | Text weights and spacing, icons, rows, groups, panels and "Follow device", once for both apps. Everything below inherits it. **Built and tested on both, in `main` since 25 December, not released, awaiting the owner's review:** open `output/captures/loop-shared-2/Compare.html`. The [UX review](../design/loop-system/implementation/reviews/shared-look-ux-review.md) of 25 December found 25 things; its first table says what is fixed. |
+| [ ] | 3 · Screens | Journal, then Lists, Settings and sources, Search and filters, Comics and PDF, and the rest of EPUB (3.5, 3.6). **Journal is built on Android and iPhone, awaiting the owner's review:** open `output/captures/loop-journal/Compare.html`. |
+| [ ] | 4 · Depth and motion | Across finished screens. Prototype in Loop first, then build what the owner picks. |
+| [ ] | 5 · Final check | On the owner's tablet and iPhone. |
+
+**Decisions**
+
+- "Follow device" switches between Loop's Paper and Graphite. Wallpaper colours (Android 12 and later) are a separate theme that the reader picks.
+- Sheets keep the approved plain dimming. Only the page behind a sheet may move, in step 4.
+- Loop's look wins over `docs/design/system/`. Correct the system in the same change.
+
+**Known differences by screen** (found on an emulated tablet with 0.52.0, in the 14–20 December iPhone captures and in code; check each against the current build before fixing it)
+
+- **Everywhere.** Done in step 2, awaiting the owner's review: text, icons, rows, groups, panels, Follow device, ⋯, the empty glass bar and the [fixes after the UX review](../design/loop-system/implementation/STATUS.md#fixes-after-the-ux-review). See the [results](../design/loop-system/implementation/STATUS.md#shared-look). Popup menus still have a blue-grey surface.
+- **Journal.** Rebuilt on Android and iPhone on 25 December 2026, see the [results](../design/loop-system/implementation/STATUS.md#journal). Left for step 4: numbers that roll, bars and curves that grow in, panels that land one after another, and the iPhone's drifting light on Android.
+- **Lists.** Rows, piles and the list page are close in layout. On the iPhone the title and its buttons sit almost on the search field; Loop leaves about 30 units. Check the title face (Crimson), counts, the menu and the smart-rule editor.
+- **Settings and sources.** Fixed on 25 December 2026: the tablet's page titles, divider and spare space, raw connection errors, uneven text and hairline edges. Source rows keep a status dot that Loop doesn't have: it says at a glance which server is offline. On the iPhone, Loop puts a large title beside Back on opened pages.
+- **Search, filters and sort.** Close in Graphite. Check results, empty states and saved filters. On the tablet, Back leaves the app while the docked Filters pane is open (`FilterPageHost` skips Back when docked). It should close the pane.
+- **Comics and PDF.** Neither platform has any motion of its own here. Controls, page picker and recovery still use the older look.
+- **Not drawn in Loop.** Journal's four extra panels and the per-book Reading log need a Loop mock before any code.
+
+**Depth and motion to prototype (step 4)**
+
+- The Library grid slides over the reading card, which shrinks to a small bar.
+- The page behind a sheet steps back, and nested sheets stack.
+- A cover lifts off its shelf, opens into the reader and returns to the same place.
+- Journal months behave as a deck of cards, and charts grow in.
+- A list's cover pile fans out. A finished book drops onto its shelf.
+
+Each needs a speed check on the real tablet and a Reduce Motion version.
+
+**Who works on what.** One session at a time owns the shared look (`core/ui-theme`, `core/ui-components`, `YabaiUI` and the type tokens). After step 2, at most two building sessions run together, each with one screen on both platforms, plus one that only edits the prototype. More than two builds at once overloads this Mac. Screen sessions do not edit shared files: they ask for the change here. State the expected usage to the owner before starting parallel sessions.
 
 ## Current progress
 
@@ -21,7 +65,7 @@
 
 ## What governs the work
 
-- **Visual target.** The rendered [Loop prototype](../design/loop-system/screens/Yabai.html?view=scroll&mode=graphite) and its live component examples govern appearance and states. Keep the approved glass dock behavior, the book-only Scroll view described in 3.1 and the dim-only sheet backdrop in 0.4. Obtain the user's approval before introducing or retaining any other intentional visual difference, including native platform conventions. Record the screen, state, rationale and decision.
+- **Visual target.** The rendered [Loop prototype](../design/loop-system/screens/Yabai.html?view=scroll&mode=graphite) and its live component examples govern appearance and states. Keep the approved glass dock behavior, the book-only Scroll view described in 3.1 and the dim-only sheet backdrop in 0.4. A difference that makes a screen clearer or easier to use needs no approval in advance (25 December 2026). Record the screen, state and reason.
 - **Written rules.** Cross-check [Library](../design/system/project/components/LibraryHome/README.md), [dock](../design/system/project/components/AppTabBar/README.md) and component notes against Loop. Some notes were changed to describe the first native pass. Review those edits and correct conflicting guidance using the rendered reference and approved exceptions. Never adjust Loop or acceptance criteria solely to make the current build pass.
 - **Scope.** Preserve library data, permissions, progress, downloads, sync, account state, source behavior, rendering engines, saved preferences and existing gestures. Keep fallback views available where practical. Review intentional behavior changes separately.
 - **Tracking.** This plan sets the review order. The [older roadmap](../design/loop-system/implementation/ROADMAP.md) starts with Book details. Its step IDs below still point to the [192 reference states and native entry points](../design/loop-system/implementation/coverage.csv). Those states include errors and variations of the same screen. Record build-specific results in the [delivery log](../design/loop-system/implementation/STATUS.md).

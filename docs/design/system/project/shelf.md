@@ -1,11 +1,13 @@
 # Shelf: the next look
 
+**Superseded in December 2026 by Loop (`docs/design/loop-system/`). Kept as history; nothing here is binding.**
+
 Chosen 2026-12-12 as the look for both apps, Android and iOS. It takes the system's first principle, "the books are
 the colour", and applies it to every screen instead of the book page alone. The prototype that shows it is in
 `docs/design/shelf-prototype/` (build it with `python3 -I screens.py <folder>`).
 
 **Status: direction, not yet binding.** A screen follows the rest of this system until its step in
-`docs/plans/SHELF_REDESIGN_PLAN.md` lands; from then on this file wins for that screen. Where this file and the
+`docs/archive/SHELF_REDESIGN_PLAN.md` lands; from then on this file wins for that screen. Where this file and the
 README disagree, the list under "What this changes" says which rule is replaced.
 
 ## The idea

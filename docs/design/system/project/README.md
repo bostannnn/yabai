@@ -36,7 +36,7 @@ Read the Layout and spacing and the Names and titles sections before changing an
 
 ## Iconography
 
-Material Symbols Rounded, weight 400, unfilled, 24 dp, bundled as vector drawables in `core:ui-components` (`AppIcons`); the previews draw the same paths from `components/bundle.js`. Icons take the colour of the text beside them. A filled variant exists only for stars and Stop. No emoji, no icon fonts at runtime.
+Loop's line glyphs: a 24 box, one rounded 1.75 stroke, no fill. `AppIcons` names the meaning and `LoopIcons` holds the drawing, generated from the prototype. The previews in `components/bundle.js` still draw the older Material Symbols. Icons take the colour of the text beside them. Only stars are filled. No emoji, no icon fonts at runtime.
 
 ## Using the components
 

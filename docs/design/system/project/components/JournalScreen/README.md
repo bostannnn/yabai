@@ -1,18 +1,24 @@
 # Journal
 
-The journal's month or year: the period with its arrows and Month / Year, then its panels in three groups, each under an `AppGroupLabel`: **Time**, **Books** and **Taste**.
+The journal's month or year: the period with its arrows and Month / Year, then one lit panel for each thing it knows. Rebuilt on Loop on 25 December 2026; the scene is `Yabai.html?view=journal`.
 
-- **No "Journal" eyebrow.** The period, "October 2026", is the first content and stays as the title: it is the content, and its arrows move it.
-- **Gutter 24** from Medium, 16 on phones; content top 84; bottom 24. Panels use `inset` 20 at every width, `grid-gap` 16 between panels and rows, `section-gap` 24 between groups.
-- **Rows, never columns.** Where the journal is 880 wide or more, a group is rows on a 12-column grid and every row ends flush: one big panel with up to two small ones stacked beside it, the stack as tall as the big panel (or the big panel as tall as the stack). Below 880 every panel takes the full width, in the same order.
-  - **Time:** the summary; then Reading days (7) beside When you read over Pages per day (5); then Session lengths (5) beside Pace (7). The year: the year's Reading days (8) beside Reading time by month over Pages per month (4); then the same Session lengths and Pace row.
-  - **Books:** What you read (7) beside Finished over Needs rating (5); then Time to finish (7) beside Lists you finished (5). The year: Finished (8) beside Needs rating (4); then the same Time to finish row.
-  - **Taste:** Ratings (4) beside Time by genre (8); then Most read, the full row.
-- **A panel with nothing in it steps aside**, and what is left in its row widens to fill it; a row with nothing goes, and so does a group. A period with nothing at all shows one empty state.
-- **The summary's rows end flush:** every figure in one row where they fit (all five on Expanded), else rows of three, two on phones, the cells of a shorter last row widening to fill it.
-- **Charts** are 72 tall at least and grow with their panel; **the month's calendar fills its panel**, its days as wide as a seventh of it; its days never taller than 64; the year's months go four to a row, three on phones.
-- **On the iPhone** (decided 2026-12-07) the Journal tab has no buttons at the top: the period and Month · Year are the first thing on the screen, under the status bar at content top. A day opens as a bottom sheet at half height that drags to full. The rest is as written for phones.
-- What you read shows the longest six, then Show all; "Opened for a minute or two" closes the panel. Book rows are `AppBookRow`; Finished and Needs rating are rows of covers that scroll sideways.
+- **The period is the title.** "December 2026", its year quieter, then two round arrows; Month / Year is solid, at the end of the line, or on a line of its own on phones. No "Journal" above it and no bar. Where a phone lies on its side the round menu button stands on the same line.
+- **Every panel has its own light**, the same in every theme except High Contrast: a dark ground with glows of one colour, and that colour for its figure. Reading time violet, days teal, ratings red to yellow, pages rose, What you read blue, Finished copper, Most read plum. The light carries dark text colours of its own, so in Paper the panels stay dark on the light page. Text on any point of a light keeps 4.5:1. High Contrast draws black panels with an outline, white bars and one blue.
+- **A figure says what the panel is about** and replaces a heading: "12 days read", "1,113 pages", "1 finished", with one line under it. Details, or See all, sits at the end of that line and opens a side sheet (a bottom sheet on phones).
+- **Rows, never columns.** Where the journal is 880 wide or more it is rows on a 12-column grid, each ending flush: Reading time across the page; the days (7) beside Ratings over Pages (5); What you read (7) beside Finished (5); then Most read, and the lists you finished. The year has Reading time by month (5) beside Most read (7). Below 880 every panel takes the full width, in the same order.
+- **A panel with nothing in it steps aside**, and what is left in its row widens to fill it. A period with nothing at all, and a new journal, show one panel in the reading time's light: the outline of a day's hours, one line, and a button to the latest period that has reading or to the library.
+- **Reading time:** the total large, the pace per day read under it (from two days on), and the hours of the day on a round scale (4h, 2h, 0). The peak hour is yellow and named under the chart; a tap on a bar names that hour instead.
+- **Days:** a day read is lit, brighter the longer it was, with its time and a short bar; a day with a finish is amber with a star; today has an outline. A day with little reading is still clearly brighter than an empty one. The year shows twelve months of dots, four to a row, three on phones, and a month opens.
+- **Ratings:** one rated book shows its score, ten half-star blocks and its cover; more show the average over how many got each half star. What was finished and has no rating waits in a row at the bottom, one tap from rating it.
+- **Pages** and **Reading time by month** are curves that end today. The highest point has a dot.
+- **What you read** and **Finished** stand covers side by side, as many as fit at a readable size; phones scroll them to the edge of the panel. Under a cover: title, author, time and days, or the date and the rating. The rest is behind See all, where the ones "opened for a minute or two" come last.
+- **Most read:** authors, genres, writers, artists and tags of what was finished, each name on a bar as long as its count. It needs two finished titles.
+- **A finger moving up or down always scrolls the page**, also from the hour chart and from the stars. Only a sideways move goes through the hours or picks a rating, so scrolling never rates a book.
+- **Numbers** are written out: "3 h 41 min", "1,113 pages", never 0:08:00.
+- **On the iPhone** the panels' light drifts slowly and stands still with Reduce Motion; on Android it is still for now.
+
+Not built. These four were drawn before Loop and need a Loop mock first:
+
 - **Session lengths**: how many sessions were under 5 minutes, 5 to 15, 15 to 30, 30 to 60 and over an hour: five bars with the count over each and the length under it, the tallest in `primary`, the rest `outline`. The caption names the tallest and the average. Sessions under a minute don't count.
 - **Pace**: pages an hour as a 2 wide `primary` line with a dot and its figure at each point: the month's weeks, the year's months. The caption gives the period's pace and the one before. It counts only sessions that moved forward in a book with pages (an EPUB's pages are its share read times its page count); a point with under 30 minutes of such reading is left out and the line passes over it, and the panel steps aside under two points.
 - **Time to finish**: the period's finished books, the latest first: cover, title, "9 days · 6 h 40 min" (first session to the finish, and the time in sessions), and under them a 4 tall `outline` bar as long as the days against the longest. Five, then Show all. A book with a finish and no sessions shows the days alone; "The same day" for one day.
