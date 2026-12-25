@@ -32,7 +32,7 @@ const ABOUT = {
 const cover = (id, cls = '', attr = '') => { const i = face(id); return '<span class="cov ' + (drawn(i) ? 'flat ' : '') + cls + '" data-book="' + i + '" ' + attr + '><img alt="" draggable="false" src="' + B(i).cover + '"></span>' }
 
 // ---- Colour ------------------------------------------------------------------------------------
-// The same rule as Loop's reading card: the strongest hue of the cover, lifted to a bright field.
+// The strongest hue of the cover, as on Loop's reading card, but deep enough for white text.
 const hues = new Map()
 async function readHue(i) {
   const img = new Image()
@@ -67,13 +67,12 @@ function readable(h, s, l, least) {
   while (l > 6 && 1.05 / (.2126 * part(0) + .7152 * part(8) + .0722 * part(4) + .05) < least) l--
   return 'hsl(' + h + ' ' + s + '% ' + l + '%)'
 }
+/** Three tones of one colour. Yellow and orange go towards copper, or they turn into mud. */
 function tones(id) {
-  const h = hues.get(face(id)), blue = h > 204 && h < 304, pink = h >= 304 || h < 15, warm = h >= 15 && h < 78
+  const h = hues.get(face(id)), warm = h >= 15 && h < 78
   return {
-    base: 'hsl(' + h + ' 95% ' + (blue ? 76 : pink ? 72 : 64) + '%)', high: 'hsl(' + (h + 22) % 360 + ' 100% ' + (blue ? 88 : 82) + '%)',
-    low: 'hsl(' + (h + 341) % 360 + ' 100% ' + (blue ? 70 : pink ? 67 : 64) + '%)', wash: 'hsl(' + (h + 7) % 360 + ' 100% ' + (blue ? 82 : 78) + '%)',
-    // The dark version for Graphite. Yellow and orange go towards copper, or they turn into mud.
-    deep: warm ? readable(h - 12, 68, 25, 8) : readable(h, 46, 22, 8), night: 'hsl(' + (warm ? (h + 336) % 360 + ' 56% 12%' : (h + 341) % 360 + ' 52% 13%') + ')', glow: warm ? readable(h - 2, 76, 44, 5.8) : readable((h + 14) % 360, 60, 40, 5.8)
+    deep: warm ? readable(h - 12, 68, 25, 8) : readable(h, 46, 22, 8), night: 'hsl(' + (warm ? (h + 336) % 360 + ' 56% 12%' : (h + 341) % 360 + ' 52% 13%') + ')',
+    glow: warm ? readable(h - 2, 76, 44, 5.8) : readable((h + 14) % 360, 60, 40, 5.8)
   }
 }
 const toneStyle = i => Object.entries(tones(i)).map(([k, v]) => '--' + k + ':' + v).join(';')

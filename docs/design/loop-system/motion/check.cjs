@@ -681,8 +681,6 @@ group('clock', {}, async ({ p, ok, near, open, wait }) => {
   near((t1[1] - t0[1]) / (t1[0] - t0[0]) * 16000, 1, .25, 'a tenth of the speed')
   await p.click('[data-set="idea:open"]'); await p.click('[data-set="tempo:2200"]')
   ok(await p.evaluate(() => lab.TEMPO.ms === 2200 && document.querySelector('[data-set="tempo:2200"]').getAttribute('aria-pressed') === 'true'), 'the opening time does not change')
-  await p.click('[data-set="field:bright"]')
-  ok(await p.evaluate(() => D().dataset.field === 'bright' && document.querySelector('[data-set="field:bright"]').getAttribute('aria-pressed') === 'true'), 'the colour does not change')
 })
 
 // ---- Reduce Motion ----
@@ -733,39 +731,67 @@ for (const width of [390, 820, 1280]) group('page ' + width, { view: { width, he
     ok(s.over <= 0 && s.left > 0 && s.right > 0 && s.note > 400, idea + ' size ' + size + ': ' + JSON.stringify(s))
   }
 })
-// White on deep and dark on bright, measured on the drawn colour where the words are.
-for (const field of ['deep', 'bright']) group('contrast ' + field, { view: { width: 1500, height: 1000 } }, async ({ p, ok, open }) => {
+// White words, measured on the drawn colour where they are. The colour is the same in both modes.
+group('contrast', { view: { width: 1500, height: 1000 } }, async ({ p, ok, open }) => {
   await open({ size: 0 })
-  const shot = await p.evaluate(field => {
-    D().dataset.field = field
+  const shot = await p.evaluate(() => {
     // Every book, and the issue that lies on top of each series: at most thirty at a time.
     const ids = [...new Set([...lab.State.order(1).map(i => lab.B(i).issues?.[0] ?? i), ...lab.State.pile(1), ...lab.State.order(0)])]
     const board = document.createElement('div')
     board.id = 'board'
-    board.dataset.field = field
     board.className = 'device'
     board.style.cssText = 'position:fixed;left:0;top:0;z-index:999;transform:none;background:none;visibility:visible;width:1500px;height:1000px;overflow:visible'
     board.innerHTML = ids.map((i, k) => '<div data-i="' + i + '" style="position:absolute;overflow:hidden;width:98px;height:211px;left:' + k % 15 * 100 + 'px;top:' + Math.floor(k / 15) * 215 + 'px"><i class="art" style="' + lab.toneStyle(i) + ';visibility:visible;opacity:1"></i></div>').join('')
     document.body.append(board)
     return [...board.children].map(n => ({ i: +n.dataset.i, x: n.offsetLeft, y: n.offsetTop }))
-  }, field)
+  })
   const png = (await p.screenshot({ clip: { x: 0, y: 0, width: 1500, height: 960 } })).toString('base64')
-  const low = await p.evaluate(async ([png, shot, field]) => {
+  const low = await p.evaluate(async ([png, shot]) => {
     const img = new Image(); img.src = 'data:image/png;base64,' + png; await img.decode()
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0)
     const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, lum = ([r, g, b]) => .2126 * lin(r) + .7152 * lin(g) + .0722 * lin(b)
-    const ratio = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05), ink = field === 'deep' ? [255, 255, 255] : [19, 18, 22], soft = field === 'deep' ? .86 : .95
+    const ratio = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05), ink = [255, 255, 255], soft = .86
     return shot.map(({ i, x, y }) => {
       let main = 99, second = 99
       // Where the words are on the phone: the bar, a list's title and note, the Library's words.
       for (const [u0, v0, u1, v1] of [[17, 13, 65, 23], [5, 28, 69, 52], [13, 90, 84, 118]]) for (let v = v0; v < v1; v += 3) for (let u = u0; u < u1; u += 4) { const px = [...g.getImageData(x + u, y + v, 1, 1).data].slice(0, 3); main = Math.min(main, ratio(ink, px)); second = Math.min(second, ratio(ink.map((n, k) => n * soft + px[k] * (1 - soft)), px)) }
       // The pile's button and the round ones: glass lightens the colour under their words.
-      for (let v = 15; v < 26; v += 3) for (let u = 53; u < 96; u += 4) { const px = [...g.getImageData(x + u, y + v, 1, 1).data].slice(0, 3).map(n => n + (255 - n) * (field === 'deep' ? .11 : .37)); main = Math.min(main, ratio(ink, px)) }
+      for (let v = 15; v < 26; v += 3) for (let u = 53; u < 96; u += 4) { const px = [...g.getImageData(x + u, y + v, 1, 1).data].slice(0, 3).map(n => n + (255 - n) * .11); main = Math.min(main, ratio(ink, px)) }
       return { i, main: +main.toFixed(2), second: +second.toFixed(2) }
     })
-  }, [png, shot, field])
+  }, [png, shot])
   ok(low.length >= 40, 'too few colours: ' + low.length)
   for (const x of low) ok(x.main >= 4.5 && x.second >= 4.5, 'book ' + x.i + ': words ' + x.main + ', second line ' + x.second)
+})
+
+// The clock and the battery are readable on every screen: on a colour, on a sheet and while a book opens.
+for (const mode of ['graphite', 'paper']) for (const [device, size] of Object.entries(SIZE)) group('status ' + [mode, device].join(' '), {}, async ({ p, ok, open, rest, wait }) => {
+  const seenAt = async name => {
+    await wait(500)
+    const boxes = await p.evaluate(() => { const d = D().getBoundingClientRect(), s = d.width / D().offsetWidth, w = D().offsetWidth, pad = D().classList.contains('pad'); return (pad ? [[20, 9, 32, 15], [w - 84, 9, 62, 13]] : [[32, 15, 34, 18], [w - 88, 16, 62, 14]]).map(([x, y, w, h]) => ({ x: d.x + x * s, y: d.y + y * s, width: w * s, height: h * s })) })
+    for (const [k, clip] of boxes.entries()) {
+      const png = (await p.screenshot({ clip })).toString('base64')
+      const r = await p.evaluate(async png => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + png; await img.decode()
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0)
+        const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, d = g.getImageData(0, 0, c.width, c.height).data, all = []
+        for (let k = 0; k < d.length; k += 4) all.push(.2126 * lin(d[k]) + .7152 * lin(d[k + 1]) + .0722 * lin(d[k + 2]))
+        return (Math.max(...all) + .05) / (Math.min(...all) + .05)
+      }, png)
+      ok(r >= 4, name + ': the ' + (k ? 'battery' : 'clock') + ' has a contrast of ' + r.toFixed(1))
+    }
+  }
+  const tile = "[...D().querySelectorAll('.library .tile')].find(n => n.dataset.act !== 'series').click()"
+  await open({ size, mode, speed: 3 }); await rest(); await seenAt('Library')
+  await p.evaluate(tile); await rest(); await seenAt('details'); await p.keyboard.press('Escape'); await rest()
+  await p.evaluate(() => lab.ACTS.front()); await p.waitForFunction(() => lab.Reading.reader); await rest(); await seenAt('reader'); await p.keyboard.press('Escape'); await rest()
+  await p.evaluate(() => lab.Library.to(1, true)); await wait(300); await p.evaluate(() => lab.ACTS.front()); await p.waitForFunction(() => lab.Reading.reader); await rest(); await seenAt('comic'); await p.keyboard.press('Escape'); await rest()
+  await open({ size, mode, idea: 'lists' }); await rest(); await seenAt('Lists')
+  await p.evaluate(() => D().querySelectorAll('.lists .folder')[1].click()); await rest(); await seenAt('a list')
+  if (size === '2') { await p.evaluate(() => lab.topLayer().fold?.go?.(1)); await rest(); await seenAt('a wide list') }
+  await open({ size, mode, idea: 'journal' }); await rest(); await seenAt('Journal')
+  // Half way into a book, held still.
+  for (const x of [.45, .95]) { await open({ size, mode }); await p.evaluate(() => lab.ACTS.front()); await p.waitForFunction(x => lab.Reading.film?.x >= x && (lab.Clock.paused = true), x, { polling: 'raf' }); await seenAt('opening at ' + x) }
 })
 
 ;(async () => {

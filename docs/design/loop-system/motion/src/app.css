@@ -16,6 +16,8 @@
 .status::after{content:'';width:62px;height:12px;background:currentColor;clip-path:path('M0 12V8h3v4zM5 12V6h3v6zM10 12V3h3v9zM15 12V0h3v12zM36 0H56Q59 0 59 3V9Q59 12 56 12H36Q33 12 33 9V3Q33 0 36 0ZM60 4h2v4h-2z')}
 .pad .status{padding:10px 22px 0 20px;font-size:13px;height:30px}
 .device.onfield .status{color:var(--ink)}
+/* A list on the tablet: the clock is on the colour, the battery on the sheet. */
+.device.halfY .status::after{color:var(--fg)}
 .root{position:absolute;inset:0;background:var(--bg);overflow:hidden;transform-origin:50% 50%}
 .root::after,.layer>.face::after,.pages>.page::after,.months>.pane::after{content:'';position:absolute;inset:0;background:#000;opacity:var(--dim,0);pointer-events:none;z-index:80}
 .pages,.page{position:absolute;inset:0}
@@ -28,11 +30,9 @@
 .layer .face{outline:0}
 
 /* ---- Colour behind everything ---- */
-.art{position:absolute;inset:0;background:radial-gradient(ellipse 80% 46% at 84% 8%,var(--low),transparent),radial-gradient(ellipse 90% 42% at 8% 46%,var(--high),transparent),radial-gradient(ellipse 90% 60% at 60% 100%,var(--wash),transparent),var(--base)}
-.device{--ink:#131216;--inkSoft:rgb(19 18 22/.95);--glass:linear-gradient(130deg,#ffffff5e,#ffffff2b);--glassEdge:inset 0 1px 1px #ffffff90,inset 0 -1px 1px #ffffff30;--track:rgb(19 18 22/.2)}
-/* Glass with words on it is thinner, so that they stay readable. */
-.device[data-field=deep]{--glassY:linear-gradient(130deg,#ffffff1c,#ffffff10);--ink:#fff;--inkSoft:rgb(255 255 255/.86);--glass:linear-gradient(130deg,#ffffff2e,#ffffff14);--glassEdge:inset 0 1px 1px #ffffff40,inset 0 -1px 1px #ffffff14;--track:rgb(255 255 255/.24)}
-.device[data-field=deep] .art{background:radial-gradient(ellipse 90% 52% at 82% 4%,var(--glow),transparent),radial-gradient(ellipse 80% 44% at 4% 40%,color-mix(in srgb,var(--deep) 60%,var(--glow)),transparent),linear-gradient(180deg,var(--deep),var(--night))}
+.art{position:absolute;inset:0;background:radial-gradient(ellipse 90% 52% at 82% 4%,var(--glow),transparent),radial-gradient(ellipse 80% 44% at 4% 40%,color-mix(in srgb,var(--deep) 60%,var(--glow)),transparent),linear-gradient(180deg,var(--deep),var(--night))}
+/* White on the colour, in Graphite and in Paper. Glass with words on it is thinner, so that they stay readable. */
+.device{--ink:#fff;--inkSoft:rgb(255 255 255/.86);--glass:linear-gradient(130deg,#ffffff2e,#ffffff14);--glassY:linear-gradient(130deg,#ffffff1c,#ffffff10);--glassEdge:inset 0 1px 1px #ffffff40,inset 0 -1px 1px #ffffff14;--track:rgb(255 255 255/.24)}
 
 /* ---- Covers ---- */
 .cov{display:block;position:relative;aspect-ratio:2/3;border-radius:5px;background:var(--raised)}
@@ -379,7 +379,7 @@
 .pileY:active{scale:.95}
 .pileY b{font-weight:inherit}
 .pileY[aria-pressed=true]{background:var(--ink);color:#fff}
-.device[data-field=deep] .pileY[aria-pressed=true]{color:#17151c}
+.pileY[aria-pressed=true]{color:#17151c}
 .device .pileY[hidden]{display:none!important}
 .viewY{display:flex!important;align-items:center;gap:6px;height:44px;margin:-8px 0 -8px;white-space:nowrap}
 .viewY svg{color:var(--sub);margin-top:2px}

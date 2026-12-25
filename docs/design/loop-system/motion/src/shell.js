@@ -70,7 +70,7 @@ const ACTS = {
 }
 
 // ---- The ideas ---------------------------------------------------------------------------------
-const idea = { key: 'all', today: false, field: '' }
+const idea = { key: 'all', today: false }
 const wait = ms => new Promise(done => after(ms, done))
 let run = 0
 /** Shows itself: the same taps and drags a person would make, with a dot where the finger is. */
@@ -170,7 +170,7 @@ function build() {
   Library.source = +(idea.key === 'kavita')
   const d = device(), { w, h } = screen(), t = modes[mode]
   d.className = 'device ' + (pad() ? 'pad' : 'phone') + (still ? ' stillY' : '')
-  Object.assign(d.dataset, { mode, field: idea.field || (mode === 'graphite' ? 'deep' : 'bright') })
+  d.dataset.mode = mode
   // Paper keeps the palette's own action and surface colours, as in Loop.
   const dark = mode === 'graphite', action = t.action || t.primary, onAction = t.onAction || t.onPrimary
   const vars = {
@@ -185,11 +185,14 @@ function build() {
   status()
   fit()
 }
-/** Dark clock on a bright colour, light clock on the page. */
+/** A white clock on a book's colour, the page's own ink on a page. */
 function status() {
-  const l = topLayer(), on = Reading.now ? !Reading.reader : l ? l instanceof ListPage || l instanceof Detail && !pad() : Chrome.tab === 0
-  device().classList.toggle('darkpage', !!Reading.now?.comic && (!!Reading.reader || Reading.film?.x > .75))
-  device().classList.toggle('onfield', on && !(pad() && !(l instanceof ListPage)))
+  const l = topLayer(), { now, reader, film } = Reading, x = film?.x || 0, list = l instanceof ListPage, wide = pad(), under = l ? list || l instanceof Detail && !wide : Chrome.tab === 0 && !wide
+  // While a book opens, its colour covers the screen first and the page covers the colour.
+  const sea = !!now && !reader && x > .2, on = now ? !reader && x < .86 && (sea || under) : under
+  device().classList.toggle('darkpage', !!now?.comic && (!!reader || x > .75))
+  device().classList.toggle('onfield', on)
+  device().classList.toggle('halfY', on && wide && list && !sea)
 }
 function fit() {
   const { w, h } = screen(), room = $('main').clientWidth - 60, s = Math.min(room / w, Math.max(.62, (innerHeight - 96) / h), pad() ? 1.1 : 1.15)
@@ -227,7 +230,7 @@ function play() {
 }
 const SET = {
   idea: v => { idea.key = v; if (idea.today) today(); build() }, today: v => { idea.today = v === '1'; today() }, rate: v => { Clock.rate = +v }, pause: () => { Clock.paused = !Clock.paused }, step: stepFrame,
-  form: v => { form = +v; build(); if (idea.today) today() }, mode: v => { mode = v; build(); if (idea.today) today() }, still: () => { still = !still; build() }, play, tempo: v => { TEMPO.ms = +v }, field: v => { idea.field = v; build() }
+  form: v => { form = +v; build(); if (idea.today) today() }, mode: v => { mode = v; build(); if (idea.today) today() }, still: () => { still = !still; build() }, play, tempo: v => { TEMPO.ms = +v }
 }
 
 async function start() {

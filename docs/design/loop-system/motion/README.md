@@ -36,12 +36,14 @@ Values, what each idea needs in Compose and SwiftUI, and the reasons are under e
 [src/notes.js](src/notes.js). "What I would build" lists the decisions that are the owner's.
 
 Left out: a switch between In progress and Finished above the pile, a panel that grows out of its button (it showed the wrong
-direction), books on a shelf, a cover that turns into a page in half a second, and rolling figures in the Journal.
+direction), books on a shelf, a cover that turns into a page in half a second, rolling figures in the Journal, and a bright
+colour with dark text behind the books.
 
-Two things go beyond today's Loop. The [Loop README](../README.md) allows a cover's colour only on Continue reading; here it is
-also behind details and lists. The Library's header is taller, because a pile of covers lies in it. Loop's shelves above the grid,
-In progress, Up next and Finished, are gone: the pile is In progress, a series lies on it with its next issue, and Finished is a
-folder in Lists that fills itself.
+Three things go beyond today's Loop. The [Loop README](../README.md) allows a cover's colour only on Continue reading; here it
+is also behind details and lists. The colour is deep with white text, in Graphite and in Paper, while Loop's reading card is
+bright. The Library's header is taller, because a pile of covers lies in it. Loop's shelves above the grid, In progress, Up next
+and Finished, are gone: the pile is In progress, a series lies on it with its next issue, and Finished is a folder in Lists that
+fills itself.
 
 Loop's sample has one comic series. The other seven are invented for this page, and `src/comics.js` draws their covers and pages.
 
@@ -69,10 +71,10 @@ effects of its own.
 
 `node check.cjs` needs Playwright and a local Chrome, which are not part of this repository. It plays every idea in both sizes
 and both modes, and scrolls with real gestures while it looks at the frames the browser really painted. It drags with a real
-pointer, turns movements round half way, and compares the first and last frame with the place a cover came from. It presses every
-button on 26 screens and fails if nothing happens, counts what the filters promise, goes through the page with the keyboard
-and with Reduce Motion, measures the contrast of text on every colour, and fails on anything left behind or on any console error.
-Pass part of a name to run some groups: `node check.cjs open lists`.
+pointer, turns movements round half way, and compares the first and last frame with the place a cover came from. It presses
+every button on 26 screens and fails if nothing happens, counts what the filters promise, goes through the page with the
+keyboard and with Reduce Motion, measures the contrast of text on every colour and of the clock on every screen, and fails on
+anything left behind or on any console error. Pass part of a name to run some groups: `node check.cjs open lists`.
 
 What a browser cannot show: how smooth this is on the tablet with a real library, how soon a real EPUB page is ready behind the
 opening book, how the drags feel under a finger, and whether the colours show bands on that screen.

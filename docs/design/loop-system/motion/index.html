@@ -22,6 +22,8 @@
 .status::after{content:'';width:62px;height:12px;background:currentColor;clip-path:path('M0 12V8h3v4zM5 12V6h3v6zM10 12V3h3v9zM15 12V0h3v12zM36 0H56Q59 0 59 3V9Q59 12 56 12H36Q33 12 33 9V3Q33 0 36 0ZM60 4h2v4h-2z')}
 .pad .status{padding:10px 22px 0 20px;font-size:13px;height:30px}
 .device.onfield .status{color:var(--ink)}
+/* A list on the tablet: the clock is on the colour, the battery on the sheet. */
+.device.halfY .status::after{color:var(--fg)}
 .root{position:absolute;inset:0;background:var(--bg);overflow:hidden;transform-origin:50% 50%}
 .root::after,.layer>.face::after,.pages>.page::after,.months>.pane::after{content:'';position:absolute;inset:0;background:#000;opacity:var(--dim,0);pointer-events:none;z-index:80}
 .pages,.page{position:absolute;inset:0}
@@ -34,11 +36,9 @@
 .layer .face{outline:0}
 
 /* ---- Colour behind everything ---- */
-.art{position:absolute;inset:0;background:radial-gradient(ellipse 80% 46% at 84% 8%,var(--low),transparent),radial-gradient(ellipse 90% 42% at 8% 46%,var(--high),transparent),radial-gradient(ellipse 90% 60% at 60% 100%,var(--wash),transparent),var(--base)}
-.device{--ink:#131216;--inkSoft:rgb(19 18 22/.95);--glass:linear-gradient(130deg,#ffffff5e,#ffffff2b);--glassEdge:inset 0 1px 1px #ffffff90,inset 0 -1px 1px #ffffff30;--track:rgb(19 18 22/.2)}
-/* Glass with words on it is thinner, so that they stay readable. */
-.device[data-field=deep]{--glassY:linear-gradient(130deg,#ffffff1c,#ffffff10);--ink:#fff;--inkSoft:rgb(255 255 255/.86);--glass:linear-gradient(130deg,#ffffff2e,#ffffff14);--glassEdge:inset 0 1px 1px #ffffff40,inset 0 -1px 1px #ffffff14;--track:rgb(255 255 255/.24)}
-.device[data-field=deep] .art{background:radial-gradient(ellipse 90% 52% at 82% 4%,var(--glow),transparent),radial-gradient(ellipse 80% 44% at 4% 40%,color-mix(in srgb,var(--deep) 60%,var(--glow)),transparent),linear-gradient(180deg,var(--deep),var(--night))}
+.art{position:absolute;inset:0;background:radial-gradient(ellipse 90% 52% at 82% 4%,var(--glow),transparent),radial-gradient(ellipse 80% 44% at 4% 40%,color-mix(in srgb,var(--deep) 60%,var(--glow)),transparent),linear-gradient(180deg,var(--deep),var(--night))}
+/* White on the colour, in Graphite and in Paper. Glass with words on it is thinner, so that they stay readable. */
+.device{--ink:#fff;--inkSoft:rgb(255 255 255/.86);--glass:linear-gradient(130deg,#ffffff2e,#ffffff14);--glassY:linear-gradient(130deg,#ffffff1c,#ffffff10);--glassEdge:inset 0 1px 1px #ffffff40,inset 0 -1px 1px #ffffff14;--track:rgb(255 255 255/.24)}
 
 /* ---- Covers ---- */
 .cov{display:block;position:relative;aspect-ratio:2/3;border-radius:5px;background:var(--raised)}
@@ -385,7 +385,7 @@
 .pileY:active{scale:.95}
 .pileY b{font-weight:inherit}
 .pileY[aria-pressed=true]{background:var(--ink);color:#fff}
-.device[data-field=deep] .pileY[aria-pressed=true]{color:#17151c}
+.pileY[aria-pressed=true]{color:#17151c}
 .device .pileY[hidden]{display:none!important}
 .viewY{display:flex!important;align-items:center;gap:6px;height:44px;margin:-8px 0 -8px;white-space:nowrap}
 .viewY svg{color:var(--sub);margin-top:2px}
@@ -792,7 +792,7 @@ const ABOUT = {
 const cover = (id, cls = '', attr = '') => { const i = face(id); return '<span class="cov ' + (drawn(i) ? 'flat ' : '') + cls + '" data-book="' + i + '" ' + attr + '><img alt="" draggable="false" src="' + B(i).cover + '"></span>' }
 
 // ---- Colour ------------------------------------------------------------------------------------
-// The same rule as Loop's reading card: the strongest hue of the cover, lifted to a bright field.
+// The strongest hue of the cover, as on Loop's reading card, but deep enough for white text.
 const hues = new Map()
 async function readHue(i) {
   const img = new Image()
@@ -827,13 +827,12 @@ function readable(h, s, l, least) {
   while (l > 6 && 1.05 / (.2126 * part(0) + .7152 * part(8) + .0722 * part(4) + .05) < least) l--
   return 'hsl(' + h + ' ' + s + '% ' + l + '%)'
 }
+/** Three tones of one colour. Yellow and orange go towards copper, or they turn into mud. */
 function tones(id) {
-  const h = hues.get(face(id)), blue = h > 204 && h < 304, pink = h >= 304 || h < 15, warm = h >= 15 && h < 78
+  const h = hues.get(face(id)), warm = h >= 15 && h < 78
   return {
-    base: 'hsl(' + h + ' 95% ' + (blue ? 76 : pink ? 72 : 64) + '%)', high: 'hsl(' + (h + 22) % 360 + ' 100% ' + (blue ? 88 : 82) + '%)',
-    low: 'hsl(' + (h + 341) % 360 + ' 100% ' + (blue ? 70 : pink ? 67 : 64) + '%)', wash: 'hsl(' + (h + 7) % 360 + ' 100% ' + (blue ? 82 : 78) + '%)',
-    // The dark version for Graphite. Yellow and orange go towards copper, or they turn into mud.
-    deep: warm ? readable(h - 12, 68, 25, 8) : readable(h, 46, 22, 8), night: 'hsl(' + (warm ? (h + 336) % 360 + ' 56% 12%' : (h + 341) % 360 + ' 52% 13%') + ')', glow: warm ? readable(h - 2, 76, 44, 5.8) : readable((h + 14) % 360, 60, 40, 5.8)
+    deep: warm ? readable(h - 12, 68, 25, 8) : readable(h, 46, 22, 8), night: 'hsl(' + (warm ? (h + 336) % 360 + ' 56% 12%' : (h + 341) % 360 + ' 52% 13%') + ')',
+    glow: warm ? readable(h - 2, 76, 44, 5.8) : readable((h + 14) % 360, 60, 40, 5.8)
   }
 }
 const toneStyle = i => Object.entries(tones(i)).map(([k, v]) => '--' + k + ':' + v).join(';')
@@ -2836,17 +2835,16 @@ const Journal = {
 const NOTES = {
   all: {
     what: 'One evening on a normal path: choose a book, open it, read, come back, look through the Library, a list and the Journal. Everything follows one rule. The book’s colour lies at the back, a sheet of content lies in front, and the sheet slides over it or away from it.',
-    try: 'Press Play it, or do it yourself: swipe the big cover, tap it, tap the middle of a page for the bars, pull from the left edge to go back, then scroll the Library.',
-    field: true
+    try: 'Press Play it, or do it yourself: swipe the big cover, tap it, tap the middle of a page for the bars, pull from the left edge to go back, then scroll the Library.'
   },
   over: {
     what: 'Scroll, and the list comes up over your book. The book does not disappear: it gets small and becomes the bar, so the way back to reading is always there. On the tablet the Library slides sideways over the reading pane, which stays as a narrow strip.',
     try: 'Phone: scroll the list slowly and stop half way, then throw it as fast as you can. Tablet: drag the sheet by its left edge, or press the first button beside All titles.',
-    values: 'Phone: header 480 → bar 106 units, cover 160 → 34 wide. The words are gone after a third of the way, the small title comes in the last third. It never stops half way: from 42 % it goes on, a critically damped spring, stiffness 190. Tablet: pane 496 → 196, 4 → 6 columns, stiffness 110.',
+    values: 'Phone: header 480 → bar 106 units, cover 160 → 34 wide. The words are gone after a third of the way, the small title comes in the last third. It never stops half way: from 42 % it goes on, a critically damped spring, stiffness 190. Tablet: pane 496 → 196, 4 → 6 columns, stiffness 110. Colour, the same in Graphite and Paper: the strongest hue of the cover at 22 % lightness with a glow of 40 %, both made darker until white text has a contrast of 8 and 5.8, and 13 % at the lower edge. Yellow and orange turn 12° towards copper.',
     android: 'The colour, cover and words become one layer behind the grid in <code>LibraryScreen.kt</code>, moved by the grid’s own scroll position inside <code>graphicsLayer</code>, so nothing recomposes while you scroll and the header is drawn in the same frame as the grid. The bar must never follow a frame later: that is what tore this page apart in a fast scroll before. On the tablet <code>ParallelLibraryBody.kt</code> moves the sheet as a layer and changes the column count once, half way, while the lower rows are faded out.',
     ios: '<code>visualEffect</code> moves everything that touches the sheet’s edge, because it is drawn together with the scroll. <code>onScrollGeometryChange</code> is only for what switches on or off. <code>ReadingHeader.swift</code> already holds the parts.',
     risk: 'Low on the phone. Medium on the tablet: the change of columns lays the grid out again and needs a measurement with your real library.',
-    size: 'Medium', verdict: 'Build first. You liked this one, and every other screen here stands on it.', field: true
+    size: 'Medium', verdict: 'Build first. You liked this one, and every other screen here stands on it.'
   },
   reel: {
     what: 'The books you are reading lie on each other like a small pile. A swipe slides the front one out and tucks it behind the next, and the colour of the whole screen changes with it. The small button with the number spreads the pile out, so you see all of them at once. Nothing else stands above the books. Finished ones have their own folder in Lists.',
@@ -2855,7 +2853,7 @@ const NOTES = {
     android: 'A small custom layout with one <code>Animatable</code> for the position. <code>LibraryCoverPalette.kt</code> already reads the cover’s colours. Decode the neighbours’ covers before they are needed. Spreading out needs shared elements between the pile and a new grid page. The menu replaces the status choices in Filters.',
     ios: 'One <code>DragGesture</code> and one position, drawn with <code>offset</code>, <code>scaleEffect</code> and <code>zIndex</code>. Spreading out uses <code>matchedGeometryEffect</code> for the covers in view. The heading is a system <code>Menu</code>.',
     risk: 'Low. Two full-size colour fields are blended during a swipe, nothing else is heavy. Spreading out moves five covers at once.',
-    size: 'Medium', verdict: 'Build first, together with the Library: it is the same header.', field: true
+    size: 'Medium', verdict: 'Build first, together with the Library: it is the same header.'
   },
   kavita: {
     what: 'Kavita is the same page with another pile. Its library is made of series, so a series lies in the grid as a small stack: the issue that comes next on top, the two after it below. Tap it and the stack opens into its issues, unread ones first. The big pile holds one issue per series you follow, and the line under it has one piece per issue. A comic opens like a thin booklet on a dark ground. A manga opens from the other side.',
@@ -2864,7 +2862,7 @@ const NOTES = {
     android: '<code>LibrarySeriesNext.kt</code> already knows which issue comes next, and <code>LibrarySeriesStack.kt</code> draws the edges of a stack; here they become the real covers of the next two issues, so two more pictures load per tile. The series page uses the same two layers as the Library. The end page belongs beside <code>ComicReaderCompletion.kt</code>.',
     ios: '<code>LibrarySeriesNext.swift</code>, <code>LibrarySeriesStack.swift</code> and <code>LibrarySeriesPage.swift</code> hold the same parts.',
     risk: 'Low to medium. A grid of stacks draws up to three covers per tile: load the two lower ones small, and only for tiles in view. A comic is the easy case for the opening book, because its page is already a picture.',
-    size: 'Medium', verdict: 'Build it with the Library, not after it: both sources share one header, one grid and one page for lists and series.', field: true
+    size: 'Medium', verdict: 'Build it with the Library, not after it: both sources share one header, one grid and one page for lists and series.'
   },
   open: {
     what: 'The Library slides away and the book comes to you. The cover swings open round its spine, the title page and two leaves turn, and the page you stopped on grows until you are reading. On the tablet it opens into a real spread. Going back closes the same book and puts it where it was.',
@@ -2873,7 +2871,7 @@ const NOTES = {
     android: 'An overlay above <code>AppScreenHost.kt</code>, which already lets a back gesture hold a screen change half way. Covers turn with <code>rotationY</code> and <code>cameraDistance</code>. The last page has to be a picture of the real page. If the book needs longer than about a second, the title page stays open until it is ready, in place of <code>ReaderOpeningLayer.kt</code>. The leaves would carry grey lines, not text.',
     ios: '<code>rotation3DEffect</code> with the spine as anchor, above the reader, and a snapshot of its first page. <code>LibraryBookZoom.swift</code> already knows which cover the book came from.',
     risk: 'Medium to high. A big EPUB loads at the same moment and may drop frames. It needs a small test on your tablet before the full build. Comics and PDF are simpler: their first page is already a picture.',
-    size: 'Large', verdict: 'Build it, but only after that test. It is the moment people will remember, and the one that must not stutter.', tempo: true, field: true
+    size: 'Large', verdict: 'Build it, but only after that test. It is the moment people will remember, and the one that must not stutter.', tempo: true
   },
   detail: {
     what: 'The cover you touch leaves the grid and slips into a pocket: the sheet with the text comes up over its lower edge. The page opens out of the cover itself. Close it, or pull it down, and the book goes back to its own place in the grid.',
@@ -2882,7 +2880,7 @@ const NOTES = {
     android: '<code>LibraryBookOrigin</code> and <code>SheetZoom.kt</code> already pass the cover’s place to the phone sheet. What is new is the flying cover and the pocket in <code>LoopBookControls.kt</code>. On the tablet <code>AppEdgeSheet</code> is a window of its own, so the cover has to fly inside that window.',
     ios: 'The system zoom already opens details from the cover. The pocket is a change of layout. A cover that flies on its own replaces the system zoom.',
     risk: 'Low on the phone, medium on the tablet because of the separate window.',
-    size: 'Medium', verdict: 'Build it third. The path is short because both apps already know where the cover was.', field: true
+    size: 'Medium', verdict: 'Build it third. The path is short because both apps already know where the cover was.'
   },
   sheets: {
     what: 'A sheet comes from the edge it belongs to: the bottom on the phone, the right side on the tablet. The page steps back a little, a second sheet pushes the first one back, and the rows arrive just after the sheet that carries them. A short choice opens as a small menu at its own button. Filters count the books as you choose, and the grid is dealt again when the sheet leaves.',
@@ -2900,7 +2898,7 @@ const NOTES = {
     android: '<code>ListsScreen.kt</code> is a lazy grid. The drawer needs a simple scrolling column, which is fine for a few dozen lists. <code>ListJackets.kt</code> already draws the three covers. The list page uses the same two layers as the Library.',
     ios: 'A <code>ScrollView</code> with <code>visualEffect</code> per card, and the same two-layer page.',
     risk: 'Low to medium: opening moves a card, three covers and a title at once.',
-    size: 'Medium', verdict: 'Decide now. Lists is the next screen in the plan, and it is cheaper to build it this way once.', field: true
+    size: 'Medium', verdict: 'Decide now. Lists is the next screen in the plan, and it is cheaper to build it this way once.'
   },
   journal: {
     what: 'The Journal’s panels are cards. Scrolling lays the next one over the last, until the last one lies on top of the pile. Below it waits the month before. Months do the same sideways: a newer month lies on top of an older one. The charts grow once, when you first see them.',
@@ -2919,7 +2917,6 @@ function noteFor(key) {
   const n = NOTES[key], row = (name, text) => text ? '<tr><td>' + name + '</td><td>' + text + '</td></tr>' : ''
   return '<h2>' + ideaNow().name + '</h2><p>' + n.what + '</p><p><b>Try it.</b> ' + n.try + '</p>'
     + (n.tempo ? choose('tempo', 'Opening', String(TEMPO.ms), [['1200', '1.2 s'], ['1600', '1.6 s'], ['2200', '2.2 s']]) : '')
-    + (n.field ? choose('field', 'Colour at the back', device().dataset.field, [['deep', 'Deep, white text'], ['bright', 'Bright, as in Loop today']]) : '')
     + (n.values ? '<table>' + row('Values', n.values) + row('Android', n.android) + row('iPhone', n.ios) + row('Risk', n.risk) + row('Size', n.size) + row('My advice', n.verdict) + '</table>' : '')
 }
 
@@ -2934,8 +2931,8 @@ const BUILD = '<h2>What I would build</h2><p>In this order. Small is one shared 
     ['5 · After a test', 'The book opens', 'Large', 'Medium to high: the book loads at the same time', 'The strongest moment, but only if it never stutters'],
     ['6 · Later', 'The Journal is a pile of cards', 'Medium', 'Low', 'The Journal waits for your look first']
   ].map(r => '<tr>' + r.map(x => '<td>' + x + '</td>').join('') + '</tr>').join('') + '</table>'
-  + '<h3>Left out</h3><ul><li>A panel that grows out of its button. It showed the wrong direction.</li><li>Books standing on a shelf. Decoration, and not needed.</li><li>The cover that turned into a page in half a second. Replaced by a book that opens.</li><li>The switch between In progress and Finished above the pile, and the pile of finished books. They took the best place on the screen for something you rarely open. Finished is not in the menu of All titles either: its one place is the folder in Lists.</li><li>Rolling figures in the Journal. They delay the number you came to read.</li></ul>'
-  + '<h3>Your decisions</h3><ol><li><b>Colour.</b> Deep with white text, or bright as in Loop today? Here Graphite is deep and Paper is bright. The switch is under most ideas.</li><li><b>Where colour goes.</b> Loop allows a cover’s colour only on Continue reading. Here it is also behind details and lists.</li><li><b>Opening time.</b> 1.2, 1.6 or 2.2 seconds. The switch is under The book opens.</li><li><b>Up next.</b> For Kavita it is part of the pile: a series you follow lies there with its next issue. Should the next book of a Grimmory series lie there too?</li><li><b>Issues.</b> Unread first, or in the order of their numbers? Here it is unread first, and the button changes it.</li></ol>'
+  + '<h3>Left out</h3><ul><li>A panel that grows out of its button. It showed the wrong direction.</li><li>Books standing on a shelf. Decoration, and not needed.</li><li>The cover that turned into a page in half a second. Replaced by a book that opens.</li><li>The switch between In progress and Finished above the pile, and the pile of finished books. They took the best place on the screen for something you rarely open. Finished is not in the menu of All titles either: its one place is the folder in Lists.</li><li>Rolling figures in the Journal. They delay the number you came to read.</li><li>A bright colour with dark text behind the books, as on Loop’s reading card. Covers stand out more on a deep one.</li></ul>'
+  + '<h3>Your decisions</h3><ol><li><b>Where colour goes.</b> Loop allows a cover’s colour only on Continue reading. Here it is also behind details and lists.</li><li><b>Opening time.</b> 1.2, 1.6 or 2.2 seconds. The switch is under The book opens.</li><li><b>Up next.</b> For Kavita it is part of the pile: a series you follow lies there with its next issue. Should the next book of a Grimmory series lie there too?</li><li><b>Issues.</b> Unread first, or in the order of their numbers? Here it is unread first, and the button changes it.</li></ol>'
   + '<h3>What this page cannot show</h3><ul><li>If your tablet keeps up with a library of real size, and with real covers from Kavita. The comics here are drawn for this page, except Star Courier and Night Ferry.</li><li>How soon a real EPUB page is ready behind the opening book.</li><li>How the drags feel under a finger, and if the colours show bands on your screens.</li></ul>'
 
 // ---- Actions in the device ---------------------------------------------------------------------
@@ -3010,7 +3007,7 @@ const ACTS = {
 }
 
 // ---- The ideas ---------------------------------------------------------------------------------
-const idea = { key: 'all', today: false, field: '' }
+const idea = { key: 'all', today: false }
 const wait = ms => new Promise(done => after(ms, done))
 let run = 0
 /** Shows itself: the same taps and drags a person would make, with a dot where the finger is. */
@@ -3110,7 +3107,7 @@ function build() {
   Library.source = +(idea.key === 'kavita')
   const d = device(), { w, h } = screen(), t = modes[mode]
   d.className = 'device ' + (pad() ? 'pad' : 'phone') + (still ? ' stillY' : '')
-  Object.assign(d.dataset, { mode, field: idea.field || (mode === 'graphite' ? 'deep' : 'bright') })
+  d.dataset.mode = mode
   // Paper keeps the palette's own action and surface colours, as in Loop.
   const dark = mode === 'graphite', action = t.action || t.primary, onAction = t.onAction || t.onPrimary
   const vars = {
@@ -3125,11 +3122,14 @@ function build() {
   status()
   fit()
 }
-/** Dark clock on a bright colour, light clock on the page. */
+/** A white clock on a book's colour, the page's own ink on a page. */
 function status() {
-  const l = topLayer(), on = Reading.now ? !Reading.reader : l ? l instanceof ListPage || l instanceof Detail && !pad() : Chrome.tab === 0
-  device().classList.toggle('darkpage', !!Reading.now?.comic && (!!Reading.reader || Reading.film?.x > .75))
-  device().classList.toggle('onfield', on && !(pad() && !(l instanceof ListPage)))
+  const l = topLayer(), { now, reader, film } = Reading, x = film?.x || 0, list = l instanceof ListPage, wide = pad(), under = l ? list || l instanceof Detail && !wide : Chrome.tab === 0 && !wide
+  // While a book opens, its colour covers the screen first and the page covers the colour.
+  const sea = !!now && !reader && x > .2, on = now ? !reader && x < .86 && (sea || under) : under
+  device().classList.toggle('darkpage', !!now?.comic && (!!reader || x > .75))
+  device().classList.toggle('onfield', on)
+  device().classList.toggle('halfY', on && wide && list && !sea)
 }
 function fit() {
   const { w, h } = screen(), room = $('main').clientWidth - 60, s = Math.min(room / w, Math.max(.62, (innerHeight - 96) / h), pad() ? 1.1 : 1.15)
@@ -3167,7 +3167,7 @@ function play() {
 }
 const SET = {
   idea: v => { idea.key = v; if (idea.today) today(); build() }, today: v => { idea.today = v === '1'; today() }, rate: v => { Clock.rate = +v }, pause: () => { Clock.paused = !Clock.paused }, step: stepFrame,
-  form: v => { form = +v; build(); if (idea.today) today() }, mode: v => { mode = v; build(); if (idea.today) today() }, still: () => { still = !still; build() }, play, tempo: v => { TEMPO.ms = +v }, field: v => { idea.field = v; build() }
+  form: v => { form = +v; build(); if (idea.today) today() }, mode: v => { mode = v; build(); if (idea.today) today() }, still: () => { still = !still; build() }, play, tempo: v => { TEMPO.ms = +v }
 }
 
 async function start() {
