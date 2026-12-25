@@ -50,7 +50,7 @@ change, and the reviewer applies it.
 - Checked: 182 `FeatureJournalTests` and 211 `YabaiUITests` pass (9 known issues); the app and its UI tests build;
   `testJournalOverview`, `testZZJournalRatings` and `testZZWalkJournalPeriods` pass on an iPhone 17 simulator, iOS
   27.2. Seen in Graphite, Paper and at the largest text. A real iPhone and VoiceOver are not checked.
-- Next: Lists, once the owner has seen this one.
+- Next: Lists. It shares none of the Journal's panels, so it need not wait for the owner's review of this one.
 
 **2026-12-24, Loop's shared look on the iPhone (step 2 of the finishing plan in `docs/plans/LOOP_NATIVE_PLAN.md`)**
 

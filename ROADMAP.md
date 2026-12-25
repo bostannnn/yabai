@@ -16,8 +16,9 @@ The plan's own status section is the detail and wins over this file. When a plan
 
 - **Loop redesign** ([`LOOP_NATIVE_PLAN.md`](docs/plans/LOOP_NATIVE_PLAN.md)): the look for Android and iOS. The prototype is
   `docs/design/loop-system/screens/Yabai.html`. Library, Book details, EPUB 3.2-3.4, the shared look and the Journal are built and
-  wait for the user's review. Next in the plan's "Finishing plan": Lists, Settings and sources, Search and filters,
-  comics and PDF, then depth and motion.
+  wait for the user's review. The last two are in `main` since 2026-12-25 and in no release yet. Next in the plan's
+  "Finishing plan" (it opens with where things stand): Lists, Settings and sources, Search and filters, comics and
+  PDF, then depth and motion.
 - **Journal's four panels and the per-book Reading log**: planned with Shelf (`docs/archive/SHELF_REDESIGN_PLAN.md`), not
   drawn in Loop yet. They need a Loop mock before they are built.
 - **Polish pass** ([`UI_POLISH_PLAN.md`](docs/plans/UI_POLISH_PLAN.md)): steps 1-4 built. Left: 5 (the
