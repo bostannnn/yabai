@@ -1,65 +1,78 @@
 // ---- Library -----------------------------------------------------------------------------------
 const resume = i => '<button class="go" data-act="front" tabindex="-1">' + icon('book', 20) + '<span>' + (B(i).percent === 100 ? 'Read again' : B(i).percent ? 'Continue' : 'Start reading') + '</span>' + icon('arrow', 20) + '</button>'
-const say = i => '<h1>' + B(i).title + '</h1><p>' + B(i).author + '</p>' + line(percentOf(i), 'thick') + '<div class="facts"><b>' + percentOf(i) + '%</b><span>Page ' + pageOf(i) + ' of ' + B(i).pages + '</span>' + (LEFT[i] ? '<span>' + leftOf(i) + ' left</span>' : '') + '</div>' + (pad() ? resume(i) : '')
-const tell = i => pad() ? '<b>' + percentOf(i) + '%</b>' + line(percentOf(i)) : '<b>' + B(i).title + '</b>' + line(percentOf(i))
-const when = i => State.today.has(i) ? 'Finished today' : 'Finished in ' + MONTHS[FINISHED.indexOf(i)]
-const sayDone = i => '<h1>' + B(i).title + '</h1><p>' + B(i).author + '</p>' + (B(i).rating ? stars(B(i).rating) : '') + '<div class="facts one"><span>' + when(i) + '</span></div>' + (pad() ? resume(i) : '')
-const tellDone = i => pad() ? icon('check', 24, 2.6) : '<b>' + B(i).title + '</b><small>' + when(i) + '</small>'
-const SHELVES = [
-  { name: 'In progress', ids: () => State.reading, say, tell, none: '<h1>Nothing in progress</h1><p>Open any book below to start</p>' },
-  { name: 'Finished', ids: () => State.finished, say: sayDone, tell: tellDone, none: '<h1>Nothing finished yet</h1><p>Your finished books will lie here</p>' }
-]
-const switcher = () => '<div class="choose"><div class="seg" role="group" aria-label="Shelf"><i></i>' + SHELVES.map((s, k) => '<button data-act="shelf" data-n="' + k + '" aria-pressed="' + !k + '"><b>' + s.name + '</b> <small>' + s.ids().length + '</small></button>').join('') + '</div><button class="all" data-act="seeall">See all</button></div>'
-const pill = (first, filter = true) => '<div class="pill">' + (filter ? '<button data-act="filter" aria-label="Filter"><u>' + icon('filter', 17) + '</u>Filter</button><i></i>' : '') + '<button data-act="sort">' + icon('sort', 17) + '<span class="sortname">' + first + '</span></button></div>'
+/** How far you are in a book, and with an issue also how many wait behind it. */
+function facts(i) {
+  const b = B(i)
+  if (b.percent === 100) return (b.rating ? stars(b.rating) : '') + '<div class="facts one"><span>' + when(i) + '</span></div>'
+  const waiting = b.parent ? issuesOf(b.parent).filter(x => x !== i && B(x).percent < 100).length : 0
+  const third = LEFT[i] ? leftOf(i) + ' left' : waiting ? waiting + ' more after it' : b.parent ? 'the last one' : ''
+  return '<div class="facts"><b>' + (b.percent ? percentOf(i) + '%' : b.parent ? 'Up next' : 'Not started') + '</b><span>' + (b.percent ? 'Page ' + pageOf(i) + ' of ' + b.pages : b.pages + ' pages') + '</span>' + (third ? '<span>' + third + '</span>' : '') + '</div>'
+}
+const say = i => {
+  const b = B(i), s = B(b.parent)
+  return '<h1>' + (s || b).title + '</h1><p>' + (s ? issueName(i) + ' of ' + s.issues.length : b.author) + '</p>' + (s ? parted(i) : line(percentOf(i), 'thick')) + facts(i) + (pad() ? resume(i) : '')
+}
+const tell = i => pad() ? '<b>' + (B(i).percent ? percentOf(i) + '%' : '#' + B(i).part) + '</b>' + line(percentOf(i)) : '<b>' + B(i).title + '</b>' + line(percentOf(i))
+const when = i => State.today.has(i) ? 'Finished today' : FINISHED.includes(i) ? 'Finished in ' + MONTHS[FINISHED.indexOf(i)] : 'Finished'
+const SOURCES = ['Grimmory', 'Kavita'].map((name, k) => ({ name, ids: () => State.pile(k), say, tell, none: '<h1>Nothing in progress</h1><p>Open anything below to start</p>' }))
+const pill = (first, filter = true) => '<div class="pill">' + (filter ? '<button data-act="filter" aria-label="Filter"><u>' + icon('filter', 17) + '</u>' + (pad() ? 'Filter' : '') + '</button><i></i>' : '') + '<button data-act="sort" aria-label="Order">' + icon('sort', 17) + '<span class="sortname">' + first + '</span></button></div>'
 
 const Library = {
+  source: 0,
   make() {
-    this.scope = null
-    this.shown = new Shown('Last read', () => this.scope === null ? State.order() : SHELVES[this.scope].ids(), () => this.deal())
+    this.each = SOURCES.map((_, k) => new Shown('Last read', () => State.order(k), () => this.deal()))
+    this.cards = new Map()
     const node = this.node = el('<div class="page library"></div>'), ids = this.shown.ids()
-    const tools = '<button class="source" data-act="source">Grimmory ' + icon('chevron', 16, 2.4) + '</button>'
+    const spread = '<button class="pileY" data-act="seeall">' + icon('pile', 20, 1.9) + '<b></b></button>'
     if (pad()) {
       this.fold = new Split({
-        shelves: SHELVES, cover: { x: 174, y: 146, w: 236, h: 354 }, small: { x: 113, y: 96, w: 60, h: 90 }, items: ids, tools, choose: switcher(),
+        shelves: SOURCES, cover: { x: 174, y: 112, w: 236, h: 354 }, small: { x: 113, y: 96, w: 60, h: 90 }, items: ids, tools: '<span class="grow"></span>' + spread,
         head: '<h2></h2><div class="right">' + round('wide', 'Reading pane', 'pane') + round('search', 'Search', 'search') + pill('Last read') + round('down', 'Downloads', 'downloads') + round('more', 'More', 'more') + '</div>'
       })
     } else {
-      this.cards = new Map(books.map(b => [b.id, el(tile(b.id))]))
       this.fold = new Fold({
-        w: 390, h: 844, hero: 510, shelves: SHELVES, cover: { x: 119, y: 158, w: 152, h: 228 }, small: { x: 20, y: 49, w: 34, h: 51 }, choose: switcher(),
-        tools: tools + '<span class="grow"></span>' + round('down', 'Downloads', 'downloads') + round('more', 'More', 'more'),
+        w: 390, h: 844, hero: 480, shelves: SOURCES, cover: { x: 115, y: 112, w: 160, h: 240 }, small: { x: 20, y: 49, w: 34, h: 51 },
+        tools: '<button class="source" data-act="source"><span></span>' + icon('chevron', 16, 2.4) + '</button><span class="grow"></span>' + spread + round('down', 'Downloads', 'downloads') + round('more', 'More', 'more'),
         front: '<header class="stick"><h2></h2>' + pill('Last read') + '</header><div class="grid"></div>'
       })
-      $('.grid', this.fold.node).append(...ids.map(i => this.cards.get(i)))
+      $('.grid', this.fold.node).append(...ids.map(i => this.card(i)))
       hideDock(this.fold.roller)
     }
     this.fold.drawn = (p, o) => Chrome.away(o)
-    this.fold.back.moved = x => this.fold.node.style.setProperty('--seg', x.toFixed(4))
+    if (this.source) { this.fold.back.turnTo(this.source, true); warm(this.fold.reel.id) }
     this.fold.back.draw()
     node.append(this.fold.node)
     this.head()
     node.addEventListener('keydown', e => {
       const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-      if (!way || !e.target.closest('.reel,.back') || e.target.closest('.choose')) return
+      if (!way || !e.target.closest('.reel,.back')) return
       this.fold.reel?.turn(way)
       if (e.target.closest('.reel')) this.fold.reel.nodes[this.fold.reel.index].focus({ preventScroll: true })
     })
     return node
   },
-  /** The title says what the grid shows, the buttons say what is on. */
+  get shown() { return this.each[this.source] },
+  /** The tile of a book, made when it is first needed. */
+  card(i) { if (!this.cards.has(i)) this.cards.set(i, el(tile(i))); return this.cards.get(i) },
+  get tiles() { return pad() ? this.fold.cards : this.cards },
+  /** The heading says what the grid shows and is the way to change it. */
   head() {
-    const n = this.shown.ids().length, all = this.shown.base().length, on = this.shown.count, name = this.scope === null ? 'All titles' : SHELVES[this.scope].name
-    $('h2', this.node).innerHTML = (this.scope === null ? '' : round('left', 'All titles', 'allbooks')) + (on ? n + (n === 1 ? ' book' : ' books') + ' <small>of ' + all + '</small>' : name + ' <small>' + all + '</small>')
-    const b = $('[data-act=filter]', this.node)
+    const { shown, source } = this, n = shown.ids().length, all = shown.base().length, on = shown.count, reading = SOURCES[source].ids().length
+    $('h2', this.node).innerHTML = '<button class="viewY" data-act="view" aria-haspopup="dialog">' + shown.view + ' <small>' + (on ? n + ' of ' + all : all) + '</small>' + icon('chevron', 16, 2.6) + '</button>'
+    const b = $('[data-act=filter]', this.node), p = $('.pileY', this.node), name = $('.source span', this.node)
     $('u', b).innerHTML = on ? '<em>' + on + '</em>' : icon('filter', 17)
     b.setAttribute('aria-label', on ? 'Filter, ' + on + ' on' : 'Filter')
-    $('.sortname', this.node).textContent = this.shown.sort
-    $('.all', this.node).hidden = !SHELVES[this.fold.back.on].ids().length
-    $$('.seg small', this.node).forEach((s, k) => { s.textContent = SHELVES[k].ids().length })
+    $('.sortname', this.node).textContent = shown.sort
+    if (name) { name.textContent = SOURCES[source].name; name.parentNode.setAttribute('aria-label', SOURCES[source].name + ', change the library') }
+    $('b', p).textContent = pad() ? reading + ' in progress' : reading
+    p.setAttribute('aria-label', reading + ' in progress, show all')
+    p.hidden = !reading
+    if (pad()) p.setAttribute('aria-pressed', shown.view === 'In progress')
   },
   deal() {
-    const ids = this.shown.ids(), { fold } = this, none = '<div class="nothing"><b>No books match</b><button class="go plain" data-act="clear">Clear filters</button></div>'
-    dealt(fold.roll, pad() ? [...fold.cards.values()] : [...this.cards.values()], () => {
+    const { fold, shown } = this, ids = shown.ids(), on = shown.count
+    const none = '<div class="nothing"><b>' + (on ? 'Nothing matches these filters' : { 'In progress': 'Nothing in progress', 'Not started': 'You have started everything', Finished: 'Nothing finished yet', 'On this device': 'Nothing on this device yet' }[shown.view] || 'Nothing here yet') + '</b><button class="go plain" data-act="' + (on ? 'clear">Clear filters' : 'viewed" data-v="All titles">Show all titles') + '</button></div>'
+    dealt(fold.roll, [...this.tiles.values()], () => {
       $('.nothing', this.node)?.remove()
       if (pad()) {
         fold.lay(ids)
@@ -69,48 +82,54 @@ const Library = {
         if (!ids.length) $('.spread', this.node).append(el(none))
       } else {
         const listed = fold.roller.now >= fold.range - 1
-        $('.grid', this.node).replaceChildren(...ids.length ? ids.map(i => this.cards.get(i)) : [el(none)])
+        $('.grid', this.node).replaceChildren(...ids.length ? ids.map(i => this.card(i)) : [el(none)])
         if (listed) fold.roller.y = fold.range
       }
       this.head()
     })
   },
-  shelf(k) {
-    this.fold.back.turnTo(k)
-    $$('.seg button', this.node).forEach((b, n) => b.setAttribute('aria-pressed', n === k))
-    this.scope === null ? this.head() : this.only(k)
-  },
-  /** Tablet: the sheet keeps only the books of one shelf. Back brings all of them again. */
-  only(k) {
-    const { shown } = this
-    this.scope = k
-    shown.clear()
-    shown.sort = shown.first = k === 1 ? 'Date finished' : 'Last read'
-    $('.all', this.node).setAttribute('aria-pressed', k !== null)
+  /** Another view of the same library. On the phone the list comes up: it is what you asked for. */
+  view(name) {
+    if (name === this.shown.view) return
+    this.shown.view = name
     this.deal()
+    if (!pad() && name !== 'All titles') this.fold.roller.to(this.fold.range)
   },
-  source() { return foldSource(this.fold, changed) },
-  /** After reading, the line grows from the old place to the new one. */
+  /** Another library: its pile pushes the old one out, and the grid is dealt again. */
+  to(k, quick) {
+    if (k === this.source) return
+    this.source = k
+    this.fold.back.turnTo(k, quick)
+    if (this.fold.reel) warm(this.fold.reel.id)
+    Chrome.mark()
+    if (!quick) return this.deal()
+    pad() ? this.fold.lay(this.shown.ids()) : $('.grid', this.node).replaceChildren(...this.shown.ids().map(i => this.card(i)))
+    this.fold.roller.y = 0
+    this.fold.draw()
+    this.head()
+  },
+  home() { return foldSource(this.fold, changed) },
+  /** After reading, the line grows from the old place to the new one. A finished issue makes room for the next. */
   refresh(i) {
-    const { back, parts } = this.fold, k = State.reading.indexOf(i), old = back.reels[0] ? back.reels[0].ids.indexOf(i) : -1, done = !!back.reels[1]?.ids.includes(i)
-    const lines = n => n < 0 ? [] : [parts.words, parts.mini].map(p => $('.line i', p.children[0].children[n])), was = lines(old)[0]?.style.width
-    if ((old < 0) !== (k < 0) || done !== State.finished.includes(i)) {
+    const { back, parts } = this.fold, k = +onKavita(i), was = back.reels[k]?.ids || [], ids = SOURCES[k].ids(), at = ids.indexOf(i)
+    const lines = n => n < 0 ? [] : [parts.words, parts.mini].map(p => fillOf(p.children[k].children[n])).filter(Boolean), old = was.includes(i) ? lines(was.indexOf(i))[0]?.style.width : 0
+    if (String(was) !== String(ids)) {
       back.fill()
-      const shelf = back.reels[k < 0 ? 1 : 0]
-      if (shelf?.ids.includes(i)) shelf.show(i)
-      this.deal()
-    } else if (k >= 0) {
-      parts.words.children[0].children[k].innerHTML = say(i)
-      parts.mini.children[0].children[k].innerHTML = tell(i)
+      const next = ids.includes(i) ? i : face(entry(i))
+      if (ids.includes(next)) back.reels[k].show(next)
+      if (k === this.source) this.deal()
+    } else if (at >= 0) {
+      parts.words.children[k].children[at].innerHTML = say(i)
+      parts.mini.children[k].children[at].innerHTML = tell(i)
     }
     this.mark(i)
-    const now = lines(k), to = now[0]?.style.width
-    if (!still && was && to && was !== to) for (const n of now) n.animate([{ width: was }, { width: to }], { duration: 900, easing: 'cubic-bezier(.3,0,.2,1)' })
+    const now = lines(at), to = now[0]?.style.width
+    if (!still && old && to && old !== to) for (const n of now) n.animate([{ width: old }, { width: to }], { duration: 900, easing: 'cubic-bezier(.3,0,.2,1)' })
   },
-  /** The tile of one book says how far it is and whether it is on this device. */
+  /** The tile of one book, or of its series, says how far it is and whether it is on this device. */
   mark(i) {
-    const card = (pad() ? this.fold.cards : this.cards).get(i)
-    if (card) card.innerHTML = inTile(i)
+    const card = this.tiles.get(entry(i))
+    if (card) card.innerHTML = inTile(entry(i))
     this.head()
   }
 }
@@ -121,9 +140,9 @@ const TAB = { z: 1, k: 150 }
 const Chrome = {
   tab: 0, pages: [],
   make() {
-    const one = (k, name, act, n) => '<button data-act="' + act + '" data-n="' + n + '" aria-label="' + name + '">' + icon(k) + '<span>' + name + '</span></button>'
-    const tabs = TABS.map(([k, name], n) => one(k, pad() && !n ? 'Grimmory' : name, 'tab', n)), last = one('settings', 'Settings', 'later', '')
-    const items = pad() ? tabs[0] + one('folder', 'Local', 'later', '') + one('plus', 'Add', 'later', '') + '<i></i><u></u>' + tabs[1] + tabs[2] + last : tabs.join('') + last
+    const one = (k, name, act, n, from) => '<button data-act="' + act + '" data-n="' + n + '"' + (from === undefined ? '' : ' data-from="' + from + '"') + ' aria-label="' + name + '">' + icon(k) + '<span>' + name + '</span></button>'
+    const tabs = TABS.map(([k, name], n) => one(k, name, 'tab', n)), last = one('settings', 'Settings', 'later', '')
+    const items = pad() ? one('library', 'Grimmory', 'tab', 0, 0) + one('comics', 'Kavita', 'tab', 0, 1) + one('folder', 'Local', 'later', '') + one('plus', 'Add', 'later', '') + '<i></i><u></u>' + tabs[1] + tabs[2] + last : tabs.join('') + last
     this.bar = el(pad() ? '<nav class="rail">' + items + '</nav>' : '<nav class="dock"><div>' + items + '</div><button class="find" data-act="search" aria-label="Search">' + icon('search', 24) + '</button></nav>')
     this.down = new Spring(0, () => this.place(), { z: 1, k: 420 })
     this.gone = 0
@@ -134,7 +153,8 @@ const Chrome = {
     this.mark()
   },
   mark() {
-    $$('[data-act=tab]', this.bar).forEach((b, n) => n === this.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))
+    if (!this.bar) return
+    $$('[data-act=tab]', this.bar).forEach(b => +b.dataset.n === this.tab && (b.dataset.from ?? Library.source) == Library.source ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))
     device().dataset.tab = TABS[this.tab][0]
   },
   place() {

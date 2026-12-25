@@ -24,7 +24,7 @@ const fonts = [['Manrope', 'manrope.ttf', 'normal'], ['Crimson', 'CrimsonPro-Var
 const code = [
   'const books=' + JSON.stringify(books), 'const modes=' + JSON.stringify(modes),
   'const chapters=' + part('chapterNames'), 'const prose=' + part('prose'),
-  ...['engine', 'parts', 'roll', 'state', 'fold', 'layers', 'book', 'library', 'detail', 'sheets', 'lists', 'journal', 'notes', 'shell'].map(f => own(f + '.js'))
+  ...['engine', 'parts', 'comics', 'roll', 'state', 'fold', 'layers', 'book', 'library', 'detail', 'sheets', 'lists', 'journal', 'notes', 'shell'].map(f => own(f + '.js'))
 ].join('\n')
 new Function(code)
 

@@ -36,7 +36,8 @@
 /* ---- Colour behind everything ---- */
 .art{position:absolute;inset:0;background:radial-gradient(ellipse 80% 46% at 84% 8%,var(--low),transparent),radial-gradient(ellipse 90% 42% at 8% 46%,var(--high),transparent),radial-gradient(ellipse 90% 60% at 60% 100%,var(--wash),transparent),var(--base)}
 .device{--ink:#131216;--inkSoft:rgb(19 18 22/.95);--glass:linear-gradient(130deg,#ffffff5e,#ffffff2b);--glassEdge:inset 0 1px 1px #ffffff90,inset 0 -1px 1px #ffffff30;--track:rgb(19 18 22/.2)}
-.device[data-field=deep]{--ink:#fff;--inkSoft:rgb(255 255 255/.86);--glass:linear-gradient(130deg,#ffffff2e,#ffffff14);--glassEdge:inset 0 1px 1px #ffffff40,inset 0 -1px 1px #ffffff14;--track:rgb(255 255 255/.24)}
+/* Glass with words on it is thinner, so that they stay readable. */
+.device[data-field=deep]{--glassY:linear-gradient(130deg,#ffffff1c,#ffffff10);--ink:#fff;--inkSoft:rgb(255 255 255/.86);--glass:linear-gradient(130deg,#ffffff2e,#ffffff14);--glassEdge:inset 0 1px 1px #ffffff40,inset 0 -1px 1px #ffffff14;--track:rgb(255 255 255/.24)}
 .device[data-field=deep] .art{background:radial-gradient(ellipse 90% 52% at 82% 4%,var(--glow),transparent),radial-gradient(ellipse 80% 44% at 4% 40%,color-mix(in srgb,var(--deep) 60%,var(--glow)),transparent),linear-gradient(180deg,var(--deep),var(--night))}
 
 /* ---- Covers ---- */
@@ -77,6 +78,7 @@
 .pill button svg{color:var(--warm)}
 .pill>i{width:1px;height:16px;background:var(--hair)}
 .grid{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:20px 16px;padding:6px 20px 120px}
+.grid.three{grid-template-columns:1fr 1fr 1fr;gap:18px 14px}
 /* Keyboard focus keeps a book clear of the bar and the dock. */
 .phone .tile{scroll-margin:176px 0 120px}
 .pad .tile{scroll-margin:24px 0 40px}
@@ -94,7 +96,7 @@
 .tools .round{background:var(--glass);box-shadow:var(--glassEdge);color:var(--ink)}
 .source{display:flex!important;align-items:center;gap:5px;font:800 20px Manrope;letter-spacing:-.8px;opacity:var(--name,1)}
 .tools.foldedY .source{pointer-events:none}
-.say{position:absolute;left:24px;right:24px;top:401px;text-align:center}
+.say{position:absolute;left:24px;right:24px;top:367px;text-align:center}
 .say .bare{margin-top:-140px}
 .pad .say .bare{margin-top:-230px}
 .say h1{font:800 27px/1.12 Manrope;letter-spacing:-1.4px;white-space:nowrap}
@@ -121,7 +123,7 @@
 .spread{position:relative}
 .spread .tile{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 .pad .wide>.tools{left:88px;width:408px;top:26px}
-.pad .wide .say{left:108px;width:366px;right:auto;top:522px}
+.pad .wide .say{left:108px;width:366px;right:auto;top:490px}
 .pad .wide .say .go{width:280px;margin:22px auto 0;background:var(--glass);box-shadow:var(--glassEdge);color:var(--ink);text-align:left;pointer-events:auto}
 .pad .wide .say h1{font-size:31px;white-space:normal}
 .pad .wide .say :is(.line,.facts){width:280px}
@@ -165,9 +167,6 @@
 .pickY[aria-pressed] svg{opacity:0;color:var(--action)}
 .pickY[aria-pressed=true] svg{opacity:1}
 .pickY.chosen small{color:var(--a)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 18px}
-.chips button{height:38px;padding:0 15px;border-radius:19px;background:var(--raised2);font:680 14px/38px Manrope;letter-spacing:-.2px}
-.chips [aria-pressed=true]{background:var(--action);color:var(--onAction)}
 .go{display:flex!important;align-items:center;gap:10px;height:54px;padding:0 20px;border-radius:27px!important;background:var(--action);color:var(--onAction);font:760 16px Manrope;letter-spacing:-.4px;width:100%;box-shadow:0 10px 24px -6px rgb(0 0 0/.4)}
 .go span{flex:1}
 .go.plain{justify-content:center;box-shadow:none}
@@ -381,22 +380,15 @@
 .stillY *{transition-duration:0s!important;transition-delay:0s!important}
 .touch{position:absolute;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgb(255 255 255/.36);box-shadow:0 0 0 1.5px rgb(255 255 255/.85),0 2px 14px rgb(0 0 0/.5);z-index:99;pointer-events:none}
 
-/* ---- The two shelves ---- */
-.back>.choose{position:absolute;inset:auto;left:20px;right:20px;top:106px;height:36px;display:flex;align-items:center;justify-content:space-between;z-index:3;cursor:default}
-.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;width:242px;height:36px;border-radius:18px;background:var(--well)}
-.device{--well:#ffffff40;--thumb:#ffffff9c}
-.device[data-field=deep]{--well:rgb(0 0 0/.24);--thumb:#ffffff2b}
-.seg>i{position:absolute;left:3px;top:3px;width:118px;height:30px;border-radius:15px;background:var(--thumb);transform:translateX(calc(var(--seg,0)*118px))}
-.seg button{position:relative;text-align:center;font:720 13.5px/36px Manrope;letter-spacing:-.25px;white-space:nowrap}
-.seg b{font-weight:inherit}
-.seg small{font:650 12px Manrope;opacity:.9}
-.device .all[hidden]{display:none}
-.all{height:36px;padding:0 4px 0 12px;font:720 13.5px/36px Manrope;letter-spacing:-.25px;border-radius:12px}
-.all::after{content:'';display:inline-block;width:6px;height:6px;margin:0 2px 2px 6px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
-.pad .choose{left:112px;right:auto;width:360px;top:90px}
-.pad .choose .all::after{display:none}
-.pad .choose .all{padding:0 12px}
-.pad .choose .all[aria-pressed=true]{background:var(--thumb);border-radius:18px}
+/* ---- The pile's own button and the heading ---- */
+.pileY{display:flex!important;align-items:center;gap:7px;height:40px;padding:0 14px 0 11px;border-radius:20px!important;background:var(--glassY,var(--glass));box-shadow:var(--glassEdge);font:760 15px Manrope;letter-spacing:-.3px;transition:scale .16s;opacity:var(--name,1)}
+.pileY:active{scale:.95}
+.pileY b{font-weight:inherit}
+.pileY[aria-pressed=true]{background:var(--ink);color:#fff}
+.device[data-field=deep] .pileY[aria-pressed=true]{color:#17151c}
+.device .pileY[hidden]{display:none!important}
+.viewY{display:flex!important;align-items:center;gap:6px;height:44px;margin:-8px 0 -8px;white-space:nowrap}
+.viewY svg{color:var(--sub);margin-top:2px}
 .stars{display:flex;gap:3px;justify-content:center}
 .stars svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;opacity:.5}
 .stars .on{fill:currentColor;opacity:1}
@@ -418,7 +410,6 @@
 .pill u em{min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--action);color:var(--onAction);font:800 12px/19px Manrope;text-align:center}
 .device h2{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .device .about h2,.device .print h2{display:block;white-space:normal}
-.wide h2 .round{margin:0 6px 0 -6px}
 .nothing{grid-column:1/-1;padding:44px 0;display:grid;justify-items:center;gap:18px;font:700 16px Manrope}
 .nothing .go{width:180px}
 .spread .nothing{position:absolute;left:0;right:0;top:120px}
@@ -432,7 +423,6 @@
 .card h4{margin:14px 0 4px;font:700 13px Manrope;color:var(--sub);letter-spacing:-.1px}
 .clear{padding:0 14px;height:40px;font:720 14.5px/40px Manrope;letter-spacing:-.3px;color:var(--a);border-radius:20px}
 .clear:disabled{opacity:0;pointer-events:none}
-.chips small{font:650 12.5px Manrope;opacity:.75;margin-left:2px}
 .field.find{position:relative;padding-bottom:0}
 .field.find svg{position:absolute;left:15px;bottom:15px}
 .field.find input{padding-left:44px;margin-top:0}
@@ -469,8 +459,51 @@
 .sizes .on{background:var(--a)}
 .reader.barsY.sizesY>footer{opacity:0;pointer-events:none}
 .reader.barsY.sizesY>.sizes{opacity:1;transform:none;pointer-events:auto}
-.pad .listpage .wide .say{top:490px}
 .device[data-mode=paper] .dock [aria-current]{background:color-mix(in srgb,var(--action) 20%,transparent);color:color-mix(in srgb,var(--action) 62%,#000)}
+
+/* ---- Comics ---- */
+.seriesY .named{z-index:1}
+.cov.flat{border-radius:2px}
+.cov.flat::before{background:none}
+.heap{display:block;position:relative;aspect-ratio:2/3}
+.heap .cov{position:absolute;isolation:isolate;width:calc(100% - 14px);left:calc(var(--n)*7px);top:calc(var(--n)*10.5px);transition:scale .22s cubic-bezier(.2,.8,.2,1),translate .22s cubic-bezier(.2,.8,.2,1)}
+.tile:active .heap .cov{scale:1;translate:calc(var(--n)*3px) calc(var(--n)*2px)}
+.line.parted{display:flex;gap:2px;background:none;overflow:visible}
+.line.parted>i{flex:1;border-radius:2px;background:var(--track);overflow:hidden}
+.line.parted>i>i{display:block;height:100%;background:var(--ink)}
+.issue>b{display:inline-block;margin-right:7px;overflow:visible}
+.issue>em{font:700 12.5px Manrope;color:var(--a);letter-spacing:-.2px}
+.issue>em svg{vertical-align:-2px}
+.issue .line{margin-top:7px}
+.about .row .issue{width:96px}
+.thinY .ground{box-shadow:0 26px 46px 2px rgb(0 0 0/.5),0 6px 12px rgb(0 0 0/.32)}
+.thinY{--sheet:#f8f5ee!important;--round:1px!important}
+.thinY .board{border-radius:1px}
+.mirror{position:absolute;inset:0}
+.rtlY :is(.mirror,.jacket .cov){transform:scaleX(-1)}
+.void{position:absolute;inset:0;background:#0b0b0e;opacity:0}
+.panel{display:block;width:100%;height:100%}
+.comicY{--page:#0b0b0e;--pageInk:#f2eee6;--surface2:#1d1d23;--fg:#f4f1ec;--sub:#a9a6b0;--rim:#ffffff21;--hair:#ffffff24;--a:#fff;--raised:#2b2b34}
+.pg.panels{align-items:center;justify-content:center}
+.comicY.rtlY .panels{flex-direction:row-reverse}
+.panels>.panel{width:390px;height:585px}
+.pad .panels>.panel{width:533px;height:800px;flex:none}
+.pad .pg.panels::before{display:none}
+.pg.endY{background:#141419;color:#f4f1ec}
+.endY>div{width:270px;text-align:center}
+.endY small{font:680 13.5px Manrope;color:#a9a6b0}
+.endY .cov{width:150px;margin:18px auto 20px;box-shadow:0 22px 44px rgb(0 0 0/.6)}
+.device .endY h2{display:block;font:800 25px Manrope;letter-spacing:-1px}
+.endY p{font:600 14px Manrope;color:#a9a6b0;margin:3px 0 22px}
+.endY .go{text-align:left}
+.quiet{height:46px;padding:0 20px;margin-top:8px;font:700 14.5px/46px Manrope;color:#d8d5de}
+.reader.rtlY>footer .line{transform:scaleX(-1)}
+.device.darkpage .status{color:#fff}
+.menu hr{height:1px;border:0;margin:6px 14px;background:var(--hair)}
+.menu small{font:600 13px Manrope;color:var(--sub);margin-left:7px}
+.menu button:disabled{opacity:.4;cursor:default;background:none}
+/* Issues that arrive together are marked one after the other. */
+.seriesY .here{animation-delay:calc(var(--k,0)*36ms)!important;animation-fill-mode:backwards!important}
 
 /* ---- The page around the device ---- */
 html,body{margin:0;height:100%;background:#17171b}
@@ -743,18 +776,20 @@ const box = n => { const d = device().getBoundingClientRect(), r = n.getBounding
 const fade = (n, from, to, ms = 160) => n.animate([{ opacity: from }, { opacity: to }], { duration: ms, easing: 'linear', fill: to === 0 ? 'forwards' : 'none' }).finished.catch(() => {})
 
 // ---- Books -------------------------------------------------------------------------------------
-const B = id => books[id - 1]
+const byId = new Map(books.map(b => [b.id, b]))
+const B = id => byId.get(id)
 const READING = [5, 3, 20, 4, 9, 17, 23, 30]
 const LEFT = { 5: '5 h 9 min', 3: '1 h 20 min', 20: '32 min', 4: '1 h 58 min', 9: '1 h 54 min', 17: '9 h 21 min', 23: '4 h 25 min', 30: '3 h 13 min' }
 const pageOf = i => PLACE[i] ?? Math.max(1, Math.round(B(i).pages * B(i).percent / 100))
-const percentOf = i => Math.round(pageOf(i) / B(i).pages * 100) || B(i).percent
+const percentOf = i => B(i).percent && (Math.round(pageOf(i) / B(i).pages * 100) || B(i).percent)
 const ABOUT = {
   5: 'On a river that changes course every winter, a surveyor inherits a ferry, a box of maps and a promise no one remembers making. At the last crossing before the thaw, a passenger asks for a town she drew as a child.',
   17: 'A brass compass arrives at the observatory with a needle pointing straight down. To find its maker, the youngest apprentice must follow an abandoned railway through the salt flats.',
   20: 'Two cities share one horizon and disagree about where the moon belongs. When the tide fails to turn, a reluctant astronomer sets off across the dry seabed.',
   3: 'After seven years at sea, Elin returns to a coast where fruit grows white with salt and the orchards are slowly walking inland.'
 }
-const cover = (i, cls = '', attr = '') => '<span class="cov ' + cls + '" data-book="' + i + '" ' + attr + '><img alt="" draggable="false" src="' + B(i).cover + '"></span>'
+/** A comic is flat: square corners and no spine. A series shows the issue that comes next. */
+const cover = (id, cls = '', attr = '') => { const i = face(id); return '<span class="cov ' + (drawn(i) ? 'flat ' : '') + cls + '" data-book="' + i + '" ' + attr + '><img alt="" draggable="false" src="' + B(i).cover + '"></span>' }
 
 // ---- Colour ------------------------------------------------------------------------------------
 // The same rule as Loop's reading card: the strongest hue of the cover, lifted to a bright field.
@@ -763,6 +798,10 @@ async function readHue(i) {
   const img = new Image()
   img.src = B(i).cover
   await img.decode()
+  if (B(i).format === 'CBZ') jackets.set(i, img)
+  hues.set(i, hueOf(img))
+}
+function hueOf(img) {
   const c = document.createElement('canvas')
   c.width = 48
   c.height = 72
@@ -780,7 +819,7 @@ async function readHue(i) {
     q.y += Math.sin(hue * Math.PI / 180) * w
   }
   const best = bins.filter(b => b.n > 24).sort((a, b) => b.w - a.w)[0]
-  hues.set(i, best ? Math.round((Math.atan2(best.y, best.x) * 180 / Math.PI + 360) % 360) : 262)
+  return best ? Math.round((Math.atan2(best.y, best.x) * 180 / Math.PI + 360) % 360) : 262
 }
 /** Green and yellow look brighter than blue at the same lightness: go darker until white text is readable. */
 function readable(h, s, l, least) {
@@ -788,8 +827,8 @@ function readable(h, s, l, least) {
   while (l > 6 && 1.05 / (.2126 * part(0) + .7152 * part(8) + .0722 * part(4) + .05) < least) l--
   return 'hsl(' + h + ' ' + s + '% ' + l + '%)'
 }
-function tones(i) {
-  const h = hues.get(i), blue = h > 204 && h < 304, pink = h >= 304 || h < 15, warm = h >= 15 && h < 78
+function tones(id) {
+  const h = hues.get(face(id)), blue = h > 204 && h < 304, pink = h >= 304 || h < 15, warm = h >= 15 && h < 78
   return {
     base: 'hsl(' + h + ' 95% ' + (blue ? 76 : pink ? 72 : 64) + '%)', high: 'hsl(' + (h + 22) % 360 + ' 100% ' + (blue ? 88 : 82) + '%)',
     low: 'hsl(' + (h + 341) % 360 + ' 100% ' + (blue ? 70 : pink ? 67 : 64) + '%)', wash: 'hsl(' + (h + 7) % 360 + ' 100% ' + (blue ? 82 : 78) + '%)',
@@ -806,14 +845,298 @@ const ICONS = {
   search: 'M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0', settings: 'M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7',
   more: 'M5 12h.01M12 12h.01M19 12h.01', down: 'M12 3v12M7 11l5 5 5-5M4 20h16', chevron: 'M6 9l6 6 6-6', right: 'M9 5l7 7-7 7', left: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M6 18L18 6',
   filter: 'M3 7h11M18 7h3M3 17h3M10 17h11M16 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M8 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5', sort: 'M4 6h9M4 12h6M4 18h3M17 5v14M13.5 15.5L17 19l3.5-3.5',
-  check: 'M4 12l5 5L20 6', plus: 'M4 12h16M12 4v16', book: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10 1V5q-6-2-10 1v14', arrow: 'M4 12h16M13 5l7 7-7 7', done: 'M21 12a9 9 0 1 1-5.5-8.3M8 11.5l3.2 3.2L21 5', add: 'M3 6h12M3 12h8M3 18h7M18 12v8M14 16h8', wide: 'M4 5h16v14H4ZM10 5v14M17 9l-3 3 3 3', star: 'M12 2.8l2.9 6 6.5.8-4.8 4.5 1.3 6.5L12 17.4l-5.9 3.2 1.3-6.5L2.6 9.6l6.5-.8Z'
+  check: 'M4 12l5 5L20 6', plus: 'M4 12h16M12 4v16', book: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10 1V5q-6-2-10 1v14', arrow: 'M4 12h16M13 5l7 7-7 7', done: 'M21 12a9 9 0 1 1-5.5-8.3M8 11.5l3.2 3.2L21 5', add: 'M3 6h12M3 12h8M3 18h7M18 12v8M14 16h8', wide: 'M4 5h16v14H4ZM10 5v14M17 9l-3 3 3 3', pile: 'M8 4.5h8v15H8ZM4.5 7.5v9M1.8 9.5v5M19.5 7.5v9M22.2 9.5v5', comics: 'M5 3.5h14v17H5ZM5 11h14M12.5 11v9.5', star: 'M12 2.8l2.9 6 6.5.8-4.8 4.5 1.3 6.5L12 17.4l-5.9 3.2 1.3-6.5L2.6 9.6l6.5-.8Z'
 }
 const icon = (k, n = 21, w = 2) => '<svg aria-hidden="true" width="' + n + '" height="' + n + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (k === 'more' ? 2.8 : w) + '" stroke-linecap="round" stroke-linejoin="round"><path d="' + ICONS[k] + '"/></svg>'
 const round = (k, name, act, cls = '') => '<button class="round ' + cls + '" aria-label="' + name + '" data-act="' + act + '">' + icon(k) + '</button>'
 const line = (share, cls = '') => '<i class="line ' + cls + '"><i style="width:' + share + '%"></i></i>'
 const stars = n => '<span class="stars" role="img" aria-label="' + n + ' of 5 stars">' + [1, 2, 3, 4, 5].map(k => '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" class="' + (k <= n ? 'on' : '') + '"><path d="' + ICONS.star + '"/></svg>').join('') + '</span>'
-const inTile = i => cover(i) + (State.device.has(i) ? '<i class="here" aria-label="On this device">' + icon('down', 13, 2.6) + '</i>' : '') + (B(i).percent && B(i).percent < 100 ? line(percentOf(i)) : line(0, 'none')) + '<b>' + B(i).title + '</b><small><span>' + B(i).author + '</span>' + (B(i).percent ? '<em>' + (B(i).percent === 100 ? 'Finished' : percentOf(i) + '%') + '</em>' : '') + '</small>'
-const tile = i => '<button class="tile" data-act="detail" data-id="' + i + '" aria-label="' + B(i).title + ', details">' + inTile(i) + '</button>'
+/** One piece of the line per issue; the piece you are in fills page by page. */
+const parted = i => '<i class="line thick parted">' + issuesOf(B(i).parent).map(x => '<i><i' + (x === i ? ' class="nowY"' : '') + ' style="width:' + (B(x).percent === 100 ? 100 : percentOf(x)) + '%"></i></i>').join('') + '</i>'
+const fillOf = n => n && ($('.nowY', n) || $('.line>i', n))
+const mark = i => State.has(i) ? '<i class="here" aria-label="On this device">' + icon('down', 13, 2.6) + '</i>' : ''
+/** The last word on a tile: how far, or how good it was. */
+const howFar = i => B(i).percent === 100 ? B(i).rating ? '★ ' + B(i).rating : 'Finished' : B(i).percent ? percentOf(i) + '%' : ''
+const under = i => (B(i).percent && B(i).percent < 100 ? line(percentOf(i)) : line(0, 'none'))
+/** A series lies as a small stack: the issue that comes next, and the two after it. */
+function heap(i) {
+  const ids = issuesOf(i), at = ids.indexOf(face(i)), three = [0, 1, 2].map(k => ids[(at + k) % ids.length])
+  return '<span class="heap">' + three.map((x, k) => cover(x, '', 'style="--n:' + k + ';--shade:' + k * .2 + '"')).reverse().join('') + '</span>'
+}
+const inTile = i => {
+  const b = B(i), w = howFar(i)
+  return (b.issues ? heap(i) : cover(i)) + mark(i) + under(i) + '<b>' + b.title + '</b><small><span>' + (b.issues ? b.issues.length + ' ' + issueWord(b, b.issues.length) : b.author) + '</span>' + (w ? '<em>' + w + '</em>' : '') + '</small>'
+}
+/** Inside its series an issue needs only its number. */
+const inIssue = i => cover(i) + mark(i) + under(i) + '<b>' + (rightToLeft(i) ? 'Volume ' : '#') + B(i).part + '</b>' + (B(i).percent ? '<em>' + (B(i).percent === 100 ? icon('check', 15, 2.8) : 'Page ' + pageOf(i)) + '</em>' : '')
+const tile = (i, inside = inTile) => '<button class="tile' + (inside === inIssue ? ' issue' : '') + '" data-act="' + (issuesOf(i) ? 'series' : 'detail') + '" data-id="' + i + '" aria-label="' + B(i).title + (issuesOf(i) ? ', ' + issuesOf(i).length + ' ' + issueWord(B(i), 2) : ', details') + '">' + inside(i) + '</button>'
+
+// ---- Comics for Kavita -------------------------------------------------------------------------
+// Loop's sample has one comic series. A Kavita library is mostly series, so a few invented ones are
+// drawn here: a scene per series that changes with every issue, a cover, and pages made of panels.
+const TAU = Math.PI * 2
+const chance = seed => () => (seed = (seed * 16807 + 11) % 2147483647) / 2147483647
+const shade = (g, ...stops) => { const a = g.createLinearGradient(0, 0, 0, 450); stops.forEach((c, k) => a.addColorStop(k / (stops.length - 1), c)); return a }
+const fillAll = (g, c) => { g.fillStyle = c; g.fillRect(-400, -400, 1100, 1250) }
+const dot = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill() }
+const shape = (g, d, c, w) => { const p = new Path2D(d); if (w) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(p) } else { g.fillStyle = c; g.fill(p) } }
+const placed = (g, x, y, s, draw, turn = 0) => { g.save(); g.translate(x, y); g.rotate(turn); g.scale(s, s); draw(); g.restore() }
+
+const SCENES = {
+  ronin(g, v) {
+    const [night, dusk, sun, light] = [['#140f2e', '#4a1d72', '#ff4d6d', '#ffd166'], ['#071a2b', '#12586a', '#ff8c42', '#9be7ff'], ['#1d0b1f', '#74204f', '#ffb703', '#ff7da3'], ['#0b1026', '#2a45a0', '#ff3d81', '#7df9ff']][v % 4], r = chance(v * 97 + 5)
+    fillAll(g, shade(g, night, dusk))
+    dot(g, 96 + v * 47 % 110, 206 - v * 13 % 34, 98, sun)
+    for (const [far, color] of [[0, night + 'b8'], [1, night]]) for (let x = -40; x < 330;) {
+      const w = 26 + r() * 30, top = (far ? 250 : 168) + r() * 96
+      g.fillStyle = color
+      g.fillRect(x, top, w, 500)
+      if (far) for (let y = top + 10; y < 390; y += 11) for (let u = x + 5; u < x + w - 7; u += 9) if (r() < .3) { g.fillStyle = r() < .72 ? light : sun; g.fillRect(u, y, 5, 6) }
+      x += w + r() * 5
+    }
+    g.fillStyle = night
+    g.fillRect(-400, 392, 1100, 500)
+    for (let k = 0; k < 8; k++) { g.fillStyle = (k % 2 ? sun : light) + '66'; g.fillRect(20 + r() * 220, 402 + k * 6, 20 + r() * 60, 1.8) }
+    placed(g, 150 + (v % 3 - 1) * 26, 426, 1.16, () => {
+      shape(g, 'M-20 -112C-60 -124-84 -96-128 -112C-104 -94-92 -88-64 -88C-46 -88-34 -92-16 -98Z', sun)
+      shape(g, 'M8 -84L92 -16', '#05040c', 7)
+      shape(g, 'M10 -82L90 -18', light, 1.6)
+      shape(g, 'M-25 -116L-52 -14L-34 -20L-26 -4L-8 -18L6 0L20 -16L46 -8L27 -116Z', '#05040c')
+      shape(g, 'M-14 -134h28v24h-28Z', '#05040c')
+      shape(g, 'M-58 -122Q-6 -188 0 -174Q6 -188 58 -122Q0 -104-58 -122Z', '#05040c')
+      shape(g, 'M-50 -124Q-8 -176 0 -168', light, 1.8)
+    })
+  },
+  eclipse(g, v) {
+    const [sky, low, gold] = [['#03141c', '#0f5257', '#ffe2a0'], ['#0a0f24', '#3a3470', '#ffd3b0'], ['#120a12', '#6b2a3a', '#ffd48a']][v % 3], r = chance(v * 31 + 9), x = 150, y = 206
+    fillAll(g, shade(g, sky, low))
+    for (let k = 0; k < 60; k++) dot(g, r() * 300, r() * 330, .5 + r() * 1.2, '#ffffffb0')
+    for (let k = 0; k < 40; k++) { const a = k / 40 * TAU, far = 118 + r() * 66; g.fillStyle = gold + '2e'; g.beginPath(); g.moveTo(x + Math.cos(a - .05) * 84, y + Math.sin(a - .05) * 84); g.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far); g.lineTo(x + Math.cos(a + .05) * 84, y + Math.sin(a + .05) * 84); g.fill() }
+    dot(g, x, y, 90, gold)
+    dot(g, x + (v - 4) * 27, y - (v - 4) * 7, 88, sky)
+    shape(g, 'M-400 372Q40 306 150 356T700 330V900H-400Z', low + 'ff')
+    shape(g, 'M-400 402Q70 344 190 392T700 372V900H-400Z', sky)
+    placed(g, 88 + v * 17, 378, .5, () => { shape(g, 'M-16 0L-11 -48Q0 -60 11 -48L16 0Z', '#01060a'); dot(g, 0, -62, 11, '#01060a'); shape(g, 'M10 -40L26 -26', '#01060a', 5); dot(g, 28, -18, 8, gold) })
+  },
+  moon(g, v) {
+    const r = chance(v * 53 + 3), y = 344 - Math.min(v, 18) * 10
+    fillAll(g, shade(g, '#0d0a1c', '#3d1030', '#a32a2c'))
+    dot(g, 150 + (v % 5 - 2) * 16, y, 84, '#e8482f')
+    dot(g, 150 + (v % 5 - 2) * 16 - 22, y - 18, 13, '#c93527')
+    dot(g, 150 + (v % 5 - 2) * 16 + 30, y + 20, 19, '#c93527')
+    const pine = (x, base, h, c) => { for (let k = 0; k < 4; k++) { const t = base - h * (1 - k * .2), w = h * (.13 + k * .065); shape(g, 'M' + x + ' ' + t + 'L' + (x - w) + ' ' + (t + h * .36) + 'H' + (x + w) + 'Z', c) } g.fillStyle = c; g.fillRect(x - 3, base - 20, 6, 60) }
+    for (let x = -10; x < 320; x += 17 + r() * 9) pine(x, 420, 104 + r() * 54, '#4a1431')
+    for (let x = -14; x < 330; x += 27 + r() * 20) pine(x, 462, 150 + r() * 74, '#0b0714')
+    g.fillStyle = '#0b0714'
+    g.fillRect(-400, 412, 1100, 500)
+    for (let k = 0; k < 3 + v % 4; k++) placed(g, 50 + r() * 200, 140 + r() * 80, .5 + r() * .5, () => shape(g, 'M-14 -4Q-6 -10 0 0Q6 -10 14 -4', '#12081a', 3))
+  },
+  garden(g, v) {
+    const [paper, stem, a, b, c] = [['#ead9b8', '#2f4a43', '#c4532c', '#e2a23b', '#2a6c74'], ['#dfe3cf', '#27423a', '#a63d40', '#e9b44c', '#3d5a80'], ['#f0d3bd', '#4a2f2a', '#28666e', '#d1495b', '#edae49']][v % 3], r = chance(v * 71 + 7)
+    fillAll(g, paper)
+    const gear = (x, y, s, teeth, color) => placed(g, x, y, s, () => {
+      for (let k = 0; k < teeth; k++) { g.save(); g.rotate(k / teeth * TAU); g.fillStyle = color; g.fillRect(-6.5, -50, 13, 16); g.restore() }
+      dot(g, 0, 0, 40, color); dot(g, 0, 0, 25, paper); dot(g, 0, 0, 15, color === b ? a : b); dot(g, 0, 0, 5, stem)
+    }, r() * TAU)
+    const n = 3 + Math.min(4, Math.floor(v / 2))
+    for (let k = 0; k < n; k++) {
+      const x = 44 + 212 * (n === 1 ? .5 : k / (n - 1)) + (r() - .5) * 18, y = 178 + (k % 2 ? 84 : 0) + r() * 40, s = .62 + r() * .5
+      shape(g, 'M' + x + ' 460C' + (x + 26 * (k % 2 ? 1 : -1)) + ' ' + (y + 190) + ' ' + x + ' ' + (y + 120) + ' ' + x + ' ' + y, stem, 5.5)
+      for (const side of [-1, 1]) placed(g, x, y + 96 + side * 14, side * .9, () => shape(g, 'M0 0Q22 -26 46 -10Q28 12 0 0Z', stem))
+      gear(x, y, s, 10 + k % 3 * 2, [a, c, b][(k + v) % 3])
+    }
+    g.fillStyle = stem
+    g.fillRect(-400, 432, 1100, 500)
+  },
+  kite(g, v) {
+    const [sky, cloud, kite, tail, field] = [['#8fd3e8', '#f6fbff', '#e4572e', '#17324d', '#3f7d58'], ['#f7b79b', '#fff2e6', '#2d6a8e', '#5b2333', '#8a5a44'], ['#b9e3c6', '#fbfff4', '#d1495b', '#1f3b4d', '#2f6f62'], ['#c9bdf0', '#fbf7ff', '#f2a541', '#3a2d5c', '#5d5a9a']][(v - 1 + 4) % 4], r = chance(v * 41 + 13)
+    fillAll(g, sky)
+    for (let k = 0; k < 4; k++) { const x = r() * 300, y = 190 + k * 48; for (const [dx, dy, q] of [[-40, 8, 24], [-10, -8, 34], [28, 4, 27], [54, 12, 18]]) dot(g, x + dx, y + dy, q, cloud) }
+    const kx = 204 - v % 3 * 22, ky = 178 + v % 2 * 14
+    placed(g, kx, ky, 1.2, () => { shape(g, 'M0 -52L34 0L0 60L-34 0Z', kite); shape(g, 'M0 -52L34 0H0Z', cloud); shape(g, 'M0 0H-34L0 60Z', tail) }, .42)
+    shape(g, 'M' + (kx - 29) + ' ' + (ky + 66) + 'C130 278 206 300 150 334S104 368 98 398', tail, 2.4)
+    for (const [x, y, t] of [[154, 280, .5], [171, 312, -.6], [126, 350, .5]]) placed(g, x, y, .8, () => shape(g, 'M0 0L-13 -7V7ZM0 0L13 -7V7Z', kite), t)
+    shape(g, 'M-400 412Q80 380 180 404T700 396V900H-400Z', field)
+    placed(g, 86, 414, .84, () => { shape(g, 'M-15 0L-9 -42H9L15 0Z', tail); dot(g, 0, -52, 12, tail); shape(g, 'M-12 -56Q-22 -40-18 -30L-8 -44Z', tail); shape(g, 'M6 -36L17 -19', tail, 5) })
+  },
+  umbrella(g, v) {
+    const [rain, one, two, hot, ink] = [['#5c7c8a', '#e8e4d8', '#274156', '#e4572e', '#132430'], ['#7a6c8f', '#f3e9dc', '#40305c', '#f2a541', '#221a35'], ['#58806c', '#f0ead6', '#1f4d42', '#d1495b', '#10291f']][v % 3], r = chance(v * 61 + 17)
+    fillAll(g, rain)
+    const top = (x, y, s, a, b) => placed(g, x, y, s, () => {
+      dot(g, 5, 8, 62, ink + '55')
+      for (let k = 0; k < 8; k++) { const t = k / 8 * TAU, u = (k + 1) / 8 * TAU; g.fillStyle = k % 2 ? a : b; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(t) * 62, Math.sin(t) * 62); g.quadraticCurveTo(Math.cos((t + u) / 2) * 52, Math.sin((t + u) / 2) * 52, Math.cos(u) * 62, Math.sin(u) * 62); g.fill() }
+      dot(g, 0, 0, 5, ink)
+    }, r() * TAU)
+    const spots = [[62, 96, .95], [214, 70, .8], [262, 214, .92], [56, 262, .78], [230, 356, .86], [84, 404, .95]]
+    spots.forEach(([x, y, s], k) => top(x, y, s, k % 2 ? two : one, k % 2 ? one : two))
+    top(150 + (v % 3 - 1) * 12, 214, 1.16, hot, one)
+    for (let k = 0; k < 46; k++) { const x = r() * 340 - 20, y = r() * 450; shape(g, 'M' + x + ' ' + y + 'l-5 17', '#ffffff66', 1.4) }
+  },
+  moth(g, v) {
+    const [night, wing, band, eye] = [['#161a2c', '#d9b26f', '#8c4a2f', '#f4ead2'], ['#1c1424', '#a88bc9', '#5a3a7e', '#f7e7ff'], ['#0f211f', '#8fc1a9', '#2f6b5c', '#f3f7e4'], ['#241313', '#e08e6d', '#8d2f35', '#ffeeda'], ['#10182b', '#86a9d8', '#33528f', '#eef5ff']][v % 5], r = chance(v * 29 + 21)
+    fillAll(g, night)
+    dot(g, 150, 214, 128, band + '55')
+    const moth = (x, y, s, t = 0) => placed(g, x, y, s, () => {
+      for (const side of [-1, 1]) { g.save(); g.scale(side, 1); shape(g, 'M4 -12C34 -84 112 -96 128 -62C130 -22 84 12 8 14Z', wing); shape(g, 'M6 8C44 14 84 44 72 86C46 108 18 70 4 30Z', band); shape(g, 'M40 -34C66 -62 98 -68 112 -56', band, 6); dot(g, 78, -38, 13, band); dot(g, 78, -38, 6.5, eye); dot(g, 46, 56, 9, wing); shape(g, 'M3 -28Q12 -52 28 -56', eye, 2.4); g.restore() }
+      shape(g, 'M0 -34Q9 -20 7 10Q5 40 0 52Q-5 40-7 10Q-9 -20 0 -34Z', eye)
+    }, t)
+    moth(150, 214, 1.02)
+    moth(66, 368, .4, -.4 + r() * .2)
+    moth(236, 384, .46, .3)
+    moth(238, 108, .3, .5)
+    for (let k = 0; k < 26; k++) dot(g, r() * 300, r() * 450, .8 + r() * 1.3, eye + '99')
+  }
+}
+
+/** One line of a title, as wide as asked for: `tall` stretches it, `lean` makes it italic. */
+function lettering(g, text, x, y, w, { font = '800 100px Manrope', color = '#fff', tall = 1, lean = 0, under, most = 90, align = 'center' } = {}) {
+  g.save()
+  g.font = font
+  g.textBaseline = 'alphabetic'
+  const size = Math.min(w / g.measureText(text).width, most / 100), wide = g.measureText(text).width * size
+  g.translate(align === 'left' ? x : x - wide / 2, y)
+  g.transform(size, 0, -lean * size * tall, size * tall, 0, 0)
+  if (under) { g.fillStyle = under; g.fillText(text, 5, 6) }
+  g.fillStyle = color
+  g.fillText(text, 0, 0)
+  g.restore()
+}
+const tag = (g, text, x, y, back, ink) => { g.save(); g.translate(x, y); g.fillStyle = back; g.fillRect(0, 0, 54, 27); g.restore(); lettering(g, text, x + 27, y + 20.5, 44, { color: ink, most: 21 }) }
+const TITLES = {
+  ronin(g, v) { const lit = ['#ffd166', '#9be7ff', '#ffe08a', '#7df9ff'][v % 4]; lettering(g, 'NEON', 152, 60, 262, { tall: .74, lean: .16, color: lit, under: '#05040c' }); lettering(g, 'RONIN', 152, 110, 262, { tall: .74, lean: .16, color: '#fff', under: '#05040c' }); tag(g, '#' + v, 18, 410, lit, '#0a0818') },
+  eclipse(g, v) { lettering(g, 'THE LONG', 150, 40, 120, { font: '600 100px Crimson', color: '#ffe9c4' }); lettering(g, 'ECLIPSE', 150, 90, 262, { font: '600 100px Crimson', color: '#ffe9c4', tall: .9 }); tag(g, '#' + v, 18, 410, '#ffe2a0', '#03141c') },
+  moon(g, v) { lettering(g, 'BLOOD MOON', 150, 78, 266, { tall: 1.5, color: '#ffe3cf', under: '#0d0a1c' }); lettering(g, 'RISING', 150, 104, 96, { color: '#ff8a5c' }); tag(g, '#' + v, 18, 410, '#e8482f', '#fff') },
+  garden(g, v) { const ink = ['#2f4a43', '#27423a', '#4a2f2a'][v % 3]; lettering(g, 'Iron Garden', 150, 76, 256, { font: '700 100px Crimson', color: ink, tall: 1.12 }); tag(g, '#' + v, 18, 412, '#f7ecd4', ink) },
+  kite(g, v) { const ink = ['#17324d', '#5b2333', '#1f3b4d', '#3a2d5c'][(v + 3) % 4]; lettering(g, 'Kite', 22, 62, 116, { color: ink, align: 'left', tall: .95 }); lettering(g, 'Season', 22, 104, 150, { color: ink, align: 'left', tall: .95 }); dot(g, 262, 414, 21, '#fff'); lettering(g, String(v), 262, 423, 26, { color: ink, most: 25 }) },
+  umbrella(g, v) { g.fillStyle = '#f7f2e6'; g.fillRect(0, 336, 300, 78); lettering(g, 'The Umbrella', 150, 370, 214, { font: '700 100px Crimson', color: '#1a2630' }); lettering(g, 'Repairer', 150, 402, 146, { font: '700 100px Crimson', color: '#1a2630' }); dot(g, 262, 40, 21, '#f7f2e6'); lettering(g, String(v), 262, 49, 26, { color: '#1a2630', most: 25 }) },
+  moth(g, v) { const lit = ['#f4ead2', '#f7e7ff', '#f3f7e4', '#ffeeda', '#eef5ff'][v % 5]; lettering(g, 'MOTH', 150, 58, 250, { tall: .62, color: lit, font: '700 100px Crimson' }); lettering(g, 'P A R A D E', 150, 82, 150, { color: lit }); tag(g, '#' + v, 18, 410, lit, '#161a2c') }
+}
+
+const LINES = ['You’re late.', 'The last train left at nine.', 'Then we walk.', 'Did you hear that?', 'Keep the light on.', 'Not tonight.', 'One more stop.', 'It was never lost.', 'Who sent you?', 'Look up.', 'Hold this.', 'We were here before.']
+/** Panels as [x, y, w, h] on a page of 300 × 450. */
+const PLANS = [
+  [[12, 12, 276, 168], [12, 188, 134, 118], [154, 188, 134, 118], [12, 314, 276, 124]], [[12, 12, 134, 138], [154, 12, 134, 138], [12, 158, 276, 134], [12, 300, 170, 138], [190, 300, 98, 138]],
+  [[12, 12, 276, 110], [12, 130, 98, 176], [118, 130, 170, 176], [12, 314, 276, 124]], [[12, 12, 170, 204], [190, 12, 98, 98], [190, 118, 98, 98], [12, 224, 276, 214]], [[12, 12, 276, 426]]
+]
+function drawPanels(g, s, issue, n) {
+  const r = chance(issue * 131 + n * 17 + 3), manga = s.kind === 'Manga', plan = PLANS[n % 7 === 0 ? 4 : (n * 3 + issue) % 4]
+  g.fillStyle = '#f8f5ee'
+  g.fillRect(0, 0, 300, 450)
+  plan.forEach(([x, y, w, h], k) => {
+    if (manga) x = 300 - x - w
+    g.save()
+    g.beginPath(); g.rect(x, y, w, h); g.clip()
+    if (manga) g.filter = 'grayscale(1) contrast(1.12)'
+    const near = Math.max(w / 300, h / 450) * (plan.length === 1 ? 1.05 : 1.15 + r() * 1.5) * (s.scene ? 1.5 : 1), fx = 70 + r() * 160, fy = s.scene ? 230 + r() * 70 : 150 + r() * 200
+    g.translate(x + w / 2, y + h / 2); g.scale(near, near)
+    const wide = w / 2 / near, tall = h / 2 / near
+    g.translate(-Math.max(wide, Math.min(300 - wide, fx)), -Math.max(tall, Math.min(450 - tall, fy)))
+    s.scene ? s.scene(g) : SCENES[s.art](g, s.art === 'eclipse' ? issue + k : issue)
+    g.restore()
+    g.strokeStyle = '#141210'; g.lineWidth = 2; g.strokeRect(x, y, w, h)
+    if (r() < .62 && w > 96) {
+      const text = LINES[Math.floor(r() * LINES.length)]
+      g.font = '700 9.5px Manrope'
+      const wide = g.measureText(text).width + 18, left = r() < .5 ? x + 9 : x + w - 9 - wide, high = r() < .7 ? y + 10 : y + h - 32
+      if (wide < w - 14) {
+        g.fillStyle = '#fffdf6'; g.beginPath(); g.roundRect(left, high, wide, 21, 10.5); g.fill()
+        shape(g, 'M' + (left + wide * .4) + ' ' + (high + 19) + 'l3 10l8 -10Z', '#fffdf6')
+        g.fillStyle = '#141210'; g.textBaseline = 'middle'; g.fillText(text, left + 9, high + 11)
+      }
+    }
+  })
+}
+const canvasOf = (w, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = w * 1.5; const g = c.getContext('2d'); g.scale(w / 300, w / 300); draw(g); return c }
+const saved = c => new Promise(done => c.toBlob(b => done(URL.createObjectURL(b)), 'image/jpeg', .9))
+function drawCover(g, s, v) {
+  SCENES[s.art](g, v)
+  const a = g.createLinearGradient(0, 0, 0, 150)
+  if (!/garden|kite|umbrella/.test(s.art)) { a.addColorStop(0, '#0008'); a.addColorStop(1, '#0000'); g.fillStyle = a; g.fillRect(0, 0, 300, 150) }
+  TITLES[s.art](g, v)
+  if (s.kind !== 'Manga') lettering(g, s.author.toUpperCase(), 224, 430, 116, { color: s.art === 'garden' ? '#2f3f38' : '#ffffffe0', most: 10 })
+}
+
+// ---- The Kavita library ------------------------------------------------------------------------
+const issueWord = (s, n = 1) => (s.kind === 'Manga' ? 'volume' : 'issue') + (n === 1 ? '' : 's')
+const SERIES = [
+  { id: 101, title: 'Neon Ronin', author: 'Dara Voss', kind: 'Comics', art: 'ronin', n: 14, read: 11, at: 9, each: 24, genres: ['Comics', 'Science Fiction'], about: 'A sword for hire walks the flooded lower city, where every debt is written in light. The last one she owes is to a building.' },
+  { id: 102, title: 'Kite Season', author: 'Yuna Hoshi', kind: 'Manga', art: 'kite', n: 4, read: 1, at: 64, each: 186, genres: ['Manga', 'Family'], about: 'For one windy month a year a whole village stops working and looks up. Emi has never got a kite to stay in the air.' },
+  { id: 103, title: 'The Long Eclipse', author: 'K. Ildan', kind: 'Comics', art: 'eclipse', n: 7, read: 3, at: 17, each: 28, genres: ['Comics', 'Fantasy'], about: 'The eclipse was forecast to last four minutes. Nine years later a lamplighter sets out to ask why.' },
+  { id: 104, title: 'Blood Moon Rising', author: 'Orrin Pell', kind: 'Comics', art: 'moon', n: 18, read: 6, at: 0, each: 22, genres: ['Comics', 'Mystery'], about: 'Each issue is one hour of one night in a forest that is slightly larger every time somebody measures it.' },
+  { id: 105, title: 'The Umbrella Repairer', author: 'Ren Aoba', kind: 'Manga', art: 'umbrella', n: 6, read: 0, at: 0, each: 172, genres: ['Manga', 'Everyday'], about: 'A tiny shop under a railway bridge mends umbrellas, and hears why each of them was broken.' },
+  { id: 106, title: 'Moth Parade', author: 'T. Weller', kind: 'Comics', art: 'moth', n: 5, read: 0, at: 0, each: 26, genres: ['Comics', 'Fantasy'], about: 'Once in a generation the moths cross the city at walking pace, and somebody always follows them.' },
+  { id: 107, title: 'Star Courier', author: 'M. Aster', kind: 'Comics', ids: [25, 6, 26], genres: ['Comics', 'Science Fiction'], about: 'One ship, no crew worth mentioning, and letters that are always a hundred years late.' },
+  { id: 108, title: 'Iron Garden', author: 'Mina Tarr', kind: 'Comics', art: 'garden', n: 9, read: 9, at: 0, each: 24, genres: ['Comics', 'Fantasy'], about: 'The machines were told to look after the garden. Nobody told them what a garden was.' }
+]
+/** Single files on the same server, between the series. */
+const SINGLES = [12, 7, 8, 36, 24]
+/** Adds every issue as a book of its own, and every series as an entry that knows its issues. */
+async function openKavita() {
+  await Promise.all(['800 20px Manrope', '700 20px Manrope', '600 20px Crimson', '700 20px Crimson'].map(f => document.fonts.load(f)))
+  await Promise.all(SERIES.map(async s => {
+    if (!s.ids) {
+      s.ids = Array.from({ length: s.n }, (_, k) => s.id * 100 + k + 1)
+      books.push(...await Promise.all(s.ids.map(async (id, k) => {
+        const picture = canvasOf(420, g => drawCover(g, s, k + 1))
+        hues.set(id, hueOf(picture))
+        return {
+          id, title: s.title + (s.kind === 'Manga' ? ', volume ' : ' #') + (k + 1), author: s.author, format: 'CBZ', pages: s.each, percent: k < s.read ? 100 : k === s.read && s.at ? Math.max(1, Math.round(s.at / s.each * 100)) : 0,
+          series: s.title, part: k + 1, genres: s.genres, language: 'en', about: s.about, cover: await saved(picture)
+        }
+      })))
+      if (s.at) START[s.ids[s.read]] = s.at
+    }
+  }))
+  for (const s of SERIES) {
+    for (const b of books) if (s.ids.includes(b.id)) b.parent = s.id
+    books.push({ id: s.id, issues: s.ids, title: s.title, author: s.author, format: 'CBZ', kind: s.kind, series: s.title, genres: s.genres, language: 'en', about: s.about, get pages() { return s.ids.reduce((n, i) => n + B(i).pages, 0) }, get percent() { const n = s.ids.filter(i => B(i).percent === 100).length; return n || s.ids.some(i => B(i).percent) ? Math.max(1, Math.floor(n / s.ids.length * 100)) : 0 } })
+  }
+  for (const b of books) byId.set(b.id, b)
+}
+const onKavita = i => i > 100 || !!B(i).parent || SINGLES.includes(i)
+/** What stands in a library's grid: a series stands for its issues. */
+const entry = i => B(i).parent ?? i
+
+// ---- Series ------------------------------------------------------------------------------------
+const issuesOf = i => B(i).issues
+/** The issue a series offers: the one being read, or the first unread one after the last that was finished. */
+function nextIssue(s) {
+  const ids = issuesOf(s), on = State.recent.find(i => ids.includes(i) && B(i).percent && B(i).percent < 100)
+  if (on) return on
+  const last = ids.findLastIndex(i => B(i).percent === 100)
+  return ids.slice(last + 1).find(i => B(i).percent < 100) ?? ids.find(i => B(i).percent < 100)
+}
+/** The book that stands for an entry: itself, or the issue of a series that comes next. */
+const face = i => issuesOf(i) ? nextIssue(i) ?? issuesOf(i)[0] : i
+const drawn = i => B(i).format === 'CBZ'
+const rightToLeft = i => B(B(i).parent)?.kind === 'Manga'
+/** The issues that are left, the next one first, then the ones already read. */
+const unreadFirst = s => { const ids = issuesOf(s), at = ids.indexOf(face(s)), left = ids.filter(i => B(i).percent < 100); return [...left.filter(i => ids.indexOf(i) >= at), ...left.filter(i => ids.indexOf(i) < at), ...ids.filter(i => B(i).percent === 100).reverse()] }
+const issueName = i => { const s = B(B(i).parent), w = issueWord(s); return w[0].toUpperCase() + w.slice(1) + ' ' + B(i).part }
+
+// ---- Pages of a comic --------------------------------------------------------------------------
+const drawnPages = new Map(), jackets = new Map()
+/** A page as a picture, drawn when it is first needed. */
+function comicPage(i, n) {
+  if (n < 1 || n > B(i).pages) return ''
+  const key = i + ':' + n
+  if (!drawnPages.has(key)) {
+    const s = SERIES.find(s => s.id === B(i).parent), scene = jackets.get(i)
+    drawnPages.set(key, canvasOf(630, g => n === 1 && scene ? g.drawImage(scene, 0, 0, 300, 450) : n === 1 ? drawCover(g, s, B(i).part) : drawPanels(g, s?.art ? s : { kind: 'Comics', scene: g => g.drawImage(scene, 0, 0, 300, 450) }, B(i).part || 1, n)).toDataURL('image/jpeg', .86))
+  }
+  return drawnPages.get(key)
+}
+/** Draws the pages around the place you stopped, one at a time, before the comic is opened. */
+let warming = 0
+function warm(i) {
+  clearTimeout(warming)
+  if (!drawn(i)) return
+  const at = startPage(i), list = [0, 1, -1, 2, -2, 3, -3, 4].map(d => at + d)
+  const one = () => { comicPage(i, list.shift()); if (list.length) warming = setTimeout(one, 40) }
+  warming = setTimeout(one, 700)
+}
+/** The cover was just in your hand, so an unread comic opens on the page after it. The tablet shows two pages, an even one first. */
+const startPage = i => { const p = B(i).percent === 100 || !B(i).percent ? 2 : pageOf(i); return pad() ? p - p % 2 : p }
 
 // ---- Scrolling ---------------------------------------------------------------------------------
 // The page scrolls by itself. A browser scrolls on its own thread and tells the page afterwards, so
@@ -952,46 +1275,61 @@ const FINISHED = [31, 29, 19, 27, 21, 18, 15, 14, 13, 11, 2, 1]
 const LISTS0 = [
   { name: 'Across the meridian', place: 'Your lists', ids: [5, 1, 17, 3, 9, 20], note: 'An atlas of crossings, real and imagined.' }, { name: 'Want to read', place: 'Your lists', ids: [17, 15, 6, 26, 23] },
   { name: 'Stalled', place: 'Your lists', ids: [30, 23, 24, 8] }, { name: 'Lanterns', place: 'Your lists', ids: [15, 1, 16] },
-  { name: 'Book club 2026', place: 'Grimmory', ids: [3, 5, 9, 1, 7, 12] }, { name: 'Short nights', place: 'Grimmory', ids: [16, 1, 15, 30] }, { name: 'Coastlines', place: 'Grimmory', ids: [4, 20, 3, 34, 13] },
-  { name: 'Courier run', place: 'Kavita', ids: [25, 6, 26] }, { name: 'Space stories', place: 'Kavita', ids: [12, 25, 33] }
+  { name: 'Book club 2026', place: 'Grimmory', ids: [3, 5, 9, 1, 31, 19] }, { name: 'Short nights', place: 'Grimmory', ids: [16, 1, 15, 30] }, { name: 'Coastlines', place: 'Grimmory', ids: [4, 20, 3, 34, 13] },
+  { name: 'Courier run', place: 'Kavita', ids: [25, 6, 26] }, { name: 'Space stories', place: 'Kavita', ids: [101, 107, 103, 12] }
 ]
+/** The one list nobody has to keep: a finished book lands in it by itself. */
+const DONE = { name: 'Finished', place: 'Fills itself', note: 'Every book you finish lands here', sort: 'Date finished', auto: true, get ids() { return State.done() } }
 const LISTS = []
 const START = { 5: 225, 3: 196, 20: 271, 4: 214, 17: 85 }
 const PLACE = {}
-const sample = books.map(b => ({ percent: b.percent, rating: b.rating }))
+const sample = new Map()
 /** What is left to read, at the pace of the sample. */
 function leftOf(i) {
-  const [min, h = 0] = LEFT[i].match(/\d+/g).map(Number).reverse(), from = START[i] ?? Math.round(B(i).pages * sample[i - 1].percent / 100)
+  const [min, h = 0] = LEFT[i].match(/\d+/g).map(Number).reverse(), from = START[i] ?? Math.round(B(i).pages * sample.get(i).percent / 100)
   const n = Math.max(1, Math.round((h * 60 + min) * (B(i).pages - pageOf(i)) / (B(i).pages - from)))
   return (n > 59 ? Math.floor(n / 60) + ' h ' : '') + n % 60 + ' min'
 }
 const State = {
   reset() {
-    books.forEach((b, k) => Object.assign(b, sample[k]))
+    if (!sample.size) for (const b of books) if (!b.issues) sample.set(b.id, { percent: b.percent, rating: b.rating })
+    for (const [i, was] of sample) Object.assign(B(i), was)
     for (const k of Object.keys(PLACE)) delete PLACE[k]
     Object.assign(PLACE, START)
-    this.reading = [...READING]
-    this.finished = [...FINISHED].reverse()
+    /** Everything that was opened, the last one first. */
+    const comics = SERIES.map(s => s.ids.filter(i => B(i).percent).reverse())
+    this.recent = [...READING, ...comics.map(ids => ids[0]).filter(Boolean), ...[...FINISHED].reverse(), ...comics.flatMap(ids => ids.slice(1))]
     this.today = new Set()
-    this.device = new Set([3, 20, 9, 23, 6, 12, 25])
-    LISTS.splice(0, LISTS.length, ...LISTS0.map(l => ({ ...l, ids: [...l.ids] })))
+    this.device = new Set([3, 20, 9, 23, 6, 12, 25, 10112, 10113, 10202])
+    LISTS.splice(0, LISTS.length, ...LISTS0.map(l => ({ ...l, ids: [...l.ids] })), DONE)
     this.size = 1
   },
-  /** Newest first, as the app keeps them. */
-  order() { const known = [...this.reading, ...this.finished]; return [...known, ...books.map(b => b.id).filter(i => !known.includes(i))] },
+  get reading() { return this.recent.filter(i => B(i).percent && B(i).percent < 100) },
+  get finished() { return this.recent.filter(i => B(i).percent === 100) },
+  /** The place of a book or a series among the last ones opened. */
+  ranks() { const all = new Map(); this.recent.forEach((i, k) => { if (!all.has(entry(i))) all.set(entry(i), k) }); return i => all.get(i) ?? 1e5 },
+  /** One library, as the app keeps it: what is being read, what is finished, the rest. */
+  order(kavita) {
+    const rank = this.ranks(), part = i => B(i).percent === 100 ? 1 : B(i).percent ? 0 : 2
+    return books.filter(b => !b.parent && onKavita(b.id) === !!kavita).map(b => b.id).sort((a, b) => part(a) - part(b) || rank(a) - rank(b) || (kavita ? b - a : a - b))
+  },
+  /** The books you are reading in one library. A series lies there with the issue that comes next. */
+  pile(kavita) { return this.order(kavita).filter(i => B(i).percent && B(i).percent < 100).map(face) },
+  done() { const rank = this.ranks(); return books.filter(b => !b.parent && b.percent === 100).map(b => b.id).sort((a, b) => rank(a) - rank(b)) },
+  has(i) { return issuesOf(i) ? issuesOf(i).some(x => this.device.has(x)) : this.device.has(i) },
   put(i, percent) {
     B(i).percent = percent
-    this.reading = this.reading.filter(x => x !== i)
-    this.finished = this.finished.filter(x => x !== i)
-    if (percent === 100) { delete PLACE[i]; this.finished.unshift(i); this.today.add(i) } else if (percent) this.reading.unshift(i)
+    this.recent = this.recent.filter(x => x !== i)
+    if (percent) this.recent.unshift(i)
+    if (percent === 100) { delete PLACE[i]; this.today.add(i) }
   },
   /** A page was turned. An unread book is now being read, and so is a finished one that was opened again. */
   turned(i, page) {
-    if (!this.reading.includes(i)) this.put(i, 1)
+    if (!B(i).percent || B(i).percent === 100) this.put(i, 1)
     PLACE[i] = page
   },
   finish(i) {
-    if (B(i).percent === 100) { this.put(i, sample[i - 1].percent % 100); return false }
+    if (B(i).percent === 100) { this.put(i, sample.get(i).percent % 100); return false }
     this.put(i, 100)
     return true
   }
@@ -1007,22 +1345,30 @@ const SORTS = {
 const progress = i => B(i).percent === 100 ? 'Finished' : B(i).percent ? 'In progress' : 'Not started'
 const LENGTHS = ['Under 200', '200 to 400', 'Over 400']
 const FACETS = {
-  Status: i => [progress(i)], Genre: i => B(i).genres, Author: i => [B(i).author], Series: i => B(i).series ? [B(i).series] : [],
+  Genre: i => B(i).genres, Author: i => [B(i).author], Series: i => B(i).series ? [B(i).series] : [],
   Language: i => [B(i).language === 'ru' ? 'Russian' : 'English'], Pages: i => [LENGTHS[B(i).pages < 200 ? 0 : B(i).pages <= 400 ? 1 : 2]]
+}
+
+/** What the heading of a library can show. The last three are Kavita's own libraries. */
+const VIEWS = {
+  'All titles': () => true, 'In progress': i => progress(i) === 'In progress', 'Not started': i => progress(i) === 'Not started', Finished: i => progress(i) === 'Finished', 'On this device': i => State.has(i),
+  Comics: i => drawn(i) && B(i).kind !== 'Manga', Manga: i => B(i).kind === 'Manga', Books: i => !drawn(i)
 }
 
 /** What one grid shows: which books, in what order, and which filters are on. */
 class Shown {
-  constructor(first, ids, deal) { Object.assign(this, { first, base: ids, deal, sort: first, on: {}, device: false }) }
-  matches(i, but) { return (!this.device || State.device.has(i)) && Object.entries(this.on).every(([k, v]) => k === but || !v.length || FACETS[k](i).some(x => v.includes(x))) }
+  constructor(first, all, deal, sorts = SORTS) { Object.assign(this, { first, all, deal, sorts, sort: first, on: {}, view: 'All titles' }) }
+  /** Everything in the view that is chosen, before the filters. */
+  base() { return this.all().filter(VIEWS[this.view]) }
+  matches(i, but) { return Object.entries(this.on).every(([k, v]) => k === but || !v.length || FACETS[k](i).some(x => v.includes(x))) }
   /** The books, filtered and sorted. */
-  ids() { const a = this.base().filter(i => this.matches(i)); return SORTS[this.sort] ? SORTS[this.sort](a) : a }
-  get count() { return Object.values(this.on).flat().length + (this.device ? 1 : 0) }
+  ids() { const a = this.base().filter(i => this.matches(i)); return this.sorts[this.sort] ? this.sorts[this.sort](a) : a }
+  get count() { return Object.values(this.on).flat().length }
   toggle(k, v) { const a = this.on[k] ??= [], at = a.indexOf(v); at < 0 ? a.push(v) : a.splice(at, 1) }
-  clear() { this.on = {}; this.device = false }
+  clear() { this.on = {} }
   /** Every value of one kind that would still leave a book, with how many. */
   values(k) {
-    const pool = this.base().filter(i => (!this.device || State.device.has(i)) && this.matches(i, k)), n = new Map()
+    const pool = this.base().filter(i => this.matches(i, k)), n = new Map()
     for (const i of pool) for (const v of FACETS[k](i)) n.set(v, (n.get(v) || 0) + 1)
     for (const v of this.on[k] || []) if (!n.has(v)) n.set(v, 0)
     return [...n].sort(([a], [b]) => k === 'Pages' ? LENGTHS.indexOf(a) - LENGTHS.indexOf(b) : k === 'Author' ? a.split(' ').at(-1).localeCompare(b.split(' ').at(-1)) : a.localeCompare(b))
@@ -1091,7 +1437,7 @@ class Reel {
     if (still) { this.c.x = this.c.goal; moving.delete(this.c); this.draw(); for (const n of this.nodes) fade(n, .2, n.style.opacity || 1) }
     this.settle()
   }
-  settle() { this.id = this.ids[this.index] }
+  settle() { this.id = this.ids[this.index]; warm(face(this.id)) }
   pose(d) {
     const a = Math.abs(d), s = Math.sign(d), { x, y, w, h } = this.at
     const one = Math.min(a, 1), two = unit(a - 1), three = unit(a - 2)
@@ -1107,7 +1453,7 @@ class Reel {
   }
   front() { return this.folded(this.pose(0), this.fold) }
   draw() {
-    const n = this.ids.length, p = this.fold, o = this.out, side = this.side * (this.at.x + this.at.w) * 1.25
+    const n = this.ids.length, p = this.fold, o = this.out, away = this.side * (this.up ? this.at.y + this.at.h : this.at.x + this.at.w) * 1.25, [sx, sy] = this.up ? [0, away] : [away, 0]
     this.nodes.forEach((node, k) => {
       const d = n > 1 ? wrap(k - this.c.x, n) : 0, a = Math.abs(d), b = this.pose(d)
       let show = b.show * (this.come ?? 1) * (1 - ramp(Math.abs(this.side), .55, 1))
@@ -1117,7 +1463,7 @@ class Reel {
         show *= (1 - (still ? tuck : ramp(p, .12, .42))) * (1 - ramp(o, .2, .85))
       }
       const at = a < .5 ? this.folded(b, p) : b
-      node.style.transform = move(at.x + side, at.y, at.w / this.at.w)
+      node.style.transform = move(at.x + sx, at.y + sy, at.w / this.at.w)
       node.style.zIndex = 100 - Math.round(a * 10)
       node.style.opacity = show * (still && a < .5 ? unit(Math.abs(p - .5) * 4) : 1)
       node.style.visibility = show ? '' : 'hidden'
@@ -1131,12 +1477,13 @@ class Reel {
 }
 
 /**
- * The back layer: one or two shelves of covers with their colours and words. Changing the shelf
- * pushes one pile out to the side and brings the other in from the opposite side.
+ * The back layer: a shelf of covers with their colours and words, or one shelf per library. Changing
+ * the library pushes one pile out and brings the other in from the opposite side: sideways on the
+ * phone, up and down on the tablet, where the libraries stand below each other in the rail.
  */
 class Back {
   constructor(host, shelves, at, mini) {
-    Object.assign(this, { host, shelves, at, mini, on: 0, fold: 0, out: 0 })
+    Object.assign(this, { host, shelves, at, mini, on: 0, fold: 0, out: 0, up: host instanceof Split })
     this.x = new Spring(0, () => this.draw(), { z: 1, k: 150 })
     this.fill()
   }
@@ -1153,6 +1500,7 @@ class Back {
       M.innerHTML = each.map(i => '<div class="tell">' + (i || s.tone ? s.tell(i) : '') + '</div>').join('')
       if (!ids.length) return null
       const r = new Reel(R, ids, this.at, this.mini)
+      r.up = this.up
       r.words = (c, n) => ids.forEach((_, j) => {
         const d = n > 1 ? wrap(j - c, n) : 0, a = Math.abs(d)
         // The nearer colour lies below, the next one comes in over it.
@@ -1170,9 +1518,10 @@ class Back {
     })
     this.draw()
   }
-  turnTo(k) {
+  turnTo(k, quick) {
     if (k === this.on) return
     this.on = k
+    if (quick) { this.x.x = this.x.goal = k; moving.delete(this.x); return this.draw() }
     if (still) { this.x.x = this.x.goal = k; moving.delete(this.x); this.draw(); return void fade(this.host.parts.reel, 0, 1) }
     this.x.to(k)
   }
@@ -1187,14 +1536,13 @@ class Back {
       for (const n of [words, mini]) {
         n.children[k].style.opacity = near
         n.children[k].style.visibility = near ? '' : 'hidden'
-        n.children[k].style.transform = d ? 'translateX(' + px(d * 220) + ')' : ''
+        n.children[k].style.transform = d ? 'translate' + (this.up ? 'Y(' : 'X(') + px(d * 220) + ')' : ''
       }
       const r = this.reels[k]
       reel.children[k].style.visibility = a < 1 ? '' : 'hidden'
       reel.children[k].inert = a > .5
       if (r && a < 1) Object.assign(r, { fold: p, out: o, side: d }).draw()
     })
-    this.moved?.(x)
   }
   /** The finger on the back moves the pile that is shown. */
   swipes(node, step) {
@@ -1221,9 +1569,9 @@ class Fold {
   constructor(o) {
     Object.assign(this, { bar: 106, out: 0, lift: 0 }, o)
     const { w, h, hero } = this
-    this.node = el('<div class="fold" style="width:' + w + 'px;height:' + h + 'px"><div class="tools">' + (this.tools || '') + '</div><div class="roll" tabindex="-1"><div class="back" style="height:' + h + 'px"><div class="fields"></div><div class="reel"></div><div class="words"></div><div class="mini"></div>' + (this.choose || '') + '</div><div class="front" style="margin-top:' + (hero - h) + 'px;min-height:' + (h - this.bar) + 'px">' + this.front + '</div></div><i class="lip"></i></div>')
+    this.node = el('<div class="fold" style="width:' + w + 'px;height:' + h + 'px"><div class="tools">' + (this.tools || '') + '</div><div class="roll" tabindex="-1"><div class="back" style="height:' + h + 'px"><div class="fields"></div><div class="reel"></div><div class="words"></div><div class="mini"></div></div><div class="front" style="margin-top:' + (hero - h) + 'px;min-height:' + (h - this.bar) + 'px">' + this.front + '</div></div><i class="lip"></i></div>')
     this.roll = $('.roll', this.node)
-    this.parts = Object.fromEntries(['front', 'lip', 'reel', 'words', 'mini', 'fields', 'tools', 'choose'].map(k => [k, $('.' + k, this.node)]))
+    this.parts = Object.fromEntries(['front', 'lip', 'reel', 'words', 'mini', 'fields', 'tools'].map(k => [k, $('.' + k, this.node)]))
     this.node.style.setProperty('--bar', this.bar + 'px')
     this.range = hero - this.bar
     this.back = new Back(this, this.shelves, this.cover, this.small)
@@ -1237,7 +1585,7 @@ class Fold {
   /** The sheet's upper edge. */
   get edge() { return Math.max(this.bar, this.hero - this.roller.now) }
   draw() {
-    const { front, lip, words, mini, tools, choose } = this.parts, top = this.roller.now, p = this.p, o = this.out, e = this.edge
+    const { front, lip, words, mini, tools } = this.parts, top = this.roller.now, p = this.p, o = this.out, e = this.edge
     const away = (this.h - e + 40) * o + this.lift, cut = Math.max(0, top - this.range)
     front.style.transform = away ? 'translateY(' + px(away) + ')' : ''
     front.style.clipPath = 'inset(' + px(cut) + ' 0 -60px 0 round 28px 28px 0 0)'
@@ -1246,11 +1594,6 @@ class Fold {
     const q = still ? (p < .5 ? 0 : 1) : p, near = (1 - ramp(q, .03, .34)) * (1 - ramp(o, 0, .55))
     words.style.transform = 'translateY(' + px(still ? 0 : -q * this.range * .42 - o * 30) + ')'
     words.style.opacity = near
-    if (choose) {
-      choose.style.transform = 'translateY(' + px(still ? 0 : -q * this.range * .5) + ')'
-      choose.style.opacity = near
-      choose.style.visibility = near ? '' : 'hidden'
-    }
     const inn = ramp(q, .62, .96) * (1 - ramp(o, 0, .4))
     mini.style.opacity = inn
     mini.style.visibility = inn ? '' : 'hidden'
@@ -1271,10 +1614,10 @@ class Fold {
 const PANE = { open: 496, strip: 196 }, WIDE = { z: 1, k: 110 }
 class Split {
   constructor(o) {
-    Object.assign(this, { out: 0 }, o)
-    this.node = el('<div class="fold wide"><div class="back"><div class="fields"></div><div class="reel"></div><div class="words"></div><div class="mini"></div>' + (this.choose || '') + '</div><div class="tools">' + (this.tools || '') + '</div><div class="front" style="width:' + (1280 - PANE.strip) + 'px"><i class="grip"></i><header>' + this.head + '</header><div class="roll" tabindex="-1"><div class="spread"></div></div></div></div>')
+    Object.assign(this, { out: 0, cols: [4, 6], inside: inTile, foot: 72 }, o)
+    this.node = el('<div class="fold wide"><div class="back"><div class="fields"></div><div class="reel"></div><div class="words"></div><div class="mini"></div></div><div class="tools">' + (this.tools || '') + '</div><div class="front" style="width:' + (1280 - PANE.strip) + 'px"><i class="grip"></i><header>' + this.head + '</header><div class="roll" tabindex="-1"><div class="spread"></div></div></div></div>')
     this.roll = $('.roll', this.node)
-    this.parts = Object.fromEntries(['front', 'reel', 'words', 'mini', 'fields', 'tools', 'choose'].map(k => [k, $('.' + k, this.node)]))
+    this.parts = Object.fromEntries(['front', 'reel', 'words', 'mini', 'fields', 'tools'].map(k => [k, $('.' + k, this.node)]))
     this.q = new Spring(0, () => this.draw(), FOLD)
     this.cards = new Map()
     this.back = new Back(this, this.shelves, this.cover, this.small)
@@ -1291,15 +1634,15 @@ class Split {
     this.draw()
   }
   get reel() { return this.back.reel }
-  /** Gives every book its place, in four columns beside the open pane and in six beside the strip. */
+  /** Gives every book its place: fewer columns beside the open pane, more beside the strip. */
   lay(items) {
     const host = $('.spread', this.node)
     this.items = items
-    this.places = [4, 6].map((cols, k) => {
-      const wide = 1280 - (k ? PANE.strip : PANE.open) - 60, w = (wide - (cols - 1) * 20) / cols, high = w * 1.5 + 72
+    this.places = this.cols.map((cols, k) => {
+      const wide = 1280 - (k ? PANE.strip : PANE.open) - 60, w = (wide - (cols - 1) * 20) / cols, high = w * 1.5 + this.foot
       return { w, at: items.map((_, i) => ({ x: 30 + i % cols * (w + 20), y: Math.floor(i / cols) * high })), high: Math.ceil(items.length / cols) * high + 24 }
     })
-    for (const i of items) if (!this.cards.has(i)) { const t = el(tile(i)); t.style.width = px(this.places[0].w); this.cards.set(i, t) }
+    for (const i of items) if (!this.cards.has(i)) { const t = el(tile(i, this.inside)); t.style.width = px(this.places[0].w); this.cards.set(i, t) }
     this.tiles = items.map(i => this.cards.get(i))
     for (const [i, t] of this.cards) if (!items.includes(i)) t.remove()
     host.append(...this.tiles)
@@ -1311,36 +1654,34 @@ class Split {
     if (still) { moving.delete(this.q); this.q.x = goal; this.draw(); fade(this.node, .3, 1) }
   }
   /** Far down the page no row stays: the first visible one is not the first of the grid. */
-  look() { this.deep = this.roller.now > 40 && this.items.length > 6; this.top = this.roller.now }
+  look() { this.deep = this.roller.now > 40 && this.items.length > this.cols[1]; this.top = this.roller.now }
   toggle() { this.go(this.q.goal ? 0 : 1) }
   get p() { return unit(this.q.x) }
   get edge() { return mix(PANE.open, PANE.strip, this.q.x) }
   draw() {
-    const { front, words, mini, tools, choose } = this.parts, q = this.q.x, p = unit(q), o = this.out, x = this.edge
+    const { front, words, mini, tools } = this.parts, q = this.q.x, p = unit(q), o = this.out, x = this.edge
     front.style.transform = 'translateX(' + px(x + (1280 - x + 60) * o) + ')'
     front.style.setProperty('--right', px(PANE.strip - x))
     const [a, b] = this.places, half = +(q > .5)
     if (this.half !== half) {
       // Half way nothing is visible: turn to the same book in the other grid.
-      const [now, then] = half ? [a, b] : [b, a], was = half ? 4 : 6, i = Math.round(this.roller.now / (now.at[was]?.y || 1)) * was
+      const [now, then] = half ? [a, b] : [b, a], was = this.cols[1 - half], i = Math.round(this.roller.now / (now.at[was]?.y || 1)) * was
       $('.spread', this.node).style.height = px(then.high)
       if (this.half !== undefined && this.deep) this.roller.y = then.at[Math.min(i, this.items.length - 1)].y
       this.half = half
     }
     this.tiles.forEach((t, i) => {
       const m = a.at[i], n = b.at[i], s = mix(a.w, b.w, q) / a.w
-      if (i < 4 && !this.deep) { t.style.transform = move(mix(m.x, n.x, q), mix(m.y, n.y, q), s); t.style.opacity = 1; return }
+      if (i < this.cols[0] && !this.deep) { t.style.transform = move(mix(m.x, n.x, q), mix(m.y, n.y, q), s); t.style.opacity = 1; return }
       // The other rows are dealt again: they leave here and arrive there, never crossing each other.
-      const late = q > .5, inn = late ? ramp(p, .5, .84 + i % 6 * .025) : 0
+      const late = q > .5, inn = late ? ramp(p, .5, .84 + i % this.cols[1] * .025) : 0
       t.style.transform = late ? move(n.x + 40 * (1 - inn), n.y, b.w / a.w) : move(m.x, m.y, s)
       t.style.opacity = late ? .1 + .9 * inn : 1 - .9 * ramp(p, .06, .5)
     })
     const near = (1 - ramp(p, .03, .45)) * (1 - ramp(o, 0, .5))
-    for (const n of [words, choose]) if (n) {
-      n.style.transform = 'translateX(' + px(-p * 90 - o * 40) + ')'
-      n.style.opacity = near
-      n.style.visibility = near ? '' : 'hidden'
-    }
+    words.style.transform = 'translateX(' + px(-p * 90 - o * 40) + ')'
+    words.style.opacity = near
+    words.style.visibility = near ? '' : 'hidden'
     const inn = ramp(p, .6, .96) * (1 - ramp(o, 0, .4))
     mini.style.opacity = inn
     mini.style.visibility = inn ? '' : 'hidden'
@@ -1488,7 +1829,15 @@ const sway = (p, from, to) => .5 - Math.cos(Math.PI * unit((p - from) / (to - fr
 const chapterAt = (page, i) => Math.min(9, Math.floor(page / B(i).pages * 10))
 const printed = (n, i, part = 0) => '<article class="print' + (part ? ' leftY' : '') + '"><div class="run"><small>Chapter ' + (n + 1) + '</small><h2>' + chapters[n] + '</h2>' + prose[n].map(t => '<p>' + t + '</p>').join('') + '</div><footer>' + (pad() ? '' : 'Page ' + Reading.page + ' of ' + B(i).pages) + '</footer></article>'
 const titlePage = i => '<article class="print title"><h1>' + B(i).title + '</h1><p>' + B(i).author + '</p></article>'
-const fitted = html => '<div class="fit" style="width:' + (pad() ? 640 : 390) + 'px;height:' + screen().h + 'px">' + html + '</div>'
+
+/** One page of a comic, or two on the tablet. After the last page lies the next issue. */
+const panel = (i, n) => { const src = comicPage(i, n); return src ? '<img class="panel" alt="Page ' + n + '" decoding="sync" draggable="false" src="' + src + '">' : '<i class="panel"></i>' }
+const panels = (i, n) => {
+  if (n <= B(i).pages) return '<div class="pg panels">' + panel(i, n) + (pad() ? panel(i, n + 1) : '') + '</div>'
+  const s = B(B(i).parent), next = s && s.issues[s.issues.indexOf(i) + 1]
+  return '<div class="pg panels endY"><div><small>' + (s ? issueName(i) + ' finished' : 'Finished') + '</small>' + (next ? cover(next) + '<h2>' + issueName(next) + '</h2><p>' + s.title + ' · ' + B(next).pages + ' pages</p><button class="go" data-act="nextissue">' + icon('book', 20) + '<span>Read ' + issueName(next).toLowerCase() + '</span>' + icon('arrow', 20) + '</button>' : cover(i) + '<h2>' + (s || B(i)).title + '</h2><p>' + (s ? 'That was the last one' : B(i).author) + '</p>')
+    + '<button class="quiet" data-act="shut">Close</button></div></div>'
+}
 
 const Reading = {
   now: null, film: null, reader: null, chapter: 4, page: 1,
@@ -1496,32 +1845,39 @@ const Reading = {
   /** src: box() of the cover at rest, hide(yes), away(share), and `win` when it sits in a side panel. */
   open(i, src) {
     if (this.now) { if (this.now.i === i && this.film.way < 0) this.film.play(1, TEMPO.ms, () => this.arrive()); return }
-    // A finished book starts again from its first page.
-    this.page = B(i).percent === 100 ? 1 : pageOf(i)
-    this.chapter = chapterAt(this.page, i)
     this.now = { i, src }
+    this.place(i)
     guard()
     if (still) { this.arrive(); return void fade(this.reader, 0, 1) }
     this.build()
     this.film.set(0)
     this.film.play(1, TEMPO.ms, () => this.arrive())
   },
+  /** Where reading starts. A finished book starts again from its first page. */
+  place(i) {
+    Object.assign(this.now, { i, comic: drawn(i), rtl: !!rightToLeft(i), over: false })
+    this.page = drawn(i) ? startPage(i) : B(i).percent === 100 ? 1 : pageOf(i)
+    this.chapter = chapterAt(this.page, i)
+  },
   build() {
-    const { i, src } = this.now, n = this.chapter, { w, h } = screen()
+    const { i, src, comic, rtl } = this.now, n = this.chapter, { w, h } = screen(), last = B(i).pages, p = Math.min(this.page, last - (pad() ? last % 2 : 0))
+    // A page of a comic keeps its own shape; a page of text becomes the screen.
+    const full = comic ? pad() ? { x: rtl ? 107 : 640, y: 0, w: 533, h: 800 } : { x: 0, y: 129.5, w: 390, h: 585 } : pad() ? { x: 640, y: 0, w: 640, h: 800 } : { x: 0, y: 0, w: 390, h: 844 }
+    const fitted = html => '<div class="mirror"><div class="fit" style="width:' + full.w + 'px;height:' + full.h + 'px">' + html + '</div></div>', dusk = html => comic ? '' : '<div class="dusk">' + fitted(html) + '</div>'
     this.film ??= new Film(() => this.draw())
-    const right = printed(pad() ? (n + 1) % 10 : n, i), left = printed(n, i, 1)
-    const faces = [
-      [titlePage(i), ''], [printed((n + 8) % 10, i), ''], [printed((n + 9) % 10, i), pad() ? left : '']
-    ]
-    const vol = '<div class="vol" style="' + toneStyle(i) + '"><i class="ground"></i><i class="board"></i><i class="edgeR"></i><i class="edgeB"></i><div class="sheetR">' + fitted(right) + '<div class="dusk">' + fitted(right) + '</div><i class="dark"></i></div>'
-      + [2, 1, 0].map(k => '<div class="leaf"><div class="recto">' + fitted(faces[k][0]) + '<i class="dark"></i></div><div class="verso">' + (faces[k][1] ? fitted(faces[k][1]) + '<div class="dusk">' + fitted(faces[k][1]) + '</div>' : '') + '<i class="dark"></i></div></div>').join('')
+    const right = comic ? panel(i, pad() ? p + 1 : p) : printed(pad() ? (n + 1) % 10 : n, i), left = comic ? panel(i, p) : printed(n, i, 1)
+    // Only leaves that exist: near the start of an issue there is one page to turn, or none.
+    const faces = comic ? [3, 2, 1].map(k => pad() ? p - 2 * k + 1 : p - k).filter(x => x > 1 || pad() && x === p - 1).map((x, k, all) => [x > 1 ? panel(i, x) : panel(i, 2), pad() && k === all.length - 1 ? left : panel(i, x + 1)])
+      : [[titlePage(i), ''], [printed((n + 8) % 10, i), ''], [printed((n + 9) % 10, i), pad() ? left : '']]
+    const vol = '<div class="vol' + (comic ? ' thinY' : '') + (rtl ? ' rtlY' : '') + '" style="' + toneStyle(i) + '"><i class="ground"></i><i class="board"></i><i class="edgeR"></i><i class="edgeB"></i><div class="sheetR">' + fitted(right) + dusk(right) + '<i class="dark"></i></div>'
+      + [...faces].reverse().map(([a, b]) => '<div class="leaf"><div class="recto">' + fitted(a) + '<i class="dark"></i></div><div class="verso">' + (b ? fitted(b) + dusk(b) : '') + '<i class="dark"></i></div></div>').join('')
       + '<div class="jacket"><div class="recto">' + cover(i) + '</div><div class="verso"><i class="dark"></i></div></div></div>'
-    this.stage = el('<div class="flight">' + (src.win ? '<div class="sea">' + field(i) + '</div>' : '') + vol + '</div>')
+    this.stage = el('<div class="flight">' + (src.win ? '<div class="sea">' + field(i) + '</div>' : '') + (comic ? '<i class="void"></i>' : '') + vol + '</div>')
     device().append(this.stage)
     const cw = pad() ? 268 : 224, ch = cw * 1.5
     Object.assign(this.now, {
-      vol: $('.vol', this.stage), sea: $('.sea', this.stage), leaves: $$('.leaf', this.stage).reverse(), jacket: $('.jacket', this.stage), sheet: $('.sheetR', this.stage), ground: $('.ground', this.stage), board: $('.board', this.stage),
-      from: src.box(), held: { x: (w - cw) / 2 + (pad() ? cw * .16 : 26), y: (h - ch) / 2 - (pad() ? 0 : 14), w: cw, h: ch }, full: pad() ? { x: 640, y: 0, w: 640, h: 800 } : { x: 0, y: 0, w: 390, h: 844 }
+      vol: $('.vol', this.stage), void: $('.void', this.stage), sea: $('.sea', this.stage), leaves: $$('.leaf', this.stage).reverse(), jacket: $('.jacket', this.stage), sheet: $('.sheetR', this.stage), ground: $('.ground', this.stage), board: $('.board', this.stage),
+      from: src.box(), held: { x: (w - cw) / 2 + (pad() ? cw * .16 : 26) * (rtl ? -1 : 1), y: (h - ch) / 2 - (pad() ? 0 : 14), w: cw, h: ch }, full
     })
     src.hide(true)
   },
@@ -1529,12 +1885,12 @@ const Reading = {
     const f = this.now
     if (!f?.vol) return
     const o = this.film.x, lift = sway(o, ...BEAT.lift), open = sway(o, ...BEAT.open), read = sway(o, ...BEAT.read)
-    const b = mixBox(mixBox(f.from, f.held, lift), f.full, read), arch = Math.sin(Math.PI * unit(o / .52)), thick = 15 * lift * (1 - read) + 2 * (1 - read)
+    const b = mixBox(mixBox(f.from, f.held, lift), f.full, read), arch = Math.sin(Math.PI * unit(o / .52)), thick = (f.comic ? Math.min(14, 2 + B(f.i).pages / 14) : 15) * lift * (1 - read) + 2 * (1 - read), way = f.rtl ? -1 : 1
     f.src.away(ramp(o, 0, .36))
     f.vol.style.width = px(b.w)
     f.vol.style.height = px(b.h)
-    f.vol.style.transform = move(b.x, b.y - 10 * arch) + ' rotateX(' + (7 * arch * (1 - read)).toFixed(2) + 'deg) rotateY(' + (-19 * arch * (1 - read)).toFixed(2) + 'deg)'
-    f.vol.style.setProperty('--z', (b.w / (pad() ? 640 : 390)).toFixed(4))
+    f.vol.style.transform = move(b.x, b.y - 10 * arch) + ' rotateX(' + (7 * arch * (1 - read)).toFixed(2) + 'deg) rotateY(' + (-19 * way * arch * (1 - read)).toFixed(2) + 'deg)' + (f.rtl ? ' scaleX(-1)' : '')
+    f.vol.style.setProperty('--z', (b.w / f.full.w).toFixed(4))
     f.vol.style.setProperty('--thick', px(thick))
     f.vol.style.setProperty('--dusk', ramp(read, .12, .97).toFixed(4))
     f.vol.style.setProperty('--round', px(5 * (1 - read)))
@@ -1543,7 +1899,8 @@ const Reading = {
     const turn = (node, a, z) => { node.style.transform = 'rotateY(' + (-a).toFixed(2) + 'deg) translateZ(' + z + 'px)'; node.style.setProperty('--turn', Math.sin(unit(a / 180) * Math.PI).toFixed(3)); node.style.visibility = !pad() && a > 176 && read > .9 ? 'hidden' : '' }
     turn(f.jacket, 179 * open, 2)
     const angles = f.leaves.map((leaf, k) => { const a = 178.6 * sway(o, ...BEAT.leaf(k)); turn(leaf, a, 1.4 - k * .4); return a })
-    f.sheet.style.setProperty('--turn', (Math.cos(unit(angles.at(-1) / 180) * Math.PI) * .5 + .5).toFixed(3))
+    if (f.void) f.void.style.opacity = ramp(read, .02, .8)
+    f.sheet.style.setProperty('--turn', (Math.cos(unit((angles.at(-1) ?? 179 * open) / 180) * Math.PI) * .5 + .5).toFixed(3))
     if (f.sea) {
       const { w, h } = screen(), r = f.src.win(), g = swell(o, .02, .42)
       f.sea.style.opacity = ramp(o, 0, .08)
@@ -1561,28 +1918,29 @@ const Reading = {
     $('button', this.reader).focus({ preventScroll: true })
   },
   pages() {
-    const { i } = this.now, spread = n => '<div class="pg">' + (pad() ? printed(n, i, 1) + printed((n + 1) % 10, i) : printed(n, i)) + '</div>'
-    this.reader = el('<section class="reader" aria-label="' + B(i).title + '"><div class="pgs"></div><header>' + round('left', 'Back', 'shut') + '<div><b>' + B(i).title + '</b><small></small></div><button class="round" data-act="text" aria-label="Text size" aria-expanded="false">Aa</button></header><footer><span></span>' + line(percentOf(i)) + '<em></em></footer><div class="sizes" role="group" aria-label="Text size"><button data-act="smaller" aria-label="Smaller text">A</button><i></i><button data-act="larger" aria-label="Larger text">A</button></div></section>')
+    const { i, comic, rtl } = this.now, s = B(B(i).parent), dir = rtl ? -1 : 1, last = B(i).pages, spread = n => comic ? panels(i, n) : '<div class="pg">' + (pad() ? printed(n, i, 1) + printed((n + 1) % 10, i) : printed(n, i)) + '</div>'
+    this.reader = el('<section class="reader' + (comic ? ' comicY' : '') + (rtl ? ' rtlY' : '') + '" aria-label="' + B(i).title + '"><div class="pgs"></div><header>' + round('left', 'Back', 'shut') + '<div><b>' + (s || B(i)).title + '</b><small></small></div>' + (comic ? '<i class="round"></i>' : '<button class="round" data-act="text" aria-label="Text size" aria-expanded="false">Aa</button>') + '</header><footer><span></span>' + line(percentOf(i)) + '<em></em></footer><div class="sizes" role="group" aria-label="Text size"><button data-act="smaller" aria-label="Smaller text">A</button><i></i><button data-act="larger" aria-label="Larger text">A</button></div></section>')
     device().append(this.reader)
     const pgs = $('.pgs', this.reader), step = pad() ? 2 : 1
     const fill = () => {
-      const n = this.chapter, share = Math.round(this.page / B(i).pages * 100) + '%'
-      pgs.innerHTML = [(n + step) % 10, n, (n + 10 - step) % 10].map(spread).join('')
+      const n = this.chapter, at = Math.max(1, Math.min(last, comic && pad() ? this.page + 1 : this.page)), share = Math.round(at / last * 100) + '%'
+      pgs.innerHTML = (comic ? [this.page + step, this.page, this.page - step] : [(n + step) % 10, n, (n + 10 - step) % 10]).map(spread).join('')
+      for (const [k, x] of [...pgs.children].entries()) x.inert = k !== 1
       this.flip.x = this.flip.goal = 0
       drawFlip(0)
-      $('header small', this.reader).textContent = 'Chapter ' + (n + 1) + ' · ' + chapters[n]
+      $('header small', this.reader).textContent = comic ? s ? issueName(i) + ' of ' + s.issues.length : B(i).author : 'Chapter ' + (n + 1) + ' · ' + chapters[n]
       $('footer span', this.reader).textContent = share
-      $('footer em', this.reader).textContent = this.page + ' / ' + B(i).pages
+      $('footer em', this.reader).textContent = (comic && pad() && this.page && this.page < last ? this.page + '–' : '') + at + ' / ' + last
       $('footer .line i', this.reader).style.width = share
     }
     // Next: this page slides off the one below. Back: the last one slides in over it.
     const drawFlip = t => {
-      const [next, page, last] = pgs.children, w = screen().w
-      page.style.transform = 'translateX(' + px(Math.min(0, t) * w) + ')'
-      next.style.transform = 'translateX(' + px((1 + Math.max(-1, Math.min(0, t))) * w * .24) + ')'
-      last.style.transform = 'translateX(' + px((-1 + Math.max(0, t)) * w - (t > 0 ? 0 : 40)) + ')'
+      const [next, page, before] = pgs.children, w = screen().w
+      page.style.transform = 'translateX(' + px(Math.min(0, t) * w * dir) + ')'
+      next.style.transform = 'translateX(' + px((1 + Math.max(-1, Math.min(0, t))) * w * .24 * dir) + ')'
+      before.style.transform = 'translateX(' + px(((-1 + Math.max(0, t)) * w - (t > 0 ? 0 : 40)) * dir) + ')'
       next.style.visibility = t < 0 ? '' : 'hidden'
-      last.style.visibility = t > 0 ? '' : 'hidden'
+      before.style.visibility = t > 0 ? '' : 'hidden'
       next.style.setProperty('--dim', (.4 * (1 + Math.max(-1, Math.min(0, t)))).toFixed(3))
       page.style.setProperty('--dim', (.4 * Math.max(0, t)).toFixed(3))
     }
@@ -1590,10 +1948,18 @@ const Reading = {
     this.turn = (way, v) => {
       cancel(this.bars)
       this.reader.classList.remove('barsY', 'sizesY')
+      // A comic has a first page and, after the last one, a way on to the next issue.
+      if (comic && (way < 0 ? this.page - step < (pad() ? 0 : 1) : this.page > last)) return still ? 0 : this.flip.to(0, { v: v ? v * .3 : -way * 1.4 })
       const end = () => {
-        this.chapter = (this.chapter + way * step + 10) % 10
-        this.page = Math.max(1, Math.min(B(i).pages, this.page + way * step * 7))
-        State.turned(i, this.page)
+        if (comic) {
+          this.page += way * step
+          if (this.page > last) { if (B(i).percent !== 100) State.put(i, 100); this.now.over = true } else if (!this.now.over) State.turned(i, Math.max(1, Math.min(last, this.page + step - 1)))
+          drawAhead()
+        } else {
+          this.chapter = (this.chapter + way * step + 10) % 10
+          this.page = Math.max(1, Math.min(last, this.page + way * step * 7))
+          State.turned(i, this.page)
+        }
         fill()
         if (still) fade(pgs, 0, 1)
       }
@@ -1601,22 +1967,27 @@ const Reading = {
       if (still) return end()
       this.flip.to(-way, { v, done: end })
     }
+    const drawAhead = () => { const list = [2, 3, -2].map(k => this.page + k * step).flatMap(n => pad() ? [n, n + 1] : [n]); const one = () => { if (list.length && this.now) { comicPage(i, list.shift()); setTimeout(one, 40) } }; setTimeout(one, 80) }
     fill()
-    this.text(0)
+    comic ? drawAhead() : this.text(0)
     let edge = false
+    // Past the first and the last page the finger meets resistance.
+    const held = t => comic && (t > 0 && this.page - step < (pad() ? 0 : 1) || t < 0 && this.page > last) ? t * .18 : t
     swipe(this.reader, {
       can: e => !still && !e.target.closest('button'),
       begin: e => { edge = e.type !== 'wheel' && toDevice(e).x < 28; if (edge) this.grab() },
-      move: d => edge ? this.film.set(1 - unit(d / 620) * .72) : this.flip.set(Math.max(-1, Math.min(1, d / screen().w))),
+      move: d => edge ? this.film.set(1 - unit(d / 620) * .72) : this.flip.set(held(Math.max(-1, Math.min(1, d * dir / screen().w)))),
       end: (d, v) => {
         if (edge) return d > 90 || v > 500 ? this.shut() : this.film.play(1, TEMPO.ms, () => this.arrive())
+        d *= dir
+        v *= dir
         const w = screen().w, way = v < -300 || d < -w * .3 && v < 200 ? 1 : v > 300 || d > w * .3 && v > -200 ? -1 : 0
         way ? this.turn(way, v / w) : this.flip.to(0, { v: v / w })
       }
     })
     this.reader.addEventListener('click', e => {
       if (e.target.closest('button,.reader>header,.reader>footer,.sizes')) return
-      const x = toDevice(e).x / screen().w
+      const x0 = toDevice(e).x / screen().w, x = rtl ? 1 - x0 : x0
       x > .72 ? this.turn(1) : x < .28 ? this.turn(-1) : this.reader.classList.toggle('barsY')
     })
   },
@@ -1628,6 +1999,20 @@ const Reading = {
     $('.sizes i', this.reader).innerHTML = sizes.map((_, n) => '<u class="' + (n <= k ? 'on' : '') + '"></u>').join('')
     $('[data-act=smaller]', this.reader).disabled = !k
     $('[data-act=larger]', this.reader).disabled = k === 3
+  },
+  /** The next issue lies after the last page: it slides in like one more page. */
+  next() {
+    const { i, rtl, src } = this.now, s = B(B(i).parent), next = s.issues[s.issues.indexOf(i) + 1], old = this.reader
+    src.back?.(i)
+    this.place(next)
+    this.page = pad() ? 0 : 1
+    this.reader = null
+    this.pages()
+    State.turned(next, 1)
+    const now = this.reader, done = () => { old.remove(); if (this.reader === now) now.classList.add('barsY') }
+    $('button', now).focus({ preventScroll: true })
+    if (still) return fade(now, 0, 1).then(done)
+    now.animate([{ transform: 'translateX(' + (rtl ? -100 : 100) + '%)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.22,.8,.2,1)' }).finished.then(done, done)
   },
   /** Take the open book back into the hand, from the page that is open now. */
   grab() {
@@ -1649,7 +2034,9 @@ const Reading = {
       guard()
       src.focus?.()
     }
-    if (still) { const r = this.reader; device().append(r); fade(r, 1, 0).then(back); return }
+    // The page below belongs to an issue that is finished by now: no cover there to go back to.
+    const other = this.now.src.of && this.now.src.of !== this.now.i
+    if (still || other) { const r = this.reader; device().append(r); fade(r, 1, 0).then(back); return }
     if (!this.now.vol) this.grab()
     this.film.play(-1, TEMPO.ms * TEMPO.back, back)
   }
@@ -1657,66 +2044,79 @@ const Reading = {
 
 // ---- Library -----------------------------------------------------------------------------------
 const resume = i => '<button class="go" data-act="front" tabindex="-1">' + icon('book', 20) + '<span>' + (B(i).percent === 100 ? 'Read again' : B(i).percent ? 'Continue' : 'Start reading') + '</span>' + icon('arrow', 20) + '</button>'
-const say = i => '<h1>' + B(i).title + '</h1><p>' + B(i).author + '</p>' + line(percentOf(i), 'thick') + '<div class="facts"><b>' + percentOf(i) + '%</b><span>Page ' + pageOf(i) + ' of ' + B(i).pages + '</span>' + (LEFT[i] ? '<span>' + leftOf(i) + ' left</span>' : '') + '</div>' + (pad() ? resume(i) : '')
-const tell = i => pad() ? '<b>' + percentOf(i) + '%</b>' + line(percentOf(i)) : '<b>' + B(i).title + '</b>' + line(percentOf(i))
-const when = i => State.today.has(i) ? 'Finished today' : 'Finished in ' + MONTHS[FINISHED.indexOf(i)]
-const sayDone = i => '<h1>' + B(i).title + '</h1><p>' + B(i).author + '</p>' + (B(i).rating ? stars(B(i).rating) : '') + '<div class="facts one"><span>' + when(i) + '</span></div>' + (pad() ? resume(i) : '')
-const tellDone = i => pad() ? icon('check', 24, 2.6) : '<b>' + B(i).title + '</b><small>' + when(i) + '</small>'
-const SHELVES = [
-  { name: 'In progress', ids: () => State.reading, say, tell, none: '<h1>Nothing in progress</h1><p>Open any book below to start</p>' },
-  { name: 'Finished', ids: () => State.finished, say: sayDone, tell: tellDone, none: '<h1>Nothing finished yet</h1><p>Your finished books will lie here</p>' }
-]
-const switcher = () => '<div class="choose"><div class="seg" role="group" aria-label="Shelf"><i></i>' + SHELVES.map((s, k) => '<button data-act="shelf" data-n="' + k + '" aria-pressed="' + !k + '"><b>' + s.name + '</b> <small>' + s.ids().length + '</small></button>').join('') + '</div><button class="all" data-act="seeall">See all</button></div>'
-const pill = (first, filter = true) => '<div class="pill">' + (filter ? '<button data-act="filter" aria-label="Filter"><u>' + icon('filter', 17) + '</u>Filter</button><i></i>' : '') + '<button data-act="sort">' + icon('sort', 17) + '<span class="sortname">' + first + '</span></button></div>'
+/** How far you are in a book, and with an issue also how many wait behind it. */
+function facts(i) {
+  const b = B(i)
+  if (b.percent === 100) return (b.rating ? stars(b.rating) : '') + '<div class="facts one"><span>' + when(i) + '</span></div>'
+  const waiting = b.parent ? issuesOf(b.parent).filter(x => x !== i && B(x).percent < 100).length : 0
+  const third = LEFT[i] ? leftOf(i) + ' left' : waiting ? waiting + ' more after it' : b.parent ? 'the last one' : ''
+  return '<div class="facts"><b>' + (b.percent ? percentOf(i) + '%' : b.parent ? 'Up next' : 'Not started') + '</b><span>' + (b.percent ? 'Page ' + pageOf(i) + ' of ' + b.pages : b.pages + ' pages') + '</span>' + (third ? '<span>' + third + '</span>' : '') + '</div>'
+}
+const say = i => {
+  const b = B(i), s = B(b.parent)
+  return '<h1>' + (s || b).title + '</h1><p>' + (s ? issueName(i) + ' of ' + s.issues.length : b.author) + '</p>' + (s ? parted(i) : line(percentOf(i), 'thick')) + facts(i) + (pad() ? resume(i) : '')
+}
+const tell = i => pad() ? '<b>' + (B(i).percent ? percentOf(i) + '%' : '#' + B(i).part) + '</b>' + line(percentOf(i)) : '<b>' + B(i).title + '</b>' + line(percentOf(i))
+const when = i => State.today.has(i) ? 'Finished today' : FINISHED.includes(i) ? 'Finished in ' + MONTHS[FINISHED.indexOf(i)] : 'Finished'
+const SOURCES = ['Grimmory', 'Kavita'].map((name, k) => ({ name, ids: () => State.pile(k), say, tell, none: '<h1>Nothing in progress</h1><p>Open anything below to start</p>' }))
+const pill = (first, filter = true) => '<div class="pill">' + (filter ? '<button data-act="filter" aria-label="Filter"><u>' + icon('filter', 17) + '</u>' + (pad() ? 'Filter' : '') + '</button><i></i>' : '') + '<button data-act="sort" aria-label="Order">' + icon('sort', 17) + '<span class="sortname">' + first + '</span></button></div>'
 
 const Library = {
+  source: 0,
   make() {
-    this.scope = null
-    this.shown = new Shown('Last read', () => this.scope === null ? State.order() : SHELVES[this.scope].ids(), () => this.deal())
+    this.each = SOURCES.map((_, k) => new Shown('Last read', () => State.order(k), () => this.deal()))
+    this.cards = new Map()
     const node = this.node = el('<div class="page library"></div>'), ids = this.shown.ids()
-    const tools = '<button class="source" data-act="source">Grimmory ' + icon('chevron', 16, 2.4) + '</button>'
+    const spread = '<button class="pileY" data-act="seeall">' + icon('pile', 20, 1.9) + '<b></b></button>'
     if (pad()) {
       this.fold = new Split({
-        shelves: SHELVES, cover: { x: 174, y: 146, w: 236, h: 354 }, small: { x: 113, y: 96, w: 60, h: 90 }, items: ids, tools, choose: switcher(),
+        shelves: SOURCES, cover: { x: 174, y: 112, w: 236, h: 354 }, small: { x: 113, y: 96, w: 60, h: 90 }, items: ids, tools: '<span class="grow"></span>' + spread,
         head: '<h2></h2><div class="right">' + round('wide', 'Reading pane', 'pane') + round('search', 'Search', 'search') + pill('Last read') + round('down', 'Downloads', 'downloads') + round('more', 'More', 'more') + '</div>'
       })
     } else {
-      this.cards = new Map(books.map(b => [b.id, el(tile(b.id))]))
       this.fold = new Fold({
-        w: 390, h: 844, hero: 510, shelves: SHELVES, cover: { x: 119, y: 158, w: 152, h: 228 }, small: { x: 20, y: 49, w: 34, h: 51 }, choose: switcher(),
-        tools: tools + '<span class="grow"></span>' + round('down', 'Downloads', 'downloads') + round('more', 'More', 'more'),
+        w: 390, h: 844, hero: 480, shelves: SOURCES, cover: { x: 115, y: 112, w: 160, h: 240 }, small: { x: 20, y: 49, w: 34, h: 51 },
+        tools: '<button class="source" data-act="source"><span></span>' + icon('chevron', 16, 2.4) + '</button><span class="grow"></span>' + spread + round('down', 'Downloads', 'downloads') + round('more', 'More', 'more'),
         front: '<header class="stick"><h2></h2>' + pill('Last read') + '</header><div class="grid"></div>'
       })
-      $('.grid', this.fold.node).append(...ids.map(i => this.cards.get(i)))
+      $('.grid', this.fold.node).append(...ids.map(i => this.card(i)))
       hideDock(this.fold.roller)
     }
     this.fold.drawn = (p, o) => Chrome.away(o)
-    this.fold.back.moved = x => this.fold.node.style.setProperty('--seg', x.toFixed(4))
+    if (this.source) { this.fold.back.turnTo(this.source, true); warm(this.fold.reel.id) }
     this.fold.back.draw()
     node.append(this.fold.node)
     this.head()
     node.addEventListener('keydown', e => {
       const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-      if (!way || !e.target.closest('.reel,.back') || e.target.closest('.choose')) return
+      if (!way || !e.target.closest('.reel,.back')) return
       this.fold.reel?.turn(way)
       if (e.target.closest('.reel')) this.fold.reel.nodes[this.fold.reel.index].focus({ preventScroll: true })
     })
     return node
   },
-  /** The title says what the grid shows, the buttons say what is on. */
+  get shown() { return this.each[this.source] },
+  /** The tile of a book, made when it is first needed. */
+  card(i) { if (!this.cards.has(i)) this.cards.set(i, el(tile(i))); return this.cards.get(i) },
+  get tiles() { return pad() ? this.fold.cards : this.cards },
+  /** The heading says what the grid shows and is the way to change it. */
   head() {
-    const n = this.shown.ids().length, all = this.shown.base().length, on = this.shown.count, name = this.scope === null ? 'All titles' : SHELVES[this.scope].name
-    $('h2', this.node).innerHTML = (this.scope === null ? '' : round('left', 'All titles', 'allbooks')) + (on ? n + (n === 1 ? ' book' : ' books') + ' <small>of ' + all + '</small>' : name + ' <small>' + all + '</small>')
-    const b = $('[data-act=filter]', this.node)
+    const { shown, source } = this, n = shown.ids().length, all = shown.base().length, on = shown.count, reading = SOURCES[source].ids().length
+    $('h2', this.node).innerHTML = '<button class="viewY" data-act="view" aria-haspopup="dialog">' + shown.view + ' <small>' + (on ? n + ' of ' + all : all) + '</small>' + icon('chevron', 16, 2.6) + '</button>'
+    const b = $('[data-act=filter]', this.node), p = $('.pileY', this.node), name = $('.source span', this.node)
     $('u', b).innerHTML = on ? '<em>' + on + '</em>' : icon('filter', 17)
     b.setAttribute('aria-label', on ? 'Filter, ' + on + ' on' : 'Filter')
-    $('.sortname', this.node).textContent = this.shown.sort
-    $('.all', this.node).hidden = !SHELVES[this.fold.back.on].ids().length
-    $$('.seg small', this.node).forEach((s, k) => { s.textContent = SHELVES[k].ids().length })
+    $('.sortname', this.node).textContent = shown.sort
+    if (name) { name.textContent = SOURCES[source].name; name.parentNode.setAttribute('aria-label', SOURCES[source].name + ', change the library') }
+    $('b', p).textContent = pad() ? reading + ' in progress' : reading
+    p.setAttribute('aria-label', reading + ' in progress, show all')
+    p.hidden = !reading
+    if (pad()) p.setAttribute('aria-pressed', shown.view === 'In progress')
   },
   deal() {
-    const ids = this.shown.ids(), { fold } = this, none = '<div class="nothing"><b>No books match</b><button class="go plain" data-act="clear">Clear filters</button></div>'
-    dealt(fold.roll, pad() ? [...fold.cards.values()] : [...this.cards.values()], () => {
+    const { fold, shown } = this, ids = shown.ids(), on = shown.count
+    const none = '<div class="nothing"><b>' + (on ? 'Nothing matches these filters' : { 'In progress': 'Nothing in progress', 'Not started': 'You have started everything', Finished: 'Nothing finished yet', 'On this device': 'Nothing on this device yet' }[shown.view] || 'Nothing here yet') + '</b><button class="go plain" data-act="' + (on ? 'clear">Clear filters' : 'viewed" data-v="All titles">Show all titles') + '</button></div>'
+    dealt(fold.roll, [...this.tiles.values()], () => {
       $('.nothing', this.node)?.remove()
       if (pad()) {
         fold.lay(ids)
@@ -1726,48 +2126,54 @@ const Library = {
         if (!ids.length) $('.spread', this.node).append(el(none))
       } else {
         const listed = fold.roller.now >= fold.range - 1
-        $('.grid', this.node).replaceChildren(...ids.length ? ids.map(i => this.cards.get(i)) : [el(none)])
+        $('.grid', this.node).replaceChildren(...ids.length ? ids.map(i => this.card(i)) : [el(none)])
         if (listed) fold.roller.y = fold.range
       }
       this.head()
     })
   },
-  shelf(k) {
-    this.fold.back.turnTo(k)
-    $$('.seg button', this.node).forEach((b, n) => b.setAttribute('aria-pressed', n === k))
-    this.scope === null ? this.head() : this.only(k)
-  },
-  /** Tablet: the sheet keeps only the books of one shelf. Back brings all of them again. */
-  only(k) {
-    const { shown } = this
-    this.scope = k
-    shown.clear()
-    shown.sort = shown.first = k === 1 ? 'Date finished' : 'Last read'
-    $('.all', this.node).setAttribute('aria-pressed', k !== null)
+  /** Another view of the same library. On the phone the list comes up: it is what you asked for. */
+  view(name) {
+    if (name === this.shown.view) return
+    this.shown.view = name
     this.deal()
+    if (!pad() && name !== 'All titles') this.fold.roller.to(this.fold.range)
   },
-  source() { return foldSource(this.fold, changed) },
-  /** After reading, the line grows from the old place to the new one. */
+  /** Another library: its pile pushes the old one out, and the grid is dealt again. */
+  to(k, quick) {
+    if (k === this.source) return
+    this.source = k
+    this.fold.back.turnTo(k, quick)
+    if (this.fold.reel) warm(this.fold.reel.id)
+    Chrome.mark()
+    if (!quick) return this.deal()
+    pad() ? this.fold.lay(this.shown.ids()) : $('.grid', this.node).replaceChildren(...this.shown.ids().map(i => this.card(i)))
+    this.fold.roller.y = 0
+    this.fold.draw()
+    this.head()
+  },
+  home() { return foldSource(this.fold, changed) },
+  /** After reading, the line grows from the old place to the new one. A finished issue makes room for the next. */
   refresh(i) {
-    const { back, parts } = this.fold, k = State.reading.indexOf(i), old = back.reels[0] ? back.reels[0].ids.indexOf(i) : -1, done = !!back.reels[1]?.ids.includes(i)
-    const lines = n => n < 0 ? [] : [parts.words, parts.mini].map(p => $('.line i', p.children[0].children[n])), was = lines(old)[0]?.style.width
-    if ((old < 0) !== (k < 0) || done !== State.finished.includes(i)) {
+    const { back, parts } = this.fold, k = +onKavita(i), was = back.reels[k]?.ids || [], ids = SOURCES[k].ids(), at = ids.indexOf(i)
+    const lines = n => n < 0 ? [] : [parts.words, parts.mini].map(p => fillOf(p.children[k].children[n])).filter(Boolean), old = was.includes(i) ? lines(was.indexOf(i))[0]?.style.width : 0
+    if (String(was) !== String(ids)) {
       back.fill()
-      const shelf = back.reels[k < 0 ? 1 : 0]
-      if (shelf?.ids.includes(i)) shelf.show(i)
-      this.deal()
-    } else if (k >= 0) {
-      parts.words.children[0].children[k].innerHTML = say(i)
-      parts.mini.children[0].children[k].innerHTML = tell(i)
+      const next = ids.includes(i) ? i : face(entry(i))
+      if (ids.includes(next)) back.reels[k].show(next)
+      if (k === this.source) this.deal()
+    } else if (at >= 0) {
+      parts.words.children[k].children[at].innerHTML = say(i)
+      parts.mini.children[k].children[at].innerHTML = tell(i)
     }
     this.mark(i)
-    const now = lines(k), to = now[0]?.style.width
-    if (!still && was && to && was !== to) for (const n of now) n.animate([{ width: was }, { width: to }], { duration: 900, easing: 'cubic-bezier(.3,0,.2,1)' })
+    const now = lines(at), to = now[0]?.style.width
+    if (!still && old && to && old !== to) for (const n of now) n.animate([{ width: old }, { width: to }], { duration: 900, easing: 'cubic-bezier(.3,0,.2,1)' })
   },
-  /** The tile of one book says how far it is and whether it is on this device. */
+  /** The tile of one book, or of its series, says how far it is and whether it is on this device. */
   mark(i) {
-    const card = (pad() ? this.fold.cards : this.cards).get(i)
-    if (card) card.innerHTML = inTile(i)
+    const card = this.tiles.get(entry(i))
+    if (card) card.innerHTML = inTile(entry(i))
     this.head()
   }
 }
@@ -1778,9 +2184,9 @@ const TAB = { z: 1, k: 150 }
 const Chrome = {
   tab: 0, pages: [],
   make() {
-    const one = (k, name, act, n) => '<button data-act="' + act + '" data-n="' + n + '" aria-label="' + name + '">' + icon(k) + '<span>' + name + '</span></button>'
-    const tabs = TABS.map(([k, name], n) => one(k, pad() && !n ? 'Grimmory' : name, 'tab', n)), last = one('settings', 'Settings', 'later', '')
-    const items = pad() ? tabs[0] + one('folder', 'Local', 'later', '') + one('plus', 'Add', 'later', '') + '<i></i><u></u>' + tabs[1] + tabs[2] + last : tabs.join('') + last
+    const one = (k, name, act, n, from) => '<button data-act="' + act + '" data-n="' + n + '"' + (from === undefined ? '' : ' data-from="' + from + '"') + ' aria-label="' + name + '">' + icon(k) + '<span>' + name + '</span></button>'
+    const tabs = TABS.map(([k, name], n) => one(k, name, 'tab', n)), last = one('settings', 'Settings', 'later', '')
+    const items = pad() ? one('library', 'Grimmory', 'tab', 0, 0) + one('comics', 'Kavita', 'tab', 0, 1) + one('folder', 'Local', 'later', '') + one('plus', 'Add', 'later', '') + '<i></i><u></u>' + tabs[1] + tabs[2] + last : tabs.join('') + last
     this.bar = el(pad() ? '<nav class="rail">' + items + '</nav>' : '<nav class="dock"><div>' + items + '</div><button class="find" data-act="search" aria-label="Search">' + icon('search', 24) + '</button></nav>')
     this.down = new Spring(0, () => this.place(), { z: 1, k: 420 })
     this.gone = 0
@@ -1791,7 +2197,8 @@ const Chrome = {
     this.mark()
   },
   mark() {
-    $$('[data-act=tab]', this.bar).forEach((b, n) => n === this.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))
+    if (!this.bar) return
+    $$('[data-act=tab]', this.bar).forEach(b => +b.dataset.n === this.tab && (b.dataset.from ?? Library.source) == Library.source ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))
     device().dataset.tab = TABS[this.tab][0]
   },
   place() {
@@ -1872,10 +2279,10 @@ class Detail extends Layer {
     })
   }
   text(i) {
-    const b = B(i), also = books.filter(x => x.id !== i && (b.series && x.series === b.series || x.author === b.author)).map(x => x.id).concat([31, 13, 19, 9]).filter((x, k, a) => x !== i && a.indexOf(x) === k).slice(0, 5)
-    return '<div class="about"><small>' + b.format + ' · ' + b.pages + ' pages</small><h2>' + b.title + '</h2><p class="by">' + b.author + (b.series ? '<span>' + b.series + ' · ' + b.part + '</span>' : '') + '</p><div class="state"></div>'
+    const b = B(i), s = B(b.parent), at = s?.issues.indexOf(i), more = s ? [...s.issues.slice(at + 1), ...s.issues.slice(0, at)].slice(0, 6) : books.filter(x => x.id !== i && !x.parent && x.author === b.author).map(x => x.id).concat(onKavita(i) ? [12, 7, 36, 8, 24] : [31, 13, 19, 9]).filter((x, k, a) => x !== i && a.indexOf(x) === k).slice(0, 5)
+    return '<div class="about"><small>' + b.format + ' · ' + b.pages + ' pages</small><h2>' + b.title + '</h2><p class="by">' + b.author + (s ? '<span>' + issueName(i) + ' of ' + s.issues.length + '</span>' : b.series ? '<span>' + b.series + ' · ' + b.part + '</span>' : '') + '</p><div class="state"></div>'
       + '<div class="acts"><button data-act="finish"></button><button data-act="download"></button><button data-act="addlist">' + icon('add') + 'Add to list</button></div>'
-      + '<h3>About</h3><p class="story">' + (ABOUT[i] || 'A quiet book about a loud year, told in letters, lists and one very long train journey. The last chapter begins where the first one refused to.') + '</p><h3>More like this</h3><div class="row">' + also.map(tile).join('') + '</div></div>'
+      + '<h3>About</h3><p class="story">' + (b.about || ABOUT[i] || s?.about || 'A quiet book about a loud year, told in letters, lists and one very long train journey. The last chapter begins where the first one refused to.') + '</p><h3>' + (s ? 'In this series' : 'More like this') + '</h3><div class="row">' + more.map(x => tile(x, s ? inIssue : inTile)).join('') + '</div></div>'
   }
   /** Everything here that a button can change. */
   mark(i) {
@@ -1915,7 +2322,7 @@ class Detail extends Layer {
     this.tile?.classList.add('gone')
   }
   ready() { this.aim(); this.fold.node.classList.add('waitsY') }
-  settled() { this.copy.parentNode.style.visibility = 'hidden'; this.fold.node.classList.remove('waitsY') }
+  settled() { warm(this.i); this.copy.parentNode.style.visibility = 'hidden'; this.fold.node.classList.remove('waitsY') }
   going() {
     this.fold.node.classList.add('waitsY')
     if (this.p.x === 1) this.aim()
@@ -1948,7 +2355,7 @@ class Detail extends Layer {
   source() {
     const { fold, W } = this
     return {
-      box: () => { const b = fold.reel.front(); return { ...b, x: b.x + W.x, y: b.y + W.y } }, hide: yes => $('.reel .cov', fold.node).classList.toggle('gone', yes),
+      of: this.i, box: () => { const b = fold.reel.front(); return { ...b, x: b.x + W.x, y: b.y + W.y } }, hide: yes => $('.reel .cov', fold.node).classList.toggle('gone', yes),
       away: o => { fold.out = o; fold.draw() }, win: pad() ? () => W : null, focus: () => $('.go', this.node)?.focus({ preventScroll: true }), back: changed
     }
   }
@@ -1967,49 +2374,53 @@ function openDetail(i, button) {
 const safe = t => t.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';')
 /** A row that chooses (a check) or leads on (an arrow). */
 const pick = (name, note, act, on, data = '') => '<button class="pickY" data-act="' + act + '" ' + (on === undefined ? '' : 'aria-pressed="' + on + '" ') + data + '><span><b>' + name + '</b><small>' + (note || '') + '</small></span>' + (on === undefined ? icon('right', 17) : icon('check', 19, 2.4)) + '</button>'
-const bookRow = (i, note) => '<button class="bookY" data-act="detail" data-id="' + i + '" aria-label="' + B(i).title + ', details">' + cover(i) + '<span><b>' + B(i).title + '</b><small>' + (note || B(i).author) + '</small></span>' + icon('right', 17) + '</button>'
+const bookRow = (i, note) => '<button class="bookY" data-act="' + (issuesOf(i) ? 'series' : 'detail') + '" data-id="' + i + '" aria-label="' + B(i).title + ', ' + (issuesOf(i) ? 'series' : 'details') + '">' + cover(i) + '<span><b>' + B(i).title + '</b><small>' + (note || B(i).author) + '</small></span>' + icon('right', 17) + '</button>'
 const megabytes = i => (B(i).pages * (B(i).format === 'EPUB' ? .011 : .32)).toFixed(1)
 const ANY = { Genre: 'Any', Author: 'Any', Series: 'Any', Language: 'Any', Pages: 'Any length' }
 
 const SHEETS = {
   filter(list) {
-    const s = new Sheet('Filters', '<div class="chips"></div>' + Object.keys(ANY).map(k => pick(k, ANY[k], 'facet', undefined, 'data-k="' + k + '"')).join(''), '<button class="go plain" data-act="back"></button>')
+    const s = new Sheet('Filters', Object.keys(ANY).filter(k => list.values(k).length > 1 || list.on[k]?.length).map(k => pick(k, ANY[k], 'facet', undefined, 'data-k="' + k + '"')).join(''), '<button class="go plain" data-act="back"></button>')
     $('.card>header h3', s.node).after(el('<span class="grow"></span>'), el('<button class="clear" data-act="clear">Clear</button>'))
     s.list = list
     s.update = () => {
-      const n = list.ids().length, status = new Map(list.values('Status'))
-      $('.chips', s.node).innerHTML = ['In progress', 'Not started', 'Finished'].map(v => '<button data-act="toggle" data-k="Status" data-v="' + v + '" aria-pressed="' + !!list.on.Status?.includes(v) + '">' + v + ' <small>' + (status.get(v) || 0) + '</small></button>').join('') + '<button data-act="ondevice" aria-pressed="' + list.device + '">On this device</button>'
+      const n = list.ids().length
       for (const b of $$('.pickY', s.node)) { const on = list.on[b.dataset.k] || []; $('small', b).textContent = on.join(', ') || ANY[b.dataset.k]; b.classList.toggle('chosen', !!on.length) }
       $('.clear', s.node).disabled = !list.count
-      $('footer .go', s.node).textContent = n ? 'Show ' + count(n) : 'No books match'
+      $('footer .go', s.node).textContent = n ? 'Show ' + count(n, 'title') : 'Nothing matches'
     }
     s.closing = () => list.deal()
     s.update()
     return s
   },
   facet(list, k) {
-    const s = new Sheet(k, list.values(k).map(([v, n]) => pick(v, count(n), 'toggle', !!list.on[k]?.includes(v), 'data-k="' + k + '" data-v="' + safe(v) + '"')).join(''), '<button class="go plain" data-act="back"></button>')
+    const s = new Sheet(k, list.values(k).map(([v, n]) => pick(v, count(n, 'title'), 'toggle', !!list.on[k]?.includes(v), 'data-k="' + k + '" data-v="' + safe(v) + '"')).join(''), '<button class="go plain" data-act="back"></button>')
     s.list = list
     s.update = () => {
       for (const b of $$('.pickY', s.node)) b.setAttribute('aria-pressed', !!list.on[k]?.includes(b.dataset.v))
-      $('footer .go', s.node).textContent = 'Done · ' + count(list.ids().length)
+      $('footer .go', s.node).textContent = 'Done · ' + count(list.ids().length, 'title')
     }
     s.closing = () => layers.forEach(l => l !== s && l.update?.())
     s.update()
     return s
   },
   sort(b, list) {
-    const m = new Menu(b, 'Sort', [list.first, ...Object.keys(SORTS)].map(t => '<button data-act="sorted" aria-pressed="' + (list.sort === t) + '">' + t + icon('check', 17, 2.4) + '</button>').join(''))
+    const m = new Menu(b, 'Sort', [list.first, ...Object.keys(list.sorts)].map(t => '<button data-act="sorted" aria-pressed="' + (list.sort === t) + '">' + t + icon('check', 17, 2.4) + '</button>').join(''))
     m.list = list
     return m
   },
-  source: b => new Menu(b, 'Source', '<button data-act="back" aria-pressed="true">Grimmory' + icon('check', 17, 2.4) + '</button><button data-act="later" data-name="Kavita">Kavita</button><button data-act="later" data-name="Local">Local files</button>'),
+  /** What the heading shows, with how many wait behind each choice. */
+  view(b, list) {
+    const row = v => { const n = list.all().filter(VIEWS[v]).length; return '<button data-act="viewed" data-v="' + v + '" aria-pressed="' + (list.view === v) + '"' + (n ? '' : ' disabled') + '><span>' + v + '<small>' + n + '</small></span>' + icon('check', 17, 2.4) + '</button>' }, all = Object.keys(VIEWS)
+    return new Menu(b, 'Show', all.slice(0, 5).map(row).join('') + (Library.source ? '<hr>' + all.slice(5).map(row).join('') : ''))
+  },
+  source: b => new Menu(b, 'Source', SOURCES.map((s, k) => '<button data-act="tosource" data-n="' + k + '" aria-pressed="' + (k === Library.source) + '">' + s.name + icon('check', 17, 2.4) + '</button>').join('') + '<button data-act="later" data-name="Local">Local files</button>'),
   search() {
     const s = new Sheet('Search', '<label class="field find">' + icon('search', 19) + '<input type="text" placeholder="Title, author or series" aria-label="Search the Library" autocomplete="off" spellcheck="false"></label><div class="hits"></div>'), input = $('input', s.node)
     s.face.classList.add('tall')
     s.update = () => {
-      const q = input.value.trim().toLowerCase(), hits = q ? books.filter(b => [b.title, b.author, b.series || '', ...b.genres].some(t => t.toLowerCase().split(/\s+/).some((_, k, a) => a.slice(k).join(' ').startsWith(q)))).map(b => b.id) : State.reading.slice(0, 5)
-      $('.hits', s.node).innerHTML = '<h4>' + (q ? hits.length ? count(hits.length) : 'No books found' : 'In progress') + '</h4>' + hits.map(i => bookRow(i)).join('')
+      const q = input.value.trim().toLowerCase(), hits = q ? books.filter(b => !b.parent).sort((a, b) => (onKavita(b.id) - onKavita(a.id)) * (Library.source ? 1 : -1)).filter(b => [b.title, b.author, b.series || '', ...b.genres].some(t => t.toLowerCase().split(/\s+/).some((_, k, a) => a.slice(k).join(' ').startsWith(q)))).map(b => b.id) : SOURCES[Library.source].ids().slice(0, 5)
+      $('.hits', s.node).innerHTML = '<h4>' + (q ? hits.length ? count(hits.length, 'title') : 'Nothing found' : 'In progress') + '</h4>' + hits.map(i => bookRow(i, q ? B(i).author + ' · ' + SOURCES[+onKavita(i)].name : '')).join('')
       s.roller.y = 0
     }
     input.addEventListener('input', s.update)
@@ -2027,7 +2438,7 @@ const SHEETS = {
     s.update()
     return s
   },
-  more: () => new Sheet('Library', pick('Downloads', count(State.device.size) + ' on this device', 'downloads') + pick('Search', 'Title, author or series', 'search') + pick('Source', 'Grimmory', 'source') + pick('Refresh', State.fresh || 'Today, 09:12', 'refresh')),
+  more: () => new Sheet('Library', pick('Downloads', count(State.device.size) + ' on this device', 'downloads') + pick('Search', 'Title, author or series', 'search') + pick('Source', SOURCES[Library.source].name, 'source') + pick('Refresh', State.fresh || 'Today, 09:12', 'refresh')),
   addlist(i) {
     const s = new Sheet('Add to list', '<div class="hits"></div>' + pick('New list', 'Name it and choose its books', 'newlist'), '<button class="go plain" data-act="back">Done</button>')
     s.i = i
@@ -2037,7 +2448,7 @@ const SHEETS = {
     return s
   },
   newlist(i) {
-    const ids = [...new Set([i, ...State.reading, ...State.finished].filter(Boolean))].slice(0, 14)
+    const ids = [...new Set([i, ...[...State.reading, ...State.finished].map(entry)].filter(Boolean))].slice(0, 14)
     const s = new Sheet('New list', '<label class="field">Name<input type="text" value="Rivers and maps" aria-label="Name" maxlength="28" autocomplete="off" spellcheck="false"></label><h4>Books</h4><div class="row picks">' + ids.map((x, k) => '<button data-act="pick" data-id="' + x + '" aria-pressed="' + (k < (i ? 1 : 3)) + '" aria-label="' + B(x).title + '">' + cover(x) + '<i>' + icon('check', 15, 3) + '</i></button>').join('') + '</div>', '<button class="go plain" data-act="create"></button>')
     s.update = () => { $('footer .go', s.node).textContent = 'Create list with ' + count($$('.picks [aria-pressed=true]', s.node).length) }
     s.update()
@@ -2048,6 +2459,8 @@ const SHEETS = {
 /** A book has changed: every place that shows it follows. */
 function changed(i) {
   Library.refresh(i)
+  if (layers.some(l => l.origin?.folder)) Lists.stale = true
+  else if (Lists.node) Lists.fill()
   for (const l of layers) l.mark ? l.mark(i) : l instanceof Sheet && l.update?.()
   topLayer()?.aim?.()
 }
@@ -2081,8 +2494,10 @@ function pile(roller, cards, step, full) {
 }
 
 // ---- Lists -------------------------------------------------------------------------------------
-const count = n => n === 1 ? '1 book' : n + ' books'
-const listCard = l => '<button class="folder" data-act="list" data-n="' + LISTS.indexOf(l) + '" aria-label="' + l.name + ', ' + count(l.ids.length) + '">' + (l.ids.length ? field(l.ids[0]) : '<i class="art blank"></i>') + '<b>' + l.name + '</b><small>' + (l.ids.length ? count(l.ids.length) : 'Empty') + ' · ' + l.place + '</small><span class="fan">' + l.ids.slice(0, 3).map((i, n) => cover(i, '', 'style="--n:' + n + '"')).join('') + '</span></button>'
+const count = (n, word = 'book') => n + ' ' + word + (n === 1 ? '' : 's')
+/** A series isn't a book, so a list with one in it counts titles. */
+const counted = ids => count(ids.length, ids.some(issuesOf) ? 'title' : 'book')
+const listCard = l => '<button class="folder" data-act="list" data-n="' + LISTS.indexOf(l) + '" aria-label="' + l.name + ', ' + counted(l.ids) + '">' + (l.ids.length ? field(l.ids[0]) : '<i class="art blank"></i>') + '<b>' + l.name + '</b><small>' + (l.ids.length ? counted(l.ids) : 'Empty') + ' · ' + l.place + '</small><span class="fan">' + l.ids.slice(0, 3).map((i, n) => cover(i, '', 'style="--n:' + n + '"')).join('') + '</span></button>'
 
 const Lists = {
   make() {
@@ -2095,9 +2510,10 @@ const Lists = {
   },
   fill() {
     const roll = this.roller.node
+    this.stale = false
     this.roller.follow.length = this.base
     if (pad()) {
-      roll.innerHTML = ['Your lists', 'Grimmory', 'Kavita'].map(p => '<section><h3>' + p + '</h3><div class="folders">' + LISTS.filter(l => l.place === p).map(listCard).join('') + '</div></section>').join('')
+      roll.innerHTML = ['Your lists', 'Grimmory', 'Kavita'].map(p => '<section><h3>' + p + '</h3><div class="folders">' + LISTS.filter(l => l.place === p || l.auto && p === 'Your lists').map(listCard).join('') + '</div></section>').join('')
       return
     }
     roll.innerHTML = '<div class="folders">' + LISTS.map(listCard).join('') + '</div>'
@@ -2106,20 +2522,29 @@ const Lists = {
   }
 }
 
-// ---- A page with one list ----------------------------------------------------------------------
-const listSay = i => '<h1>' + B(i).title + '</h1><p>' + B(i).author + '</p>' + (B(i).percent ? line(percentOf(i), 'thick') + '<div class="facts"><b>' + percentOf(i) + '%</b><span>Page ' + pageOf(i) + ' of ' + B(i).pages + '</span></div>' : '<div class="facts"><b>Not started</b><span>' + B(i).pages + ' pages</span></div>') + resume(i)
+// ---- A page with one list, one pile or one series ------------------------------------------------
+const listSay = i => {
+  const x = face(i), b = B(x), s = B(b.parent)
+  const whole = issuesOf(i) && B(i).percent === 100
+  return '<h1>' + (s || b).title + '</h1><p>' + (whole ? count(s.issues.length, issueWord(s)) : s ? issueName(x) + ' of ' + s.issues.length : b.author) + '</p>' + (whole || !s && (!b.percent || b.percent === 100) ? '' : s ? parted(x) : line(percentOf(x), 'thick')) + facts(x) + resume(x)
+}
 
 /** A folder comes out of the drawer and becomes the page. */
 const fromFolder = card => ({
-  box: () => box(card), covers: () => $$('.fan .cov', card), title: $('b', card), size: pad() ? 20 / 24 : 22 / 32,
+  box: () => box(card), covers: () => $$('.fan .cov', card), title: $('b', card), size: pad() ? 20 / 24 : 22 / 32, folder: true,
   hide: yes => card.classList.toggle('gone', yes), here: () => card.isConnected
 })
+/** A series lies in the grid as a small stack. The stack opens, and its issues go to their places. */
+const fromStack = card => ({
+  box: () => box($('.heap', card) || $('.cov', card)), covers: () => $$('.cov', card).reverse(), title: $('b', card), size: parseFloat(getComputedStyle($('b', card)).fontSize) / (pad() ? 24 : 32), stack: true,
+  hide: yes => { for (const n of $$('.cov', card)) n.classList.toggle('gone', yes) }, here: () => card.isConnected && card.getClientRects().length > 0
+})
 /** The pile at the back of the Library spreads out: its sheet leaves, a new one brings the grid. */
-const fromPile = k => {
-  const { fold } = Library, ids = String(SHELVES[k].ids())
+const fromPile = () => {
+  const { fold, source } = Library, ids = String(SOURCES[source].ids())
   return {
-    box: () => ({ x: 0, y: 0, w: screen().w, h: fold.edge }), covers: () => fold.reel.nodes.filter(n => n.style.visibility !== 'hidden').sort((a, b) => b.style.zIndex - a.style.zIndex), title: $('.seg [data-n="' + k + '"] b', fold.node), size: 13.5 / 32,
-    hide: yes => { for (const n of fold.reel?.nodes || []) n.classList.toggle('gone', yes) }, here: () => String(SHELVES[k].ids()) === ids,
+    box: () => ({ x: 0, y: 0, w: screen().w, h: fold.edge }), covers: () => fold.reel.nodes.filter(n => n.style.visibility !== 'hidden').sort((a, b) => b.style.zIndex - a.style.zIndex),
+    hide: yes => { for (const n of fold.reel?.nodes || []) n.classList.toggle('gone', yes) }, here: () => String(SOURCES[source].ids()) === ids,
     /** Everything above the sheet that is leaving belongs to the new page. */
     window(p) {
       const o = ramp(p, 0, .6)
@@ -2129,43 +2554,57 @@ const fromPile = k => {
     }
   }
 }
+/** A series as a page: what is left comes first. */
+const seriesPage = id => ({
+  name: B(id).title, note: B(id).author, series: id, ids: unreadFirst(id), sort: 'Unread first',
+  sorts: { [rightToLeft(issuesOf(id)[0]) ? 'Volume number' : 'Issue number']: ids => ids.sort((a, b) => B(a).part - B(b).part) }
+})
 
 /** The covers of the pile go to their own places in the grid; on the tablet they become the new pile. */
 class ListPage extends Layer {
   constructor(l, origin) {
-    super(origin.window ? 'spread' : 'full', el('<section class="layer listpage" role="dialog" aria-label="' + l.name + '"><div class="face win"></div><div class="fly"></div></section>'))
+    super(origin.window ? 'spread' : 'full', el('<section class="layer listpage' + (l.series ? ' seriesY' : '') + '" role="dialog" aria-label="' + l.name + '"><div class="face win"></div><div class="fly"></div></section>'))
     this.l = l
     this.origin = origin
     this.face = $('.win', this.node)
     this.fly = $('.fly', this.node)
-    this.shown = new Shown(l.sort || 'List order', () => [...l.ids], () => this.deal())
-    const tools = round('left', 'Back', 'back') + (pad() ? '<h1>' + l.name + '</h1>' : '') + '<span class="grow"></span>', head = '<h2>Books <small>' + l.ids.length + '</small></h2>', sort = pill(this.shown.sort, false)
+    this.inside = l.series ? inIssue : inTile
+    this.shown = new Shown(l.sort || 'List order', () => l.series ? unreadFirst(l.series) : [...l.ids], () => this.deal(), l.sorts)
+    const word = l.series ? issueWord(B(l.series), 2) : l.ids.some(issuesOf) ? 'titles' : 'books', load = l.series ? '<button class="round" data-act="loadall"></button>' : ''
+    const tools = round('left', 'Back', 'back') + (pad() ? '<h1>' + l.name + '</h1>' : '') + '<span class="grow"></span>' + load, head = '<h2>' + word[0].toUpperCase() + word.slice(1) + ' <small>' + l.ids.length + '</small></h2>', sort = pill(this.shown.sort, false)
     if (pad()) {
       this.fold = new Split({
-        shelves: [{ ids: () => l.ids, say: listSay, tell: () => '<b>' + l.ids.length + '</b><small>books</small>' }], items: l.ids, tools, cover: { x: 130, y: 112, w: 236, h: 354 }, small: { x: 68, y: 96, w: 60, h: 90 },
-        head: head + '<div class="right">' + round('wide', 'List pane', 'pane') + sort + '</div>'
+        shelves: [{ ids: () => l.ids, say: listSay, tell: i => l.series ? '<b>' + issueName(i).split(' ')[1] + '</b><small>of ' + l.ids.length + '</small>' : '<b>' + l.ids.length + '</b><small>' + word + '</small>' }], items: l.ids, tools, cover: { x: 130, y: 112, w: 236, h: 354 }, small: { x: 68, y: 96, w: 60, h: 90 },
+        head: head + '<div class="right">' + round('wide', 'List pane', 'pane') + sort + '</div>', inside: this.inside, ...l.series ? { cols: [5, 8], foot: 58 } : {}
       })
     } else {
-      this.cards = new Map(l.ids.map(i => [i, el(tile(i))]))
+      this.cards = new Map(l.ids.map(i => [i, el(tile(i, this.inside))]))
       this.fold = new Fold({
         w: 390, h: 844, hero: this.next() ? 344 : 258, tools, shelves: [{ ids: () => [], tone: l.ids[0], say: () => this.say(), tell: () => '<b class="only">' + l.name + '</b>' }],
-        front: '<header class="stick">' + head + sort + '</header><div class="grid"></div>'
+        front: '<header class="stick">' + head + sort + '</header><div class="grid' + (l.series ? ' three' : '') + '"></div>'
       })
       $('.grid', this.fold.node).append(...this.cards.values())
     }
     this.face.append(this.fold.node)
+    this.loads()
   }
-  /** The book of this list that is being read. A shelf of the Library doesn't need the shortcut. */
-  next() { return this.l.shelf ? 0 : this.l.ids.find(i => State.reading.includes(i)) }
+  get tiles() { return pad() ? this.fold.cards : this.cards }
+  /** The book of this list that is being read, or the issue that comes next. The pile doesn't need the shortcut. */
+  next() {
+    const { l } = this
+    if (l.shelf) return 0
+    if (l.series) return B(face(l.series)).percent === 100 ? 0 : face(l.series)
+    return l.ids.map(face).find(i => State.reading.includes(i))
+  }
   say() {
-    const { l } = this, now = this.next()
-    return '<h1>' + l.name + '</h1><p>' + (l.note || l.place) + '</p><div class="facts"><b>' + count(l.ids.length) + '</b><span>' + l.ids.reduce((n, i) => n + B(i).pages, 0).toLocaleString('en') + ' pages</span></div>'
-      + (now ? '<button class="resume" data-act="read" data-id="' + now + '">' + cover(now) + '<span><small>Continue · page ' + pageOf(now) + '</small><b>' + B(now).title + '</b></span>' + icon('arrow', 20) + '</button>' : '')
+    const { l } = this, now = this.next(), all = l.series ? issuesOf(l.series) : l.ids, read = all.filter(i => B(i).percent === 100).length, pages = l.ids.reduce((n, i) => n + B(i).pages, 0).toLocaleString('en') + ' pages'
+    return '<h1>' + l.name + '</h1><p>' + (l.note || l.place) + '</p><div class="facts"><b>' + (l.series ? count(all.length, issueWord(B(l.series))) : counted(l.ids)) + '</b><span>' + (l.series ? read === all.length ? 'all read' : read ? read + ' read' : 'none read yet' : pages) + '</span></div>'
+      + (now ? '<button class="resume" data-act="read" data-id="' + now + '">' + cover(now) + '<span><small>' + (B(now).percent ? 'Continue · page ' + pageOf(now) : l.series && read ? 'Up next' : 'Start') + '</small><b>' + (l.series ? issueName(now) : B(now).title) + '</b></span>' + icon('arrow', 20) + '</button>' : '')
   }
   deal() {
     const ids = this.shown.ids(), { fold } = this
     $('.sortname', this.node).textContent = this.shown.sort
-    dealt(fold.roll, [...(pad() ? fold.cards : this.cards).values()], () => {
+    dealt(fold.roll, [...this.tiles.values()], () => {
       if (!pad()) return $('.grid', this.node).replaceChildren(...ids.map(i => this.cards.get(i)))
       fold.lay(ids)
       fold.deep = false
@@ -2173,30 +2612,60 @@ class ListPage extends Layer {
       fold.draw()
     })
   }
+  /** One button brings every issue that is left to this device, or takes all of them away again. */
+  loads() {
+    const b = $('[data-act=loadall]', this.node)
+    if (!b) return
+    const all = this.wanted().every(i => State.device.has(i))
+    b.innerHTML = icon(all ? 'check' : 'down')
+    b.setAttribute('aria-label', all ? 'Remove from this device' : 'Download what is left')
+    b.setAttribute('aria-pressed', all)
+  }
+  wanted() { const ids = issuesOf(this.l.series), left = ids.filter(i => B(i).percent < 100); return left.length ? left : ids }
+  loadAll() {
+    const ids = this.wanted(), all = ids.every(i => State.device.has(i)), size = ids.reduce((n, i) => n + +megabytes(i), 0).toFixed(0), word = issueWord(B(this.l.series))
+    for (const i of ids) all ? State.device.delete(i) : State.device.add(i)
+    this.shown.ids().forEach((i, k) => { const t = this.tiles.get(i); t.style.setProperty('--k', Math.min(k, 12)); t.innerHTML = this.inside(i) })
+    this.loads()
+    Library.mark(ids[0])
+    hint(count(ids.length, word) + (all ? ' removed from this device' : ' on this device · ' + size + ' MB'))
+  }
   mark(i) {
-    const card = (pad() ? this.fold.cards : this.cards).get(i), at = this.l.ids.indexOf(i)
-    if (card) card.innerHTML = inTile(i)
-    if (pad() && at >= 0) this.fold.parts.words.children[0].children[at].innerHTML = listSay(i)
-    if (!pad() && this.next() && $('.resume', this.node)) $('.say', this.fold.node).innerHTML = this.say()
+    const { l, fold } = this, e = l.series ? i : l.ids.includes(i) ? i : entry(i), card = this.tiles.get(e)
+    if (card) card.innerHTML = this.inside(e)
+    this.loads()
+    if (pad()) {
+      l.ids.forEach((x, k) => { if (l.series || x === e) fold.parts.words.children[0].children[k].innerHTML = listSay(x) })
+      if (l.series && B(i).percent === 100 && this.next()) fold.reel.show(this.next())
+    } else $('.say', fold.node).innerHTML = this.say()
+    if (l.series && this.shown.sort === 'Unread first' && String(this.shown.ids()) !== String(this.dealtY ?? l.ids)) { this.dealtY = this.shown.ids(); this.deal() }
   }
   ready() {
     const { origin, fold, l } = this, title = $(pad() ? '.tools h1' : '.say h1', fold.node)
     this.from = origin.box()
     this.flyers = origin.covers().map(c => {
-      const target = $((pad() ? '.reel' : '.grid') + ' .cov[data-book="' + c.dataset.book + '"]', fold.node), node = el(cover(+c.dataset.book, 'big'))
-      return { a: box(c), b: box(target), node, tile: target, from: c.style.getPropertyValue('--shade') || 0, to: target.style.getPropertyValue('--shade') || 0 }
-    })
+      const target = $((pad() ? '.reel' : '.grid') + ' .cov[data-book="' + c.dataset.book + '"]', fold.node)
+      return target && { a: box(c), b: box(target), node: el(cover(+c.dataset.book, 'big')), tile: target, from: c.style.getPropertyValue('--shade') || 0, to: target.style.getPropertyValue('--shade') || 0 }
+    }).filter(Boolean)
     for (const f of this.flyers) { f.node.style.width = px(f.b.w); f.node.style.height = px(f.b.h); this.fly.prepend(f.node) }
-    this.name = { node: el('<h1 class="named">' + l.name + '</h1>'), a: box(origin.title), b: box(title) }
+    const b = box(title)
+    // The pile has no name on the screen, so the page brings its own; a folder and a stack hand theirs over.
+    this.name = { node: el('<h1 class="named">' + l.name + '</h1>'), a: origin.title ? box(origin.title) : { ...b, y: b.y + 26 }, b }
     this.fly.append(this.name.node)
     origin.hide(true)
   }
   going() {
     this.plain = this.fold.p > .2 || !this.origin.here()
-    atRest(this, () => { this.from = this.origin.box() })
+    if (!this.plain) atRest(this, () => { this.from = this.origin.box(); if (this.origin.stack) this.back() })
     this.origin.hide(true)
   }
-  left() { this.origin.hide(false) }
+  /** After reading, another issue may lie on top of the stack. The title waits behind the covers. */
+  back() {
+    const now = this.origin.covers()
+    this.flyers.forEach((f, k) => { if (now[k]) f.a = box(now[k]) })
+    this.name.a = box(this.origin.title)
+  }
+  left() { this.origin.hide(false); if (this.origin.folder && Lists.stale) Lists.fill() }
   paint(p) {
     const { fold, face, from, origin } = this, { w, h } = screen(), flying = p !== 1, wide = !!origin.window
     const wait = 1 - ramp(p, wide ? .26 : .12, 1)
@@ -2204,11 +2673,11 @@ class ListPage extends Layer {
     fold.draw()
     if (!from) return
     const b = wide ? origin.window(p) : mixBox(from, { x: 0, y: 0, w, h }, p)
-    const cut = air => 'inset(' + [b.y - air, w - b.x - b.w - air, h - b.y - b.h, b.x - air].map(px).join(' ') + (wide ? '' : ' round ' + px(mix(26, 46, unit(p * 2)))) + ')'
+    const cut = air => 'inset(' + [b.y - air, w - b.x - b.w - air, h - b.y - b.h, b.x - air].map(px).join(' ') + (wide ? '' : ' round ' + px(mix(origin.stack ? 3 : 26, 46, unit(p * 2)))) + ')'
     face.style.clipPath = flying ? cut(0) : ''
-    face.style.opacity = wide ? ramp(p, 0, .16) : 1
+    face.style.opacity = wide ? ramp(p, 0, .16) : origin.stack ? ramp(p, 0, .1) : 1
     // Covers may rise over the folder's upper edge, but never hang out below it.
-    this.fly.style.clipPath = flying && !wide ? cut(60) : ''
+    this.fly.style.clipPath = flying && origin.folder ? cut(60) : ''
     face.style.transform = this.behind || ''
     this.fly.style.visibility = flying ? '' : 'hidden'
     this.fly.style.opacity = this.plain ? ramp(1 - p, .5, .9) : 1
@@ -2222,13 +2691,12 @@ class ListPage extends Layer {
       f.node.style.setProperty('--shade', mix(+f.from, +f.to, q).toFixed(3))
     })
     const n = this.name, q = ramp(p, 0, .85)
-    n.node.style.transform = move(mix(n.a.x, n.b.x, q), mix(n.a.y, n.b.y, q), mix(origin.size, 1, q))
-    if (wide) { n.node.style.opacity = ramp(p, .02, .12); origin.title.style.opacity = 1 - ramp(p, .02, .12) }
+    n.node.style.transform = move(mix(n.a.x, n.b.x, q), mix(n.a.y, n.b.y, q), mix(origin.title ? origin.size : 1, 1, q))
+    n.node.style.opacity = wide ? ramp(p, .3, .7) : origin.stack ? ramp(p, .3, .62) : 1
   }
   source() {
     if (pad()) return foldSource(this.fold, changed)
-    const n = $('.resume .cov', this.node)
-    return { box: () => box($('.resume .cov', this.node)), hide: yes => $('.resume .cov', this.node)?.classList.toggle('gone', yes), away: o => { this.fold.out = o; this.fold.draw() }, back: changed, focus: () => $('.resume', this.node)?.focus({ preventScroll: true }) }
+    return { box: () => box($('.resume .cov', this.node) || $('.back', this.node)), hide: yes => $('.resume .cov', this.node)?.classList.toggle('gone', yes), away: o => { this.fold.out = o; this.fold.draw() }, back: changed, focus: () => $('.resume', this.node)?.focus({ preventScroll: true }) }
   }
 }
 
@@ -2252,7 +2720,7 @@ function monthCards(m) {
   return {
     hours: block('hours', '<h3>Reading time</h3><div class="sum">' + Math.floor(d.minutes / 60) + '<sub>h</sub> ' + d.minutes % 60 + '<sub>m</sub><small>' + Math.round(d.minutes / d.read) + ' min per<br>reading day</small></div><div class="bars">' + d.hours.map((v, h) => '<i class="' + (h === peak ? 'peak' : '') + '" style="height:' + Math.max(1.5, v * 92) + '%;--k:' + h + '"></i>').join('') + '</div><div class="axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div><footer><span>Peak · ' + clock(peak) + '–' + clock(peak + 1) + '</span><b>' + Math.round(d.minutes / 5) + ' min</b></footer>'),
     days: block('days', '<div class="sum">' + d.read + '<small>days read</small></div><div class="week">' + 'MTWTFSS'.split('').map(x => '<small>' + x + '</small>').join('') + '<i></i>'.repeat(first) + d.days.map((v, k) => '<b style="--v:' + v / 100 + ';--k:' + k + '" class="' + (v ? v > 55 ? 'much' : 'some' : '') + '">' + (k + 1) + '</b>').join('') + '</div>'),
-    done: block('done', '<div class="sum">' + d.done.length + '<small>finished</small></div><div class="shelfY">' + d.done.map(i => '<div>' + cover(i) + '<b>' + B(i).title + '</b>' + stars(sample[i - 1].rating || 4) + '</div>').join('') + '</div>'),
+    done: block('done', '<div class="sum">' + d.done.length + '<small>finished</small></div><div class="shelfY">' + d.done.map(i => '<div>' + cover(i) + '<b>' + B(i).title + '</b>' + stars(sample.get(i).rating || 4) + '</div>').join('') + '</div>'),
     pages: block('daily', '<h3>Pages by day</h3><div class="sum">' + d.pages.toLocaleString('en') + '<small>pages</small></div><div class="bars thin">' + d.days.map((v, k) => '<i style="height:' + Math.max(1.5, v) + '%;--k:' + k * .8 + '"></i>').join('') + '</div><div class="axis"><span>1</span><span>8</span><span>15</span><span>22</span><span>' + d.days.length + '</span></div>'),
     rated: block('rated', '<h3>Ratings</h3><div class="sum">' + d.score + '<small>average this year</small></div><div class="bars rates">' + d.stars.map((v, k) => '<i class="' + (v === Math.max(...d.stars) ? 'peak' : '') + '" style="height:' + Math.max(1.5, v * 23) + '%;--k:' + k * 4 + '"></i>').join('') + '</div><div class="axis even">' + d.stars.map((v, k) => '<span>' + (k + 1) + ' ★</span>').join('') + '</div>'),
     top: block('most', '<h3>Most read</h3><div class="tops">' + d.top.map((i, k) => '<div>' + cover(i) + '<span><b>' + B(i).title + '</b><i class="line"><i style="width:' + [100, 62, 34][k] + '%;--k:' + k * 4 + '"></i></i></span><small>' + Math.round(d.minutes * [.44, .27, .15][k]) + ' min</small></div>').join('') + '</div>')
@@ -2374,20 +2842,29 @@ const NOTES = {
   over: {
     what: 'Scroll, and the list comes up over your book. The book does not disappear: it gets small and becomes the bar, so the way back to reading is always there. On the tablet the Library slides sideways over the reading pane, which stays as a narrow strip.',
     try: 'Phone: scroll the list slowly and stop half way, then throw it as fast as you can. Tablet: drag the sheet by its left edge, or press the first button beside All titles.',
-    values: 'Phone: hero 510 → bar 106 units, cover 152 → 34 wide. The words are gone after a third of the way, the small title comes in the last third. It never stops half way: from 42 % it goes on, a critically damped spring, stiffness 190. Tablet: pane 496 → 196, 4 → 6 columns, stiffness 110.',
+    values: 'Phone: header 480 → bar 106 units, cover 160 → 34 wide. The words are gone after a third of the way, the small title comes in the last third. It never stops half way: from 42 % it goes on, a critically damped spring, stiffness 190. Tablet: pane 496 → 196, 4 → 6 columns, stiffness 110.',
     android: 'The colour, cover and words become one layer behind the grid in <code>LibraryScreen.kt</code>, moved by the grid’s own scroll position inside <code>graphicsLayer</code>, so nothing recomposes while you scroll and the header is drawn in the same frame as the grid. The bar must never follow a frame later: that is what tore this page apart in a fast scroll before. On the tablet <code>ParallelLibraryBody.kt</code> moves the sheet as a layer and changes the column count once, half way, while the lower rows are faded out.',
     ios: '<code>visualEffect</code> moves everything that touches the sheet’s edge, because it is drawn together with the scroll. <code>onScrollGeometryChange</code> is only for what switches on or off. <code>ReadingHeader.swift</code> already holds the parts.',
     risk: 'Low on the phone. Medium on the tablet: the change of columns lays the grid out again and needs a measurement with your real library.',
     size: 'Medium', verdict: 'Build first. You liked this one, and every other screen here stands on it.', field: true
   },
   reel: {
-    what: 'The books you are reading lie on each other like a small pile. A swipe slides the front one out and tucks it behind the next, and the colour of the whole screen changes with it. The switch above changes the pile: In progress or Finished. See all spreads the pile out into a grid with every book of that shelf.',
-    try: 'Swipe the big cover, slowly and fast. Tap Finished, then See all, then change the order there. On the tablet See all keeps only those books in the sheet beside the pile.',
-    values: 'The covers beside the front one are drawn at 80 %, the ones behind them at 67 %. The spring is a little loose (damping .86, stiffness 170) and keeps the finger’s speed. The two colours cross over in the last half of the swipe. Changing the shelf: critically damped, stiffness 150, one pile leaves to the side while the other comes in. See all: stiffness 78, each cover starts 3 % after the one before it. A new order: every cover travels to its new place in 0.48 s.',
-    android: 'A small custom layout with one <code>Animatable</code> for the position. <code>LibraryCoverPalette.kt</code> already reads the cover’s colours. Decode the neighbours’ covers before they are needed. See all needs shared elements between the pile and a new grid page.',
-    ios: 'One <code>DragGesture</code> and one position, drawn with <code>offset</code>, <code>scaleEffect</code> and <code>zIndex</code>. See all uses <code>matchedGeometryEffect</code> for the covers in view.',
-    risk: 'Low. Two full-size colour fields are blended during a swipe, nothing else is heavy. See all moves five covers at once.',
-    size: 'Medium', verdict: 'Build first, together with the Library: it is the same header. In progress, Finished and See all stay where Loop has them, above the books.', field: true
+    what: 'The books you are reading lie on each other like a small pile. A swipe slides the front one out and tucks it behind the next, and the colour of the whole screen changes with it. The small button with the number spreads the pile out, so you see all of them at once. Nothing else stands above the books: finished ones are in the heading’s menu and in Lists.',
+    try: 'Swipe the big cover, slowly and fast. Tap the button with the 8. Then tap All titles and choose Finished.',
+    values: 'The covers beside the front one are drawn at 80 %, the ones behind them at 67 %. The spring is a little loose (damping .86, stiffness 170) and keeps the finger’s speed. The two colours cross over in the last half of the swipe. Spreading out: stiffness 78, each cover starts 3 % after the one before it. Another view or order: every cover travels to its new place in 0.48 s, and on the phone the list comes up by itself.',
+    android: 'A small custom layout with one <code>Animatable</code> for the position. <code>LibraryCoverPalette.kt</code> already reads the cover’s colours. Decode the neighbours’ covers before they are needed. Spreading out needs shared elements between the pile and a new grid page. The menu replaces the status choices in Filters.',
+    ios: 'One <code>DragGesture</code> and one position, drawn with <code>offset</code>, <code>scaleEffect</code> and <code>zIndex</code>. Spreading out uses <code>matchedGeometryEffect</code> for the covers in view. The heading is a system <code>Menu</code>.',
+    risk: 'Low. Two full-size colour fields are blended during a swipe, nothing else is heavy. Spreading out moves five covers at once.',
+    size: 'Medium', verdict: 'Build first, together with the Library: it is the same header.', field: true
+  },
+  kavita: {
+    what: 'Kavita is the same page with another pile. Its library is made of series, so a series lies in the grid as a small stack: the issue that comes next on top, the two after it below. Tap it and the stack opens into its issues, unread ones first. The big pile holds one issue per series you follow, and the line under it has one piece per issue. A comic opens like a thin booklet on a dark ground. A manga opens from the other side.',
+    try: 'Tap Neon Ronin in the grid, then an issue. To change the library, tap its name at the top on the phone, or use the rail on the tablet. In the reader go to the last page: the next issue waits behind it. Swipe Kite Season to see a manga.',
+    values: 'Changing the library: critically damped, stiffness 150; sideways on the phone, up and down on the tablet, like their places in the rail. The stack: two covers, 7 units to the side and 10 down each, 20 % and 40 % darker. Opening it: the same spring as details, stiffness 78. Issues stand in three columns on the phone, five or eight on the tablet. The booklet uses the time of the opening book; a volume of 180 pages is as thick as a book, an issue of 24 is not.',
+    android: '<code>LibrarySeriesNext.kt</code> already knows which issue comes next, and <code>LibrarySeriesStack.kt</code> draws the edges of a stack; here they become the real covers of the next two issues, so two more pictures load per tile. The series page uses the same two layers as the Library. The end page belongs beside <code>ComicReaderCompletion.kt</code>.',
+    ios: '<code>LibrarySeriesNext.swift</code>, <code>LibrarySeriesStack.swift</code> and <code>LibrarySeriesPage.swift</code> hold the same parts.',
+    risk: 'Low to medium. A grid of stacks draws up to three covers per tile: load the two lower ones small, and only for tiles in view. A comic is the easy case for the opening book, because its page is already a picture.',
+    size: 'Medium', verdict: 'Build it with the Library, not after it: both sources share one header, one grid and one page for lists and series.', field: true
   },
   open: {
     what: 'The Library slides away and the book comes to you. The cover swings open round its spine, the title page and two leaves turn, and the page you stopped on grows until you are reading. On the tablet it opens into a real spread. Going back closes the same book and puts it where it was.',
@@ -2417,8 +2894,8 @@ const NOTES = {
     size: 'Small', verdict: 'Build it second. Small, and you meet it on every screen. It replaces the panel that came out of a button.'
   },
   lists: {
-    what: 'Lists are folders in a drawer, each in the colour of its first book. Scrolling pushes them behind each other. The one you touch comes out and becomes the page, and its covers go to their places.',
-    try: 'Phone: scroll the drawer, then open a folder. Tablet: open one and swipe its covers.',
+    what: 'Lists are folders in a drawer, each in the colour of its first book. Scrolling pushes them behind each other. The one you touch comes out and becomes the page, and its covers go to their places. The last folder, Finished, fills itself: every book you finish lands there, the newest on top, with its stars.',
+    try: 'Phone: scroll the drawer, then open a folder. Tablet: open one and swipe its covers. Then mark a book finished in its details and look into the last folder.',
     values: 'Cards 196 high, 112 apart. Eight units of each covered card stay in view. Covered cards sink back by 3.4 % each. Opening uses the same spring as details, stiffness 78, and the three covers start 5 % apart.',
     android: '<code>ListsScreen.kt</code> is a lazy grid. The drawer needs a simple scrolling column, which is fine for a few dozen lists. <code>ListJackets.kt</code> already draws the three covers. The list page uses the same two layers as the Library.',
     ios: 'A <code>ScrollView</code> with <code>visualEffect</code> per card, and the same two-layer page.',
@@ -2450,61 +2927,70 @@ const BUILD = '<h2>What I would build</h2><p>In this order. Small is one shared 
   + '<table><tr><th>Order</th><th>Idea</th><th>Size</th><th>Risk on your tablet</th><th>Why here</th></tr>'
   + [
     ['1 · First', 'The Library slides over your book, with the pile of books', 'Medium', 'Medium: the change of columns', 'You liked it, and all the others use its two layers'],
+    ['1 · With it', 'Kavita, with its series', 'Medium', 'Low to medium: three covers per stack', 'The same header and grid serve both libraries'],
     ['2 · First', 'Sheets come from their edge', 'Small', 'Low', 'You meet it on every screen'],
     ['3 · First', 'The cover slips into a pocket', 'Medium', 'Low to medium', 'Both apps already know where the cover was'],
     ['4 · First', 'Lists are folders in a drawer', 'Medium', 'Low to medium', 'Lists is next in the plan, so choose before it is built'],
     ['5 · After a test', 'The book opens', 'Large', 'Medium to high: the book loads at the same time', 'The strongest moment, but only if it never stutters'],
     ['6 · Later', 'The Journal is a pile of cards', 'Medium', 'Low', 'The Journal waits for your look first']
   ].map(r => '<tr>' + r.map(x => '<td>' + x + '</td>').join('') + '</tr>').join('') + '</table>'
-  + '<h3>Left out</h3><ul><li>A panel that grows out of its button. It showed the wrong direction.</li><li>Books standing on a shelf. Decoration, and not needed.</li><li>The cover that turned into a page in half a second. Replaced by a book that opens.</li><li>Rolling figures in the Journal. They delay the number you came to read.</li></ul>'
-  + '<h3>Your decisions</h3><ol><li><b>Colour.</b> Deep with white text, or bright as in Loop today? Here Graphite is deep and Paper is bright. The switch is under most ideas.</li><li><b>Where colour goes.</b> Loop allows a cover’s colour only on Continue reading. Here it is also behind details and lists.</li><li><b>The header.</b> The big book, the switch and See all take 510 units instead of about 330, so one row of the Library shows below them.</li><li><b>Opening time.</b> 1.2, 1.6 or 2.2 seconds. The switch is under The book opens.</li><li><b>Up next.</b> Loop’s own See all page also has Up next. It is not here: should it become a third pile, or stay a list?</li></ol>'
-  + '<h3>What this page cannot show</h3><ul><li>If your tablet keeps up with a library of real size.</li><li>How soon a real EPUB page is ready behind the opening book.</li><li>How the drags feel under a finger, and if the colours show bands on your screens.</li></ul>'
+  + '<h3>Left out</h3><ul><li>A panel that grows out of its button. It showed the wrong direction.</li><li>Books standing on a shelf. Decoration, and not needed.</li><li>The cover that turned into a page in half a second. Replaced by a book that opens.</li><li>The switch between In progress and Finished above the pile, and the pile of finished books. They took the best place on the screen for something you rarely open.</li><li>Rolling figures in the Journal. They delay the number you came to read.</li></ul>'
+  + '<h3>Your decisions</h3><ol><li><b>Colour.</b> Deep with white text, or bright as in Loop today? Here Graphite is deep and Paper is bright. The switch is under most ideas.</li><li><b>Where colour goes.</b> Loop allows a cover’s colour only on Continue reading. Here it is also behind details and lists.</li><li><b>Finished.</b> It is in the menu of the heading All titles, and a folder in Lists that fills itself. Both, or only one of them?</li><li><b>Opening time.</b> 1.2, 1.6 or 2.2 seconds. The switch is under The book opens.</li><li><b>Up next.</b> For Kavita it is part of the pile: a series you follow lies there with its next issue. Should the next book of a Grimmory series lie there too?</li><li><b>Issues.</b> Unread first, or in the order of their numbers? Here it is unread first, and the button changes it.</li></ol>'
+  + '<h3>What this page cannot show</h3><ul><li>If your tablet keeps up with a library of real size, and with real covers from Kavita. The comics here are drawn for this page, except Star Courier and Night Ferry.</li><li>How soon a real EPUB page is ready behind the opening book.</li><li>How the drags feel under a finger, and if the colours show bands on your screens.</li></ul>'
 
 // ---- Actions in the device ---------------------------------------------------------------------
 const back = () => {
   if (Reading.now) return Reading.shut()
   if (topLayer()) return topLayer().hide()
-  if (Chrome.tab === 0 && Library.scope !== null) Library.only(null)
+  if (Chrome.tab === 0) Library.view('All titles')
 }
 function read(i, source) {
-  Reading.open(i, source || Library.source())
+  // A series on a list stands for the issue that comes next.
+  Reading.open(face(i), source || Library.home())
 }
 /** The books a button belongs to: those of the page or sheet it lies on. */
 const shownAt = b => b.closest('.layer') ? topLayer().list || topLayer().shown : Library.shown
 const ACTS = {
   back, shut: () => Reading.shut(), later: b => { if (topLayer()?.kind === 'menu') back(); hint((b.dataset.name || b.getAttribute('aria-label')) + ' isn’t part of this prototype') },
-  tab: b => Chrome.go(+b.dataset.n),
-  // The pile: a cover at the side comes forward, the front one opens. A finished book opens its details.
+  // On the tablet both libraries stand in the rail: the same page, with another pile.
+  tab: b => {
+    const { n, from } = b.dataset, other = from !== undefined && +from !== Library.source
+    if (other) Library.to(+from, Chrome.tab !== 0)
+    if (!other || Chrome.tab !== +n) Chrome.go(+n)
+  },
+  tosource: b => { back(); Library.to(+b.dataset.n) },
+  // The pile: a cover at the side comes forward, the front one opens.
   reel: b => {
     const at = topLayer(), { reel } = at?.fold || Library.fold, i = +b.dataset.id
     if (reel.ids.length > 1 && i !== reel.id) return reel.turn(Math.round(wrap(reel.ids.indexOf(i) - reel.c.goal, reel.ids.length)))
-    !at && Library.fold.back.on ? openDetail(i, b) : read(i, at?.source())
+    read(i, at?.source())
   },
   front: () => { const at = topLayer(); read((at?.fold || Library.fold).reel.id, at?.source()) },
   read: b => read(+b.dataset.id, topLayer()?.source()),
-  shelf: b => Library.shelf(+b.dataset.n),
+  // Phone: the pile spreads out over the page. Tablet: the sheet beside it shows the same books.
   seeall: () => {
-    const k = Library.fold.back.on, { name, ids } = SHELVES[k]
-    if (pad()) return Library.only(Library.scope === null ? k : null)
-    if (ids().length) new ListPage({ name, ids: [...ids()], shelf: true, note: k ? 'The books you have read' : 'The books you are reading', sort: k ? 'Date finished' : 'Last read' }, fromPile(k)).show(PAGE)
+    if (pad()) return Library.view(Library.shown.view === 'In progress' ? 'All titles' : 'In progress')
+    new ListPage({ name: 'In progress', ids: SOURCES[Library.source].ids(), shelf: true, note: 'What you are reading', sort: 'Last read' }, fromPile()).show(PAGE)
   },
-  allbooks: () => Library.only(null),
+  view: b => SHEETS.view(b, Library.shown).show(MENU),
+  viewed: b => { if (topLayer()) back(); Library.view(b.dataset.v) },
+  series: b => new ListPage(seriesPage(+b.dataset.id), fromStack(b)).show(PAGE),
+  loadall: () => topLayer().loadAll(), nextissue: () => Reading.next(),
   pane: b => (b.closest('.layer') ? topLayer() : Library).fold.toggle(),
   // Order and filters
   sort: b => SHEETS.sort(b, shownAt(b)).show(MENU),
   sorted: b => { const { list } = topLayer(); list.sort = b.textContent; back(); list.deal() },
   filter: () => SHEETS.filter(Library.shown).show(), facet: b => SHEETS.facet(topLayer().list, b.dataset.k).show(),
   toggle: b => { const at = topLayer(); at.list.toggle(b.dataset.k, b.dataset.v); at.update() },
-  ondevice: () => { const at = topLayer(); at.list.device = !at.list.device; at.update() },
   clear: () => { const at = topLayer(); Library.shown.clear(); at ? at.update() : Library.deal() },
   // One book
   detail: b => openDetail(+b.dataset.id, b),
-  finish: () => { const { i } = topLayer(), done = State.finish(i); changed(i); hint(done ? 'Now in Finished' : B(i).percent ? 'Back in In progress' : 'Marked as not started') },
+  finish: () => { const { i } = topLayer(), done = State.finish(i); changed(i); hint(done ? 'Now in Lists, under Finished' : B(i).percent ? 'Back in In progress' : 'Marked as not started') },
   download: () => topLayer().download(),
   addlist: () => SHEETS.addlist(topLayer().i).show(),
   inlist: b => { const at = topLayer(), { ids } = LISTS[+b.dataset.n], k = ids.indexOf(at.i); k < 0 ? ids.push(at.i) : ids.splice(k, 1); at.update() },
   // Lists
-  list: b => { const l = LISTS[+b.dataset.n]; l.ids.length ? new ListPage(l, fromFolder(b)).show(PAGE) : hint('This list is empty. Add books from their details.') },
+  list: b => { const l = LISTS[+b.dataset.n]; l.ids.length ? new ListPage(l.auto ? { ...l, ids: l.ids } : l, fromFolder(b)).show(PAGE) : hint('This list is empty. Add books from their details.') },
   newlist: () => SHEETS.newlist(topLayer()?.i).show(),
   pick: b => { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); topLayer().update?.() },
   create: () => {
@@ -2583,12 +3069,13 @@ const swipeReel = way => async h => {
 }
 const cover0 = async h => pad() ? (await h.tap('.library [data-act=pane]'), await h.wait(900)) : (await h.scroll(lib().roller, 640, 620), await h.wait(300))
 const uncover = async h => pad() ? (await h.tap('.library [data-act=pane]'), await h.wait(900)) : (await h.scroll(lib().roller, -900, 520), await h.wait(500))
-const showAll = async h => { await h.tap('.library [data-act=seeall]'); await h.wait(1500); await h.tap(pad() ? '.library [data-act=allbooks]' : '.listpage [data-act=back]'); await h.wait(1100) }
-const shelf = k => async h => { await h.tap('.library .seg [data-n="' + k + '"]'); await h.wait(900) }
+const showAll = async h => { await h.tap('.library [data-act=seeall]'); await h.wait(1500); await h.tap(pad() ? '.library [data-act=seeall]' : '.listpage [data-act=back]'); await h.wait(1100) }
 const openBook = async h => { await h.tap('.library .reel .front'); await h.wait(TEMPO.ms + 700) }
 const closeBook = async h => { await h.tap('.reader [data-act=shut]'); await h.wait(TEMPO.ms * TEMPO.back + 700) }
 
 const tap = (q, ms = 900) => async h => { await h.tap(typeof q === 'function' ? q() : q); await h.wait(ms) }
+/** The other library: from the name at the top on the phone, from the rail on the tablet. */
+const toLibrary = k => pad() ? [tap('.rail [data-from="' + k + '"]', 1100)] : [tap('.library .source', 600), tap('.menu [data-act=tosource][data-n="' + k + '"]', 1100)]
 const IDEAS = [
   { key: 'all', name: 'An evening with a book', line: 'Everything together, on a normal path', steps: () => [
     h => h.wait(500), swipeReel(1), swipeReel(-1), openBook, async h => { Reading.turn(1); await h.wait(900) }, closeBook, showAll, cover0,
@@ -2596,7 +3083,10 @@ const IDEAS = [
     tap('[data-act=tab][data-n="1"]'), tap(pad() ? '.folder' : '.folder:nth-child(2)', 1500), tap('.listpage [data-act=back]', 1000),
     tap('[data-act=tab][data-n="2"]', 1400), async h => { await h.scroll(Journal.now.roller, 900, 900); await h.wait(500) }, tap('[data-act=month-back]', 1200)] },
   { key: 'over', name: 'The Library slides over your book', line: 'The book folds into the bar', steps: () => [h => h.wait(400), cover0, async h => { await h.scroll(lib().roller, 1500, 380); await h.scroll(lib().roller, -1500, 380); await h.wait(300) }, uncover] },
-  { key: 'reel', name: 'Your books lie on each other', line: 'In progress, Finished, and See all', steps: () => [h => h.wait(400), swipeReel(1), swipeReel(1), shelf(1), swipeReel(1), shelf(0), showAll] },
+  { key: 'reel', name: 'Your books lie on each other', line: 'Swipe them, or spread them out', steps: () => [h => h.wait(400), swipeReel(1), swipeReel(1), swipeReel(-1), showAll] },
+  { key: 'kavita', name: 'Kavita, with its series', line: 'Issues lie as a stack, and the stack opens', steps: () => [
+    h => h.wait(400), swipeReel(1), swipeReel(-1), cover0, tap('.library .tile[data-act=series]', 1700), async h => { await h.scroll(topLayer().fold.roller, pad() ? 300 : 420, 600); await h.wait(300); await h.scroll(topLayer().fold.roller, -900, 600); await h.wait(500) },
+    tap('.listpage .tile:nth-child(2)', 1300), tap('.detail [data-act=back]', 1000), tap('.listpage [data-act=back]', 1200), uncover, openBook, async h => { Reading.turn(1); await h.wait(800); Reading.turn(1); await h.wait(900) }, closeBook, ...toLibrary(0), ...toLibrary(1)] },
   { key: 'open', name: 'The book opens', line: 'Cover, title page, leaves, and you are in', steps: () => [h => h.wait(300), openBook, closeBook] },
   { key: 'detail', name: 'The cover slips into a pocket', line: 'Details rise around the book you touched', steps: () => [cover0, tap('.library .tile:nth-child(3)', 1400), async h => { await h.scroll(topLayer().fold.roller, 420, 600); await h.wait(400); await h.scroll(topLayer().fold.roller, -700, 600); await h.wait(500) }, tap('.detail [data-act=back]', 1000)] },
   { key: 'sheets', name: 'Sheets come from their edge', line: 'The page steps back, the rows follow', steps: () => [cover0, tap('.library [data-act=filter]', 1100), tap('.pickY[data-k=Genre]', 1100), tap('.pickY[data-v="Science Fiction"]', 500), tap(() => topLayer().node.querySelector('footer .go')), tap(() => topLayer().node.querySelector('footer .go'), 1300), tap('.library [data-act=sort]', 700), tap('.menu button:nth-child(2)', 1000), tap('.library [data-act=filter]', 900), tap('.clear', 600), tap(() => topLayer().node.querySelector('footer .go'), 1200)] },
@@ -2607,7 +3097,7 @@ const IDEAS = [
 const ideaNow = () => IDEAS.find(x => x.key === idea.key)
 
 // ---- The page around it ------------------------------------------------------------------------
-const VIEW = { lists: 'lists', journal: 'month', detail: 'book', open: 'epub', sheets: 'filters' }
+const VIEW = { kavita: 'series', lists: 'lists', journal: 'month', detail: 'book', open: 'epub', sheets: 'filters' }
 function build() {
   run++
   moving.clear()
@@ -2617,6 +3107,7 @@ function build() {
   Object.assign(Chrome, { tab: ideaNow().tab || 0, slide: null })
   Object.assign(Journal, { month: 11, visited: new Set() })
   State.reset()
+  Library.source = +(idea.key === 'kavita')
   const d = device(), { w, h } = screen(), t = modes[mode]
   d.className = 'device ' + (pad() ? 'pad' : 'phone') + (still ? ' stillY' : '')
   Object.assign(d.dataset, { mode, field: idea.field || (mode === 'graphite' ? 'deep' : 'bright') })
@@ -2637,6 +3128,7 @@ function build() {
 /** Dark clock on a bright colour, light clock on the page. */
 function status() {
   const l = topLayer(), on = Reading.now ? !Reading.reader : l ? l instanceof ListPage || l instanceof Detail && !pad() : Chrome.tab === 0
+  device().classList.toggle('darkpage', !!Reading.now?.comic && (!!Reading.reader || Reading.film?.x > .75))
   device().classList.toggle('onfield', on && !(pad() && !(l instanceof ListPage)))
 }
 function fit() {
@@ -2680,6 +3172,7 @@ const SET = {
 
 async function start() {
   await Promise.all(books.map(b => readHue(b.id)))
+  await openKavita()
   const q = new URLSearchParams(location.search)
   if (IDEAS.some(x => x.key === q.get('idea'))) idea.key = q.get('idea')
   form = q.has('size') ? +(q.get('size') !== '0') : 0
@@ -2697,7 +3190,7 @@ async function start() {
   addEventListener('keydown', e => {
     if (e.key === 'Escape') { back(); status() }
     const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-    if (way && Reading.reader && !e.target.closest?.('aside,.bar')) return void Reading.turn(way)
+    if (way && Reading.reader && !e.target.closest?.('aside,.bar')) return void Reading.turn(way * (Reading.now.rtl ? -1 : 1))
     // The page scrolls by itself, so the page keys go to it.
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button]')) { e.preventDefault(); return void e.target.click() }
     if (Reading.now || !d.contains(e.target) || e.target.closest('input,.menu')) return
@@ -2706,7 +3199,7 @@ async function start() {
   })
   document.addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (!b) return; const [k, v] = b.dataset.set.split(':'); SET[k](v); if (k !== 'step' && k !== 'play') drawPage() })
   setInterval(status, 120)
-  window.lab = { play, build, demo, back, advance, stepFrame, Clock, moving, layers, Library, Lists, Journal, Reading, Chrome, TEMPO, ACTS, IDEAS, State, LISTS, books, topLayer, rollOf, state: () => ({ idea: idea.key, form, mode, still, tab: Chrome.tab, layers: layers.length, moving: moving.size, reading: !!Reading.now, month: Journal.month }) }
+  window.lab = { B, toneStyle, warm, play, build, demo, back, advance, stepFrame, Clock, moving, layers, Library, Lists, Journal, Reading, Chrome, TEMPO, ACTS, IDEAS, State, LISTS, books, topLayer, rollOf, state: () => ({ idea: idea.key, form, mode, still, tab: Chrome.tab, layers: layers.length, moving: moving.size, reading: !!Reading.now, month: Journal.month }) }
   window.labReady = true
 }
 start()

@@ -31,10 +31,10 @@ class Detail extends Layer {
     })
   }
   text(i) {
-    const b = B(i), also = books.filter(x => x.id !== i && (b.series && x.series === b.series || x.author === b.author)).map(x => x.id).concat([31, 13, 19, 9]).filter((x, k, a) => x !== i && a.indexOf(x) === k).slice(0, 5)
-    return '<div class="about"><small>' + b.format + ' · ' + b.pages + ' pages</small><h2>' + b.title + '</h2><p class="by">' + b.author + (b.series ? '<span>' + b.series + ' · ' + b.part + '</span>' : '') + '</p><div class="state"></div>'
+    const b = B(i), s = B(b.parent), at = s?.issues.indexOf(i), more = s ? [...s.issues.slice(at + 1), ...s.issues.slice(0, at)].slice(0, 6) : books.filter(x => x.id !== i && !x.parent && x.author === b.author).map(x => x.id).concat(onKavita(i) ? [12, 7, 36, 8, 24] : [31, 13, 19, 9]).filter((x, k, a) => x !== i && a.indexOf(x) === k).slice(0, 5)
+    return '<div class="about"><small>' + b.format + ' · ' + b.pages + ' pages</small><h2>' + b.title + '</h2><p class="by">' + b.author + (s ? '<span>' + issueName(i) + ' of ' + s.issues.length + '</span>' : b.series ? '<span>' + b.series + ' · ' + b.part + '</span>' : '') + '</p><div class="state"></div>'
       + '<div class="acts"><button data-act="finish"></button><button data-act="download"></button><button data-act="addlist">' + icon('add') + 'Add to list</button></div>'
-      + '<h3>About</h3><p class="story">' + (ABOUT[i] || 'A quiet book about a loud year, told in letters, lists and one very long train journey. The last chapter begins where the first one refused to.') + '</p><h3>More like this</h3><div class="row">' + also.map(tile).join('') + '</div></div>'
+      + '<h3>About</h3><p class="story">' + (b.about || ABOUT[i] || s?.about || 'A quiet book about a loud year, told in letters, lists and one very long train journey. The last chapter begins where the first one refused to.') + '</p><h3>' + (s ? 'In this series' : 'More like this') + '</h3><div class="row">' + more.map(x => tile(x, s ? inIssue : inTile)).join('') + '</div></div>'
   }
   /** Everything here that a button can change. */
   mark(i) {
@@ -74,7 +74,7 @@ class Detail extends Layer {
     this.tile?.classList.add('gone')
   }
   ready() { this.aim(); this.fold.node.classList.add('waitsY') }
-  settled() { this.copy.parentNode.style.visibility = 'hidden'; this.fold.node.classList.remove('waitsY') }
+  settled() { warm(this.i); this.copy.parentNode.style.visibility = 'hidden'; this.fold.node.classList.remove('waitsY') }
   going() {
     this.fold.node.classList.add('waitsY')
     if (this.p.x === 1) this.aim()
@@ -107,7 +107,7 @@ class Detail extends Layer {
   source() {
     const { fold, W } = this
     return {
-      box: () => { const b = fold.reel.front(); return { ...b, x: b.x + W.x, y: b.y + W.y } }, hide: yes => $('.reel .cov', fold.node).classList.toggle('gone', yes),
+      of: this.i, box: () => { const b = fold.reel.front(); return { ...b, x: b.x + W.x, y: b.y + W.y } }, hide: yes => $('.reel .cov', fold.node).classList.toggle('gone', yes),
       away: o => { fold.out = o; fold.draw() }, win: pad() ? () => W : null, focus: () => $('.go', this.node)?.focus({ preventScroll: true }), back: changed
     }
   }

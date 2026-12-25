@@ -2,47 +2,55 @@
 const back = () => {
   if (Reading.now) return Reading.shut()
   if (topLayer()) return topLayer().hide()
-  if (Chrome.tab === 0 && Library.scope !== null) Library.only(null)
+  if (Chrome.tab === 0) Library.view('All titles')
 }
 function read(i, source) {
-  Reading.open(i, source || Library.source())
+  // A series on a list stands for the issue that comes next.
+  Reading.open(face(i), source || Library.home())
 }
 /** The books a button belongs to: those of the page or sheet it lies on. */
 const shownAt = b => b.closest('.layer') ? topLayer().list || topLayer().shown : Library.shown
 const ACTS = {
   back, shut: () => Reading.shut(), later: b => { if (topLayer()?.kind === 'menu') back(); hint((b.dataset.name || b.getAttribute('aria-label')) + ' isn’t part of this prototype') },
-  tab: b => Chrome.go(+b.dataset.n),
-  // The pile: a cover at the side comes forward, the front one opens. A finished book opens its details.
+  // On the tablet both libraries stand in the rail: the same page, with another pile.
+  tab: b => {
+    const { n, from } = b.dataset, other = from !== undefined && +from !== Library.source
+    if (other) Library.to(+from, Chrome.tab !== 0)
+    if (!other || Chrome.tab !== +n) Chrome.go(+n)
+  },
+  tosource: b => { back(); Library.to(+b.dataset.n) },
+  // The pile: a cover at the side comes forward, the front one opens.
   reel: b => {
     const at = topLayer(), { reel } = at?.fold || Library.fold, i = +b.dataset.id
     if (reel.ids.length > 1 && i !== reel.id) return reel.turn(Math.round(wrap(reel.ids.indexOf(i) - reel.c.goal, reel.ids.length)))
-    !at && Library.fold.back.on ? openDetail(i, b) : read(i, at?.source())
+    read(i, at?.source())
   },
   front: () => { const at = topLayer(); read((at?.fold || Library.fold).reel.id, at?.source()) },
   read: b => read(+b.dataset.id, topLayer()?.source()),
-  shelf: b => Library.shelf(+b.dataset.n),
+  // Phone: the pile spreads out over the page. Tablet: the sheet beside it shows the same books.
   seeall: () => {
-    const k = Library.fold.back.on, { name, ids } = SHELVES[k]
-    if (pad()) return Library.only(Library.scope === null ? k : null)
-    if (ids().length) new ListPage({ name, ids: [...ids()], shelf: true, note: k ? 'The books you have read' : 'The books you are reading', sort: k ? 'Date finished' : 'Last read' }, fromPile(k)).show(PAGE)
+    if (pad()) return Library.view(Library.shown.view === 'In progress' ? 'All titles' : 'In progress')
+    new ListPage({ name: 'In progress', ids: SOURCES[Library.source].ids(), shelf: true, note: 'What you are reading', sort: 'Last read' }, fromPile()).show(PAGE)
   },
-  allbooks: () => Library.only(null),
+  view: b => SHEETS.view(b, Library.shown).show(MENU),
+  viewed: b => { if (topLayer()) back(); Library.view(b.dataset.v) },
+  series: b => new ListPage(seriesPage(+b.dataset.id), fromStack(b)).show(PAGE),
+  loadall: () => topLayer().loadAll(), nextissue: () => Reading.next(),
   pane: b => (b.closest('.layer') ? topLayer() : Library).fold.toggle(),
   // Order and filters
   sort: b => SHEETS.sort(b, shownAt(b)).show(MENU),
   sorted: b => { const { list } = topLayer(); list.sort = b.textContent; back(); list.deal() },
   filter: () => SHEETS.filter(Library.shown).show(), facet: b => SHEETS.facet(topLayer().list, b.dataset.k).show(),
   toggle: b => { const at = topLayer(); at.list.toggle(b.dataset.k, b.dataset.v); at.update() },
-  ondevice: () => { const at = topLayer(); at.list.device = !at.list.device; at.update() },
   clear: () => { const at = topLayer(); Library.shown.clear(); at ? at.update() : Library.deal() },
   // One book
   detail: b => openDetail(+b.dataset.id, b),
-  finish: () => { const { i } = topLayer(), done = State.finish(i); changed(i); hint(done ? 'Now in Finished' : B(i).percent ? 'Back in In progress' : 'Marked as not started') },
+  finish: () => { const { i } = topLayer(), done = State.finish(i); changed(i); hint(done ? 'Now in Lists, under Finished' : B(i).percent ? 'Back in In progress' : 'Marked as not started') },
   download: () => topLayer().download(),
   addlist: () => SHEETS.addlist(topLayer().i).show(),
   inlist: b => { const at = topLayer(), { ids } = LISTS[+b.dataset.n], k = ids.indexOf(at.i); k < 0 ? ids.push(at.i) : ids.splice(k, 1); at.update() },
   // Lists
-  list: b => { const l = LISTS[+b.dataset.n]; l.ids.length ? new ListPage(l, fromFolder(b)).show(PAGE) : hint('This list is empty. Add books from their details.') },
+  list: b => { const l = LISTS[+b.dataset.n]; l.ids.length ? new ListPage(l.auto ? { ...l, ids: l.ids } : l, fromFolder(b)).show(PAGE) : hint('This list is empty. Add books from their details.') },
   newlist: () => SHEETS.newlist(topLayer()?.i).show(),
   pick: b => { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); topLayer().update?.() },
   create: () => {
@@ -121,12 +129,13 @@ const swipeReel = way => async h => {
 }
 const cover0 = async h => pad() ? (await h.tap('.library [data-act=pane]'), await h.wait(900)) : (await h.scroll(lib().roller, 640, 620), await h.wait(300))
 const uncover = async h => pad() ? (await h.tap('.library [data-act=pane]'), await h.wait(900)) : (await h.scroll(lib().roller, -900, 520), await h.wait(500))
-const showAll = async h => { await h.tap('.library [data-act=seeall]'); await h.wait(1500); await h.tap(pad() ? '.library [data-act=allbooks]' : '.listpage [data-act=back]'); await h.wait(1100) }
-const shelf = k => async h => { await h.tap('.library .seg [data-n="' + k + '"]'); await h.wait(900) }
+const showAll = async h => { await h.tap('.library [data-act=seeall]'); await h.wait(1500); await h.tap(pad() ? '.library [data-act=seeall]' : '.listpage [data-act=back]'); await h.wait(1100) }
 const openBook = async h => { await h.tap('.library .reel .front'); await h.wait(TEMPO.ms + 700) }
 const closeBook = async h => { await h.tap('.reader [data-act=shut]'); await h.wait(TEMPO.ms * TEMPO.back + 700) }
 
 const tap = (q, ms = 900) => async h => { await h.tap(typeof q === 'function' ? q() : q); await h.wait(ms) }
+/** The other library: from the name at the top on the phone, from the rail on the tablet. */
+const toLibrary = k => pad() ? [tap('.rail [data-from="' + k + '"]', 1100)] : [tap('.library .source', 600), tap('.menu [data-act=tosource][data-n="' + k + '"]', 1100)]
 const IDEAS = [
   { key: 'all', name: 'An evening with a book', line: 'Everything together, on a normal path', steps: () => [
     h => h.wait(500), swipeReel(1), swipeReel(-1), openBook, async h => { Reading.turn(1); await h.wait(900) }, closeBook, showAll, cover0,
@@ -134,7 +143,10 @@ const IDEAS = [
     tap('[data-act=tab][data-n="1"]'), tap(pad() ? '.folder' : '.folder:nth-child(2)', 1500), tap('.listpage [data-act=back]', 1000),
     tap('[data-act=tab][data-n="2"]', 1400), async h => { await h.scroll(Journal.now.roller, 900, 900); await h.wait(500) }, tap('[data-act=month-back]', 1200)] },
   { key: 'over', name: 'The Library slides over your book', line: 'The book folds into the bar', steps: () => [h => h.wait(400), cover0, async h => { await h.scroll(lib().roller, 1500, 380); await h.scroll(lib().roller, -1500, 380); await h.wait(300) }, uncover] },
-  { key: 'reel', name: 'Your books lie on each other', line: 'In progress, Finished, and See all', steps: () => [h => h.wait(400), swipeReel(1), swipeReel(1), shelf(1), swipeReel(1), shelf(0), showAll] },
+  { key: 'reel', name: 'Your books lie on each other', line: 'Swipe them, or spread them out', steps: () => [h => h.wait(400), swipeReel(1), swipeReel(1), swipeReel(-1), showAll] },
+  { key: 'kavita', name: 'Kavita, with its series', line: 'Issues lie as a stack, and the stack opens', steps: () => [
+    h => h.wait(400), swipeReel(1), swipeReel(-1), cover0, tap('.library .tile[data-act=series]', 1700), async h => { await h.scroll(topLayer().fold.roller, pad() ? 300 : 420, 600); await h.wait(300); await h.scroll(topLayer().fold.roller, -900, 600); await h.wait(500) },
+    tap('.listpage .tile:nth-child(2)', 1300), tap('.detail [data-act=back]', 1000), tap('.listpage [data-act=back]', 1200), uncover, openBook, async h => { Reading.turn(1); await h.wait(800); Reading.turn(1); await h.wait(900) }, closeBook, ...toLibrary(0), ...toLibrary(1)] },
   { key: 'open', name: 'The book opens', line: 'Cover, title page, leaves, and you are in', steps: () => [h => h.wait(300), openBook, closeBook] },
   { key: 'detail', name: 'The cover slips into a pocket', line: 'Details rise around the book you touched', steps: () => [cover0, tap('.library .tile:nth-child(3)', 1400), async h => { await h.scroll(topLayer().fold.roller, 420, 600); await h.wait(400); await h.scroll(topLayer().fold.roller, -700, 600); await h.wait(500) }, tap('.detail [data-act=back]', 1000)] },
   { key: 'sheets', name: 'Sheets come from their edge', line: 'The page steps back, the rows follow', steps: () => [cover0, tap('.library [data-act=filter]', 1100), tap('.pickY[data-k=Genre]', 1100), tap('.pickY[data-v="Science Fiction"]', 500), tap(() => topLayer().node.querySelector('footer .go')), tap(() => topLayer().node.querySelector('footer .go'), 1300), tap('.library [data-act=sort]', 700), tap('.menu button:nth-child(2)', 1000), tap('.library [data-act=filter]', 900), tap('.clear', 600), tap(() => topLayer().node.querySelector('footer .go'), 1200)] },
@@ -145,7 +157,7 @@ const IDEAS = [
 const ideaNow = () => IDEAS.find(x => x.key === idea.key)
 
 // ---- The page around it ------------------------------------------------------------------------
-const VIEW = { lists: 'lists', journal: 'month', detail: 'book', open: 'epub', sheets: 'filters' }
+const VIEW = { kavita: 'series', lists: 'lists', journal: 'month', detail: 'book', open: 'epub', sheets: 'filters' }
 function build() {
   run++
   moving.clear()
@@ -155,6 +167,7 @@ function build() {
   Object.assign(Chrome, { tab: ideaNow().tab || 0, slide: null })
   Object.assign(Journal, { month: 11, visited: new Set() })
   State.reset()
+  Library.source = +(idea.key === 'kavita')
   const d = device(), { w, h } = screen(), t = modes[mode]
   d.className = 'device ' + (pad() ? 'pad' : 'phone') + (still ? ' stillY' : '')
   Object.assign(d.dataset, { mode, field: idea.field || (mode === 'graphite' ? 'deep' : 'bright') })
@@ -175,6 +188,7 @@ function build() {
 /** Dark clock on a bright colour, light clock on the page. */
 function status() {
   const l = topLayer(), on = Reading.now ? !Reading.reader : l ? l instanceof ListPage || l instanceof Detail && !pad() : Chrome.tab === 0
+  device().classList.toggle('darkpage', !!Reading.now?.comic && (!!Reading.reader || Reading.film?.x > .75))
   device().classList.toggle('onfield', on && !(pad() && !(l instanceof ListPage)))
 }
 function fit() {
@@ -218,6 +232,7 @@ const SET = {
 
 async function start() {
   await Promise.all(books.map(b => readHue(b.id)))
+  await openKavita()
   const q = new URLSearchParams(location.search)
   if (IDEAS.some(x => x.key === q.get('idea'))) idea.key = q.get('idea')
   form = q.has('size') ? +(q.get('size') !== '0') : 0
@@ -235,7 +250,7 @@ async function start() {
   addEventListener('keydown', e => {
     if (e.key === 'Escape') { back(); status() }
     const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-    if (way && Reading.reader && !e.target.closest?.('aside,.bar')) return void Reading.turn(way)
+    if (way && Reading.reader && !e.target.closest?.('aside,.bar')) return void Reading.turn(way * (Reading.now.rtl ? -1 : 1))
     // The page scrolls by itself, so the page keys go to it.
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button]')) { e.preventDefault(); return void e.target.click() }
     if (Reading.now || !d.contains(e.target) || e.target.closest('input,.menu')) return
@@ -244,7 +259,7 @@ async function start() {
   })
   document.addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (!b) return; const [k, v] = b.dataset.set.split(':'); SET[k](v); if (k !== 'step' && k !== 'play') drawPage() })
   setInterval(status, 120)
-  window.lab = { play, build, demo, back, advance, stepFrame, Clock, moving, layers, Library, Lists, Journal, Reading, Chrome, TEMPO, ACTS, IDEAS, State, LISTS, books, topLayer, rollOf, state: () => ({ idea: idea.key, form, mode, still, tab: Chrome.tab, layers: layers.length, moving: moving.size, reading: !!Reading.now, month: Journal.month }) }
+  window.lab = { B, toneStyle, warm, play, build, demo, back, advance, stepFrame, Clock, moving, layers, Library, Lists, Journal, Reading, Chrome, TEMPO, ACTS, IDEAS, State, LISTS, books, topLayer, rollOf, state: () => ({ idea: idea.key, form, mode, still, tab: Chrome.tab, layers: layers.length, moving: moving.size, reading: !!Reading.now, month: Journal.month }) }
   window.labReady = true
 }
 start()

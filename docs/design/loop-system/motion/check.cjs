@@ -4,7 +4,7 @@ const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { chromium } = (() => { try { return require('playwright') } catch { return require('playwright-core') } })()
 const PAGE = pathToFileURL(path.join(__dirname, 'index.html')).href
-const IDEAS = ['all', 'over', 'reel', 'open', 'detail', 'sheets', 'lists', 'journal']
+const IDEAS = ['all', 'kavita', 'over', 'reel', 'open', 'detail', 'sheets', 'lists', 'journal']
 const SIZE = { phone: '0', tablet: '2' }
 const failures = [], groups = []
 let count = 0
@@ -73,7 +73,7 @@ async function runGroup(browser, { name, options, run }) {
 // ---- Every idea shows itself, in both sizes and themes ----
 for (const [device, size] of Object.entries(SIZE)) for (const mode of ['graphite', 'paper']) for (const half of [0, 1]) {
   group(['demo', device, mode, half + 1].join(' '), {}, async ({ p, ok, open }) => {
-    for (const idea of half ? IDEAS.slice(1) : IDEAS.slice(0, 1)) {
+    for (const idea of half ? IDEAS.slice(2) : IDEAS.slice(0, 2)) {
       await open({ idea, size, mode, speed: 3 })
       const done = await p.evaluate(async key => {
         const steps = lab.IDEAS.find(x => x.key === key).steps()
@@ -98,10 +98,10 @@ group('over phone', {}, async ({ p, ok, near, open, at, rest, wait, drag }) => {
   ok(half.y > 120 && half.w < rest0.w && half.w > 40, 'the sheet does not follow the finger')
   await p.mouse.up()
   await wait(1400); await rest()
-  near(await p.evaluate(() => Math.min(lab.Library.fold.roller.now, 404)), 404, 1, 'it stopped half way')
+  near(await p.evaluate(() => Math.min(lab.Library.fold.roller.now, 374)), 374, 1, 'it stopped half way')
   const bar = await at('.library .reel .front')
   near(bar.w, 34, .5, 'cover in the bar')
-  near(bar.y, 49, .5, 'place in the bar'); near(rest0.y, 158, .5, 'place at rest')
+  near(bar.y, 49, .5, 'place in the bar'); near(rest0.y, 112, .5, 'place at rest')
   ok(await p.evaluate(() => { const n = [...document.querySelectorAll('.library .tell')].find(x => getComputedStyle(x).visibility !== 'hidden'); return n.textContent.startsWith('Glass Meridian') && n.closest('.mini').style.opacity > .95 }), 'the bar does not name the book')
   ok(await p.evaluate(() => seen('.library .stick').getBoundingClientRect().top >= seen('.library .lip').getBoundingClientRect().top - 1), 'the title is not under the sheet’s edge')
   await p.evaluate(() => { lab.Library.fold.roller.y = 0 })
@@ -391,7 +391,7 @@ for (const [device, size] of Object.entries(SIZE)) group('scroll ' + device, {},
     // The header is open or folded, never in between.
     await p.evaluate(() => { lab.Library.fold.roller.y = 0 }); await wait(60)
     await drag(x, from, x, to, { steps: 20 }); await wait(700); await rest()
-    const at = await y(); ok(at < 1 || at > 403, 'the header rests half way: ' + at)
+    const at = await y(); ok(at < 1 || at > 373, 'the header rests half way: ' + at)
   }
   await p.evaluate(() => { D().querySelector('.library .tile').focus({ preventScroll: true }) }); const k0 = await y(); await p.keyboard.press('End'); await rest(); near(await y(), await max(), 1, 'the End key'); await p.keyboard.press('Home'); await rest(); near(await y(), 0, .5, 'the Home key')
   // Lists and Journal: the last card comes all the way up and lies on the pile.
@@ -410,67 +410,159 @@ for (const [device, size] of Object.entries(SIZE)) group('scroll ' + device, {},
   near(await y(), 0, .5, 'the month before does not start at its top')
   // Sheets and details.
   await p.evaluate(() => { lab.Chrome.go(0); lab.ACTS.downloads() }); await rest(); await native('a sheet'); await p.keyboard.press('Escape'); await rest()
-  await p.evaluate(() => { lab.State.device = new Set(lab.books.map(b => b.id)); lab.ACTS.downloads() }); await rest(); await wheel(phone ? 195 : 1080, 600, 6000, 7000); await wait(400); await rest()
+  await p.evaluate(() => { lab.State.device = new Set(lab.State.order(0)); lab.ACTS.downloads() }); await rest(); await wheel(phone ? 195 : 1080, 600, 6000, 7000); await wait(400); await rest()
   ok(await p.evaluate(() => { const r = lab.topLayer().roller; return r.max > 400 && Math.abs(r.now - r.max) < 1 && lab.state().layers === 1 }), 'a long sheet does not scroll to its end')
 })
 
-// ---- In progress, Finished, See all ----
-for (const [device, size] of Object.entries(SIZE)) group('shelves ' + device, {}, async ({ p, ok, near, open, at, rest, wait, tap }) => {
-  const phone = size === '0'
-  await open({ size })
-  const shown = () => p.evaluate(() => ({ on: lab.Library.fold.back.on, front: lab.Library.fold.reel.id, words: [...D().querySelectorAll('.library .words .say')].filter(n => getComputedStyle(n).visibility !== 'hidden').map(n => n.innerText), covers: [...D().querySelectorAll('.library .reel .cov')].filter(n => getComputedStyle(n).visibility !== 'hidden').map(n => +n.dataset.book), pressed: [...D().querySelectorAll('.seg button')].map(n => n.getAttribute('aria-pressed')).join(), counts: [...D().querySelectorAll('.seg small')].map(n => +n.textContent).join(), reading: lab.State.reading, finished: lab.State.finished }))
-  const a = await shown()
-  ok(a.counts === '8,12' && a.pressed === 'true,false' && a.front === 5, 'the shelf at the start: ' + JSON.stringify(a))
-  await tap('.library .seg [data-n="1"]'); await rest()
-  const b = await shown(), thumb = await at('.library .seg>i'), button = await at('.library .seg [data-n="1"]')
-  ok(b.on === 1 && b.pressed === 'false,true' && b.finished.includes(b.front) && b.covers.every(i => b.finished.includes(i)) && b.words.length === 1 && /Finished in/.test(b.words[0]), 'Finished is not shown: ' + JSON.stringify(b))
-  ok(thumb.x >= button.x - 1 && thumb.x + thumb.w <= button.x + button.w + 4, 'the mark is not on Finished')
-  await tap('.library .reel .front'); await rest()
-  ok(await p.evaluate(i => lab.topLayer()?.i === i, b.front), 'a finished book does not open its details'); await p.keyboard.press('Escape'); await rest(); await wait(60)
-  // See all, for both shelves.
-  for (const [k, n, sort] of [[1, 12, 'Date finished'], [0, 8, 'Last read']]) {
-    await tap('.library .seg [data-n="' + k + '"]'); await rest()
-    await tap('.library [data-act=seeall]'); await rest(); await wait(80)
-    const host = phone ? '.listpage' : '.library'
-    const all = await p.evaluate(host => { const t = [...D().querySelectorAll(host + ' .tile[data-act]')].filter(n => n.getClientRects().length); return { ids: t.map(n => +n.dataset.id), title: (D().querySelector(host + (host === '.listpage' ? ' .say h1' : ' .front h2')) || {}).innerText, sort: D().querySelector(host + ' .sortname').textContent, gone: D().querySelectorAll(host + ' .gone').length, layers: lab.state().layers } }, host)
-    ok(all.ids.length === n && all.title.includes(k ? 'Finished' : 'In progress') && all.sort === sort && !all.gone && all.layers === (phone ? 1 : 0), 'See all, shelf ' + k + ': ' + JSON.stringify(all))
-    // The order can change there too, and a book opens its details over it.
+// ---- The pile spreads out, and the heading chooses what the grid shows ----
+/** The tiles in the order the eye reads them. */
+const read = p => p.evaluate(() => { window.tiles = host => [...D().querySelectorAll(host + ' .tile[data-act]')].filter(n => n.getClientRects().length).map(n => ({ i: +n.dataset.id, b: at(n) })).sort((a, b) => Math.abs(a.b.y - b.b.y) > 9 ? a.b.y - b.b.y : a.b.x - b.b.x).map(x => x.i); window.plain = i => lab.B(i).title.toLowerCase().replace(/^(the|a|an) /, '') })
+for (const [device, size] of Object.entries(SIZE)) group('spread ' + device, {}, async ({ p, ok, open, rest, wait, tap }) => {
+  const phone = size === '0', host = phone ? '.listpage' : '.library'
+  await open({ size }); await read(p)
+  for (const [source, n] of [[0, 8], [1, 4]]) {
+    await p.evaluate(k => lab.Library.to(k), source); await rest(); await wait(400)
+    const pile = await p.evaluate(() => ({ text: seen('.pileY').innerText.trim(), ids: lab.Library.fold.reel.ids }))
+    ok(pile.ids.length === n && parseInt(pile.text) === n, 'the button does not count the pile: ' + JSON.stringify(pile))
+    await tap('.library [data-act=seeall]'); await rest(); await wait(500)
+    const all = await p.evaluate(host => ({ ids: tiles(host), title: D().querySelector(host + (host === '.listpage' ? ' .say h1' : ' .front h2')).innerText, sort: D().querySelector(host + ' .sortname').textContent, gone: D().querySelectorAll(host + ' .gone').length, layers: lab.state().layers }), host)
+    ok(all.ids.length === n && all.title.includes('In progress') && all.sort === 'Last read' && !all.gone && all.layers === (phone ? 1 : 0) && (!phone || all.ids.join() === pile.ids.join()), 'the pile does not spread out: ' + JSON.stringify(all))
     await tap(host + ' [data-act=sort]'); await rest(); await tap('.menu button:nth-child(2)'); await rest(); await wait(500)
-    ok(await p.evaluate(host => { const t = [...D().querySelectorAll(host + ' .tile[data-act]')].filter(n => n.getClientRects().length).map(n => ({ b: at(n), t: lab.books[n.dataset.id - 1].title.toLowerCase().replace(/^(the|a|an) /, '') })).sort((a, b) => Math.abs(a.b.y - b.b.y) > 9 ? a.b.y - b.b.y : a.b.x - b.b.x).map(x => x.t); return t.join() === [...t].sort((a, b) => a.localeCompare(b)).join() }, host), 'Title does not order shelf ' + k)
-    await tap(host + ' .tile'); await rest(); ok(await p.evaluate(() => lab.topLayer()?.kind === 'detail'), 'a book in See all does not open'); await p.keyboard.press('Escape'); await rest(); await wait(60)
-    if (k) { await p.keyboard.press('Escape') } else await tap(phone ? '.listpage [data-act=back]' : '.library [data-act=allbooks]')
-    await rest(); await wait(80)
-    ok(await p.evaluate(() => !lab.state().layers && !D().querySelector('.gone') && lab.Library.scope === null && [...D().querySelectorAll('.library .tile[data-act]')].length === 36 && lab.Library.fold.out === 0), 'See all does not come back, shelf ' + k)
+    ok(await p.evaluate(host => { const t = tiles(host).map(plain); return t.join() === [...t].sort((a, b) => a.localeCompare(b)).join() }, host), 'Title does not order it')
+    await tap(host + ' .tile'); await rest(); ok(await p.evaluate(() => lab.state().layers > 0), 'a book in it does not open'); await p.keyboard.press('Escape'); await rest(); await wait(60)
+    await tap(phone ? '.listpage [data-act=back]' : '.library [data-act=seeall]'); await rest(); await wait(400)
+    ok(await p.evaluate(n => !lab.state().layers && !D().querySelector('.gone') && lab.Library.shown.view === 'All titles' && tiles('.library').length === n && lab.Library.fold.out === 0, source ? 13 : 28), 'it does not go back together')
   }
-  // Fast changes of mind.
-  await p.evaluate(async () => { for (const k of [1, 0, 1, 0, 1]) { D().querySelector('.library .seg [data-n="' + k + '"]').click(); await new Promise(r => setTimeout(r, 60)) } D().querySelector('.library [data-act=seeall]').click(); await new Promise(r => setTimeout(r, 200)); lab.back() }); await rest(); await wait(80)
-  const c = await shown(); ok(c.on === 1 && c.words.length === 1 && c.covers.every(i => c.finished.includes(i)) && await p.evaluate(() => !lab.state().layers && !D().querySelector('.gone')), 'fast taps leave a mess: ' + JSON.stringify(c))
-  // An empty shelf says so and offers nothing to spread out.
-  await p.evaluate(() => { for (const i of [...lab.State.reading]) { lab.State.finish(i); lab.Library.refresh(i) } }); await wait(400); await tap('.library .seg [data-n="0"]'); await rest()
-  ok(await p.evaluate(() => { const w = [...D().querySelectorAll('.library .words .say')].filter(n => getComputedStyle(n).visibility !== 'hidden'); return w.length === 1 && /Nothing in progress/.test(w[0].innerText) && !seen('.library [data-act=seeall]') }), 'an empty shelf')
+  // Fast changes of mind, between the libraries and into the pile.
+  await p.evaluate(async () => { for (const k of [0, 1, 0, 1]) { lab.Library.to(k); await new Promise(r => setTimeout(r, 60)) } D().querySelector('.library [data-act=seeall]').click(); await new Promise(r => setTimeout(r, 200)); lab.back() }); await rest(); await wait(400)
+  const c = await p.evaluate(() => ({ words: [...D().querySelectorAll('.library .words .say')].filter(n => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden').map(n => n.innerText.split('\n')[0]), covers: [...D().querySelectorAll('.library .reel .cov')].filter(n => getComputedStyle(n).visibility !== 'hidden').map(n => +n.dataset.book), layers: lab.state().layers, gone: D().querySelectorAll('.gone').length, tiles: tiles('.library').length }))
+  ok(c.words.join() === 'Neon Ronin' && c.covers.every(i => i > 1000) && !c.layers && !c.gone && c.tiles === 13, 'fast taps leave a mess: ' + JSON.stringify(c))
+  // Nothing in progress: say so, and offer nothing to spread out.
+  await p.evaluate(() => { lab.Library.to(0, true); for (const i of lab.State.pile(0)) { lab.State.finish(i); lab.Library.refresh(i) } }); await wait(500); await rest()
+  ok(await p.evaluate(() => { const w = [...D().querySelectorAll('.library .words .say')].filter(n => getComputedStyle(n).visibility !== 'hidden'); return w.length === 1 && /Nothing in progress/.test(w[0].innerText) && !seen('.library [data-act=seeall]') }), 'an empty pile')
+})
+for (const [device, size] of Object.entries(SIZE)) group('views ' + device, {}, async ({ p, ok, open, rest, wait, tap }) => {
+  await open({ size, speed: 3 }); await read(p)
+  const title = () => p.evaluate(() => seen('.library .front h2').innerText.replace(/\s+/g, ' ').trim())
+  for (const source of [0, 1]) {
+    await p.evaluate(k => lab.Library.to(k), source); await rest(); await wait(300)
+    const n = source ? 8 : 5
+    for (let k = n; k > 0; k--) {
+      await tap('.library [data-act=view]'); await rest()
+      const row = await p.evaluate(k => { const all = D().querySelectorAll('.menu button'), b = all[k - 1]; return { all: all.length, name: b.dataset.v, n: +b.querySelector('small').textContent, menu: at('.menu') } }, k)
+      ok(row.all === n && row.menu.y > 40 && row.menu.y + row.menu.h < (size === '0' ? 844 : 800), 'the menu: ' + JSON.stringify(row))
+      await tap('.menu button:nth-of-type(' + k + ')'); await rest(); await wait(300)
+      const g = await p.evaluate(() => ({ ids: tiles('.library'), y: lab.Library.fold.roller.now, view: lab.Library.shown.view }))
+      ok(row.n > 0 && g.ids.length === row.n && g.view === row.name && await title() === row.name + ' ' + row.n, row.name + ' shows ' + g.ids.length + ' of ' + row.n + ', ' + await title())
+      const fits = await p.evaluate(({ ids, view }) => ids.every(i => { const b = lab.B(i); return { Finished: b.percent === 100, 'In progress': b.percent > 0 && b.percent < 100, 'Not started': !b.percent, 'On this device': lab.State.has(i), Manga: b.kind === 'Manga', Books: b.format !== 'CBZ' }[view] ?? true }), g)
+      ok(fits, row.name + ' holds something else')
+      if (size === '0' && k > 1) ok(g.y >= 373, row.name + ': the list does not come up')
+    }
+  }
+  // Back leaves the view before it leaves the page.
+  await p.evaluate(() => lab.ACTS.viewed({ dataset: { v: 'Finished' } })); await rest(); await p.keyboard.press('Escape'); await rest(); await wait(200)
+  ok(await title() === 'All titles 13', 'back does not bring all titles: ' + await title())
+  // Each library remembers its own view.
+  await p.evaluate(() => { lab.Library.view('Manga'); lab.Library.to(0) }); await rest(); await wait(200); const other = await title()
+  await p.evaluate(() => lab.Library.to(1)); await rest(); await wait(200); ok(other === 'All titles 28' && await title() === 'Manga 2', 'a view leaks into the other library: ' + other)
+})
+
+// ---- Kavita: stacks, series and comics ----
+for (const [device, size] of Object.entries(SIZE)) group('series ' + device, {}, async ({ p, ok, near, open, at, rest, wait, tap }) => {
+  const phone = size === '0', stack = '.library .tile[data-id="101"]'
+  await open({ size }); await read(p)
+  if (phone) { await tap('.library [data-act=source]'); await rest(); await tap('.menu [data-act=tosource][data-n="1"]') } else await tap('.rail [data-from="1"]')
+  await rest(); await wait(500)
+  ok(await p.evaluate(() => lab.Library.source === 1 && lab.Library.fold.back.x.x === 1 && lab.Library.fold.reel.id === 10112 && D().querySelectorAll('[aria-current=page]').length === 1), 'Kavita is not open')
+  if (phone) { await p.evaluate(() => { lab.Library.fold.roller.y = 374 }); await wait(200) }
+  const from = await p.evaluate(stack => [...D().querySelectorAll(stack + ' .cov')].map(n => ({ i: +n.dataset.book, ...at(n) })).reverse(), stack)
+  ok(from.map(x => x.i).join() === '10112,10113,10114', 'the stack holds ' + from.map(x => x.i))
+  const r = await p.evaluate(stack => {
+    lab.Clock.paused = true
+    D().querySelector(stack).click()
+    const first = [...D().querySelectorAll('.listpage .fly .cov')].map(n => ({ i: +n.dataset.book, ...at(n) }))
+    let last; for (let k = 0; k < 400 && lab.moving.size; k++) { const now = [...D().querySelectorAll('.listpage .fly .cov')].filter(n => getComputedStyle(n).visibility !== 'hidden').map(n => ({ i: +n.dataset.book, ...at(n) })); if (now.length) last = now; frames(1) }
+    lab.Clock.paused = false
+    const host = D().offsetWidth < 500 ? '.listpage .grid' : '.listpage .reel'
+    return { first, last, home: last.map(f => at([...D().querySelectorAll(host + ' .cov')].find(n => +n.dataset.book === f.i))), gone: D().querySelectorAll('.listpage .gone').length }
+  }, stack)
+  for (const f of r.first) { const a = from.find(x => x.i === f.i); near(f.x, a.x, .6, 'issue ' + f.i + ' does not start in the stack, x'); near(f.w, a.w, .6, 'issue ' + f.i + ' does not start in the stack, width') }
+  r.last.forEach((f, k) => { near(f.x, r.home[k].x, 1.6, 'issue ' + f.i + ' does not land in its place, x'); near(f.w, r.home[k].w, 1.6, 'issue ' + f.i + ' does not land in its place, width') })
+  ok(r.first.length === 3 && !r.gone, 'covers in flight: ' + r.first.length)
+  await wait(100)
+  const order = () => p.evaluate(() => tiles('.listpage').map(i => lab.B(i).part).join())
+  ok(await order() === '12,13,14,11,10,9,8,7,6,5,4,3,2,1', 'Unread first: ' + await order())
+  await tap('.listpage [data-act=sort]'); await rest(); await tap('.menu button:nth-child(2)'); await rest(); await wait(600)
+  ok(await order() === '1,2,3,4,5,6,7,8,9,10,11,12,13,14', 'Issue number: ' + await order())
+  await tap('.listpage [data-act=sort]'); await rest(); await tap('.menu button:nth-child(1)'); await rest(); await wait(600)
+  // Everything that is left, with one button.
+  await tap('.listpage [data-act=loadall]'); await wait(100)
+  ok(await p.evaluate(() => [10112, 10113, 10114].every(i => lab.State.device.has(i)) && !lab.State.device.has(10111) && D().querySelectorAll('.listpage .tile .here').length === 3 && /3 issues on this device/.test(D().querySelector('.toast').textContent)), 'Download what is left')
+  await tap('.listpage [data-act=loadall]'); await wait(100); ok(await p.evaluate(() => !lab.State.has(101) && !D().querySelector('.library .tile[data-id="101"] .here')), 'and take it away again')
+  // An issue is finished from its details: the next one takes its place everywhere.
+  await tap('.listpage .tile[data-id="10112"]'); await rest(); await tap('.detail [data-act=finish]'); await wait(200); await p.keyboard.press('Escape'); await rest(); await wait(600)
+  ok(await order() === '13,14,12,11,10,9,8,7,6,5,4,3,2,1', 'the finished issue keeps its place: ' + await order())
+  ok(await p.evaluate(phone => /Issue 13/.test(D().querySelector(phone ? '.listpage .resume' : '.listpage .words').innerText), phone), 'the page does not go on with issue 13')
+  await p.keyboard.press('Escape'); await rest(); await wait(100)
+  const home = await p.evaluate(stack => ({ stack: [...D().querySelectorAll(stack + ' .cov')].map(n => +n.dataset.book).reverse().join(), text: D().querySelector(stack).innerText.replace(/\s+/g, ' '), pile: lab.Library.fold.reel.id, gone: D().querySelectorAll('.gone').length, words: [...D().querySelectorAll('.library .words .say')].filter(n => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden' || n.innerText.includes('Issue 13')).map(n => n.innerText)[0] }), stack)
+  ok(home.stack === '10113,10114,10101' && home.text.includes('85%') && home.pile === 10113 && !home.gone && /Up next/.test(home.words), 'the library does not follow: ' + JSON.stringify(home))
+})
+for (const [device, size, w, h] of [['phone', 0, 390, 585], ['tablet', 2, 533, 800]]) group('comic ' + device, {}, async ({ p, ok, near, open, at, rest, wait, drag, tap }) => {
+  await open({ size }); await p.evaluate(() => lab.Library.to(1, true)); await wait(300)
+  const start = await p.evaluate(() => lab.Reading.page), mid = size ? 640 : 195, state = () => p.evaluate(() => ({ i: lab.Reading.now?.i, page: lab.Reading.page, foot: D().querySelector('.reader>footer em')?.textContent }))
+  for (const [turn, dir, i, page] of [[0, 1, 10112, size ? 8 : 9], [1, -1, 10202, 64]]) {
+    if (turn) { await p.evaluate(() => lab.Library.fold.reel.turn(1)); await rest() }
+    const home = await at('.library .reel .front')
+    const film = await p.evaluate(() => {
+      lab.Clock.paused = true; lab.ACTS.front()
+      const n = D().querySelector('.vol'), pose = () => ({ w: parseFloat(n.style.width), h: parseFloat(n.style.height), box: at('.vol .sheetR') }), all = [pose()]
+      for (let k = 0; k < 400 && !lab.Reading.reader; k++) { frames(1); if (n.isConnected) all.push(pose()) }
+      lab.Clock.paused = false
+      return { a: all[0], z: all.at(-1), panel: at([...D().querySelectorAll('.reader .pg:nth-child(2) .panel')].at(-1)), leaves: all.length }
+    })
+    near(film.a.w, home.w, .5, 'first frame'); near(film.z.w, w, 1.5, 'last frame, width'); near(film.z.h, h, 2, 'last frame, height'); near(film.panel.h, h, .6, 'the page in the reader')
+    near(film.z.box.x, film.panel.x, 2.5, 'the page jumps when the reader takes over')
+    await wait(500); const a = await state(); ok(a.i === i && a.page === page, 'it opens at ' + JSON.stringify(a))
+    ok(await p.evaluate(() => { const b = at('.reader>header'); return getComputedStyle(D().querySelector('.reader')).backgroundColor === 'rgb(11, 11, 14)' && !D().querySelector('.reader [data-act=text]') && b.y > 0 }), 'the bars or the ground of a comic')
+    // A manga goes the other way: the next page comes from the left.
+    await drag(mid + dir * mid * .6, 420, mid - dir * mid * .6, 420); await rest(); ok((await state()).page === page + (size ? 2 : 1), 'a swipe does not turn the page: ' + JSON.stringify(await state()))
+    await p.keyboard.press(dir > 0 ? 'ArrowLeft' : 'ArrowRight'); await rest(); ok((await state()).page === page, 'the arrow does not turn back')
+    await p.keyboard.press('Escape'); await rest(); await wait(100)
+    const back = await at('.library .reel .front'); near(back.x, home.x, .4, 'the cover is not back'); near(back.w, home.w, .4, 'the cover is not back, width')
+  }
+  // The last page, the end, the next issue, and home with that one on the pile.
+  await p.evaluate(() => { lab.Library.fold.reel.turn(-1) }); await rest(); await p.evaluate(() => lab.ACTS.front()); await p.waitForFunction(() => lab.Reading.reader); await wait(200)
+  for (let k = 0; k < 20 && !(await p.evaluate(() => lab.Reading.now.over)); k++) { await p.keyboard.press('ArrowRight'); await rest() }
+  ok(await p.evaluate(() => lab.B(10112).percent === 100 && /Issue 12 finished/.test(D().querySelector('.pg:nth-child(2)').innerText)), 'the end of the issue')
+  const end = (await state()).page; await p.keyboard.press('ArrowRight'); await rest(); ok((await state()).page === end, 'there is a page after the end')
+  await tap('.pg:nth-child(2) [data-act=nextissue]'); await wait(900); await rest()
+  const n = await state(); ok(n.i === 10113 && n.foot.startsWith('1 /') && await p.evaluate(() => D().querySelectorAll('.reader').length === 1 && document.activeElement.closest('.reader')), 'the next issue: ' + JSON.stringify(n))
+  await p.keyboard.press('ArrowLeft'); await rest(); ok((await state()).page === n.page, 'there is a page before the cover')
+  await p.keyboard.press('ArrowRight'); await rest(); await p.keyboard.press('Escape'); await rest(); await wait(100)
+  ok(await p.evaluate(() => !lab.state().reading && lab.Library.fold.reel.id === 10113 && !D().querySelector('.gone')), 'the next issue is not on the pile')
 })
 
 // ---- Order and filters ----
 for (const [device, size] of Object.entries(SIZE)) group('filters ' + device, {}, async ({ p, ok, open, rest, wait, tap }) => {
-  await open({ size, speed: 3 })
-  const grid = () => p.evaluate(() => ({ n: [...D().querySelectorAll('.library .tile:not([style*="opacity: 0"])')].filter(n => n.getClientRects().length && n.dataset.act).length, title: seen('.library .front h2').innerText.replace(/\s+/g, ' ').trim() }))
+  await open({ size, speed: 3 }); await read(p)
+  const grid = () => p.evaluate(() => ({ n: tiles('.library').length, title: seen('.library .front h2').innerText.replace(/\s+/g, ' ').trim() }))
+  await p.evaluate(() => lab.Library.view('Finished')); await rest(); await wait(300)
   await tap('.library [data-act=filter]'); await rest()
-  await tap('.chips [data-v=Finished]')
-  ok(await p.evaluate(() => /12 books/.test(lab.topLayer().node.querySelector('footer').innerText)), 'the button does not count')
+  ok(await p.evaluate(() => /12 titles/.test(lab.topLayer().node.querySelector('footer').innerText)), 'the button does not count')
   await tap('.pickY[data-k=Genre]'); await rest()
   // Every value says how many books it would leave.
   const counts = await p.evaluate(() => { const l = lab.topLayer(), out = []; for (const b of l.node.querySelectorAll('.pickY')) { b.click(); out.push([b.dataset.v, parseInt(b.innerText.split('\n').at(-1)), l.list.ids().length]); b.click() } return out })
   ok(counts.length > 2 && counts.every(([, a, b]) => a === b && a > 0), 'the numbers are wrong: ' + JSON.stringify(counts))
   await tap('.layer:last-child .pickY'); await tap('.layer:last-child footer .go'); await rest(); await tap('.layer:last-child footer .go'); await rest(); await wait(300)
-  const g = await grid(); ok(g.n === counts[0][2] && g.title.startsWith(g.n + ' book') && g.title.endsWith('of 36'), 'the grid does not follow: ' + JSON.stringify(g) + ' ' + counts[0])
-  ok(await p.evaluate(() => seen('.library [data-act=filter]').innerText.startsWith('2')), 'the button does not say how many are on')
+  const g = await grid(); ok(g.n === counts[0][2] && g.title === 'Finished ' + g.n + ' of 12', 'the grid does not follow: ' + JSON.stringify(g) + ' ' + counts[0])
+  ok(await p.evaluate(() => seen('.library [data-act=filter] em').textContent === '1'), 'the button does not say how many are on')
   // Nothing matches: say it and offer the way out.
-  await p.evaluate(() => { lab.Library.shown.on = { Status: ['Finished'], Pages: ['Under 200'], Language: ['Russian'], Genre: ['Science Fiction'] }; lab.Library.deal() }); await wait(300)
-  await tap('.nothing [data-act=clear]'); await wait(400)
-  const all = await grid(); ok(all.n === 36 && all.title === 'All titles 36' && await p.evaluate(() => !D().querySelector('.nothing')), 'Clear does not bring them back: ' + JSON.stringify(all))
+  await p.evaluate(() => { lab.Library.shown.on = { Pages: ['Under 200'], Language: ['Russian'], Genre: ['Science Fiction'] }; lab.Library.deal() }); await wait(300)
+  await tap('.nothing [data-act=clear]'); await wait(400); await p.evaluate(() => lab.Library.view('All titles')); await rest(); await wait(300)
+  const all = await grid(); ok(all.n === 28 && all.title === 'All titles 28' && await p.evaluate(() => !D().querySelector('.nothing')), 'Clear does not bring them back: ' + JSON.stringify(all))
   for (const k of [2, 3, 4, 5, 1]) {
     await tap('.library [data-act=sort]'); await rest(); const name = await p.evaluate(k => D().querySelector('.menu button:nth-child(' + k + ')').textContent, k); await tap('.menu button:nth-child(' + k + ')'); await rest(); await wait(300)
-    const r = await p.evaluate(() => { const ids = lab.Library.shown.ids(), t = [...D().querySelectorAll('.library .tile')].filter(n => n.dataset.act).map(n => ({ i: +n.dataset.id, b: at(n) })).sort((a, b) => Math.abs(a.b.y - b.b.y) > 9 ? a.b.y - b.b.y : a.b.x - b.b.x).map(x => x.i); return { same: ids.join() === t.join(), name: seen('.library .sortname').textContent, pages: ids.map(i => lab.books[i - 1].pages) } })
+    const r = await p.evaluate(() => { const ids = lab.Library.shown.ids(); return { same: ids.join() === tiles('.library').join(), name: seen('.library .sortname').textContent, pages: ids.map(i => lab.B(i).pages) } })
     ok(r.same && r.name === name && (name !== 'Pages' || r.pages.every((n, k) => !k || n <= r.pages[k - 1])), name + ' does not order the grid')
   }
 })
@@ -478,23 +570,23 @@ for (const [device, size] of Object.entries(SIZE)) group('filters ' + device, {}
 // ---- What the buttons change ----
 for (const [device, size] of Object.entries(SIZE)) group('changes ' + device, {}, async ({ p, ok, open, rest, wait, tap, win }) => {
   await open({ size, speed: 3 })
-  const st = () => p.evaluate(() => ({ reading: [...lab.State.reading], finished: [...lab.State.finished], device: [...lab.State.device], counts: [...D().querySelectorAll('.library .seg small')].map(n => +n.textContent).join() }))
+  const st = () => p.evaluate(() => ({ reading: [...lab.State.reading], finished: [...lab.State.finished], device: [...lab.State.device], counts: [lab.State.pile(0).length, lab.State.done().length].join(), pill: parseInt(D().querySelector('.library .pileY').textContent) }))
   await p.evaluate(() => D().querySelector('.library .tile[data-id="17"]').click()); await rest()
   await tap('.detail [data-act=finish]'); await wait(200)
-  const a = await st(); ok(a.finished[0] === 17 && !a.reading.includes(17) && a.counts === '7,13' && await p.evaluate(() => /Finished today/.test(D().querySelector('.detail').innerText) && /Read again/.test(D().querySelector('.detail .go').innerText)), 'Mark finished: ' + JSON.stringify(a))
+  const a = await st(); ok(a.finished[0] === 17 && !a.reading.includes(17) && a.counts === '7,14' && a.pill === 7 && await p.evaluate(() => lab.LISTS.at(-1).ids[0] === 17 && +[...D().querySelectorAll('.lists .folder')].find(n => /^Finished/.test(n.innerText)).querySelector('.cov').dataset.book === 17) && await p.evaluate(() => /Finished today/.test(D().querySelector('.detail').innerText) && /Read again/.test(D().querySelector('.detail .go').innerText)), 'Mark finished: ' + JSON.stringify(a))
   ok(await p.evaluate(() => { const b = D().querySelector('.detail [data-act=download]'); b.click(); return /Cancel/.test(b.innerText) && !!b.querySelector('.ring') }), 'a download shows nothing'); await rest(); await wait(60)
   ok((await st()).device.includes(17) && await p.evaluate(() => /Downloaded/.test(D().querySelector('.detail [data-act=download]').innerText) && !!D().querySelector('.library .tile[data-id="17"] .here')), 'Download')
   await tap('.detail [data-act=addlist]'); await rest(); await tap('.layer:last-child .hits .pickY:nth-child(3)')
   ok(await p.evaluate(() => lab.LISTS[2].ids.includes(17) && D().querySelector('.layer:last-child .hits .pickY:nth-child(3)').getAttribute('aria-pressed') === 'true'), 'Add to list')
   await p.evaluate(() => lab.topLayer().node.querySelector('[data-act=newlist]').click()); await rest()
   await p.fill('.device .layer:last-child input', 'Sea & <salt>'); await tap('.layer:last-child footer .go'); await rest(); await wait(100)
-  ok(await p.evaluate(() => lab.LISTS.length === 10 && lab.LISTS[0].ids.join() === '17' && D().querySelector('.lists .folder b').textContent === 'Sea & <salt>' && D().querySelector('.layer:last-child .hits b').textContent === 'Sea & <salt>'), 'New list')
+  ok(await p.evaluate(() => lab.LISTS.length === 11 && lab.LISTS[0].ids.join() === '17' && D().querySelector('.lists .folder b').textContent === 'Sea & <salt>' && D().querySelector('.layer:last-child .hits b').textContent === 'Sea & <salt>'), 'New list')
   await p.keyboard.press('Escape'); await rest(); await p.keyboard.press('Escape'); await rest(); await wait(80)
   // Finished by mistake: the same button takes it back to where it was.
   await p.evaluate(() => D().querySelector('.library .tile[data-id="17"]').click()); await rest(); await tap('.detail [data-act=finish]'); await wait(200)
-  const b = await st(); ok(b.reading[0] === 17 && b.counts === '8,12', 'taking Finished back: ' + JSON.stringify(b)); await p.keyboard.press('Escape'); await rest(); await wait(80)
+  const b = await st(); ok(b.reading[0] === 17 && b.counts === '8,13' && b.pill === 8, 'taking Finished back: ' + JSON.stringify(b)); await p.keyboard.press('Escape'); await rest(); await wait(80)
   // An unread book that is opened and read is now in progress.
-  const fresh = await p.evaluate(() => lab.books.find(b => !b.percent).id)
+  const fresh = await p.evaluate(() => lab.State.order(0).find(i => !lab.B(i).percent))
   await p.evaluate(i => D().querySelector('.library .tile[data-id="' + i + '"]').click(), fresh); await rest(); await tap('.detail .go'); await p.waitForFunction(() => lab.Reading.reader); await wait(300)
   await p.keyboard.press('ArrowRight'); await rest(); await wait(80); const page = await p.evaluate(() => lab.Reading.page)
   // Larger text, and the page still ends on a whole line above the foot.
@@ -503,36 +595,40 @@ for (const [device, size] of Object.entries(SIZE)) group('changes ' + device, {}
   const big = await p.evaluate(() => { const run = D().querySelector('.pg:nth-child(2) .run'); return { size: parseFloat(getComputedStyle(run).fontSize), end: D().querySelector('.reader [data-act=larger]').disabled, foot: at(run).y + at(run).h } })
   ok(big.size > small * 1.25 && big.end && big.foot < (size === '0' ? 800 : 740), 'the text size: ' + small + ' ' + JSON.stringify(big))
   await p.keyboard.press('Escape'); await rest(); await wait(100); await p.keyboard.press('Escape'); await rest(); await wait(100)
-  const c = await st(); ok(c.reading[0] === fresh && c.counts === '9,12' && page > 1 && await p.evaluate(i => D().querySelector('.library .tile').dataset.id === String(i), fresh), 'reading a new book: ' + JSON.stringify(c))
+  const c = await st(); ok(c.reading[0] === fresh && c.counts === '9,13' && page > 1 && await p.evaluate(i => D().querySelector('.library .tile').dataset.id === String(i), fresh), 'reading a new book: ' + JSON.stringify(c))
   // Search leads to the book and back.
   await p.evaluate(() => lab.ACTS.search()); await rest(); await p.keyboard.type('okafor'); await wait(60)
-  const hits = await p.evaluate(() => [...D().querySelectorAll('.layer .hits .bookY')].map(n => lab.books[n.dataset.id - 1].author)); ok(hits.length > 1 && hits.every(a => /Okafor/.test(a)), 'search: ' + hits)
+  const hits = await p.evaluate(() => [...D().querySelectorAll('.layer .hits .bookY')].map(n => lab.B(+n.dataset.id).author)); ok(hits.length > 1 && hits.every(a => /Okafor/.test(a)), 'search: ' + hits)
   await tap('.layer .hits .bookY'); await rest(); ok(await p.evaluate(() => lab.topLayer().kind === 'detail'), 'a hit does not open'); await p.keyboard.press('Escape'); await rest()
-  ok(await p.evaluate(() => lab.state().layers === 1 && D().querySelector('.layer input').value === 'okafor'), 'the search is lost'); await p.keyboard.press('Escape'); await rest()
+  ok(await p.evaluate(() => lab.state().layers === 1 && D().querySelector('.layer input').value === 'okafor'), 'the search is lost')
+  // A series is one hit, from either library, and opens as a series.
+  await p.fill('.device .layer input', 'neon'); await wait(60); const neon = await p.evaluate(() => [...D().querySelectorAll('.layer .hits .bookY')].map(n => n.innerText.replace(/\s+/g, ' '))); ok(neon.length === 1 && /Kavita/.test(neon[0]), 'search for a series: ' + neon)
+  await tap('.layer .hits .bookY'); await rest(); ok(await p.evaluate(() => lab.topLayer().l?.series === 101), 'the series does not open'); await p.keyboard.press('Escape'); await rest(); await p.keyboard.press('Escape'); await rest(); await wait(60); ok(await p.evaluate(() => !D().querySelector('.gone')), 'covers stay hidden')
 })
 
 // ---- Every button does something ----
 const PLACES = {
-  library: '', finished: "lab.Library.shelf(1)", folded: "pad() || lab.Library.fold.roller.to(404); pad() && lab.Library.fold.go(1)", 'see all': 'lab.ACTS.seeall()', filter: 'lab.ACTS.filter()', 'filter on': "lab.ACTS.filter(); q('.chips button').click()", facet: "lab.ACTS.filter(); q('.pickY').click()", sort: "q('.library [data-act=sort]').click()",
-  source: "q('.library [data-act=source]').click()", search: 'lab.ACTS.search()', downloads: 'lab.ACTS.downloads()', more: 'lab.ACTS.more()', details: "q('.library .tile').click()", 'add to list': "q('.library .tile').click(); lab.ACTS.addlist()", 'new list': 'lab.ACTS.newlist()',
+  library: '', kavita: 'lab.Library.to(1, true)', view: "q('.library [data-act=view]').click()", 'kavita view': "lab.Library.to(1, true); q('.library [data-act=view]').click()", folded: "pad() || lab.Library.fold.roller.to(374); pad() && lab.Library.fold.go(1)", 'see all': 'lab.ACTS.seeall()', filter: 'lab.ACTS.filter()', 'filter on': "lab.Library.shown.on.Genre = ['Fantasy']; lab.Library.deal(); lab.ACTS.filter()",
+  series: "lab.Library.to(1, true); q('.library .tile[data-act=series]').click()", issue: "lab.Library.to(1, true); q('.library .tile[data-act=series]').click(); q('.listpage .tile').click()", comic: 'lab.Library.to(1, true); lab.ACTS.front()', finished: "lab.Chrome.go(1); [...D().querySelectorAll('.folder')].find(n => /^Finished/.test(n.innerText)).click()", facet: "lab.ACTS.filter(); q('.pickY').click()", sort: "q('.library [data-act=sort]').click()",
+  source: "q('.library .source, .library [data-act=more]').click()", search: 'lab.ACTS.search()', downloads: 'lab.ACTS.downloads()', more: 'lab.ACTS.more()', details: "q('.library .tile').click()", 'add to list': "q('.library .tile').click(); lab.ACTS.addlist()", 'new list': 'lab.ACTS.newlist()',
   lists: 'lab.Chrome.go(1)', list: "lab.Chrome.go(1); q('.folder').click()", journal: 'lab.Chrome.go(2)', november: 'lab.Chrome.go(2); lab.Journal.step(-1)', reader: "q('.library .reel .front').click()"
 }
-for (const [device, size] of Object.entries(SIZE)) for (const part of [0, 1, 2]) group(['buttons', device, part + 1].join(' '), {}, async ({ p, ok, open }) => {
+for (const [device, size] of Object.entries(SIZE)) for (const part of [0, 1, 2, 3]) group(['buttons', device, part + 1].join(' '), {}, async ({ p, ok, open }) => {
   await open({ size, speed: 10 })
-  for (const [place, js] of Object.entries(PLACES).filter((_, k) => k % 3 === part)) {
+  for (const [place, js] of Object.entries(PLACES).filter((_, k) => k % 4 === part)) {
     const r = await p.evaluate(async js => {
       const q = x => D().querySelector(x), pad = () => D().offsetWidth > 500, rest = async () => { for (let k = 0; k < 200; k++) { await new Promise(requestAnimationFrame); if (!lab.moving.size && k > 2) break } }
       const go = async () => { lab.build(); await rest(); Function('q', 'pad', js)(q, pad); await rest(); if (js.includes('.front')) for (let k = 0; k < 200 && !lab.Reading.reader; k++) await rest(); await rest() }
       const list = () => { const top = lab.Reading.reader || [...D().querySelectorAll('.stack>.layer')].at(-1) || D(); return [...top.querySelectorAll('button')].filter(n => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden' && !n.disabled && !n.closest('[inert]')) }
-      const key = n => n.dataset.act + '|' + (n.dataset.k || '') + '|' + (/^(tab|shelf|later|toggle)$/.test(n.dataset.act) ? n.dataset.n || n.dataset.v || n.dataset.name || n.getAttribute('aria-label') : n.classList.contains('front'))
+      const key = n => n.dataset.act + '|' + (n.dataset.k || '') + '|' + (/^(tab|later|toggle|tosource|viewed)$/.test(n.dataset.act) ? (n.dataset.from || '') + n.dataset.n || n.dataset.v || n.dataset.name || n.getAttribute('aria-label') : n.classList.contains('front'))
       await go()
       const keys = [...new Set(list().map(key))], dead = []
       for (const k of keys) {
         await go()
         const n = list().find(n => key(n) === k)
         if (!n) { dead.push('lost ' + k); continue }
-        // The page or shelf that is already open, at its start, has nothing to do.
-        if (n.getAttribute('aria-current') || n.dataset.act === 'shelf' && n.getAttribute('aria-pressed') === 'true') continue
+        // The page that is already open, at its start, has nothing to do.
+        if (n.getAttribute('aria-current')) continue
         const was = D().innerHTML + lab.state().month
         n.click(); await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame)
         if (D().innerHTML + lab.state().month === was) dead.push(k + ' "' + n.textContent.trim().slice(0, 20) + '"')
@@ -590,7 +686,7 @@ group('clock', {}, async ({ p, ok, near, open, wait }) => {
 
 // ---- Reduce Motion ----
 for (const [device, size] of Object.entries(SIZE)) group('reduce ' + device, { reduced: true }, async ({ p, ok, near, open, rest, wait }) => {
-  for (const idea of ['all', 'sheets', 'lists', 'journal']) {
+  for (const idea of ['all', 'kavita', 'sheets', 'lists', 'journal']) {
     await open({ size, idea, speed: 3 })
     ok(await p.evaluate(() => lab.state().still), 'the system setting is ignored')
     const flew = await p.evaluate(async key => {
@@ -615,7 +711,7 @@ for (const [device, size] of Object.entries(SIZE)) group('reduce ' + device, { r
 group('today', {}, async ({ p, ok, open, wait }) => {
   for (const [size, mode] of [[0, 'paper'], [2, 'graphite']]) {
     await open({ size, mode })
-    for (const idea of ['over', 'open', 'detail', 'sheets', 'lists', 'journal']) {
+    for (const idea of ['over', 'kavita', 'open', 'detail', 'sheets', 'lists', 'journal']) {
       await p.click('[data-set="idea:' + idea + '"]')
       if (idea === 'over') await p.click('[data-set="today:1"]')
       await wait(900)
@@ -641,14 +737,14 @@ for (const field of ['deep', 'bright']) group('contrast ' + field, { view: { wid
   await open({ size: 0 })
   const shot = await p.evaluate(field => {
     D().dataset.field = field
-    const known = [...lab.State.reading, ...lab.State.finished], ids = [...new Set([...known, 3, 4, 5, 12, 15, 16, 17, 25, 30])], art = [...D().querySelectorAll('.library .fields .art')], styles = new Map(known.map((i, k) => [i, art[k].getAttribute('style')]))
-    for (const f of D().querySelectorAll('.folder')) styles.set(+f.querySelector('.cov').dataset.book, f.querySelector('.art').getAttribute('style'))
+    // Every book, and the issue that lies on top of each series: at most thirty at a time.
+    const ids = [...new Set([...lab.State.order(1).map(i => lab.B(i).issues?.[0] ?? i), ...lab.State.pile(1), ...lab.State.order(0)])]
     const board = document.createElement('div')
     board.id = 'board'
     board.dataset.field = field
     board.className = 'device'
     board.style.cssText = 'position:fixed;left:0;top:0;z-index:999;transform:none;background:none;visibility:visible;width:1500px;height:1000px;overflow:visible'
-    board.innerHTML = ids.filter(i => styles.has(i)).map((i, k) => '<div data-i="' + i + '" style="position:absolute;overflow:hidden;width:146px;height:316px;left:' + k % 10 * 150 + 'px;top:' + Math.floor(k / 10) * 320 + 'px"><i class="art" style="' + styles.get(i) + ';visibility:visible;opacity:1"></i></div>').join('')
+    board.innerHTML = ids.map((i, k) => '<div data-i="' + i + '" style="position:absolute;overflow:hidden;width:98px;height:211px;left:' + k % 15 * 100 + 'px;top:' + Math.floor(k / 15) * 215 + 'px"><i class="art" style="' + lab.toneStyle(i) + ';visibility:visible;opacity:1"></i></div>').join('')
     document.body.append(board)
     return [...board.children].map(n => ({ i: +n.dataset.i, x: n.offsetLeft, y: n.offsetTop }))
   }, field)
@@ -661,14 +757,13 @@ for (const field of ['deep', 'bright']) group('contrast ' + field, { view: { wid
     return shot.map(({ i, x, y }) => {
       let main = 99, second = 99
       // Where the words are on the phone: the bar, a list's title and note, the Library's words.
-      for (const [u0, v0, u1, v1] of [[25, 20, 98, 34], [7, 42, 104, 78], [20, 148, 126, 188]]) for (let v = v0; v < v1; v += 4) for (let u = u0; u < u1; u += 5) { const px = [...g.getImageData(x + u, y + v, 1, 1).data].slice(0, 3); main = Math.min(main, ratio(ink, px)); second = Math.min(second, ratio(ink.map((n, k) => n * soft + px[k] * (1 - soft)), px)) }
-      // The switch: its well darkens the colour, the mark on it lightens it again.
-      const over = (px, c, a) => px.map(v => v * (1 - a) + c * a)
-      for (let v = 40; v < 53; v += 3) for (let u = 7; u < 98; u += 5) { const px = [...g.getImageData(x + u, y + v, 1, 1).data].slice(0, 3), well = field === 'deep' ? over(px, 0, .24) : over(px, 255, .25), mark = over(well, 255, field === 'deep' ? .17 : .61); for (const at of [well, mark]) { main = Math.min(main, ratio(ink, at)); second = Math.min(second, ratio(ink.map((n, k) => n * .9 + at[k] * .1), at)) } }
+      for (const [u0, v0, u1, v1] of [[17, 13, 65, 23], [5, 28, 69, 52], [13, 90, 84, 118]]) for (let v = v0; v < v1; v += 3) for (let u = u0; u < u1; u += 4) { const px = [...g.getImageData(x + u, y + v, 1, 1).data].slice(0, 3); main = Math.min(main, ratio(ink, px)); second = Math.min(second, ratio(ink.map((n, k) => n * soft + px[k] * (1 - soft)), px)) }
+      // The pile's button and the round ones: glass lightens the colour under their words.
+      for (let v = 15; v < 26; v += 3) for (let u = 53; u < 96; u += 4) { const px = [...g.getImageData(x + u, y + v, 1, 1).data].slice(0, 3).map(n => n + (255 - n) * (field === 'deep' ? .11 : .37)); main = Math.min(main, ratio(ink, px)) }
       return { i, main: +main.toFixed(2), second: +second.toFixed(2) }
     })
   }, [png, shot, field])
-  ok(low.length >= 20, 'too few colours: ' + low.length)
+  ok(low.length >= 40, 'too few colours: ' + low.length)
   for (const x of low) ok(x.main >= 4.5 && x.second >= 4.5, 'book ' + x.i + ': words ' + x.main + ', second line ' + x.second)
 })
 
