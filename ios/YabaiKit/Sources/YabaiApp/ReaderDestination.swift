@@ -45,6 +45,10 @@ private struct ReaderPage: View {
         onRequestNextInSeries: owner.onReaderNextRequested,
         onRequestCompletion: owner.onReaderCompletionRequested,
         onChooseFile: { frame.files.present() },
+        onReconnect: {
+          frame.closeReader()
+          frame.start.request = .init(mode: .addSource, server: item.sourceType)
+        },
         currentOpenMode: owner.routeState.selectedReaderOpenMode),
       readerWorkCoordinator: owner.readerWorkCoordinator,
       cover: { book in
@@ -67,12 +71,12 @@ struct ReaderRecoveryPage: View {
 
   var body: some View {
     let owner = frame.graph.owner
-    let state = ReaderOpeningState(initialStatus: checking ? .Opening(.Fetching) : .Failed(issue.failure))
+    let state = ReaderOpeningState(initialStatus: .Failed(issue.failure))
     if case .ServerUnreachable = issue.failure {
       state.retry = { checking = true }
     }
     return ReaderOpeningLayer(
-      state: state, item: issue.item,
+      state: state, item: issue.item, retrying: checking,
       cover: { book in
         AnyView(VisibleResolvedLibraryCover(
           item: book, coverImageUrlProvider: owner.coverImageUrlFor,
@@ -80,8 +84,7 @@ struct ReaderRecoveryPage: View {
       },
       onReconnect: {
         owner.dismissReaderIssue(issue)
-        frame.select(.settings)
-        frame.page = .source(issue.item.sourceType)
+        frame.start.request = .init(mode: .addSource, server: issue.item.sourceType)
       },
       onBack: { owner.dismissReaderIssue(issue) }
     ).task(id: checking) {

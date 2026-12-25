@@ -41,9 +41,13 @@ internal fun buildEpubDockPositionLabel(
     else -> ""
 }
 
-/** Loop counts remaining positions from the leading page even when the next one is visible. */
+/** The last page you can see: the right one of a spread, or [position] when both columns share it. */
+internal fun epubLastVisiblePage(position: Int, pageCount: Int, second: Int?): Int =
+    if (second != null && position > 0 && second in position..pageCount) second else position
+
+/** The page line. What is left counts from the last page you can see, so the last spread has 0 left. */
 internal fun epubFolioLabel(position: Int, pageCount: Int, second: Int?): String? {
     if (position !in 1..pageCount) return null
     val counter = buildEpubDockPositionLabel(position, pageCount, second)
-    return "$counter\u2003 · \u2003${pageCount - position} left"
+    return "$counter\u2003 · \u2003${pageCount - epubLastVisiblePage(position, pageCount, second)} left"
 }

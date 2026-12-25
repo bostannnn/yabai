@@ -103,8 +103,19 @@ internal fun LanguageRow(
     selected: Boolean = false,
     action: @Composable () -> Unit,
 ) {
-    val colors = LocalLoopColors.current
     val native = remember(language.tag) { TranslationLanguages.displayName(language.tag, Locale.forLanguageTag(language.tag)) }
+    LanguageRow(language.name, native, modifier, selected, action)
+}
+
+@Composable
+internal fun LanguageRow(
+    name: String,
+    native: String?,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    action: @Composable () -> Unit,
+) {
+    val colors = LocalLoopColors.current
     Column(modifier) {
         Row(
             Modifier.fillMaxWidth().padding(vertical = AppLayout.gridGap),
@@ -112,10 +123,10 @@ internal fun LanguageRow(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    language.name, style = LoopType.title.copy(fontSize = 22.sp, lineHeight = 26.sp),
+                    name, style = LoopType.title.copy(fontSize = 22.sp, lineHeight = 26.sp),
                     color = if (selected) colors.action else colors.onBackground,
                 )
-                if (language.name != native) Text(native, color = colors.muted, style = MaterialTheme.typography.bodyMedium)
+                if (native != null && name != native) Text(native, color = colors.muted, style = MaterialTheme.typography.bodyMedium)
             }
             action()
         }

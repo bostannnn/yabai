@@ -8,6 +8,7 @@ package enum LoopReaderLayout {
     package static let barHeight: CGFloat = 56
     package static let headerOffset: CGFloat = 47
     package static let dockOffset: CGFloat = 22
+    package static let pillHeight: CGFloat = 48
     package static let rowHeight: CGFloat = 53
 }
 
@@ -179,7 +180,7 @@ package struct LoopReaderProgress: View {
         .onDisappear { onPreview(nil) }
     }
 
-    private func target(_ x: CGFloat, _ width: CGFloat) -> Float {
+    func target(_ x: CGFloat, _ width: CGFloat) -> Float {
         let fraction = min(1, max(0, Float(x / max(1, width))))
         return reversed ? 1 - fraction : fraction
     }

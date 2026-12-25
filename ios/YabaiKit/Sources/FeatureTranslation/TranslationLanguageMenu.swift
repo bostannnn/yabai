@@ -6,14 +6,16 @@ import YabaiUI
 final class TranslationLanguageMenuState {
   enum Purpose { case from, into, add }
   private(set) var open: Purpose?
+  /// What the sheet was opened for, kept while it leaves.
+  private(set) var shown = Purpose.into
   private(set) var query = ""
-  private var rememberedFromQuery = ""
   private(set) var installed: [TranslationLanguage] = []
   private(set) var available: [TranslationLanguage] = []
   private(set) var downloading: Set<String> = []
   private var languages: [TranslationLanguage] = []
   private var downloaded: Set<String> = []
   private var supported: Set<String> = []
+  private var picked: (() -> Void)?
 
   init(_ state: TranslationState) { update(state) }
 
@@ -33,6 +35,7 @@ final class TranslationLanguageMenuState {
     let needle = trimmed(value)
     let matches = languages.filter { language in
       needle.isEmpty || Self.contains(language.name, needle)
+        || Self.contains(language.nativeName, needle)
     }
     installed = matches.filter { downloaded.contains($0.tag) }
     available = matches.filter { !downloaded.contains($0.tag) }
@@ -50,75 +53,92 @@ final class TranslationLanguageMenuState {
   }
 
   func show(_ purpose: Purpose?) {
-    if purpose == nil && (open == .from || open == nil) { rememberedFromQuery = "" }
+    picked = nil
     open = purpose
-    if purpose != nil || !query.isEmpty { filter(purpose == .from ? rememberedFromQuery : "") }
+    if let purpose {
+      shown = purpose
+      filter("")
+    }
   }
 
-  func pick(_ tag: String?, onPick: (String?) -> Void) {
-    if tag == nil && open == .from {
-      // Kotlin's extra row closes the pill without dismissing its remembered search.
-      rememberedFromQuery = query
-      open = nil
-    } else {
-      show(nil)
-    }
-    onPick(tag)
+  /// A choice can change the card or sheet that this list stands on, so it waits until the list has left.
+  func pick(_ tag: String?, onPick: @escaping (String?) -> Void) {
+    show(nil)
+    picked = { onPick(tag) }
+  }
+
+  func left() {
+    let apply = picked
+    picked = nil
+    apply?()
   }
 }
 
-struct TranslationLanguageMenu<Label: View>: View {
+extension View {
+  /// Attach outside any measured or scrolling content: the keyboard must not swap the presenter out.
+  func translationLanguageMenu(
+    _ menu: TranslationLanguageMenuState, title: String, selected: String?,
+    onPick: @escaping (String?) -> Void
+  ) -> some View {
+    modifier(AppSideSheet(
+      isPresented: Binding(
+        get: { menu.open != nil }, set: { visible in if !visible { menu.show(nil) } }),
+      title: "Choose language", subtitle: title, scrollsContent: false, onDismiss: menu.left, loop: true
+    ) {
+      TranslationLanguageList(menu: menu, selected: selected, onPick: onPick)
+    })
+  }
+}
+
+struct TranslationLanguageList: View {
   let menu: TranslationLanguageMenuState
-  let purpose: TranslationLanguageMenuState.Purpose
-  let title: String
   let selected: String?
   let onPick: (String?) -> Void
-  @ViewBuilder let label: () -> Label
 
   var body: some View {
-    AppMenu(
-      expanded: Binding(
-        get: { menu.open == purpose },
-        set: { visible in
-          if visible { menu.show(purpose) } else if menu.open == purpose { menu.show(nil) }
-        }), label: label
-    ) {
-      menuContent
+    VStack(spacing: .zero) {
+      AppSearchField(
+        query: Binding(get: { menu.query }, set: menu.filter), placeholder: TranslationCopy.FindLanguage
+      ).padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.headingGap)
+      ScrollView {
+        LazyVStack(alignment: .leading, spacing: .zero) {
+          if menu.shown == .from && menu.query.isEmpty {
+            row(TranslationCopy.TheBooksLanguage, tag: nil, chosen: false)
+          }
+          if !menu.installed.isEmpty {
+            LanguageHeading(title: TranslationCopy.OnThisTablet, count: menu.installed.count)
+              .padding(.vertical, AppLayout.gridGap)
+          }
+          ForEach(menu.installed, id: \.tag, content: row)
+          if !menu.available.isEmpty {
+            LanguageHeading(title: TranslationCopy.AvailableToDownload, count: menu.available.count)
+              .padding(.vertical, AppLayout.gridGap)
+          }
+          ForEach(menu.available, id: \.tag) { language in
+            row(language).accessibilityHint(TranslationCopy.downloadLanguage(name: language.name))
+          }
+          if menu.installed.isEmpty && menu.available.isEmpty {
+            Text("No matching languages").loopText(LoopType.body).padding(.vertical, AppLayout.gridGap)
+          }
+        }.padding(.horizontal, AppLayout.inset).padding(.bottom, AppLayout.gridGap)
+      }.appSheetScrollContent()
     }
   }
 
-  @ViewBuilder var menuContent: some View {
-    AppMenuHeading(title)
-    AppSearchField(
-      query: Binding(get: { menu.query }, set: menu.filter),
-      placeholder: TranslationCopy.FindLanguage
-    )
-    .padding(.horizontal, AppLayout.menuInset).padding(.vertical, AppLayout.headingGap)
-    ScrollView {
-      LazyVStack(alignment: .leading, spacing: .zero) {
-        if purpose == .from {
-          AppMenuChoiceItem(TranslationCopy.TheBooksLanguage, selected: false) {
-            menu.pick(nil, onPick: onPick)
-          }
-        }
-        if !menu.installed.isEmpty { AppMenuHeading(TranslationCopy.OnThisTablet) }
-        ForEach(menu.installed, id: \.tag) { language in
-          AppMenuChoiceItem(language.name, selected: selected == language.tag) {
-            menu.pick(language.tag, onPick: onPick)
-          }
-        }
-        if !menu.available.isEmpty { AppMenuHeading(TranslationCopy.DownloadHeading) }
-        ForEach(menu.available, id: \.tag) { language in
-          AppMenuItem(
-            language.name,
-            supporting: menu.downloading.contains(language.tag)
-              ? TranslationCopy.Downloading : nil,
-            trailingIcon: .Download
-          ) { menu.pick(language.tag, onPick: onPick) }
-          .accessibilityHint(TranslationCopy.downloadLanguage(name: language.name))
-        }
+  private func row(_ language: TranslationLanguage) -> some View {
+    row(language.name, native: language.nativeName, tag: language.tag, chosen: selected == language.tag)
+  }
+
+  private func row(_ name: String, native: String? = nil, tag: String?, chosen: Bool) -> some View {
+    AppCoverButton(name, action: { menu.pick(tag, onPick: onPick) }) {
+      VStack(spacing: .zero) {
+        HStack(spacing: AppLayout.controlInset) {
+          LanguageNames(name: name, native: native, selected: chosen)
+          if let tag, menu.downloading.contains(tag) { AppButtonSpinner() } else { AppCheckBox(checked: chosen) }
+        }.padding(.vertical, AppLayout.gridGap)
+        AppDivider()
       }
-    }.frame(width: AppLayout.menuWidth).frame(
-      idealHeight: AppLayout.listPaneWidth, maxHeight: AppLayout.listPaneWidth)
+    }.accessibilityValue(tag.map(menu.downloading.contains) == true ? TranslationCopy.Downloading : native ?? "")
+      .accessibilityAddTraits(chosen ? .isSelected : [])
   }
 }

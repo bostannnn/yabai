@@ -34,6 +34,9 @@ package struct AppSheetPresentation<Panel: View>: ViewModifier {
     @Environment(\.loopSheetOrigin) private var origin
     @Environment(\.appSheetBackdrop) private var backdrop
     @Environment(\.dimParentSheet) private var parent
+    #if os(iOS)
+    @Environment(\.appStatusBarHidden) private var statusBarHidden
+    #endif
     @State private var backdropID = UUID()
     @State private var mounted = false
     @State private var showing = false
@@ -97,6 +100,9 @@ package struct AppSheetPresentation<Panel: View>: ViewModifier {
             #endif
         }
         .onDisappear { windowBackdrop?.hide(backdropID) }
+        #if os(iOS)
+        .statusBarHidden(statusBarHidden)
+        #endif
     }
 
     package func body(content: Content) -> some View {
@@ -145,6 +151,8 @@ private struct SheetWindowReady: UIViewControllerRepresentable {
 
 extension EnvironmentValues {
     @Entry package var appSheetPresentation: Binding<Bool>? = nil
+    /// A reader without its bars keeps the status bar away under a presented sheet too.
+    @Entry package var appStatusBarHidden = false
 }
 
 public struct AppSheetLayout<Content: View, PrimaryAction: View>: View {

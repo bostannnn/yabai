@@ -26,11 +26,18 @@ struct JournalFinishedListsTest {
     #expect(same.datesLine(jDate(11, 5, 1), zone: journalTestZone) == "Finished 30 Oct")
     #expect(list.days(zone: journalTestZone) == 12)
   }
+  @Test func figureTimeUsesTheJournalMinuteThreshold() {
+    var list = finishedList()
+    list.readMillis = 59_999
+    #expect(list.figures(zone: journalTestZone).first(where: { $0.1 == "read" })?.0 == "–")
+    list.readMillis = 60_000
+    #expect(list.figures(zone: journalTestZone).first(where: { $0.1 == "read" })?.0 == "1 min")
+  }
   @Test("the figures count books, series, time read and days") func test1() throws {
     let list = finishedList()
     #expect(list.figuresLine() == "14 books · 4 series · 9 h 20 min read")
     let figures = list.figures(zone: journalTestZone)
-    #expect(figures.prefix(3).map { $0.0 } == ["14", "4", "9 h 20"])
+    #expect(figures.prefix(3).map { $0.0 } == ["14", "4", "9 h 20 min"])
     #expect(figures.prefix(3).map { $0.1 } == ["books", "series", "read"])
   }
 }

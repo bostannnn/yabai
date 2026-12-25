@@ -48,7 +48,7 @@ class ReaderOpeningTest {
     fun `a damaged downloaded copy has its own recovery message`() {
         val unreadable = ReaderOpenFailure.NotReadable
         assertEquals("Download damaged", unreadable.title(downloaded = true))
-        assertEquals("The download is damaged or missing.", unreadable.reason(downloaded = true))
+        assertEquals("This copy can’t be read. Download it again to open this book.", unreadable.reason(downloaded = true))
         assertEquals("Unreadable file", unreadable.title())
         assertEquals("Download missing", ReaderOpenFailure.DownloadGone.title(downloaded = true))
     }
@@ -58,6 +58,10 @@ class ReaderOpeningTest {
         assertEquals(
             "Kavita didn’t answer. Check that you’re on the same network as your server, then try again.",
             ReaderOpenFailure.ServerUnreachable(SourceType.KAVITA).reason(),
+        )
+        assertEquals(
+            "You’re signed out of Grimmory. Reconnect to open this book.",
+            ReaderOpenFailure.ServerNotConnected(SourceType.GRIMMORY).reason(),
         )
         assertEquals("Unsupported format", ReaderOpenFailure.Unsupported(FormatType.CBR).title())
         assertEquals("File moved or deleted", ReaderOpenFailure.LocalFileGone.title())
@@ -93,6 +97,21 @@ class ReaderOpeningTest {
         assertEquals(emptyList<ReaderErrorAction>(), readerErrorActions(ReaderOpenFailure.LocalFileGone, canRetry = true, canDownloadAgain = false))
         assertEquals(emptyList<ReaderErrorAction>(), readerErrorActions(ReaderOpenFailure.Unsupported(FormatType.CBR), canRetry = true, canDownloadAgain = true))
         assertEquals(emptyList<ReaderErrorAction>(), readerErrorActions(ReaderOpenFailure.Unknown, canRetry = false, canDownloadAgain = false))
+    }
+
+    @Test
+    fun `a signed-out server is signed in to, when the reader can open its sign-in`() {
+        val signedOut = ReaderOpenFailure.ServerNotConnected(SourceType.KAVITA)
+        assertEquals(
+            listOf(ReaderErrorAction.Reconnect),
+            readerErrorActions(signedOut, canRetry = true, canDownloadAgain = false, canReconnect = true),
+        )
+        assertEquals(listOf(ReaderErrorAction.TryAgain), readerErrorActions(signedOut, canRetry = true, canDownloadAgain = false))
+        val unreachable = ReaderOpenFailure.ServerUnreachable(SourceType.KAVITA)
+        assertEquals(
+            listOf(ReaderErrorAction.TryAgain),
+            readerErrorActions(unreachable, canRetry = true, canDownloadAgain = false, canReconnect = true),
+        )
     }
 
     @Test

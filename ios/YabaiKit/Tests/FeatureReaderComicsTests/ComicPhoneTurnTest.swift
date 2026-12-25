@@ -54,7 +54,6 @@ import Testing
       #expect(progress.saved == 149)
       #expect(progress.savedFinished == false)
       #expect(preferences.savedAnchors.last == 149)
-      #expect(!screen.hasAutoRequestedCompletion)
     }
     try await configure(portrait, expectedSpread: 149)
     try await screen.plan.load(item: screen.item, pages: screen.pages, source: source,

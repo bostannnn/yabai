@@ -63,14 +63,29 @@ extension LoopAcceptanceTests {
     ).firstMatch
     attachScreen("soundings-start")
     XCTAssertTrue(link.waitForExistence(timeout: 8))
+    // In Scroll the book can reopen further down the chapter.
+    if !link.isHittable {
+      for _ in 0..<4 where !link.isHittable { app.swipeDown() }
+      Thread.sleep(forTimeInterval: 2)
+    }
     link.tap()
+    if !element("Go to note").waitForExistence(timeout: 4) {
+      // After a long glide the web view can still report the link's old place. The tap then
+      // lands beside it and shows the bars; the second one reads the new place.
+      setReaderBars(visible: false)
+      link.tap()
+    }
     XCTAssertTrue(element("Go to note").waitForExistence(timeout: 8))
     attachScreen("footnote")
     open("Go to note")
-    let back = button("Back")
-    XCTAssertTrue(back.waitForExistence(timeout: 4))
+    let back = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Back to page")).firstMatch
+    // Scroll loads the notes' chapter and its neighbours before it reports the new place.
+    XCTAssertTrue(back.waitForExistence(timeout: 20))
+    Thread.sleep(forTimeInterval: 8)
+    XCTAssertTrue(back.isHittable)
     attachScreen("endnote")
     back.tap()
+    XCTAssertTrue(back.waitForNonExistence(timeout: 4))
     XCTAssertTrue(link.waitForExistence(timeout: 10))
     attachScreen("note-return")
   }
@@ -84,6 +99,8 @@ extension LoopAcceptanceTests {
     let settings = app.buttons["reader-settings"].firstMatch
     let overlay = app.descendants(matching: .any)["reader-opening"].firstMatch
     XCTAssertTrue(overlay.waitForNonExistence(timeout: 20))
+    // A book left in Scroll opens without its bars.
+    setReaderBars(visible: true)
     XCTAssertTrue(settings.wait(for: \.isHittable, toEqual: true, timeout: 15))
     assertFirstChapterRendered()
     attachScreen("soundings")
@@ -94,7 +111,7 @@ extension LoopAcceptanceTests {
     scroll.tap()
     XCTAssertTrue(scroll.wait(for: \.isSelected, toEqual: true, timeout: 12))
     attachScreen("epub-layout")
-    open("Close")
+    open("Done")
     XCTAssertTrue(readerElement("epub-scroll-0").waitForExistence(timeout: 20))
     assertFirstChapterRendered()
     let start = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.68))
@@ -220,9 +237,138 @@ extension LoopAcceptanceTests {
     open("Late crossing")
     XCTAssertTrue(element("Contents").waitForNonExistence(timeout: 12))
     XCTAssertTrue(element("Late crossing").waitForExistence(timeout: 15))
+    assertLastPageStaysOpen()
     attachScreen("epub-last")
+    app.coordinate(withNormalizedOffset: .init(dx: 0.8, dy: 0.6))
+      .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.2, dy: 0.6)))
+    XCTAssertTrue(element("Your rating").waitForExistence(timeout: 10))
+    attachScreen("epub-finished")
+    app.buttons["Close"].firstMatch.tap()
+    XCTAssertTrue(element("Your rating").waitForNonExistence(timeout: 8))
+    app.coordinate(withNormalizedOffset: .init(dx: 0.95, dy: 0.6)).tap()
+    XCTAssertTrue(element("Your rating").waitForExistence(timeout: 10))
     open("Back to library")
     XCTAssertTrue(element("More options").waitForExistence(timeout: 15))
+  }
+
+  /// In Scroll a pull up from the end of the strip is the turn after the last page.
+  @MainActor func test8ScrollPastTheEnd() {
+    launch()
+    chooseFixture("Island Hours")
+    // A finished book opens on its last page, so the walk picks its own place.
+    XCTAssertTrue(readerElement("epub-reader-viewport").waitForExistence(timeout: 45))
+    XCTAssertTrue(element("Added to Local").waitForNonExistence(timeout: 15))
+    XCTAssertTrue(app.descendants(matching: .any)["reader-opening"].firstMatch.waitForNonExistence(timeout: 30))
+    setReaderBars(visible: true)
+    app.buttons["reader-settings"].firstMatch.tap()
+    open("Layout")
+    open("Scroll")
+    XCTAssertTrue(button("Scroll").wait(for: \.isSelected, toEqual: true, timeout: 12))
+    open("Done")
+    setReaderBars(visible: true)
+    open("Table of contents")
+    open("Early ferry")
+    XCTAssertTrue(element("Contents").waitForNonExistence(timeout: 12))
+    XCTAssertTrue(readerElement("epub-scroll-0").waitForExistence(timeout: 20))
+    // One pull at a time: the pull that reaches the end leaves the last lines open.
+    for _ in 0..<12 where !app.buttons["epub-finish"].firstMatch.exists {
+      pullUp()
+      setReaderBars(visible: true)
+    }
+    assertLastPageStaysOpen()
+    attachScreen("scroll-last")
+    pullUp()
+    XCTAssertTrue(element("Your rating").waitForExistence(timeout: 10))
+    attachScreen("scroll-finished")
+    open("Back to library")
+    XCTAssertTrue(element("More options").waitForExistence(timeout: 15))
+  }
+
+  /// The last page of a comic stays open too: Finished opens with the swipe, tap or pull after it.
+  @MainActor func test8ComicEndsOnTheNextTurn() {
+    launch()
+    chooseFixture("Tidal Atlas")
+    XCTAssertTrue(readerElement("reader-page-slider").waitForExistence(timeout: 35))
+    XCTAssertTrue(element("Added to Local").waitForNonExistence(timeout: 15))
+    readComic(as: "Paged")
+    openComicPage(3)
+    swipeOn()
+    assertLastComicPageStaysOpen()
+    attachScreen("comic-last")
+    swipeOn()
+    XCTAssertTrue(element("Your rating").waitForExistence(timeout: 10))
+    attachScreen("comic-finished")
+    app.buttons["Close"].firstMatch.tap()
+    XCTAssertTrue(element("Your rating").waitForNonExistence(timeout: 8))
+    app.coordinate(withNormalizedOffset: .init(dx: 0.95, dy: 0.5)).tap()
+    XCTAssertTrue(element("Your rating").waitForExistence(timeout: 10))
+    app.buttons["Close"].firstMatch.tap()
+    XCTAssertTrue(element("Your rating").waitForNonExistence(timeout: 8))
+
+    readComic(as: "Scroll")
+    openComicPage(2)
+    for _ in 0..<8 where !readingPosition(4).exists {
+      pullUp()
+      setReaderBars(visible: true)
+    }
+    assertLastComicPageStaysOpen()
+    attachScreen("comic-strip-last")
+    for _ in 0..<2 {
+      pullUp()
+      XCTAssertTrue(element("Your rating").waitForExistence(timeout: 10))
+      app.buttons["Close"].firstMatch.tap()
+      XCTAssertTrue(element("Your rating").waitForNonExistence(timeout: 8))
+    }
+    // The saved place is the strip's end, not somewhere past it.
+    open("Back to library")
+    chooseFixture("Tidal Atlas")
+    XCTAssertTrue(readerElement("reader-page-slider").waitForExistence(timeout: 35))
+    XCTAssertTrue(element("Added to Local").waitForNonExistence(timeout: 15))
+    assertLastComicPageStaysOpen()
+    attachScreen("comic-strip-reopened")
+    readComic(as: "Paged")
+    open("Back to library")
+    XCTAssertTrue(element("More options").waitForExistence(timeout: 15))
+  }
+
+  @MainActor private func readComic(as mode: String) {
+    setReaderBars(visible: true)
+    open("Reading settings")
+    open(mode)
+    open("Close")
+  }
+
+  @MainActor private func openComicPage(_ page: Int) {
+    setReaderBars(visible: true)
+    open("Pages")
+    open("Go to page \(page)")
+    XCTAssertTrue(readingPosition(page).waitForExistence(timeout: 12))
+  }
+
+  @MainActor private func swipeOn() {
+    app.coordinate(withNormalizedOffset: .init(dx: 0.8, dy: 0.5))
+      .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.2, dy: 0.5)))
+  }
+
+  @MainActor private func assertLastComicPageStaysOpen() {
+    setReaderBars(visible: true)
+    XCTAssertTrue(readingPosition(4).waitForExistence(timeout: 12))
+    Thread.sleep(forTimeInterval: 2)
+    XCTAssertFalse(element("Your rating").exists)
+  }
+
+  @MainActor private func assertLastPageStaysOpen() {
+    setReaderBars(visible: true)
+    XCTAssertTrue(app.buttons["epub-finish"].firstMatch.waitForExistence(timeout: 15))
+    Thread.sleep(forTimeInterval: 2)
+    XCTAssertFalse(element("Your rating").exists)
+  }
+
+  @MainActor private func pullUp() {
+    app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.7))
+      .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.35)),
+             withVelocity: .fast, thenHoldForDuration: 0.1)
+    Thread.sleep(forTimeInterval: 1)
   }
 
   /// A fresh catalog for each test, reused across both launches of the app.

@@ -91,6 +91,9 @@ object AppButtonDefaults {
     val height = 52.dp
     val padding = PaddingValues(horizontal = 19.dp, vertical = 10.dp)
 
+    /** A text button whose words line up with the text above it, without the button's side inset. */
+    val flushTextPadding = PaddingValues(vertical = 10.dp)
+
     @Composable
     fun filledColors(): ButtonColors = with(LocalLoopColors.current) { filledColors(action, onAction) }
 

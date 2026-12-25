@@ -4,6 +4,8 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <!-- Until the first frame sets the theme's own background (UnifiedReaderTheme). -->
         <item name="android:windowBackground">@color/launch_device_background</item>
+        <!-- The handles of selected text in a book: the selection's own blue (EpubSelectionHighlight). -->
+        <item name="colorControlActivated">@color/reader_selection_handle</item>
     </style>
 
     <!-- The splash (UI_REDESIGN_PLAN 9.3): MainActivity's theme until installSplashScreen() swaps in

@@ -41,12 +41,14 @@ public struct EpubReaderScreen: View {
                                 sideStrip: CGFloat(state.sideStrip))
                                 .ignoresSafeArea(.container, edges: state.reflowablePages ? .bottom : [])
                         } }, sheet: {
+                            EpubNoteReturnPill(screen: state)
                             EpubFootnoteCard(footnote: state.footnote, type: epubFootnoteType(state.preferences),
                                 fontsDirectory: state.fontsDirectory, onDismiss: state.dismissFootnote,
                                 onGoToNote: { link in state.perform { try await state.goToNote(link) } })
                             if let session = state.translationSession { translationOverlay(session) }
                         }, content: {
-                            EpubPageCurlLayer(host: state.curl, backTint: state.preferences.theme.curlBack(), onTouch: state.touched) {
+                            EpubPageCurlLayer(host: state.curl, backTint: state.preferences.theme.curlBack(), onTouch: state.touched,
+                                onTouchCancel: state.touchCancelled) {
                                 ReadiumEpubNavigatorHost(screen: state)
                                 if !state.continuousReading { EpubStripTapSurface(screen: state) }
                             }
@@ -67,7 +69,7 @@ public struct EpubReaderScreen: View {
                 }
                 ReportReaderOpening(status: state.openingStatus, colors: state.preferences.theme.colors, retry: state.retry)
             }
-        }.environment(\.appToastState, state.toast)
+        }
             .task(id: state.openAttempt) { do { try await state.open() } catch { state.report(error) } }
             .task { do { try await state.observeStores() } catch { state.report(error) } }
             .onChange(of: reduced, initial: true) { _, value in

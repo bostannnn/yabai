@@ -76,10 +76,15 @@ struct TranslationPanelModel {
   }
 
   func anchor(_ origin: CGPoint) -> CGRect? {
-    guard let local = bounds?.offsetBy(dx: -origin.x, dy: -origin.y) else { return nil }
-    // A live selection keeps the system editing menu. It may appear on either side of the text.
-    return follows ? local.insetBy(dx: 0, dy: -AppLayout.rowHeight) : local
+    bounds?.offsetBy(dx: -origin.x, dy: -origin.y)
   }
+
+  var clearance: AppAnchoredCardClearance {
+    follows ? Self.selectionClearance : .init()
+  }
+
+  // iOS puts its Copy menu above the words or, past the lower handle, below them.
+  private static let selectionClearance = AppAnchoredCardClearance(above: 56, below: 56, beside: 24)
 
   static func sheetBodyHeight(_ size: CGSize, windowHeight: CGFloat? = nil) -> CGFloat {
     let frame = appFloatingPanelFrame(container: size, contentHeight: size.height, windowHeight: windowHeight)
@@ -93,39 +98,23 @@ struct TranslationPanelModel {
 struct TranslationLanguageRow: View {
   let owner: ReaderTranslationOverlayState
   let panel: TranslationPanelModel
-  var inSheet = false
   @Environment(\.loopColors) private var colors
   var body: some View {
     HStack(spacing: .zero) {
-      TranslationLanguageMenu(
-        menu: owner.menu, purpose: .from, title: TranslationCopy.TranslateFrom,
-        selected: panel.from, onPick: owner.pickFrom
-      ) {
-        pill(panel.fromName, .from)
-      }
+      pill(panel.fromName, .from)
       AppIconButton(
         .SwapHoriz, label: TranslationCopy.Swap, enabled: panel.to != nil,
         action: owner.session.swap)
-      TranslationLanguageMenu(
-        menu: owner.menu, purpose: .into, title: TranslationCopy.TranslateInto,
-        selected: panel.to, onPick: owner.pickTo
-      ) {
-        pill(panel.toName, .into, emphasised: panel.to == nil)
-      }
-      if !inSheet {
-        Spacer(minLength: .zero)
-        if panel.asCard { AppIconButton(.Close, label: TranslationCopy.Close, action: owner.close) }
-      }
-    }.background {
-      if inSheet { Capsule().fill(colors.raised) }
-    }
+      pill(panel.toName, .into, emphasised: panel.to == nil)
+      if panel.asCard { AppIconButton(.Close, label: TranslationCopy.Close, action: owner.close) }
+    }.background { Capsule().fill(colors.raised) }
   }
 
   private func pill(
     _ name: String, _ purpose: TranslationLanguageMenuState.Purpose, emphasised: Bool = false
   ) -> some View {
     AppButton(
-      kind: inSheet ? .text : .tonal, horizontalPadding: AppLayout.controlInset,
+      kind: .text, horizontalPadding: AppLayout.controlInset,
       containerColor: emphasised ? colors.wash : nil,
       contentColor: emphasised ? colors.onWash : nil,
       action: { owner.menu.show(purpose) }
@@ -134,7 +123,7 @@ struct TranslationLanguageRow: View {
         Text(name).lineLimit(1)
         AppIcon(.KeyboardArrowDown, size: AppLayout.smallIcon)
       }
-    }.environment(\.appButtonFullWidth, inSheet)
+    }.environment(\.appButtonFullWidth, true)
   }
 }
 
@@ -149,16 +138,16 @@ struct TranslationPhaseBody: View {
     VStack(alignment: .leading, spacing: AppLayout.controlInset) {
       switch panel.phase {
       case .pick: caption(TranslationCopy.PickTo)
-      case .prompt(let title, let message):
+      case .prompt(let title, let text):
         selected(full: false)
         heading(title)
-        caption(message)
+        message(text)
         buttons(TranslationCopy.NotNow, TranslationCopy.Download, owner.session.download)
       case .downloading(let title):
         selected(full: false)
         heading(title)
         AppLinearProgress()
-        caption(TranslationCopy.KeepReading)
+        message(TranslationCopy.KeepReading)
         AppTextButton(TranslationCopy.Hide, action: owner.close).frame(
           maxWidth: .infinity, alignment: .trailing)
       case .translating:
@@ -191,7 +180,7 @@ struct TranslationPhaseBody: View {
       case .failed(let reason):
         selected(full: false)
         heading(TranslationCopy.CouldntTranslate)
-        caption(reason)
+        message(reason)
         buttons(TranslationCopy.Close, TranslationCopy.TryAgain, owner.session.retry)
       }
     }.frame(maxWidth: .infinity, alignment: .leading)
@@ -204,8 +193,11 @@ struct TranslationPhaseBody: View {
   }
   private func heading(_ text: String) -> some View {
     Text(text).loopText(LoopType.compactTitle)
-      .multilineTextAlignment(inSheet ? .center : .leading)
-      .frame(maxWidth: .infinity, alignment: inSheet ? .center : .leading)
+      .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+      .accessibilityAddTraits(.isHeader)
+  }
+  private func message(_ text: String) -> some View {
+    caption(text).multilineTextAlignment(.center).frame(maxWidth: .infinity)
   }
   private func caption(_ text: String) -> some View {
     Text(text).appTextStyle(DesignTokens.Typography.bodyMedium).foregroundStyle(
@@ -256,27 +248,25 @@ struct TranslationCardFooter: View {
 struct TranslationSheetFooter: View {
   let owner: ReaderTranslationOverlayState
   let panel: TranslationPanelModel
+  @Environment(\.loopColors) private var colors
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.controlInset) {
       ProviderChip(owner: owner, shown: panel.provider, row: true)
       if let result = panel.result {
         HStack(spacing: AppLayout.headingGap) {
-          AppTonalButton(TranslationCopy.Copy, action: owner.copy)
+          AppButton(TranslationCopy.Copy, action: owner.copy)
             .environment(\.appButtonFullWidth, true)
-          if panel.asCard {
-            AppTextButton(action: owner.openFull) { link(TranslationCopy.OpenFull) }
-          } else {
-            ShareLink(item: result) { link(TranslationCopy.OpenIn) }
-          }
-        }
+          ShareLink(item: result) {
+            HStack(spacing: AppLayout.smallGap) {
+              Text(TranslationCopy.OpenIn).appTextStyle(LoopControlType.action)
+              AppIcon(.OpenInNew, size: AppLayout.smallIcon).accessibilityHidden(true)
+            }.foregroundStyle(colors.onBackground)
+              .frame(maxWidth: .infinity, minHeight: AppLayout.buttonHeight, maxHeight: .infinity)
+              .background(colors.raised, in: Capsule())
+          }.buttonStyle(.plain)
+        }.fixedSize(horizontal: false, vertical: true)
       }
     }
-  }
-  private func link(_ title: String) -> some View {
-    HStack(spacing: AppLayout.smallGap) {
-      Text(title).loopText(LoopType.action)
-      AppIcon(.OpenInNew, size: AppLayout.smallIcon).accessibilityHidden(true)
-    }.frame(maxWidth: .infinity, minHeight: AppLayout.buttonHeight)
   }
 }
 
@@ -285,6 +275,7 @@ private struct ProviderChip: View {
   let shown: TranslationProvider
   var row = false
   @State private var addKey = false
+  @Environment(\.loopColors) private var colors
   var body: some View {
     AppMenu(expanded: $owner.providerOpen, onDismiss: {
       if addKey {
@@ -293,13 +284,13 @@ private struct ProviderChip: View {
       }
     }) {
       if row {
-        AppSettingsRow("Provider",
+        AppSettingsRow(TranslationCopy.TranslateWith,
           supporting: shown == .DeepL ? TranslationCopy.DeepL : TranslationCopy.ThisTablet,
-          onClick: { owner.providerOpen = true })
+          onClick: { owner.providerOpen = true }).appSettingsRowsOnGround()
       } else {
         AppButton(
         kind: .tonal, horizontalPadding: AppLayout.actionGap,
-        textStyle: DesignTokens.Typography.labelMedium,
+        containerColor: colors.raised, contentColor: colors.onBackground, textStyle: DesignTokens.Typography.labelMedium,
         action: { owner.providerOpen = true }
       ) {
         HStack(spacing: AppLayout.tinyGap) {

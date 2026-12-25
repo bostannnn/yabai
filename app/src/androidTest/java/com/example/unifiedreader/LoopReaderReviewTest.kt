@@ -191,7 +191,7 @@ class LoopReaderReviewTest {
         } finally {
             automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
         }
-        rule.onNodeWithText("Copy translation").assertIsDisplayed()
+        rule.onNodeWithText("Copy").assertIsDisplayed()
     }
 
     private fun launchReaderControls() = showPanel {

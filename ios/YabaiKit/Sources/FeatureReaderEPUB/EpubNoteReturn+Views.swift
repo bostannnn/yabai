@@ -1,23 +1,21 @@
 import CoreModel
 import FeatureReaderCore
-import Foundation
+import SwiftUI
 import Observation
 import YabaiUI
 
 @MainActor @Observable final class EpubNoteReturnEffects {
     private(set) var jump: EpubNoteReturn?
     private(set) var arrived = false
-    private(set) var message: AppToastMessage?
     private let scope: ReaderTaskScope
     private let sleep: EpubReaderSleep
-    private var toast: AppToastState?
     private var markTask: Task<Void, any Error>?
     private weak var markedNavigator: (any EpubNavigatorDriving)?
     init(scope: ReaderTaskScope, sleep: @escaping EpubReaderSleep) { self.scope = scope; self.sleep = sleep }
-    func begin(_ jump: EpubNoteReturn, toast: AppToastState, onReturn: @escaping @MainActor @Sendable () -> Void) {
-        clear(); self.jump = jump; self.toast = toast
-        let message = AppToastMessage(text: epubNoteReturnLabel(jump.page), icon: .back, actionLabel: "Back", onAction: onReturn)
-        self.message = message; toast.show(message)
+    func begin(_ jump: EpubNoteReturn) {
+        // Another note on the page already open moves nothing, so its arrival would never be reported.
+        arrived = arrived && self.jump == jump
+        self.jump = jump
     }
     func locationChanged(_ href: String?) {
         guard let jump else { return }
@@ -25,8 +23,8 @@ import YabaiUI
         else if arrived { clear() }
     }
     func clear() {
-        if let message { toast?.dismiss(message) }
-        message = nil; jump = nil; arrived = false
+        jump = nil
+        arrived = false
     }
     func mark(_ link: EpubLink, navigator: any EpubNavigatorDriving, tint: AppRGBA) {
         markTask?.cancel(); markedNavigator?.unmarkNote()
@@ -41,4 +39,29 @@ import YabaiUI
         }
     }
     func dispose() { markTask?.cancel(); markedNavigator?.unmarkNote(); clear() }
+}
+
+/// Takes the dock's place, clear of the notes, and moves above the dock while that is out.
+struct EpubNoteReturnPill: View {
+    let screen: EpubReaderScreenState
+
+    var body: some View {
+        let label = screen.noteReturnLabel
+        let dockVisible = screen.overlay.isVisible
+        let rise = dockVisible ? LoopReaderLayout.barHeight + AppLayout.gridGap
+            : (LoopReaderLayout.barHeight - LoopReaderLayout.pillHeight) / 2
+        ZStack {
+            if let label {
+                LoopReaderPill(label, icon: .ArrowBack, action: screen.back)
+                    .transition(.opacity)
+                    .onAppear { AccessibilityNotification.Announcement(label).post() }
+            }
+        }
+        .padding(.horizontal, LoopReaderLayout.gutter)
+        .padding(.bottom, screen.dockBottom + rise)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .ignoresSafeArea(.container, edges: .bottom)
+        .animation(screen.reduceMotion ? nil : AppMotion.effects, value: label)
+        .animation(screen.reduceMotion ? nil : AppMotion.spatial, value: dockVisible)
+    }
 }

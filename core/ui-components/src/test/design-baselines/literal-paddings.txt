@@ -22,7 +22,6 @@
 4 feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderOpeningLayer.kt
 3 feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderPageNumbers.kt
 1 feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderPanelFooter.kt
-4 feature/reader-epub/src/main/java/com/example/unifiedreader/feature/reader/epub/EpubFootnoteSheet.kt
 3 feature/reader-pdf/src/main/java/com/example/unifiedreader/feature/reader/pdf/PdfReaderChrome.kt
 1 feature/reader-pdf/src/main/java/com/example/unifiedreader/feature/reader/pdf/PdfReaderEntry.kt
 1 feature/settings/src/main/java/com/example/unifiedreader/feature/settings/LicensesSettingsPage.kt

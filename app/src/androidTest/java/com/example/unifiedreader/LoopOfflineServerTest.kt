@@ -615,6 +615,7 @@ class LoopOfflineServerTest {
         rule.waitUntil(30_000) { rule.onAllNodes(fourth).fetchSemanticsNodes().isNotEmpty() }
         InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(500, 5_000)
         rule.onNode(fourth).performClick()
+        turnPastLastComicPage(rule, "4 / 4")
         waitFor("Your rating")
         waitFor("Review")
         rule.onNode(hasSetTextAction()).assertIsDisplayed()

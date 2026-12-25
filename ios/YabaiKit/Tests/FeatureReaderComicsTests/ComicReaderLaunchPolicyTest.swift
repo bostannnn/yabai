@@ -35,28 +35,6 @@ import Testing
     assertEquals(0.75, position.resumeScrollOffsetRatio)
 
   }
-  @Test("continuous end navigation only triggers on user overscroll at list end") func test2()
-    throws
-  {
-
-    assertTrue(
-      shouldNavigatePastContinuousEnd(
-        canScrollForward: false, availableY: -48, source: ComicNestedScrollSource.UserInput,
-        alreadyTriggered: false))
-    assertFalse(
-      shouldNavigatePastContinuousEnd(
-        canScrollForward: true, availableY: -48, source: ComicNestedScrollSource.UserInput,
-        alreadyTriggered: false))
-    assertFalse(
-      shouldNavigatePastContinuousEnd(
-        canScrollForward: false, availableY: -12, source: ComicNestedScrollSource.UserInput,
-        alreadyTriggered: false))
-    assertFalse(
-      shouldNavigatePastContinuousEnd(
-        canScrollForward: false, availableY: -48, source: ComicNestedScrollSource.SideEffect,
-        alreadyTriggered: false))
-
-  }
   @Test("reader display title prefers comic metadata over raw item title") func test3() throws {
 
     let item = ReadableItem(

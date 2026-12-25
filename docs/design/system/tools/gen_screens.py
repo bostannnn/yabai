@@ -1580,12 +1580,12 @@ def fin_hint(rating):
 
 def fin_pill(b):
     return (f'<span style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--radius-pill);'
-            f'background:{rgba(b["fg"], .10)};font:600 14px/20px var(--font-sans)">{ic("edit", 18)}Add a private note</span>')
+            f'background:{rgba(b["fg"], .10)};font:600 14px/20px var(--font-sans)">{ic("edit", 18)}Write a review</span>')
 
 
 def fin_note(b):
     return (f'<div style="margin-top:16px;padding:10px 16px 12px;border-radius:var(--radius-control);box-shadow:inset 0 0 0 1px {rgba(b["fg"], .38)}">'
-            f'<div style="font:600 12px/16px var(--font-sans);color:{b["acc"]}">Private note</div>'
+            f'<div style="font:600 12px/16px var(--font-sans);color:{b["acc"]}">Review</div>'
             f'<div style="margin-top:4px;font:400 15px/22px var(--font-sans);min-height:66px">The ending earns the slow start. Lend it to Ira.</div></div>')
 
 
@@ -1662,15 +1662,17 @@ finished_phone = f"""
 comp("FinishedScreen", "Screens", 1900, """
 # Finished
 
-The screen at the end of a book (`JournalFinishedScreen`, feature:journal; app `ReaderFinishedHost`): one surface in the cover's colours (`coverTint`, the book page's `AppCoverColors`) over the last page. It opens when the last page is reached; ×, Back or a tap outside leaves the reader on that page.
+The screen at the end of a book (`JournalFinishedScreen`, feature:journal; app `ReaderFinishedHost`). It opens when the reader turns past the last page of a book, comic or PDF: a tap or a swipe onward, a pull up from the end in Scroll, or ✓ in the bar. The last page itself stays open to be read. ×, Back or a tap outside returns to that page.
 
-- **Tablets (Medium and Expanded, when 640 + two 24 window margins fit): the cover beside.** A 640 card at `radius-sheet` 28 in a dialog window. On the left a 232 band, the tint deepened (black at 22% on a dark tint, the text colour at 6% on a light one), with the cover at 152 centred in it and a 36 margin above and below. On the right a column at `inset-dialog` 24: × (40, at 16 from the top and end), Finished (12 SemiBold, sentence case, the cover's accent), the title (26/30 SemiBold, 40 clear of ×), the author (14 Medium, the text colour at 74%).
+- **Tablets (Medium and Expanded, when 640 + two 24 window margins fit): the cover beside**, one surface in the cover's colours (`coverTint`, `AppCoverColors`; the raised ground until they are known, for a book without a cover, and in high contrast). A 640 card at `radius-sheet` 28 in a dialog window. On the left a 232 band, the tint deepened (black at 22% on a dark tint, the text colour at 6% on a light one), with the cover at 152 centred in it and a 36 margin above and below. On the right a column at `inset-dialog` 24: × (40, at 16 from the top and end), Finished (12 SemiBold, sentence case, the cover's accent), the title (26/30 SemiBold, 40 clear of ×), the author (14 Medium, the text colour at 74%). Loop draws one narrow sheet here; the wide card keeps the cover large and everything in view without scrolling.
 - **Rating**: 24 below, "Your rating" (13 SemiBold) with the hint at the end ("Tap to rate", the value while picking, "Rated 3.5"), then five 48 stars in 52 slots spread across the column, the first and last on its edges. Empty stars are the text colour at 28%, rated ones the accent. A tap saves; the left half of a star is a half; tapping the rating again clears it.
-- **Note**: 16 below, "Add a private note" as a pill that hugs its label (40 tall, `edit` 18, 14 SemiBold, the text colour at 10% behind it, 8% on a light tint), which opens into the field ("Private note", "Only you can see this", `radius-control`) across the column. It saves when the screen closes, whichever way.
-- **Next**: 20 below, when something follows (the series, or the list the book was opened from): a strip at `radius-container` (the theme's lowest surface at 30% on dark tints, 55% on light) with the next cover at 48, "Up next in Star Courier" (12 Medium, 74%) over its title (15 SemiBold). No button in it.
+- **Review**: 16 below, "Write a review" as a pill that hugs its label (40 tall, `edit` 18, 14 SemiBold, the text colour at 10% behind it, 8% on a light tint), which opens into the field across the column. It saves when the screen closes, whichever way.
+- **Next**: 20 below, when something follows: a strip at `radius-container` (the theme's lowest surface at 30% on dark tints, 55% on light) with the next cover at 48, over its title (15 SemiBold) where it comes from: "Up next in Star Courier" for a series, "Up next in Coastal walks · 2 of 6" for the list the book was opened from (12 Medium, 74%). No button in it.
 - **Buttons** at the foot of the column, 24 clear of what is above: Back to library (Back to the list when opened from one) and Read next, equal halves, 48 tall; Back to library is tonal (the text colour at 12%, 10% on a light tint) beside Read next and the accent when it is the only one, across the column.
-- **Phones (Compact), and windows too narrow for the 640 card**: everything centred, in a bottom sheet in the tint (the card at 440 with × on a narrow window): the cover at 96 (120 in the card), Finished, the title at 24/30, the author; the stars centred with 4 between them and the hint under them; the note pill centred; then the next strip and the two buttons across. Sides `inset` 20 in the sheet, `inset-dialog` 24 in the card.
+- **Windows too narrow for the 640 card**: the same tint, everything centred in a card at 440.
+- **Phones (Compact): Loop's sheet** in the app's own colours: "Finished" with ×, the book as a row (its cover, title in the book face, author), the stars, the review field, then the next book as a row and Read next across, with Back to library under it.
 - **Motion**: the card fades in from 0.96 (the sheet slides up by itself), the cover rises 12 after 60 ms, the stars pop in from 0.6 one after another. All at once with animations off.
+- **List finished** opens over it as a detail sheet when that book was the last unread one of its reading order: the covers, the list's name and dates, titles, series, reading time ("3 h 45 min", never "3 h 45") and days, and where the journal keeps it.
 """, f"""
 <div class="yb" style="padding:16px">
   {TOGGLE}
@@ -1746,11 +1748,12 @@ comp("ReaderTranslation", "Screens", 1300, """
 Select text in an EPUB and the card opens by itself; the toolbar over the text keeps **Copy** (Readium hands the whole toolbar to the app; `EpubSelectionActionModeCallback`). With Settings › Translation › Open when I select text off, the toolbar says **Translate** and **Copy** instead, and Translate opens the card or the sheet. Translation runs on the device (Google ML Kit, feature:translation); a language is a one-time download of about 30 MB.
 
 - **Selected text** is filled with one see-through blue, `rgb(91 134 196 / .45)`, on every page colour, and keeps its own text colour: 5.4:1 or better on Paper, Sepia, Grey, Dusk and Black (`EpubSelectionHighlightTest`). Readium's own opaque pale blue left Dusk and Black unreadable (1.0:1).
-- **One to three words open the card** (`AppAnchoredCard`) at the words: From and To as tonal pills with a down arrow and the swap between them, ×; the selection in `on-surface-variant`, the translation at 24 SemiBold, then "In this sentence" and the sentence it sits in, translated. Footer: `tablet_android` 16 "Translated on this device", Copy, Open full.
+- **One to three words open the card** (`AppAnchoredCard`) at the words: From and To as tonal pills with a down arrow and the swap between them, ×; the selection in Loop's muted ink, the translation as a headword in the book face and the action colour, then "In this sentence" and the sentence it sits in, translated. Footer: who translates ("This device" or "DeepL", see below), Copy, Open full. It keeps clear of the selection's handles.
+- **The handles** are the selection's own blue, `rgb(91 134 196)`, not the platform's teal.
 - **The card follows the selection**: drag a handle and, once you let go and it rests (300 ms), the card translates the longer text in place, at any length; your language picks stay. The card never opens or moves while a finger is on the page (a long press that drags the selection on waits for the finger to lift). Outside the card the page keeps its touches: a long press on another word selects it and the card follows, a drag that misses a handle stays with the page. A passage in the card reads at 16 Regular, its source cut to two lines, the body scrolling past 320. Tapping the page closes the card and clears the selection; closing the card clears it too.
-- **With Translate (switch off), longer selections and Open full open the sheet**; with the switch on only Open full does: the reader's floating panel at the end edge (glass, like Contents and Settings), "Translation" with ×, the same language row, Selected, a hairline, the language's name and the translation. The footer sits at the bottom: Copy translation (filled) and Open in… (tonal), which hands the text to any app that translates selected text.
-- **From** is the book's language (its details), English when they don't say; **To** is your language from Settings › Translation (the device's by default); a book already in your language goes into the other language you used last. Either pill opens the language menu: a search field, "On this tablet", then "Download · about 30 MB each". A pick is remembered.
-- **States** in the same surface: a language not downloaded asks first (Not now / Download), downloading shows an indeterminate bar and "You can keep reading", translating shows skeleton lines, a failure says what happened with Close / Try again.
+- **With Translate (switch off), longer selections and Open full open the sheet**; with the switch on only Open full does: the reader's sheet (at the end edge on tablets, from the bottom on phones), "Translation" with ×, and Back when it came from the card, the same language row with 20 under it, Selected, a hairline, the language's name and the translation. The original sentence stays above its translation: Loop shows only the translation, but the two together answer "which word was that". The footer sits at the bottom: a "Translate with" row naming who translated, then Copy (filled) and Open in… (tonal), which hands the text to any app that translates selected text.
+- **From** is the book's language (its details), English when they don't say; **To** is your language from Settings › Translation (the device's by default); a book already in your language goes into the other language you used last. Either pill opens Choose language, a sheet over the page: a search field, "On this device", then "Available to download". It keeps its full height while a search shortens the list, so nothing jumps under the finger. The status bar stays hidden, as in the rest of the reader. A pick is remembered.
+- **States** in the same surface: a language not downloaded asks first (Not now / Download), downloading shows an indeterminate bar and "You can keep reading", translating shows skeleton lines, a failure says what happened with Close / Try again. In the sheet the answer to the question comes first, a full-width Download or Try again; the way round it (another service, Open in…) sits under it.
 - **DeepL, with your own key** (online, optional). The card's footer starts with a **chip naming who translates**: `public` 14 "DeepL" or `tablet_android` 14 "This tablet", with a down arrow. Its menu, "Translate with": DeepL (or "Add DeepL…" before a key, which opens the key dialog) and This tablet ("Private, offline"); the pick is Settings' Translate with, so it holds for later cards. DeepL needs no download. When DeepL can't help (offline, over the month's limit, the key refused, or a language it doesn't have) the tablet translates instead, the chip says This tablet and a caption under the translation says why ("DeepL couldn't be reached, so this tablet translated").
 - **Settings › Translation** (hub group Reading): **Languages**: Translate into (a value row that opens the language menu), Open when I select text (a switch, on by default; "Off: select text, then tap Translate"). **Translate with**: DeepL ("Better wording. Sends the selected text and its sentence to DeepL"; before a key it opens the key dialog) and This tablet ("Private and offline. Used whenever DeepL can't help"), the chosen one `selected` with a check. **DeepL** (with a key): API key ("Free plan · ••••3f2a:fx", Change) and This month (an `AppProgressBar`, "41,200 of 500,000 characters"). **On this tablet**: each language with Remove (English is built in), Add a language.
 - **The key dialog** (`AppDialog`): "Translate with DeepL", what it is and the free plan's 500,000 characters a month, an `AppTextField` "API key" (supporting: where to find it, kept on this tablet only), the privacy line "What you select, and the sentence around it, goes to DeepL. Nothing else from your books does." Buttons: Remove key (only when changing a saved one), Cancel, Check and save (a spinner while DeepL checks; a refused key says so in the field).
@@ -1762,6 +1765,65 @@ Select text in an EPUB and the card opens by itself; the toolbar over the text k
     <div class="yb-caption" style="margin:24px 0 8px">A passage, or Open full: the sheet</div>{translation_sheet}
   </div>
 </div>""", width=752, page=True, script=TOGGLE_SCRIPT)
+
+
+# ----------------------------------------------------------------- the reader's states
+def rs_cover(w):
+    return (f'<div class="yb-cover" style="width:{w}px;font-size:{round(w / 8)}px;background:{GLASS["bg"]};color:{GLASS["ink"]};flex:none;box-shadow:0 12px 28px rgb(0 0 0 / .4)">'
+            f'<b>{GLASS["title"]}</b><small>{GLASS["sub"]}</small></div>')
+
+
+RS_TITLE = "font:500 {0}px/1.18 var(--font-book)"
+rs_head = (f'<div style="position:absolute;left:24px;top:24px;display:flex;align-items:center;gap:12px;font:700 17px/22px var(--font-sans)">'
+           f'<span style="width:41px;height:41px;border-radius:50%;background:var(--surface-container);display:flex;align-items:center;justify-content:center">{ic("arrow_back", 22)}</span>Reader</div>')
+rs_button = "height:48px;border-radius:var(--radius-pill);background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center;font:600 15px/20px var(--font-sans)"
+
+recovery_tablet = f"""
+<div class="yb-device" style="width:{W}px;height:{H}px;background:var(--background)">
+  {rs_head}
+  <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:88px">
+    <div style="width:260px;display:flex;flex-direction:column;align-items:center;text-align:center">{rs_cover(184)}
+      <div style="margin-top:20px;{RS_TITLE.format(26)}">{GLASS["title"]}</div>
+      <div style="margin-top:4px;font:14px/20px var(--font-sans);color:var(--on-surface-variant)">{GLASS["sub"]} · EPUB</div></div>
+    <div style="width:360px"><div style="font:700 34px/40px var(--font-sans)">Server unavailable</div>
+      <div style="margin-top:8px;font:15px/22px var(--font-sans);color:var(--on-surface-variant)">Grimmory didn’t answer. Check that you’re on the same network as your server, then try again.</div>
+      <div style="margin-top:24px;{rs_button}">Try again</div>
+      <div style="margin-top:14px;font:600 14px/19px var(--font-sans);color:var(--primary)">Back to library</div></div>
+  </div>
+</div>"""
+
+recovery_phone = f"""
+<div class="yb-device" style="width:{PW}px;height:{PH}px;background:var(--background)">
+  {rs_head}
+  <div style="position:absolute;inset:0;padding:0 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">{rs_cover(132)}
+    <div style="margin-top:16px;{RS_TITLE.format(26)}">{GLASS["title"]}</div>
+    <div style="margin-top:4px;font:14px/20px var(--font-sans);color:var(--on-surface-variant)">{GLASS["sub"]} · EPUB</div>
+    <div style="margin-top:28px;font:700 28px/34px var(--font-sans)">Sign in again</div>
+    <div style="margin-top:8px;font:14px/20px var(--font-sans);color:var(--on-surface-variant)">You’re signed out of Grimmory. Reconnect to open this book.</div>
+    <div style="margin-top:20px;align-self:stretch;{rs_button}">Reconnect</div>
+    <div style="margin-top:14px;font:600 14px/19px var(--font-sans);color:var(--primary)">Back to library</div>
+  </div>
+</div>"""
+
+comp("ReaderStates", "Screens", 1900, """
+# Opening, notes and recovery in the reader
+
+What stands between you and the page: a book on its way, a note, a book that can't open. Every reader uses the first and the last (`ReaderOpeningLayer`, `ReaderRecovery`, feature:reader-core); notes are the EPUB reader's.
+
+- **Opening**: the cover on the colour the book opens on, the title and author, a line that moves. After 600 ms the words say what is taking time ("Getting it from Grimmory…", "Finding your page…") and **Back** appears under them; a book that opens at once shows neither, so nothing flashes.
+- **Recovery**: a round Back and "Reader" at the top (the same head as any page you opened, not an empty reader bar), then the book and what happened. **From 840 wide, two columns**: the book on the left (cover 184, title in the book face, author and format), on the right, from one left edge, the heading (34/40), one sentence that says what to do and never repeats the heading, the button (at most 360) and Back to library. **Narrower, one centred column** with the cover at 132. The page scrolls when the text is large.
+- **One way forward, named for what it does**: Download again (missing or damaged download), Import again (a moved local file), Reconnect (signed out; it opens the server's own sign-in, never "Try again"), Try again (the server didn't answer). Back to library is always there.
+- **A note** opens in the reader's sheet: "Note 12", its text in the book's own face and size straight on the sheet (no box inside the box), and Go to note when it lives elsewhere in the book.
+- **The way back from a note** (`LoopReaderPill`): after Go to note a pill in the reader's glass, "Back to page 3" with a back arrow, stays at the bottom for as long as you are in the notes. It takes the dock's place, and the page number's, so it never covers a note, and moves above the dock while that is out. It returns to the same page; so does the system Back on Android. A note opened from among the notes still leads back to the text. Turning out of the notes by yourself ends it. It was a toast that left after six seconds. The note itself is marked with a quiet wash for a moment, never the browser's yellow.
+- **The page line** counts what is left from the last page you can see: "3–4 / 11 · 7 left" on a spread, "1–2 / 2 · 0 left" at the end. The dock shows how far you are in the book, and 100% once the last page is in view.
+""", f"""
+<div class="yb" style="padding:16px">
+  {TOGGLE}
+  <div id="screens">
+    <div class="yb-caption" style="margin-bottom:8px">Recovery on a tablet: two columns</div>{recovery_tablet}
+    <div class="yb-caption" style="margin:24px 0 8px">Recovery on a phone</div>{recovery_phone}
+  </div>
+</div>""", width=W + 32, page=True, script=TOGGLE_SCRIPT)
 
 
 print("screens written")

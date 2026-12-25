@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppPanelHeader
@@ -148,7 +149,7 @@ fun JournalListFinishedDialog(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (onDeleteList != null) {
-                AppTextButton(onClick = onDeleteList) {
+                AppTextButton(onClick = onDeleteList, contentPadding = AppButtonDefaults.flushTextPadding) {
                     Text("Delete the list", color = colors.danger)
                 }
             }
@@ -168,7 +169,7 @@ internal fun JournalFinishedList.figuresLine(): String = listOfNotNull(
 internal fun JournalFinishedList.figures(): List<Pair<String, String>> = listOf(
     bookCount.toString() to if (bookCount == 1) "book" else "books",
     seriesCount.toString() to "series",
-    shortReadingTime(readMillis) to "read",
+    (if (readMillis < 60_000L) "–" else formatJournalReadingTime(readMillis)) to "read",
     days().toString() to if (days() == 1L) "day" else "days",
 )
 
@@ -191,16 +192,6 @@ internal fun JournalFinishedList.days(zone: ZoneId = ZoneId.systemDefault()): Lo
     val started = Instant.ofEpochMilli(startedAtEpochMillis).atZone(zone).toLocalDate()
     val finished = Instant.ofEpochMilli(finishedAtEpochMillis).atZone(zone).toLocalDate()
     return ChronoUnit.DAYS.between(started, finished).coerceAtLeast(0) + 1
-}
-
-/** "9 h 20", "45 min", "–": short enough for a figure tile. */
-private fun shortReadingTime(millis: Long): String {
-    val minutes = millis / 60_000L
-    return when {
-        minutes <= 0L -> "–"
-        minutes < 60L -> "$minutes min"
-        else -> "${minutes / 60} h ${(minutes % 60).toString().padStart(2, '0')}"
-    }
 }
 
 private fun monthName(epochMillis: Long): String =

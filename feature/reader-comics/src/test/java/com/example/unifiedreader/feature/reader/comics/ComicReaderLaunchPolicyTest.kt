@@ -46,42 +46,6 @@ class ComicReaderLaunchPolicyTest {
     }
 
     @Test
-    fun `continuous end navigation only triggers on user overscroll at list end`() {
-        assertTrue(
-            shouldNavigatePastContinuousEnd(
-                canScrollForward = false,
-                availableY = -48f,
-                source = androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput,
-                alreadyTriggered = false,
-            ),
-        )
-        assertFalse(
-            shouldNavigatePastContinuousEnd(
-                canScrollForward = true,
-                availableY = -48f,
-                source = androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput,
-                alreadyTriggered = false,
-            ),
-        )
-        assertFalse(
-            shouldNavigatePastContinuousEnd(
-                canScrollForward = false,
-                availableY = -12f,
-                source = androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput,
-                alreadyTriggered = false,
-            ),
-        )
-        assertFalse(
-            shouldNavigatePastContinuousEnd(
-                canScrollForward = false,
-                availableY = -48f,
-                source = androidx.compose.ui.input.nestedscroll.NestedScrollSource.SideEffect,
-                alreadyTriggered = false,
-            ),
-        )
-    }
-
-    @Test
     fun `reader display title prefers comic metadata over raw item title`() {
         val item = ReadableItem(
             id = "kavita:item:volume-2",

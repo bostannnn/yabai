@@ -36,19 +36,10 @@ internal fun ComicsContinuousReaderSurface(
     onToggleOverlay: () -> Unit,
     onNavigatePastEnd: () -> Unit,
 ) {
-    var hasTriggeredPastEndNavigation by remember(item.id) { mutableStateOf(false) }
     var settledPageIndexForPrefetch by remember(item.id) { mutableStateOf<Int?>(null) }
     var lastPrefetchedPageIndex by remember(item.id) { mutableStateOf<Int?>(null) }
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = readerState.resumeAnchorPage.coerceIn(0, pages.lastIndex),
-    )
-    val endNavigationModifier = rememberContinuousEndNavigationModifier(
-        canScrollForward = listState.canScrollForward,
-        alreadyTriggered = hasTriggeredPastEndNavigation,
-        onNavigatePastEnd = {
-            hasTriggeredPastEndNavigation = true
-            onNavigatePastEnd()
-        },
     )
 
     BoxWithConstraints(
@@ -148,7 +139,11 @@ internal fun ComicsContinuousReaderSurface(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .then(endNavigationModifier)
+                .comicEndSwipe(
+                    onward = ComicEndSwipe.Up,
+                    isAtEnd = { !listState.canScrollForward },
+                    onNavigatePastEnd = onNavigatePastEnd,
+                )
                 .background(UnifiedReaderThemeTokens.colors.readerCanvas),
             contentPadding = PaddingValues(top = 12.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),

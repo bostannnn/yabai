@@ -149,13 +149,16 @@ actor EpubManualClock: ReaderFrameClock {
     while !(await condition()) { if ContinuousClock.now > end { throw EpubTestTimeout() }; await Task.yield() }
 }
 struct EpubTestTimeout: Error {}
+@MainActor final class EpubCompletionCount { var count = 0 }
 @MainActor final class EpubScreenHarness {
     let scope = ReaderTaskScope(), store = EpubScreenStore(), clock = EpubManualClock()
     let book = EpubFakePublication(), navigator = EpubFakeNavigator()
     let screen: EpubReaderScreenState
+    private let finished = EpubCompletionCount()
+    var completionRequested: Bool { finished.count > 0 }
     init(onCompletion: @escaping () -> Void = {}) throws {
         screen = EpubReaderScreenState(item: epubScreenItem(), scope: scope, sessionStore: store,
-            clock: clock, sleep: { [clock] in try await clock.sleep($0) }, onCompletionRequested: onCompletion)
+            clock: clock, sleep: { [clock] in try await clock.sleep($0) }, onCompletionRequested: { [finished] in finished.count += 1; onCompletion() })
         try screen.restore(); screen.publication = book; screen.bookProgress = book.model.buildEpubBookProgress()
         screen.configure(window: .init(width: 393, height: 852), safeArea: .init(top: 59, bottom: 34), appBackgroundIsLight: true)
         screen.attach(navigator)

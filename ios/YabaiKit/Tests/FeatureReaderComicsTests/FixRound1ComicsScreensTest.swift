@@ -117,33 +117,6 @@ private final class FixRound1Recorder: JournalReadingSessionRecorder, Sendable {
     #expect(pager.settledPage == 1)
   }
 
-  @Test func fixRound1ContinuousEndUsesEachUserDelta() throws {
-    let reader = ComicsReaderState(initialPage: 2, pageCount: 3)
-    let state = ComicsContinuousSurfaceState(reader: reader, pageCount: 3, clock: ComicManualClock())
-    var completions = 0
-    func geometry(_ offset: CGFloat) throws {
-      try state.updateGeometry(.init(offset: offset, contentHeight: 1000, viewportHeight: 400), onNavigatePastEnd: { completions += 1 })
-    }
-    try geometry(600)
-    try state.phase(scrolling: true, userDragging: true)
-    for offset in [610, 620, 630] { try geometry(CGFloat(offset)) }
-    #expect(completions == 0)
-    try geometry(630) // An unchanged offset produces no unconsumed input.
-    #expect(completions == 0)
-    try geometry(654) // Strictly greater than 24, as in Kotlin.
-    #expect(completions == 0)
-    try state.phase(scrolling: true, userDragging: false)
-    try geometry(700)
-    #expect(completions == 0)
-    try state.phase(scrolling: true, userDragging: true)
-    try geometry(710)
-    #expect(completions == 0)
-    try geometry(735)
-    #expect(completions == 1)
-    try geometry(770)
-    #expect(completions == 1)
-  }
-
   @Test(arguments: [2, Int.max, 3])
   func fixRound1MetadataAssertionRejectsCover(failures: Int) throws {
     let scope = TaskScope(); defer { scope.cancel() }

@@ -121,13 +121,10 @@ private struct TranslationSettingsBody: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: AppLayout.headingGap) {
-      TranslationLanguageMenu(
-        menu: state.menu, purpose: .into, title: TranslationCopy.TranslateInto,
-        selected: state.target, onPick: state.pickTarget
-      ) {
-        AppSettingsRow(TranslationCopy.TranslateInto, supporting: state.targetName, icon: .Translate,
-          onClick: { state.menu.show(.into) })
-      }
+      AppSettingsRow(TranslationCopy.TranslateInto, supporting: state.targetName, icon: .Translate,
+        onClick: { state.menu.show(.into) })
+        .translationLanguageMenu(
+          state.menu, title: TranslationCopy.TranslateInto, selected: state.target, onPick: state.pickTarget)
       AppSettingsRow(
         TranslationCopy.OpenOnSelect, onClick: state.toggle, showChevron: false,
         trailing: {

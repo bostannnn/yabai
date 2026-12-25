@@ -83,9 +83,10 @@ internal fun TranslationLanguageRow(
     state: TranslationState,
     actions: TranslationPanelActions,
     showClose: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().clip(CircleShape).background(LocalLoopColors.current.raised),
+        modifier = modifier.fillMaxWidth().clip(CircleShape).background(LocalLoopColors.current.raised),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LanguagePill(
@@ -95,16 +96,7 @@ internal fun TranslationLanguageRow(
             selected = translation.from,
             state = state,
             onPick = actions::pickFrom,
-            extraFirst = { close ->
-                AppMenuChoiceItem(
-                    text = TranslationCopy.TheBooksLanguage,
-                    selected = false,
-                    onClick = {
-                        close()
-                        actions.pickFrom(null)
-                    },
-                )
-            },
+            onPickBookLanguage = { actions.pickFrom(null) },
         )
         AppIconButton(onClick = actions::swap, enabled = translation.to != null) {
             Icon(AppIcons.SwapHoriz, contentDescription = TranslationCopy.Swap)
@@ -133,7 +125,7 @@ private fun LanguagePill(
     state: TranslationState,
     onPick: (String?) -> Unit,
     modifier: Modifier = Modifier,
-    extraFirst: (@Composable (close: () -> Unit) -> Unit)? = null,
+    onPickBookLanguage: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
@@ -152,7 +144,13 @@ private fun LanguagePill(
                 onPick(tag)
             },
             onDismissRequest = { open = false },
-            extraFirst = extraFirst?.let { extra -> { extra { open = false } } },
+            immersive = true,
+            onPickBookLanguage = onPickBookLanguage?.let { pick ->
+                {
+                    open = false
+                    pick()
+                }
+            },
         )
     }
 }
@@ -247,15 +245,16 @@ internal fun TranslationSheetFooter(
     val open = { context.openInAnotherApp(translation.selection.text) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (download || retry) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                ProviderControl(translation, state, actions)
-                Spacer(Modifier.weight(1f))
-                AppTextButton(onClick = open) { Text(TranslationCopy.OpenIn) }
-            }
+            // The answer to the question above comes first; another service or app is the way round it.
             if (download) {
                 LoopPrimaryAction(TranslationCopy.Download, AppIcons.Download, actions::download)
             } else {
                 LoopPrimaryAction(TranslationCopy.TryAgain, AppIcons.Refresh, actions::retry)
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                ProviderControl(translation, state, actions)
+                Spacer(Modifier.weight(1f))
+                AppTextButton(onClick = open) { Text(TranslationCopy.OpenIn) }
             }
         } else {
             ProviderControl(translation, state, actions, asRow = true)
@@ -264,7 +263,7 @@ internal fun TranslationSheetFooter(
                     onClick = { done?.let { clipboard.setText(AnnotatedString(it.translation)) } },
                     enabled = done != null,
                     modifier = Modifier.weight(1f),
-                ) { Text(TranslationCopy.CopyTranslation) }
+                ) { Text(TranslationCopy.Copy) }
                 AppTonalButton(onClick = open, modifier = Modifier.weight(1f)) { Text(TranslationCopy.OpenIn) }
             }
         }
@@ -296,7 +295,7 @@ private fun ProviderControl(
     Box {
         val name = if (shown == TranslationProvider.DeepL) TranslationCopy.DeepL else TranslationCopy.ThisTablet
         if (asRow) {
-            AppSettingsRow(title = "Provider", supporting = name, onClick = { open = true }, horizontalInset = 0.dp)
+            AppSettingsRow(title = TranslationCopy.TranslateWith, supporting = name, onClick = { open = true }, horizontalInset = 0.dp)
         } else {
             AppTonalButton(onClick = { open = true }) {
                 Icon(

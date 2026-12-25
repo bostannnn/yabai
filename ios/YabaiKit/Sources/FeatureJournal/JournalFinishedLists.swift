@@ -56,7 +56,7 @@ public struct JournalFinishedList: Hashable, Sendable {
   public func figures(zone: TimeZone = .current) -> [(String, String)] {
     [
       (String(bookCount), bookCount == 1 ? "book" : "books"), (String(seriesCount), "series"),
-      (shortReadingTime(readMillis), "read"),
+      (readMillis < 60_000 ? "–" : formatJournalReadingTime(readMillis), "read"),
       (String(days(zone: zone)), days(zone: zone) == 1 ? "day" : "days"),
     ]
   }
@@ -85,12 +85,6 @@ public struct JournalFinishedList: Hashable, Sendable {
           to: c.startOfDay(for: journalDate(finishedAtEpochMillis))
         ).day ?? 0)) + 1
   }
-}
-func shortReadingTime(_ millis: Int64) -> String {
-  let minutes = millis / 60_000
-  if minutes <= 0 { return "–" }
-  if minutes < 60 { return "\(minutes) min" }
-  return "\(minutes / 60) h \(String(format: "%02d", minutes % 60))"
 }
 func monthName(_ epochMillis: Int64, timeZone: TimeZone = .current) -> String {
   journalDateText(epochMillis, "MMMM", timeZone)

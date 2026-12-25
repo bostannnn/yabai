@@ -8,7 +8,7 @@ struct ReaderOpeningTest {
   @Test func damagedDownloadsUseTheReplacementMessageOnlyForStoredFiles() {
     let failure = ReaderOpenFailure.NotReadable
     #expect(failure.title(downloaded: true) == "Download damaged")
-    #expect(failure.reason(downloaded: true) == "The download is damaged or missing.")
+    #expect(failure.reason(downloaded: true) == "This copy can’t be read. Download it again to open this book.")
     #expect(failure.title() == "Unreadable file")
     #expect(ReaderOpenFailure.DownloadGone.title(downloaded: true) == "Download missing")
   }
@@ -39,6 +39,8 @@ struct ReaderOpeningTest {
       ReaderOpenFailure.ServerUnreachable(.KAVITA).reason()
         == "Kavita didn’t answer. Check that you’re on the same network as your server, then try again."
     )
+    #expect(ReaderOpenFailure.ServerNotConnected(.GRIMMORY).reason()
+      == "You’re signed out of Grimmory. Reconnect to open this book.")
     #expect(ReaderOpenFailure.Unsupported(.CBR).title() == "Unsupported format")
     #expect(ReaderOpenFailure.LocalFileGone.title() == "File moved or deleted")
     #expect(ReaderOpenFailure.PdfUnreadable.title() == "Can’t open this PDF")
@@ -69,6 +71,17 @@ struct ReaderOpeningTest {
     #expect(
       readerErrorActions(failure: .Unsupported(.CBR), canRetry: true, canDownloadAgain: true) == [])
     #expect(readerErrorActions(failure: .Unknown, canRetry: false, canDownloadAgain: false) == [])
+  }
+  @Test("a signed-out server is signed in to, when the reader can open its sign-in")
+  func signedOutActions() {
+    let signedOut = ReaderOpenFailure.ServerNotConnected(.KAVITA)
+    #expect(readerErrorActions(failure: signedOut, canRetry: true, canDownloadAgain: false,
+                               canReconnect: true) == [.Reconnect])
+    #expect(readerErrorActions(failure: signedOut, canRetry: true, canDownloadAgain: false) == [.TryAgain])
+    #expect(readerErrorActions(failure: .ServerUnreachable(.KAVITA), canRetry: true,
+                               canDownloadAgain: false, canReconnect: true) == [.TryAgain])
+    #expect(readerErrorActions(failure: signedOut, canRetry: false, canDownloadAgain: false,
+                               canReconnect: true) == [.Reconnect])
   }
   @Test("failures getting the file mean what they say") func fileFailures() {
     #expect(
