@@ -7,9 +7,9 @@ const wrap = (d, n) => ((d + n / 2) % n + n) % n - n / 2
  * to the side; once it is clear of its neighbour it tucks in behind it.
  */
 class Reel {
-  constructor(host, ids, at, mini, changed) {
-    Object.assign(this, { ids, at, mini, changed, fold: 0, out: 0 })
-    this.nodes = ids.map(i => el(cover(i, 'big', 'role="button" tabindex="-1" data-act="reel" data-id="' + i + '"')))
+  constructor(host, ids, at, mini) {
+    Object.assign(this, { ids, at, mini, fold: 0, out: 0, side: 0 })
+    this.nodes = ids.map(i => el(cover(i, 'big', 'role="button" tabindex="-1" aria-label="' + B(i).title + '" data-act="reel" data-id="' + i + '"')))
     for (const n of this.nodes) { n.style.width = px(at.w); n.style.height = px(at.h); host.append(n) }
     this.c = new Spring(0, () => this.draw(), SWIPE)
     this.id = ids[0]
@@ -22,10 +22,7 @@ class Reel {
     if (still) { this.c.x = this.c.goal; moving.delete(this.c); this.draw(); for (const n of this.nodes) fade(n, .2, n.style.opacity || 1) }
     this.settle()
   }
-  settle() {
-    const i = this.ids[this.index]
-    if (i !== this.id) { this.id = i; this.changed?.(i) }
-  }
+  settle() { this.id = this.ids[this.index] }
   pose(d) {
     const a = Math.abs(d), s = Math.sign(d), { x, y, w, h } = this.at
     const one = Math.min(a, 1), two = unit(a - 1), three = unit(a - 2)
@@ -41,55 +38,109 @@ class Reel {
   }
   front() { return this.folded(this.pose(0), this.fold) }
   draw() {
-    const n = this.ids.length, p = this.fold, o = this.out
+    const n = this.ids.length, p = this.fold, o = this.out, side = this.side * (this.at.x + this.at.w) * 1.25
     this.nodes.forEach((node, k) => {
       const d = n > 1 ? wrap(k - this.c.x, n) : 0, a = Math.abs(d), b = this.pose(d)
-      let show = b.show * (this.come ?? 1)
+      let show = b.show * (this.come ?? 1) * (1 - ramp(Math.abs(this.side), .55, 1))
       const tuck = still ? (p < .5 ? 0 : 1) : ramp(p, 0, .5)
       if (a >= .5) {
         b.x -= b.off * tuck - Math.sign(d) * o * this.at.w * 1.1
         show *= (1 - (still ? tuck : ramp(p, .12, .42))) * (1 - ramp(o, .2, .85))
       }
       const at = a < .5 ? this.folded(b, p) : b
-      node.style.transform = move(at.x, at.y, at.w / this.at.w)
+      node.style.transform = move(at.x + side, at.y, at.w / this.at.w)
       node.style.zIndex = 100 - Math.round(a * 10)
       node.style.opacity = show * (still && a < .5 ? unit(Math.abs(p - .5) * 4) : 1)
       node.style.visibility = show ? '' : 'hidden'
       node.style.setProperty('--shade', b.shade.toFixed(3))
       node.style.setProperty('--cast', a < .5 ? mix(1, .35, p).toFixed(3) : .6)
       node.classList.toggle('front', a < .5)
+      node.tabIndex = a < .5 && p < .5 ? 0 : -1
     })
     this.words?.(this.c.x, n)
   }
 }
 
-/** Mouse users can pull a page like a finger does, and it glides on. */
-function glide(roll) {
-  let run
-  const halt = () => { moving.delete(run) }
-  roll.addEventListener('wheel', halt, { passive: true })
-  roll.addEventListener('pointerdown', halt)
-  let from = 0
-  drag(roll, {
-    axis: 'y', can: e => e.pointerType === 'mouse' && !roll.dataset.held,
-    begin: () => { from = roll.scrollTop },
-    move: d => { roll.scrollTop = from - d },
-    end: (d, v) => {
-      let speed = -v
-      run = { step(ms) { roll.scrollTop += speed * ms / 1000; speed *= Math.exp(-ms / 300); if (Math.abs(speed) < 12) moving.delete(run) } }
-      if (Math.abs(speed) > 60) moving.add(run)
-    }
-  })
-}
-/** Scrolls by itself, for the taps on the bar and the half-open states. */
-function rollTo(roll, y, done) {
-  if (still) { roll.scrollTop = y; done?.(); return }
-  const s = new Spring(roll.scrollTop, v => { roll.scrollTop = v }, FOLD)
-  s.size = 300
-  roll.rolling = s
-  const halt = () => { moving.delete(s); roll.rolling = null }
-  for (const n of ['wheel', 'pointerdown', 'touchstart']) roll.addEventListener(n, halt, { once: true, passive: true })
-  s.to(y, { done: () => { roll.rolling = null; done?.() } })
+/**
+ * The back layer: one or two shelves of covers with their colours and words. Changing the shelf
+ * pushes one pile out to the side and brings the other in from the opposite side.
+ */
+class Back {
+  constructor(host, shelves, at, mini) {
+    Object.assign(this, { host, shelves, at, mini, on: 0, fold: 0, out: 0 })
+    this.x = new Spring(0, () => this.draw(), { z: 1, k: 150 })
+    this.fill()
+  }
+  get reel() { return this.reels[this.on] }
+  /** Builds the covers again, after a book has changed its shelf. */
+  fill() {
+    const { fields, reel, words, mini } = this.host.parts, front = this.reels?.map(r => r?.id)
+    for (const n of [fields, reel, words, mini]) n.innerHTML = this.shelves.map(() => '<div class="set"></div>').join('')
+    this.reels = this.shelves.map((s, k) => {
+      const [F, R, W, M] = [fields, reel, words, mini].map(n => n.children[k]), ids = s.ids()
+      const each = ids.length ? ids : [0]
+      F.innerHTML = each.map(i => field(i || s.tone || 5)).join('')
+      W.innerHTML = each.map(i => '<div class="say">' + (i || s.tone ? s.say(i) : '<div class="bare">' + s.none + '</div>') + '</div>').join('')
+      M.innerHTML = each.map(i => '<div class="tell">' + (i || s.tone ? s.tell(i) : '') + '</div>').join('')
+      if (!ids.length) return null
+      const r = new Reel(R, ids, this.at, this.mini)
+      r.words = (c, n) => ids.forEach((_, j) => {
+        const d = n > 1 ? wrap(j - c, n) : 0, a = Math.abs(d)
+        // The nearer colour lies below, the next one comes in over it.
+        F.children[j].style.opacity = a < .5 ? 1 : a < 1 ? (1 - a) * 2 : 0
+        F.children[j].style.zIndex = a < .5 ? 0 : 1
+        F.children[j].style.visibility = a < 1 ? '' : 'hidden'
+        for (const [n0, far] of [[W.children[j], 130], [M.children[j], 40]]) {
+          n0.style.opacity = 1 - ramp(a, .08, .55)
+          n0.style.visibility = a < .55 ? '' : 'hidden'
+          n0.style.transform = still ? '' : 'translateX(' + px(d * far) + ')'
+        }
+      })
+      if (ids.includes(front?.[k])) r.show(front[k])
+      return r
+    })
+    this.draw()
+  }
+  turnTo(k) {
+    if (k === this.on) return
+    this.on = k
+    if (still) { this.x.x = this.x.goal = k; moving.delete(this.x); this.draw(); return void fade(this.host.parts.reel, 0, 1) }
+    this.x.to(k)
+  }
+  draw(p = this.fold, o = this.out) {
+    this.fold = p
+    this.out = o
+    const { fields, reel, words, mini } = this.host.parts, x = unit(this.x.x)
+    this.shelves.forEach((_, k) => {
+      const d = k - this.x.x, a = Math.abs(d), near = 1 - ramp(a, .1, .62)
+      fields.children[k].style.opacity = k ? x : 1
+      fields.children[k].style.visibility = a < 1 ? '' : 'hidden'
+      for (const n of [words, mini]) {
+        n.children[k].style.opacity = near
+        n.children[k].style.visibility = near ? '' : 'hidden'
+        n.children[k].style.transform = d ? 'translateX(' + px(d * 220) + ')' : ''
+      }
+      const r = this.reels[k]
+      reel.children[k].style.visibility = a < 1 ? '' : 'hidden'
+      reel.children[k].inert = a > .5
+      if (r && a < 1) Object.assign(r, { fold: p, out: o, side: d }).draw()
+    })
+    this.moved?.(x)
+  }
+  /** The finger on the back moves the pile that is shown. */
+  swipes(node, step) {
+    let from = 0
+    swipe(node, {
+      can: e => this.reel?.ids.length > 1 && this.fold < .3 && !this.out && !e.target.closest('button'),
+      begin: () => { from = this.reel.c.x },
+      move: d => this.reel.c.set(from - d / step),
+      end: (d, v) => {
+        const reel = this.reel, c = reel.c.x, goal = Math.abs(v) > 250 ? (v < 0 ? Math.floor(from + .01) + Math.max(1, Math.ceil(c - from - .4)) : Math.ceil(from - .01) - Math.max(1, Math.ceil(from - c - .4))) : Math.round(c)
+        reel.c.to(goal, { v: Math.max(-9, Math.min(9, -v / step)), spec: SWIPE })
+        reel.settle()
+      }
+    })
+  }
 }
 
 // ---- Two layers, one over the other --------------------------------------------------------------
@@ -101,88 +152,47 @@ class Fold {
   constructor(o) {
     Object.assign(this, { bar: 106, out: 0, lift: 0 }, o)
     const { w, h, hero } = this
-    this.node = el('<div class="fold" style="width:' + w + 'px;height:' + h + 'px"><div class="roll" tabindex="-1"><div class="back" style="height:' + h + 'px"><div class="fields"></div><div class="reel"></div><div class="words"></div><div class="mini"></div></div><div class="front" style="margin-top:' + (hero - h) + 'px;min-height:' + (h - this.bar) + 'px">' + this.front + '</div></div><i class="lip"></i><div class="tools">' + (this.tools || '') + '</div></div>')
+    this.node = el('<div class="fold" style="width:' + w + 'px;height:' + h + 'px"><div class="tools">' + (this.tools || '') + '</div><div class="roll" tabindex="-1"><div class="back" style="height:' + h + 'px"><div class="fields"></div><div class="reel"></div><div class="words"></div><div class="mini"></div>' + (this.choose || '') + '</div><div class="front" style="margin-top:' + (hero - h) + 'px;min-height:' + (h - this.bar) + 'px">' + this.front + '</div></div><i class="lip"></i></div>')
     this.roll = $('.roll', this.node)
-    this.parts = Object.fromEntries(['front', 'lip', 'words', 'mini', 'fields', 'tools'].map(k => [k, $('.' + k, this.node)]))
+    this.parts = Object.fromEntries(['front', 'lip', 'reel', 'words', 'mini', 'fields', 'tools', 'choose'].map(k => [k, $('.' + k, this.node)]))
     this.node.style.setProperty('--bar', this.bar + 'px')
     this.range = hero - this.bar
-    this.reel = this.ids ? new Reel($('.reel', this.node), this.ids, this.cover, this.small, this.changed) : null
-    fillBack(this, this.reel ? this.ids : [this.tone])
-    this.roll.addEventListener('scroll', () => { this.draw(); this.rest() }, { passive: true })
-    glide(this.roll)
-    if (this.reel && this.ids.length > 1) swipes($('.back', this.node), this.reel, this.cover.w * .8)
-    this.draw()
+    this.back = new Back(this, this.shelves, this.cover, this.small)
+    this.roller = new Roll(this.roll, { ends: (y, v) => y < 1 || y > this.range - 1 ? null : (Math.abs(v) > 120 ? v > 0 : y > this.range * .42) ? this.range : 0 })
+    this.roller.follow.push(() => this.draw())
+    this.back.swipes($('.back', this.node), (this.cover?.w || 1) * .8)
+    this.roller.tell()
   }
-  /** Never stop half way: go on to the nearer end. */
-  rest() {
-    cancel(this.idle)
-    this.idle = after(140, () => {
-      const y = this.roll.scrollTop
-      if (y < 2 || y > this.range - 2 || this.roll.rolling || this.roll.dataset.held || !this.node.isConnected) return
-      rollTo(this.roll, y > this.range * .42 ? this.range : 0)
-    })
-  }
-  get p() { return unit(this.roll.scrollTop / this.range) }
+  get reel() { return this.back.reel }
+  get p() { return unit(this.roller.now / this.range) }
   /** The sheet's upper edge. */
-  get edge() { return Math.max(this.bar, this.hero - this.roll.scrollTop) }
+  get edge() { return Math.max(this.bar, this.hero - this.roller.now) }
   draw() {
-    const { front, lip, words, mini, tools } = this.parts, top = this.roll.scrollTop, p = this.p, o = this.out, e = this.edge
+    const { front, lip, words, mini, tools, choose } = this.parts, top = this.roller.now, p = this.p, o = this.out, e = this.edge
     const away = (this.h - e + 40) * o + this.lift, cut = Math.max(0, top - this.range)
     front.style.transform = away ? 'translateY(' + px(away) + ')' : ''
     front.style.clipPath = 'inset(' + px(cut) + ' 0 -60px 0 round 28px 28px 0 0)'
     lip.style.transform = 'translateY(' + px(e + away) + ')'
     lip.style.setProperty('--deep', mix(.55, 1, p).toFixed(3))
-    const q = still ? (p < .5 ? 0 : 1) : p
+    const q = still ? (p < .5 ? 0 : 1) : p, near = (1 - ramp(q, .03, .34)) * (1 - ramp(o, 0, .55))
     words.style.transform = 'translateY(' + px(still ? 0 : -q * this.range * .42 - o * 30) + ')'
-    words.style.opacity = (1 - ramp(q, .03, .34)) * (1 - ramp(o, 0, .55))
+    words.style.opacity = near
+    if (choose) {
+      choose.style.transform = 'translateY(' + px(still ? 0 : -q * this.range * .5) + ')'
+      choose.style.opacity = near
+      choose.style.visibility = near ? '' : 'hidden'
+    }
     const inn = ramp(q, .62, .96) * (1 - ramp(o, 0, .4))
     mini.style.opacity = inn
     mini.style.visibility = inn ? '' : 'hidden'
     mini.style.transform = still ? '' : 'translateY(' + px((1 - ramp(q, .55, 1)) * 16) + ')'
-    tools.style.setProperty('--name', 1 - ramp(q, .2, .5))
+    tools.style.setProperty('--name', this.reel ? 1 - ramp(q, .2, .5) : 1)
     tools.style.opacity = 1 - ramp(o, 0, .5)
     tools.style.transform = o ? 'translateY(' + px(-50 * o) + ')' : ''
     tools.classList.toggle('foldedY', q > .5)
-    if (this.reel) { this.reel.fold = p; this.reel.out = o; this.reel.draw() }
+    this.back.draw(p, o)
     this.drawn?.(p, o, e + away)
   }
-}
-
-/** The colour and the words of every book the back can show. Both follow the covers. */
-function fillBack(host, ids) {
-  const { fields, words, mini } = host.parts
-  fields.innerHTML = ids.map(field).join('')
-  words.innerHTML = ids.map(i => '<div class="say">' + host.say(i) + '</div>').join('')
-  mini.innerHTML = ids.map(i => '<div class="tell">' + host.tell(i) + '</div>').join('')
-  if (!host.reel) return
-  const F = [...fields.children], W = [...words.children], M = [...mini.children]
-  host.reel.words = (c, n) => ids.forEach((_, k) => {
-    const d = n > 1 ? wrap(k - c, n) : 0, a = Math.abs(d)
-    // The nearer colour lies below, the next one comes in over it.
-    F[k].style.opacity = a < .5 ? 1 : a < 1 ? (1 - a) * 2 : 0
-    F[k].style.zIndex = a < .5 ? 0 : 1
-    F[k].style.visibility = a < 1 ? '' : 'hidden'
-    for (const [n0, far] of [[W[k], 130], [M[k], 40]]) {
-      n0.style.opacity = 1 - ramp(a, .08, .55)
-      n0.style.visibility = a < .55 ? '' : 'hidden'
-      n0.style.transform = still ? '' : 'translateX(' + px(d * far) + ')'
-    }
-  })
-  host.reel.draw()
-}
-function swipes(node, reel, step) {
-  let from = 0
-  drag(node, {
-    can: e => reel.fold < .3 && !reel.out && !e.target.closest('.front:not(.cov),button'),
-    begin: () => { from = reel.c.x },
-    move: d => reel.c.set(from - d / step),
-    end: (d, v) => {
-      const c = reel.c.x, goal = Math.abs(v) > 250 ? (v < 0 ? Math.floor(from + .01) + Math.max(1, Math.ceil(c - from - .4)) : Math.ceil(from - .01) - Math.max(1, Math.ceil(from - c - .4))) : Math.round(c)
-      reel.c.goal = goal
-      reel.c.to(goal, { v: -v / step, spec: SWIPE })
-      reel.settle()
-    }
-  })
 }
 
 /**
@@ -193,29 +203,38 @@ const PANE = { open: 496, strip: 196 }, WIDE = { z: 1, k: 110 }
 class Split {
   constructor(o) {
     Object.assign(this, { out: 0 }, o)
-    this.node = el('<div class="fold wide"><div class="back"><div class="fields"></div><div class="reel"></div><div class="words"></div><div class="mini"></div></div><div class="tools">' + (this.tools || '') + '</div><div class="front" style="width:' + (1280 - PANE.strip) + 'px"><i class="grip" role="separator" aria-label="Move the Library"></i><header>' + this.head + '</header><div class="roll" tabindex="-1"><div class="spread">' + this.items.map(tile).join('') + '</div></div></div></div>')
+    this.node = el('<div class="fold wide"><div class="back"><div class="fields"></div><div class="reel"></div><div class="words"></div><div class="mini"></div>' + (this.choose || '') + '</div><div class="tools">' + (this.tools || '') + '</div><div class="front" style="width:' + (1280 - PANE.strip) + 'px"><i class="grip"></i><header>' + this.head + '</header><div class="roll" tabindex="-1"><div class="spread"></div></div></div></div>')
     this.roll = $('.roll', this.node)
-    this.parts = Object.fromEntries(['front', 'words', 'mini', 'fields', 'tools'].map(k => [k, $('.' + k, this.node)]))
-    this.tiles = $$('.spread .tile', this.node)
-    this.reel = this.ids ? new Reel($('.reel', this.node), this.ids, this.cover, this.small, this.changed) : null
-    fillBack(this, this.reel ? this.ids : [this.tone])
+    this.parts = Object.fromEntries(['front', 'reel', 'words', 'mini', 'fields', 'tools', 'choose'].map(k => [k, $('.' + k, this.node)]))
     this.q = new Spring(0, () => this.draw(), FOLD)
-    this.places = [4, 6].map((cols, k) => {
-      const wide = 1280 - (k ? PANE.strip : PANE.open) - 60, w = (wide - (cols - 1) * 20) / cols, high = w * 1.5 + 72
-      return { w, at: this.items.map((_, i) => ({ x: 30 + i % cols * (w + 20), y: Math.floor(i / cols) * high })), high: Math.ceil(this.items.length / cols) * high }
-    })
-    $('.spread', this.node).style.height = px(this.places[0].high + 40)
-    for (const t of this.tiles) t.style.width = px(this.places[0].w)
-    glide(this.roll)
-    if (this.reel && this.ids.length > 1) swipes($('.back', this.node), this.reel, this.cover.w * .8)
+    this.cards = new Map()
+    this.back = new Back(this, this.shelves, this.cover, this.small)
+    this.roller = new Roll(this.roll)
+    this.lay(this.items)
+    this.back.swipes($('.back', this.node), (this.cover?.w || 1) * .8)
     let from = 0
-    drag(this.parts.front, {
-      can: (e, d) => !still || d === undefined,
+    swipe(this.parts.front, {
+      can: () => !still,
       begin: () => { from = this.q.x; this.look() },
       move: d => { const q = from - d / (PANE.open - PANE.strip); this.q.set(q < 0 ? q * .16 : q > 1 ? 1 + (q - 1) * .16 : q) },
-      end: (d, v) => this.go(Math.abs(v) > 350 ? (v < 0 ? 1 : 0) : this.q.x > .5 ? 1 : 0, -v / (PANE.open - PANE.strip))
+      end: (d, v) => this.go(Math.abs(v) > 350 ? (v < 0 ? 1 : 0) : this.q.x > .5 ? 1 : 0, Math.max(-9, Math.min(9, -v / (PANE.open - PANE.strip))))
     })
     this.draw()
+  }
+  get reel() { return this.back.reel }
+  /** Gives every book its place, in four columns beside the open pane and in six beside the strip. */
+  lay(items) {
+    const host = $('.spread', this.node)
+    this.items = items
+    this.places = [4, 6].map((cols, k) => {
+      const wide = 1280 - (k ? PANE.strip : PANE.open) - 60, w = (wide - (cols - 1) * 20) / cols, high = w * 1.5 + 72
+      return { w, at: items.map((_, i) => ({ x: 30 + i % cols * (w + 20), y: Math.floor(i / cols) * high })), high: Math.ceil(items.length / cols) * high + 24 }
+    })
+    for (const i of items) if (!this.cards.has(i)) { const t = el(tile(i)); t.style.width = px(this.places[0].w); this.cards.set(i, t) }
+    this.tiles = items.map(i => this.cards.get(i))
+    for (const [i, t] of this.cards) if (!items.includes(i)) t.remove()
+    host.append(...this.tiles)
+    this.half = undefined
   }
   go(goal, v) {
     if (!moving.has(this.q)) this.look()
@@ -223,21 +242,22 @@ class Split {
     if (still) { moving.delete(this.q); this.q.x = goal; this.draw(); fade(this.node, .3, 1) }
   }
   /** Far down the page no row stays: the first visible one is not the first of the grid. */
-  look() { this.deep = this.roll.scrollTop > 40 && this.items.length > 6 }
+  look() { this.deep = this.roller.now > 40 && this.items.length > 6; this.top = this.roller.now }
   toggle() { this.go(this.q.goal ? 0 : 1) }
   get p() { return unit(this.q.x) }
   get edge() { return mix(PANE.open, PANE.strip, this.q.x) }
   draw() {
-    const { front, words, mini, tools } = this.parts, q = this.q.x, p = unit(q), o = this.out, x = this.edge
+    const { front, words, mini, tools, choose } = this.parts, q = this.q.x, p = unit(q), o = this.out, x = this.edge
     front.style.transform = 'translateX(' + px(x + (1280 - x + 60) * o) + ')'
     front.style.setProperty('--right', px(PANE.strip - x))
     const [a, b] = this.places, half = +(q > .5)
-    if (this.half !== undefined && this.half !== half && this.deep) {
+    if (this.half !== half) {
       // Half way nothing is visible: turn to the same book in the other grid.
-      const [now, then] = half ? [a, b] : [b, a], was = half ? 4 : 6, i = Math.round(this.roll.scrollTop / (now.at[was].y || 1)) * was
-      this.roll.scrollTop = then.at[Math.min(i, this.items.length - 1)].y
+      const [now, then] = half ? [a, b] : [b, a], was = half ? 4 : 6, i = Math.round(this.roller.now / (now.at[was]?.y || 1)) * was
+      $('.spread', this.node).style.height = px(then.high)
+      if (this.half !== undefined && this.deep) this.roller.y = then.at[Math.min(i, this.items.length - 1)].y
+      this.half = half
     }
-    this.half = half
     this.tiles.forEach((t, i) => {
       const m = a.at[i], n = b.at[i], s = mix(a.w, b.w, q) / a.w
       if (i < 4 && !this.deep) { t.style.transform = move(mix(m.x, n.x, q), mix(m.y, n.y, q), s); t.style.opacity = 1; return }
@@ -246,21 +266,24 @@ class Split {
       t.style.transform = late ? move(n.x + 40 * (1 - inn), n.y, b.w / a.w) : move(m.x, m.y, s)
       t.style.opacity = late ? .1 + .9 * inn : 1 - .9 * ramp(p, .06, .5)
     })
-    words.style.transform = 'translateX(' + px(-p * 90 - o * 40) + ')'
-    words.style.opacity = (1 - ramp(p, .03, .45)) * (1 - ramp(o, 0, .5))
-    words.style.visibility = +words.style.opacity ? '' : 'hidden'
+    const near = (1 - ramp(p, .03, .45)) * (1 - ramp(o, 0, .5))
+    for (const n of [words, choose]) if (n) {
+      n.style.transform = 'translateX(' + px(-p * 90 - o * 40) + ')'
+      n.style.opacity = near
+      n.style.visibility = near ? '' : 'hidden'
+    }
     const inn = ramp(p, .6, .96) * (1 - ramp(o, 0, .4))
     mini.style.opacity = inn
     mini.style.visibility = inn ? '' : 'hidden'
     tools.style.opacity = (1 - ramp(p, .05, .5)) * (1 - ramp(o, 0, .5))
     tools.style.visibility = +tools.style.opacity ? '' : 'hidden'
-    if (this.reel) { this.reel.fold = p; this.reel.out = o; this.reel.draw() }
+    this.back.draw(p, o)
     this.drawn?.(p, o, x)
   }
 }
 
 /** Lets a book leave from the front cover of a two-layer page and come back to it. */
 const foldSource = (fold, back) => ({
-  box: () => fold.reel.front(), hide: yes => { for (const n of $$('.reel .cov', fold.node)) n.classList.toggle('gone', yes && n.classList.contains('front')) },
-  away: o => { fold.out = o; fold.draw() }, focus: () => $('.reel .front', fold.node)?.focus({ preventScroll: true }), back
+  box: () => fold.reel.front(), hide: yes => { for (const n of fold.reel.nodes) n.classList.toggle('gone', yes && n.classList.contains('front')) },
+  away: o => { fold.out = o; fold.draw() }, focus: () => fold.reel?.nodes.find(n => n.classList.contains('front'))?.focus({ preventScroll: true }), back
 })

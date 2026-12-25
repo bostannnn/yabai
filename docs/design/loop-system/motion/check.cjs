@@ -13,6 +13,7 @@ const group = (name, options, run) => groups.push({ name, options, run })
 async function runGroup(browser, { name, options, run }) {
   const context = await browser.newContext({ viewport: options.view || { width: 1700, height: 1000 }, reducedMotion: options.reduced ? 'reduce' : 'no-preference' })
   const p = await context.newPage(), errors = []
+  let cdp
   p.setDefaultTimeout(9000)
   p.on('pageerror', e => errors.push(e.message))
   p.on('console', m => m.type() === 'error' && errors.push(m.text()))
@@ -48,6 +49,20 @@ async function runGroup(browser, { name, options, run }) {
       await p.mouse.down()
       for (let k = 1; k <= steps; k++) await p.mouse.move(...await t.win(x0 + (x1 - x0) * k / steps, y0 + (y1 - y0) * k / steps))
       if (!hold) await p.mouse.up()
+    },
+    /** A quick stroke that lets go at full speed. */
+    async flick(x0, y0, x1, y1) {
+      // Inside the page, one move per frame: the time between the moves is what makes it a flick.
+      await p.evaluate(async ([a, b]) => {
+        const n = document.elementFromPoint(...a), send = (type, k) => n.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: a[0] + (b[0] - a[0]) * k, clientY: a[1] + (b[1] - a[1]) * k }))
+        send('pointerdown', 0); for (let k = 1; k <= 6; k++) { await new Promise(requestAnimationFrame); send('pointermove', k / 6) } send('pointerup', 1)
+      }, [await t.win(x0, y0), await t.win(x1, y1)])
+    },
+    /** A real scroll gesture of the browser, as a wheel or trackpad sends it. */
+    async wheel(x, y, dy, speed = 4000) {
+      const [a, b] = await t.win(x, y)
+      cdp ??= await context.newCDPSession(p)
+      await cdp.send('Input.synthesizeScrollGesture', { x: a, y: b, yDistance: -dy, speed, gestureSourceType: 'mouse' })
     }
   }
   try { await run(t) } catch (e) { failures.push(name + ': stopped, ' + e.message.split('\n')[0]) }
@@ -79,17 +94,17 @@ group('over phone', {}, async ({ p, ok, near, open, at, rest, wait, drag }) => {
   await open({ size: 0 })
   const rest0 = await at('.library .reel .front')
   await drag(300, 620, 300, 420, { steps: 14, hold: true })
-  const half = await p.evaluate(() => ({ y: seen('.library .fold>.roll').scrollTop, w: at('.library .reel .front').w }))
+  const half = await p.evaluate(() => ({ y: lab.Library.fold.roller.now, w: at('.library .reel .front').w }))
   ok(half.y > 120 && half.w < rest0.w && half.w > 40, 'the sheet does not follow the finger')
   await p.mouse.up()
   await wait(1400); await rest()
-  near(await p.evaluate(() => Math.min(seen('.library .fold>.roll').scrollTop, 388)), 388, 1, 'it stopped half way')
+  near(await p.evaluate(() => Math.min(lab.Library.fold.roller.now, 404)), 404, 1, 'it stopped half way')
   const bar = await at('.library .reel .front')
   near(bar.w, 34, .5, 'cover in the bar')
-  near(bar.y, 49, .5, 'place in the bar'); near(rest0.y, 112, .5, 'place at rest')
-  ok(await p.evaluate(() => { const n = [...document.querySelectorAll('.library .tell')].find(x => getComputedStyle(x).visibility !== 'hidden'); return n.textContent.startsWith('Glass Meridian') && n.parentNode.style.opacity > .95 }), 'the bar does not name the book')
+  near(bar.y, 49, .5, 'place in the bar'); near(rest0.y, 158, .5, 'place at rest')
+  ok(await p.evaluate(() => { const n = [...document.querySelectorAll('.library .tell')].find(x => getComputedStyle(x).visibility !== 'hidden'); return n.textContent.startsWith('Glass Meridian') && n.closest('.mini').style.opacity > .95 }), 'the bar does not name the book')
   ok(await p.evaluate(() => seen('.library .stick').getBoundingClientRect().top >= seen('.library .lip').getBoundingClientRect().top - 1), 'the title is not under the sheet’s edge')
-  await p.evaluate(() => { seen('.library .fold>.roll').scrollTop = 0 })
+  await p.evaluate(() => { lab.Library.fold.roller.y = 0 })
   await wait(120)
   const back = await at('.library .reel .front')
   near(back.x, rest0.x, .2, 'x after coming back'); near(back.w, rest0.w, .2, 'width after coming back')
@@ -106,7 +121,7 @@ group('over tablet', {}, async ({ p, ok, near, open, at, rest, wait, drag, tap }
   const grid = await p.evaluate(() => { const t = [...document.querySelectorAll('.library .spread .tile')].map(n => at(n)); return { row: t.filter(b => Math.abs(b.y - t[0].y) < 2).length, right: Math.max(...t.map(b => b.x + b.w)), hidden: [...document.querySelectorAll('.library .spread .tile')].filter(n => n.style.opacity < 1).length } })
   ok(grid.row === 6 && grid.right < 1280 && !grid.hidden, 'wide grid: ' + JSON.stringify(grid))
   // Far down the page the same books stay in view.
-  await p.evaluate(() => { seen('.library .front>.roll').scrollTop = 700 }); await wait(80)
+  await p.evaluate(() => { lab.Library.fold.roller.y = 700 }); await wait(80)
   const first = () => p.evaluate(() => { const top = at('.library .front>.roll').y; return [...document.querySelectorAll('.library .spread .tile')].filter(n => at(n).y > top - 90).slice(0, 8).map(n => +n.dataset.id) })
   const was = await first()
   await tap('.library [aria-label="Reading pane"]'); await rest()
@@ -162,7 +177,7 @@ for (const [device, size, w, h] of [['phone', 0, 390, 844], ['tablet', 2, 640, 8
     ok(bars.title.y > bars.bar.y + bars.bar.h, 'the bar covers the text')
     // Turn a page with the finger, then the arrows.
     const page = () => p.evaluate(() => lab.Reading.chapter), n0 = await page(), mid = size ? 640 : 195
-    await drag(mid + 100, 600, mid - 120, 600); await rest()
+    await drag(mid + mid * .6, 600, mid - mid * .6, 600); await rest()
     ok(await page() !== n0, 'a swipe did not turn the page')
     await p.keyboard.press('ArrowLeft'); await rest()
     ok(await page() === n0, 'the arrow did not turn back')
@@ -200,7 +215,7 @@ for (const [device, size, w, h] of [['phone', 0, 390, 844], ['tablet', 2, 640, 8
 // ---- Details ----
 for (const [device, size] of Object.entries(SIZE)) group('detail ' + device, {}, async ({ p, ok, near, open, at, rest, drag, wait, tap }) => {
   await open({ size })
-  if (size === '0') { await p.evaluate(() => { seen('.library .fold>.roll').scrollTop = 520 }); await wait(500); await rest() }
+  if (size === '0') { await p.evaluate(() => { lab.Library.fold.roller.y = 520 }); await wait(500); await rest() }
   const tile = size === '0' ? '.library .tile:nth-child(3)' : '.library .tile:nth-child(6)', from = await at(tile + ' .cov')
   const r = await p.evaluate(tile => {
     lab.Clock.paused = true
@@ -249,7 +264,7 @@ for (const [device, size] of Object.entries(SIZE)) group('sheets ' + device, {},
   if (size === '0') { ok(r.a.y > 840 && r.b.y < r.a.y && r.b.x === r.c.x, 'the sheet does not come from the bottom'); near(r.root.w, 390 * .925, .5, 'the page does not step back') }
   else { ok(r.a.x > 1275 && r.b.x < r.a.x, 'the panel does not come from the right'); near(r.root.w, 1280 * .955, .5, 'the page does not step back'); near(r.root.x, 0, .5, 'the rail moved away') }
   near(r.dim, .22, .001, 'dimming'); ok(!r.blur, 'something behind a sheet is blurred')
-  await tap('[data-act=genre]'); await rest()
+  await tap('.pickY[data-k=Genre]'); await rest()
   ok(await p.evaluate(() => { const [a, b] = D().querySelectorAll('.layer'); return a.inert && !b.inert && a.querySelector('.face').style.transform.includes('scale') && document.activeElement.closest('.layer') === b }), 'the second sheet does not push the first one back')
   const b = await at(face)
   await (size === '0' ? drag(b.x + 100, b.y + 20, b.x + 100, b.y + 330) : drag(b.x + 100, b.y + 40, b.x + 330, b.y + 40)); await rest(); await wait(60)
@@ -261,7 +276,8 @@ for (const [device, size] of Object.entries(SIZE)) group('sheets ' + device, {},
   ok(await p.evaluate(() => !lab.state().layers && !D().querySelector('.stack').children.length && !D().querySelector('.root').inert), 'fast taps left a sheet')
   await tap('.library [data-act=sort]'); await rest()
   const m = await p.evaluate(() => ({ menu: at('.menu'), button: at('.library [data-act=sort]') }))
-  ok(m.menu.y >= m.button.y + m.button.h && m.menu.y < m.button.y + m.button.h + 14 && Math.abs(m.menu.x + m.menu.w - m.button.x - m.button.w) < 16, 'the menu is not under its button')
+  const below = m.menu.y - m.button.y - m.button.h, above = m.button.y - m.menu.y - m.menu.h
+  ok((below >= 0 && below < 14 || above >= 0 && above < 14) && m.menu.y > 0 && m.menu.y + m.menu.h < (size === '0' ? 760 : 800) && Math.abs(m.menu.x + m.menu.w - m.button.x - m.button.w) < 16, 'the menu is not at its button: ' + JSON.stringify(m) + '')
   await tap('.menu button:nth-child(2)'); await rest()
   ok(await p.evaluate(() => seen('.library .sortname').textContent === 'Title'), 'the menu did not choose')
 })
@@ -273,7 +289,7 @@ for (const [device, size] of Object.entries(SIZE)) group('lists ' + device, {}, 
   if (size === '0') {
     await drag(120, 640, 120, 380); await wait(200); await rest()
     ok(await p.evaluate(() => { const c = [...D().querySelectorAll('.folder')]; return at(c[0]).w < at(c[2]).w - 4 && at(c[1]).y >= at(c[0]).y }), 'covered folders do not sink back')
-    await p.evaluate(() => { seen('.lists .roll').scrollTop = 0 }); await wait(120)
+    await p.evaluate(() => { lab.Lists.roller.y = 0 }); await wait(120)
   }
   const r = await p.evaluate(card => {
     lab.Clock.paused = true
@@ -301,20 +317,231 @@ for (const [device, size] of Object.entries(SIZE)) group('journal ' + device, {}
   const grown = await p.evaluate(() => [...seen('.journal .hours').querySelectorAll('.bars i')].every(n => getComputedStyle(n).transform === 'none' || getComputedStyle(n).transform.startsWith('matrix(1, 0, 0, 1')))
   ok(grown, 'the bars did not grow')
   const top = (await at('.journal .hours')).y
-  await p.evaluate(() => { lab.Journal.now.scrollTop = 300 }); await wait(120)
+  await p.evaluate(() => { lab.Journal.now.roller.y = 300 }); await wait(120)
   const c = await p.evaluate(() => ({ a: at('.journal .hours'), b: at(size0() ? '.journal .days' : '.journal .done') , dim: +D().querySelector('.journal .hours').style.getPropertyValue('--dim') }), await p.evaluate(() => { window.size0 = () => D().offsetWidth < 500 }))
   near(c.a.y, top, 1, 'the covered card moved away'); ok(c.b.y - c.a.y < 60 && c.dim > .1, 'the next card does not lie over it: ' + JSON.stringify(c))
-  await p.evaluate(() => { lab.Journal.now.scrollTop = 0 }); await wait(100)
+  await p.evaluate(() => { lab.Journal.now.roller.y = 0 }); await wait(100)
   const w = size === '0' ? 390 : 1280, x = size === '0' ? 100 : 500
   await drag(x, 400, x + w * .45, 400, { hold: true })
-  const held = await p.evaluate(() => ({ t: lab.Journal.slide.x, panes: D().querySelectorAll('.months>.roll').length }))
+  const held = await p.evaluate(() => ({ t: lab.Journal.slide.x, panes: D().querySelectorAll('.months>.pane').length }))
   near(held.t, -.45, .04, 'the month does not follow the finger'); ok(held.panes === 2, 'the other month is not below')
   await p.mouse.up(); await rest(); await wait(60)
-  ok(await p.evaluate(() => lab.state().month === 10 && seen('.month').textContent.trim() === 'November 2026' && D().querySelectorAll('.months>.roll').length === 1 && !D().querySelector('[data-act=month-next]').disabled), 'the month did not change')
+  ok(await p.evaluate(() => lab.state().month === 10 && seen('.month').textContent.trim() === 'November 2026' && D().querySelectorAll('.months>.pane').length === 1 && !D().querySelector('[data-act=month-next]').disabled), 'the month did not change')
   await p.evaluate(() => { for (let k = 0; k < 3; k++) seen('[data-act=month-back]').click() }); await rest(); await wait(60)
   ok(await p.evaluate(() => lab.state().month === 7 && seen('.month').textContent.trim() === 'August 2026'), 'three fast taps did not move three months')
   await p.evaluate(() => { for (let k = 0; k < 9; k++) seen('[data-act=month-next]:not(:disabled)')?.click() }); await rest(); await wait(60)
   ok(await p.evaluate(() => lab.state().month === 11 && lab.Journal.now.classList.contains('knownY')), 'December is not the last month, or its charts grow again')
+})
+
+// ---- Scrolling, with real gestures and painted frames ----
+// Loud colours on the sheet and on its edge: in every frame the browser really paints they must meet.
+group('painted', {}, async ({ p, ok, open, wheel, wait }) => {
+  await open({ size: 0 })
+  await p.addStyleTag({ content: '.library .stick{background:#f0f!important}.library .lip{background:linear-gradient(90deg,transparent 50%,#0f0 50%)!important;box-shadow:none!important}' })
+  const c = await p.context().newCDPSession(p), shots = []
+  c.on('Page.screencastFrame', f => { shots.push(f.data); c.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}) })
+  await c.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 })
+  for (const dy of [700, -900, 1800, -2400]) { await wheel(195, 700, dy, 5200); await wait(350) }
+  await c.send('Page.stopScreencast')
+  const r = await p.evaluate(async shots => {
+    const d = D().getBoundingClientRect(), all = []
+    for (const data of shots) {
+      const img = new Image(); img.src = 'data:image/jpeg;base64,' + data; await img.decode()
+      const k = img.width / innerWidth, s = d.width / D().offsetWidth * k, cv = document.createElement('canvas'); cv.width = 1; cv.height = img.height
+      const find = (x, test) => { const g = cv.getContext('2d'); g.drawImage(img, -(d.x * k + x * s), 0); const a = g.getImageData(0, 0, 1, img.height).data; for (let y = Math.ceil(d.y * k); y < img.height; y++) if (test(a[y * 4], a[y * 4 + 1], a[y * 4 + 2])) return (y - d.y * k) / s; return -1 }
+      all.push([find(100, (r, g, b) => r > 215 && b > 215 && g < 70), find(300, (r, g, b) => g > 215 && r < 70 && b < 70)])
+    }
+    return all
+  }, shots)
+  const places = new Set(r.map(x => Math.round(x[0]))), worst = Math.max(...r.map(([a, b]) => Math.abs(a - b)))
+  ok(r.length > 12 && places.size > 6, 'too little was painted to judge: ' + r.length + ' frames, ' + places.size + ' places')
+  ok(worst < 2, 'the sheet tears away from its edge by ' + worst.toFixed(1))
+})
+for (const [device, size] of Object.entries(SIZE)) group('scroll ' + device, {}, async ({ p, ok, near, open, at, rest, wait, wheel, flick, drag, tap, win }) => {
+  const phone = size === '0', x = phone ? 195 : 900
+  await open({ size })
+  // Nothing scrolls by itself: the browser would draw it on another thread, ahead of what follows it.
+  const native = async where => { const n = await p.evaluate(() => [...D().querySelectorAll('*')].filter(n => /auto|scroll/.test(getComputedStyle(n).overflowY + getComputedStyle(n).overflowX)).map(n => n.className)); ok(!n.length, where + ' has native scrolling: ' + n) }
+  const y = () => p.evaluate(() => lab.Chrome.roller().now), max = () => p.evaluate(() => lab.Chrome.roller().max)
+  await native('the Library')
+  await wheel(x, 600, 9000, 9000); await wait(400); await rest()
+  near(await y(), await max(), 1, 'a long scroll does not reach the last row')
+  const last = await p.evaluate(() => { const b = [...D().querySelectorAll('.library .tile')].map(n => at(n)); return Math.max(...b.map(b => b.y + b.h)) })
+  ok(last < (phone ? 760 : 800), 'the last row ends at ' + last.toFixed(0))
+  await wheel(x, 600, -9000, 9000); await wait(500); await rest()
+  near(await y(), 0, .5, 'it does not come back to the start')
+  // A flick glides on; a touch stops it and is not a tap.
+  const press = await win(x, 620)
+  await p.mouse.move(...press)
+  let glide = 0, at0 = 0, held = 0
+  for (let k = 0; k < 6 && !glide; k++) {
+    await p.evaluate(() => { lab.Clock.rate = 1 }); await rest(); await p.evaluate(y => { lab.Chrome.roller().y = y; lab.Clock.rate = .2 }, phone ? 500 : 0)
+    await flick(x, 700, x, 330); await wait(70); await p.mouse.down()
+    // In slow motion, so that the hand lands in the middle of the glide on a busy computer too.
+    ;[glide, at0] = await p.evaluate(() => { const r = lab.Chrome.roller(); return [r.run ? 0 : 1, r.now] })
+    await wait(120); held = await y(); await p.mouse.up(); await wait(200)
+    // The flick itself moves 370 units, the whole glide about 1400 more.
+    if (at0 < (phone ? 875 : 375) || at0 > (phone ? 1900 : 1400)) glide = 0
+    if (glide) ok(await p.evaluate(() => !lab.state().layers && !lab.state().reading), 'the touch that stops a glide opens something')
+    else await p.keyboard.press('Escape')
+  }
+  await p.evaluate(() => { lab.Clock.rate = 1 }); ok(glide, 'a touch does not stop the glide'); near(held, at0, 1, 'it moves while held')
+  await rest()
+  if (phone) for (const [from, to] of [[620, 560], [620, 400]]) {
+    // The header is open or folded, never in between.
+    await p.evaluate(() => { lab.Library.fold.roller.y = 0 }); await wait(60)
+    await drag(x, from, x, to, { steps: 20 }); await wait(700); await rest()
+    const at = await y(); ok(at < 1 || at > 403, 'the header rests half way: ' + at)
+  }
+  await p.evaluate(() => { D().querySelector('.library .tile').focus({ preventScroll: true }) }); const k0 = await y(); await p.keyboard.press('End'); await rest(); near(await y(), await max(), 1, 'the End key'); await p.keyboard.press('Home'); await rest(); near(await y(), 0, .5, 'the Home key')
+  // Lists and Journal: the last card comes all the way up and lies on the pile.
+  await tap('[data-act=tab][data-n="1"]'); await rest(); await wait(80); await native('Lists')
+  if (phone) {
+    await wheel(x, 500, 6000, 7000); await wait(400); await rest()
+    const f = await p.evaluate(() => { const c = [...D().querySelectorAll('.folder')].map(n => at(n)); return { top: c.at(-1).y, end: c.at(-1).y + c.at(-1).h } })
+    ok(f.end < 800, 'the last list is cut off: ' + JSON.stringify(f))
+  }
+  await p.evaluate(() => lab.Chrome.go(2)); await rest(); await wait(1200); await native('the Journal')
+  await wheel(x, 500, 9000, 9000); await wait(500); await rest()
+  const j = await p.evaluate(() => { const roll = at('.journal .pane .roll'); return [...D().querySelectorAll('.journal .col')].map(col => { const c = [...col.querySelectorAll('.jc')], b = at(c.at(-1)); return { name: c.at(-1).className, up: b.y - roll.y, end: b.y + b.h, pile: (c.length - 1) * 10, hang: c.slice(0, -1).filter(n => { const q = at(n), clip = parseFloat((n.style.clipPath.match(/-40px ([\d.]+)px/) || [])[1]) || 0; return getComputedStyle(n).visibility !== 'hidden' && q.y + q.h - clip * q.w / n.offsetWidth > b.y + b.h + .5 }).length } }) })
+  for (const c of j) { ok(c.up < c.pile + 24, c.name + ' stops ' + c.up.toFixed(0) + ' below the top'); ok(c.end < 844, c.name + ' is cut off at ' + c.end.toFixed(0)); ok(!c.hang, c.name + ': cards hang out below it') }
+  const before2 = await p.evaluate(() => lab.state().month); await tap('.journal .before'); await rest(); await wait(80)
+  ok(await p.evaluate(() => lab.state().month) === before2 - 1, 'the button under the last card does not go to the month before')
+  near(await y(), 0, .5, 'the month before does not start at its top')
+  // Sheets and details.
+  await p.evaluate(() => { lab.Chrome.go(0); lab.ACTS.downloads() }); await rest(); await native('a sheet'); await p.keyboard.press('Escape'); await rest()
+  await p.evaluate(() => { lab.State.device = new Set(lab.books.map(b => b.id)); lab.ACTS.downloads() }); await rest(); await wheel(phone ? 195 : 1080, 600, 6000, 7000); await wait(400); await rest()
+  ok(await p.evaluate(() => { const r = lab.topLayer().roller; return r.max > 400 && Math.abs(r.now - r.max) < 1 && lab.state().layers === 1 }), 'a long sheet does not scroll to its end')
+})
+
+// ---- In progress, Finished, See all ----
+for (const [device, size] of Object.entries(SIZE)) group('shelves ' + device, {}, async ({ p, ok, near, open, at, rest, wait, tap }) => {
+  const phone = size === '0'
+  await open({ size })
+  const shown = () => p.evaluate(() => ({ on: lab.Library.fold.back.on, front: lab.Library.fold.reel.id, words: [...D().querySelectorAll('.library .words .say')].filter(n => getComputedStyle(n).visibility !== 'hidden').map(n => n.innerText), covers: [...D().querySelectorAll('.library .reel .cov')].filter(n => getComputedStyle(n).visibility !== 'hidden').map(n => +n.dataset.book), pressed: [...D().querySelectorAll('.seg button')].map(n => n.getAttribute('aria-pressed')).join(), counts: [...D().querySelectorAll('.seg small')].map(n => +n.textContent).join(), reading: lab.State.reading, finished: lab.State.finished }))
+  const a = await shown()
+  ok(a.counts === '8,12' && a.pressed === 'true,false' && a.front === 5, 'the shelf at the start: ' + JSON.stringify(a))
+  await tap('.library .seg [data-n="1"]'); await rest()
+  const b = await shown(), thumb = await at('.library .seg>i'), button = await at('.library .seg [data-n="1"]')
+  ok(b.on === 1 && b.pressed === 'false,true' && b.finished.includes(b.front) && b.covers.every(i => b.finished.includes(i)) && b.words.length === 1 && /Finished in/.test(b.words[0]), 'Finished is not shown: ' + JSON.stringify(b))
+  ok(thumb.x >= button.x - 1 && thumb.x + thumb.w <= button.x + button.w + 4, 'the mark is not on Finished')
+  await tap('.library .reel .front'); await rest()
+  ok(await p.evaluate(i => lab.topLayer()?.i === i, b.front), 'a finished book does not open its details'); await p.keyboard.press('Escape'); await rest(); await wait(60)
+  // See all, for both shelves.
+  for (const [k, n, sort] of [[1, 12, 'Date finished'], [0, 8, 'Last read']]) {
+    await tap('.library .seg [data-n="' + k + '"]'); await rest()
+    await tap('.library [data-act=seeall]'); await rest(); await wait(80)
+    const host = phone ? '.listpage' : '.library'
+    const all = await p.evaluate(host => { const t = [...D().querySelectorAll(host + ' .tile[data-act]')].filter(n => n.getClientRects().length); return { ids: t.map(n => +n.dataset.id), title: (D().querySelector(host + (host === '.listpage' ? ' .say h1' : ' .front h2')) || {}).innerText, sort: D().querySelector(host + ' .sortname').textContent, gone: D().querySelectorAll(host + ' .gone').length, layers: lab.state().layers } }, host)
+    ok(all.ids.length === n && all.title.includes(k ? 'Finished' : 'In progress') && all.sort === sort && !all.gone && all.layers === (phone ? 1 : 0), 'See all, shelf ' + k + ': ' + JSON.stringify(all))
+    // The order can change there too, and a book opens its details over it.
+    await tap(host + ' [data-act=sort]'); await rest(); await tap('.menu button:nth-child(2)'); await rest(); await wait(500)
+    ok(await p.evaluate(host => { const t = [...D().querySelectorAll(host + ' .tile[data-act]')].filter(n => n.getClientRects().length).map(n => ({ b: at(n), t: lab.books[n.dataset.id - 1].title.toLowerCase().replace(/^(the|a|an) /, '') })).sort((a, b) => Math.abs(a.b.y - b.b.y) > 9 ? a.b.y - b.b.y : a.b.x - b.b.x).map(x => x.t); return t.join() === [...t].sort((a, b) => a.localeCompare(b)).join() }, host), 'Title does not order shelf ' + k)
+    await tap(host + ' .tile'); await rest(); ok(await p.evaluate(() => lab.topLayer()?.kind === 'detail'), 'a book in See all does not open'); await p.keyboard.press('Escape'); await rest(); await wait(60)
+    if (k) { await p.keyboard.press('Escape') } else await tap(phone ? '.listpage [data-act=back]' : '.library [data-act=allbooks]')
+    await rest(); await wait(80)
+    ok(await p.evaluate(() => !lab.state().layers && !D().querySelector('.gone') && lab.Library.scope === null && [...D().querySelectorAll('.library .tile[data-act]')].length === 36 && lab.Library.fold.out === 0), 'See all does not come back, shelf ' + k)
+  }
+  // Fast changes of mind.
+  await p.evaluate(async () => { for (const k of [1, 0, 1, 0, 1]) { D().querySelector('.library .seg [data-n="' + k + '"]').click(); await new Promise(r => setTimeout(r, 60)) } D().querySelector('.library [data-act=seeall]').click(); await new Promise(r => setTimeout(r, 200)); lab.back() }); await rest(); await wait(80)
+  const c = await shown(); ok(c.on === 1 && c.words.length === 1 && c.covers.every(i => c.finished.includes(i)) && await p.evaluate(() => !lab.state().layers && !D().querySelector('.gone')), 'fast taps leave a mess: ' + JSON.stringify(c))
+  // An empty shelf says so and offers nothing to spread out.
+  await p.evaluate(() => { for (const i of [...lab.State.reading]) { lab.State.finish(i); lab.Library.refresh(i) } }); await wait(400); await tap('.library .seg [data-n="0"]'); await rest()
+  ok(await p.evaluate(() => { const w = [...D().querySelectorAll('.library .words .say')].filter(n => getComputedStyle(n).visibility !== 'hidden'); return w.length === 1 && /Nothing in progress/.test(w[0].innerText) && !seen('.library [data-act=seeall]') }), 'an empty shelf')
+})
+
+// ---- Order and filters ----
+for (const [device, size] of Object.entries(SIZE)) group('filters ' + device, {}, async ({ p, ok, open, rest, wait, tap }) => {
+  await open({ size, speed: 3 })
+  const grid = () => p.evaluate(() => ({ n: [...D().querySelectorAll('.library .tile:not([style*="opacity: 0"])')].filter(n => n.getClientRects().length && n.dataset.act).length, title: seen('.library .front h2').innerText.replace(/\s+/g, ' ').trim() }))
+  await tap('.library [data-act=filter]'); await rest()
+  await tap('.chips [data-v=Finished]')
+  ok(await p.evaluate(() => /12 books/.test(lab.topLayer().node.querySelector('footer').innerText)), 'the button does not count')
+  await tap('.pickY[data-k=Genre]'); await rest()
+  // Every value says how many books it would leave.
+  const counts = await p.evaluate(() => { const l = lab.topLayer(), out = []; for (const b of l.node.querySelectorAll('.pickY')) { b.click(); out.push([b.dataset.v, parseInt(b.innerText.split('\n').at(-1)), l.list.ids().length]); b.click() } return out })
+  ok(counts.length > 2 && counts.every(([, a, b]) => a === b && a > 0), 'the numbers are wrong: ' + JSON.stringify(counts))
+  await tap('.layer:last-child .pickY'); await tap('.layer:last-child footer .go'); await rest(); await tap('.layer:last-child footer .go'); await rest(); await wait(300)
+  const g = await grid(); ok(g.n === counts[0][2] && g.title.startsWith(g.n + ' book') && g.title.endsWith('of 36'), 'the grid does not follow: ' + JSON.stringify(g) + ' ' + counts[0])
+  ok(await p.evaluate(() => seen('.library [data-act=filter]').innerText.startsWith('2')), 'the button does not say how many are on')
+  // Nothing matches: say it and offer the way out.
+  await p.evaluate(() => { lab.Library.shown.on = { Status: ['Finished'], Pages: ['Under 200'], Language: ['Russian'], Genre: ['Science Fiction'] }; lab.Library.deal() }); await wait(300)
+  await tap('.nothing [data-act=clear]'); await wait(400)
+  const all = await grid(); ok(all.n === 36 && all.title === 'All titles 36' && await p.evaluate(() => !D().querySelector('.nothing')), 'Clear does not bring them back: ' + JSON.stringify(all))
+  for (const k of [2, 3, 4, 5, 1]) {
+    await tap('.library [data-act=sort]'); await rest(); const name = await p.evaluate(k => D().querySelector('.menu button:nth-child(' + k + ')').textContent, k); await tap('.menu button:nth-child(' + k + ')'); await rest(); await wait(300)
+    const r = await p.evaluate(() => { const ids = lab.Library.shown.ids(), t = [...D().querySelectorAll('.library .tile')].filter(n => n.dataset.act).map(n => ({ i: +n.dataset.id, b: at(n) })).sort((a, b) => Math.abs(a.b.y - b.b.y) > 9 ? a.b.y - b.b.y : a.b.x - b.b.x).map(x => x.i); return { same: ids.join() === t.join(), name: seen('.library .sortname').textContent, pages: ids.map(i => lab.books[i - 1].pages) } })
+    ok(r.same && r.name === name && (name !== 'Pages' || r.pages.every((n, k) => !k || n <= r.pages[k - 1])), name + ' does not order the grid')
+  }
+})
+
+// ---- What the buttons change ----
+for (const [device, size] of Object.entries(SIZE)) group('changes ' + device, {}, async ({ p, ok, open, rest, wait, tap, win }) => {
+  await open({ size, speed: 3 })
+  const st = () => p.evaluate(() => ({ reading: [...lab.State.reading], finished: [...lab.State.finished], device: [...lab.State.device], counts: [...D().querySelectorAll('.library .seg small')].map(n => +n.textContent).join() }))
+  await p.evaluate(() => D().querySelector('.library .tile[data-id="17"]').click()); await rest()
+  await tap('.detail [data-act=finish]'); await wait(200)
+  const a = await st(); ok(a.finished[0] === 17 && !a.reading.includes(17) && a.counts === '7,13' && await p.evaluate(() => /Finished today/.test(D().querySelector('.detail').innerText) && /Read again/.test(D().querySelector('.detail .go').innerText)), 'Mark finished: ' + JSON.stringify(a))
+  ok(await p.evaluate(() => { const b = D().querySelector('.detail [data-act=download]'); b.click(); return /Cancel/.test(b.innerText) && !!b.querySelector('.ring') }), 'a download shows nothing'); await rest(); await wait(60)
+  ok((await st()).device.includes(17) && await p.evaluate(() => /Downloaded/.test(D().querySelector('.detail [data-act=download]').innerText) && !!D().querySelector('.library .tile[data-id="17"] .here')), 'Download')
+  await tap('.detail [data-act=addlist]'); await rest(); await tap('.layer:last-child .hits .pickY:nth-child(3)')
+  ok(await p.evaluate(() => lab.LISTS[2].ids.includes(17) && D().querySelector('.layer:last-child .hits .pickY:nth-child(3)').getAttribute('aria-pressed') === 'true'), 'Add to list')
+  await p.evaluate(() => lab.topLayer().node.querySelector('[data-act=newlist]').click()); await rest()
+  await p.fill('.device .layer:last-child input', 'Sea & <salt>'); await tap('.layer:last-child footer .go'); await rest(); await wait(100)
+  ok(await p.evaluate(() => lab.LISTS.length === 10 && lab.LISTS[0].ids.join() === '17' && D().querySelector('.lists .folder b').textContent === 'Sea & <salt>' && D().querySelector('.layer:last-child .hits b').textContent === 'Sea & <salt>'), 'New list')
+  await p.keyboard.press('Escape'); await rest(); await p.keyboard.press('Escape'); await rest(); await wait(80)
+  // Finished by mistake: the same button takes it back to where it was.
+  await p.evaluate(() => D().querySelector('.library .tile[data-id="17"]').click()); await rest(); await tap('.detail [data-act=finish]'); await wait(200)
+  const b = await st(); ok(b.reading[0] === 17 && b.counts === '8,12', 'taking Finished back: ' + JSON.stringify(b)); await p.keyboard.press('Escape'); await rest(); await wait(80)
+  // An unread book that is opened and read is now in progress.
+  const fresh = await p.evaluate(() => lab.books.find(b => !b.percent).id)
+  await p.evaluate(i => D().querySelector('.library .tile[data-id="' + i + '"]').click(), fresh); await rest(); await tap('.detail .go'); await p.waitForFunction(() => lab.Reading.reader); await wait(300)
+  await p.keyboard.press('ArrowRight'); await rest(); await wait(80); const page = await p.evaluate(() => lab.Reading.page)
+  // Larger text, and the page still ends on a whole line above the foot.
+  const [w, h] = size === '0' ? [195, 420] : [640, 400]; await p.mouse.click(...await win(w, h)); await wait(500); await tap('.reader [data-act=text]'); await wait(400)
+  const small = await p.evaluate(() => parseFloat(getComputedStyle(D().querySelector('.pg:nth-child(2) .run')).fontSize)); await tap('.reader [data-act=larger]'); await tap('.reader [data-act=larger]'); await wait(100)
+  const big = await p.evaluate(() => { const run = D().querySelector('.pg:nth-child(2) .run'); return { size: parseFloat(getComputedStyle(run).fontSize), end: D().querySelector('.reader [data-act=larger]').disabled, foot: at(run).y + at(run).h } })
+  ok(big.size > small * 1.25 && big.end && big.foot < (size === '0' ? 800 : 740), 'the text size: ' + small + ' ' + JSON.stringify(big))
+  await p.keyboard.press('Escape'); await rest(); await wait(100); await p.keyboard.press('Escape'); await rest(); await wait(100)
+  const c = await st(); ok(c.reading[0] === fresh && c.counts === '9,12' && page > 1 && await p.evaluate(i => D().querySelector('.library .tile').dataset.id === String(i), fresh), 'reading a new book: ' + JSON.stringify(c))
+  // Search leads to the book and back.
+  await p.evaluate(() => lab.ACTS.search()); await rest(); await p.keyboard.type('okafor'); await wait(60)
+  const hits = await p.evaluate(() => [...D().querySelectorAll('.layer .hits .bookY')].map(n => lab.books[n.dataset.id - 1].author)); ok(hits.length > 1 && hits.every(a => /Okafor/.test(a)), 'search: ' + hits)
+  await tap('.layer .hits .bookY'); await rest(); ok(await p.evaluate(() => lab.topLayer().kind === 'detail'), 'a hit does not open'); await p.keyboard.press('Escape'); await rest()
+  ok(await p.evaluate(() => lab.state().layers === 1 && D().querySelector('.layer input').value === 'okafor'), 'the search is lost'); await p.keyboard.press('Escape'); await rest()
+})
+
+// ---- Every button does something ----
+const PLACES = {
+  library: '', finished: "lab.Library.shelf(1)", folded: "pad() || lab.Library.fold.roller.to(404); pad() && lab.Library.fold.go(1)", 'see all': 'lab.ACTS.seeall()', filter: 'lab.ACTS.filter()', 'filter on': "lab.ACTS.filter(); q('.chips button').click()", facet: "lab.ACTS.filter(); q('.pickY').click()", sort: "q('.library [data-act=sort]').click()",
+  source: "q('.library [data-act=source]').click()", search: 'lab.ACTS.search()', downloads: 'lab.ACTS.downloads()', more: 'lab.ACTS.more()', details: "q('.library .tile').click()", 'add to list': "q('.library .tile').click(); lab.ACTS.addlist()", 'new list': 'lab.ACTS.newlist()',
+  lists: 'lab.Chrome.go(1)', list: "lab.Chrome.go(1); q('.folder').click()", journal: 'lab.Chrome.go(2)', november: 'lab.Chrome.go(2); lab.Journal.step(-1)', reader: "q('.library .reel .front').click()"
+}
+for (const [device, size] of Object.entries(SIZE)) for (const part of [0, 1, 2]) group(['buttons', device, part + 1].join(' '), {}, async ({ p, ok, open }) => {
+  await open({ size, speed: 10 })
+  for (const [place, js] of Object.entries(PLACES).filter((_, k) => k % 3 === part)) {
+    const r = await p.evaluate(async js => {
+      const q = x => D().querySelector(x), pad = () => D().offsetWidth > 500, rest = async () => { for (let k = 0; k < 200; k++) { await new Promise(requestAnimationFrame); if (!lab.moving.size && k > 2) break } }
+      const go = async () => { lab.build(); await rest(); Function('q', 'pad', js)(q, pad); await rest(); if (js.includes('.front')) for (let k = 0; k < 200 && !lab.Reading.reader; k++) await rest(); await rest() }
+      const list = () => { const top = lab.Reading.reader || [...D().querySelectorAll('.stack>.layer')].at(-1) || D(); return [...top.querySelectorAll('button')].filter(n => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden' && !n.disabled && !n.closest('[inert]')) }
+      const key = n => n.dataset.act + '|' + (n.dataset.k || '') + '|' + (/^(tab|shelf|later|toggle)$/.test(n.dataset.act) ? n.dataset.n || n.dataset.v || n.dataset.name || n.getAttribute('aria-label') : n.classList.contains('front'))
+      await go()
+      const keys = [...new Set(list().map(key))], dead = []
+      for (const k of keys) {
+        await go()
+        const n = list().find(n => key(n) === k)
+        if (!n) { dead.push('lost ' + k); continue }
+        // The page or shelf that is already open, at its start, has nothing to do.
+        if (n.getAttribute('aria-current') || n.dataset.act === 'shelf' && n.getAttribute('aria-pressed') === 'true') continue
+        const was = D().innerHTML + lab.state().month
+        n.click(); await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame)
+        if (D().innerHTML + lab.state().month === was) dead.push(k + ' "' + n.textContent.trim().slice(0, 20) + '"')
+      }
+      lab.build()
+      return { n: keys.length, dead }
+    }, js)
+    ok(r.n && !r.dead.length, place + ': nothing happens at ' + r.dead.join(', '))
+  }
 })
 
 // ---- Tabs, keyboard, clock ----
@@ -335,6 +562,8 @@ group('keyboard', {}, async ({ p, ok, open, rest, wait }) => {
     seen.push(await p.evaluate(() => { const n = document.activeElement, s = getComputedStyle(n); return { in: !!n.closest('.device'), name: (n.getAttribute('aria-label') || n.textContent).trim().slice(0, 30), ring: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 1 } }))
   }
   ok(seen.filter(x => x.in).length > 5 && seen.every(x => x.name && x.ring), 'focus is lost or invisible: ' + JSON.stringify(seen.filter(x => !x.ring || !x.name)))
+  await p.evaluate(() => seen('.library .reel .front').focus()); await p.keyboard.press('Enter'); await p.waitForFunction(() => lab.Reading.reader); await wait(200); await p.keyboard.press('Escape'); await rest(); await wait(60)
+  ok(await p.evaluate(() => !lab.state().reading && document.activeElement.matches('.library .reel .front')), 'Enter on the pile does not open the book, or focus does not come back')
   await p.evaluate(() => D().querySelector('.library .tile:nth-child(2)').focus()); await p.keyboard.press('Enter'); await rest()
   ok(await p.evaluate(() => lab.state().layers === 1), 'Enter does not open details')
   for (let k = 0; k < 12; k++) await p.keyboard.press('Tab')
@@ -412,7 +641,7 @@ for (const field of ['deep', 'bright']) group('contrast ' + field, { view: { wid
   await open({ size: 0 })
   const shot = await p.evaluate(field => {
     D().dataset.field = field
-    const ids = [...new Set([...lab.Library.fold.reel.ids, 3, 4, 5, 12, 15, 16, 17, 25, 30])], art = [...D().querySelectorAll('.library .fields .art')], styles = new Map(lab.Library.fold.reel.ids.map((i, k) => [i, art[k].getAttribute('style')]))
+    const known = [...lab.State.reading, ...lab.State.finished], ids = [...new Set([...known, 3, 4, 5, 12, 15, 16, 17, 25, 30])], art = [...D().querySelectorAll('.library .fields .art')], styles = new Map(known.map((i, k) => [i, art[k].getAttribute('style')]))
     for (const f of D().querySelectorAll('.folder')) styles.set(+f.querySelector('.cov').dataset.book, f.querySelector('.art').getAttribute('style'))
     const board = document.createElement('div')
     board.id = 'board'
@@ -432,11 +661,14 @@ for (const field of ['deep', 'bright']) group('contrast ' + field, { view: { wid
     return shot.map(({ i, x, y }) => {
       let main = 99, second = 99
       // Where the words are on the phone: the bar, a list's title and note, the Library's words.
-      for (const [u0, v0, u1, v1] of [[25, 20, 98, 34], [7, 42, 104, 78], [20, 140, 126, 182]]) for (let v = v0; v < v1; v += 4) for (let u = u0; u < u1; u += 5) { const px = [...g.getImageData(x + u, y + v, 1, 1).data].slice(0, 3); main = Math.min(main, ratio(ink, px)); second = Math.min(second, ratio(ink.map((n, k) => n * soft + px[k] * (1 - soft)), px)) }
+      for (const [u0, v0, u1, v1] of [[25, 20, 98, 34], [7, 42, 104, 78], [20, 148, 126, 188]]) for (let v = v0; v < v1; v += 4) for (let u = u0; u < u1; u += 5) { const px = [...g.getImageData(x + u, y + v, 1, 1).data].slice(0, 3); main = Math.min(main, ratio(ink, px)); second = Math.min(second, ratio(ink.map((n, k) => n * soft + px[k] * (1 - soft)), px)) }
+      // The switch: its well darkens the colour, the mark on it lightens it again.
+      const over = (px, c, a) => px.map(v => v * (1 - a) + c * a)
+      for (let v = 40; v < 53; v += 3) for (let u = 7; u < 98; u += 5) { const px = [...g.getImageData(x + u, y + v, 1, 1).data].slice(0, 3), well = field === 'deep' ? over(px, 0, .24) : over(px, 255, .25), mark = over(well, 255, field === 'deep' ? .17 : .61); for (const at of [well, mark]) { main = Math.min(main, ratio(ink, at)); second = Math.min(second, ratio(ink.map((n, k) => n * .9 + at[k] * .1), at)) } }
       return { i, main: +main.toFixed(2), second: +second.toFixed(2) }
     })
   }, [png, shot, field])
-  ok(low.length >= 9, 'too few colours: ' + low.length)
+  ok(low.length >= 20, 'too few colours: ' + low.length)
   for (const x of low) ok(x.main >= 4.5 && x.second >= 4.5, 'book ' + x.i + ': words ' + x.main + ', second line ' + x.second)
 })
 

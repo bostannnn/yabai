@@ -8,7 +8,7 @@ const loop = name => path.join(__dirname, '..', name)
 const base64 = name => fs.readFileSync(loop('screens/base/' + name)).toString('base64')
 
 const books = JSON.parse(fs.readFileSync(loop('screens/base/catalog.json'), 'utf8')).books
-  .map(b => ({ id: b.id, title: b.title, author: b.author, format: b.format, pages: b.pages, percent: b.percent, series: b.series, part: b.seriesNumber, rating: b.rating, cover: 'data:image/jpeg;base64,' + base64(b.cover) }))
+  .map(b => ({ id: b.id, title: b.title, author: b.author, format: b.format, pages: b.pages, percent: b.percent, series: b.series, part: b.seriesNumber, rating: b.rating, genres: b.genres, language: b.language, cover: 'data:image/jpeg;base64,' + base64(b.cover) }))
 const tokens = JSON.parse(fs.readFileSync(loop('foundations/tokens.json'), 'utf8'))
 const modes = Object.fromEntries(['graphite', 'paper'].map(k => [k, { ...tokens.palettes.find(p => p.key === k), ...tokens.status[k === 'paper' ? 'light' : 'dark'], ...tokens.overrides[k] }]))
 
@@ -24,7 +24,7 @@ const fonts = [['Manrope', 'manrope.ttf', 'normal'], ['Crimson', 'CrimsonPro-Var
 const code = [
   'const books=' + JSON.stringify(books), 'const modes=' + JSON.stringify(modes),
   'const chapters=' + part('chapterNames'), 'const prose=' + part('prose'),
-  ...['engine', 'parts', 'fold', 'layers', 'book', 'library', 'detail', 'sheets', 'lists', 'journal', 'notes', 'shell'].map(f => own(f + '.js'))
+  ...['engine', 'parts', 'roll', 'state', 'fold', 'layers', 'book', 'library', 'detail', 'sheets', 'lists', 'journal', 'notes', 'shell'].map(f => own(f + '.js'))
 ].join('\n')
 new Function(code)
 

@@ -1,6 +1,4 @@
 // ---- Journal -----------------------------------------------------------------------------------
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const FINISHED = [31, 29, 19, 27, 21, 18, 15, 14, 13, 11, 2, 1]
 /** Sample numbers that stay the same on every visit. */
 function monthData(m) {
   let seed = 59 + m * 83
@@ -20,7 +18,7 @@ function monthCards(m) {
   return {
     hours: block('hours', '<h3>Reading time</h3><div class="sum">' + Math.floor(d.minutes / 60) + '<sub>h</sub> ' + d.minutes % 60 + '<sub>m</sub><small>' + Math.round(d.minutes / d.read) + ' min per<br>reading day</small></div><div class="bars">' + d.hours.map((v, h) => '<i class="' + (h === peak ? 'peak' : '') + '" style="height:' + Math.max(1.5, v * 92) + '%;--k:' + h + '"></i>').join('') + '</div><div class="axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div><footer><span>Peak · ' + clock(peak) + '–' + clock(peak + 1) + '</span><b>' + Math.round(d.minutes / 5) + ' min</b></footer>'),
     days: block('days', '<div class="sum">' + d.read + '<small>days read</small></div><div class="week">' + 'MTWTFSS'.split('').map(x => '<small>' + x + '</small>').join('') + '<i></i>'.repeat(first) + d.days.map((v, k) => '<b style="--v:' + v / 100 + ';--k:' + k + '" class="' + (v ? v > 55 ? 'much' : 'some' : '') + '">' + (k + 1) + '</b>').join('') + '</div>'),
-    done: block('done', '<div class="sum">' + d.done.length + '<small>finished</small></div><div class="shelfY">' + d.done.map(i => '<div>' + cover(i) + '<b>' + B(i).title + '</b><small>' + '★'.repeat(B(i).rating || 4) + '</small></div>').join('') + '</div>'),
+    done: block('done', '<div class="sum">' + d.done.length + '<small>finished</small></div><div class="shelfY">' + d.done.map(i => '<div>' + cover(i) + '<b>' + B(i).title + '</b>' + stars(sample[i - 1].rating || 4) + '</div>').join('') + '</div>'),
     pages: block('daily', '<h3>Pages by day</h3><div class="sum">' + d.pages.toLocaleString('en') + '<small>pages</small></div><div class="bars thin">' + d.days.map((v, k) => '<i style="height:' + Math.max(1.5, v) + '%;--k:' + k * .8 + '"></i>').join('') + '</div><div class="axis"><span>1</span><span>8</span><span>15</span><span>22</span><span>' + d.days.length + '</span></div>'),
     rated: block('rated', '<h3>Ratings</h3><div class="sum">' + d.score + '<small>average this year</small></div><div class="bars rates">' + d.stars.map((v, k) => '<i class="' + (v === Math.max(...d.stars) ? 'peak' : '') + '" style="height:' + Math.max(1.5, v * 23) + '%;--k:' + k * 4 + '"></i>').join('') + '</div><div class="axis even">' + d.stars.map((v, k) => '<span>' + (k + 1) + ' ★</span>').join('') + '</div>'),
     top: block('most', '<h3>Most read</h3><div class="tops">' + d.top.map((i, k) => '<div>' + cover(i) + '<span><b>' + B(i).title + '</b><i class="line"><i style="width:' + [100, 62, 34][k] + '%;--k:' + k * 4 + '"></i></i></span><small>' + Math.round(d.minutes * [.44, .27, .15][k]) + ' min</small></div>').join('') + '</div>')
@@ -36,34 +34,43 @@ const Journal = {
     $('.months', this.node).append(this.now)
     this.title()
     let from = null
-    drag($('.months', this.node), {
+    swipe($('.months', this.node), {
       can: (e, d) => !still && (d === undefined || (d > 0 ? this.month > 0 : this.month < 11)),
       begin: () => { from = null },
       move: d => { const way = d < 0 ? 1 : -1; if (from !== way) { from = way; this.other(way) } this.slide.set(-d / screen().w) },
       end: (d, v) => {
         const w = screen().w, go = Math.abs(v) > 350 ? (v < 0 ? 1 : -1) === from : Math.abs(d) > w * .3
-        this.slide.to(go ? from : 0, { v: -v / w, done: () => go ? this.land(from) : this.drop() })
+        this.slide.to(go ? from : 0, { v: Math.max(-5, Math.min(5, -v / w)), done: () => go ? this.land(from) : this.drop() })
       }
     })
     return this.node
   },
   pane(m) {
-    const c = monthCards(m), node = el('<div class="roll" tabindex="-1" data-m="' + m + '"></div>')
+    const c = monthCards(m), node = el('<div class="pane" data-m="' + m + '"><div class="roll" tabindex="-1"></div></div>'), roll = $('.roll', node)
     const cols = pad() ? [[c.hours, c.done, c.top], [c.days, c.pages, c.rated]] : [[c.hours, c.days, c.done, c.pages, c.top, c.rated]]
-    node.innerHTML = cols.map(x => '<div class="col">' + x.join('') + '</div>').join('')
+    roll.innerHTML = cols.map(x => '<div class="col">' + x.join('') + '</div>').join('')
+    if (m) $('.col', roll).append(el('<button class="before" data-act="month-back">' + icon('left', 18, 2.4) + '<span>' + MONTHS[m - 1] + '</span></button>'))
     if (this.visited.has(m)) node.classList.add('knownY')
-    glide(node)
-    if (!pad()) hideDock(node)
+    node.roller = new Roll(roll)
+    if (!pad()) hideDock(node.roller)
     return node
   },
-  /** Lay the cards out once their heights are known, and let the bars grow on the first visit. */
+  /**
+   * Lays the cards out once their heights are known, and lets the bars grow on the first visit. The
+   * column is long enough for the last card to come all the way up and lie on the pile.
+   */
   settle(node) {
     if (node.ready || !node.clientHeight) return
     node.ready = true
-    for (const col of $$('.col', node)) {
+    const cols = $$('.col', node).map(col => {
       let y = 0
-      const cards = [...col.children], full = cards.map(n => { const at = y; y += n.offsetHeight + 14; return at })
-      pile(node, cards, 10, full)
+      const cards = $$('.jc', col)
+      return { col, cards, full: cards.map(n => { const at = y; y += n.offsetHeight + 14; return at }) }
+    })
+    const way = Math.max(...cols.map(c => c.full.at(-1) - 10 * (c.cards.length - 1)))
+    for (const { col, cards, full } of cols) {
+      col.style.height = px(way + node.clientHeight - parseFloat(getComputedStyle(node.roller.node).paddingTop))
+      pile(node.roller, cards, 10, full)
     }
     this.visited.add(+node.dataset.m)
   },
@@ -79,7 +86,6 @@ const Journal = {
     this.next = this.pane(this.month + way)
     this.way = way
     way > 0 ? this.now.after(this.next) : this.now.before(this.next)
-    this.next.scrollTop = 0
     this.title()
     $('.month', this.node).append(el('<span class="nextY">' + MONTHS[this.month + way] + ' <em>2026</em></span>'))
     this.settle(this.next)

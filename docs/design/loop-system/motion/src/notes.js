@@ -8,21 +8,21 @@ const NOTES = {
   },
   over: {
     what: 'Scroll, and the list comes up over your book. The book does not disappear: it gets small and becomes the bar, so the way back to reading is always there. On the tablet the Library slides sideways over the reading pane, which stays as a narrow strip.',
-    try: 'Phone: scroll the list slowly and stop half way. Tablet: drag the sheet by its left edge, or press the first button beside All titles.',
-    values: 'Phone: hero 494 → bar 106 units, cover 166 → 34 wide. The words are gone after a third of the way, the small title comes in the last third. It never stops half way: from 42 % it goes on, a critically damped spring, stiffness 190. Tablet: pane 496 → 196, 4 → 6 columns, stiffness 110.',
-    android: 'The colour, cover and words become one layer behind the grid in <code>LibraryScreen.kt</code>, moved by the grid’s own scroll position inside <code>graphicsLayer</code>, so nothing recomposes while you scroll. On the tablet <code>ParallelLibraryBody.kt</code> moves the sheet as a layer and changes the column count once, half way, while the lower rows are faded out.',
-    ios: '<code>onScrollGeometryChange</code> and <code>visualEffect</code> do the same behind the grid. <code>ReadingHeader.swift</code> already holds the parts.',
+    try: 'Phone: scroll the list slowly and stop half way, then throw it as fast as you can. Tablet: drag the sheet by its left edge, or press the first button beside All titles.',
+    values: 'Phone: hero 510 → bar 106 units, cover 152 → 34 wide. The words are gone after a third of the way, the small title comes in the last third. It never stops half way: from 42 % it goes on, a critically damped spring, stiffness 190. Tablet: pane 496 → 196, 4 → 6 columns, stiffness 110.',
+    android: 'The colour, cover and words become one layer behind the grid in <code>LibraryScreen.kt</code>, moved by the grid’s own scroll position inside <code>graphicsLayer</code>, so nothing recomposes while you scroll and the header is drawn in the same frame as the grid. The bar must never follow a frame later: that is what tore this page apart in a fast scroll before. On the tablet <code>ParallelLibraryBody.kt</code> moves the sheet as a layer and changes the column count once, half way, while the lower rows are faded out.',
+    ios: '<code>visualEffect</code> moves everything that touches the sheet’s edge, because it is drawn together with the scroll. <code>onScrollGeometryChange</code> is only for what switches on or off. <code>ReadingHeader.swift</code> already holds the parts.',
     risk: 'Low on the phone. Medium on the tablet: the change of columns lays the grid out again and needs a measurement with your real library.',
     size: 'Medium', verdict: 'Build first. You liked this one, and every other screen here stands on it.', field: true
   },
   reel: {
-    what: 'The books you are reading lie on each other like a small pile. A swipe slides the front one out and tucks it behind the next. The colour of the whole screen changes with it.',
-    try: 'Swipe the big cover, slowly and fast. Tap a cover at the side to bring it forward.',
-    values: 'The covers beside the front one are drawn at 80 %, the ones behind them at 67 %. The spring is a little loose (damping .86, stiffness 170) and keeps the finger’s speed. The two colours cross over in the last half of the swipe.',
-    android: 'A small custom layout with one <code>Animatable</code> for the position. <code>LibraryCoverPalette.kt</code> already reads the cover’s colours. Decode the neighbours’ covers before they are needed.',
-    ios: 'One <code>DragGesture</code> and one position, drawn with <code>offset</code>, <code>scaleEffect</code> and <code>zIndex</code>.',
-    risk: 'Low. Two full-size colour fields are blended during a swipe, nothing else is heavy.',
-    size: 'Medium', verdict: 'Build first, together with the Library: it is the same header. It takes the place of the In progress strip, so Finished moves into the filters.', field: true
+    what: 'The books you are reading lie on each other like a small pile. A swipe slides the front one out and tucks it behind the next, and the colour of the whole screen changes with it. The switch above changes the pile: In progress or Finished. See all spreads the pile out into a grid with every book of that shelf.',
+    try: 'Swipe the big cover, slowly and fast. Tap Finished, then See all, then change the order there. On the tablet See all keeps only those books in the sheet beside the pile.',
+    values: 'The covers beside the front one are drawn at 80 %, the ones behind them at 67 %. The spring is a little loose (damping .86, stiffness 170) and keeps the finger’s speed. The two colours cross over in the last half of the swipe. Changing the shelf: critically damped, stiffness 150, one pile leaves to the side while the other comes in. See all: stiffness 78, each cover starts 3 % after the one before it. A new order: every cover travels to its new place in 0.48 s.',
+    android: 'A small custom layout with one <code>Animatable</code> for the position. <code>LibraryCoverPalette.kt</code> already reads the cover’s colours. Decode the neighbours’ covers before they are needed. See all needs shared elements between the pile and a new grid page.',
+    ios: 'One <code>DragGesture</code> and one position, drawn with <code>offset</code>, <code>scaleEffect</code> and <code>zIndex</code>. See all uses <code>matchedGeometryEffect</code> for the covers in view.',
+    risk: 'Low. Two full-size colour fields are blended during a swipe, nothing else is heavy. See all moves five covers at once.',
+    size: 'Medium', verdict: 'Build first, together with the Library: it is the same header. In progress, Finished and See all stay where Loop has them, above the books.', field: true
   },
   open: {
     what: 'The Library slides away and the book comes to you. The cover swings open round its spine, the title page and two leaves turn, and the page you stopped on grows until you are reading. On the tablet it opens into a real spread. Going back closes the same book and puts it where it was.',
@@ -43,8 +43,8 @@ const NOTES = {
     size: 'Medium', verdict: 'Build it third. The path is short because both apps already know where the cover was.', field: true
   },
   sheets: {
-    what: 'A sheet comes from the edge it belongs to: the bottom on the phone, the right side on the tablet. The page steps back a little, a second sheet pushes the first one back, and the rows arrive just after the sheet that carries them. A short choice opens as a small menu under its own button.',
-    try: 'Open Filter, then Genre, and drag one away. Then open the sort button.',
+    what: 'A sheet comes from the edge it belongs to: the bottom on the phone, the right side on the tablet. The page steps back a little, a second sheet pushes the first one back, and the rows arrive just after the sheet that carries them. A short choice opens as a small menu at its own button. Filters count the books as you choose, and the grid is dealt again when the sheet leaves.',
+    try: 'Open Filter, then Genre, choose one and close both. Then change the order. Search, Downloads and New list work too.',
     values: 'Damping .94, stiffness 112, about 0.55 s. The page goes to 92.5 % on the phone and 95.5 % on the tablet. Each row starts 26 units further away than the one before it. Menus: stiffness 420.',
     android: '<code>AppSideSheet.kt</code> and <code>AppSheetStack.kt</code> already know the edge and the nesting. The page behind needs the sheet’s progress to step back. The tablet panel then travels its full width; today it moves 12 dp and fades.',
     ios: 'The system sheet already does most of this on the phone. The iPhone app needs only the rows and the menu.',
@@ -54,16 +54,16 @@ const NOTES = {
   lists: {
     what: 'Lists are folders in a drawer, each in the colour of its first book. Scrolling pushes them behind each other. The one you touch comes out and becomes the page, and its covers go to their places.',
     try: 'Phone: scroll the drawer, then open a folder. Tablet: open one and swipe its covers.',
-    values: 'Cards 196 high, 112 apart. Covered cards sink back by 3.4 % each. Opening uses the same spring as details, stiffness 78, and the three covers start 5 % apart.',
+    values: 'Cards 196 high, 112 apart. Eight units of each covered card stay in view. Covered cards sink back by 3.4 % each. Opening uses the same spring as details, stiffness 78, and the three covers start 5 % apart.',
     android: '<code>ListsScreen.kt</code> is a lazy grid. The drawer needs a simple scrolling column, which is fine for a few dozen lists. <code>ListJackets.kt</code> already draws the three covers. The list page uses the same two layers as the Library.',
     ios: 'A <code>ScrollView</code> with <code>visualEffect</code> per card, and the same two-layer page.',
     risk: 'Low to medium: opening moves a card, three covers and a title at once.',
     size: 'Medium', verdict: 'Decide now. Lists is the next screen in the plan, and it is cheaper to build it this way once.', field: true
   },
   journal: {
-    what: 'The Journal’s panels are cards. Scrolling lays the next one over the last. Months do the same sideways: a newer month lies on top of an older one. The charts grow once, when you first see them.',
-    try: 'Scroll slowly. Swipe the month sideways and hold it half way.',
-    values: 'Each covered card keeps 10 units in view and gets 3.4 % smaller. Months: critically damped, stiffness 150. The month below moves 24 % of the way. Bars take 0.7 s, once per month and visit.',
+    what: 'The Journal’s panels are cards. Scrolling lays the next one over the last, until the last one lies on top of the pile. Below it waits the month before. Months do the same sideways: a newer month lies on top of an older one. The charts grow once, when you first see them.',
+    try: 'Scroll to the very end, then press the month below the last card. Swipe a month sideways and hold it half way.',
+    values: 'Each covered card keeps 10 units in view and gets 3.4 % smaller. Months: critically damped, stiffness 150. The month below moves 24 % of the way. The column ends one screen below the last card’s place, so that card can come all the way up. Bars take 0.7 s, once per month and visit.',
     android: '<code>JournalStatsContent.kt</code> is a <code>LazyColumn</code>. A pile needs a plain scrolling column with the offset undone per card. There are few cards, so that is safe.',
     ios: '<code>visualEffect</code> per card. Months in a paging scroll view.',
     risk: 'Low. Draw each chart once and move it as a layer.',
@@ -92,5 +92,5 @@ const BUILD = '<h2>What I would build</h2><p>In this order. Small is one shared 
     ['6 · Later', 'The Journal is a pile of cards', 'Medium', 'Low', 'The Journal waits for your look first']
   ].map(r => '<tr>' + r.map(x => '<td>' + x + '</td>').join('') + '</tr>').join('') + '</table>'
   + '<h3>Left out</h3><ul><li>A panel that grows out of its button. It showed the wrong direction.</li><li>Books standing on a shelf. Decoration, and not needed.</li><li>The cover that turned into a page in half a second. Replaced by a book that opens.</li><li>Rolling figures in the Journal. They delay the number you came to read.</li></ul>'
-  + '<h3>Your decisions</h3><ol><li><b>Colour.</b> Deep with white text, or bright as in Loop today? Here Graphite is deep and Paper is bright. The switch is under most ideas.</li><li><b>Where colour goes.</b> Loop allows a cover’s colour only on Continue reading. Here it is also behind details and lists.</li><li><b>The header.</b> The big book takes 494 units instead of about 330 and replaces the In progress strip.</li><li><b>Opening time.</b> 1.2, 1.6 or 2.2 seconds. The switch is under The book opens.</li></ol>'
+  + '<h3>Your decisions</h3><ol><li><b>Colour.</b> Deep with white text, or bright as in Loop today? Here Graphite is deep and Paper is bright. The switch is under most ideas.</li><li><b>Where colour goes.</b> Loop allows a cover’s colour only on Continue reading. Here it is also behind details and lists.</li><li><b>The header.</b> The big book, the switch and See all take 510 units instead of about 330, so one row of the Library shows below them.</li><li><b>Opening time.</b> 1.2, 1.6 or 2.2 seconds. The switch is under The book opens.</li><li><b>Up next.</b> Loop’s own See all page also has Up next. It is not here: should it become a third pile, or stay a list?</li></ol>'
   + '<h3>What this page cannot show</h3><ul><li>If your tablet keeps up with a library of real size.</li><li>How soon a real EPUB page is ready behind the opening book.</li><li>How the drags feel under a finger, and if the colours show bands on your screens.</li></ul>'

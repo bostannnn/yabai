@@ -19,7 +19,6 @@ const fade = (n, from, to, ms = 160) => n.animate([{ opacity: from }, { opacity:
 const B = id => books[id - 1]
 const READING = [5, 3, 20, 4, 9, 17, 23, 30]
 const LEFT = { 5: '5 h 9 min', 3: '1 h 20 min', 20: '32 min', 4: '1 h 58 min', 9: '1 h 54 min', 17: '9 h 21 min', 23: '4 h 25 min', 30: '3 h 13 min' }
-const PLACE = { 5: 225, 3: 196, 20: 271, 4: 215, 17: 85 }
 const pageOf = i => PLACE[i] ?? Math.max(1, Math.round(B(i).pages * B(i).percent / 100))
 const percentOf = i => Math.round(pageOf(i) / B(i).pages * 100) || B(i).percent
 const ABOUT = {
@@ -80,9 +79,11 @@ const ICONS = {
   search: 'M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0', settings: 'M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7',
   more: 'M5 12h.01M12 12h.01M19 12h.01', down: 'M12 3v12M7 11l5 5 5-5M4 20h16', chevron: 'M6 9l6 6 6-6', right: 'M9 5l7 7-7 7', left: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M6 18L18 6',
   filter: 'M3 7h11M18 7h3M3 17h3M10 17h11M16 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M8 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5', sort: 'M4 6h9M4 12h6M4 18h3M17 5v14M13.5 15.5L17 19l3.5-3.5',
-  check: 'M4 12l5 5L20 6', plus: 'M4 12h16M12 4v16', book: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10 1V5q-6-2-10 1v14', arrow: 'M4 12h16M13 5l7 7-7 7', done: 'M21 12a9 9 0 1 1-5.5-8.3M8 11.5l3.2 3.2L21 5', add: 'M3 6h12M3 12h8M3 18h7M18 12v8M14 16h8', wide: 'M4 5h16v14H4ZM10 5v14M17 9l-3 3 3 3'
+  check: 'M4 12l5 5L20 6', plus: 'M4 12h16M12 4v16', book: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10 1V5q-6-2-10 1v14', arrow: 'M4 12h16M13 5l7 7-7 7', done: 'M21 12a9 9 0 1 1-5.5-8.3M8 11.5l3.2 3.2L21 5', add: 'M3 6h12M3 12h8M3 18h7M18 12v8M14 16h8', wide: 'M4 5h16v14H4ZM10 5v14M17 9l-3 3 3 3', star: 'M12 2.8l2.9 6 6.5.8-4.8 4.5 1.3 6.5L12 17.4l-5.9 3.2 1.3-6.5L2.6 9.6l6.5-.8Z'
 }
 const icon = (k, n = 21, w = 2) => '<svg aria-hidden="true" width="' + n + '" height="' + n + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (k === 'more' ? 2.8 : w) + '" stroke-linecap="round" stroke-linejoin="round"><path d="' + ICONS[k] + '"/></svg>'
 const round = (k, name, act, cls = '') => '<button class="round ' + cls + '" aria-label="' + name + '" data-act="' + act + '">' + icon(k) + '</button>'
 const line = (share, cls = '') => '<i class="line ' + cls + '"><i style="width:' + share + '%"></i></i>'
-const tile = i => '<button class="tile" data-act="detail" data-id="' + i + '" aria-label="' + B(i).title + ', details">' + cover(i) + (B(i).percent && B(i).percent < 100 ? line(percentOf(i)) : line(0, 'none')) + '<b>' + B(i).title + '</b><small><span>' + B(i).author + '</span>' + (B(i).percent ? '<em>' + (B(i).percent === 100 ? 'Finished' : percentOf(i) + '%') + '</em>' : '') + '</small></button>'
+const stars = n => '<span class="stars" role="img" aria-label="' + n + ' of 5 stars">' + [1, 2, 3, 4, 5].map(k => '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" class="' + (k <= n ? 'on' : '') + '"><path d="' + ICONS.star + '"/></svg>').join('') + '</span>'
+const inTile = i => cover(i) + (State.device.has(i) ? '<i class="here" aria-label="On this device">' + icon('down', 13, 2.6) + '</i>' : '') + (B(i).percent && B(i).percent < 100 ? line(percentOf(i)) : line(0, 'none')) + '<b>' + B(i).title + '</b><small><span>' + B(i).author + '</span>' + (B(i).percent ? '<em>' + (B(i).percent === 100 ? 'Finished' : percentOf(i) + '%') + '</em>' : '') + '</small>'
+const tile = i => '<button class="tile" data-act="detail" data-id="' + i + '" aria-label="' + B(i).title + ', details">' + inTile(i) + '</button>'

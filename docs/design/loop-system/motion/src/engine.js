@@ -96,7 +96,8 @@ const px = n => n.toFixed(2) + 'px'
 const move = (x, y, s = 1) => 'translate(' + px(x) + ',' + px(y) + ')' + (s === 1 ? '' : ' scale(' + s.toFixed(4) + ')')
 
 // ---- Fingers -----------------------------------------------------------------------------------
-let swallow = 0
+let swallow = 0, caught = false
+addEventListener('pointerdown', () => { caught = false }, true)
 /**
  * Follows a drag along one axis. `can` decides whether this drag is ours, `move` gets the distance,
  * `end` the distance and the speed in px/s.
@@ -135,5 +136,8 @@ function drag(node, { axis = 'x', can = () => true, begin, move, end }) {
   })
 }
 addEventListener('click', e => {
-  if (performance.now() - swallow < 120 && e.target.closest?.('.device')) { e.preventDefault(); e.stopImmediatePropagation() }
+  // A touch that stops a gliding page is not a tap on what lies under it.
+  const stopped = caught
+  caught = false
+  if (e.isTrusted && (stopped || performance.now() - swallow < 120) && e.target.closest?.('.device')) { e.preventDefault(); e.stopImmediatePropagation() }
 }, true)

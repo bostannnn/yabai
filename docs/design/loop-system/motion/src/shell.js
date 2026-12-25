@@ -1,25 +1,63 @@
 // ---- Actions in the device ---------------------------------------------------------------------
-const back = () => { if (Reading.now) return Reading.shut(); topLayer()?.hide() }
+const back = () => {
+  if (Reading.now) return Reading.shut()
+  if (topLayer()) return topLayer().hide()
+  if (Chrome.tab === 0 && Library.scope !== null) Library.only(null)
+}
 function read(i, source) {
   Reading.open(i, source || Library.source())
 }
+/** The books a button belongs to: those of the page or sheet it lies on. */
+const shownAt = b => b.closest('.layer') ? topLayer().list || topLayer().shown : Library.shown
 const ACTS = {
-  back, shut: () => Reading.shut(), none: () => {},
+  back, shut: () => Reading.shut(), later: b => { if (topLayer()?.kind === 'menu') back(); hint((b.dataset.name || b.getAttribute('aria-label')) + ' isn’t part of this prototype') },
   tab: b => Chrome.go(+b.dataset.n),
-  detail: b => openDetail(+b.dataset.id, b),
-  read: b => read(+b.dataset.id, topLayer()?.source()),
+  // The pile: a cover at the side comes forward, the front one opens. A finished book opens its details.
   reel: b => {
-    const { reel } = topLayer()?.fold || Library.fold, i = +b.dataset.id
-    if (reel.ids.length === 1 || i === reel.id) return read(i, topLayer()?.source())
-    reel.turn(Math.round(wrap(reel.ids.indexOf(i) - reel.c.goal, reel.ids.length)))
+    const at = topLayer(), { reel } = at?.fold || Library.fold, i = +b.dataset.id
+    if (reel.ids.length > 1 && i !== reel.id) return reel.turn(Math.round(wrap(reel.ids.indexOf(i) - reel.c.goal, reel.ids.length)))
+    !at && Library.fold.back.on ? openDetail(i, b) : read(i, at?.source())
   },
   front: () => { const at = topLayer(); read((at?.fold || Library.fold).reel.id, at?.source()) },
-  filter: () => SHEETS.filter().show(), genre: () => SHEETS.genre().show(), more: () => SHEETS.more().show(), addlist: () => SHEETS.addlist().show(), newlist: () => SHEETS.newlist().show(),
-  sort: b => SHEETS.sort(b).show(MENU),
-  sorted: b => { for (const n of $$('.sortname', device())) n.textContent = b.textContent; back() },
-  pick: b => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'),
-  list: b => new ListPage(LISTS[+b.dataset.n], b).show(PAGE),
-  pane: b => b.closest('.layer') ? topLayer().fold.toggle() : Library.fold.toggle(),
+  read: b => read(+b.dataset.id, topLayer()?.source()),
+  shelf: b => Library.shelf(+b.dataset.n),
+  seeall: () => {
+    const k = Library.fold.back.on, { name, ids } = SHELVES[k]
+    if (pad()) return Library.only(Library.scope === null ? k : null)
+    if (ids().length) new ListPage({ name, ids: [...ids()], shelf: true, note: k ? 'The books you have read' : 'The books you are reading', sort: k ? 'Date finished' : 'Last read' }, fromPile(k)).show(PAGE)
+  },
+  allbooks: () => Library.only(null),
+  pane: b => (b.closest('.layer') ? topLayer() : Library).fold.toggle(),
+  // Order and filters
+  sort: b => SHEETS.sort(b, shownAt(b)).show(MENU),
+  sorted: b => { const { list } = topLayer(); list.sort = b.textContent; back(); list.deal() },
+  filter: () => SHEETS.filter(Library.shown).show(), facet: b => SHEETS.facet(topLayer().list, b.dataset.k).show(),
+  toggle: b => { const at = topLayer(); at.list.toggle(b.dataset.k, b.dataset.v); at.update() },
+  ondevice: () => { const at = topLayer(); at.list.device = !at.list.device; at.update() },
+  clear: () => { const at = topLayer(); Library.shown.clear(); at ? at.update() : Library.deal() },
+  // One book
+  detail: b => openDetail(+b.dataset.id, b),
+  finish: () => { const { i } = topLayer(), done = State.finish(i); changed(i); hint(done ? 'Now in Finished' : B(i).percent ? 'Back in In progress' : 'Marked as not started') },
+  download: () => topLayer().download(),
+  addlist: () => SHEETS.addlist(topLayer().i).show(),
+  inlist: b => { const at = topLayer(), { ids } = LISTS[+b.dataset.n], k = ids.indexOf(at.i); k < 0 ? ids.push(at.i) : ids.splice(k, 1); at.update() },
+  // Lists
+  list: b => { const l = LISTS[+b.dataset.n]; l.ids.length ? new ListPage(l, fromFolder(b)).show(PAGE) : hint('This list is empty. Add books from their details.') },
+  newlist: () => SHEETS.newlist(topLayer()?.i).show(),
+  pick: b => { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); topLayer().update?.() },
+  create: () => {
+    const at = topLayer(), name = safe($('input', at.node).value.trim()) || 'New list'
+    LISTS.unshift({ name, place: 'Your lists', note: 'Made today', ids: $$('.picks [aria-pressed=true]', at.node).map(b => +b.dataset.id) })
+    Lists.fill()
+    for (const l of layers) if (l !== at) l.update?.()
+    back()
+    if (Chrome.tab === 1 && !topLayer()) { Lists.roller.to(0); const n = $('.folder', Lists.node); if (!still) n.animate([{ translate: '0px -60px', opacity: 0 }, { translate: '0px 0px', opacity: 1 }], { duration: 520, delay: 180, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }) } else hint('“' + name + '” is in Lists')
+  },
+  // The Library's own sheets
+  more: () => SHEETS.more().show(), search: () => SHEETS.search().show(), downloads: () => SHEETS.downloads().show(), source: b => SHEETS.source(b).show(MENU),
+  refresh: b => { State.fresh = 'Just now'; $('small', b).textContent = State.fresh; hint('The Library is up to date') },
+  // The reader
+  text: b => b.setAttribute('aria-expanded', Reading.reader.classList.toggle('sizesY')), smaller: () => Reading.text(-1), larger: () => Reading.text(1),
   'month-back': () => Journal.step(-1), 'month-next': () => Journal.step(1)
 }
 
@@ -59,11 +97,14 @@ async function demo(steps) {
       })
       dot.style.opacity = 0
     },
-    async scroll(roll, by, ms = 700) {
-      const y = roll.scrollTop, x = pad() ? 900 : 300
-      roll.dataset.held = 1
-      await this.stroke(x, by > 0 ? 640 : 330, x, by > 0 ? 640 - Math.min(by, 480) : 330 - Math.max(by, -430), ms, (_, d) => { roll.scrollTop = y - d * Math.abs(by) / Math.min(Math.abs(by), by > 0 ? 480 : 430) })
-      delete roll.dataset.held
+    /** A swipe that lets go before the finger has stopped, so the page glides on like it does for you. */
+    async scroll(roller, by, ms = 700) {
+      const y = roller.y, x = pad() ? 900 : 300, way = Math.sign(by), far = Math.min(Math.abs(by), 460)
+      roller.halt()
+      await this.stroke(x, way > 0 ? 660 : 300, x, (way > 0 ? 660 : 300) - way * far, ms, (_, d) => { roller.y = y - d })
+      const left = Math.abs(by) - far
+      roller.fling(way * Math.max(160, left * 1000 / GLIDE))
+      await wait(left > 0 ? 900 : 420)
     }
   }
   try { for (const s of steps) { if (!alive()) break; await s(hand) } } catch (e) { if (alive()) console.error(e) }
@@ -78,24 +119,27 @@ const swipeReel = way => async h => {
   r.settle()
   await h.wait(620)
 }
-const cover0 = async h => pad() ? (lib().go(1), await h.wait(900)) : (await h.scroll(lib().roll, 640, 760), await h.wait(700))
-const uncover = async h => pad() ? (lib().go(0), await h.wait(900)) : (await h.scroll(lib().roll, -640, 700), await h.wait(800))
+const cover0 = async h => pad() ? (await h.tap('.library [data-act=pane]'), await h.wait(900)) : (await h.scroll(lib().roller, 640, 620), await h.wait(300))
+const uncover = async h => pad() ? (await h.tap('.library [data-act=pane]'), await h.wait(900)) : (await h.scroll(lib().roller, -900, 520), await h.wait(500))
+const showAll = async h => { await h.tap('.library [data-act=seeall]'); await h.wait(1500); await h.tap(pad() ? '.library [data-act=allbooks]' : '.listpage [data-act=back]'); await h.wait(1100) }
+const shelf = k => async h => { await h.tap('.library .seg [data-n="' + k + '"]'); await h.wait(900) }
 const openBook = async h => { await h.tap('.library .reel .front'); await h.wait(TEMPO.ms + 700) }
 const closeBook = async h => { await h.tap('.reader [data-act=shut]'); await h.wait(TEMPO.ms * TEMPO.back + 700) }
 
+const tap = (q, ms = 900) => async h => { await h.tap(typeof q === 'function' ? q() : q); await h.wait(ms) }
 const IDEAS = [
   { key: 'all', name: 'An evening with a book', line: 'Everything together, on a normal path', steps: () => [
-    h => h.wait(500), swipeReel(1), swipeReel(-1), openBook, async h => { Reading.turn(1); await h.wait(900) }, closeBook, cover0,
-    async h => { await h.tap(pad() ? '.library .tile:nth-child(3)' : '.library .tile:nth-child(5)'); await h.wait(1300) }, async h => { await h.tap('.detail [data-act=back]'); await h.wait(900) }, uncover,
-    async h => { await h.tap('[data-act=tab][data-n="1"]'); await h.wait(900) }, async h => { await h.tap(pad() ? '.folder' : '.folder:nth-child(2)'); await h.wait(1500) }, async h => { await h.tap('.listpage [data-act=back]'); await h.wait(1000) },
-    async h => { await h.tap('[data-act=tab][data-n="2"]'); await h.wait(1500) }, async h => { await h.scroll(Journal.now, 620, 1100); await h.wait(700) }, async h => { await h.tap('[data-act=month-back]'); await h.wait(1200) }] },
-  { key: 'over', name: 'The Library slides over your book', line: 'The book folds into the bar', steps: () => [h => h.wait(400), cover0, h => h.wait(500), uncover] },
-  { key: 'reel', name: 'Your books lie on each other', line: 'Swipe through what you are reading', steps: () => [h => h.wait(400), swipeReel(1), swipeReel(1), swipeReel(1), swipeReel(-1)] },
+    h => h.wait(500), swipeReel(1), swipeReel(-1), openBook, async h => { Reading.turn(1); await h.wait(900) }, closeBook, showAll, cover0,
+    tap('.library .tile:nth-child(' + (pad() ? 3 : 5) + ')', 1300), tap('.detail [data-act=back]'), uncover,
+    tap('[data-act=tab][data-n="1"]'), tap(pad() ? '.folder' : '.folder:nth-child(2)', 1500), tap('.listpage [data-act=back]', 1000),
+    tap('[data-act=tab][data-n="2"]', 1400), async h => { await h.scroll(Journal.now.roller, 900, 900); await h.wait(500) }, tap('[data-act=month-back]', 1200)] },
+  { key: 'over', name: 'The Library slides over your book', line: 'The book folds into the bar', steps: () => [h => h.wait(400), cover0, async h => { await h.scroll(lib().roller, 1500, 380); await h.scroll(lib().roller, -1500, 380); await h.wait(300) }, uncover] },
+  { key: 'reel', name: 'Your books lie on each other', line: 'In progress, Finished, and See all', steps: () => [h => h.wait(400), swipeReel(1), swipeReel(1), shelf(1), swipeReel(1), shelf(0), showAll] },
   { key: 'open', name: 'The book opens', line: 'Cover, title page, leaves, and you are in', steps: () => [h => h.wait(300), openBook, closeBook] },
-  { key: 'detail', name: 'The cover slips into a pocket', line: 'Details rise around the book you touched', steps: () => [cover0, async h => { await h.tap(pad() ? '.library .tile:nth-child(3)' : '.library .tile:nth-child(3)'); await h.wait(1400) }, async h => { await h.scroll(topLayer().fold.roll, 420, 800); await h.wait(600) }, async h => { await h.scroll(topLayer().fold.roll, -420, 700); await h.wait(500) }, async h => { await h.tap('.detail [data-act=back]'); await h.wait(1000) }] },
-  { key: 'sheets', name: 'Sheets come from their edge', line: 'The page steps back, the rows follow', steps: () => [cover0, async h => { await h.tap('.library [data-act=filter]'); await h.wait(1100) }, async h => { await h.tap('[data-act=genre]'); await h.wait(1200) }, async h => { back(); await h.wait(800) }, async h => { back(); await h.wait(800) }, async h => { await h.tap('.library [data-act=sort]'); await h.wait(800) }, async h => { await h.tap('.menu button:nth-child(2)'); await h.wait(500) }] },
-  { key: 'lists', name: 'Lists are folders in a drawer', line: 'One comes out and becomes the page', tab: 1, steps: () => [h => h.wait(400), async h => { if (!pad()) { await h.scroll($('.lists .roll'), 260, 800); await h.wait(400); await h.scroll($('.lists .roll'), -260, 700); await h.wait(300) } }, async h => { await h.tap('.folder:nth-child(2)'); await h.wait(1600) }, async h => { await h.tap('.listpage [data-act=back]'); await h.wait(1100) }] },
-  { key: 'journal', name: 'The Journal is a pile of cards', line: 'Cards and months slide over each other', tab: 2, steps: () => [h => h.wait(900), async h => { await h.scroll(Journal.now, 700, 1400); await h.wait(600) }, async h => { await h.scroll(Journal.now, -700, 1000); await h.wait(500) }, async h => { await h.tap('[data-act=month-back]'); await h.wait(1300) }, async h => { await h.tap('[data-act=month-next]'); await h.wait(1000) }] },
+  { key: 'detail', name: 'The cover slips into a pocket', line: 'Details rise around the book you touched', steps: () => [cover0, tap('.library .tile:nth-child(3)', 1400), async h => { await h.scroll(topLayer().fold.roller, 420, 600); await h.wait(400); await h.scroll(topLayer().fold.roller, -700, 600); await h.wait(500) }, tap('.detail [data-act=back]', 1000)] },
+  { key: 'sheets', name: 'Sheets come from their edge', line: 'The page steps back, the rows follow', steps: () => [cover0, tap('.library [data-act=filter]', 1100), tap('.pickY[data-k=Genre]', 1100), tap('.pickY[data-v="Science Fiction"]', 500), tap(() => topLayer().node.querySelector('footer .go')), tap(() => topLayer().node.querySelector('footer .go'), 1300), tap('.library [data-act=sort]', 700), tap('.menu button:nth-child(2)', 1000), tap('.library [data-act=filter]', 900), tap('.clear', 600), tap(() => topLayer().node.querySelector('footer .go'), 1200)] },
+  { key: 'lists', name: 'Lists are folders in a drawer', line: 'One comes out and becomes the page', tab: 1, steps: () => [h => h.wait(400), async h => { if (pad()) return; await h.scroll(Lists.roller, 420, 700); await h.wait(300); await h.scroll(Lists.roller, -600, 600); await h.wait(300) }, tap('.folder:nth-child(2)', 1600), tap('.listpage [data-act=back]', 1100)] },
+  { key: 'journal', name: 'The Journal is a pile of cards', line: 'Cards and months slide over each other', tab: 2, steps: () => [h => h.wait(900), async h => { await h.scroll(Journal.now.roller, 700, 800); await h.scroll(Journal.now.roller, 1200, 700); await h.wait(500); await h.scroll(Journal.now.roller, -1800, 600); await h.wait(500) }, tap('[data-act=month-back]', 1300), tap('[data-act=month-next]', 1000)] },
   { key: 'build', name: 'What I would build', line: 'In order, with size and risk' }
 ]
 const ideaNow = () => IDEAS.find(x => x.key === idea.key)
@@ -110,6 +154,7 @@ function build() {
   Object.assign(Reading, { now: null, reader: null, stage: null, film: null })
   Object.assign(Chrome, { tab: ideaNow().tab || 0, slide: null })
   Object.assign(Journal, { month: 11, visited: new Set() })
+  State.reset()
   const d = device(), { w, h } = screen(), t = modes[mode]
   d.className = 'device ' + (pad() ? 'pad' : 'phone') + (still ? ' stillY' : '')
   Object.assign(d.dataset, { mode, field: idea.field || (mode === 'graphite' ? 'deep' : 'bright') })
@@ -187,15 +232,19 @@ async function start() {
   d.addEventListener('pointerdown', e => { if (e.isTrusted) run++; $$('.touch', d).forEach(n => n.remove()) }, true)
   d.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) { ACTS[b.dataset.act]?.(b); status() } })
   d.addEventListener('dragstart', e => e.preventDefault())
-  // The left edge takes you back, and the page follows the finger.
   addEventListener('keydown', e => {
     if (e.key === 'Escape') { back(); status() }
     const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-    if (way && Reading.reader && !e.target.closest?.('aside,.bar')) Reading.turn(way)
+    if (way && Reading.reader && !e.target.closest?.('aside,.bar')) return void Reading.turn(way)
+    // The page scrolls by itself, so the page keys go to it.
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button]')) { e.preventDefault(); return void e.target.click() }
+    if (Reading.now || !d.contains(e.target) || e.target.closest('input,.menu')) return
+    const at = topLayer(), roller = at ? at.roller || at.fold?.roller : Chrome.roller()
+    if (roller?.key(e.key)) e.preventDefault()
   })
   document.addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (!b) return; const [k, v] = b.dataset.set.split(':'); SET[k](v); if (k !== 'step' && k !== 'play') drawPage() })
   setInterval(status, 120)
-  window.lab = { play, build, demo, back, advance, stepFrame, Clock, moving, layers, Library, Lists, Journal, Reading, Chrome, TEMPO, ACTS, IDEAS, topLayer, state: () => ({ idea: idea.key, form, mode, still, tab: Chrome.tab, layers: layers.length, moving: moving.size, reading: !!Reading.now, month: Journal.month }) }
+  window.lab = { play, build, demo, back, advance, stepFrame, Clock, moving, layers, Library, Lists, Journal, Reading, Chrome, TEMPO, ACTS, IDEAS, State, LISTS, books, topLayer, rollOf, state: () => ({ idea: idea.key, form, mode, still, tab: Chrome.tab, layers: layers.length, moving: moving.size, reading: !!Reading.now, month: Journal.month }) }
   window.labReady = true
 }
 start()

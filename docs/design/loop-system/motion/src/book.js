@@ -7,18 +7,20 @@ const TEMPO = { ms: 1600, back: .7 }
 const BEAT = { lift: [0, .38], open: [.2, .62], leaf: k => [.33 + .06 * k, .7 + .06 * k], read: [.56, 1] }
 const sway = (p, from, to) => .5 - Math.cos(Math.PI * unit((p - from) / (to - from))) / 2
 
-const chapterOf = i => Math.min(9, Math.max(0, Math.floor(percentOf(i) / 10) + 1))
-const printed = (n, i, part = 0) => '<article class="print' + (part ? ' leftY' : '') + '"><small>Chapter ' + (n + 1) + '</small><h2>' + chapters[n] + '</h2>' + prose[n].map(t => '<p>' + t + '</p>').join('') + '<footer>' + (pad() ? '' : 'Page ' + pageOf(i) + ' of ' + B(i).pages) + '</footer></article>'
+const chapterAt = (page, i) => Math.min(9, Math.floor(page / B(i).pages * 10))
+const printed = (n, i, part = 0) => '<article class="print' + (part ? ' leftY' : '') + '"><div class="run"><small>Chapter ' + (n + 1) + '</small><h2>' + chapters[n] + '</h2>' + prose[n].map(t => '<p>' + t + '</p>').join('') + '</div><footer>' + (pad() ? '' : 'Page ' + Reading.page + ' of ' + B(i).pages) + '</footer></article>'
 const titlePage = i => '<article class="print title"><h1>' + B(i).title + '</h1><p>' + B(i).author + '</p></article>'
 const fitted = html => '<div class="fit" style="width:' + (pad() ? 640 : 390) + 'px;height:' + screen().h + 'px">' + html + '</div>'
 
 const Reading = {
-  now: null, film: null, reader: null, chapter: 4,
+  now: null, film: null, reader: null, chapter: 4, page: 1,
 
   /** src: box() of the cover at rest, hide(yes), away(share), and `win` when it sits in a side panel. */
   open(i, src) {
     if (this.now) { if (this.now.i === i && this.film.way < 0) this.film.play(1, TEMPO.ms, () => this.arrive()); return }
-    this.chapter = chapterOf(i)
+    // A finished book starts again from its first page.
+    this.page = B(i).percent === 100 ? 1 : pageOf(i)
+    this.chapter = chapterAt(this.page, i)
     this.now = { i, src }
     guard()
     if (still) { this.arrive(); return void fade(this.reader, 0, 1) }
@@ -82,18 +84,18 @@ const Reading = {
   },
   pages() {
     const { i } = this.now, spread = n => '<div class="pg">' + (pad() ? printed(n, i, 1) + printed((n + 1) % 10, i) : printed(n, i)) + '</div>'
-    this.reader = el('<section class="reader" aria-label="' + B(i).title + '"><div class="pgs"></div><header>' + round('left', 'Back', 'shut') + '<div><b>' + B(i).title + '</b><small></small></div><button class="round" data-act="none" aria-label="Text">Aa</button></header><footer><span></span>' + line(percentOf(i)) + '<em></em></footer></section>')
+    this.reader = el('<section class="reader" aria-label="' + B(i).title + '"><div class="pgs"></div><header>' + round('left', 'Back', 'shut') + '<div><b>' + B(i).title + '</b><small></small></div><button class="round" data-act="text" aria-label="Text size" aria-expanded="false">Aa</button></header><footer><span></span>' + line(percentOf(i)) + '<em></em></footer><div class="sizes" role="group" aria-label="Text size"><button data-act="smaller" aria-label="Smaller text">A</button><i></i><button data-act="larger" aria-label="Larger text">A</button></div></section>')
     device().append(this.reader)
     const pgs = $('.pgs', this.reader), step = pad() ? 2 : 1
     const fill = () => {
-      const n = this.chapter
+      const n = this.chapter, share = Math.round(this.page / B(i).pages * 100) + '%'
       pgs.innerHTML = [(n + step) % 10, n, (n + 10 - step) % 10].map(spread).join('')
       this.flip.x = this.flip.goal = 0
       drawFlip(0)
       $('header small', this.reader).textContent = 'Chapter ' + (n + 1) + ' · ' + chapters[n]
-      $('footer span', this.reader).textContent = percentOf(i) + '%'
-      $('footer em', this.reader).textContent = pageOf(i) + ' / ' + B(i).pages
-      $('footer .line i', this.reader).style.width = percentOf(i) + '%'
+      $('footer span', this.reader).textContent = share
+      $('footer em', this.reader).textContent = this.page + ' / ' + B(i).pages
+      $('footer .line i', this.reader).style.width = share
     }
     // Next: this page slides off the one below. Back: the last one slides in over it.
     const drawFlip = t => {
@@ -101,16 +103,19 @@ const Reading = {
       page.style.transform = 'translateX(' + px(Math.min(0, t) * w) + ')'
       next.style.transform = 'translateX(' + px((1 + Math.max(-1, Math.min(0, t))) * w * .24) + ')'
       last.style.transform = 'translateX(' + px((-1 + Math.max(0, t)) * w - (t > 0 ? 0 : 40)) + ')'
+      next.style.visibility = t < 0 ? '' : 'hidden'
+      last.style.visibility = t > 0 ? '' : 'hidden'
       next.style.setProperty('--dim', (.4 * (1 + Math.max(-1, Math.min(0, t)))).toFixed(3))
       page.style.setProperty('--dim', (.4 * Math.max(0, t)).toFixed(3))
     }
     this.flip = new Spring(0, drawFlip, { z: 1, k: 190 })
     this.turn = (way, v) => {
       cancel(this.bars)
-      this.reader.classList.remove('barsY')
+      this.reader.classList.remove('barsY', 'sizesY')
       const end = () => {
         this.chapter = (this.chapter + way * step + 10) % 10
-        PLACE[i] = Math.max(1, Math.min(B(i).pages, pageOf(i) + way * step * 7))
+        this.page = Math.max(1, Math.min(B(i).pages, this.page + way * step * 7))
+        State.turned(i, this.page)
         fill()
         if (still) fade(pgs, 0, 1)
       }
@@ -119,10 +124,11 @@ const Reading = {
       this.flip.to(-way, { v, done: end })
     }
     fill()
+    this.text(0)
     let edge = false
-    drag(this.reader, {
+    swipe(this.reader, {
       can: e => !still && !e.target.closest('button'),
-      begin: e => { edge = toDevice(e).x < 28; if (edge) this.grab() },
+      begin: e => { edge = e.type !== 'wheel' && toDevice(e).x < 28; if (edge) this.grab() },
       move: d => edge ? this.film.set(1 - unit(d / 620) * .72) : this.flip.set(Math.max(-1, Math.min(1, d / screen().w))),
       end: (d, v) => {
         if (edge) return d > 90 || v > 500 ? this.shut() : this.film.play(1, TEMPO.ms, () => this.arrive())
@@ -131,14 +137,23 @@ const Reading = {
       }
     })
     this.reader.addEventListener('click', e => {
-      if (e.target.closest('button,header,footer')) return
+      if (e.target.closest('button,.reader>header,.reader>footer,.sizes')) return
       const x = toDevice(e).x / screen().w
       x > .72 ? this.turn(1) : x < .28 ? this.turn(-1) : this.reader.classList.toggle('barsY')
     })
   },
+  /** The text really changes its size, also on the page of the opening book. */
+  text(by) {
+    const sizes = [.86, 1, 1.14, 1.3], k = Math.max(0, Math.min(3, sizes.indexOf(State.size) + by))
+    State.size = sizes[k]
+    device().style.setProperty('--text', State.size)
+    $('.sizes i', this.reader).innerHTML = sizes.map((_, n) => '<u class="' + (n <= k ? 'on' : '') + '"></u>').join('')
+    $('[data-act=smaller]', this.reader).disabled = !k
+    $('[data-act=larger]', this.reader).disabled = k === 3
+  },
   /** Take the open book back into the hand, from the page that is open now. */
   grab() {
-    this.reader.classList.remove('barsY')
+    this.reader.classList.remove('barsY', 'sizesY')
     this.build()
     this.film.set(1)
     this.reader.style.visibility = 'hidden'
