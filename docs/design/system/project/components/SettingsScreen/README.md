@@ -14,7 +14,7 @@ The settings hub and its pages, on the frame in Layout and spacing.
   - **The sign-in form** is one column; the password field offers the system's saved passwords.
 - The open page is marked by the selected hub row (Loop's wash) as well as by its name.
 - **Theme.** A switch, Follow device appearance ("Paper by day, Graphite by night"), then tiles of one height in groups: Dark, Light, From this device (the wallpaper's colours). A tile is the theme itself: "Aa" in its accent on its ground. The one in use has the accent's ring and a check; while the device decides, its two tiles say "by day" and "by night". Picking a tile turns the switch off.
-- **A server's problem is said in plain words**, with what still works or what to check: "Can't reach Grimmory. Showing what's on this device." The raw error is behind Details.
+- **A server's problem is said in plain words**, with what still works or what to check: "Can't reach Grimmory. Showing what's on this device." A server that answers with a fault of its own (5xx) reads "Kavita isn't working right now." The raw error is behind Details.
 - **The sign-in form** starts empty. A grey example address shows the form an address takes; no build carries a real one.
 
 ## The hub
