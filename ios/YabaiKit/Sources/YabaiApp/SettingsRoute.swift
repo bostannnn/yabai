@@ -101,7 +101,7 @@ struct SettingsHost: View {
       onPageChanged: {
         if $0 == .tags && frame.page != .tags { frame.tagSource = ui.selectedSource }
         frame.page = $0
-      }, themeMode: ui.themeMode, onThemeModeSelected: owner.onThemeModeSelected,
+      }, currentPage: { frame.page }, themeMode: ui.themeMode, onThemeModeSelected: owner.onThemeModeSelected,
       sources: frame.servers(settings: true), sourceOrder: ui.sourceOrder,
       onSourceOrderChanged: owner.reorderSources,
       libraryFilterPanelsBySource: Dictionary(

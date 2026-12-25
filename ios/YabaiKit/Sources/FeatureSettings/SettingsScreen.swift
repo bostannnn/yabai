@@ -32,6 +32,7 @@ public struct SettingsScreen: View {
 
   public init(
     page: SettingsPage?, onPageChanged: @escaping (SettingsPage?) -> Void,
+    currentPage: (() -> SettingsPage?)? = nil,
     themeMode: ThemeMode, onThemeModeSelected: @escaping (ThemeMode) -> Void,
     sources: [SourceSettingsEntry], sourceOrder: [SourceType],
     onSourceOrderChanged: @escaping ([SourceType]) -> Void,
@@ -48,7 +49,7 @@ public struct SettingsScreen: View {
     state: SettingsScreenState = SettingsScreenState()
   ) {
     _state = State(initialValue: state)
-    route = SettingsRoute(page: page, onPageChanged: onPageChanged)
+    route = SettingsRoute(page: page, onPageChanged: onPageChanged, current: currentPage)
     self.themeMode = themeMode
     self.onThemeModeSelected = onThemeModeSelected
     // Only the hub needs rail order. Page lookup uses the latest entry and its actions.

@@ -191,6 +191,16 @@ final class LoopSettingsWalkthrough: XCTestCase {
     XCTAssertFalse(named("Kavita").label.contains("Not connected"), named("Kavita").label)
     open("Kavita")
     expect("Sync now")
+    // A licence's text is a second page too.
+    tab.tap()
+    open("Open-source licenses")
+    open("Manrope")
+    XCTAssertTrue(named("Theme").waitForNonExistence(timeout: 5))
+    // Scrolling down to the licences has made the tab bar small.
+    if !tab.exists { app.swipeDown() }
+    XCTAssertTrue(tab.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    tab.tap()
+    expect("Theme")
   }
 
   /// A queue longer than the screen. Start with `ready`; more titles in the fixture's `SERIES` make it longer.
